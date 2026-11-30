@@ -1527,6 +1527,11 @@ export const jobStages = pgTable(
     order: integer("order").notNull(),
     kind: jobStageKindEnum("kind"),
     /**
+     * Days an active application may sit in this stage before it counts as
+     * over SLA. Null falls back to the workspace-wide default.
+     */
+    slaDays: integer("sla_days"),
+    /**
      * Retired stages keep their history and past applications but are hidden
      * from boards and pickers and free their name and position.
      */
@@ -1537,6 +1542,10 @@ export const jobStages = pgTable(
     ...timestamps(),
   },
   (table) => [
+    check(
+      "job_stages_sla_days_check",
+      sql`${table.slaDays} is null or (${table.slaDays} >= 1 and ${table.slaDays} <= 365)`,
+    ),
     uniqueIndex("job_stages_job_order_idx")
       .on(table.jobId, table.order)
       .where(sql`${table.archivedAt} is null`),
@@ -1618,9 +1627,18 @@ export const candidates = pgTable(
     // (see anonymize.ts). Distinct from deletedAt: an anonymized candidate's
     // row + pipeline history stay for metrics, only identity fields are wiped.
     anonymizedAt: timestamp("anonymized_at", { withTimezone: true }),
+    // Set when this candidate was merged into another one. The row is
+    // soft-deleted (deletedAt) and kept only so old links redirect to the
+    // surviving candidate; everything it owned moved there.
+    mergedIntoId: uuid("merged_into_id").references(
+      (): AnyPgColumn => candidates.id,
+      { onDelete: "set null" },
+    ),
+    mergedAt: timestamp("merged_at", { withTimezone: true }),
     ...timestamps(),
   },
   (table) => [
+    index("candidates_merged_into_idx").on(table.mergedIntoId),
     check(
       "candidates_preferred_email_locale_check",
       sql`${table.preferredEmailLocale} is null or ${table.preferredEmailLocale} in (${sql.raw(supportedEmailLocales.map((locale) => `'${locale}'`).join(", "))})`,
@@ -1756,9 +1774,19 @@ export const applications = pgTable(
       onDelete: "set null",
     }),
     rejectedAt: timestamp("rejected_at", { withTimezone: true }),
+    // The recruiter accountable for this application. Defaults from the job's
+    // hiring team when the application is created; "My candidates" filters on
+    // it. Nulled when the user is deleted.
+    ownerId: text("owner_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
     ...timestamps(),
   },
   (table) => [
+    index("applications_workspace_owner_idx").on(
+      table.workspaceId,
+      table.ownerId,
+    ),
     uniqueIndex("applications_workspace_candidate_job_idx")
       .on(table.workspaceId, table.candidateId, table.jobId)
       .where(sql`${table.status} = 'active'`),
@@ -3652,6 +3680,47 @@ export const notifications = pgTable(
 export type Notification = typeof notifications.$inferSelect;
 export type NewNotification = typeof notifications.$inferInsert;
 
+/**
+ * A member's saved filter set for the candidates directory or the pipeline.
+ * Both screens keep their filters in the URL, so a view is just a name, the
+ * screen it belongs to and the query string. Per user: a view is applied
+ * through the viewer's own permissions and role scope, never shared.
+ */
+export const savedViews = pgTable(
+  "saved_views",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // "candidates" or "pipeline".
+    surface: text("surface").notNull(),
+    name: text("name").notNull(),
+    // The URL query string without the leading "?".
+    query: text("query").notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    uniqueIndex("saved_views_user_surface_name_uidx").on(
+      table.workspaceId,
+      table.userId,
+      table.surface,
+      sql`lower(${table.name})`,
+    ),
+    index("saved_views_user_idx").on(
+      table.workspaceId,
+      table.userId,
+      table.surface,
+    ),
+  ],
+);
+
+export type SavedView = typeof savedViews.$inferSelect;
+export type NewSavedView = typeof savedViews.$inferInsert;
+
 // Versioned, recruiter-approved evaluation rubric. AI and deterministic rules
 // are both consumers of this neutral contract.
 export const evaluationRubrics = pgTable(
@@ -4480,12 +4549,24 @@ export const interviewFeedbackRequests = pgTable(
     workspaceId: text("workspace_id")
       .notNull()
       .references(() => organization.id, { onDelete: "cascade" }),
-    interviewId: uuid("interview_id")
-      .notNull()
-      .references(() => interviews.id, { onDelete: "cascade" }),
+    // The interview the feedback is about. Null for a request a teammate made
+    // from the candidate profile ("request feedback"); such a request carries
+    // `applicationId` instead and is fulfilled by any scorecard on that
+    // application.
+    interviewId: uuid("interview_id").references(() => interviews.id, {
+      onDelete: "cascade",
+    }),
+    applicationId: uuid("application_id").references(() => applications.id, {
+      onDelete: "cascade",
+    }),
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    // Who asked, and why. Only set on requests made by a person.
+    requestedById: text("requested_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    note: text("note"),
     dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
     status: interviewFeedbackRequestStatusEnum("status")
       .default("pending")
@@ -4498,9 +4579,22 @@ export const interviewFeedbackRequests = pgTable(
     ...timestamps(),
   },
   (table) => [
+    check(
+      "interview_feedback_requests_target_check",
+      sql`${table.interviewId} is not null or ${table.applicationId} is not null`,
+    ),
     uniqueIndex("interview_feedback_requests_interview_user_uidx").on(
       table.interviewId,
       table.userId,
+    ),
+    // One open ad-hoc request per person and application.
+    uniqueIndex("interview_feedback_requests_application_user_open_uidx")
+      .on(table.applicationId, table.userId)
+      .where(
+        sql`${table.interviewId} is null and ${table.status} = 'pending'`,
+      ),
+    index("interview_feedback_requests_application_idx").on(
+      table.applicationId,
     ),
     index("interview_feedback_requests_user_status_idx").on(
       table.workspaceId,
