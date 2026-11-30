@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
+import { hireWithoutOfferReasonSchema } from "@harly/validators";
 
 import { applications, db, effectiveStageKind, jobs } from "@harly/db";
 
@@ -1614,7 +1615,7 @@ const applicationsSetStatus = defineMcpTool({
   name: "applications_set_status",
   title: "Set application status",
   description:
-    "Change the outcome of up to 100 applications: 'hired' marks them hired (moves to the job's hired stage), 'withdrawn' records that the candidate dropped out, 'active' reopens a rejected, withdrawn or hired application in the pipeline and does NOT email the candidate unless sendEmail is true. Hiring withdraws the candidate's other active applications and closes the application's open offers; withdrawing closes its open offers. To reject, use applications_reject (it records a reason). Returns the new status for the ids.",
+    "Change the outcome of up to 100 applications: 'hired' marks them hired (moves to the job's hired stage; each application needs an accepted offer, otherwise pass withoutOfferReason with the reason the user gave for hiring without one, which is recorded in the history), 'withdrawn' records that the candidate dropped out, 'active' reopens a rejected, withdrawn or hired application in the pipeline and does NOT email the candidate unless sendEmail is true. Hiring withdraws the candidate's other active applications and closes the application's open offers; withdrawing closes its open offers. To reject, use applications_reject (it records a reason). Returns the new status for the ids.",
   group: "pipeline",
   scope: "candidates:write",
   permission: operationPermission("application.hire"),
@@ -1623,6 +1624,9 @@ const applicationsSetStatus = defineMcpTool({
     applicationIds: z.array(z.uuid()).min(1).max(100).describe("Application ids to change."),
     status: z.enum(["hired", "withdrawn", "active"]).describe("New status."),
     sendEmail: z.boolean().optional().describe("Only for status 'active': true emails the candidate the stage update (when the stage allows it). Default false."),
+    withoutOfferReason: hireWithoutOfferReasonSchema
+      .optional()
+      .describe("Only for status 'hired': why the candidate is hired without an accepted offer. Hiring an application with no accepted offer fails without it. Ask the user for the reason; never invent one."),
   }),
   async run(input, ctx) {
     const applicationIds = [...new Set(input.applicationIds)];
@@ -1632,6 +1636,9 @@ const applicationsSetStatus = defineMcpTool({
         workspaceId: ctx.workspaceId,
         status: input.status,
         ...(input.status === "active" ? { reactivation: { sendEmail: input.sendEmail ?? false } } : {}),
+        ...(input.status === "hired" && input.withoutOfferReason
+          ? { hire: { withoutOfferReason: input.withoutOfferReason } }
+          : {}),
       }),
     );
     if (!result.success) failure(result.error, "Could not change the status.");

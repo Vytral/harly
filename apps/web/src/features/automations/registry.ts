@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { hireWithoutOfferReasonSchema } from "@harly/validators";
 
 import {
   activityEvents,
@@ -703,6 +704,12 @@ const rejectionConfigShape = {
   rejectionNote: z.string().trim().max(2000).optional(),
   /** Whether the candidate receives the rejection email. */
   sendEmail: z.boolean().optional(),
+  /**
+   * For a hire (status hired, or a hired destination): why the candidate is
+   * hired without an accepted offer. Without an accepted offer and without a
+   * reason the step fails.
+   */
+  withoutOfferReason: hireWithoutOfferReasonSchema.optional(),
 };
 
 const moveStageSchema = z
@@ -862,6 +869,7 @@ const moveStageHandler: ActionHandler<z.infer<typeof moveStageSchema>> = {
           note: input.rejectionNote,
           sendEmail: input.sendEmail,
         },
+        withoutOfferReason: input.withoutOfferReason,
         actor: automationTransitionActor({
           database: ctx.database ?? db,
           workspaceId: ctx.workspaceId,
@@ -915,7 +923,9 @@ const setStatusHandler: ActionHandler<z.infer<typeof setStatusSchema>> = {
       database: ctx.database,
     };
     const result = await runTransitionStep(() => {
-      if (input.status === "hired") return hireApplicationForApi(base);
+      if (input.status === "hired") {
+        return hireApplicationForApi({ ...base, withoutOfferReason: input.withoutOfferReason });
+      }
       if (input.status === "rejected") {
         return rejectApplicationForApi({
           ...base,

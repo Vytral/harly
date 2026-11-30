@@ -10193,7 +10193,8 @@
               "toStageName": "Target stage name",
               "rejectionReasonCode": "Rejection reason code",
               "rejectionNote": "Rejection note (internal)",
-              "sendEmail": "Email the candidate the rejection"
+              "sendEmail": "Email the candidate the rejection",
+              "withoutOfferReason": "Reason to hire without an accepted offer"
             },
             "options": {
               "toStageKind": {
@@ -10208,7 +10209,8 @@
               }
             },
             "placeholders": {
-              "rejectionNote": "Why the candidate was rejected"
+              "rejectionNote": "Why the candidate was rejected",
+              "withoutOfferReason": "Only needed when the application has no accepted offer"
             }
           },
           "setStatus": {
@@ -10218,7 +10220,8 @@
               "status": "Status",
               "rejectionReasonCode": "Rejection reason code",
               "rejectionNote": "Rejection note (internal)",
-              "sendEmail": "Email the candidate"
+              "sendEmail": "Email the candidate",
+              "withoutOfferReason": "Reason to hire without an accepted offer"
             },
             "options": {
               "status": {
@@ -10229,7 +10232,8 @@
               }
             },
             "placeholders": {
-              "rejectionNote": "Why the candidate was rejected"
+              "rejectionNote": "Why the candidate was rejected",
+              "withoutOfferReason": "Only needed when the application has no accepted offer"
             }
           },
           "addNote": {
@@ -13310,7 +13314,8 @@
         "permissionDenied": "You don't have permission to make this change.",
         "decisionRequiredRejected": "That stage rejects candidates. Reject the application and choose a reason instead of moving it.",
         "decisionRequiredHired": "That stage hires candidates. Confirm the hire instead of moving the application.",
-        "offerSigningRevocationFailed": "An open offer's signature request couldn't be revoked, so nothing was changed. Try again, or withdraw the offer first."
+        "offerSigningRevocationFailed": "An open offer's signature request couldn't be revoked, so nothing was changed. Try again, or withdraw the offer first.",
+        "hireNeedsAcceptedOffer": "Hiring needs an accepted offer. Record the candidate's acceptance first, or use Hire without an offer and give a reason."
       },
       "emails": {
         "notQueued": "The candidate email could not be queued, so it won't be sent automatically. Send it manually, or check Settings → Email → Delivery log.",

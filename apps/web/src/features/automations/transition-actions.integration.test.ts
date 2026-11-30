@@ -129,8 +129,24 @@ describe.skipIf(!runPipelineIntegration)("automation move_stage / set_status", (
         currentStageId: other.stages.screening!.id,
       })
       .returning({ id: applications.id });
+    await fx.addAcceptedOffer(hired.applicationId);
     const result = await run("set_status", { status: "hired" }, hired.applicationId);
     expect(result.success).toBe(true);
     expect((await row(sibling!.id)).status).toBe("withdrawn");
+  });
+
+  it("fails a hire without an accepted offer unless the step gives a reason", async () => {
+    const hired = await fx.addApplication({ stageId: fx.stages.interview!.id });
+    const refused = await run("set_status", { status: "hired" }, hired.applicationId);
+    expect(refused).toMatchObject({ success: false });
+    expect((await row(hired.applicationId)).status).toBe("active");
+
+    const moved = await run(
+      "move_stage",
+      { toStageKind: "hired", withoutOfferReason: "Contractor converted to employee" },
+      hired.applicationId,
+    );
+    expect(moved.success).toBe(true);
+    expect((await row(hired.applicationId)).status).toBe("hired");
   });
 });

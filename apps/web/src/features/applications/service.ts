@@ -292,6 +292,8 @@ function mapTransitionError(error: unknown): never {
         throw ApiError.forbidden(error.message);
       case "offerSigningRevocationFailed":
         throw ApiError.conflict(error.message);
+      case "offerRequired":
+        throw ApiError.unprocessable(error.message, { code: "offer_required" });
       default:
         throw ApiError.unprocessable(error.message);
     }
@@ -361,6 +363,8 @@ export function moveApplicationStageForApi(
   input: ApiTransitionInput & {
     toStageId: string;
     rejection?: ApiRejectionInput;
+    /** For a hired destination without an accepted offer: why hire anyway. */
+    withoutOfferReason?: string;
   },
 ): Promise<Application> {
   return runApiTransition(input, {
@@ -368,13 +372,22 @@ export function moveApplicationStageForApi(
     toStageId: input.toStageId,
     terminalDestination: "route",
     rejection: rejectionDecision(input.rejection, false),
+    ...(input.withoutOfferReason ? { withoutOfferReason: input.withoutOfferReason } : {}),
   });
 }
 
+/**
+ * REST / automation hire. Needs an accepted offer on the application, or a
+ * `withoutOfferReason` (recorded in the timeline and the `application.hired`
+ * event); otherwise it fails with 422 `offer_required`.
+ */
 export function hireApplicationForApi(
-  input: ApiTransitionInput,
+  input: ApiTransitionInput & { withoutOfferReason?: string },
 ): Promise<Application> {
-  return runApiTransition(input, { kind: "hire" });
+  return runApiTransition(input, {
+    kind: "hire",
+    ...(input.withoutOfferReason ? { withoutOfferReason: input.withoutOfferReason } : {}),
+  });
 }
 
 /**
