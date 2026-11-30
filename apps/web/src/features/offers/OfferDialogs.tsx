@@ -196,6 +196,7 @@ export function OfferExtendDialog({
   const t = useTranslations("features.offers.dialogs");
   const [timeZone, setTimeZone] = useState("UTC");
   const [day, setDay] = useState("");
+  const [minimum, setMinimum] = useState<string | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
@@ -204,18 +205,20 @@ export function OfferExtendDialog({
   if (syncKey !== syncedKey) {
     setSyncedKey(syncKey);
     setDay("");
+    setMinimum(undefined);
     setError(null);
     if (open) {
       void getOfferFormDefaults(applicationId).then((loaded) => {
-        if (loaded) setTimeZone(loaded.timeZone);
+        if (!loaded) return;
+        setTimeZone(loaded.timeZone);
+        // The new date must be today or later, and not before the current deadline.
+        const currentDay = currentExpiresAt
+          ? calendarDayInTimeZone(new Date(currentExpiresAt), loaded.timeZone)
+          : "";
+        setMinimum(currentDay > loaded.today ? currentDay : loaded.today);
       });
     }
   }
-
-  const minimum = calendarDayInTimeZone(
-    new Date(Math.max(Date.now(), currentExpiresAt ? new Date(currentExpiresAt).getTime() : 0)),
-    timeZone,
-  );
 
   function submit() {
     const target = endOfDayInTimeZone(day, timeZone);

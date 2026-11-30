@@ -11,7 +11,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("drizzle-orm", () => ({
   and: vi.fn((...args: unknown[]) => args),
+  desc: vi.fn((...args: unknown[]) => args),
   eq: vi.fn((...args: unknown[]) => args),
+  inArray: vi.fn((...args: unknown[]) => args),
 }));
 
 vi.mock("@harly/db", () => ({
@@ -25,6 +27,8 @@ vi.mock("@harly/db", () => ({
   documents: {
     fieldsSnapshot: "fieldsSnapshot",
     id: "documentId",
+    createdAt: "createdAt",
+    signatureStatus: "signatureStatus",
     mimeType: "mimeType",
     name: "name",
     storageKey: "storageKey",
@@ -44,6 +48,9 @@ vi.mock("@/features/offers/core", () => ({ offerHasExpired: () => false }));
 vi.mock("@/lib/esign/native/offer-signing", () => ({
   isNativeOfferSubmission: () => true,
 }));
+
+vi.mock("@/lib/esign/offer-cycle", () => ({ OFFER_LETTER_TARGET_TYPE: "offer_letter" }));
+vi.mock("@/lib/esign/offer-letter", () => ({ buildOfferLetter: vi.fn() }));
 
 vi.mock("@/lib/esign/native/fields", () => ({
   isSignableNativeFieldsSnapshot: () => true,
@@ -136,7 +143,7 @@ describe("native offer letter route", () => {
     });
     expect(mocks.logError).toHaveBeenCalledWith(
       storageError,
-      "Native offer letter request failed.",
+      "Offer letter request failed.",
     );
   });
 

@@ -52,6 +52,7 @@ import {
   withdrawOfferNow,
 } from "./lifecycle";
 import { OfferDecisionError } from "./decision";
+import { calendarDayInTimeZone } from "./dates";
 import { OFFER_DECLINE_REASON_CODES, OPEN_OFFER_STATUSES } from "./shared";
 
 const log = createLogger("offers");
@@ -885,6 +886,8 @@ export type OfferFormDefaults = {
   salaryRange: { min: number | null; max: number | null } | null;
   /** IANA timezone the respond-by date is read in. */
   timeZone: string;
+  /** Today (`yyyy-mm-dd`) in that timezone, the earliest respond-by day. */
+  today: string;
   requiresApproval: boolean;
   templates: Array<{ id: string; name: string }>;
   /** Closed offers of this application a new offer can replace. */
@@ -968,6 +971,7 @@ export async function getOfferFormDefaults(
           : null,
     salaryRange: hasRange ? { min: job.salaryMin, max: job.salaryMax } : null,
     timeZone,
+    today: calendarDayInTimeZone(new Date(), timeZone),
     requiresApproval,
     templates,
     supersedable: closed,

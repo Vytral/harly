@@ -70,7 +70,6 @@ async function loadApplicationValues(input: {
     )
     .limit(1);
   if (!row) return null;
-  const dateFormat = new Intl.DateTimeFormat(input.locale, { dateStyle: "medium" });
   const [[workspace], [actor], offer] = await Promise.all([
     db.select({ name: organization.name }).from(organization).where(eq(organization.id, input.workspaceId)).limit(1),
     db.select({ name: authUsers.name }).from(authUsers).where(eq(authUsers.id, input.actorId)).limit(1),

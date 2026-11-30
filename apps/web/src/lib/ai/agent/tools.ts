@@ -2358,7 +2358,7 @@ function buildReadTools(ctx: HarlyToolContext) {
     listCandidateOffers: tool({
       strict: true,
       description:
-        "List offers for one candidate: title, status (draft/sent/accepted/declined/withdrawn), salary, equity, start date. Use for 'what offers does X have', 'offer status'. Resolve candidateId first.",
+        "List offers for one candidate: title, status (draft/pending_approval/sent/accepted/declined/expired/withdrawn), salary, equity, start date. Use for 'what offers does X have', 'offer status'. Resolve candidateId first.",
       inputSchema: z.object({
         candidateId: z.string().describe("The candidate id."),
       }),
