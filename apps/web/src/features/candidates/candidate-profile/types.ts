@@ -60,6 +60,10 @@ export type Scorecard = {
   rating: "strong" | "mixed" | "weak";
   comment: string | null;
   stageName: string | null;
+  /** The interview this feedback is about, when it is interview feedback. */
+  interviewId: string | null;
+  /** Written by the person viewing the profile; the drawer preloads it. */
+  isMine: boolean;
   authorName: string | null;
   createdAt: string;
 };
@@ -123,6 +127,8 @@ export type CandidateProfileTabsProps = {
   relatedDocuments: RelatedDocument[];
   activity: CandidateActivityRow[];
   scorecards: Scorecard[];
+  /** Scorecards held back by blind feedback until the viewer submits theirs. */
+  hiddenScorecardCount: number;
   messages: CandidateMessage[];
   interviews: CandidateInterviewItem[];
   members: NoteMention[];

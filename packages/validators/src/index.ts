@@ -305,6 +305,8 @@ export const scorecardCreateSchema = z.object({
   applicationId: nullableUuid,
   stageId: nullableUuid,
   stageName: nullableString,
+  // The interview the feedback is about. One scorecard per author and interview.
+  interviewId: nullableUuid,
   rating: z.enum(["strong", "mixed", "weak"]),
   comment: nullableString,
   criteria: z.array(z.object({ label: z.string().trim().min(1).max(200), score: z.number().finite().optional() })).max(50).optional(),

@@ -12,6 +12,7 @@ import { sanitizeIntegrationError } from "@/features/integrations/health/model";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import { zoomFetch } from "@/lib/zoom/client";
 import { getTranslations } from "@/i18n/server";
+import { abandonProviderSyncs } from "@/lib/interviews/sync-ledger";
 
 export type ZoomActionResult = { success: boolean; error?: string };
 
@@ -85,6 +86,11 @@ export async function uninstallZoom() {
     .where(eq(workspaceSettings.organizationId, organization.id));
 
   await clearIntegrationHealth(organization.id, "zoom");
+  await abandonProviderSyncs({
+    workspaceId: organization.id,
+    provider: "zoom",
+    reason: "Zoom was disconnected.",
+  });
   revalidatePath("/settings/integrations");
   return { success: true };
 }

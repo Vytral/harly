@@ -72,6 +72,7 @@ export function CandidateProfileTabs({
   relatedDocuments,
   activity,
   scorecards,
+  hiddenScorecardCount,
   messages,
   interviews,
   members,
@@ -317,7 +318,10 @@ export function CandidateProfileTabs({
             </Button>
           )}
         </div>
-        <ScorecardList scorecards={scorecards} />
+        <ScorecardList
+          scorecards={scorecards}
+          hiddenCount={hiddenScorecardCount}
+        />
       </TabsContent>
 
       {/* ── Offers ── */}

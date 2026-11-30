@@ -19,6 +19,7 @@ import {
 } from "@harly/db";
 
 import { jobScopeSql } from "@/features/search/scope";
+import { scorecardVisibilitySql } from "@/features/scorecards/visibility";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import type { InterviewRow, OfferRow } from "./format";
 
@@ -290,11 +291,15 @@ export async function queryScorecards(filters: {
 }) {
   const actor = await resolveSearchActor();
   const scope = jobScopeSql(actor);
+  // Blind feedback: others' scorecards stay hidden until the caller has
+  // submitted theirs for the application.
+  const visibility = await scorecardVisibilitySql(actor);
   const rows = await db
     .select({
       id: scorecards.id,
       candidateId: scorecards.candidateId,
       applicationId: scorecards.applicationId,
+      interviewId: scorecards.interviewId,
       stageId: scorecards.stageId,
       stageName: scorecards.stageName,
       rating: scorecards.rating,
@@ -323,6 +328,7 @@ export async function queryScorecards(filters: {
         filters.candidateId ? eq(scorecards.candidateId, filters.candidateId) : undefined,
         filters.applicationId ? eq(scorecards.applicationId, filters.applicationId) : undefined,
         scope ? or(isNull(scorecards.applicationId), and(isNotNull(jobs.id), scope)) : undefined,
+        visibility,
       ),
     )
     .orderBy(desc(scorecards.createdAt), desc(scorecards.id))

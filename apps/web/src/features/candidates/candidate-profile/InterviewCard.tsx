@@ -71,6 +71,11 @@ const INTERVIEW_STATUS_META = {
     variant: "danger" as const,
     accent: "bg-destructive",
   },
+  no_show: {
+    labelKey: "noShow",
+    variant: "danger" as const,
+    accent: "bg-destructive",
+  },
 };
 
 function providerLabelFor(provider: string) {
@@ -400,7 +405,10 @@ export function InterviewCard({
                 candidateId={candidateId}
                 workspaceId={workspaceId}
                 applicationId={interview.applicationId}
-                stageName={interview.title ?? interviewTypeLabel(interview.type, ilt)}
+                stageName={null}
+                interviewId={interview.id}
+                interviewLabel={interview.title ?? interviewTypeLabel(interview.type, ilt)}
+                initial={interview.myFeedback ?? null}
                 trigger={
                   <Button size="sm" variant="outline">
                     <ClipboardCheck className="size-4" />

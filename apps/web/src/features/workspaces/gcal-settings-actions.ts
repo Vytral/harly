@@ -19,6 +19,7 @@ import {
 } from "@/lib/gcal/config";
 import { listCalendars } from "@/lib/gcal/client";
 import { createLogger } from "@/lib/logger";
+import { abandonProviderSyncs } from "@/lib/interviews/sync-ledger";
 import { getTranslations } from "@/i18n/server";
 
 const log = createLogger("workspace-gcal-settings");
@@ -111,6 +112,12 @@ export async function saveGCalSettingsAction(input: {
     .update(workspaceSettings)
     .set({ gcalCalendarId: calendarId, updatedAt: new Date() })
     .where(eq(workspaceSettings.organizationId, context.organization.id));
+  // Events still waiting to be written belong to the previous calendar.
+  await abandonProviderSyncs({
+    workspaceId: context.organization.id,
+    provider: "google_calendar",
+    reason: "The Google calendar was changed.",
+  });
 
   revalidatePath(SETTINGS_PATH);
   return { ok: true };
@@ -145,6 +152,11 @@ export async function disconnectGCalAction(): Promise<GCalActionResult> {
     .where(eq(workspaceSettings.organizationId, context.organization.id));
 
   await clearIntegrationHealth(context.organization.id, "gcal");
+  await abandonProviderSyncs({
+    workspaceId: context.organization.id,
+    provider: "google_calendar",
+    reason: "Google Calendar was disconnected.",
+  });
   revalidatePath(SETTINGS_PATH);
   return { ok: true };
 }

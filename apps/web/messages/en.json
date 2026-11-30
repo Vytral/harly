@@ -4744,7 +4744,9 @@
           "mixed": "Mixed",
           "weak": "Weak"
         },
-        "someone": "Someone"
+        "someone": "Someone",
+        "blindNotice": "{count, plural, one {# other scorecard is hidden} other {# other scorecards are hidden}} until you submit your own feedback.",
+        "you": "You"
       },
       "contactLinks": {
         "email": "Email",
@@ -12233,7 +12235,8 @@
         "alreadyRetrying": "This sync is already being retried or can't be retried anymore.",
         "providerFailed": "{provider} couldn't complete the sync.",
         "retryFailed": "Couldn't retry this sync. Try again.",
-        "cancelFailed": "{provider} couldn't complete the cancellation."
+        "cancelFailed": "{provider} couldn't complete the cancellation.",
+        "abandoned": "This sync was stopped: {reason}"
       }
     },
     "gcal": {

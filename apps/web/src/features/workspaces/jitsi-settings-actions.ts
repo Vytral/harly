@@ -18,6 +18,7 @@ import { DEFAULT_JITSI_BASE_URL } from "@/lib/jitsi/config";
 import { safeFetchWebhook } from "@/lib/ssrf";
 import { eq } from "drizzle-orm";
 import { getTranslations } from "@/i18n/server";
+import { abandonProviderSyncs } from "@/lib/interviews/sync-ledger";
 
 const log = createLogger("workspace-jitsi-settings");
 
@@ -109,6 +110,11 @@ export async function disconnectJitsiAction(): Promise<JitsiActionResult> {
     .set({ jitsiEnabled: false, jitsiBaseUrl: null, updatedAt: new Date() })
     .where(eq(workspaceSettings.organizationId, context.organization.id));
   await clearIntegrationHealth(context.organization.id, "jitsi");
+  await abandonProviderSyncs({
+    workspaceId: context.organization.id,
+    provider: "jitsi",
+    reason: "Jitsi was disconnected.",
+  });
 
   await logAuditEvent({
     workspaceId: context.organization.id,

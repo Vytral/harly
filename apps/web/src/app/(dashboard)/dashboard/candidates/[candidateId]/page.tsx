@@ -100,6 +100,7 @@ export default async function CandidateDetailPage({
     activity: profileActivity,
     workspaceId,
     scorecards: profileScorecards,
+    hiddenScorecardCount,
     messages: profileMessages,
     tags,
     aiEvaluations: profileAiEvaluations,
@@ -426,6 +427,7 @@ export default async function CandidateDetailPage({
               relatedDocuments={relatedDocuments}
               activity={serializedActivity}
               scorecards={scorecards}
+              hiddenScorecardCount={hiddenScorecardCount}
               messages={messages}
               interviews={interviews}
               members={members}

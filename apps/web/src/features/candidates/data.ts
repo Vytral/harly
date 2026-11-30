@@ -72,6 +72,10 @@ import {
   type WorkspaceSearchActor,
 } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
+import {
+  getWorkspaceBlindFeedbackEnabled,
+  splitVisibleScorecards,
+} from "@/features/scorecards/visibility";
 import { escapeLikePattern } from "@/features/search/patterns";
 import { rejectionReasonLabels } from "@/features/rejection-reasons/data";
 import { rejectionReasonLabel } from "@/features/rejection-reasons/shared";
@@ -1162,6 +1166,8 @@ export async function getCandidateProfile(candidateId: string) {
       rating: scorecards.rating,
       comment: scorecards.comment,
       stageName: scorecards.stageName,
+      interviewId: scorecards.interviewId,
+      authorId: scorecards.authorId,
       authorName: authUsers.name,
       createdAt: scorecards.createdAt,
     })
@@ -1174,6 +1180,18 @@ export async function getCandidateProfile(candidateId: string) {
       ),
     )
     .orderBy(desc(scorecards.createdAt));
+
+  // Blind feedback: others' scorecards stay hidden until the viewer has
+  // submitted their own for the application (see scorecards/visibility.ts).
+  const { visible: visibleScorecardRows, hidden: hiddenScorecardCount } =
+    splitVisibleScorecards(
+      scorecardRows.filter((row) => inProfileScope(row.applicationId)),
+      {
+        userId: actor.userId,
+        permissions: actor.permissions,
+        blindEnabled: await getWorkspaceBlindFeedbackEnabled(workspace.id),
+      },
+    );
 
   const aiEvaluationRows = await db
     .select({
@@ -1780,15 +1798,18 @@ export async function getCandidateProfile(candidateId: string) {
     })),
     files,
     activity,
-    scorecards: scorecardRows.filter((row) => inProfileScope(row.applicationId)).map((row) => ({
+    scorecards: visibleScorecardRows.map((row) => ({
       id: row.id,
       applicationId: row.applicationId,
       rating: row.rating,
       comment: row.comment,
       stageName: row.stageName,
+      interviewId: row.interviewId,
+      isMine: row.authorId === actor.userId,
       authorName: row.authorName,
       createdAt: row.createdAt.toISOString(),
     })),
+    hiddenScorecardCount,
     aiEvaluations: aiEvaluationRows.filter((row) => inProfileScope(row.applicationId)).map((row) => {
       const details = criterionDetailsByLabel(row.criterionDetailsSnapshot);
       return {
