@@ -10,7 +10,6 @@ import {
   jobs,
   member,
   user,
-  workspaceSettings,
 } from "@harly/db";
 import {
   closeInterview,
@@ -21,15 +20,32 @@ import {
 import { InterviewServiceError } from "@/features/interviews/errors";
 import { inferMode, inferType } from "@/features/interviews/cal-booking";
 import { verifyCalSignature } from "@/lib/cal/client";
+import { getWorkspaceCalWebhookSecret } from "@/lib/cal/config";
+import {
+  calDeliveryKey,
+  claimCalDelivery,
+  isStaleCalEvent,
+  releaseCalDelivery,
+} from "@/lib/cal/replay";
 import { createLogger } from "@/lib/logger";
+import {
+  BodyTooLargeError,
+  rateLimitWebhookIp,
+  readBodyWithLimit,
+} from "@/lib/webhook-request";
 
 const log = createLogger("api-cal-webhook");
+
+/** Cal.com booking payloads are small JSON documents. */
+const MAX_CAL_WEBHOOK_BYTES = 1024 * 1024;
 
 export const runtime = "nodejs";
 
 type CalPerson = { email?: string; name?: string; timeZone?: string };
 type CalWebhookBody = {
   triggerEvent?: string;
+  /** When Cal.com generated this delivery; used for replay protection. */
+  createdAt?: string;
   payload?: {
     uid?: string;
     /** On a reschedule: the booking this one replaces. */
@@ -174,26 +190,34 @@ function bookingDuration(start: Date, endTime: string | undefined): number {
 }
 
 export async function POST(request: NextRequest) {
+  const throttled = await rateLimitWebhookIp(request, "cal", { limit: 120, windowMs: 60_000 });
+  if (throttled) return throttled;
+
   const workspaceId = request.nextUrl.searchParams.get("ws");
   if (!workspaceId) {
     return NextResponse.json({ error: "Missing workspace." }, { status: 400 });
   }
 
-  const rawBody = await request.text();
-  const [settings] = await db
-    .select({ secret: workspaceSettings.calWebhookSecret })
-    .from(workspaceSettings)
-    .where(eq(workspaceSettings.organizationId, workspaceId))
-    .limit(1);
+  // An unknown workspace, an unconfigured one and a wrong signature all answer
+  // identically, so this endpoint does not reveal which workspace ids exist.
+  const rejected = () => NextResponse.json({ error: "Invalid signature." }, { status: 401 });
 
-  if (!settings?.secret) {
-    return NextResponse.json({ error: "Cal.com not configured." }, { status: 404 });
+  let rawBody: string;
+  try {
+    rawBody = await readBodyWithLimit(request, MAX_CAL_WEBHOOK_BYTES);
+  } catch (error) {
+    if (error instanceof BodyTooLargeError) {
+      return NextResponse.json({ error: "Payload too large." }, { status: 413 });
+    }
+    log.error(error, "could not read cal webhook body");
+    return NextResponse.json({ error: "Could not read request." }, { status: 400 });
   }
+
+  const secret = await getWorkspaceCalWebhookSecret(workspaceId);
+  if (!secret) return rejected();
 
   const signature = request.headers.get("x-cal-signature-256");
-  if (!verifyCalSignature(rawBody, signature, settings.secret)) {
-    return NextResponse.json({ error: "Invalid signature." }, { status: 401 });
-  }
+  if (!verifyCalSignature(rawBody, signature, secret)) return rejected();
 
   let body: CalWebhookBody;
   try {
@@ -211,6 +235,40 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ ok: true, skipped: body.triggerEvent ?? "unknown" });
   }
 
+  const eventAt = body.createdAt ? new Date(body.createdAt) : null;
+  const validEventAt = eventAt && !Number.isNaN(eventAt.getTime()) ? eventAt : null;
+
+  // Dedupe by (uid, triggerEvent, createdAt): a captured signed delivery that
+  // is replayed is acknowledged but not applied again.
+  const claimKey = body.createdAt
+    ? calDeliveryKey(workspaceId, uid, body.triggerEvent ?? "", body.createdAt)
+    : null;
+  if (claimKey && !(await claimCalDelivery(claimKey))) {
+    return NextResponse.json({ ok: true, skipped: "replayed delivery" });
+  }
+
+  try {
+    return await handleCalBooking({ workspaceId, action, payload, uid, eventAt: validEventAt });
+  } catch (error) {
+    // Let the provider's retry be processed instead of being dropped as a replay.
+    if (claimKey) await releaseCalDelivery(claimKey).catch(() => undefined);
+    throw error;
+  }
+}
+
+async function handleCalBooking({
+  workspaceId,
+  action,
+  payload,
+  uid,
+  eventAt,
+}: {
+  workspaceId: string;
+  action: CalAction;
+  payload: NonNullable<CalWebhookBody["payload"]>;
+  uid: string;
+  eventAt: Date | null;
+}) {
   // The same service as the dashboard, REST and the AI: the webhook is one
   // more way to create, move and cancel an interview. Cal.com already told the
   // candidate, so Harly emails only the interviewers.
@@ -249,6 +307,11 @@ export async function POST(request: NextRequest) {
     if (current) {
       if (action === "scheduled" || current.status !== "scheduled") {
         return NextResponse.json({ ok: true, skipped: "duplicate or terminal booking" });
+      }
+      if (isStaleCalEvent(eventAt, current)) {
+        // An old reschedule (replay or out-of-order delivery) must not roll the
+        // interview back to a time it has already moved past.
+        return NextResponse.json({ ok: true, skipped: "stale event" });
       }
       // A booking moved from Harly echoes back here: nothing differs, so
       // nothing happens except remembering the booking's new uid.

@@ -12313,6 +12313,7 @@
         "invalidSettings": "Invalid settings.",
         "resendKeyRequired": "Add a Resend API key before enabling.",
         "webhookSecretRequired": "Add a webhook secret before enabling.",
+        "webhookSecretTooShort": "The webhook secret must be at least {min} characters long.",
         "invalidReplyDomain": "Enter a valid reply domain, for example replies.example.com.",
         "enterApiKeyToTest": "Enter an API key to test.",
         "enterSmtpHostAndPortToTest": "Enter an SMTP host and port to test.",

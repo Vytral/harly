@@ -6,6 +6,7 @@ import type { InboundEmailAdapter, InboundProviderId } from "@harly/emails";
 import { getWorkspaceInboundEmailConfig } from "@/lib/email/config";
 import { processInboundEmail } from "@/lib/email/inbound-processor";
 import { createLogger } from "@/lib/logger";
+import { BodyTooLargeError, rateLimitWebhookIp, readBodyWithLimit } from "@/lib/webhook-request";
 
 const log = createLogger("api-inbound-email-webhook");
 
@@ -23,29 +24,6 @@ const ADAPTERS: Record<InboundProviderId, InboundEmailAdapter> = {
  */
 const MAX_INBOUND_WEBHOOK_BYTES = 40 * 1024 * 1024;
 
-class BodyTooLargeError extends Error {}
-
-/** Read the body as text, giving up as soon as it passes `limit` bytes. */
-async function readBodyWithLimit(request: NextRequest, limit: number): Promise<string> {
-  const declared = Number(request.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > limit) throw new BodyTooLargeError();
-  if (!request.body) return "";
-  const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > limit) {
-      await reader.cancel();
-      throw new BodyTooLargeError();
-    }
-    chunks.push(value);
-  }
-  return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString("utf8");
-}
-
 function isInboundProviderId(value: string): value is InboundProviderId {
   return value === "postmark" || value === "resend";
 }
@@ -54,6 +32,9 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ provider: string }> },
 ) {
+  const throttled = await rateLimitWebhookIp(request, "email");
+  if (throttled) return throttled;
+
   const { provider } = await params;
   const workspaceId = request.nextUrl.searchParams.get("ws");
   if (!workspaceId) {
