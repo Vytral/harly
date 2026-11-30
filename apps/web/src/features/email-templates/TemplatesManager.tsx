@@ -285,7 +285,7 @@ export function TemplatesManager({
           </span>
           <span className="mt-0.5 block truncate text-[13px] text-soft-ink">{t(`starters.${starter.key}.subject`)}</span>
         </span>
-        <CaretRightIcon className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
+        <CaretRightIcon className="size-4 shrink-0 text-faint-ink transition-transform group-hover:translate-x-0.5" />
       </button>
     );
   }
@@ -298,7 +298,7 @@ export function TemplatesManager({
           {templates.length > 0 && (
             <>
               <div className="relative w-full sm:w-64">
-                <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-quiet-mist" />
+                <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint-ink" />
                 <Input
                   aria-label={t("searchLabel")}
                   placeholder={t("searchPlaceholder")}
@@ -408,7 +408,7 @@ export function TemplatesManager({
                 </span>
                 <span className="mt-1 block truncate text-[13px] font-medium text-near-ink/80">{template.subject}</span>
                 <span className="mt-0.5 line-clamp-1 text-[13px] text-soft-ink">{stripHtml(template.body)}</span>
-                <span className="mt-1 block text-xs text-quiet-mist">
+                <span className="mt-1 block text-xs text-faint-ink">
                   {t.rich("updatedAgo", { time: () => <RelativeTime value={template.updatedAt} /> })}
                 </span>
               </button>
@@ -448,7 +448,7 @@ export function TemplatesManager({
                 >
                   <TrashIcon className="size-4" />
                 </Button>
-                <CaretRightIcon aria-hidden className="size-4 text-quiet-mist" />
+                <CaretRightIcon aria-hidden className="size-4 text-faint-ink" />
               </div>
             </div>
           ))}

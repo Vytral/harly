@@ -47,7 +47,7 @@ export function CandidateStageStepper({
                 "inline-flex items-center gap-1 whitespace-nowrap transition-colors duration-150",
                 state === "current" && "font-semibold text-near-ink",
                 state === "done" && "font-medium text-soft-ink",
-                state === "todo" && "text-quiet-mist",
+                state === "todo" && "text-faint-ink",
               )}
             >
               {state === "done" ? (

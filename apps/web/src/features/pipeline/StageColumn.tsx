@@ -153,7 +153,7 @@ export function StageColumn({
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label={t("stageSettings", { name: displayName })}
-              className="flex size-6 shrink-0 items-center justify-center rounded-full text-quiet-mist opacity-0 transition-opacity hover:text-near-ink focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover/board:opacity-100 data-[state=open]:opacity-100"
+              className="flex size-6 shrink-0 items-center justify-center rounded-full text-faint-ink opacity-0 transition-opacity hover:text-near-ink focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover/board:opacity-100 data-[state=open]:opacity-100"
             >
               <svg
                 width="14"
@@ -229,7 +229,7 @@ export function StageColumn({
             <div
               className={cn(
                 "flex min-h-16 items-center justify-center rounded-[var(--radius-md)] text-center transition-colors",
-                isOver ? "text-success-olive" : "text-quiet-mist",
+                isOver ? "text-success-olive" : "text-faint-ink",
               )}
             >
               <span className="font-chrome text-[11px]">

@@ -69,7 +69,7 @@ function AssistantPreview({
           </span>
         </div>
         {poweredBy ? (
-          <p className="mt-1 text-[11px] leading-none text-quiet-mist">{t("poweredBy")}</p>
+          <p className="mt-1 text-[11px] leading-none text-faint-ink">{t("poweredBy")}</p>
         ) : null}
       </div>
     </div>

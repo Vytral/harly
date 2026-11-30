@@ -335,7 +335,7 @@ export function NotificationsBell({
                               {item.body}
                             </span>
                           ) : null}
-                          <span className="mt-1 block text-[11.5px] text-quiet-mist">
+                          <span className="mt-1 block text-[11.5px] text-faint-ink">
                             <RelativeTime value={item.createdAt} />
                           </span>
                         </span>

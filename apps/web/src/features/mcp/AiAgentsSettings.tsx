@@ -191,7 +191,7 @@ function ConnectionRow({ connection, showUser, isYours, busy, onRevoke }: { conn
           {isYours && showUser ? <StatusPill tone="success" dot={false}>{t("you")}</StatusPill> : null}
         </div>
         <p className="text-[12.5px] text-soft-ink">{meta}</p>
-        {connection.clientHost ? <p className="truncate text-[12px] text-quiet-mist">{connection.clientHost}</p> : null}
+        {connection.clientHost ? <p className="truncate text-[12px] text-faint-ink">{connection.clientHost}</p> : null}
       </div>
       <Button variant="outline" size="sm" onClick={onRevoke} disabled={busy} className="shrink-0 self-start sm:self-center">
         {busy ? t("revoking") : t("revoke")}

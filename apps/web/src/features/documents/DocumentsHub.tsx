@@ -139,7 +139,7 @@ function ExpiresCell({ document }: { document: DocumentListItem }) {
   const tLabels = useTranslations("labels.documents");
   const locale = useLocale();
   const hint = describeExpiry(document.expiresAt, tLabels);
-  if (!document.expiresAt || !hint) return <span className="text-quiet-mist">{t("noDate")}</span>;
+  if (!document.expiresAt || !hint) return <span className="text-faint-ink">{t("noDate")}</span>;
   return (
     <span
       className={cn(
@@ -246,7 +246,7 @@ function LinkedPicker({
           <span className="max-w-32 truncate font-medium text-near-ink">
             {current?.label ?? (value ? t("linkedPicker.selected") : t("filters.anyone"))}
           </span>
-          <ChevronsUpDown className="size-3.5 text-quiet-mist" />
+          <ChevronsUpDown className="size-3.5 text-faint-ink" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-0">

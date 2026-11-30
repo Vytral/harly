@@ -40,7 +40,7 @@ export async function PersonJobsSection({ jobs }: { jobs: PersonJobRow[] }) {
                   {roleKey ? t(`roles.${roleKey}`) : job.role}
                 </span>
               </span>
-              <ChevronRight className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
+              <ChevronRight className="size-4 shrink-0 text-faint-ink transition-transform group-hover:translate-x-0.5" />
             </Link>
           );
         })}

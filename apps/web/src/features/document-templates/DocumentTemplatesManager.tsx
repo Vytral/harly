@@ -155,7 +155,7 @@ export function DocumentTemplatesManager({
                           {t("usedByCount", { count: used })}
                         </StatusPill>
                       ) : (
-                        <span className="text-xs text-quiet-mist">{t("notUsed")}</span>
+                        <span className="text-xs text-faint-ink">{t("notUsed")}</span>
                       )}
                     </span>
                   </span>

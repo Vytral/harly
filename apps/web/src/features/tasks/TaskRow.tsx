@@ -43,7 +43,7 @@ export function TaskRow({ task, handlers }: { task: TaskItem; handlers: TaskHand
       </button>
 
       <div className="min-w-0 flex-1">
-        <p className={cn("truncate text-sm font-medium leading-snug text-near-ink", done && "text-quiet-mist line-through")}>
+        <p className={cn("truncate text-sm font-medium leading-snug text-near-ink", done && "text-faint-ink line-through")}>
           {task.title}
         </p>
         <TaskContextLine task={task} className="mt-1" />

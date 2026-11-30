@@ -2081,7 +2081,7 @@ function ChatWelcome({
               style={{ animationDelay: `${i * 40}ms` }}
             >
               <span>{starter.label}</span>
-              <ArrowUp className="size-3.5 rotate-45 text-quiet-mist transition-colors group-hover:text-near-ink" strokeWidth={2.2} />
+              <ArrowUp className="size-3.5 rotate-45 text-faint-ink transition-colors group-hover:text-near-ink" strokeWidth={2.2} />
             </button>
           </li>
         ))}
@@ -2099,7 +2099,7 @@ function PoweredByFootnote() {
   const { assistant } = useHarlyAI();
   if (!assistant.showPoweredBy || assistant.name === DEFAULT_ASSISTANT_NAME) return null;
   return (
-    <p className="pt-1.5 text-center text-[11px] leading-none text-quiet-mist">
+    <p className="pt-1.5 text-center text-[11px] leading-none text-faint-ink">
       {t("poweredBy")}
     </p>
   );
@@ -2775,7 +2775,7 @@ function HarlyChat({
                   <div className="flex items-center gap-2" aria-live="polite">
                     <ThinkingShimmer label={runningExecution.label} />
                     {doneCount > 0 ? (
-                      <span className="text-[12px] text-quiet-mist">· {t("doneCount", { count: doneCount })}</span>
+                      <span className="text-[12px] text-faint-ink">· {t("doneCount", { count: doneCount })}</span>
                     ) : null}
                   </div>
                 );
@@ -3017,7 +3017,7 @@ function HarlyChat({
                 className="min-h-[36px] bg-transparent py-1 text-base md:text-[13.5px] dark:bg-transparent"
               />
               <PromptInputActions className="items-center justify-between pt-1">
-                <span className="text-[11.5px] text-quiet-mist">
+                <span className="text-[11.5px] text-faint-ink">
                   {t("composerHint")}
                 </span>
                 <PromptInputAction tooltip={isBusy ? t("stop") : t("sendEnter")}>

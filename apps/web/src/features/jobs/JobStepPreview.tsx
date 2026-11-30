@@ -85,7 +85,7 @@ function Value({ children, empty }: { children?: ReactNode; empty: string }) {
   return children ? (
     <span className="text-[14px] font-medium text-near-ink">{children}</span>
   ) : (
-    <span className="text-[14px] text-quiet-mist">{empty}</span>
+    <span className="text-[14px] text-faint-ink">{empty}</span>
   );
 }
 
@@ -129,7 +129,7 @@ function DetailsStep({ d, focus }: { d: StepDraft; focus: string | null }) {
     <div className="space-y-4">
       <Block fields={["title"]} focus={focus} label={t("jobTitle")}>
         <h3 className="font-display text-[22px] leading-tight tracking-tight text-near-ink">
-          {d.title.trim() || <span className="text-quiet-mist">{t("yourJobTitle")}</span>}
+          {d.title.trim() || <span className="text-faint-ink">{t("yourJobTitle")}</span>}
         </h3>
       </Block>
       <div className="grid grid-cols-2 gap-x-4 gap-y-3">
@@ -188,7 +188,7 @@ function DescriptionStep({ d, focus }: { d: StepDraft; focus: string | null }) {
         {hasHtml(d.description) ? (
           <RichBody html={d.description} className="prose-job mt-2 max-w-none text-[14px]" />
         ) : (
-          <p className="mt-2 text-[14px] text-quiet-mist">
+          <p className="mt-2 text-[14px] text-faint-ink">
             {t("descriptionPlaceholder")}
           </p>
         )}
@@ -205,12 +205,12 @@ function DescriptionStep({ d, focus }: { d: StepDraft; focus: string | null }) {
           >
             <Block fields={[`section:${s.id}`]} focus={focus} label={t("writing")}>
               <p className="text-[15px] font-semibold text-near-ink">
-                {s.title.trim() || <span className="text-quiet-mist">{t("untitledSection")}</span>}
+                {s.title.trim() || <span className="text-faint-ink">{t("untitledSection")}</span>}
               </p>
               {hasHtml(s.body) ? (
                 <RichBody html={s.body} className="prose-job mt-2 max-w-none text-[14px]" />
               ) : (
-                <p className="mt-2 text-[14px] text-quiet-mist">{t("emptySection")}</p>
+                <p className="mt-2 text-[14px] text-faint-ink">{t("emptySection")}</p>
               )}
             </Block>
           </motion.div>
@@ -262,7 +262,7 @@ function CompensationStep({ d, focus }: { d: StepDraft; focus: string | null }) 
       >
         <p className="text-[11px] font-semibold uppercase tracking-wide text-soft-ink">{t("salary")}</p>
         <p className="mt-1 font-display text-[24px] leading-tight tracking-tight tabular-nums text-near-ink">
-          {text ?? <span className="text-quiet-mist">{t("notShown")}</span>}
+          {text ?? <span className="text-faint-ink">{t("notShown")}</span>}
         </p>
         <div className="mt-3 h-2 overflow-clip rounded-full bg-soft-kraft">
           <div
@@ -348,7 +348,7 @@ function FormField({
         <span
           aria-hidden={visibility !== "optional"}
           className={cn(
-            "text-[11px] font-normal text-quiet-mist transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
+            "text-[11px] font-normal text-faint-ink transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
             visibility === "optional" ? "translate-x-0 opacity-100" : "-translate-x-1 opacity-0",
           )}
         >
@@ -357,7 +357,7 @@ function FormField({
         {disabled ? (
           <span className="ml-auto text-[11px] font-normal text-soft-ink">{t("hiddenFromCandidates")}</span>
         ) : fixed ? (
-          <span className="ml-auto text-[11px] font-normal text-quiet-mist">{t("alwaysAsked")}</span>
+          <span className="ml-auto text-[11px] font-normal text-faint-ink">{t("alwaysAsked")}</span>
         ) : null}
       </div>
       <div

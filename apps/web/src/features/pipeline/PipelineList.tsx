@@ -488,7 +488,7 @@ export function PipelineList({
           })}
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-              <Search className="size-5 text-quiet-mist" />
+              <Search className="size-5 text-faint-ink" />
               <p className="text-sm text-soft-ink">
                 {t("noCandidates")}
               </p>

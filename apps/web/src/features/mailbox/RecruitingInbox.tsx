@@ -147,7 +147,7 @@ function FilterTabs({
           >
             {inboxFilterLabel(value, tRoot)}
             {count > 0 ? (
-              <span className={cn("tabular-nums", active ? "text-pure-snow/70" : value === "unread" ? "font-semibold text-near-ink" : "text-quiet-mist")}>
+              <span className={cn("tabular-nums", active ? "text-pure-snow/70" : value === "unread" ? "font-semibold text-near-ink" : "text-faint-ink")}>
                 {count}
                 {active && hasMore && value === filter ? "+" : ""}
               </span>

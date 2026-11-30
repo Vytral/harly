@@ -455,7 +455,7 @@ export function Histogram({ data, color = "var(--chart-2)" }: { data: { bucket: 
     <div className="flex h-44 items-end gap-2" role="img" aria-label={summary}>
       {data.map((d) => (
         <div key={d.bucket} className="flex flex-1 flex-col items-center gap-2">
-          <span className={cn("text-xs font-semibold tabular-nums", d.count > 0 ? "text-near-ink" : "text-quiet-mist")}>
+          <span className={cn("text-xs font-semibold tabular-nums", d.count > 0 ? "text-near-ink" : "text-faint-ink")}>
             {d.count}
           </span>
           <div className="flex w-full flex-1 items-end border-b border-hairline">

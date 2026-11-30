@@ -119,7 +119,7 @@ function StageAge({
     <span
       className={cn(
         "font-chrome tabular shrink-0 whitespace-nowrap text-[11px]",
-        stale ? "text-warning-clay" : "text-quiet-mist",
+        stale ? "text-warning-clay" : "text-faint-ink",
       )}
     >
       {stale ? t("stuckDays", { days }) : t("days", { days })}
@@ -262,7 +262,7 @@ export function CandidateCard({
                 <ApplicationStatusBadge status={application.status} />
               ) : null}
               {application.ownerName ? (
-                <span className="font-chrome min-w-0 truncate text-[11px] text-quiet-mist">
+                <span className="font-chrome min-w-0 truncate text-[11px] text-faint-ink">
                   {application.ownerName}
                 </span>
               ) : null}
@@ -283,7 +283,7 @@ export function CandidateCard({
           {...listeners}
           data-pipeline-handle={application.id}
           onClick={(event) => event.stopPropagation()}
-          className="shrink-0 touch-none cursor-grab rounded-md p-1 text-quiet-mist opacity-0 transition hover:text-near-ink group-hover:opacity-100 active:cursor-grabbing"
+          className="shrink-0 touch-none cursor-grab rounded-md p-1 text-faint-ink opacity-0 transition hover:text-near-ink group-hover:opacity-100 active:cursor-grabbing"
           aria-label={t("dragCandidate", { name: fullName })}
         >
           <DotsSixVerticalIcon className="size-3.5" />

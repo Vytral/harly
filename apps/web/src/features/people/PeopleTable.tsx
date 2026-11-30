@@ -195,11 +195,11 @@ function PersonRow({ person }: { person: PersonListRow }) {
             ) : null}
           </span>
         ) : (
-          <span className="text-quiet-mist">{t("none")}</span>
+          <span className="text-faint-ink">{t("none")}</span>
         )}
       </td>
       <td className={cn(dataTd, "hidden whitespace-nowrap text-[13px] text-soft-ink sm:table-cell")}>
-        {person.timezone ?? <span className="text-quiet-mist">{t("none")}</span>}
+        {person.timezone ?? <span className="text-faint-ink">{t("none")}</span>}
       </td>
     </tr>
   );

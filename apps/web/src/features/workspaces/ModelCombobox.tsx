@@ -115,7 +115,7 @@ export function ModelCombobox({
             {value ? (
               <span className="font-mono text-sm text-near-ink">{value}</span>
             ) : (
-              <span className="text-quiet-mist">{placeholder}</span>
+              <span className="text-faint-ink">{placeholder}</span>
             )}
           </span>
           {loading ? (

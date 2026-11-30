@@ -114,7 +114,7 @@ function CardHead({ title, subtitle }: { title: string; subtitle: string }) {
           <button
             type="button"
             aria-label={t("aboutLabel", { title })}
-            className="grid size-6 place-items-center rounded-full text-quiet-mist transition-colors hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+            className="grid size-6 place-items-center rounded-full text-faint-ink transition-colors hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
           >
             <Info className="size-3.5" strokeWidth={1.8} />
           </button>
@@ -356,7 +356,7 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
       />
 
       <Card className="flex-row items-center gap-2.5 py-3.5 px-5">
-        <Info className="size-4 shrink-0 text-quiet-mist" strokeWidth={1.8} />
+        <Info className="size-4 shrink-0 text-faint-ink" strokeWidth={1.8} />
         <p className="text-[13px] text-soft-ink">
           <span className="font-medium text-near-ink">{t("displayingResults", { range: rangeLower })}</span>
           {` · ${formatDataAsOf(t, locale, data.generatedAt, data.timeZone)}`}

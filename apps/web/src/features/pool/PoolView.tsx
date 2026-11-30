@@ -211,7 +211,7 @@ export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
 
   function renderScore(candidate: PoolCandidate) {
     if (candidate.bestScore == null) {
-      return <span className="text-[13px] text-quiet-mist">{t("notScored")}</span>;
+      return <span className="text-[13px] text-faint-ink">{t("notScored")}</span>;
     }
     return (
       <div className="flex items-center gap-1.5">

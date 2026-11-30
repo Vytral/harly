@@ -244,7 +244,7 @@ export function TasksView({
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-60">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-quiet-mist" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint-ink" />
           <Input
             type="search"
             aria-label={t("searchLabel")}

@@ -8,10 +8,10 @@ import { describe, expect, it } from "vitest";
  * "Type"). Two levels:
  *
  * - Enforced now: the retired legacy colour aliases (pine, clay, sage, lime,
- *   rust, kraft, paper, ink, ink-soft) never come back.
+ *   rust, kraft, paper, ink, ink-soft) never come back, and content text never
+ *   uses `text-quiet-mist` (it is for placeholders and disabled state).
  * - Reported, not yet enforced: raw Tailwind palette colours, arbitrary pixel
- *   font sizes outside the eight-size scale, `uppercase` labels, and
- *   `text-quiet-mist` on content. The screen-by-screen 0.6.0 work removes them;
+ *   font sizes outside the eight-size scale and `uppercase` labels. The screen-by-screen 0.6.0 work removes them;
  *   once it lands, flip `ENFORCE_REPORTED_RULES` to true and keep the allowlist
  *   for the places that genuinely need an exception.
  */
@@ -72,7 +72,8 @@ const SCALE_PX = new Set(["11", "12", "13", "14", "15", "18", "28", "32"]);
 const ARBITRARY_TEXT_PX = /(?<![\w-])text-\[(\d+(?:\.\d+)?)px\]/g;
 
 const UPPERCASE = /(?<![\w-])uppercase(?![\w-])/;
-const QUIET_MIST_TEXT = /(?<![\w-])text-quiet-mist(?![\w-/])/;
+/** Bare `text-quiet-mist` (placeholders and disabled variants such as `placeholder:` are fine). */
+const QUIET_MIST_TEXT = /(?<![\w:-])text-quiet-mist(?![\w/-])/;
 
 function offendersFor(test: (source: string) => boolean, scope = adminFiles) {
   return scope.filter(({ source }) => test(source)).map(({ rel }) => rel);
@@ -97,7 +98,7 @@ describe("design tokens", () => {
   });
 
   describe("reported rules", () => {
-    const rules: Array<[string, string[]]> = [
+    const rules: Array<[string, string[], boolean?]> = [
       ["raw Tailwind palette colour", offendersFor((source) => RAW_PALETTE.test(source))],
       [
         "pixel font size outside the type scale",
@@ -109,13 +110,14 @@ describe("design tokens", () => {
         "uppercase label outside menus",
         offendersFor((source) => UPPERCASE.test(source)).filter((rel) => rel.startsWith("features/")),
       ],
-      ["text-quiet-mist on content (use text-faint-ink)", offendersFor((source) => QUIET_MIST_TEXT.test(source))],
+      // Done in 0.6.0, so already enforced.
+      ["text-quiet-mist on content (use text-faint-ink)", offendersFor((source) => QUIET_MIST_TEXT.test(source)), true],
     ];
 
-    for (const [rule, offenders] of rules) {
+    for (const [rule, offenders, enforced] of rules) {
       it(`reports: ${rule}`, () => {
         report(rule, offenders);
-        if (ENFORCE_REPORTED_RULES) expect(offenders).toEqual([]);
+        if (ENFORCE_REPORTED_RULES || enforced) expect(offenders).toEqual([]);
       });
     }
   });

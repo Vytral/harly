@@ -126,7 +126,7 @@ function DaySeparator({ previous, current }: { previous: string | null; current:
   );
   if (!label) return null;
   return (
-    <div className="flex items-center gap-3 py-1 text-[11px] font-medium text-quiet-mist" role="separator">
+    <div className="flex items-center gap-3 py-1 text-[11px] font-medium text-faint-ink" role="separator">
       <span className="h-px flex-1 bg-hairline" />
       {label}
       <span className="h-px flex-1 bg-hairline" />
@@ -367,7 +367,7 @@ export function InboxThreadReader({
           </div>
         ) : (
           <div className="flex h-full flex-col items-center justify-center px-6 py-16 text-center">
-            <EnvelopeSimpleDuotoneIcon className="size-10 text-quiet-mist" />
+            <EnvelopeSimpleDuotoneIcon className="size-10 text-faint-ink" />
             <p className="mt-3 text-sm font-medium">{t("emptyTitle")}</p>
             <p className="mt-1 max-w-xs text-xs leading-5 text-soft-ink">{t("emptyDescription")}</p>
           </div>
@@ -418,7 +418,7 @@ export function InboxThreadReader({
             <button
               type="button"
               onClick={() => onComposerOpenChange(true)}
-              className="mx-auto flex h-11 w-full max-w-3xl items-center gap-3 rounded-full bg-card-inset px-4 text-left text-sm text-quiet-mist transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+              className="mx-auto flex h-11 w-full max-w-3xl items-center gap-3 rounded-full bg-card-inset px-4 text-left text-sm text-faint-ink transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
             >
               <span className="min-w-0 flex-1 truncate">{t("replyTo", { name: participantName })}</span>
               <Kbd>R</Kbd>

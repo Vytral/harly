@@ -101,7 +101,7 @@ export function TaskList({
               aria-expanded={!isCollapsed}
             >
               <ChevronRight
-                className={cn("size-3.5 text-quiet-mist transition-transform", !isCollapsed && "rotate-90")}
+                className={cn("size-3.5 text-faint-ink transition-transform", !isCollapsed && "rotate-90")}
               />
               <span aria-hidden className={cn("size-2 rounded-full", group.dot)} />
               <span className="text-[13px] font-semibold text-near-ink">{groupLabel(t, group.key)}</span>

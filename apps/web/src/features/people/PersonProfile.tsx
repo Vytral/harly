@@ -129,7 +129,7 @@ async function NothingElseFooter() {
   return (
     <div className="flex flex-col items-center gap-1.5 pt-2 pb-6 text-center">
       <div className="h-px w-10 bg-hairline" />
-      <p className="text-xs text-quiet-mist">
+      <p className="text-xs text-faint-ink">
         {t("nothingElse")}
       </p>
     </div>

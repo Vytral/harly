@@ -127,7 +127,7 @@ export function InboxActionsPanel({
               </Button>
             ) : null}
           </div>
-          {thread.candidateId ? <p className="mt-3 text-[11px] leading-4 text-quiet-mist">{t("candidateProfileHint")}</p> : null}
+          {thread.candidateId ? <p className="mt-3 text-[11px] leading-4 text-faint-ink">{t("candidateProfileHint")}</p> : null}
         </section>
 
         <section className="space-y-4" aria-labelledby={`${idPrefix}-context-heading`}>
@@ -171,7 +171,7 @@ export function InboxActionsPanel({
         <section className="border-t border-hairline pt-4" aria-labelledby={`${idPrefix}-ai-heading`}>
           <div className="mb-3 flex items-center justify-between gap-2">
             <h3 id={`${idPrefix}-ai-heading`} className={sectionTitle}>{t("aiHeading")}</h3>
-            <span className="text-[11px] text-quiet-mist">{t("reviewBeforeUsing")}</span>
+            <span className="text-[11px] text-faint-ink">{t("reviewBeforeUsing")}</span>
           </div>
           <div className="space-y-2">
             <Button className="w-full justify-start" size="sm" variant="outline" disabled={aiPending} onClick={() => runAi(onSummarize, (result) => setAiSummary(result.summary ?? null))}>

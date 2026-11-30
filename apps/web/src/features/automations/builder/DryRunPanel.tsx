@@ -556,7 +556,7 @@ export function DryRunPanel({
                         className={cn(
                           "mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
                           step.status === "skipped"
-                            ? "bg-soft-kraft text-quiet-mist"
+                            ? "bg-soft-kraft text-faint-ink"
                             : step.status === "failed" ||
                                 step.status === "uncertain"
                               ? "bg-danger-rust/15 text-danger-rust"
@@ -597,7 +597,7 @@ export function DryRunPanel({
                           {step.detail}
                         </p>
                         {step.virtualTime && (
-                          <p className="mt-1.5 flex items-center gap-1 text-[10px] text-quiet-mist">
+                          <p className="mt-1.5 flex items-center gap-1 text-[10px] text-faint-ink">
                             <Clock className="size-3" />
                             <span>
                               {t("virtualTime", {
@@ -665,7 +665,7 @@ export function DryRunPanel({
                 surface: "warm-paper",
               })}
             />
-            <span className="font-normal text-quiet-mist">
+            <span className="font-normal text-faint-ink">
               {t("virtualStartHelp")}
             </span>
           </label>

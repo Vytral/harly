@@ -699,7 +699,7 @@ export function DocumentDetailView({
                   {activeHolds.map((hold) => (
                     <li key={hold.id} className="rounded-[var(--radius-inner)] bg-card-inset px-3 py-2">
                       {hold.reason}
-                      {hold.reference ? <span className="block text-quiet-mist">{t("holdReference", { reference: hold.reference })}</span> : null}
+                      {hold.reference ? <span className="block text-faint-ink">{t("holdReference", { reference: hold.reference })}</span> : null}
                     </li>
                   ))}
                 </ul>

@@ -376,7 +376,7 @@ export function MailComposer({
         ) : null}
         <div className="ml-auto flex items-center gap-2">
           {footerNote ? <span className="text-[11px] text-muted-foreground">{footerNote}</span> : null}
-          <span className="hidden text-[11px] text-quiet-mist sm:inline">{t("sendShortcut")}</span>
+          <span className="hidden text-[11px] text-faint-ink sm:inline">{t("sendShortcut")}</span>
           {onCancel ? (
             <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={sending}>{t("cancel")}</Button>
           ) : null}
