@@ -1270,7 +1270,8 @@
       "returns": "Returns to {host}",
       "allow": "Allow {client} to use {workspace}?",
       "signed_in": "Signed in as {email}. The app acts as you and can only do what your role in Harly allows.",
-      "unverified_warning": "Harly doesn't recognize this app. Only continue if you started this connection yourself and trust {host} with your hiring data."
+      "unverified_warning": "Harly doesn't recognize this app. Only continue if you started this connection yourself and trust {host} with your hiring data.",
+      "unverified_write_warning": "This unverified app is asking for permission to change data (the write access listed below). Anyone can register an app with any name, so approve only if you know and control this app. It will be able to act as you."
     },
     "scope": {
       "read": "Read",

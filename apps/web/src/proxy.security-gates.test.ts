@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 const state = vi.hoisted(() => ({
   results: [] as unknown[][],
   calls: 0,
+  fail: false,
 }));
 
 function chain(result: unknown[]) {
@@ -34,7 +35,10 @@ vi.mock("@harly/db", () => {
   return {
     db: {
       // proxy.ts issues the five lookups in a fixed order inside Promise.all.
-      select: () => chain(state.results[state.calls++ % 5] ?? []),
+      select: () => {
+        if (state.fail) throw new Error("db unavailable");
+        return chain(state.results[state.calls++ % 5] ?? []);
+      },
       delete: () => chain([]),
     },
     workspaceSettings: table,
@@ -145,5 +149,16 @@ describe("proxy: setup gates on the security pages", () => {
     setLookups({ require2fa: true });
     const response = await proxy(request("/dashboard"));
     expect(redirectPath(response)).toBe("/setup-2fa");
+  });
+
+  it("fails closed (503) when the policy lookup errors", async () => {
+    setLookups({});
+    state.fail = true;
+    try {
+      const response = await proxy(request("/dashboard"));
+      expect(response.status).toBe(503);
+    } finally {
+      state.fail = false;
+    }
   });
 });

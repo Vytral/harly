@@ -1201,6 +1201,19 @@ export async function acceptWorkspaceInvitationAction(
         return { success: false, error: t("invitationRoleMissing") };
       }
 
+      // Reaching this point means the caller presented the invitation id
+      // (delivered only inside the invitation email) for a pending invitation
+      // addressed to their account email, which is proof of mailbox control.
+      // Mark the address verified so an account created by someone who merely
+      // knew the email (and never proved it) is verified only by this proof,
+      // and so a later sign-in does not depend on a separate verification mail.
+      if (!session.user.emailVerified) {
+        await tx
+          .update(authUsers)
+          .set({ emailVerified: true, updatedAt: new Date() })
+          .where(eq(authUsers.id, session.user.id));
+      }
+
       // Already a member: keep the current role. Role changes for existing
       // members belong to the members UI (last-owner / self-demote guards),
       // not to invitation accept — still consume the invitation and land in
@@ -1444,6 +1457,19 @@ export async function rotateInviteLinkAction(): Promise<InviteLinkResult> {
   try {
     assertNotDemo();
     const context = await requirePermission("invite_links:manage");
+
+    // Rotating re-enables the link at its stored role, so the caller must be
+    // allowed to hand out that role (same rule as enabling the link).
+    const existingLink = await readInviteLink(context.organization.id);
+    const storedRole = existingLink?.role ?? "recruiter";
+    if (isOwnerRole(storedRole)) {
+      return { success: false, error: t("inviteOwnerBlocked") };
+    }
+    const privilegeError = await assignRolePrivilegeError(context, storedRole);
+    if (privilegeError) {
+      return { success: false, error: privilegeError };
+    }
+
     const token = crypto.randomBytes(18).toString("base64url");
     await db
       .insert(workspaceSettings)

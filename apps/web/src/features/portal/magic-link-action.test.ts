@@ -8,6 +8,7 @@ const m = vi.hoisted(() => ({
   createElement: vi.fn(),
   portalMagicLinkSubject: vi.fn(() => "localized-subject"),
   hasSender: true,
+  passesRateLimit: vi.fn<(key: string, tiers: unknown) => Promise<boolean>>(async () => true),
 }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({}),
@@ -44,6 +45,10 @@ vi.mock("@/lib/portal-auth-methods", () => ({
   getPortalAuthMethods: async () => ({ magicLink: m.magicLink }),
 }));
 vi.mock("@/lib/email", () => ({ getWorkspaceEmailSender: async () => (m.hasSender ? { send: m.send } : null) }));
+vi.mock("@/lib/portal-rate-limit", () => ({
+  passesPortalRateLimit: m.passesRateLimit,
+  pseudonymize: (v: string) => `h(${v})`,
+}));
 vi.mock("@/lib/portal-credentials", () => ({ findActiveCandidateByEmail: m.findActiveCandidateByEmail }));
 vi.mock("@/server/api/ratelimit", () => ({ clientIp: () => "1.1.1.1", enforceRateLimit: vi.fn(async () => undefined) }));
 vi.mock("@/lib/logger", () => ({ createLogger: () => ({ error: vi.fn(), info: vi.fn(), warn: vi.fn() }) }));
@@ -72,6 +77,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.unstubAllEnvs();
   m.hasSender = true;
+  m.passesRateLimit.mockReset();
+  m.passesRateLimit.mockResolvedValue(true);
   m.findActiveCandidateByEmail.mockReset();
   m.findActiveCandidateByEmail.mockResolvedValue(null);
 });
@@ -122,6 +129,29 @@ describe("sendPortalMagicLinkAction server-side gating", () => {
     m.hasSender = false;
     vi.stubEnv("NODE_ENV", "production");
     m.findActiveCandidateByEmail.mockResolvedValue({ firstName: "Casey", preferredEmailLocale: null });
+    const r = await sendPortalMagicLinkAction("a@example.com");
+    expect(r.ok).toBe(false);
+    expect(m.send).not.toHaveBeenCalled();
+  });
+});
+
+describe("sendPortalMagicLinkAction per-recipient throttle", () => {
+  it("uses a persistent bucket keyed by the hashed email and sends nothing once exhausted", async () => {
+    m.magicLink = true;
+    m.passesRateLimit.mockResolvedValue(false);
+    const r = await sendPortalMagicLinkAction("Victim@Example.com");
+    expect(r).toEqual({ ok: true });
+    expect(m.passesRateLimit).toHaveBeenCalledWith(
+      "magicmail:ws1:h(email:victim@example.com)",
+      [{ limit: 3, windowMs: 15 * 60_000 }],
+    );
+    expect(m.createMagicLinkToken).not.toHaveBeenCalled();
+    expect(m.send).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the rate-limit store is unavailable", async () => {
+    m.magicLink = true;
+    m.passesRateLimit.mockRejectedValue(new Error("db down"));
     const r = await sendPortalMagicLinkAction("a@example.com");
     expect(r.ok).toBe(false);
     expect(m.send).not.toHaveBeenCalled();

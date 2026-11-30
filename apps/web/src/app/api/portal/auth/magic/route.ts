@@ -29,6 +29,13 @@ export async function POST(request: NextRequest) {
   if (request.headers.get("sec-fetch-site") === "cross-site") {
     return redirectTo("/portal/login?error=invalid_token");
   }
+  // Browsers also send Origin on form POSTs. Where present it must be this
+  // deployment's public origin (the same check the passkey routes get from
+  // WebAuthn's expectedOrigin), covering clients without Fetch Metadata.
+  const origin = request.headers.get("origin");
+  if (origin !== null && origin !== new URL(getHarlyPublicOrigin()).origin) {
+    return redirectTo("/portal/login?error=invalid_token");
+  }
 
   let token: string | null = null;
   try {

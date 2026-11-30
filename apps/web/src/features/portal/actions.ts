@@ -2,7 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { createElement } from "react";
-import { and, eq, asc, count, desc, gt } from "drizzle-orm";
+import { and, eq, asc, desc } from "drizzle-orm";
 import { z } from "zod";
 import { getLocale, getTranslations } from "@/i18n/server";
 
@@ -12,7 +12,6 @@ import {
   jobs,
   offers,
   signatureRecipients,
-  candidatePortalMagicLinks,
 } from "@harly/db";
 import {
   PortalMagicLinkEmail,
@@ -26,6 +25,7 @@ import {
   resolvePortalSession,
 } from "@/lib/portal-auth";
 import { getWorkspaceEmailSender } from "@/lib/email";
+import { passesPortalRateLimit, pseudonymize } from "@/lib/portal-rate-limit";
 import { getPortalAuthMethods } from "@/lib/portal-auth-methods";
 import { findActiveCandidateByEmail } from "@/lib/portal-credentials";
 import { createLogger } from "@/lib/logger";
@@ -115,24 +115,18 @@ export async function sendPortalMagicLinkAction(
     return { ok: true };
   }
 
-  // Limit delivery per recipient as well as token creation. Replacing an
-  // unconsumed token alone does not stop an unauthenticated caller from
-  // repeatedly sending branded mail.
-  const [recent] = await db
-    .select({ count: count() })
-    .from(candidatePortalMagicLinks)
-    .where(
-      and(
-        eq(candidatePortalMagicLinks.workspaceId, workspaceId),
-        eq(candidatePortalMagicLinks.email, parsed.data),
-        gt(
-          candidatePortalMagicLinks.createdAt,
-          new Date(Date.now() - 15 * 60_000),
-        ),
-      ),
+  // Limit delivery per recipient as well as token creation. createMagicLinkToken
+  // deletes the recipient's earlier rows, so counting table rows can never
+  // reach the limit; use a persistent rate-limit bucket keyed by the
+  // pseudonymized address instead.
+  try {
+    const withinLimit = await passesPortalRateLimit(
+      `magicmail:${workspaceId}:${pseudonymize(`email:${parsed.data.toLowerCase()}`)}`,
+      [{ limit: 3, windowMs: 15 * 60_000 }],
     );
-  if ((recent?.count ?? 0) >= 3) {
-    return { ok: true };
+    if (!withinLimit) return { ok: true };
+  } catch {
+    return { ok: false, error: t("sendLinkFailed") };
   }
 
   try {

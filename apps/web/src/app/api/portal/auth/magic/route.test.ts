@@ -97,4 +97,16 @@ describe("portal magic link route", () => {
     expect(m.consume).not.toHaveBeenCalled();
     expect(res.headers.get("location")).toContain("error=invalid_token");
   });
+
+  it("POST refuses a mismatched Origin header without consuming the token", async () => {
+    const res = await POST(post("abc", { origin: "https://evil.example" }));
+    expect(m.consume).not.toHaveBeenCalled();
+    expect(res.headers.get("location")).toContain("error=invalid_token");
+  });
+
+  it("POST accepts the deployment's own Origin", async () => {
+    const res = await POST(post("abc", { origin: "https://ats.example.test" }));
+    expect(m.consume).toHaveBeenCalledWith("abc");
+    expect(res.headers.get("location")).toBe("https://ats.example.test/portal/dashboard");
+  });
 });
