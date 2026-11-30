@@ -438,7 +438,12 @@ export async function submitApplicationAction(
       locale: await getLocale(),
     });
 
-    if (!result.ok) {
+    // An email that already applied (or cannot be used) gets the same answer as
+    // a first application, so the form cannot be used to test who has applied.
+    const indistinguishable =
+      !result.ok &&
+      (result.code === "alreadyApplied" || result.code === "duplicateApplication");
+    if (!result.ok && !indistinguishable) {
       return {
         status: "error",
         message: t(`failures.${result.code}`),
