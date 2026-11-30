@@ -161,6 +161,8 @@ export async function retryDelivery(input: {
       status: "pending",
       attempts: 0,
       nextRetryAt: null,
+      // Retrying a deferred email means "send it now", not "wait for its time again".
+      sendAt: null,
       lockedAt: null,
       lockedBy: null,
       payload: {
