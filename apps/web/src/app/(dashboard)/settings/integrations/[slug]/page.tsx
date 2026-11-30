@@ -11,7 +11,10 @@ import {
   HCaptchaLogo,
   ReCaptchaLogo,
 } from "@/components/ui/icons/brands";
-import { CaretLeftIcon, SealCheckDuotoneIcon } from "@/components/ui/icons/phosphor";
+import {
+  BadgeCheckIcon,
+  ChevronLeftIcon,
+} from "lucide-react";
 import { DemoLockedNotice } from "@/features/demo/DemoLockedNotice";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { integrationHealthKeyForSlug } from "@/features/integrations/health/registry-mapping";
@@ -88,7 +91,7 @@ const DETAIL_LOGOS: Record<IntegrationSlug, Logo> = {
   linkedin: svgBrand("linkedin", "LinkedIn"),
   zapier: svgBrand("zapier", "Zapier"),
   webhooks: svgBrand("zapier", "Webhooks"),
-  "harly-sign": SealCheckDuotoneIcon,
+  "harly-sign": BadgeCheckIcon,
   docuseal: DocuSealLogo,
   turnstile: CloudflareLogo,
   recaptcha: ReCaptchaLogo,
@@ -155,7 +158,7 @@ export default async function IntegrationDetailPage({
         href="/settings/integrations"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
-        <CaretLeftIcon className="size-4" />
+        <ChevronLeftIcon className="size-4" />
         {t("integrations")}
       </Link>
 

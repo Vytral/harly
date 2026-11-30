@@ -138,6 +138,14 @@ export const ACTION_TOOL_MANIFESTS_V2: readonly AutomationToolManifestV2[] = [
         description: "Only when the destination is a rejected stage: email the candidate the rejection. Default: false.",
         supportsBinding: false,
       },
+      {
+        name: "withoutOfferReason",
+        type: "string",
+        required: false,
+        description: "Only when the destination is a hired stage: why the candidate is hired without an accepted offer. Hiring needs an accepted offer; without one and without this reason the step fails.",
+        maxLength: 500,
+        supportsBinding: true,
+      },
     ],
     outputs: [
       { path: "applicationId", type: "string", nullable: false, description: "Target application ID" },
@@ -158,7 +166,7 @@ export const ACTION_TOOL_MANIFESTS_V2: readonly AutomationToolManifestV2[] = [
     type: "set_status",
     version: 1,
     label: "Set application status",
-    description: "Update the status of an application (active, hired, rejected, or withdrawn). Hiring withdraws the candidate's other applications and closes open offers.",
+    description: "Update the status of an application (active, hired, rejected, or withdrawn). Hiring needs an accepted offer (or withoutOfferReason), withdraws the candidate's other applications and closes open offers.",
     category: "candidate",
     effect: "internal_write",
     requiresPermission: operationPermission("application.hire"),
@@ -206,6 +214,14 @@ export const ACTION_TOOL_MANIFESTS_V2: readonly AutomationToolManifestV2[] = [
         required: false,
         description: "For status rejected: email the candidate the rejection (default true). For status active: email the stage update (default false).",
         supportsBinding: false,
+      },
+      {
+        name: "withoutOfferReason",
+        type: "string",
+        required: false,
+        description: "Only for status hired: why the candidate is hired without an accepted offer. Hiring needs an accepted offer; without one and without this reason the step fails.",
+        maxLength: 500,
+        supportsBinding: true,
       },
     ],
     outputs: [

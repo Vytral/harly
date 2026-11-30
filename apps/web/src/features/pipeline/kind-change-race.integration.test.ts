@@ -178,6 +178,9 @@ describe.skipIf(!runPipelineIntegration)("stage kind change vs an in-flight move
         stageId: job.stages.applied!.id,
         jobId: job.jobId,
       });
+      // When the kind change wins, the REST move becomes a hire, which needs an
+      // accepted offer: the race under test is about placement, not that gate.
+      await fx.addAcceptedOffer(applicationId);
 
       // Hold the application row so the move stalls after it has read the
       // target stage, exactly where a kind change can slip in.

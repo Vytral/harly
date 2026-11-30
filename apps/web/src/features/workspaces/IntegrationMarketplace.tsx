@@ -3,13 +3,13 @@ import type { Route } from "next";
 import type { ComponentType } from "react";
 import { getTranslations } from "next-intl/server";
 
-import { AlertTriangle } from "lucide-react";
-
 import {
+  AlertTriangle,
   ArrowUpRightIcon,
   CheckIcon,
   PlusIcon,
-} from "@/components/ui/icons/phosphor";
+} from "lucide-react";
+
 import { cn } from "@/lib/utils";
 import { BrandTile } from "@/components/ui/brand-tile";
 

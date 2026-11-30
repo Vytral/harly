@@ -93,6 +93,8 @@ export function CandidateProfileTabs({
   emailTemplates = [],
   emailTemplateValues = {},
   scheduleApplications,
+  gatesByApplication,
+  now,
   scheduleMembers,
   scheduleCal,
   currentUserId,
@@ -101,7 +103,7 @@ export function CandidateProfileTabs({
   canFulfilErasure = false,
 }: CandidateProfileTabsProps) {
   const t = useTranslations("candidates.profileTabs");
-  const showOffers = offerAccess
+  const mayViewOffers = offerAccess
     ? offerAccess.canManage || offerAccess.canDecide
     : true;
   // The tab is in the URL (?tab=), so a link and the decision bar can land on it.
@@ -124,6 +126,17 @@ export function CandidateProfileTabs({
     jobTitle: application.jobTitle,
   }));
   const focusedApplication = orderedApplications[0] ?? null;
+  const focusedGates = focusedApplication
+    ? (gatesByApplication[focusedApplication.id] ?? null)
+    : null;
+  // Offers belong to the offer step: the tab appears once an offer exists or
+  // the application in focus has reached an Offer-kind stage.
+  const showOffers = mayViewOffers && (offers.length > 0 || Boolean(focusedGates?.offersTab));
+  // "New offer" lists only applications an offer may be created for now.
+  const offerApplications = jobOptions.filter(
+    (application) => gatesByApplication[application.id]?.createOffer.state === "allowed",
+  );
+  const maySchedule = focusedGates?.scheduleInterview.state === "allowed";
 
   return (
     <Tabs id="candidate-profile-tabs" value={tab} onValueChange={changeTab}>
@@ -223,6 +236,7 @@ export function CandidateProfileTabs({
 
       {/* ── Interviews ── */}
       <TabsContent value="interviews" className="mt-4 space-y-3">
+        {maySchedule ? (
         <div className="flex justify-end">
           <ScheduleDrawer
             candidateId={candidateId}
@@ -240,6 +254,7 @@ export function CandidateProfileTabs({
             }
           />
         </div>
+        ) : null}
         {interviews.length === 0 ? (
           <EmptySection
             icon={CalendarClock}
@@ -257,6 +272,7 @@ export function CandidateProfileTabs({
                 members={scheduleMembers}
                 currentUserId={currentUserId}
                 aiConfigured={aiConfigured}
+                now={now}
               />
             ))}
           </div>
@@ -350,7 +366,7 @@ export function CandidateProfileTabs({
         <OffersPanel
           offers={offers}
           access={offerAccess}
-          applications={jobOptions}
+          applications={offerApplications}
           documents={relatedDocuments}
           offerSignatureChannel={offerSignatureChannel}
         />

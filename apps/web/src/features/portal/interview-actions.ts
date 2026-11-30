@@ -23,6 +23,9 @@ import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 type Result = { ok: true } | { ok: false; error: string };
 
 const idSchema = z.object({ interviewId: z.uuid() });
+/** Within this long after a reschedule request, another one does not notify the team again. */
+const RESCHEDULE_REQUEST_QUIET_MS = 10 * 60_000;
+
 const requestSchema = idSchema.extend({
   note: z.string().trim().max(1000).optional(),
 });
@@ -117,10 +120,15 @@ export async function requestInterviewRescheduleAction(input: {
   if (!interview || !candidate) return { ok: false, error: t("notAvailable") };
 
   const now = new Date();
+  // A repeat request inside the quiet window keeps the latest note but tells
+  // nobody again, so a candidate cannot flood the hiring team with notifications.
+  const alreadyAsked =
+    interview.rescheduleRequestedAt !== null &&
+    now.getTime() - interview.rescheduleRequestedAt.getTime() < RESCHEDULE_REQUEST_QUIET_MS;
   await db
     .update(interviews)
     .set({
-      rescheduleRequestedAt: now,
+      ...(alreadyAsked ? {} : { rescheduleRequestedAt: now }),
       rescheduleRequestNote: parsed.data.note || null,
       candidateConfirmedAt: null,
     })
@@ -131,6 +139,10 @@ export async function requestInterviewRescheduleAction(input: {
         eq(interviews.status, "scheduled"),
       ),
     );
+  if (alreadyAsked) {
+    revalidatePath("/portal/dashboard");
+    return { ok: true };
+  }
 
   const people = await loadInterviewPeople({
     workspaceId: session.workspaceId,

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { eq, and, isNull } from "drizzle-orm";
 import type { Route } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import { enumLabels } from "@/lib/enum-labels";
 
 import { applications, candidates, db, jobs, workspaceSettings } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
@@ -16,16 +17,22 @@ import { PortalShell } from "@/features/portal/PortalShellServer";
 import { PortalStageProgress } from "@/features/portal/PortalStageProgress";
 import { PortalInterviewItem } from "@/features/portal/PortalInterviewItem";
 import { listPortalJobStages } from "@/features/portal/applications-data";
-import { portalApplicationProgress, type PortalApplicationStatus } from "@/features/portal/application-progress";
+import {
+  candidateVisibleStageId,
+  portalApplicationProgress,
+  type PortalApplicationStatus,
+} from "@/features/portal/application-progress";
 import { PROGRESS_PILL_TONE } from "@/features/portal/PortalApplicationRow";
 import { StatusPill } from "@/components/ui/status-pill";
 import { PortalOfferSignCard } from "@/features/portal/PortalOfferSignCard";
 import { PortalDocumentRequestsCard } from "@/features/portal/PortalDocumentRequestsCard";
 import { listDocumentRequestsForPortal } from "@/features/documents/requests-data";
 import { PortalActivityTimeline, type ActivityItem } from "@/features/portal/PortalActivityTimeline";
-import { CaretLeftIcon } from "@/components/ui/icons/phosphor";
+import {
+  ChevronLeftIcon,
+} from "lucide-react";
 import { formatShort } from "@/lib/date";
-import { formatEnumLabel } from "@/lib/format";
+import { interviewTypeTitle } from "@/features/interviews/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +45,7 @@ type PortalT = Awaited<ReturnType<typeof getTranslations>>;
 
 function synthesizeActivities(
   t: PortalT,
+  typeTitle: (type: string) => string,
   app: { id: string; status: string; appliedAt: Date; updatedAt: Date },
   interviews: Awaited<ReturnType<typeof getPortalApplicationInterviews>>,
 ): ActivityItem[] {
@@ -53,14 +61,14 @@ function synthesizeActivities(
       items.push({
         id: `${iv.id}-done`,
         type: "interview_completed",
-        label: t("activityInterviewCompleted", { title: iv.title ?? formatEnumLabel(iv.type) }),
+        label: t("activityInterviewCompleted", { title: iv.title ?? typeTitle(iv.type) }),
         timestamp: new Date(iv.scheduledAt.getTime() + iv.durationMins * 60_000),
       });
     } else if (iv.status === "scheduled") {
       items.push({
         id: `${iv.id}-sched`,
         type: "interview_scheduled",
-        label: t("activityInterviewScheduled", { title: iv.title ?? formatEnumLabel(iv.type) }),
+        label: t("activityInterviewScheduled", { title: iv.title ?? typeTitle(iv.type) }),
         timestamp: iv.scheduledAt,
       });
     }
@@ -84,34 +92,13 @@ function synthesizeActivities(
   return items.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
 }
 
-const WORKPLACE_KEYS: Record<string, "remote" | "hybrid" | "onsite"> = {
-  remote: "remote",
-  hybrid: "hybrid",
-  onsite: "onsite",
-};
-
-const EMPLOYMENT_KEYS: Record<string, "fullTime" | "partTime" | "contract" | "internship"> = {
-  full_time: "fullTime",
-  part_time: "partTime",
-  contract: "contract",
-  internship: "internship",
-};
-
-function workplaceLabel(t: PortalT, value: string): string {
-  const key = WORKPLACE_KEYS[value];
-  return key ? t(`workplaceOptions.${key}`) : value;
-}
-
-function employmentLabel(t: PortalT, value: string): string {
-  const key = EMPLOYMENT_KEYS[value];
-  return key ? t(`employmentOptions.${key}`) : value;
-}
-
 export default async function ApplicationDetailPage({
   params,
   searchParams,
 }: PageProps) {
   const t = await getTranslations("pages.portalApplicationDetail.page");
+  const labels = enumLabels(await getTranslations("labels.enums"));
+  const tInterviews = await getTranslations("labels.interviews");
   const locale = await getLocale();
   const { applicationId } = await params;
   const searchParamsMap = await searchParams;
@@ -173,16 +160,6 @@ export default async function ApplicationDetailPage({
   ]);
   const stages = stagesByJob.get(appRow.jobId) ?? [];
   const status = appRow.status as PortalApplicationStatus;
-  const tProgress = await getTranslations("labels.portal.applicationProgress");
-  const progress = portalApplicationProgress({
-    stages,
-    currentStageId: appRow.currentStageId,
-    status,
-    showStages: showStatus,
-    orgName,
-  }, tProgress);
-  const activities = synthesizeActivities(t, appRow, interviewsList);
-
   // The offer, whatever channel it was sent through. For DocuSeal offers
   // `?signed=pending` is set as the completed_redirect_url after the signing
   // ceremony — the webhook flips the offer status async.
@@ -191,6 +168,23 @@ export default async function ApplicationDetailPage({
     candidateId: session.candidateId,
     workspaceId: session.workspaceId,
   });
+  // The offer step stays hidden until an offer reaches the candidate.
+  const visibleStageId = candidateVisibleStageId({
+    stages,
+    currentStageId: appRow.currentStageId,
+    status,
+    offerShown: Boolean(esignOffer),
+  });
+  const tProgress = await getTranslations("labels.portal.applicationProgress");
+  const progress = portalApplicationProgress({
+    stages,
+    currentStageId: visibleStageId,
+    status,
+    showStages: showStatus,
+    orgName,
+  }, tProgress);
+  const activities = synthesizeActivities(t, (type) => interviewTypeTitle(tInterviews, type), appRow, interviewsList);
+
   const signedParam = searchParamsMap["signed"];
   const signedPending =
     (Array.isArray(signedParam) ? signedParam[0] : signedParam) === "pending" &&
@@ -219,15 +213,15 @@ export default async function ApplicationDetailPage({
     { label: t("location"), value: appRow.jobLocation },
     {
       label: t("workplace"),
-      value: appRow.jobWorkplaceType ? workplaceLabel(t, appRow.jobWorkplaceType) : null,
+      value: appRow.jobWorkplaceType ? labels.workplaceType(appRow.jobWorkplaceType) : null,
     },
     {
       label: t("type"),
-      value: appRow.jobEmploymentType ? employmentLabel(t, appRow.jobEmploymentType) : null,
+      value: appRow.jobEmploymentType ? labels.employmentType(appRow.jobEmploymentType) : null,
     },
   ].filter((detail): detail is { label: string; value: string } => Boolean(detail.value));
   const meta = details.map((detail) => detail.value);
-  const toItem = (iv: (typeof interviewsList)[number]) => ({ ...iv, title: iv.title ?? formatEnumLabel(iv.type) });
+  const toItem = (iv: (typeof interviewsList)[number]) => ({ ...iv, title: iv.title ?? interviewTypeTitle(tInterviews, iv.type) });
   const company = orgName ?? t("companyFallback");
 
   return (
@@ -237,7 +231,7 @@ export default async function ApplicationDetailPage({
           href={"/portal/applications" as Route}
           className="inline-flex items-center gap-1 rounded-md text-[13px] font-medium text-soft-ink transition-colors hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
         >
-          <CaretLeftIcon className="size-3.5" />
+          <ChevronLeftIcon className="size-3.5" />
           {t("backToApplications")}
         </Link>
 
@@ -268,7 +262,7 @@ export default async function ApplicationDetailPage({
           {stages.length > 0 ? (
             <PortalStageProgress
               stages={stages}
-              currentStageId={appRow.currentStageId}
+              currentStageId={visibleStageId}
               status={status}
               className="mt-5"
             />

@@ -301,7 +301,7 @@ function DatePicker({
             <span className="truncate tabular-nums">
               {selected ? formatIsoDate(selected, locale) : (placeholder ?? t("placeholder"))}
             </span>
-            <CalendarIcon className="size-4 shrink-0 text-soft-ink" strokeWidth={1.75} aria-hidden="true" />
+            <CalendarIcon className="size-4 shrink-0 text-soft-ink" aria-hidden="true" />
           </button>
         </PopoverTrigger>
         <PopoverContent
@@ -325,7 +325,7 @@ function DatePicker({
               disabled={prevDisabled}
               onClick={() => setFocusDate(clampIso(addMonths(focusDate, -1), min, max))}
             >
-              <ChevronLeftIcon strokeWidth={1.75} />
+              <ChevronLeftIcon />
             </Button>
             <p id={headingId} aria-live="polite" className="text-title font-medium text-near-ink">
               {formatMonthYear(locale, view.year, view.month)}
@@ -339,7 +339,7 @@ function DatePicker({
               disabled={nextDisabled}
               onClick={() => setFocusDate(clampIso(addMonths(focusDate, 1), min, max))}
             >
-              <ChevronRightIcon strokeWidth={1.75} />
+              <ChevronRightIcon />
             </Button>
           </div>
 

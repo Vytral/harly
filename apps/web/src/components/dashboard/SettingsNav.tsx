@@ -5,24 +5,22 @@ import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
-import { Search } from "lucide-react";
-
 import {
-  BuildingsIcon,
-  EnvelopeIcon,
-  PlugIcon,
-  UsersThreeIcon,
-  ShieldIcon,
-} from "@/components/ui/icons/settings";
-import {
-  CodeDuotoneIcon,
-  DownloadDuotoneIcon,
-  IdentificationCardDuotoneIcon,
+  BadgeCheckIcon,
+  BotIcon,
+  Building2Icon,
+  CodeIcon,
+  DownloadIcon,
+  IdCardIcon,
+  MailIcon,
   PencilIcon,
-  PlugsConnectedIcon,
-  RobotDuotoneIcon,
-  SealCheckDuotoneIcon,
-} from "@/components/ui/icons/phosphor";
+  PlugIcon,
+  PlugZapIcon,
+  Search,
+  ShieldIcon,
+  UsersIcon,
+} from "lucide-react";
+
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/PageHeader";
 
@@ -44,14 +42,14 @@ const groups: SettingsGroup[] = [
         href: "/settings" as Route,
         label: "company",
         hint: "companyHint",
-        icon: BuildingsIcon,
+        icon: Building2Icon,
         exact: true,
       },
       {
         href: "/settings/members" as Route,
         label: "members",
         hint: "membersHint",
-        icon: UsersThreeIcon,
+        icon: UsersIcon,
       },
     ],
   },
@@ -62,13 +60,13 @@ const groups: SettingsGroup[] = [
         href: "/settings/portal" as Route,
         label: "portal",
         hint: "portalHint",
-        icon: IdentificationCardDuotoneIcon,
+        icon: IdCardIcon,
       },
       {
         href: "/settings/email" as Route,
         label: "email",
         hint: "emailHint",
-        icon: EnvelopeIcon,
+        icon: MailIcon,
       },
       {
         href: "/settings/signature" as Route,
@@ -85,7 +83,7 @@ const groups: SettingsGroup[] = [
         href: "/settings/ai" as Route,
         label: "ai",
         hint: "aiHint",
-        icon: RobotDuotoneIcon,
+        icon: BotIcon,
       },
       {
         href: "/settings/integrations" as Route,
@@ -97,13 +95,13 @@ const groups: SettingsGroup[] = [
         href: "/settings/ai-agents" as Route,
         label: "agents",
         hint: "agentsHint",
-        icon: PlugsConnectedIcon,
+        icon: PlugZapIcon,
       },
       {
         href: "/settings/developers" as Route,
         label: "developers",
         hint: "developersHint",
-        icon: CodeDuotoneIcon,
+        icon: CodeIcon,
       },
     ],
   },
@@ -120,7 +118,7 @@ const groups: SettingsGroup[] = [
         href: "/settings/legal" as Route,
         label: "legal",
         hint: "legalHint",
-        icon: SealCheckDuotoneIcon,
+        icon: BadgeCheckIcon,
       },
     ],
   },
@@ -131,7 +129,7 @@ const groups: SettingsGroup[] = [
         href: "/settings/updates" as Route,
         label: "updates",
         hint: "updatesHint",
-        icon: DownloadDuotoneIcon,
+        icon: DownloadIcon,
       },
     ],
   },
@@ -172,7 +170,6 @@ export function SettingsNav({ deniedHrefs }: { deniedHrefs: string[] }) {
         <Search
           aria-hidden="true"
           className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint-ink"
-          strokeWidth={1.8}
         />
         <input
           type="search"

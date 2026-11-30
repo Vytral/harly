@@ -108,10 +108,10 @@ export function TaskCardView({
             aria-label={t("statusAction", { status: t(`statuses.${task.status}`) })}
             className={cn("mt-0.5 shrink-0 rounded-full transition hover:scale-110 active:scale-95", STATUS_COLOR[task.status])}
           >
-            <StatusIcon className="size-[18px]" strokeWidth={2} />
+            <StatusIcon className="size-[18px]" />
           </button>
         ) : (
-          <StatusIcon className={cn("mt-0.5 size-[18px] shrink-0", STATUS_COLOR[task.status])} strokeWidth={2} />
+          <StatusIcon className={cn("mt-0.5 size-[18px] shrink-0", STATUS_COLOR[task.status])} />
         )}
 
         <p className={cn("min-w-0 flex-1 text-sm font-medium leading-snug", done && "text-muted-foreground line-through")}>
@@ -129,7 +129,10 @@ export function TaskCardView({
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs">
             <span aria-hidden className={cn("size-1.5 rounded-full", prio.dot)} />
-            <RelativeDate iso={task.dueDate} />
+            <RelativeDate
+            iso={task.dueDate}
+            closed={task.status === "completed" || task.status === "canceled"}
+          />
           </span>
           <OwnerAvatar name={task.ownerName} image={task.ownerImage} username={task.ownerUsername} />
         </div>

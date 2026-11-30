@@ -97,6 +97,7 @@ describe.skipIf(!runPipelineIntegration)("application service transitions (datab
 
   it("answers a permission refusal with a 403 and writes nothing", async () => {
     const { applicationId } = await fx.addApplication({ stageId: fx.stages.screening!.id });
+    await fx.addAcceptedOffer(applicationId);
     const denied = {
       userId: fx.userId,
       authorize: async () => {
@@ -113,6 +114,32 @@ describe.skipIf(!runPipelineIntegration)("application service transitions (datab
     expect(error).toMatchObject({ code: "forbidden" });
     const again = await hireApplicationForApi({ workspaceId: fx.workspaceId, applicationId, actor: actor() });
     expect(again.status).toBe("hired");
+  });
+
+  it("answers a hire without an accepted offer with 422 offer_required, and hires with a reason", async () => {
+    const { applicationId } = await fx.addApplication({ stageId: fx.stages.interview!.id });
+    const refused = await hireApplicationForApi({
+      workspaceId: fx.workspaceId,
+      applicationId,
+      actor: actor(),
+    }).catch((e: unknown) => e);
+    expect(refused).toBeInstanceOf(ApiError);
+    expect(refused).toMatchObject({ code: "unprocessable", details: { code: "offer_required" } });
+    const moved = await moveApplicationStageForApi({
+      workspaceId: fx.workspaceId,
+      applicationId,
+      toStageId: fx.stages.hired!.id,
+      actor: actor(),
+    }).catch((e: unknown) => e);
+    expect(moved).toMatchObject({ code: "unprocessable", details: { code: "offer_required" } });
+
+    const hired = await hireApplicationForApi({
+      workspaceId: fx.workspaceId,
+      applicationId,
+      actor: actor(),
+      withoutOfferReason: "Rehire of a former employee",
+    });
+    expect(hired.status).toBe("hired");
   });
 
   it("answers a stage of another job with a 422", async () => {

@@ -12,12 +12,11 @@ import { authClient } from "@harly/auth/client";
 import { SectionHeader } from "@/features/workspaces/settings-ui";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
-  DeviceMobileDuotoneIcon,
   CheckIcon,
-  SpinnerIcon,
   CopyIcon,
-  DownloadDuotoneIcon,
-} from "@/components/ui/icons/phosphor";
+  DownloadIcon,
+  LoaderCircleIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -121,7 +120,6 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={DeviceMobileDuotoneIcon}
         title={t("title")}
         description={t("description")}
         badge={
@@ -179,7 +177,7 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
                   onClick={handleEnable}
                   disabled={!password || isPending}
                 >
-                  {isPending && <SpinnerIcon className="mr-1.5 size-3.5" />}
+                  {isPending && <LoaderCircleIcon className="mr-1.5 size-3.5 animate-spin" />}
                   {t("continue")}
                 </Button>
                 <Button variant="ghost" size="sm" onClick={reset}>
@@ -240,7 +238,7 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
                       className="h-7 text-xs"
                       onClick={downloadBackupCodes}
                     >
-                      <DownloadDuotoneIcon className="mr-1 size-3" />
+                      <DownloadIcon className="mr-1 size-3" />
                       {t("download")}
                     </Button>
                   </div>
@@ -271,7 +269,7 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
                     onClick={handleVerify}
                     disabled={otp.length !== 6 || isPending}
                   >
-                    {isPending && <SpinnerIcon className="mr-1.5 size-3.5" />}
+                    {isPending && <LoaderCircleIcon className="mr-1.5 size-3.5 animate-spin" />}
                     {t("verifyAndEnable")}
                   </Button>
                 </div>
@@ -335,7 +333,7 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
                   onClick={handleDisable}
                   disabled={!password || isPending}
                 >
-                  {isPending && <SpinnerIcon className="mr-1.5 size-3.5" />}
+                  {isPending && <LoaderCircleIcon className="mr-1.5 size-3.5 animate-spin" />}
                   {t("disable2fa")}
                 </Button>
                 <Button variant="ghost" size="sm" onClick={reset}>

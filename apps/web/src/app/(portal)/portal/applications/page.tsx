@@ -12,7 +12,9 @@ import { PortalProfileCompletionCard } from "@/features/portal/PortalProfileComp
 import { getPortalProfileCompletion } from "@/features/portal/profile-completion";
 import { listPortalApplications } from "@/features/portal/applications-data";
 import { PortalApplicationRow } from "@/features/portal/PortalApplicationRow";
-import { BriefcaseIcon } from "@/components/ui/icons/phosphor";
+import {
+  BriefcaseIcon,
+} from "lucide-react";
 
 export const dynamic = "force-dynamic";
 

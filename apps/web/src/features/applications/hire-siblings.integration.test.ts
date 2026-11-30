@@ -80,6 +80,8 @@ describe.skipIf(!runPipelineIntegration)("a hire withdraws the candidate's other
         currentStageId: otherJob.stages.interview!.id,
       })
       .returning({ id: applications.id });
+    // Hiring needs an accepted offer on the hired application.
+    await fx.addAcceptedOffer(hired.id);
     return { candidateId: candidate.id, hiredId: hired.id, siblingId: sibling.id, otherJob };
   }
 
@@ -268,7 +270,12 @@ describe.skipIf(!runPipelineIntegration)("a hire withdraws the candidate's other
   it("withdraws nothing when the candidate has no other active application", async () => {
     const { applicationId } = await fx.addApplication({ stageId: fx.stages.interview!.id });
     const hire = await db.transaction((tx) =>
-      applyTransitionInTx(tx, { workspaceId: fx.workspaceId, applicationId, actorUserId: fx.userId, transition: { kind: "hire" } }),
+      applyTransitionInTx(tx, {
+        workspaceId: fx.workspaceId,
+        applicationId,
+        actorUserId: fx.userId,
+        transition: { kind: "hire", withoutOfferReason: "Signed a paper contract on site" },
+      }),
     );
     expect(hire.effects.closedOffers).toEqual([]);
     expect(hire.effects.events.every((pending) => pending.event.aggregateId === applicationId)).toBe(true);

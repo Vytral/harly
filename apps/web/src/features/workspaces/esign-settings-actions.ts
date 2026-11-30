@@ -17,6 +17,7 @@ import {
 } from "@/features/integrations/health/repository";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import { getWorkspaceEsignConfig, getWorkspaceEsignStatus } from "@/lib/esign/config";
+import { sealWebhookSecret } from "@/lib/webhook-secrets";
 import { resolveSafeAddress, safeFetchHttp } from "@/lib/ssrf";
 import { getTranslations } from "@/i18n/server";
 
@@ -127,9 +128,17 @@ export async function saveEsignSettingsAction(input: {
     : {};
 
   // Generate a webhook secret once; keep the existing one on subsequent saves.
-  const webhookSecret = status.hasWebhookSecret
-    ? {}
-    : { docusealWebhookSecret: `dsw_${randomBytes(24).toString("base64url")}` };
+  // It is always (re)written encrypted, which migrates a legacy plaintext value
+  // without changing it; the plaintext column is nulled.
+  const sealedSecret = sealWebhookSecret(
+    status.webhookSecret ?? `dsw_${randomBytes(24).toString("base64url")}`,
+  );
+  const webhookSecret = {
+    docusealWebhookSecret: null,
+    docusealWebhookSecretCiphertext: sealedSecret.ciphertext,
+    docusealWebhookSecretIv: sealedSecret.iv,
+    docusealWebhookSecretTag: sealedSecret.tag,
+  };
 
   await db
     .insert(workspaceSettings)
@@ -220,6 +229,9 @@ export async function disconnectEsignAction(): Promise<EsignSettingsActionResult
       docusealApiTokenIv: null,
       docusealApiTokenTag: null,
       docusealWebhookSecret: null,
+      docusealWebhookSecretCiphertext: null,
+      docusealWebhookSecretIv: null,
+      docusealWebhookSecretTag: null,
       offerSignatureChannel: "email",
       updatedAt: new Date(),
     })

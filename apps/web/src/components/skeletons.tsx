@@ -442,7 +442,7 @@ const hideClass = {
 
 /**
  * Table body mirroring the People directory (`dataTable`: 44px header on a card
- * inset, 60px rows with a hairline) or the HumanTable (no row borders, 60px
+ * inset, 60px rows with a hairline) (no row borders, 60px
  * rows, rounded). `identity` is the 48px avatar or the 36px rounded chip.
  */
 export function DirectoryTableSkeleton({

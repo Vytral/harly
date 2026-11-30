@@ -50,4 +50,19 @@ describe("upcomingInterviews tool output", () => {
       scheduledAt: "2026-11-02T10:30:00.000Z",
     });
   });
+
+  it("lists only the caller's own interviews unless they may manage interviews", async () => {
+    mocks.listUpcomingInterviews.mockReset().mockResolvedValue([]);
+    const build = (permissions: Parameters<typeof buildHarlyTools>[0]["permissions"]) =>
+      buildHarlyTools({ workspaceId: "workspace-1", userId: "user-1", permissions }) as unknown as Record<
+        string,
+        { execute: (input: unknown, options: unknown) => Promise<unknown> }
+      >;
+
+    await build(["interviews:feedback"]).upcomingInterviews!.execute({}, {});
+    expect(mocks.listUpcomingInterviews).toHaveBeenLastCalledWith("mine");
+
+    await build(["interviews:feedback", "interviews:manage"]).upcomingInterviews!.execute({}, {});
+    expect(mocks.listUpcomingInterviews).toHaveBeenLastCalledWith("all");
+  });
 });

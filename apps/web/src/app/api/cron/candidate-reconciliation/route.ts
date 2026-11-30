@@ -12,7 +12,11 @@ export const dynamic = "force-dynamic";
 
 const CRON_KEY = "candidate-reconciliation";
 
-/** Safe-by-default report of historical candidate deletion leftovers. */
+/**
+ * Safe-by-default report of historical candidate deletion leftovers. With
+ * `dryRun: false` it also queues purge jobs and deletes anonymous resume/image
+ * uploads older than 24 h that no database row references.
+ */
 export async function POST(request: NextRequest) {
   const auth = await authorizeCron(request, CRON_KEY);
   if (!auth.ok) return auth.response;
@@ -43,6 +47,10 @@ export async function POST(request: NextRequest) {
       ),
       orphanStorageKeys: reports.reduce(
         (total, report) => total + report.orphanStorageKeys.length,
+        0,
+      ),
+      orphanUploadsDeleted: reports.reduce(
+        (total, report) => total + (report.orphanUploadPurge?.deleted.length ?? 0),
         0,
       ),
       jobsQueued: reports.reduce(

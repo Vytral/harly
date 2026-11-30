@@ -16,11 +16,10 @@ import {
   type DocumentRequestItem,
 } from "@/features/documents/requests-shared";
 import {
-  CheckCircleIcon,
-  FileArrowUpIcon,
-  FileTextIcon,
-  SpinnerIcon,
-} from "@/components/ui/icons/phosphor";
+  CircleCheckIcon,
+  FileUpIcon,
+  LoaderCircleIcon,
+} from "lucide-react";
 import { documentRequestTone, TONE_CHIP_CLASS } from "@/lib/status-tone";
 
 const ACCEPT = ".pdf,.doc,.docx,.png,.jpg,.jpeg,.gif,.webp";
@@ -182,7 +181,7 @@ function RequestRow({ request }: { request: DocumentRequestItem }) {
             request.status === "accepted" ? "bg-sage-wash text-success-olive" : "bg-card text-quiet-mist",
           )}
         >
-          <CheckCircleIcon className="size-4" />
+          <CircleCheckIcon className="size-4" />
         </div>
         <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
           {request.title}
@@ -198,9 +197,6 @@ function RequestRow({ request }: { request: DocumentRequestItem }) {
     <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-            <FileTextIcon className="size-5" />
-          </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold text-foreground">{request.title}</h3>
@@ -246,7 +242,7 @@ function RequestRow({ request }: { request: DocumentRequestItem }) {
                 "disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
               )}
             >
-              {isPending ? <SpinnerIcon className="size-4 animate-spin" /> : <FileArrowUpIcon className="size-4" />}
+              {isPending ? <LoaderCircleIcon className="size-4 animate-spin" /> : <FileUpIcon className="size-4" />}
               {isPending ? t("uploading") : request.status === "declined" ? t("reupload") : t("upload")}
             </button>
           </>
@@ -265,7 +261,7 @@ function RequestRow({ request }: { request: DocumentRequestItem }) {
           </button>
         ) : request.status === "submitted" ? (
           <span className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground">
-            <SpinnerIcon className="size-3.5 animate-spin" />
+            <LoaderCircleIcon className="size-3.5 animate-spin" />
             {t("inReview")}
           </span>
         ) : null}

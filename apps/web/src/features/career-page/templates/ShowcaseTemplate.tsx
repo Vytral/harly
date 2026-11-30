@@ -7,7 +7,8 @@ import { ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, Search } from "luc
 import { useLocale, useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
-import { formatEmploymentType, formatWorkplaceType } from "@/lib/format";
+import { useEnumLabels } from "@/lib/enum-labels";
+import { filterMeta, jobLocation, jobType } from "@/features/career-page/job-filters";
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
 import { safeImageUrl, type CareerPageConfig } from "@/features/career-page/config";
 import type { Job } from "@/features/career-page/types";
@@ -53,14 +54,6 @@ const focusRing =
 const FALLBACK_BENEFIT_ICONS = ["heart", "rocket", "users", "sparkles", "globe", "coffee", "growth", "shield"];
 
 type FilterKind = "department" | "location" | "type";
-
-const locationOf = (j: Job) => j.location ?? formatWorkplaceType(j.workplaceType);
-
-const FACETS: Record<FilterKind, { pick: (j: Job) => string | null }> = {
-  department: { pick: (j) => j.department },
-  location: { pick: locationOf },
-  type: { pick: (j) => formatEmploymentType(j.employmentType) },
-};
 
 function distinct(jobs: Job[], pick: (j: Job) => string | null): string[] {
   const set = new Set<string>();
@@ -113,6 +106,7 @@ export function ShowcaseTemplate({
   const uid = useId();
   const t = useTranslations("features.careerPage.showcaseTemplate");
   const tMeta = useTranslations("labels.careerPage.jobMeta");
+  const labels = useEnumLabels();
   const locale = useLocale();
   const accent = config.theme.accent ?? workspace.primaryColor;
   const pal = accentPalette(accent);
@@ -170,21 +164,21 @@ export function ShowcaseTemplate({
     () =>
       (["department", "location", "type"] as const)
         .filter((k) => enabledFilters.includes(k))
-        .map((k) => ({ kind: k, values: distinct(jobs, FACETS[k].pick) }))
+        .map((k) => ({ kind: k, values: distinct(jobs, filterMeta(labels)[k].pick) }))
         .filter((f) => f.values.length > 1),
-    [jobs, enabledFilters],
+    [jobs, enabledFilters, labels],
   );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return jobs.filter((j) => {
       for (const k of ["department", "location", "type"] as const) {
-        if (sel[k] !== ANY && FACETS[k].pick(j) !== sel[k]) return false;
+        if (sel[k] !== ANY && filterMeta(labels)[k].pick(j) !== sel[k]) return false;
       }
       if (!q) return true;
-      return [j.title, j.department ?? "", locationOf(j)].some((v) => v.toLowerCase().includes(q));
+      return [j.title, j.department ?? "", jobLocation(j, labels)].some((v) => v.toLowerCase().includes(q));
     });
-  }, [jobs, query, sel]);
+  }, [jobs, query, sel, labels]);
 
   const groups = useMemo(() => {
     const map = new Map<string, Job[]>();
@@ -335,7 +329,7 @@ export function ShowcaseTemplate({
                 )}
               >
                 {config.hero.ctaButtonText || t("seeOpenRoles")}
-                <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
+                <ArrowRight className="size-4" aria-hidden />
               </a>
               {hasCulture && (
                 <a
@@ -503,7 +497,7 @@ export function ShowcaseTemplate({
                   )}
                 >
                   {t("joinTalentPool")}
-                  <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
+                  <ArrowRight className="size-4" aria-hidden />
                 </a>
               )}
             </div>
@@ -547,7 +541,6 @@ export function ShowcaseTemplate({
                     <span className="sr-only">{t("searchRoles")}</span>
                     <Search
                       className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-soft-ink"
-                      strokeWidth={1.8}
                       aria-hidden
                     />
                     <input
@@ -594,7 +587,6 @@ export function ShowcaseTemplate({
                         </select>
                         <ChevronDown
                           className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-soft-ink"
-                          strokeWidth={1.8}
                           aria-hidden
                         />
                       </label>
@@ -640,7 +632,7 @@ export function ShowcaseTemplate({
                         <ul>
                           {list.map((job, rowIdx) => {
                             const salary = formatCompensation(job, locale, tMeta);
-                            const meta = [locationOf(job), formatEmploymentType(job.employmentType), salary].filter(
+                            const meta = [jobLocation(job, labels), jobType(job, labels), salary].filter(
                               (v): v is string => Boolean(v),
                             );
                             return (
@@ -673,12 +665,10 @@ export function ShowcaseTemplate({
                                   <ArrowUpRight
                                     aria-hidden
                                     className="hidden size-4 shrink-0 -translate-x-1 text-near-ink opacity-0 transition-[transform,opacity] duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:transition-none sm:block"
-                                    strokeWidth={1.8}
                                   />
                                   <ChevronRight
                                     aria-hidden
                                     className="size-4 shrink-0 text-soft-ink sm:hidden"
-                                    strokeWidth={1.8}
                                   />
                                 </Link>
                               </li>
@@ -807,7 +797,7 @@ export function ShowcaseTemplate({
                   style={{ backgroundColor: ctaFill, color: readableInk(ctaFill) }}
                 >
                   {config.cta.buttonText || t("getInTouch")}
-                  <ArrowUpRight className="size-4" strokeWidth={2} aria-hidden />
+                  <ArrowUpRight className="size-4" aria-hidden />
                 </a>
               )}
             </div>

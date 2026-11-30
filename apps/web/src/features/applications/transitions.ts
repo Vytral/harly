@@ -16,6 +16,7 @@ import {
   isTerminalStageKind,
   jobStages,
   jobs,
+  offers,
   organization,
   workspaceSettings,
   type Application,
@@ -24,6 +25,7 @@ import {
 } from "@harly/db";
 
 import { lockApplicationPipelineOrder } from "@/features/applications/pipeline-order";
+import { normalizeHireWithoutOfferReason } from "@/features/applications/next-steps";
 import { buildApplicationEventPayload } from "@/features/applications/application-events";
 import { parseStageEmailConfig } from "@/features/pipeline/stage-lifecycle";
 import {
@@ -85,7 +87,10 @@ import { emitWebhookEvent } from "@/server/webhooks/emit";
  *  - the candidate email policy lives in `candidateEmailKind`;
  *  - rejecting, withdrawing or hiring closes the application's open offers
  *    (e-sign revoked); hiring also withdraws the candidate's other
- *    applications.
+ *    applications;
+ *  - hiring needs an accepted offer on the application, or an explicit
+ *    `withoutOfferReason` that is recorded (the step-gating rule of
+ *    `features/applications/next-steps.ts`, enforced here for every caller).
  */
 
 const log = createLogger("application-transitions");
@@ -123,6 +128,8 @@ export type ApplicationTransition =
        */
       terminalDestination?: "refuse" | "route";
       rejection?: RejectionInput;
+      /** Routed into a hired stage: see the `hire` transition. */
+      withoutOfferReason?: string;
       /** `false` suppresses the stage-change email the stage settings allow. */
       notifyCandidate?: boolean;
     }
@@ -132,7 +139,17 @@ export type ApplicationTransition =
       /** A specific rejected-kind stage; default: the job's first one. */
       toStageId?: string;
     }
-  | { kind: "hire"; toStageId?: string }
+  | {
+      kind: "hire";
+      toStageId?: string;
+      /**
+       * Hiring needs an accepted offer on the application. Without one the
+       * hire is refused (`offerRequired`) unless the caller states why it
+       * hires anyway; the reason is recorded in the activity entry and the
+       * `application.hired` event.
+       */
+      withoutOfferReason?: string;
+    }
   | { kind: "withdraw"; toStageId?: string }
   | {
       kind: "reactivate";
@@ -164,6 +181,7 @@ export type TransitionErrorCode =
   | "invalidTransition"
   | "invalidRejectionDetails"
   | "chooseRejectionReason"
+  | "offerRequired"
   | "emailTemplateUnavailable"
   | "offerSigningRevocationFailed";
 
@@ -194,6 +212,10 @@ export function permissionForTransition(kind: TransitionKind): TransitionPermiss
       return "candidates:edit";
   }
 }
+
+/** Message of the `offerRequired` refusal, for API and automation callers. */
+export const OFFER_REQUIRED_MESSAGE =
+  "Hiring needs an accepted offer on this application. To hire without an offer, give a reason (withoutOfferReason).";
 
 /** Default decision for callers that cannot ask for a reason (legacy API). */
 export const DEFAULT_REJECTION_REASON_CODE = "other";
@@ -516,6 +538,14 @@ async function applyToApplication(
     };
   }
 
+  // Hiring needs an accepted offer, or an explicit reason to hire without one.
+  // Offer acceptance hires inside the transaction that accepted the offer, so
+  // it passes; a sibling withdrawal never hires.
+  let hiredWithoutOffer: { reason: string } | null = null;
+  if (nextStatus === "hired" && statusChanged && !sibling) {
+    hiredWithoutOffer = await assertMayHire(tx, ctx.workspaceId, application.id, transition);
+  }
+
   const now = new Date();
   const [updated] = await tx
     .update(applications)
@@ -588,6 +618,7 @@ async function applyToApplication(
       type: activityTypeForStatus(nextStatus),
       metadata: {
         ...activityMetadata(nextStatus, rejection, sibling),
+        ...(hiredWithoutOffer ? { withoutOffer: hiredWithoutOffer } : {}),
         ...extras.activity,
       },
     });
@@ -626,7 +657,10 @@ async function applyToApplication(
       toStatus: nextStatus,
     });
     if (nextStatus === "hired") {
-      await persist("application.hired", { ...extras.hiredPayload });
+      await persist("application.hired", {
+        ...(hiredWithoutOffer ? { hiredWithoutOffer } : {}),
+        ...extras.hiredPayload,
+      });
     } else if (nextStatus === "rejected") {
       await persist("application.rejected", {
         rejection: { reasonCode: rejection?.reasonCode ?? null },
@@ -773,6 +807,37 @@ async function applyToApplication(
     toStageName,
     effects,
   };
+}
+
+/**
+ * The hire gate. Returns the recorded reason when the hire goes ahead without
+ * an accepted offer; throws `offerRequired` when there is neither.
+ */
+async function assertMayHire(
+  tx: Tx,
+  workspaceId: string,
+  applicationId: string,
+  transition: PlannedTransition,
+): Promise<{ reason: string } | null> {
+  const [accepted] = await tx
+    .select({ id: offers.id })
+    .from(offers)
+    .where(
+      and(
+        eq(offers.workspaceId, workspaceId),
+        eq(offers.applicationId, applicationId),
+        eq(offers.status, "accepted"),
+      ),
+    )
+    .limit(1);
+  if (accepted) return null;
+  const given =
+    transition.kind === "hire" || transition.kind === "move"
+      ? transition.withoutOfferReason
+      : undefined;
+  const reason = normalizeHireWithoutOfferReason(given);
+  if (!reason) throw new TransitionError("offerRequired", OFFER_REQUIRED_MESSAGE);
+  return { reason };
 }
 
 async function applyReorder(tx: Tx, ctx: ApplyContext, stageId: string) {
@@ -1100,7 +1165,14 @@ async function resolveTransition(
   }
   if (!routed) return { planned: transition, refused: kind };
   if (kind === "hired") {
-    return { planned: { kind: "hire", toStageId: stage.id }, refused: null };
+    return {
+      planned: {
+        kind: "hire",
+        toStageId: stage.id,
+        withoutOfferReason: transition.withoutOfferReason,
+      },
+      refused: null,
+    };
   }
   return {
     planned: {

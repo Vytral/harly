@@ -4,7 +4,9 @@ import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { EnvelopeSimpleDuotoneIcon } from "@/components/ui/icons/phosphor";
+import {
+  MailIcon,
+} from "lucide-react";
 import { RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 import { ThreadChips } from "@/features/mailbox/InboxThreadMeta";
@@ -113,7 +115,7 @@ export function InboxConversationList({
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-10 text-center">
         <span className="flex size-11 items-center justify-center rounded-[var(--radius-inner)] bg-card-inset text-soft-ink">
-          <EnvelopeSimpleDuotoneIcon className="size-5" />
+          <MailIcon className="size-5" />
         </span>
         <h3 className="mt-4 text-sm font-semibold">{searching ? t("noMatching") : t("nothingIn", { filter: filterLabel })}</h3>
         <p className="mt-1.5 max-w-[16rem] text-xs leading-5 text-soft-ink">

@@ -134,7 +134,11 @@ describe("passkey login", () => {
     const response = await POST(
       new Request("https://harly.test/api/passkey/login", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": "203.0.113.9",
+          "user-agent": "TestAgent/1.0",
+        },
         body: JSON.stringify({ challengeId, id: "credential-1" }),
       }) as never,
     );
@@ -142,7 +146,12 @@ describe("passkey login", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ verified: true });
     expect(mocks.consumeChallenge).toHaveBeenCalledWith("challenge-id", null, "login");
-    expect(mocks.createSession).toHaveBeenCalledWith("user-1");
+    // Passkey sessions must record the client's IP and user agent so they
+    // show up correctly in the active-sessions list.
+    expect(mocks.createSession).toHaveBeenCalledWith("user-1", false, {
+      ipAddress: expect.any(String),
+      userAgent: "TestAgent/1.0",
+    });
     // better-auth only accepts a signed session cookie. A raw token here would
     // leave the visitor anonymous after a successful WebAuthn assertion.
     const expectedSignature = createHmac("sha256", "test-secret")

@@ -394,6 +394,11 @@ describe.skipIf(!runPipelineIntegration)("document writes respect candidate and 
 
     it("attaches an in-scope document to an offer", async () => {
       actAs("scoped");
+      // Offers are created at the Offer stage.
+      await db
+        .update(applications)
+        .set({ currentStageId: fx.stagesA.offer!.id })
+        .where(eq(applications.id, applicationOnA));
       const result = await createOffer({
         applicationId: applicationOnA,
         title: `Attach in scope ${tag}`,

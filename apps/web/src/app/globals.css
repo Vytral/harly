@@ -334,6 +334,14 @@
     color: inherit;
     text-decoration: none;
   }
+  /* Icon policy: one Lucide stroke weight everywhere (14/16/18 px icons).
+     Author CSS beats the stroke-width attribute Lucide writes, so per-icon
+     strokeWidth props have no effect; a utility class (stroke-[2.5]) in the
+     utilities layer still wins for the rare control glyph that needs it.
+     strokeWidth={0} (a filled glyph) is left alone. */
+  svg.lucide:not([stroke-width="0"]) {
+    stroke-width: 1.75;
+  }
   /* Browser autofill paints a hard yellow/blue fill that ignores our tokens ,
      repaint it with the theme surface + foreground so inputs stay on-brand in
      both light and dark. The inset shadow trick is the only way to override the

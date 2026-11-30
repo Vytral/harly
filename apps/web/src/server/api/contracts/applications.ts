@@ -1,4 +1,5 @@
 import type { Application } from "@harly/db";
+import { applicationHireSchema } from "@harly/validators";
 import { z } from "zod";
 
 import {
@@ -155,7 +156,7 @@ export const moveApplicationContract = defineContract({
   operationId: "moveApplication",
   summary: "Move application",
   description:
-    "Moves the application to a stage of its job. A destination of kind `hired` or `rejected` is a decision: it needs the `applications:hire` / `applications:reject` scope and behaves like `/hire` or `/reject`. For a rejected stage the optional `rejection` carries the decision; its defaults are reason `other` and no candidate email.",
+    "Moves the application to a stage of its job. A destination of kind `hired` or `rejected` is a decision: it needs the `applications:hire` / `applications:reject` scope and behaves like `/hire` or `/reject` (a hired destination needs an accepted offer or `withoutOfferReason`, as `/hire` does). For a rejected stage the optional `rejection` carries the decision; its defaults are reason `other` and no candidate email.",
   tags: ["Applications"],
   auth: { scopes: ["applications:write"], keyTypes: ["secret"] },
   operation: "application.move",
@@ -210,7 +211,7 @@ export const hireApplicationContract = defineContract({
   operationId: "hireApplication",
   summary: "Hire application",
   description:
-    "Marks the application hired, closes its open offers and withdraws the candidate's other active applications.",
+    "Marks the application hired, closes its open offers and withdraws the candidate's other active applications. Hiring needs an accepted offer on the application. Without one the request fails with 422 and `error.details.code` `offer_required`, unless the body gives `withoutOfferReason`: the hire then goes ahead and the reason is recorded in the timeline and in the `application.hired` webhook (`hiredWithoutOffer.reason`).",
   tags: ["Applications"],
   auth: { scopes: ["applications:hire"], keyTypes: ["secret"] },
   operation: "application.hire",
@@ -222,11 +223,13 @@ export const hireApplicationContract = defineContract({
   },
   idempotent: true,
   parameters: { path: applicationPath },
+  requestBody: { schema: applicationHireSchema, required: false },
   responses: {
     200: successEnvelopeSchema(applicationSchema),
     401: errorEnvelopeSchema,
     403: errorEnvelopeSchema,
     404: errorEnvelopeSchema,
+    422: errorEnvelopeSchema,
   },
 });
 

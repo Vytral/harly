@@ -200,7 +200,10 @@ const WIDGET = String.raw`(function () {
         var bits = [];
         if (job.department) bits.push(job.department);
         if (job.location) bits.push(job.location);
-        if (job.workplaceType) bits.push(job.workplaceType);
+        var workplace = WORKPLACE_LABELS[job.workplaceType] || job.workplaceType;
+        if (workplace && (!job.location || job.location.toLowerCase().indexOf(workplace.toLowerCase()) === -1)) {
+          bits.push(workplace);
+        }
         info.appendChild(el("div", "oh-meta", bits.join(" · ")));
         var btn;
         if (inlineApply) {
@@ -222,6 +225,10 @@ const WIDGET = String.raw`(function () {
     deptSelect.onchange = draw;
     draw();
   }
+
+  // The widget's copy is English; workplace values read as words, and are
+  // left out when the location already says them ("Remote (Europe)").
+  var WORKPLACE_LABELS = { remote: "Remote", hybrid: "Hybrid", onsite: "On-site" };
 
   function field(labelText, input, required) {
     var wrap = el("div", "oh-field");

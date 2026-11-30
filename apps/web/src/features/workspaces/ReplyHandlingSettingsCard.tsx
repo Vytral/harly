@@ -24,13 +24,12 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { PostmarkLogo, ResendLogo } from "@/components/ui/icons/brands";
 import {
-  ArrowsClockwiseIcon,
+  CircleAlertIcon,
   CopyIcon,
-  KeyDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
-import { EnvelopeIcon } from "@/components/ui/icons/settings";
+  KeyRoundIcon,
+  LoaderCircleIcon,
+  RefreshCwIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -95,7 +94,6 @@ export function ReplyHandlingSettingsCard({
     <Card className="gap-0 overflow-hidden p-0">
       <div className="p-6">
         <SectionHeader
-          icon={EnvelopeIcon}
           title={t("title")}
           badge={badge}
           description={t("description")}
@@ -104,13 +102,13 @@ export function ReplyHandlingSettingsCard({
               mailboxStatus.encryptionReady ? (
                 <Button asChild variant={configured ? "outline" : "default"}>
                   <Link href={"/settings/email/replies" as Route}>
-                    <KeyDuotoneIcon className="size-4" />
+                    <KeyRoundIcon className="size-4" />
                     {configured ? t("manage") : t("connect")}
                   </Link>
                 </Button>
               ) : (
                 <Button variant="default" disabled>
-                  <KeyDuotoneIcon className="size-4" />
+                  <KeyRoundIcon className="size-4" />
                   {t("connect")}
                 </Button>
               )
@@ -121,7 +119,7 @@ export function ReplyHandlingSettingsCard({
 
       {!mailboxStatus.encryptionReady ? (
         <div className="mx-6 mb-6 flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionKeyNotice", {
               code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
@@ -182,7 +180,7 @@ export function ReplyHandlingSettingsCard({
 
       {mailboxStatus.lastError && mode === "mailbox" ? (
         <div className="mx-6 mb-6 flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>{t("lastSyncError", { error: mailboxStatus.lastError })}</p>
         </div>
       ) : null}
@@ -300,7 +298,7 @@ export function ReplyHandlingSettingsForm({
           onClick={save}
           disabled={saving || !mailboxStatus.encryptionReady}
         >
-          {saving ? <SpinnerIcon className="size-4" /> : null}
+          {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
           {t("saveChanges")}
         </Button>
       }
@@ -548,9 +546,9 @@ function SharedMailboxFields({
         disabled={testingConnection || !status.configured}
       >
         {testingConnection ? (
-          <SpinnerIcon className="size-4" />
+          <LoaderCircleIcon className="size-4 animate-spin" />
         ) : (
-          <ArrowsClockwiseIcon className="size-4" />
+          <RefreshCwIcon className="size-4" />
         )}
         {t("testImap")}
       </Button>

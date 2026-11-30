@@ -248,9 +248,21 @@ export const applicationRejectSchema = z.object({
     .union([z.literal(0), z.literal(1), z.literal(4), z.literal(24), z.literal(72)])
     .optional(),
 });
+/**
+ * Why a candidate is hired without an accepted offer. Hiring needs an accepted
+ * offer on the application; with this reason the hire goes ahead and the reason
+ * is recorded in the timeline and the `application.hired` webhook.
+ */
+export const hireWithoutOfferReasonSchema = z.string().trim().min(1).max(500);
+/** Optional body of `POST /applications/{id}/hire`. */
+export const applicationHireSchema = z.object({
+  withoutOfferReason: hireWithoutOfferReasonSchema.optional(),
+});
 export const applicationMoveSchema = z.object({
   toStageId: z.uuid(),
   rejection: applicationRejectSchema.optional(),
+  /** For a destination of kind `hired`: see {@link applicationHireSchema}. */
+  withoutOfferReason: hireWithoutOfferReasonSchema.optional(),
 });
 /** The one editable field of an application: who owns it. Null clears the owner. */
 export const applicationUpdateSchema = z.object({

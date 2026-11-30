@@ -4,17 +4,16 @@ import Link from "next/link";
 import { desc, eq, and, inArray } from "drizzle-orm";
 import type { Route } from "next";
 import { getTranslations } from "next-intl/server";
+import { enumLabels } from "@/lib/enum-labels";
 
 import { applications, db, jobs } from "@harly/db";
 import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShell } from "@/features/portal/PortalShellServer";
 import {
-  MapPinIcon,
-  CurrencyDollarIcon,
-  CaretRightIcon,
   BriefcaseIcon,
-} from "@/components/ui/icons/phosphor";
+  ChevronRightIcon,
+} from "lucide-react";
 import { StatusPill } from "@/components/ui/status-pill";
 import { PortalEmptyState } from "@/features/portal/PortalEmptyState";
 
@@ -23,29 +22,6 @@ export const dynamic = "force-dynamic";
 type PortalT = Awaited<ReturnType<typeof getTranslations>>;
 
 const OTHER_DEPARTMENT = "Other";
-
-const WORKPLACE_KEYS: Record<string, "remote" | "hybrid" | "onsite"> = {
-  remote: "remote",
-  hybrid: "hybrid",
-  onsite: "onsite",
-};
-
-const EMPLOYMENT_KEYS: Record<string, "fullTime" | "partTime" | "contract" | "internship"> = {
-  full_time: "fullTime",
-  part_time: "partTime",
-  contract: "contract",
-  internship: "internship",
-};
-
-function workplaceLabel(t: PortalT, value: string): string {
-  const key = WORKPLACE_KEYS[value];
-  return key ? t(`workplaceOptions.${key}`) : value;
-}
-
-function employmentLabel(t: PortalT, value: string): string {
-  const key = EMPLOYMENT_KEYS[value];
-  return key ? t(`employmentOptions.${key}`) : value;
-}
 
 function formatSalary(
   t: PortalT,
@@ -74,6 +50,7 @@ function formatSalary(
 
 export default async function PortalJobsPage() {
   const t = await getTranslations("pages.portalJobs.page");
+  const labels = enumLabels(await getTranslations("labels.enums"));
   const cookieStore = await cookies();
   const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
   if (!token) redirect("/portal/login" as Route);
@@ -180,24 +157,11 @@ export default async function PortalJobsPage() {
                                 </StatusPill>
                               ) : null}
                             </div>
-                            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-soft-ink">
-                              {job.location ? (
-                                <span className="inline-flex items-center gap-1">
-                                  <MapPinIcon className="size-3.5" />
-                                  {job.location}
-                                </span>
-                              ) : null}
-                              {job.workplaceType ? <span>{workplaceLabel(t, job.workplaceType)}</span> : null}
-                              {job.employmentType ? <span>{employmentLabel(t, job.employmentType)}</span> : null}
-                              {salary ? (
-                                <span className="inline-flex items-center gap-1">
-                                  <CurrencyDollarIcon className="size-3.5" />
-                                  {salary}
-                                </span>
-                              ) : null}
-                            </div>
+                            <p className="mt-1.5 text-[13px] text-soft-ink">
+                              {[...labels.jobMeta({ ...job, department: null }), salary].filter(Boolean).join(" · ")}
+                            </p>
                           </div>
-                          <CaretRightIcon className="size-4 shrink-0 text-soft-ink transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-near-ink" />
+                          <ChevronRightIcon className="size-4 shrink-0 text-soft-ink transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-near-ink" />
                         </Link>
                       </li>
                     );

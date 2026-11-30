@@ -241,6 +241,8 @@ export type DocumentHubData = {
   canManage: boolean;
   canDelete: boolean;
   canShare: boolean;
+  /** May open signature settings (settings:edit) to turn on a sending channel. */
+  canSetUpSigning: boolean;
   remoteSignEnabled: boolean;
   associationOptions: Array<{ type: "candidate" | "job"; id: string; label: string }>;
   esign: { connected: boolean; hasWebhookSecret: boolean };

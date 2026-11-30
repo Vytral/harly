@@ -114,7 +114,14 @@ export const URGENCY_DOT: Record<UrgencyKey, string> = {
 
 // ── small shared pieces ──────────────────────────────────────────────────────
 
-export function RelativeDate({ iso }: { iso: string | null }) {
+export function RelativeDate({
+  iso,
+  closed = false,
+}: {
+  iso: string | null;
+  /** A completed or canceled task: its date is history, never overdue. */
+  closed?: boolean;
+}) {
   const t = useTranslations("features.tasks.taskUi");
   const locale = useLocale();
   // Reading the clock is impure, so it lives in useMemo (not the render body).
@@ -124,11 +131,12 @@ export function RelativeDate({ iso }: { iso: string | null }) {
     if (!dateKey) return { label: t("noDate"), cls: "text-faint-ink", dot: "bg-quiet-mist/60" };
     const d = new Date(`${dateKey}T12:00:00`);
     const label = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(d);
+    if (closed) return { label, cls: "text-soft-ink", dot: "bg-quiet-mist" };
     const today = currentTaskDateKey();
     if (dateKey < today) return { label, cls: TONE_TEXT_CLASS.danger, dot: TONE_DOT_CLASS.danger };
     if (dateKey === today) return { label, cls: TONE_TEXT_CLASS.warning, dot: TONE_DOT_CLASS.warning };
     return { label, cls: "text-soft-ink", dot: "bg-quiet-mist" };
-  }, [iso, locale, t]);
+  }, [closed, iso, locale, t]);
 
   return (
     <span

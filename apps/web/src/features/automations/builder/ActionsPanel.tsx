@@ -201,7 +201,7 @@ function ActionCard({
     <div className="rounded-xl border border-border bg-warm-paper p-4 shadow-xs transition-colors duration-150 ease-out">
       <div className="flex items-start gap-3">
         <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-soft-kraft text-foreground">
-          {Icon ? <Icon className="size-4" strokeWidth={1.7} /> : null}
+          {Icon ? <Icon className="size-4" /> : null}
         </span>
 
         <div className="min-w-0 flex-1">
@@ -641,7 +641,7 @@ function ActionPicker({
                       className="flex items-start gap-2.5 rounded-xl border border-border/80 bg-pure-snow p-2.5 text-left transition-all duration-150 ease-out hover:border-foreground/30 hover:bg-soft-kraft/40"
                     >
                       <span className="mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-soft-kraft text-foreground">
-                        <Icon className="size-3.5" strokeWidth={1.7} />
+                        <Icon className="size-3.5" />
                       </span>
                       <span className="min-w-0">
                         <span className="block text-sm font-medium text-foreground">

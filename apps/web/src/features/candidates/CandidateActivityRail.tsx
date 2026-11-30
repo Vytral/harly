@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown } from "lucide-react";
+import {
+  ActivityIcon,
+  ChevronDown,
+} from "lucide-react";
 
-import { PulseIcon } from "@/components/ui/icons/phosphor";
 import { RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 
@@ -52,7 +54,7 @@ export function CandidateActivityRail({ activity }: { activity: ActivityItem[] }
           className="flex w-full items-center justify-between gap-2 rounded-[var(--radius-card)] px-5 py-4 text-left outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           <span className="flex items-center gap-2">
-            <PulseIcon className="size-4 text-near-ink" />
+            <ActivityIcon className="size-4 text-near-ink" />
             <span className="text-[15px] font-semibold tracking-[-0.01em]">{t("activity")}</span>
             {activity.length > 0 ? (
               <span className="rounded-full bg-muted px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
@@ -78,7 +80,7 @@ export function CandidateActivityRail({ activity }: { activity: ActivityItem[] }
             {activity.length === 0 ? (
               <div className="flex flex-col items-center gap-2 py-8 text-center">
                 <span className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                  <PulseIcon className="size-5" />
+                  <ActivityIcon className="size-5" />
                 </span>
                 <p className="text-sm font-medium">{t("emptyTitle")}</p>
                 <p className="max-w-[16rem] text-xs text-muted-foreground">

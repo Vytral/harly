@@ -131,7 +131,6 @@ export function PlayfulTemplate({
                         <Icon
                           className="size-3.5"
                           style={{ color: accent }}
-                          strokeWidth={1.8}
                         />
                       )}
                       {chip.label}
@@ -152,7 +151,7 @@ export function PlayfulTemplate({
                   className="flex size-9 items-center justify-center rounded-xl text-white"
                   style={{ backgroundColor: accent }}
                 >
-                  <Briefcase className="size-4" strokeWidth={1.8} />
+                  <Briefcase className="size-4" />
                 </span>
                 <h2 className="text-lg font-semibold">
                   {config.overview.title}
@@ -173,7 +172,6 @@ export function PlayfulTemplate({
                         {Icon && (
                           <Icon
                             className="size-3.5 text-zinc-400 dark:text-zinc-500"
-                            strokeWidth={1.8}
                           />
                         )}
                         {stat.value}

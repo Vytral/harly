@@ -40,9 +40,9 @@ export function InboxCard({
               >
                 <span className="grid size-9 shrink-0 place-items-center rounded-full bg-card-inset text-near-ink">
                   {item.kind === "offer" ? (
-                    <FileSignature className="size-4" strokeWidth={1.8} />
+                    <FileSignature className="size-4" />
                   ) : (
-                    <FileCheck className="size-4" strokeWidth={1.8} />
+                    <FileCheck className="size-4" />
                   )}
                 </span>
                 <div className="min-w-0 flex-1">

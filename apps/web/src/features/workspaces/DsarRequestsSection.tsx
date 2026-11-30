@@ -82,7 +82,7 @@ export async function DsarRequestsSection({
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium text-foreground">{candidate}</p>
                       <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                        <typeMeta.icon className="size-3.5" strokeWidth={1.8} />
+                        <typeMeta.icon className="size-3.5" />
                         {tDsar(`type.${request.type}`)}
                       </span>
                       <DsarStatusBadge

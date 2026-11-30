@@ -31,11 +31,11 @@ import { StatCell } from "@/features/workspaces/settings-ui";
 import { SlackLogo } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  GearSixIcon,
-  PaperPlaneDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  CircleAlertIcon,
+  LoaderCircleIcon,
+  SendIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -132,7 +132,7 @@ export function SlackConnectPanel({
                   onClick={() => setOpen((v) => !v)}
                   aria-expanded={open}
                 >
-                  <GearSixIcon className="size-4" />
+                  <SettingsIcon className="size-4" />
                   {open ? t("hideSettings") : t("manage")}
                 </Button>
                 <label className="flex h-9 items-center gap-2 rounded-[var(--radius-btn)] border border-mist-border bg-pure-snow px-3 text-sm">
@@ -171,7 +171,7 @@ export function SlackConnectPanel({
 
       {!status.encryptionReady && !isConnected ? (
         <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionKeyMissing", {
               code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
@@ -351,7 +351,7 @@ function SlackCredentialsForm({ onSaved }: { onSaved: () => void }) {
           onClick={save}
           disabled={saving || !clientId.trim() || !clientSecret.trim()}
         >
-          {saving ? <SpinnerIcon className="size-4" /> : null}
+          {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
           {t("saveCredentials")}
         </Button>
       </div>
@@ -485,7 +485,7 @@ function SlackConfigForm({
               onClick={loadChannels}
               disabled={loadingChannels}
             >
-              {loadingChannels ? <SpinnerIcon className="size-4" /> : null}
+              {loadingChannels ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
               {t("loadChannels")}
             </Button>
           ) : (
@@ -563,7 +563,7 @@ function SlackConfigForm({
           onClick={onDisconnect}
           disabled={disconnecting}
         >
-          {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
+          {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
           {t("disconnect")}
         </Button>
         <div className="flex items-center gap-2">
@@ -574,14 +574,14 @@ function SlackConfigForm({
             disabled={testing || !status.channelId}
           >
             {testing ? (
-              <SpinnerIcon className="size-4" />
+              <LoaderCircleIcon className="size-4 animate-spin" />
             ) : (
-              <PaperPlaneDuotoneIcon className="size-4" />
+              <SendIcon className="size-4" />
             )}
             {t("sendTest")}
           </Button>
           <Button onClick={save} disabled={saving || !channelId}>
-            {saving ? <SpinnerIcon className="size-4" /> : null}
+            {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
             {t("save")}
           </Button>
         </div>
@@ -596,7 +596,7 @@ function SlackConfigForm({
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={loadDeliveries} disabled={loadingDeliveries}>
-            {loadingDeliveries ? <SpinnerIcon className="size-3.5" /> : null}
+            {loadingDeliveries ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
             {t("loadHistory")}
           </Button>
         </div>
@@ -621,7 +621,7 @@ function SlackConfigForm({
                 </div>
                 {delivery.status === "dead_letter" || delivery.status === "failed" ? (
                   <Button size="sm" variant="outline" onClick={() => replay(delivery.id)} disabled={replaying === delivery.id}>
-                    {replaying === delivery.id ? <SpinnerIcon className="size-3.5" /> : null}
+                    {replaying === delivery.id ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
                     {t("replay")}
                   </Button>
                 ) : null}

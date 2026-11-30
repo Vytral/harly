@@ -13,15 +13,19 @@ import {
   getPortalApplicationOffer,
 } from "@/server/portal-applications";
 import { listDocumentRequestsForPortal } from "@/features/documents/requests-data";
-import { BriefcaseIcon, GlobeIcon, ArrowUpRightIcon, CaretRightIcon } from "@/components/ui/icons/phosphor";
+import {
+  ArrowUpRightIcon,
+  BriefcaseIcon,
+  ChevronRightIcon,
+} from "lucide-react";
 import { PortalEmptyState } from "@/features/portal/PortalEmptyState";
 import { PortalProfileCompletionCard } from "@/features/portal/PortalProfileCompletionCard";
 import { getPortalProfileCompletion } from "@/features/portal/profile-completion";
 import { listPortalApplications } from "@/features/portal/applications-data";
-import { portalApplicationProgress } from "@/features/portal/application-progress";
+import { candidateVisibleStageId, portalApplicationProgress } from "@/features/portal/application-progress";
 import { PortalApplicationRow } from "@/features/portal/PortalApplicationRow";
 import { PortalNextStep, type PortalNextStepData } from "@/features/portal/PortalNextStep";
-import { formatEnumLabel } from "@/lib/format";
+import { interviewTypeTitle } from "@/features/interviews/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -100,7 +104,8 @@ export default async function PortalDashboardPage() {
   );
 
   const now = new Date();
-  const nextStep = pickNextStep(scans, now);
+  const tInterviews = await getTranslations("labels.interviews");
+  const nextStep = pickNextStep(scans, now, (type) => interviewTypeTitle(tInterviews, type));
   const primary = applications.find((a) => a.status === "active") ?? applications[0] ?? null;
 
   // Everyone the candidate has met or will meet, across open applications.
@@ -118,7 +123,12 @@ export default async function PortalDashboardPage() {
     ? (() => {
         const progress = portalApplicationProgress({
           stages: primary.stages,
-          currentStageId: primary.currentStageId,
+          currentStageId: candidateVisibleStageId({
+            stages: primary.stages,
+            currentStageId: primary.currentStageId,
+            status: primary.status,
+            offerShown: primary.offerShown,
+          }),
           status: primary.status,
           showStages,
           orgName,
@@ -167,7 +177,7 @@ export default async function PortalDashboardPage() {
                   className="inline-flex items-center gap-1 text-[13px] font-medium text-soft-ink hover:text-near-ink"
                 >
                   {t("viewAll", { count: applications.length })}
-                  <CaretRightIcon className="size-3.5" />
+                  <ChevronRightIcon className="size-3.5" />
                 </Link>
               ) : null}
             </div>
@@ -216,7 +226,7 @@ export default async function PortalDashboardPage() {
               <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[13px] font-medium">
                 <Link href={"/portal/jobs" as Route} className="inline-flex items-center gap-1 text-near-ink hover:underline underline-offset-2">
                   {t("openRoles")}
-                  <CaretRightIcon className="size-3.5" />
+                  <ChevronRightIcon className="size-3.5" />
                 </Link>
                 {settings?.websiteUrl ? (
                   <a
@@ -225,7 +235,6 @@ export default async function PortalDashboardPage() {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-soft-ink hover:text-near-ink"
                   >
-                    <GlobeIcon className="size-3.5" />
                     {t("website")}
                     <ArrowUpRightIcon className="size-3" />
                   </a>
@@ -271,7 +280,11 @@ type Scan = {
 };
 
 /** Priority: an offer to sign, then documents to upload, then the soonest interview. */
-function pickNextStep(scans: Scan[], now: Date): PortalNextStepData | null {
+function pickNextStep(
+  scans: Scan[],
+  now: Date,
+  typeTitle: (type: string) => string,
+): PortalNextStepData | null {
   for (const { application, offer } of scans) {
     if (offer?.status === "sent" && !(offer.expiresAt && offer.expiresAt <= now)) {
       return { kind: "offer", applicationId: application.id, jobTitle: application.jobTitle, offerTitle: offer.title, requiresSignature: offer.signing !== "none" };
@@ -294,6 +307,6 @@ function pickNextStep(scans: Scan[], now: Date): PortalNextStepData | null {
     kind: "interview",
     applicationId: scan.application.id,
     jobTitle: scan.application.jobTitle,
-    interview: { ...interview, title: interview.title ?? formatEnumLabel(interview.type) },
+    interview: { ...interview, title: interview.title ?? typeTitle(interview.type) },
   };
 }

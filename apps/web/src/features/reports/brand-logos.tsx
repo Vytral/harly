@@ -3,10 +3,9 @@
 /**
  * Brand marks for application sources (LinkedIn, Indeed, …).
  *
- * Inlined SVGs (via theSVG) so we ship no runtime icon dependency, mirroring
- * `icons/phosphor.tsx`. Marks keep their official brand colour , they read as
- * small colour chips beside each source row. Unknown sources fall back to a
- * neutral globe drawn in `currentColor`.
+ * Inlined SVGs (via theSVG) so we ship no runtime brand-icon dependency.
+ * Marks keep their official brand colour , they read as small colour chips
+ * beside each source row. Unknown sources get no mark.
  *
  * `applications.source` is freeform text, so we normalise loosely: lowercase,
  * strip non-alphanumerics, then match known aliases.
@@ -79,7 +78,11 @@ function normalize(source: string): string {
   return source.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-/** Brand mark for a known job-board source; other sources get no icon (DESIGN.md, Icons). */
+/**
+ * Brand mark for an application source. Sources without a real brand
+ * (Referral, Company website) get no icon: a generic globe on every row
+ * carried no information.
+ */
 export function SourceLogo({ source, className }: { source: string; className?: string }) {
   const Logo = BRAND_MAP[normalize(source)];
   return Logo ? <Logo className={className} /> : null;

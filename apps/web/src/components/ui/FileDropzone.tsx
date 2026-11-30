@@ -118,7 +118,7 @@ export function FileDropzone({
             />
           ) : (
             <div className="flex size-full items-center justify-center text-muted-foreground">
-              <ImageUp className="size-5" strokeWidth={1.8} />
+              <ImageUp className="size-5" />
             </div>
           )}
         </div>
@@ -134,7 +134,7 @@ export function FileDropzone({
               {uploading ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
-                <Pencil className="size-4" strokeWidth={1.8} />
+                <Pencil className="size-4" />
               )}
             </button>
             {value && (
@@ -264,7 +264,7 @@ export function FileDropzone({
           ) : dragOver ? (
             <UploadCloud className="size-5" />
           ) : (
-            <ImageUp className="size-5" strokeWidth={1.8} />
+            <ImageUp className="size-5" />
           )}
         </span>
         <span className="space-y-0.5">

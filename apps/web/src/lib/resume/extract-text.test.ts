@@ -174,3 +174,28 @@ describe("extractResumeText - real binary fixtures", () => {
     expect(result.diagnostics.join(" ")).toMatch(/truncated/);
   });
 });
+
+describe("docx zip-bomb guard", () => {
+  it("refuses a docx whose central directory declares a huge uncompressed size", async () => {
+    const { extractResumeText } = await import("./extract-text");
+    const name = Buffer.from("word/document.xml");
+    const h = Buffer.alloc(46);
+    h.writeUInt32LE(0x02014b50, 0);
+    h.writeUInt32LE(1_000, 20);
+    h.writeUInt32LE(900_000_000, 24);
+    h.writeUInt16LE(name.length, 28);
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(1, 8);
+    eocd.writeUInt16LE(1, 10);
+    eocd.writeUInt32LE(46 + name.length, 12);
+    const local = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
+    h.writeUInt32LE(local.length, 42);
+    const buffer = Buffer.concat([local, h, name, eocd]);
+    // central directory offset = local.length
+    buffer.writeUInt32LE(local.length, local.length + 46 + name.length + 16);
+    const result = await extractResumeText({ buffer, fileName: "cv.docx" });
+    expect(result.text).toBe("");
+    expect(result.diagnostics.join(" ")).toMatch(/docx rejected/);
+  });
+});

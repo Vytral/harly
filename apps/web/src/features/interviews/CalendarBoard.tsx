@@ -15,12 +15,12 @@ import {
 import {
   ArrowUpRightIcon,
   CalendarIcon,
-  CaretLeftIcon,
-  CaretRightIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
   MapPinIcon,
   PhoneIcon,
-  VideoCameraIcon,
-} from "@/components/ui/icons/phosphor";
+  VideoIcon,
+} from "lucide-react";
 import { FilterChip } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -32,7 +32,7 @@ const MODE_ICON: Record<
   InterviewMode,
   React.ComponentType<{ className?: string }>
 > = {
-  video: VideoCameraIcon,
+  video: VideoIcon,
   phone: PhoneIcon,
   onsite: MapPinIcon,
 };
@@ -323,7 +323,7 @@ export function CalendarBoard({
               className="inline-flex size-9 items-center justify-center rounded-full bg-soft-kraft text-near-ink transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink active:scale-[0.97]"
               aria-label={view === "week" ? t("previousWeek") : t("previousMonth")}
             >
-              <CaretLeftIcon className="size-4" />
+              <ChevronLeftIcon className="size-4" />
             </button>
             <button
               type="button"
@@ -338,7 +338,7 @@ export function CalendarBoard({
               className="inline-flex size-9 items-center justify-center rounded-full bg-soft-kraft text-near-ink transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink active:scale-[0.97]"
               aria-label={view === "week" ? t("nextWeek") : t("nextMonth")}
             >
-              <CaretRightIcon className="size-4" />
+              <ChevronRightIcon className="size-4" />
             </button>
           </div>
         </div>
@@ -701,7 +701,7 @@ export function CalendarBoard({
                                 ) : null}
                                 {iv.meetLink ? (
                                   <div className="flex items-center gap-1.5">
-                                    <VideoCameraIcon className="size-3.5 shrink-0" />
+                                    <VideoIcon className="size-3.5 shrink-0" />
                                     <a
                                       href={iv.meetLink}
                                       target="_blank"

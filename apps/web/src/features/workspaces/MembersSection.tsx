@@ -42,22 +42,22 @@ import {
   type RoleSummary,
 } from "@/features/workspaces/RolesManager";
 import {
-  CrownDuotoneIcon,
-  PlusIcon,
-  SearchIcon,
-  ShieldCheckDuotoneIcon,
-  TrashIcon,
-  UserPlusIcon,
-  GearSixIcon,
-  KeyDuotoneIcon,
-  ArrowsClockwiseIcon,
   CopyIcon,
-  DotsThreeVerticalIcon,
-} from "@/components/ui/icons/phosphor";
-import { EnvelopeIcon, UsersThreeIcon } from "@/components/ui/icons/settings";
+  EllipsisVerticalIcon,
+  GlobeIcon,
+  KeyRoundIcon,
+  MailIcon,
+  PencilIcon,
+  PlusIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  SettingsIcon,
+  ShieldCheckIcon,
+  Trash2Icon,
+  UserPlusIcon,
+} from "lucide-react";
 import { GithubIcon } from "@/components/ui/icons/GithubIcon";
 import { LinkedinLogo } from "@/components/ui/icons/brands";
-import { GlobeIcon, PencilIcon } from "@/components/ui/icons/phosphor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -148,12 +148,10 @@ export function MembersAndRoles({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <TabsList className="w-auto">
           <TabsTrigger value="members" count={members.length}>
-            <UsersThreeIcon className="size-4" />
             {t("tabMembers")}
           </TabsTrigger>
           {canManageRoles ? (
             <TabsTrigger value="roles" count={roles.length}>
-              <ShieldCheckDuotoneIcon className="size-4" />
               {t("tabRoles")}
             </TabsTrigger>
           ) : null}
@@ -401,9 +399,6 @@ function MembersPanel({
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 text-sm font-medium">
                       <span className="truncate">{member.name}</span>
-                      {member.role === "owner" ? (
-                        <CrownDuotoneIcon className="size-4 shrink-0 text-warning-clay" />
-                      ) : null}
                       {member.isCurrentUser ? (
                         <Badge variant="secondary" className="shrink-0">
                           {t("you")}
@@ -507,9 +502,6 @@ function MembersPanel({
             })}
             {visible.length === 0 ? (
               <li className="flex flex-col items-center gap-2 px-4 py-12 text-center">
-                <span className="flex size-11 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-                  <UsersThreeIcon className="size-5" />
-                </span>
                 <p className="text-sm font-medium">{t("noMembersMatch")}</p>
                 <p className="text-xs text-muted-foreground">
                   {t("tryDifferentSearch")}
@@ -534,7 +526,7 @@ function MembersPanel({
                 >
                   <div className="flex items-center gap-3">
                     <span className="flex size-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                      <EnvelopeIcon className="size-4" />
+                      <MailIcon className="size-4" />
                     </span>
                     <div className="min-w-0">
                       <p className="flex items-center gap-2 truncate text-sm font-medium">
@@ -721,19 +713,19 @@ function MemberRowActions({
             className="text-muted-foreground hover:text-foreground"
             aria-label={t("actionsFor", { name: member.name })}
           >
-            <DotsThreeVerticalIcon className="size-4" />
+            <EllipsisVerticalIcon className="size-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
           {canEditMemberAccess ? (
             <DropdownMenuItem onSelect={() => setAccessOpen(true)}>
-              <ShieldCheckDuotoneIcon className="size-4" />
+              <ShieldCheckIcon className="size-4" />
               {t("accessProfile")}
             </DropdownMenuItem>
           ) : null}
           {canManageMemberAccounts ? (
             <DropdownMenuItem onSelect={() => setManageOpen(true)}>
-              <GearSixIcon className="size-4" />
+              <SettingsIcon className="size-4" />
               {t("manageAccount")}
             </DropdownMenuItem>
           ) : null}
@@ -745,7 +737,7 @@ function MemberRowActions({
               variant="destructive"
               onSelect={() => setConfirmOpen(true)}
             >
-              <TrashIcon className="size-4" />
+              <Trash2Icon className="size-4" />
               {t("remove")}
             </DropdownMenuItem>
           ) : null}
@@ -912,15 +904,15 @@ function ManageMemberAccountSheet({
         <Tabs defaultValue="profile" className="gap-5">
           <TabsList>
             <TabsTrigger value="profile">
-              <GearSixIcon className="size-4" />
+              <SettingsIcon className="size-4" />
               {t("tabProfile")}
             </TabsTrigger>
             <TabsTrigger value="password">
-              <KeyDuotoneIcon className="size-4" />
+              <KeyRoundIcon className="size-4" />
               {t("tabPassword")}
             </TabsTrigger>
             <TabsTrigger value="access">
-              <ShieldCheckDuotoneIcon className="size-4" />
+              <ShieldCheckIcon className="size-4" />
               {t("tabAccess")}
             </TabsTrigger>
           </TabsList>
@@ -1372,7 +1364,7 @@ function CreateMemberForm({
             onClick={() => set("password")(generatePassword())}
             aria-label={t("regeneratePassword")}
           >
-            <ArrowsClockwiseIcon className="size-4" />
+            <RefreshCwIcon className="size-4" />
           </Button>
           <Button
             type="button"

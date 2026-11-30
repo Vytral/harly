@@ -14,11 +14,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  SpinnerIcon,
-  CopyIcon,
   CheckIcon,
-  DownloadDuotoneIcon,
-} from "@/components/ui/icons/phosphor";
+  CopyIcon,
+  DownloadIcon,
+  LoaderCircleIcon,
+} from "lucide-react";
 
 type Step = "password" | "configure" | "done";
 
@@ -172,7 +172,7 @@ export function Setup2FAForm() {
           onClick={handleEnable}
           disabled={!password || isPending}
         >
-          {isPending && <SpinnerIcon className="mr-1.5 size-4" />}
+          {isPending && <LoaderCircleIcon className="mr-1.5 size-4 animate-spin" />}
           {t("continue")}
         </Button>
       </div>
@@ -224,7 +224,7 @@ export function Setup2FAForm() {
               className="h-7 text-xs"
               onClick={downloadBackupCodes}
             >
-              <DownloadDuotoneIcon className="mr-1 size-3" />
+              <DownloadIcon className="mr-1 size-3" />
               {t("download")}
             </Button>
           </div>
@@ -255,7 +255,7 @@ export function Setup2FAForm() {
             onClick={handleVerify}
             disabled={otp.length !== 6 || isPending}
           >
-            {isPending && <SpinnerIcon className="mr-1.5 size-3.5" />}
+            {isPending && <LoaderCircleIcon className="mr-1.5 size-3.5 animate-spin" />}
             {t("verify")}
           </Button>
         </div>

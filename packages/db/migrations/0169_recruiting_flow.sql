@@ -127,6 +127,15 @@ ALTER TABLE "offers" ADD COLUMN "reminder_count" integer DEFAULT 0 NOT NULL;--> 
 ALTER TABLE "offers" ADD COLUMN "expiry_warning_sent_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "scorecards" ADD COLUMN "interview_id" uuid;--> statement-breakpoint
 ALTER TABLE "workspace_settings" ADD COLUMN "blind_feedback_enabled" boolean DEFAULT true NOT NULL;--> statement-breakpoint
+ALTER TABLE "workspace_settings" ADD COLUMN "cal_webhook_secret_ciphertext" text;--> statement-breakpoint
+ALTER TABLE "workspace_settings" ADD COLUMN "cal_webhook_secret_iv" text;--> statement-breakpoint
+ALTER TABLE "workspace_settings" ADD COLUMN "cal_webhook_secret_tag" text;--> statement-breakpoint
+ALTER TABLE "workspace_settings" ADD COLUMN "email_inbound_webhook_secret_ciphertext" text;--> statement-breakpoint
+ALTER TABLE "workspace_settings" ADD COLUMN "email_inbound_webhook_secret_iv" text;--> statement-breakpoint
+ALTER TABLE "workspace_settings" ADD COLUMN "email_inbound_webhook_secret_tag" text;--> statement-breakpoint
+ALTER TABLE "workspace_settings" ADD COLUMN "docuseal_webhook_secret_ciphertext" text;--> statement-breakpoint
+ALTER TABLE "workspace_settings" ADD COLUMN "docuseal_webhook_secret_iv" text;--> statement-breakpoint
+ALTER TABLE "workspace_settings" ADD COLUMN "docuseal_webhook_secret_tag" text;--> statement-breakpoint
 ALTER TABLE "workspace_settings" ADD COLUMN "offers_require_approval" boolean DEFAULT false NOT NULL;--> statement-breakpoint
 ALTER TABLE "email_suppressions" ADD CONSTRAINT "email_suppressions_workspace_id_organization_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "email_suppressions" ADD CONSTRAINT "email_suppressions_created_by_id_user_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint

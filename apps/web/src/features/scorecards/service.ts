@@ -29,6 +29,7 @@ import {
 } from "@/server/events/emit";
 import { emitWebhookEvent, webhookOptionsAfterPersist } from "@/server/webhooks/emit";
 import { findActiveJobStage } from "./stage";
+import { interviewFeedbackBlock } from "@/features/applications/next-steps";
 import { scorecardScopeSql, type ActorAccess } from "@/features/workspaces/actor-access";
 
 /** Workspace-scoped scorecard service for REST API. Never reads session state. */
@@ -44,6 +45,11 @@ export type ScorecardApiInput = {
   comment?: string | null;
   criteria?: unknown[];
 };
+
+export const INTERVIEW_NOT_ENDED_MESSAGE =
+  "Feedback for this interview opens once the interview has ended.";
+export const INTERVIEW_NOT_HELD_MESSAGE =
+  "This interview was canceled or the candidate did not show up, so it takes no feedback.";
 
 export function serializeScorecard(scorecard: Scorecard) {
   return {
@@ -155,7 +161,14 @@ export async function createScorecardForApi(input: {
   let interview: { id: string; applicationId: string } | undefined;
   if (input.values.interviewId) {
     const [row] = await db
-      .select({ id: interviews.id, applicationId: interviews.applicationId, candidateId: interviews.candidateId })
+      .select({
+        id: interviews.id,
+        applicationId: interviews.applicationId,
+        candidateId: interviews.candidateId,
+        status: interviews.status,
+        scheduledAt: interviews.scheduledAt,
+        durationMins: interviews.durationMins,
+      })
       .from(interviews)
       .where(
         and(
@@ -169,6 +182,15 @@ export async function createScorecardForApi(input: {
     }
     if (input.values.applicationId && input.values.applicationId !== row.applicationId) {
       throw ApiError.unprocessable("Interview does not belong to this application.");
+    }
+    // Feedback is about an interview that took place: once it is completed or
+    // its end time has passed, never for a canceled one or a no-show.
+    const block = interviewFeedbackBlock(row, new Date());
+    if (block === "afterInterviewEnds") {
+      throw new ApiError("conflict", INTERVIEW_NOT_ENDED_MESSAGE, { code: "interview_not_ended" });
+    }
+    if (block === "interviewNotHeld") {
+      throw new ApiError("conflict", INTERVIEW_NOT_HELD_MESSAGE, { code: "interview_not_held" });
     }
     interview = { id: row.id, applicationId: row.applicationId };
   }

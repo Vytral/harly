@@ -6,19 +6,23 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import {
+  BriefcaseIcon,
   CalendarClock,
+  CirclePlusIcon,
+  CircleUserIcon,
   ClipboardCheck,
   FileUp,
   Keyboard,
   ListChecks,
   ListTodo,
+  type LucideIcon,
   Mail,
   MoveRight,
   ScanSearch,
+  SearchIcon,
   UserPlus,
   UserX,
   X,
-  type LucideIcon,
 } from "lucide-react";
 
 import { UserAvatar } from "@/components/ui/UserAvatar";
@@ -39,12 +43,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  BriefcaseIcon,
-  MagnifyingGlassIcon,
-  PlusCircleIcon,
-  UserCircleIcon,
-} from "@/components/ui/icons/command";
 import { allNavItems, hasNavPermission } from "@/components/dashboard/nav-items";
 import { useWorkspaceSearch } from "@/features/search/use-workspace-search";
 import { presentResults } from "@/features/search/search-controller";
@@ -348,7 +346,7 @@ export function CommandMenu({
           className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-popover text-popover-foreground"
         >
           <CommandInput
-            icon={<MagnifyingGlassIcon className="size-5 shrink-0 text-soft-ink" />}
+            icon={<SearchIcon className="size-5 shrink-0 text-soft-ink" />}
             placeholder={t("placeholder")}
             value={input}
             onValueChange={handleInputChange}
@@ -415,7 +413,7 @@ export function CommandMenu({
                       onClick={() => dropRecent(item)}
                       className="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
-                      <X className="size-4" strokeWidth={1.8} />
+                      <X className="size-4" />
                     </button>
                   </div>
                 ))}
@@ -512,7 +510,7 @@ export function CommandMenu({
                   onSelect={() => go(seeAllHref)}
                   className="gap-3 rounded-2xl"
                 >
-                  <MagnifyingGlassIcon className="size-4 shrink-0 text-soft-ink" />
+                  <SearchIcon className="size-4 shrink-0 text-soft-ink" />
                   {t("seeAll", { query: state.query })}
                 </CommandItem>
               </CommandGroup>
@@ -532,7 +530,7 @@ export function CommandMenu({
                       onSelect={() => go(item.href)}
                       className="gap-3 rounded-2xl"
                     >
-                      <item.icon className="size-4" strokeWidth={1.8} />
+                      <item.icon className="size-4" />
                       {navText(item.messageKey)}
                     </CommandItem>
                   ))}
@@ -549,7 +547,7 @@ export function CommandMenu({
                           onSelect={() => runAfterClose(entry.run)}
                           className="gap-3 rounded-2xl"
                         >
-                          <item.icon className="size-4" strokeWidth={1.8} />
+                          <item.icon className="size-4" />
                           <span className="flex-1">{entry.label}</span>
                           {item.shortcut ? (
                             <kbd className="font-chrome text-[11px] text-faint-ink">
@@ -569,7 +567,7 @@ export function CommandMenu({
                         onSelect={() => go("/dashboard/candidates?new=1")}
                         className="gap-3 rounded-2xl"
                       >
-                        <UserPlus className="size-4" strokeWidth={1.8} />
+                        <UserPlus className="size-4" />
                         {t("newCandidate")}
                       </CommandItem>
                       <CommandItem
@@ -577,7 +575,7 @@ export function CommandMenu({
                         onSelect={() => go("/dashboard/candidates?import=csv")}
                         className="gap-3 rounded-2xl"
                       >
-                        <FileUp className="size-4" strokeWidth={1.8} />
+                        <FileUp className="size-4" />
                         {t("importCandidates")}
                       </CommandItem>
                     </>
@@ -588,7 +586,7 @@ export function CommandMenu({
                       onSelect={() => go("/dashboard/tasks?new=1")}
                       className="gap-3 rounded-2xl"
                     >
-                      <ListTodo className="size-4" strokeWidth={1.8} />
+                      <ListTodo className="size-4" />
                       {t("newTask")}
                     </CommandItem>
                   ) : null}
@@ -598,7 +596,7 @@ export function CommandMenu({
                       onSelect={() => go("/dashboard/candidates?queue=review")}
                       className="gap-3 rounded-2xl"
                     >
-                      <ScanSearch className="size-4" strokeWidth={1.8} />
+                      <ScanSearch className="size-4" />
                       <span className="flex-1">{t("reviewQueue")}</span>
                       <kbd className="font-chrome text-[11px] text-faint-ink">G R</kbd>
                     </CommandItem>
@@ -608,7 +606,7 @@ export function CommandMenu({
                     onSelect={() => runAfterClose(openShortcutsHelp)}
                     className="gap-3 rounded-2xl"
                   >
-                    <Keyboard className="size-4" strokeWidth={1.8} />
+                    <Keyboard className="size-4" />
                     <span className="flex-1">{t("shortcuts")}</span>
                     <kbd className="font-chrome text-[11px] text-faint-ink">?</kbd>
                   </CommandItem>
@@ -628,7 +626,7 @@ export function CommandMenu({
                     onSelect={() => go("/dashboard/jobs/new")}
                     className="gap-3 rounded-2xl"
                   >
-                    <PlusCircleIcon />
+                    <CirclePlusIcon className="size-4" />
                     {t("newJob")}
                   </CommandItem>
                   <CommandItem
@@ -636,7 +634,7 @@ export function CommandMenu({
                     onSelect={() => go("/account")}
                     className="gap-3 rounded-2xl"
                   >
-                    <UserCircleIcon />
+                    <CircleUserIcon className="size-4" />
                     {t("accountSettings")}
                   </CommandItem>
                 </CommandGroup>
@@ -678,14 +676,14 @@ function ResultIcon({
   if (group === "jobs") {
     return (
       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sage-wash">
-        <BriefcaseIcon className="text-sage-ink" />
+        <BriefcaseIcon className="size-4 text-sage-ink" />
       </span>
     );
   }
   if (group === "tasks") {
     return (
       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-soft-kraft">
-        <ListChecks className="size-4 text-soft-ink" strokeWidth={1.8} />
+        <ListChecks className="size-4 text-soft-ink" />
       </span>
     );
   }

@@ -107,9 +107,9 @@ export function HiringPerformance({
                 >
                   {hasDelta ? (
                     up ? (
-                      <TrendingUp className="size-3.5" strokeWidth={1.8} />
+                      <TrendingUp className="size-3.5" />
                     ) : (
-                      <TrendingDown className="size-3.5" strokeWidth={1.8} />
+                      <TrendingDown className="size-3.5" />
                     )
                   ) : null}
                   {hasDelta ? (

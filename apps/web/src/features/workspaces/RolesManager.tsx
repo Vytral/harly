@@ -19,12 +19,10 @@ import {
 } from "@/features/workspaces/permissions";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import {
-  LockDuotoneIcon,
+  LoaderCircleIcon,
   PencilIcon,
-  ShieldCheckDuotoneIcon,
-  SpinnerIcon,
-  TrashIcon,
-} from "@/components/ui/icons/phosphor";
+  Trash2Icon,
+} from "lucide-react";
 import { AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -80,13 +78,6 @@ export function RolesManager({ roles }: { roles: RoleSummary[] }) {
           <Card key={role.key} className="gap-0 p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sage-wash text-near-ink ring-1 ring-near-ink/10">
-                  {role.isOwner ? (
-                    <LockDuotoneIcon className="size-5" />
-                  ) : (
-                    <ShieldCheckDuotoneIcon className="size-5" />
-                  )}
-                </span>
                 <div>
                   <div className="flex items-center gap-2">
                     <p className="font-medium">{role.name}</p>
@@ -301,9 +292,9 @@ export function RoleEditor({
                 onClick={remove}
               >
                 {deleting ? (
-                  <SpinnerIcon className="size-4" />
+                  <LoaderCircleIcon className="size-4 animate-spin" />
                 ) : (
-                  <TrashIcon className="size-4" />
+                  <Trash2Icon className="size-4" />
                 )}
                 {t("delete")}
               </Button>
@@ -314,7 +305,7 @@ export function RoleEditor({
               </Button>
             </SheetClose>
             <Button onClick={save} disabled={saving || name.trim().length < 2}>
-              {saving ? <SpinnerIcon className="size-4" /> : null}
+              {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
               {t("save")}
             </Button>
           </>

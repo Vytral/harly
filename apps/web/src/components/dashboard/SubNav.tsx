@@ -67,7 +67,7 @@ export function SubNav({
                     className="absolute inset-0 rounded-[var(--radius-md)] bg-near-ink/[0.07]"
                   />
                 ) : null}
-                <Icon className="relative size-4 shrink-0" strokeWidth={1.8} />
+                <Icon className="relative size-4 shrink-0" />
                 <span className="relative">{t(item.messageKey)}</span>
                 <CountBadge count={count} />
               </Link>

@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { and, desc, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
+import { MAX_HIRE_WITHOUT_OFFER_REASON_LENGTH } from "@/features/applications/next-steps";
 import { getTranslations } from "@/i18n/server";
 
 import { db } from "@harly/db";
@@ -30,6 +31,7 @@ import {
   decodeComposerAttachments,
 } from "@/features/mailbox/compose-shared";
 import { getWorkspaceContext } from "@/features/workspaces/context";
+import { candidateMentionRecipients } from "@/features/candidates/mention-visibility";
 import { logAuditEvent } from "@/lib/audit-log";
 import { getWorkspaceEmailSender } from "@/lib/email";
 import { withDeliveryBudget } from "@/lib/email/delivery-budget";
@@ -131,6 +133,12 @@ const bulkStatusSchema = z.object({
   rejection: rejectionDecisionSchema.optional(),
   /** Only read for "active": whether the candidate is told about the reactivation. */
   reactivation: z.object({ sendEmail: z.boolean() }).optional(),
+  /** Only read for "hired": the reason to hire without an accepted offer. */
+  hire: z
+    .object({
+      withoutOfferReason: z.string().trim().min(1).max(MAX_HIRE_WITHOUT_OFFER_REASON_LENGTH),
+    })
+    .optional(),
 });
 
 const emailLog = createLogger("candidate-email");
@@ -211,7 +219,9 @@ export async function bulkUpdateCandidateStatusAction(input: {
   rejection?: RejectionDecision;
   /** `sendEmail: false` reactivates quietly (the undo of a rejection). */
   reactivation?: { sendEmail: boolean };
-}): Promise<{ success: boolean; error?: string; emailWarning?: string }> {
+  /** Hire without an accepted offer: the reason recorded in the history. */
+  hire?: { withoutOfferReason: string };
+}): Promise<{ success: boolean; error?: string; emailWarning?: string; code?: string }> {
   const t = await getTranslations("server.candidates.actions");
   const parsed = bulkStatusSchema.safeParse(input);
   if (!parsed.success) {
@@ -233,6 +243,9 @@ export async function bulkUpdateCandidateStatusAction(input: {
     // Reactivation emails the candidate only when asked; Undo passes false.
     ...(parsed.data.status === "active" && parsed.data.reactivation
       ? { reactivation: parsed.data.reactivation }
+      : {}),
+    ...(parsed.data.status === "hired" && parsed.data.hire
+      ? { hire: parsed.data.hire }
       : {}),
   };
   const result = await updateApplicationStatus(statusInput);
@@ -447,8 +460,16 @@ export async function createCandidateNote(input: {
         },
       });
 
-      // One "mentioned you" event per teammate , skips self-mentions.
-      const notifiable = mentions.filter((m) => m.userId !== user.id);
+      // One "mentioned you" event per teammate , skips self-mentions and
+      // anyone whose role cannot open this candidate.
+      const visibleToMentioned = await candidateMentionRecipients(tx, {
+        workspaceId: input.workspaceId,
+        candidateId: input.candidateId,
+        userIds: mentions.map((m) => m.userId),
+      });
+      const notifiable = mentions.filter(
+        (m) => m.userId !== user.id && visibleToMentioned.has(m.userId),
+      );
       if (notifiable.length > 0) {
         await tx.insert(activityEvents).values(
           notifiable.map((m) => ({
@@ -1510,6 +1531,13 @@ export async function createScorecard(input: {
     return { success: true };
   } catch (error) {
     if (error instanceof ApiError && error.status < 500) {
+      const code = (error.details as { code?: string } | undefined)?.code;
+      if (code === "interview_not_ended") {
+        return { success: false, error: t("interviewFeedbackNotYet") };
+      }
+      if (code === "interview_not_held") {
+        return { success: false, error: t("interviewFeedbackNotHeld") };
+      }
       return { success: false, error: error.message };
     }
     emailLog.error({ err: error }, "Unable to save scorecard");

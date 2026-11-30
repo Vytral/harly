@@ -12,7 +12,8 @@ import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { SectionHeader } from "@/features/workspaces/settings-ui";
 import { StatusPill } from "@/components/ui/status-pill";
-import { ShieldCheckDuotoneIcon } from "@/components/ui/icons/phosphor";
+import {
+} from "lucide-react";
 import { updateAdvancedSecurityPolicyAction } from "./actions";
 import { ensureSensitiveActionReauth } from "./reauth-client";
 
@@ -62,7 +63,6 @@ export function AdvancedSecurityCard({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={ShieldCheckDuotoneIcon}
         title={t("title")}
         description={t("description")}
         badge={<StatusPill tone={settings.ipAllowlist.length || settings.allowedDomains.length ? "success" : "neutral"}>{settings.ipAllowlist.length || settings.allowedDomains.length ? t("restricted") : t("open")}</StatusPill>}

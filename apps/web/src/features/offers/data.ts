@@ -154,6 +154,32 @@ export async function listOffersForCandidate(
   });
 }
 
+/**
+ * The status of each offer on a candidate's applications, without terms: what
+ * the step gates need (an offer in progress, an accepted offer) for a viewer
+ * who may see the candidate but not offer terms. Scoped like the full list.
+ */
+export async function listOfferStatusesForCandidate(
+  candidateId: string,
+): Promise<Array<{ id: string; applicationId: string; status: OfferStatus }>> {
+  const { organization: workspace } = await getWorkspaceContext();
+  const actor = await resolveSearchActor();
+  const rows = await db
+    .select({ id: offers.id, applicationId: offers.applicationId, status: offers.status })
+    .from(offers)
+    .innerJoin(
+      jobs,
+      and(
+        eq(jobs.workspaceId, workspace.id),
+        eq(jobs.id, offers.jobId),
+        isNull(jobs.deletedAt),
+        jobScopeSql(actor),
+      ),
+    )
+    .where(and(eq(offers.workspaceId, workspace.id), eq(offers.candidateId, candidateId)));
+  return rows.map((row) => ({ ...row, status: row.status as OfferStatus }));
+}
+
 export type ApprovalRow = OfferApprovalItem & { requestedById: string | null };
 
 /** Approval rounds of the given offers, newest first per offer. */

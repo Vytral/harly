@@ -7,7 +7,8 @@ import { ArrowUpRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
-import { formatEmploymentType, formatWorkplaceType } from "@/lib/format";
+import { useEnumLabels } from "@/lib/enum-labels";
+import { applyFacets, filterMeta, jobLocation, jobType } from "@/features/career-page/job-filters";
 
 import type { Job } from "../../types";
 
@@ -23,12 +24,6 @@ function facet(jobs: Job[], pick: (j: Job) => string | null): string[] {
   return Array.from(set).sort();
 }
 
-const FILTER_META: Record<FilterKind, { pick: (j: Job) => string | null }> = {
-  department: { pick: (j) => j.department },
-  location: { pick: (j) => j.location ?? formatWorkplaceType(j.workplaceType) },
-  type: { pick: (j) => formatEmploymentType(j.employmentType) },
-};
-
 export function PlayfulPositions({
   jobs,
   boardRoot,
@@ -41,15 +36,16 @@ export function PlayfulPositions({
   filters?: FilterKind[];
 }) {
   const t = useTranslations("features.careerPage.playfulPositions");
+  const labels = useEnumLabels();
 
   // Compute distinct values per enabled facet.
   const facetValues = useMemo(() => {
     const result: Record<FilterKind, string[]> = { department: [], location: [], type: [] };
     for (const f of filters) {
-      result[f] = facet(jobs, FILTER_META[f].pick);
+      result[f] = facet(jobs, filterMeta(labels)[f].pick);
     }
     return result;
-  }, [jobs, filters]);
+  }, [jobs, filters, labels]);
 
   // Multi-select state per facet (AND between facets, OR within facet).
   const [sel, setSel] = useState<Record<FilterKind, Set<string>>>({
@@ -67,20 +63,7 @@ export function PlayfulPositions({
     });
   }
 
-  const shown = useMemo(() => {
-    return jobs.filter((j) => {
-      if (sel.department.size && !(j.department && sel.department.has(j.department))) return false;
-      if (sel.location.size) {
-        const loc = j.location ?? formatWorkplaceType(j.workplaceType);
-        if (!sel.location.has(loc)) return false;
-      }
-      if (sel.type.size) {
-        const t = formatEmploymentType(j.employmentType);
-        if (!sel.type.has(t)) return false;
-      }
-      return true;
-    });
-  }, [jobs, sel]);
+  const shown = useMemo(() => applyFacets(jobs, sel, labels), [jobs, sel, labels]);
 
   const activeFilters = filters.filter((f) => facetValues[f].length > 0);
 
@@ -148,10 +131,10 @@ export function PlayfulPositions({
                 {job.department ?? t("notSpecified")}
               </span>
               <span className="text-sm text-zinc-500 dark:text-zinc-400">
-                {formatEmploymentType(job.employmentType)}
+                {jobType(job, labels)}
               </span>
               <span className="text-sm text-zinc-500 dark:text-zinc-400">
-                {job.location ?? formatWorkplaceType(job.workplaceType) ?? t("notSpecified")}
+                {jobLocation(job, labels)}
               </span>
             </Link>
           ))}

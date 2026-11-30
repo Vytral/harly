@@ -2081,7 +2081,7 @@ function ChatWelcome({
               style={{ animationDelay: `${i * 40}ms` }}
             >
               <span>{starter.label}</span>
-              <ArrowUp className="size-3.5 rotate-45 text-faint-ink transition-colors group-hover:text-near-ink" strokeWidth={2.2} />
+              <ArrowUp className="size-3.5 rotate-45 text-faint-ink transition-colors group-hover:text-near-ink" />
             </button>
           </li>
         ))}
@@ -3040,7 +3040,7 @@ function HarlyChat({
                         !input.trim() && "pointer-events-none opacity-50",
                       )}
                     >
-                      <ArrowUp className="size-3.5" strokeWidth={2.5} />
+                      <ArrowUp className="size-3.5" />
                     </Button>
                   )}
                 </PromptInputAction>
@@ -3419,9 +3419,9 @@ export function HarlyAIPanel({
               {attached ? (
                 <span className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-lime-wash py-0.5 pl-2 pr-1 text-[12px] font-medium text-sage-ink">
                   {surfaceContext.kind === "candidate" ? (
-                    <UserRound className="size-3.5 shrink-0" strokeWidth={2} />
+                    <UserRound className="size-3.5 shrink-0" />
                   ) : (
-                    <LayoutGrid className="size-3.5 shrink-0" strokeWidth={2} />
+                    <LayoutGrid className="size-3.5 shrink-0" />
                   )}
                   <span className="truncate">{surfaceContext.displayLabel ?? surfaceContext.label}</span>
                   <button
@@ -3430,7 +3430,7 @@ export function HarlyAIPanel({
                     className="grid size-4 place-items-center rounded-full hover:bg-sage-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
                     aria-label={t("stopUsingContext", { name: surfaceContext.displayLabel ?? surfaceContext.label })}
                   >
-                    <X className="size-3" strokeWidth={2.2} />
+                    <X className="size-3" />
                   </button>
                 </span>
               ) : (
@@ -3439,7 +3439,7 @@ export function HarlyAIPanel({
                   onClick={() => setDetachedPath(null)}
                   className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-mist-border px-2 py-0.5 text-[12px] text-soft-ink hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
                 >
-                  <Plus className="size-3" strokeWidth={2.2} />
+                  <Plus className="size-3" />
                   {t("useContext", { name: surfaceContext.displayLabel ?? surfaceContext.label })}
                 </button>
               )}

@@ -9,9 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { ArrowsClockwiseIcon, DownloadDuotoneIcon } from "@/components/ui/icons/phosphor";
-import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
+import {
+  RefreshCwIcon,
+} from "lucide-react";
 import { SectionHeader, StatCell } from "@/features/workspaces/settings-ui";
+import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 
 import {
   cancelUpdateRequestAction,
@@ -126,13 +128,12 @@ export function UpdatesPanel({ view }: { view: UpdatesView }) {
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={DownloadDuotoneIcon}
         title={t("title")}
         description={t("description")}
         badge={<StatusPill tone={headline.tone}>{headline.text}</StatusPill>}
         action={
           <Button variant="outline" size="sm" onClick={check} disabled={pending || view.checkDisabled}>
-            <ArrowsClockwiseIcon className="size-4" />
+            <RefreshCwIcon className="size-4" />
             {t("checkNow")}
           </Button>
         }

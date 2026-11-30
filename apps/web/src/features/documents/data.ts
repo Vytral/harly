@@ -611,6 +611,7 @@ export async function getDocumentHubData(
     canManage: permissionSet.has("documents:manage"),
     canDelete: roleKey === "owner" || roleKey === "admin",
     canShare: permissionSet.has("documents:share"),
+    canSetUpSigning: permissionSet.has("settings:edit"),
     remoteSignEnabled: signatureSettings[0]?.remoteSignEnabled ?? false,
     associationOptions: [
       ...candidateOptions.map((candidate) => ({

@@ -83,7 +83,7 @@ const itemClass = "min-h-10 items-start gap-2.5 rounded-[var(--radius-md)] px-2 
 function ItemContent({ icon: Icon, label, hint }: { icon: CreateAction["icon"]; label: string; hint: string }) {
   return (
     <>
-      <Icon className="mt-0.5 size-4 shrink-0 text-soft-ink" strokeWidth={1.8} />
+      <Icon className="mt-0.5 size-4 shrink-0 text-soft-ink" />
       <span className="min-w-0">
         <span className="block text-small font-medium text-near-ink">{label}</span>
         <span className="block truncate text-caption text-soft-ink">{hint}</span>
@@ -147,7 +147,7 @@ export function QuickCreateButton({
               "data-[state=open]:[&>svg]:rotate-45",
             )}
           >
-            <Plus className="size-[18px] transition-transform duration-200 ease-out" strokeWidth={2.25} />
+            <Plus className="size-[18px] transition-transform duration-200 ease-out" />
           </DropdownMenuTrigger>
         </TooltipTrigger>
         <TooltipContent>{withHint(t("create"), "create.open")}</TooltipContent>

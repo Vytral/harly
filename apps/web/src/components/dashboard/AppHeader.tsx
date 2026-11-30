@@ -238,7 +238,7 @@ export function AppHeader({
                       settingsActive && "bg-row-wash",
                     )}
                   >
-                    <Settings className="size-[18px]" strokeWidth={1.8} />
+                    <Settings className="size-[18px]" />
                   </Link>
                 </TooltipTrigger>
                 <TooltipContent>{t("settings")}</TooltipContent>
@@ -348,7 +348,7 @@ function NavPill({
       )}
     >
       {active ? <ActivePillBackdrop /> : null}
-      <Icon className="relative size-[18px] shrink-0" strokeWidth={1.8} />
+      <Icon className="relative size-[18px] shrink-0" />
       <span className="relative">{t(item.messageKey)}</span>
       <CountBadge count={count} srLabel={t("pending")} />
     </Link>
@@ -381,14 +381,13 @@ function MorePill({
         )}
       >
         {active ? <ActivePillBackdrop /> : null}
-        <LayoutGrid className="relative size-[18px] shrink-0" strokeWidth={1.8} />
+        <LayoutGrid className="relative size-[18px] shrink-0" />
         <span className="relative">{t("more")}</span>
         <ChevronDown
           className={cn(
             "relative size-3.5 shrink-0 transition-transform duration-150 ease-out",
             open && "rotate-180",
           )}
-          strokeWidth={2}
         />
       </PopoverTrigger>
       <PopoverContent
@@ -426,7 +425,7 @@ function MorePill({
                         : "bg-card-inset text-near-ink group-hover:bg-pure-snow",
                     )}
                   >
-                    <Icon className="size-[18px]" strokeWidth={1.8} />
+                    <Icon className="size-[18px]" />
                   </span>
                   <span className="text-[12.5px] font-medium leading-4 text-near-ink">
                     {t(item.messageKey)}
@@ -458,7 +457,7 @@ function SearchButton({ onClick }: { onClick: () => void }) {
             "xl:w-auto xl:gap-2 xl:pl-3 xl:pr-1.5",
           )}
         >
-          <Search className="size-[18px]" strokeWidth={1.8} />
+          <Search className="size-[18px]" />
           <kbd className="font-chrome hidden rounded-full bg-near-ink/[0.07] px-2 py-0.5 text-[11.5px] text-soft-ink xl:inline-block">
             ⌘K
           </kbd>

@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Archive, Pencil, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { toast } from "@/lib/notification-island/toast";
@@ -122,7 +121,6 @@ export function RejectionReasonsCard({
                             setDraft(reason.label);
                           }}
                         >
-                          <Pencil className="size-3.5" />
                           {t("rename")}
                         </Button>
                       ) : null}
@@ -143,17 +141,7 @@ export function RejectionReasonsCard({
                           )
                         }
                       >
-                        {reason.archived ? (
-                          <>
-                            <RotateCcw className="size-3.5" />
-                            {t("restore")}
-                          </>
-                        ) : (
-                          <>
-                            <Archive className="size-3.5" />
-                            {t("archive")}
-                          </>
-                        )}
+                        {reason.archived ? t("restore") : t("archive")}
                       </Button>
                     </>
                   )

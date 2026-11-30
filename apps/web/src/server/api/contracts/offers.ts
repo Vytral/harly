@@ -70,6 +70,8 @@ export const createOfferContract = defineContract({
   path: "/api/v1/offers",
   operationId: "createOffer",
   summary: "Create offer",
+  description:
+    "Creates a draft offer for an application. The application must be active, at an Offer-kind stage (or a custom stage that comes after one), and without a draft or sent offer; otherwise the request fails with 409 and `error.details.code` `application_not_active`, `offer_stage_required` or `offer_already_open`.",
   tags: ["Offers"],
   auth: { scopes: ["offers:write"] },
   operation: "offer.create",

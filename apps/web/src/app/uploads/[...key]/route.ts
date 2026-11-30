@@ -6,21 +6,17 @@ import { NextResponse } from "next/server";
 import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
 import { requireCandidatePermission } from "@/features/workspaces/permissions-server";
 import { isPrivateResumeStorageKey, isPublicUploadStorageKey } from "@/lib/upload-access";
+import {
+  EXTENSION_CONTENT_TYPES,
+  isImageContentType,
+  sniffImageType,
+} from "@/lib/upload-content";
 import { findCandidateFileForKey } from "@/lib/resume/find-candidate-file";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const dynamicParams = true;
 
-const CONTENT_TYPES: Record<string, string> = {
-  ".gif": "image/gif",
-  ".jpeg": "image/jpeg",
-  ".jpg": "image/jpeg",
-  ".pdf": "application/pdf",
-  ".png": "image/png",
-  ".svg": "image/svg+xml",
-  ".webp": "image/webp",
-};
 
 export async function GET(
   _request: Request,
@@ -76,14 +72,28 @@ export async function GET(
   try {
     const file = await readFile(getLocalUploadPath(storageKey));
     const contentType =
-      CONTENT_TYPES[path.extname(storageKey).toLowerCase()] ??
+      EXTENSION_CONTENT_TYPES[path.extname(storageKey).toLowerCase()] ??
       "application/octet-stream";
+
+    // Public uploads (anonymous presign) must be a real image whose bytes
+    // match the type implied by the extension; anything else is not served.
+    if (!isResume) {
+      const sniffed = sniffImageType(file);
+      if (!sniffed || sniffed !== contentType) {
+        return new NextResponse("Not found", { status: 404 });
+      }
+    }
 
     return new NextResponse(new Uint8Array(file), {
       headers: {
         "Cache-Control": isResume ? "private, no-store" : "public, max-age=31536000, immutable",
         "Content-Type": contentType,
         "X-Content-Type-Options": "nosniff",
+        // Anything that is not an image (resumes: PDF, unknown types) is a
+        // download, never rendered in the app's origin.
+        ...(isImageContentType(contentType)
+          ? {}
+          : { "Content-Disposition": "attachment" }),
         ...(path.extname(storageKey).toLowerCase() === ".svg"
           ? {
               "Content-Security-Policy":

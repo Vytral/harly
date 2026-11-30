@@ -12,7 +12,10 @@ import {
 } from "@/features/workspaces/esign-settings-actions";
 import type { WorkspaceEsignStatus } from "@/lib/esign/config";
 import { IntegrationHeader } from "@/features/workspaces/IntegrationDetailShell";
-import { PencilIcon, GearSixIcon } from "@/components/ui/icons/phosphor";
+import {
+  PencilIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -80,7 +83,7 @@ export function HarlySignConnectPanel({
         action={
           <Button variant="outline" asChild>
             <Link href="/settings/signature">
-              <GearSixIcon className="size-4" />
+              <SettingsIcon className="size-4" />
               {t("signatureSettings")}
             </Link>
           </Button>

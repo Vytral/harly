@@ -1,6 +1,7 @@
 import "server-only";
 
 import { assessTextLegibility } from "@/lib/evaluation/parsing/document";
+import { assertSafeZip, ZipLimitError } from "@/lib/resume/zip-guard";
 import { truncateAtLine, truncationDiagnostic } from "@/lib/resume/truncate";
 
 /**
@@ -159,14 +160,32 @@ async function extractPdf(buffer: Buffer): Promise<string> {
     const { text } = await extractText(pdf, { mergePages: false });
     return Array.isArray(text) ? text.join("\n") : text;
   } finally {
-    void pdf.destroy?.();
+    // The loading task owns the parsed document and its worker.
+    void pdf.loadingTask.destroy().catch(() => undefined);
   }
 }
 
 async function extractDocx(buffer: Buffer): Promise<string> {
+  if (buffer.length >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b) {
+    try {
+      // Reads the central directory only; nothing is inflated yet.
+      assertSafeZip(buffer);
+    } catch (error) {
+      if (error instanceof ZipLimitError) {
+        throw new ExtractionLimitError(`docx rejected: ${error.message}`);
+      }
+      throw error;
+    }
+  }
   const mammoth = (await import("mammoth")).default;
   const { value } = await mammoth.extractRawText({ buffer });
   return value;
+}
+
+/** Hard cap applied to raw parser output before any regex work runs on it. */
+const MAX_RAW_CHARS = MAX_EXTRACTED_CHARS * 4;
+function capRaw(text: string): string {
+  return text.length > MAX_RAW_CHARS ? text.slice(0, MAX_RAW_CHARS) : text;
 }
 
 export type ExtractResumeTextResult = {
@@ -213,18 +232,18 @@ export async function extractResumeText(input: ExtractTextInput): Promise<Extrac
   try {
     switch (kind) {
       case "pdf":
-        raw = normalizeWhitespace(await withTimeout(extractPdf(input.buffer), EXTRACTION_TIMEOUT_MS, "pdf"));
+        raw = normalizeWhitespace(capRaw(await withTimeout(extractPdf(input.buffer), EXTRACTION_TIMEOUT_MS, "pdf")));
         break;
       case "docx":
       case "doc":
         // mammoth targets .docx; legacy .doc (OLE) is rejected by it and reported.
-        raw = normalizeWhitespace(await withTimeout(extractDocx(input.buffer), EXTRACTION_TIMEOUT_MS, kind));
+        raw = normalizeWhitespace(capRaw(await withTimeout(extractDocx(input.buffer), EXTRACTION_TIMEOUT_MS, kind)));
         break;
       case "rtf":
-        raw = rtfToPlainText(input.buffer.toString("utf8"));
+        raw = rtfToPlainText(capRaw(input.buffer.toString("utf8")));
         break;
       default:
-        raw = normalizeWhitespace(stripControlChars(input.buffer.toString("utf8")));
+        raw = normalizeWhitespace(stripControlChars(capRaw(input.buffer.toString("utf8"))));
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);

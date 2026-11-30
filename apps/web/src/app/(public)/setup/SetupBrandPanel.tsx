@@ -102,7 +102,7 @@ export function SetupBrandPanel() {
           {points.map(({ icon: Icon, title, body }) => (
             <motion.li key={title} variants={item} className="flex gap-4">
               <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-inset ring-white/15">
-                <Icon className="size-[1.125rem] text-chartreuse-signal" strokeWidth={1.75} />
+                <Icon className="size-[1.125rem] text-chartreuse-signal" />
               </span>
               <div>
                 <p className="text-sm font-semibold text-white">{title}</p>

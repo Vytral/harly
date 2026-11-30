@@ -17,9 +17,8 @@ import {
 } from "@/features/workspaces/legal-templates";
 import { renderMarkdown, toHtml } from "@/features/legal/render-markdown";
 import {
-  SpinnerIcon,
-  SealCheckDuotoneIcon,
-} from "@/components/ui/icons/phosphor";
+  LoaderCircleIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -212,9 +211,6 @@ export function LegalSettings({
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-4">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sage-wash text-near-ink ring-1 ring-near-ink/10">
-            <SealCheckDuotoneIcon className="size-6" />
-          </span>
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-display text-lg font-semibold tracking-tight">
@@ -249,7 +245,7 @@ export function LegalSettings({
             </Button>
           ) : null}
           <Button onClick={save} disabled={saving}>
-            {saving ? <SpinnerIcon className="size-4" /> : null}
+            {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
             {t("saveChanges")}
           </Button>
         </div>

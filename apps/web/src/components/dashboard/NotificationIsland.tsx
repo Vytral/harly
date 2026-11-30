@@ -128,5 +128,5 @@ export function NotificationIsland({
 function StatusIcon({ status }: { status: IslandStatus }) {
   const meta = STATUS_META[status];
   const Icon = meta.icon;
-  return <Icon className={cn("size-4 shrink-0", meta.iconClassName)} strokeWidth={2.2} />;
+  return <Icon className={cn("size-4 shrink-0", meta.iconClassName)} />;
 }

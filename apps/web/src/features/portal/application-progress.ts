@@ -5,9 +5,44 @@
  * thing and it can be unit tested without a database.
  */
 
+import type { StageKind } from "@harly/db/stage-kind";
+
+import { phaseKind } from "@/features/applications/next-steps";
+
 export type PortalApplicationStatus = "active" | "hired" | "rejected" | "withdrawn";
 
-export type PortalStage = { id: string; name: string; order: number };
+export type PortalStage = {
+  id: string;
+  name: string;
+  order: number;
+  /** Stored meaning of the stage, for the step gates; never shown. */
+  kind?: StageKind;
+};
+
+/**
+ * The stage a candidate sees as current. An application at the offer step
+ * (an Offer-kind stage, or a custom stage after one) shows the step before it
+ * until an offer has actually reached the candidate (sent, or already
+ * answered or expired): a draft or an offer waiting for approval is internal.
+ */
+export function candidateVisibleStageId(input: {
+  stages: readonly PortalStage[];
+  currentStageId: string | null;
+  status: PortalApplicationStatus;
+  /** The candidate has received an offer for this application. */
+  offerShown: boolean;
+}): string | null {
+  if (input.status !== "active" || input.offerShown || !input.currentStageId) {
+    return input.currentStageId;
+  }
+  const ordered = [...input.stages].sort((a, b) => a.order - b.order);
+  if (!ordered.every((stage) => stage.kind)) return input.currentStageId;
+  const typed = ordered.map((stage) => ({ id: stage.id, order: stage.order, kind: stage.kind! }));
+  const phaseOf = (stageId: string) => phaseKind({ stages: typed, currentStageId: stageId });
+  if (phaseOf(input.currentStageId) !== "offer") return input.currentStageId;
+  const firstOfferIndex = ordered.findIndex((stage) => phaseOf(stage.id) === "offer");
+  return firstOfferIndex > 0 ? ordered[firstOfferIndex - 1]!.id : null;
+}
 
 export type PortalProgressTone = "info" | "success" | "danger" | "neutral";
 

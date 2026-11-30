@@ -52,8 +52,11 @@ import { TEMPLATE_VARIABLES } from "@/features/email-templates/interpolate";
 import {
   allowedDocumentContentTypes,
   createDocumentStorageKey,
+  documentExtensionMatches,
   maxDocumentFileSize,
 } from "@/lib/storage-validation";
+
+import { documentMagicBytesMatch } from "./file-signature";
 import { safeFetchHttp } from "@/lib/ssrf";
 import { storage } from "@/lib/storage";
 import { activityEvents, db } from "@harly/db";
@@ -156,6 +159,13 @@ async function resolveUploadBytes(input: { contentBase64?: string; sourceUrl?: s
 /** Store the bytes under a fresh workspace key; returns what createDocument / createDocumentVersion need. */
 async function stageUpload(workspaceId: string, fileName: string, mimeType: string, bytes: Buffer) {
   if (bytes.byteLength > maxDocumentFileSize) throw new McpToolError("The file exceeds the 25 MB limit.", "invalid_input");
+  if (bytes.byteLength === 0) throw new McpToolError("The file is empty.", "invalid_input");
+  if (!documentExtensionMatches(fileName, mimeType)) {
+    throw new McpToolError("The file extension does not match mimeType.", "invalid_input");
+  }
+  if (!documentMagicBytesMatch(bytes, mimeType)) {
+    throw new McpToolError("The file contents do not match the declared mimeType.", "invalid_input");
+  }
   const storageKey = createDocumentStorageKey(workspaceId, fileName);
   await storage.put(storageKey, bytes, mimeType);
   return {

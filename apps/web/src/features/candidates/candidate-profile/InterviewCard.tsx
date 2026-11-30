@@ -35,6 +35,8 @@ import {
 } from "@/components/ui/dialog";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { EditInterviewDialog } from "@/features/candidates/EditInterviewDialog";
+import { interviewFeedbackBlock } from "@/features/applications/next-steps";
+import { WithGateReason } from "@/features/applications/gate-ui";
 import { EvaluationDrawer } from "@/features/candidates/EvaluationDrawer";
 import type { ScheduleMemberOption } from "@/features/candidates/schedule-types";
 import { setInterviewStatus } from "@/features/interviews/actions";
@@ -80,7 +82,10 @@ export function InterviewCard({
   members,
   currentUserId,
   aiConfigured,
+  now,
 }: {
+  /** Server time of the render: feedback opens once the interview has ended. */
+  now: string;
   interview: CandidateInterviewItem;
   candidateId: string;
   workspaceId: string;
@@ -105,6 +110,8 @@ export function InterviewCard({
   // Scheduled, but its time has gone by: somebody still has to close it.
   const endedUnclosed = interview.status === "scheduled" && Boolean(interview.endedUnclosed);
   const statusTone = interviewTone(endedUnclosed ? "needs_closing" : interview.status);
+  // Feedback belongs to an interview that took place (same rule as the server).
+  const feedbackBlock = interviewFeedbackBlock(interview, new Date(now));
   const others = interview.participants.filter((p) => p.role !== "lead");
 
   function update(status: "completed" | "canceled" | "no_show") {
@@ -192,7 +199,7 @@ export function InterviewCard({
 
         {/* Mode pill */}
         <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-          <ModeIcon className="size-3.5" strokeWidth={1.8} />
+          <ModeIcon className="size-3.5" />
           {interviewModeLabel(interview.mode, ilt)}
         </span>
 
@@ -201,7 +208,6 @@ export function InterviewCard({
           <div className="flex items-center gap-2 text-sm text-foreground/90">
             <MapPin
               className="size-4 shrink-0 text-muted-foreground"
-              strokeWidth={1.8}
             />
             <span className="truncate">{interview.location}</span>
           </div>
@@ -258,7 +264,7 @@ export function InterviewCard({
         {/* What the candidate reads, then what only the team reads */}
         {interview.candidateMessage ? (
           <div className="flex items-start gap-2 text-sm text-foreground/90">
-            <FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />
+            <FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <span>
               <span className="block text-xs font-medium text-muted-foreground">{t("candidateMessage")}</span>
               <span className="whitespace-pre-line">{interview.candidateMessage}</span>
@@ -267,7 +273,7 @@ export function InterviewCard({
         ) : null}
         {interview.notes ? (
           <div className="flex items-start gap-2 text-sm text-muted-foreground">
-            <EyeOff className="mt-0.5 size-4 shrink-0" strokeWidth={1.8} />
+            <EyeOff className="mt-0.5 size-4 shrink-0" />
             <span>
               <span className="block text-xs font-medium">{t("internalNotes")}</span>
               <span className="whitespace-pre-line">{interview.notes}</span>
@@ -476,7 +482,14 @@ export function InterviewCard({
                   ) : null}
                 </>
               ) : null}
-              {interview.status !== "canceled" && interview.status !== "no_show" ? (
+              {feedbackBlock === "afterInterviewEnds" ? (
+                <WithGateReason reason={feedbackBlock}>
+                  <Button size="sm" variant="outline" disabled>
+                    <ClipboardCheck className="size-4" />
+                    {t("evaluate")}
+                  </Button>
+                </WithGateReason>
+              ) : feedbackBlock === null ? (
               <EvaluationDrawer
                 candidateId={candidateId}
                 workspaceId={workspaceId}

@@ -9,8 +9,8 @@ import {
 
 import {
   EyeIcon,
-  EyeSlashDuotoneIcon,
-} from "@/components/ui/icons/phosphor";
+  EyeOffIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
@@ -49,7 +49,7 @@ export function IdentityShield({
       <div className="relative">
         <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-near-ink/20 bg-sage-wash/25 px-3 py-2">
           <span className="inline-flex items-center gap-2 text-xs font-medium text-near-ink">
-            <EyeSlashDuotoneIcon className="size-4 shrink-0" />
+            <EyeOffIcon className="size-4 shrink-0" />
             {revealed ? t("revealedBanner") : t("anonymizedBanner")}
           </span>
           <button

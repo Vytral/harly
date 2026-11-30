@@ -31,6 +31,9 @@ describe.skipIf(!runPipelineIntegration)("scheduled reports: creator scope (data
   let removedSchedule: string;
   let ownerlessSchedule: string;
   let sweep: { processed: number; failed: number; skipped: number };
+  // Vitest clears mock calls before each test, so the sweep's emails are read
+  // once, right after it ran.
+  let sentSubjects: string[];
 
   function memberOf(actor: ActorKey, role: string) {
     return {
@@ -73,6 +76,7 @@ describe.skipIf(!runPipelineIntegration)("scheduled reports: creator scope (data
     ownerlessSchedule = await schedule("Ownerless", null);
 
     sweep = await runDueScheduledReports(100, { workspaceId: fx.workspaceId });
+    sentSubjects = mocks.enqueueEmailOutbox.mock.calls.map(([, , payload]) => payload.subject);
   });
 
   afterAll(async () => {
@@ -80,9 +84,8 @@ describe.skipIf(!runPipelineIntegration)("scheduled reports: creator scope (data
   });
 
   it("does not send a schedule owned by a user limited to specific jobs", () => {
-    const subjects = mocks.enqueueEmailOutbox.mock.calls.map(([, , payload]) => payload.subject);
-    expect(subjects.some((subject) => subject.startsWith("Scoped owner"))).toBe(false);
-    expect(subjects.some((subject) => subject.startsWith("Full owner"))).toBe(true);
+    expect(sentSubjects.some((subject) => subject.startsWith("Scoped owner"))).toBe(false);
+    expect(sentSubjects.some((subject) => subject.startsWith("Full owner"))).toBe(true);
   });
 
   it("records the skip with a clear reason and advances the schedule", async () => {

@@ -7,7 +7,8 @@ import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 import { SectionHeader } from "@/features/workspaces/settings-ui";
 import { StatusPill } from "@/components/ui/status-pill";
-import { SsoDuotoneIcon } from "@/components/ui/icons/phosphor";
+import {
+} from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { FormFooter } from "@/components/ui/form-footer";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
@@ -123,7 +124,6 @@ export function LoginMethodsCard({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={SsoDuotoneIcon}
         title={t("title")}
         description={t("description")}
         badge={

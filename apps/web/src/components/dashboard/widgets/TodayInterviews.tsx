@@ -113,7 +113,7 @@ export function TodayInterviews({
         {interviews.unclosed.total > 0 ? (
           <section aria-label={t("needsClosing")} className="mt-3 border-t border-hairline pt-3">
             <h3 className="flex items-center gap-2 px-3 pb-1 text-xs font-semibold text-near-ink">
-              <CalendarClock className="size-3.5" strokeWidth={1.8} />
+              <CalendarClock className="size-3.5" />
               {t("needsClosing")}
               <span className="font-chrome rounded-full bg-soft-kraft px-1.5 text-[11px] leading-[18px] text-soft-ink tabular">
                 {interviews.unclosed.total}
@@ -146,7 +146,7 @@ export function TodayInterviews({
         {scheduling && scheduling.total > 0 ? (
           <section aria-label={t("needsScheduling")} className="mt-3 border-t border-hairline pt-3">
             <h3 className="flex items-center gap-2 px-3 pb-1 text-xs font-semibold text-near-ink">
-              <CalendarPlus className="size-3.5" strokeWidth={1.8} />
+              <CalendarPlus className="size-3.5" />
               {t("needsScheduling")}
               <span className="font-chrome rounded-full bg-soft-kraft px-1.5 text-[11px] leading-[18px] text-soft-ink tabular">
                 {scheduling.total}

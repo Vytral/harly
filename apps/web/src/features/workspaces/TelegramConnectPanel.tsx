@@ -22,12 +22,12 @@ import { StatCell } from "@/features/workspaces/settings-ui";
 import { TheSvgLogo } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  GearSixIcon,
-  KeyDuotoneIcon,
-  PaperPlaneDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  CircleAlertIcon,
+  KeyRoundIcon,
+  LoaderCircleIcon,
+  SendIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -113,9 +113,9 @@ export function TelegramConnectPanel({
                 aria-expanded={open}
               >
                 {isConnected ? (
-                  <GearSixIcon className="size-4" />
+                  <SettingsIcon className="size-4" />
                 ) : (
-                  <KeyDuotoneIcon className="size-4" />
+                  <KeyRoundIcon className="size-4" />
                 )}
                 {isConnected ? (open ? t("hideSettings") : t("manage")) : t("connect")}
               </Button>
@@ -140,7 +140,7 @@ export function TelegramConnectPanel({
 
       {!status.encryptionReady ? (
         <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionKeyMissing", {
               code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
@@ -368,7 +368,7 @@ function TelegramConnectForm({
             onClick={disconnect}
             disabled={disconnecting}
           >
-            {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
+            {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
             {t("disconnect")}
           </Button>
         ) : (
@@ -382,14 +382,14 @@ function TelegramConnectForm({
             disabled={testing || !canTest}
           >
             {testing ? (
-              <SpinnerIcon className="size-4" />
+              <LoaderCircleIcon className="size-4 animate-spin" />
             ) : (
-              <PaperPlaneDuotoneIcon className="size-4" />
+              <SendIcon className="size-4" />
             )}
             {t("sendTest")}
           </Button>
           <Button onClick={save} disabled={saving || !chatId.trim()}>
-            {saving ? <SpinnerIcon className="size-4" /> : null}
+            {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
             {t("save")}
           </Button>
         </div>

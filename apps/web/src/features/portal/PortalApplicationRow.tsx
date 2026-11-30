@@ -3,10 +3,12 @@ import type { Route } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
-import { CaretRightIcon } from "@/components/ui/icons/phosphor";
+import {
+  ChevronRightIcon,
+} from "lucide-react";
 import { formatShort } from "@/lib/date";
 import type { PortalProgressTone } from "./application-progress";
-import { portalApplicationProgress } from "./application-progress";
+import { candidateVisibleStageId, portalApplicationProgress } from "./application-progress";
 import type { PortalApplicationSummary } from "./applications-data";
 import { PortalStageProgress } from "./PortalStageProgress";
 
@@ -29,9 +31,16 @@ export async function PortalApplicationRow({
 }) {
   const t = await getTranslations("features.portal.PortalApplicationRow");
   const tProgress = await getTranslations("labels.portal.applicationProgress");
-  const progress = portalApplicationProgress({
+  // The offer step stays hidden until an offer reaches the candidate.
+  const visibleStageId = candidateVisibleStageId({
     stages: application.stages,
     currentStageId: application.currentStageId,
+    status: application.status,
+    offerShown: application.offerShown,
+  });
+  const progress = portalApplicationProgress({
+    stages: application.stages,
+    currentStageId: visibleStageId,
     status: application.status,
     showStages,
     orgName,
@@ -62,7 +71,7 @@ export async function PortalApplicationRow({
             <div className="mt-3 flex items-center gap-3">
               <PortalStageProgress
                 stages={application.stages}
-                currentStageId={application.currentStageId}
+                currentStageId={visibleStageId}
                 status={application.status}
                 variant="compact"
                 className="max-w-56"
@@ -75,7 +84,7 @@ export async function PortalApplicationRow({
             </div>
           ) : null}
         </div>
-        <CaretRightIcon className="size-4 shrink-0 text-soft-ink transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-foreground" />
+        <ChevronRightIcon className="size-4 shrink-0 text-soft-ink transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-foreground" />
       </Link>
     </li>
   );

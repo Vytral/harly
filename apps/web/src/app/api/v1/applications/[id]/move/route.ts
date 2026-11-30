@@ -25,12 +25,13 @@ export const POST = withApi(
           headers: { "Idempotent-Replayed": "true" },
         });
       }
-      const { toStageId, rejection } = applicationMoveSchema.parse(body);
+      const { toStageId, rejection, withoutOfferReason } = applicationMoveSchema.parse(body);
       const application = await moveApplicationStageForApi({
         workspaceId: auth.workspaceId,
         applicationId: params.id,
         toStageId,
         rejection,
+        withoutOfferReason,
         actor: await apiKeyTransitionActor(auth),
       });
       const response = apiOk(serializeApplication(application));

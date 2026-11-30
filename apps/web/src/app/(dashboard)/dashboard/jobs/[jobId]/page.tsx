@@ -36,7 +36,7 @@ import { resolveSearchActor } from "@/features/search/workspace-search";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { roleIsAllPowerful } from "@/features/workspaces/permissions";
 import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
-import { formatEmploymentType, formatWorkplaceType } from "@/lib/format";
+import { enumLabels } from "@/lib/enum-labels";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 
 export const dynamic = "force-dynamic";
@@ -56,6 +56,7 @@ type JobOverviewPageProps = {
 export default async function JobOverviewPage({ params, searchParams }: JobOverviewPageProps) {
   await requirePagePermission("jobs:view");
   const t = await getTranslations("jobs.overview");
+  const labels = enumLabels(await getTranslations("labels.enums"));
   const { jobId } = await params;
   const justPublished = (await searchParams)?.published === "1";
 
@@ -111,13 +112,7 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
   const hired = counts?.hired ?? 0;
   const active = counts?.active ?? 0;
   const publicUrl = `${getHarlyPublicOrigin()}/board/${workspace.slug}/jobs/${job.slug}`;
-  const subtitle = [
-    job.department,
-    job.location,
-    `${formatEmploymentType(job.employmentType)} · ${formatWorkplaceType(job.workplaceType)}`,
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const subtitle = labels.jobMeta(job).join(" · ");
 
   return (
     <div className="space-y-5">

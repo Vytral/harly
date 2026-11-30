@@ -22,10 +22,10 @@ import { StatCell } from "@/features/workspaces/settings-ui";
 import { ZoomLogo } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  GearSixIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  CircleAlertIcon,
+  LoaderCircleIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -104,7 +104,7 @@ export function ZoomConnectPanel({
                 aria-expanded={open}
               >
                 {config.configured ? (
-                  <GearSixIcon className="size-4" />
+                  <SettingsIcon className="size-4" />
                 ) : (
                   <ZoomLogo className="size-4" />
                 )}
@@ -122,7 +122,7 @@ export function ZoomConnectPanel({
 
       {!config.encryptionReady && !isConnected ? (
         <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionKeyMissing", {
               code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
@@ -170,7 +170,7 @@ export function ZoomConnectPanel({
             onClick={disconnect}
             disabled={disconnecting}
           >
-            {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
+            {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
             {t("disconnectZoom")}
           </Button>
         </div>
@@ -357,7 +357,7 @@ function ZoomCredentialsForm({
 
       <div className="mt-6 flex justify-end">
         <Button onClick={saveAndConnect} disabled={saving || !canConnect}>
-          {saving ? <SpinnerIcon className="size-4" /> : <ZoomLogo className="size-4" />}
+          {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : <ZoomLogo className="size-4" />}
           {t("connectZoom")}
         </Button>
       </div>

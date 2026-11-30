@@ -6,7 +6,10 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { useTranslations } from "next-intl";
-import { BellIcon, BellSlashIcon } from "@/components/ui/icons/phosphor";
+import {
+  BellIcon,
+  BellOffIcon,
+} from "lucide-react";
 import type { PipelineOrigin } from "@/features/candidates/origin";
 import { CandidateCard } from "@/features/pipeline/CandidateCard";
 import type {
@@ -182,7 +185,7 @@ export function StageColumn({
                 onClick={() => onToggleStageEmail(stage.id, !emailOn)}
               >
                 {emailOn ? (
-                  <BellSlashIcon className="size-4 text-soft-ink" />
+                  <BellOffIcon className="size-4 text-soft-ink" />
                 ) : (
                   <BellIcon className="size-4 text-soft-ink" />
                 )}

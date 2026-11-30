@@ -9,13 +9,12 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import {
-  EnvelopeSimpleDuotoneIcon,
-  ProhibitIcon,
-  RobotDuotoneIcon,
-  SparkleFillIcon,
-  TrayIcon,
+  BanIcon,
+  InboxIcon,
+  MailIcon,
   UserPlusIcon,
-} from "@/components/ui/icons/phosphor";
+} from "lucide-react";
+import { HarlyAILogoMark } from "@/components/ui/icons/HarlyAILogoMark";
 import type { InboxApplication, InboxCandidate, InboxMember, InboxThread } from "@/features/mailbox/data";
 import { ThreadChips } from "@/features/mailbox/InboxThreadMeta";
 import { threadPersonName } from "@/features/mailbox/inbox-filters";
@@ -122,7 +121,7 @@ export function InboxActionsPanel({
             ) : null}
             {onNewEmail ? (
               <Button size="sm" variant="ghost" className="justify-start" onClick={onNewEmail}>
-                <EnvelopeSimpleDuotoneIcon className="size-4" />
+                <MailIcon className="size-4" />
                 {t("newEmailTo", { name: name.split(" ")[0] })}
               </Button>
             ) : null}
@@ -175,12 +174,12 @@ export function InboxActionsPanel({
           </div>
           <div className="space-y-2">
             <Button className="w-full justify-start" size="sm" variant="outline" disabled={aiPending} onClick={() => runAi(onSummarize, (result) => setAiSummary(result.summary ?? null))}>
-              <SparkleFillIcon className="size-4 text-success-olive" />
+              <HarlyAILogoMark className="size-4" />
               {aiPending ? t("working") : t("summarizeConversation")}
             </Button>
             {thread.transport === "imap" ? (
               <Button className="w-full justify-start" size="sm" variant="outline" disabled={aiPending} onClick={() => runAi(onSuggestReply)}>
-                <RobotDuotoneIcon className="size-4" />
+                <HarlyAILogoMark className="size-4" />
                 {t("suggestReply")}
               </Button>
             ) : null}
@@ -202,10 +201,10 @@ export function InboxActionsPanel({
             <h3 className={sectionTitle}>{t("threadActions")}</h3>
             <div className="mt-2 space-y-1">
               <Button className="w-full justify-start" size="sm" variant="ghost" disabled={isPending} onClick={onArchive}>
-                <TrayIcon className="size-4" /> {archived ? t("moveBackToInbox") : t("archiveThread")}
+                <InboxIcon className="size-4" /> {archived ? t("moveBackToInbox") : t("archiveThread")}
               </Button>
               {thread.status !== "spam" ? (
-                <Button className="w-full justify-start text-destructive hover:text-destructive" size="sm" variant="ghost" disabled={isPending} onClick={onMarkSpam}><ProhibitIcon className="size-4" /> {t("markAsSpam")}</Button>
+                <Button className="w-full justify-start text-destructive hover:text-destructive" size="sm" variant="ghost" disabled={isPending} onClick={onMarkSpam}><BanIcon className="size-4" /> {t("markAsSpam")}</Button>
               ) : null}
             </div>
           </section>

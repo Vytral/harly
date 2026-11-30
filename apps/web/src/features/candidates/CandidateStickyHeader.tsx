@@ -111,7 +111,7 @@ export function CandidateStickyHeader({
                   href={`tel:${phone}`}
                   className="hidden shrink-0 items-center gap-1 text-xs text-soft-ink hover:text-near-ink lg:inline-flex"
                 >
-                  <Phone className="size-3.5" strokeWidth={1.6} />
+                  <Phone className="size-3.5" />
                   {phone}
                 </a>
               ) : null}

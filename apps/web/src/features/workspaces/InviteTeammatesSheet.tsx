@@ -10,7 +10,12 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Upload } from "lucide-react";
+import {
+  PlusIcon,
+  Trash2Icon,
+  Upload,
+  UserPlusIcon,
+} from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -20,11 +25,6 @@ import {
 } from "@/features/workspaces/actions";
 import type { WorkspaceInvitationItem } from "@/features/workspaces/data";
 import { parseCsv } from "@/lib/csv";
-import {
-  PlusIcon,
-  TrashIcon,
-  UserPlusIcon,
-} from "@/components/ui/icons/phosphor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -334,7 +334,7 @@ export function InviteTeammatesSheet({
                     onClick={() => removeRow(row.id)}
                     aria-label={t("removeRow")}
                   >
-                    <TrashIcon className="size-4" />
+                    <Trash2Icon className="size-4" />
                   </Button>
                 </div>
               );

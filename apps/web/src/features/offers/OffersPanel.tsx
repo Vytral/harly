@@ -62,6 +62,7 @@ export function OffersPanel({
   /** What the viewer may do. Omitted means everything (the server still checks). */
   access?: { canManage: boolean; canDecide: boolean };
   offers: CandidateOfferItem[];
+  /** Applications an offer may be created for now (the step gate); may be empty. */
   applications: Array<{ id: string; jobTitle: string }>;
   documents: Array<{ id: string; name: string; mimeType: string }>;
   offerSignatureChannel: "email" | "esign" | "native";
@@ -129,7 +130,7 @@ export function OffersPanel({
       {offers.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-12 text-center">
           <span className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-            <BadgeDollarSign className="size-5" strokeWidth={1.6} />
+            <BadgeDollarSign className="size-5" />
           </span>
           <p className="text-sm font-medium">{t("emptyTitle")}</p>
           <p className="max-w-sm text-sm text-muted-foreground">{t("emptyHelp")}</p>
@@ -148,7 +149,8 @@ export function OffersPanel({
             const canReissue =
               canManage &&
               ["declined", "expired", "withdrawn"].includes(offer.status) &&
-              !hasOpenOffer(offer.applicationId);
+              !hasOpenOffer(offer.applicationId) &&
+              applications.some((application) => application.id === offer.applicationId);
             return (
               <div
                 key={offer.id}

@@ -66,25 +66,10 @@ async function storeAttachments(
     }
 
     const key = `inbound/${workspaceId}/${applicationId}/${messageKey}/${validation.filename}`;
-    const upload = await storage.getPresignedUploadUrl({
-      key,
-      contentType: validation.contentType,
-      contentLength: attachment.content.length,
-    });
-
+    // Write through the storage adapter. A presigned URL is relative on local
+    // storage, so fetching it from the server silently dropped the attachment.
     try {
-      const putResponse = await fetch(upload.uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": validation.contentType },
-        body: new Uint8Array(attachment.content).buffer,
-      });
-      if (!putResponse.ok) {
-        log.error(
-          { status: putResponse.status },
-          "inbound attachment upload failed",
-        );
-        continue;
-      }
+      await storage.put(key, attachment.content, validation.contentType);
     } catch (error) {
       log.error(error, "inbound attachment upload failed");
       continue;
@@ -201,7 +186,7 @@ async function findTargetByToken(
     )
     .limit(1);
   if (!application) {
-    log.warn({ token }, "inbound email: no application matches token");
+    log.warn("inbound email: no application matches the reply token");
     return null;
   }
   return {
@@ -218,12 +203,16 @@ async function findTargetByToken(
 /**
  * The candidate a message without a usable token came from, matched on the
  * sender address. Only an unambiguous match counts: two candidates sharing an
- * address, or none, leave the message unlinked for a person to place.
+ * address, or none, leave the message unlinked for a person to place. A From
+ * header is trivially forged, so the sender is only trusted when the provider
+ * reported a passing authentication verdict; otherwise the message stays
+ * unlinked rather than landing on someone else's record.
  */
 async function findTargetBySender(
   email: CanonicalInboundEmail,
   workspaceId: string,
 ): Promise<InboundTarget | null> {
+  if (email.senderAuthenticated !== true) return null;
   const address = senderAddress(email.from);
   if (!address) return null;
   const matches = await db

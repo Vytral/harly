@@ -113,6 +113,21 @@ describe("POST /api/public/v1/jobs/[slug]/applications", () => {
     expect(mocks.resolvePublicWorkspace).not.toHaveBeenCalled();
   });
 
+  it("throttles a single recipient address after the challenge and creates nothing", async () => {
+    mocks.enforceRateLimit.mockImplementation(async (key: string) => {
+      if (key.startsWith("public:apply:email:")) throw ApiError.rateLimited();
+      return { limit: 10, remaining: 9, resetAt: Date.now() + 60_000 };
+    });
+
+    const response = await POST(request({ ...APPLICATION_VALUES, consentGiven: true }), {
+      params: Promise.resolve({ slug: "engineer" }),
+    });
+
+    expect(response.status).toBe(429);
+    expect(mocks.verifyCaptchaToken).toHaveBeenCalled();
+    expect(mocks.createPublicApplication).not.toHaveBeenCalled();
+  });
+
   it("rejects submissions that fill the hidden honeypot field", async () => {
     const response = await POST(
       request({ ...APPLICATION_VALUES, consentGiven: true, _hp: "http://spam.example" }),

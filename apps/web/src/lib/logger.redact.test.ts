@@ -50,4 +50,16 @@ describe("logger redaction", () => {
     expect(line).not.toContain("cs-value");
     expect(line).not.toContain("jane@example.com");
   });
+
+  it("redacts email header addresses at the top level and one level down", () => {
+    const { logger, read } = capture();
+    logger.info(
+      { to: "a@x.test", from: "b@x.test", cc: "c@x.test", bcc: "d@x.test", replyTo: "e@x.test", msg: { to: "f@x.test", from: "g@x.test" } },
+      "mail",
+    );
+    const out = read();
+    for (const addr of ["a@x.test", "b@x.test", "c@x.test", "d@x.test", "e@x.test", "f@x.test", "g@x.test"]) {
+      expect(out).not.toContain(addr);
+    }
+  });
 });

@@ -73,6 +73,9 @@ export function InviteOnboard({
         name: name.trim(),
         email,
         password,
+        // The emailed invitation id proves mailbox control; the server only
+        // allows invitation sign-up (and marks the email verified) with it.
+        fetchOptions: { headers: { "x-harly-invitation-id": invitationId } },
       });
       if (signUp.error) {
         setError(errorText(authErrorKey(signUp.error.code, "signupFailed")));

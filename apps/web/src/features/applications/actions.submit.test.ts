@@ -1,0 +1,83 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  createPublicApplication: vi.fn(),
+  getContext: vi.fn(),
+  parse: vi.fn(),
+  select: vi.fn(),
+}));
+
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/server", () => ({ after: vi.fn() }));
+vi.mock("drizzle-orm", () => ({ eq: vi.fn() }));
+vi.mock("@harly/db", () => ({
+  db: {
+    select: () => ({ from: () => ({ where: () => ({ limit: async () => mocks.select() }) }) }),
+  },
+  workspaceSettings: { legalConfigured: "legalConfigured", organizationId: "organizationId" },
+}));
+vi.mock("@harly/config", () => ({ isDemoMode: () => false }));
+vi.mock("@/features/applications/data", () => ({
+  createPublicApplication: mocks.createPublicApplication,
+  getPublicJobApplicationContext: mocks.getContext,
+}));
+vi.mock("@/features/applications/throttle", () => ({ enforceApplyThrottles: vi.fn(async () => undefined) }));
+vi.mock("@/lib/captcha", () => ({ CAPTCHA_RESPONSE_FIELDS: [], verifyCaptchaToken: vi.fn(async () => true) }));
+vi.mock("@/lib/honeypot", () => ({ HONEYPOT_FIELD: "_hp", isHoneypotTripped: () => false }));
+vi.mock("@/server/api/ratelimit", () => ({ clientIp: () => "203.0.113.5", enforceRateLimit: vi.fn(async () => undefined) }));
+vi.mock("@/lib/validations/applications", () => ({
+  createApplicationFormSchema: () => ({ safeParse: () => ({ success: true, data: mocks.parse() }) }),
+  createCandidateEducationEntrySchema: () => ({}),
+  createCandidateExperienceEntrySchema: () => ({}),
+  validateApplicationQuestionAnswers: () => ({}),
+}));
+vi.mock("@/lib/storage", () => ({ storage: {} }));
+vi.mock("@/lib/resume/extract-text", () => ({ extractResumeText: vi.fn() }));
+vi.mock("@/lib/storage-validation", () => ({ isWorkspaceStorageKey: () => true, maxResumeFileSize: 1 }));
+vi.mock("@/lib/ai/config", () => ({ getWorkspaceAiConfig: vi.fn() }));
+vi.mock("@/lib/ai/surfaces/parse-resume", () => ({ parseResumeWithAI: vi.fn() }));
+vi.mock("@/lib/logger", () => ({
+  getServerLogger: () => ({ child: () => ({ info: vi.fn() }) }),
+}));
+vi.mock("@/features/applications/resume-autofill", () => ({ extractResumeAutofillFields: vi.fn() }));
+vi.mock("@/i18n/server", () => ({
+  getLocale: async () => "en",
+  getTranslations: async () => (key: string) => key,
+}));
+
+import { submitApplicationAction } from "./actions";
+
+const form = () => {
+  const data = new FormData();
+  data.set("email", "ada@example.com");
+  return data;
+};
+
+describe("submitApplicationAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getContext.mockResolvedValue({
+      workspaceId: "ws-1",
+      keywords: [],
+      applicationConfig: { questions: [], legalConfigured: false },
+    });
+    mocks.parse.mockReturnValue({ email: "ada@example.com", questionAnswers: {} });
+    mocks.select.mockReturnValue([]);
+  });
+
+  it.each(["alreadyApplied", "duplicateApplication"])(
+    "answers %s exactly like a first application, so the form is not an applied-email oracle",
+    async (code) => {
+      mocks.createPublicApplication.mockResolvedValue({ ok: false, code, message: "x" });
+      const result = await submitApplicationAction({ jobSlug: "engineer" }, { status: "idle" }, form());
+      expect(result).toEqual({ status: "success", message: "received" });
+    },
+  );
+
+  it("still reports failures an applicant can act on", async () => {
+    mocks.createPublicApplication.mockResolvedValue({ ok: false, code: "resumeRequired", message: "x" });
+    const result = await submitApplicationAction({ jobSlug: "engineer" }, { status: "idle" }, form());
+    expect(result).toEqual({ status: "error", message: "failures.resumeRequired" });
+  });
+});

@@ -302,7 +302,7 @@ export function ScheduleDrawer({
             {calLinkAvailable ? (
               <div className="space-y-2.5 rounded-xl border border-primary/30 bg-accent/40 p-3.5">
                 <div className="flex items-center gap-2">
-                  <Link2 className="size-4 text-primary" strokeWidth={1.8} />
+                  <Link2 className="size-4 text-primary" />
                   <p className="text-[13px] font-medium tracking-tight">
                     {t("selfSchedule")}
                   </p>

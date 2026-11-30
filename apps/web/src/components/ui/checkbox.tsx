@@ -24,9 +24,9 @@ function Checkbox({
         className="grid place-content-center text-current transition-none"
       >
         {props.checked === "indeterminate" ? (
-          <MinusIcon className="size-3" strokeWidth={3} />
+          <MinusIcon className="size-3 stroke-[2.5]" />
         ) : (
-          <CheckIcon className="size-3" strokeWidth={3} />
+          <CheckIcon className="size-3 stroke-[2.5]" />
         )}
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>

@@ -20,6 +20,7 @@ import {
 const ALGORITHM = "aes-256-gcm";
 const KEY_BYTES = 32;
 const IV_BYTES = 12;
+const TAG_BYTES = 16;
 
 export type EncryptedSecret = {
   ciphertext: string;
@@ -62,7 +63,9 @@ export function isEncryptionConfigured(): boolean {
 
 export function encryptSecret(plaintext: string): EncryptedSecret {
   const iv = randomBytes(IV_BYTES);
-  const cipher = createCipheriv(ALGORITHM, getKey(), iv);
+  const cipher = createCipheriv(ALGORITHM, getKey(), iv, {
+    authTagLength: TAG_BYTES,
+  });
   const ciphertext = Buffer.concat([
     cipher.update(plaintext, "utf8"),
     cipher.final(),
@@ -76,12 +79,20 @@ export function encryptSecret(plaintext: string): EncryptedSecret {
 }
 
 export function decryptSecret(secret: EncryptedSecret): string {
-  const decipher = createDecipheriv(
-    ALGORITHM,
-    getKey(),
-    Buffer.from(secret.iv, "base64"),
-  );
-  decipher.setAuthTag(Buffer.from(secret.tag, "base64"));
+  const iv = Buffer.from(secret.iv, "base64");
+  const tag = Buffer.from(secret.tag, "base64");
+  // Reject truncated tags up front: GCM would otherwise accept a short tag and
+  // weaken forgery resistance.
+  if (iv.length !== IV_BYTES) {
+    throw new Error("Encrypted secret has an invalid IV length.");
+  }
+  if (tag.length !== TAG_BYTES) {
+    throw new Error("Encrypted secret has an invalid authentication tag length.");
+  }
+  const decipher = createDecipheriv(ALGORITHM, getKey(), iv, {
+    authTagLength: TAG_BYTES,
+  });
+  decipher.setAuthTag(tag);
 
   const plaintext = Buffer.concat([
     decipher.update(Buffer.from(secret.ciphertext, "base64")),

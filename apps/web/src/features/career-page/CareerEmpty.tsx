@@ -31,7 +31,7 @@ export function CareerEmpty({
       )}
     >
       <span className="flex size-10 items-center justify-center rounded-full bg-card-inset text-soft-ink">
-        <Icon className="size-5" strokeWidth={1.6} aria-hidden />
+        <Icon className="size-5" aria-hidden />
       </span>
       <p className="mt-4 text-base font-semibold tracking-tight text-near-ink">
         {filtered ? t("filteredTitle") : t("noneTitle")}

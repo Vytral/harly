@@ -1,7 +1,10 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { hireWithoutOfferReasonSchema } from "@harly/validators";
 
 import {
   activityEvents,
@@ -65,6 +68,7 @@ import { evaluateApplicationForWorkflow } from "@/features/applications/auto-sco
 import { assertTaskReferences } from "@/features/tasks/service";
 import { isDemoMode } from "@harly/config";
 import { queueCandidateErasureForWorkflow } from "@/features/candidates/deletion-jobs";
+import { candidateMentionRecipients } from "@/features/candidates/mention-visibility";
 import { eraseExecutionMode } from "./erase-policy";
 import { createDocumentRequestsForWorkflow } from "@/features/documents/requests-service";
 import { generateDocumentForWorkflow, type WorkflowDocumentAttachment } from "@/features/documents/workflow-generation";
@@ -703,6 +707,12 @@ const rejectionConfigShape = {
   rejectionNote: z.string().trim().max(2000).optional(),
   /** Whether the candidate receives the rejection email. */
   sendEmail: z.boolean().optional(),
+  /**
+   * For a hire (status hired, or a hired destination): why the candidate is
+   * hired without an accepted offer. Without an accepted offer and without a
+   * reason the step fails.
+   */
+  withoutOfferReason: hireWithoutOfferReasonSchema.optional(),
 };
 
 const moveStageSchema = z
@@ -862,6 +872,7 @@ const moveStageHandler: ActionHandler<z.infer<typeof moveStageSchema>> = {
           note: input.rejectionNote,
           sendEmail: input.sendEmail,
         },
+        withoutOfferReason: input.withoutOfferReason,
         actor: automationTransitionActor({
           database: ctx.database ?? db,
           workspaceId: ctx.workspaceId,
@@ -915,7 +926,9 @@ const setStatusHandler: ActionHandler<z.infer<typeof setStatusSchema>> = {
       database: ctx.database,
     };
     const result = await runTransitionStep(() => {
-      if (input.status === "hired") return hireApplicationForApi(base);
+      if (input.status === "hired") {
+        return hireApplicationForApi({ ...base, withoutOfferReason: input.withoutOfferReason });
+      }
       if (input.status === "rejected") {
         return rejectApplicationForApi({
           ...base,
@@ -2004,6 +2017,18 @@ const sendInAppAlertHandler: ActionHandler<z.infer<typeof sendInAppAlertSchema>>
     if (!recipient) {
       return { success: false, error: "Alert recipient is not a member of this workspace.", errorCode: "ALERT_RECIPIENT_NOT_FOUND" };
     }
+    // The text can carry the candidate's data, so the recipient must be able to
+    // open that candidate themselves (permission and role scope).
+    if (target.candidateId) {
+      const allowed = await candidateMentionRecipients(database, {
+        workspaceId: ctx.workspaceId,
+        candidateId: target.candidateId,
+        userIds: [recipient.userId],
+      });
+      if (!allowed.has(recipient.userId)) {
+        return { success: false, error: "Alert recipient cannot access this candidate.", errorCode: "ALERT_RECIPIENT_NO_ACCESS" };
+      }
+    }
 
     const href = input.href ? interpolateTemplate(input.href, values) : undefined;
     if (href && !href.startsWith("/")) {
@@ -2313,20 +2338,41 @@ async function readLimitedResponseBody(
 const SECRET_PLACEHOLDER_REGEX = /\{\{\s*secrets\.([^}]+)\}\}/g;
 const SECRET_NAME_REGEX = /^[A-Za-z][A-Za-z0-9_-]{0,127}$/;
 
-/** Replace {{secrets.NAME}} occurrences with decrypted workspace secret values. */
-async function injectSecrets(
+/**
+ * Render an author-written template with candidate values AND workspace
+ * secrets. Only `{{secrets.NAME}}` placeholders present in the raw template
+ * are expanded: they are swapped for per-call random sentinels before
+ * interpolation, so candidate-controlled values (e.g. a name of
+ * `{{secrets.API_TOKEN}}`) can never introduce a secret reference. Sentinels
+ * are replaced with plaintext last, in a single pass.
+ */
+async function renderTemplateWithSecrets(
   workspaceId: string,
-  text: string,
+  template: string,
+  values: Parameters<typeof interpolateTemplate>[1],
   refs: string[] | undefined,
   database: typeof db = db,
 ): Promise<{ value: string; missing: string[]; invalid: string[] }> {
-  const detected = [...text.matchAll(SECRET_PLACEHOLDER_REGEX)].map((match) => match[1]!.trim());
+  const nonce = randomUUID();
+  const sentinels = new Map<string, string>(); // sentinel -> secret name
+  const detected = [...template.matchAll(SECRET_PLACEHOLDER_REGEX)].map((match) => match[1]!.trim());
   const invalid = [...new Set(detected.filter((name) => !SECRET_NAME_REGEX.test(name)))];
-  const required = [...new Set([
-    ...(refs ?? []),
-    ...detected.filter((name) => SECRET_NAME_REGEX.test(name)),
-  ])];
-  if (required.length === 0) return { value: text, missing: [], invalid };
+  const sentinelFor = new Map<string, string>();
+  const protectedTemplate = template.replace(SECRET_PLACEHOLDER_REGEX, (match, raw: string) => {
+    const name = raw.trim();
+    if (!SECRET_NAME_REGEX.test(name)) return match;
+    let sentinel = sentinelFor.get(name);
+    if (!sentinel) {
+      sentinel = `\u0000secret:${nonce}:${sentinelFor.size}\u0000`;
+      sentinelFor.set(name, sentinel);
+      sentinels.set(sentinel, name);
+    }
+    return sentinel;
+  });
+  const interpolated = interpolateTemplate(protectedTemplate, values);
+
+  const required = [...new Set([...(refs ?? []), ...sentinelFor.keys()])];
+  if (required.length === 0) return { value: interpolated, missing: [], invalid };
   const rows = await database
     .select({ name: workspaceSecrets.name, ciphertext: workspaceSecrets.secretCiphertext, iv: workspaceSecrets.secretIv, tag: workspaceSecrets.secretTag })
     .from(workspaceSecrets)
@@ -2336,18 +2382,16 @@ async function injectSecrets(
     ))
     .limit(required.length);
   const byName = new Map(rows.map((r) => [r.name, r]));
-  const missing: string[] = [];
-  let value = text;
-  for (const ref of required) {
-    const row = byName.get(ref);
-    if (!row) {
-      missing.push(ref);
-      continue;
-    }
-    const plaintext = decryptSecret({ ciphertext: row.ciphertext, iv: row.iv, tag: row.tag });
-    const escaped = ref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    value = value.replace(new RegExp(`\\{\\{\\s*secrets\\.${escaped}\\s*\\}\\}`, "g"), plaintext);
+  const missing = required.filter((name) => !byName.has(name));
+  const plaintexts = new Map<string, string>();
+  for (const [sentinel, name] of sentinels) {
+    const row = byName.get(name);
+    if (row) plaintexts.set(sentinel, decryptSecret({ ciphertext: row.ciphertext, iv: row.iv, tag: row.tag }));
   }
+  const value = interpolated.replace(
+    new RegExp(`\\u0000secret:${nonce}:\\d+\\u0000`, "g"),
+    (sentinel) => plaintexts.get(sentinel) ?? "",
+  );
   return { value, missing, invalid };
 }
 
@@ -2366,17 +2410,16 @@ const httpRequestHandler: ActionHandler<z.infer<typeof httpRequestSchema>> = {
     try {
       const headerEntries = await Promise.all(
         Object.entries(input.headers ?? {}).map(async ([key, val]) => {
-          const templated = interpolateTemplate(val, values);
-          const { value, missing, invalid } = await injectSecrets(ctx.workspaceId, templated, input.secretRefs, database);
+          const { value, missing, invalid } = await renderTemplateWithSecrets(ctx.workspaceId, val, values, input.secretRefs, database);
           if (missing.length > 0 || invalid.length > 0) return { key, val: null as string | null, missing, invalid };
           return { key, val: value, missing: [] as string[], invalid: [] as string[] };
         }),
       );
       const missingSecrets = headerEntries.flatMap((h) => h.missing);
       const invalidSecretPlaceholders = headerEntries.flatMap((h) => h.invalid);
-      let body = input.body === undefined ? undefined : interpolateTemplate(input.body, values);
-      if (body !== undefined) {
-        const injected = await injectSecrets(ctx.workspaceId, body, input.secretRefs, database);
+      let body: string | undefined;
+      if (input.body !== undefined) {
+        const injected = await renderTemplateWithSecrets(ctx.workspaceId, input.body, values, input.secretRefs, database);
         body = injected.value;
         missingSecrets.push(...injected.missing);
         invalidSecretPlaceholders.push(...injected.invalid);

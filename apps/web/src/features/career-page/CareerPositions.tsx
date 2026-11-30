@@ -4,13 +4,14 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { useTranslations } from "next-intl";
+import { useEnumLabels } from "@/lib/enum-labels";
 import { ArrowUpRight } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
 import { CareerEmpty } from "./CareerEmpty";
 import {
-  FILTER_META,
+  filterMeta,
   applyFacets,
   boardBase,
   emptySelection,
@@ -46,6 +47,7 @@ export function CareerPositions({
   portalEnabled?: boolean;
 }) {
   const t = useTranslations("features.careerPage.careerPositions");
+  const labels = useEnumLabels();
   const base = boardBase(boardRoot);
   const facetLabel: Record<FilterKind, string> = {
     department: t("facet.department"),
@@ -60,9 +62,9 @@ export function CareerPositions({
 
   const facetValues = useMemo(() => {
     const result: Record<FilterKind, string[]> = { department: [], location: [], type: [] };
-    for (const f of filters) result[f] = facet(jobs, FILTER_META[f].pick);
+    for (const f of filters) result[f] = facet(jobs, filterMeta(labels)[f].pick);
     return result;
-  }, [jobs, filters]);
+  }, [jobs, filters, labels]);
 
   const [sel, setSel] = useState<FacetSelection>(emptySelection);
 
@@ -75,7 +77,7 @@ export function CareerPositions({
     });
   }
 
-  const shown = useMemo(() => applyFacets(jobs, sel), [jobs, sel]);
+  const shown = useMemo(() => applyFacets(jobs, sel, labels), [jobs, sel, labels]);
   const activeFilters = filters.filter((f) => facetValues[f].length > 0);
 
   function clearFacet(facetKey: FilterKind) {
@@ -144,8 +146,8 @@ export function CareerPositions({
                 />
               </span>
               <span className="text-sm text-soft-ink">{job.department ?? t("other")}</span>
-              <span className="text-sm text-soft-ink">{jobType(job)}</span>
-              <span className="text-sm text-soft-ink">{jobLocation(job)}</span>
+              <span className="text-sm text-soft-ink">{jobType(job, labels)}</span>
+              <span className="text-sm text-soft-ink">{jobLocation(job, labels)}</span>
             </Link>
           ))}
         </div>

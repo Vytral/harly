@@ -15,6 +15,7 @@ import {
 } from "@harly/db";
 
 import { withNotificationCopy } from "@/features/notifications/copy";
+import { candidateMentionRecipients } from "./mention-visibility";
 
 /**
  * API-only candidate collaboration service.
@@ -240,7 +241,15 @@ export async function createCandidateNoteForApi(input: {
       metadata: { preview: body.slice(0, 100) },
     });
 
-    const recipients = mentions.filter((mention) => mention.userId !== actor.id);
+    const visibleToMentioned = await candidateMentionRecipients(tx, {
+      workspaceId: input.workspaceId,
+      candidateId: input.candidateId,
+      userIds: mentions.map((mention) => mention.userId),
+    });
+    const recipients = mentions.filter(
+      (mention) =>
+        mention.userId !== actor.id && visibleToMentioned.has(mention.userId),
+    );
     if (recipients.length > 0) {
       await tx.insert(activityEvents).values(
         recipients.map((mention) => ({

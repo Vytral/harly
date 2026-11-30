@@ -33,9 +33,10 @@ import { ShortDate } from "@/lib/date-hydration";
 import { JobIdentity } from "@/features/jobs/JobIdentity";
 import { canonicalDepartments, departmentKey } from "@/features/jobs/department";
 import {
-  formatEmploymentType,
-  formatWorkplaceType,
-} from "@/lib/format";
+  EMPLOYMENT_TYPES,
+  WORKPLACE_TYPES,
+  useEnumLabels,
+} from "@/lib/enum-labels";
 
 export type JobRow = {
   id: string;
@@ -57,8 +58,8 @@ export type JobRow = {
 type SortKey = "recent" | "oldest" | "applicants" | "title";
 
 const STATUS_OPTIONS = ["draft", "open", "closed"] as const;
-const EMPLOYMENT_OPTIONS = ["full_time", "part_time", "contract", "internship"];
-const WORKPLACE_OPTIONS = ["remote", "hybrid", "onsite"];
+const EMPLOYMENT_OPTIONS: string[] = [...EMPLOYMENT_TYPES];
+const WORKPLACE_OPTIONS: string[] = [...WORKPLACE_TYPES];
 
 const SORT_OPTIONS = ["recent", "oldest", "applicants", "title"];
 
@@ -73,6 +74,7 @@ export function JobsTable({
 }) {
   const t = useTranslations("jobs.table");
   const tList = useTranslations("jobs.list");
+  const labels = useEnumLabels();
   const router = useRouter();
   const statusLabels = { draft: t("draft"), open: t("open"), closed: t("closed") };
   const statusHints = { draft: tList("notPublished"), open: tList("acceptingApplicants"), closed: tList("noLongerHiring") };
@@ -186,7 +188,7 @@ export function JobsTable({
             onChange={setEmployment}
             options={EMPLOYMENT_OPTIONS}
             labelMap={Object.fromEntries(
-              EMPLOYMENT_OPTIONS.map((o) => [o, formatEmploymentType(o)]),
+              EMPLOYMENT_OPTIONS.map((o) => [o, labels.employmentType(o)]),
             )}
           />
           <FilterChip
@@ -195,7 +197,7 @@ export function JobsTable({
             onChange={setWorkplace}
             options={WORKPLACE_OPTIONS}
             labelMap={Object.fromEntries(
-              WORKPLACE_OPTIONS.map((o) => [o, formatWorkplaceType(o)]),
+              WORKPLACE_OPTIONS.map((o) => [o, labels.workplaceType(o)]),
             )}
           />
           {filtersActive ? (
@@ -245,9 +247,9 @@ export function JobsTable({
                       <ShortDate value={job.createdAt} />
                     </td>
                     <td className={`${dataTd} ${columnPriority.xl} whitespace-nowrap text-small text-soft-ink`}>
-                      {formatEmploymentType(job.employmentType)}
-                      <span className="mx-1 text-faint-ink" aria-hidden="true">·</span>
-                      {formatWorkplaceType(job.workplaceType)}
+                      {[labels.employmentType(job.employmentType), labels.distinctWorkplace(job)]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </td>
                     <td className={`${dataTd} whitespace-nowrap`}>
                       {job.activeApplicants > 0 ? (

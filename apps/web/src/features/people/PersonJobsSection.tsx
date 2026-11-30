@@ -32,7 +32,7 @@ export async function PersonJobsSection({ jobs }: { jobs: PersonJobRow[] }) {
               className="group flex items-center gap-3 rounded-[var(--radius-inner)] bg-card-inset px-4 py-3 text-sm transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
             >
               <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow">
-                <Briefcase className="size-4" strokeWidth={1.8} />
+                <Briefcase className="size-4" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium text-near-ink">{job.title}</span>

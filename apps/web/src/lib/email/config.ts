@@ -6,6 +6,25 @@ import { db, workspaceSettings } from "@harly/db";
 import type { EmailProviderConfig, InboundProviderId } from "@harly/emails";
 
 import { decryptSecret, isEncryptionConfigured } from "@/lib/crypto";
+import { pinMailHost } from "@/lib/mailbox/host-policy";
+import {
+  hasStoredWebhookSecret,
+  resolveWebhookSecret,
+} from "@/lib/webhook-secrets";
+
+function inboundStoredSecret(row: {
+  emailInboundWebhookSecret: string | null;
+  emailInboundWebhookSecretCiphertext: string | null;
+  emailInboundWebhookSecretIv: string | null;
+  emailInboundWebhookSecretTag: string | null;
+}) {
+  return {
+    plaintext: row.emailInboundWebhookSecret,
+    ciphertext: row.emailInboundWebhookSecretCiphertext,
+    iv: row.emailInboundWebhookSecretIv,
+    tag: row.emailInboundWebhookSecretTag,
+  };
+}
 
 export type EmailProviderId = "resend" | "smtp";
 
@@ -153,6 +172,7 @@ export async function getWorkspaceEmailConfig(
     secure: Boolean(row.emailSmtpSecure),
     user: row.emailSmtpUser ?? undefined,
     pass,
+    resolveHost: pinMailHost,
   };
 }
 
@@ -177,6 +197,10 @@ export async function getWorkspaceInboundEmailStatus(
       emailInboundProvider: workspaceSettings.emailInboundProvider,
       emailInboundReplyDomain: workspaceSettings.emailInboundReplyDomain,
       emailInboundWebhookSecret: workspaceSettings.emailInboundWebhookSecret,
+      emailInboundWebhookSecretCiphertext:
+        workspaceSettings.emailInboundWebhookSecretCiphertext,
+      emailInboundWebhookSecretIv: workspaceSettings.emailInboundWebhookSecretIv,
+      emailInboundWebhookSecretTag: workspaceSettings.emailInboundWebhookSecretTag,
       emailInboundResendApiKeyCiphertext:
         workspaceSettings.emailInboundResendApiKeyCiphertext,
     })
@@ -193,7 +217,7 @@ export async function getWorkspaceInboundEmailStatus(
     enabled: Boolean(row?.emailInboundEnabled),
     provider,
     replyDomain: row?.emailInboundReplyDomain ?? null,
-    hasWebhookSecret: Boolean(row?.emailInboundWebhookSecret),
+    hasWebhookSecret: row ? hasStoredWebhookSecret(inboundStoredSecret(row)) : false,
     hasResendApiKey: Boolean(row?.emailInboundResendApiKeyCiphertext),
     encryptionReady: isEncryptionConfigured(),
   };
@@ -219,6 +243,10 @@ export async function getWorkspaceInboundEmailConfig(
       emailInboundEnabled: workspaceSettings.emailInboundEnabled,
       emailInboundProvider: workspaceSettings.emailInboundProvider,
       emailInboundWebhookSecret: workspaceSettings.emailInboundWebhookSecret,
+      emailInboundWebhookSecretCiphertext:
+        workspaceSettings.emailInboundWebhookSecretCiphertext,
+      emailInboundWebhookSecretIv: workspaceSettings.emailInboundWebhookSecretIv,
+      emailInboundWebhookSecretTag: workspaceSettings.emailInboundWebhookSecretTag,
       emailInboundResendApiKeyCiphertext:
         workspaceSettings.emailInboundResendApiKeyCiphertext,
       emailInboundResendApiKeyIv: workspaceSettings.emailInboundResendApiKeyIv,
@@ -233,10 +261,12 @@ export async function getWorkspaceInboundEmailConfig(
     !row.emailInboundEnabled ||
     !row.emailInboundProvider ||
     !isInboundProviderId(row.emailInboundProvider) ||
-    !row.emailInboundWebhookSecret
+    !hasStoredWebhookSecret(inboundStoredSecret(row))
   ) {
     return null;
   }
+  const webhookSecret = resolveWebhookSecret(inboundStoredSecret(row));
+  if (!webhookSecret) return null;
 
   if (row.emailInboundProvider === "resend") {
     if (
@@ -257,7 +287,7 @@ export async function getWorkspaceInboundEmailConfig(
 
       return {
         provider: "resend",
-        webhookSecret: row.emailInboundWebhookSecret,
+        webhookSecret,
         resendApiKey,
       };
     } catch {
@@ -265,5 +295,5 @@ export async function getWorkspaceInboundEmailConfig(
     }
   }
 
-  return { provider: "postmark", webhookSecret: row.emailInboundWebhookSecret };
+  return { provider: "postmark", webhookSecret };
 }

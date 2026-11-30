@@ -7,7 +7,8 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
-  BadgeDollarSign,
+  BanIcon,
+  BookmarkIcon,
   CalendarClock,
   CheckCircle2,
   ClipboardCheck,
@@ -35,11 +36,18 @@ import { AssignOwnerDialog } from "@/features/candidates/AssignOwnerDialog";
 import { FollowUpDialog } from "@/features/candidates/FollowUpDialog";
 import { RequestFeedbackDialog } from "@/features/candidates/RequestFeedbackDialog";
 import { MoveStageMenu } from "@/features/candidates/MoveStageMenu";
-import { resolvePrimaryAction } from "@/features/candidates/primary-action";
+import {
+  applicationActions,
+  phaseKind,
+  resolveNextStep,
+  type GateInterview,
+  type GateOffer,
+} from "@/features/applications/next-steps";
+import { isVisible, WithGateReason } from "@/features/applications/gate-ui";
+import { HireWithoutOfferDialog } from "@/features/applications/HireWithoutOfferDialog";
 import { openProfileTab } from "@/features/candidates/profile-tab";
 import { useApplicationDecisions } from "@/features/candidates/use-application-decisions";
 import { OfferDrawer } from "@/features/offers/OfferDrawer";
-import type { OfferStatus } from "@/features/offers/shared";
 import {
   EditCandidateDrawer,
   type EditableCandidate,
@@ -52,7 +60,6 @@ import type { TemplateValues } from "@/features/email-templates/interpolate";
 import { EvaluationDrawer } from "@/features/candidates/EvaluationDrawer";
 import { PdfViewer } from "@/features/candidates/PdfViewer";
 import { CandidateStageStepper } from "@/features/candidates/CandidateStageStepper";
-import { BookmarkSimpleIcon, ProhibitIcon } from "@/components/ui/icons/phosphor";
 import {
   ScheduleDrawer,
   type ScheduleCalConfig,
@@ -120,7 +127,7 @@ function RejectButton({
       title={withHint(t("rejectCandidate"), "candidate.reject")}
       aria-keyshortcuts={ariaKeys("candidate.reject")}
     >
-      <ProhibitIcon className="size-4" />
+      <BanIcon className="size-4" />
       {compact ? <span className="sr-only">{t("reject")}</span> : t("reject")}
     </Button>
   );
@@ -175,6 +182,8 @@ export function CandidateActionBar({
   focusedApplicationId,
   stagesByJob = {},
   offers = [],
+  interviews = [],
+  now,
   offerAccess = { canManage: false, canDecide: false },
   offerDocuments = [],
   members,
@@ -198,7 +207,12 @@ export function CandidateActionBar({
   focusedApplicationId: string | null;
   /** Active stages per job, for the stage menu and the stepper. */
   stagesByJob?: Record<string, JobStageOption[]>;
-  offers?: ReadonlyArray<{ applicationId: string; status: OfferStatus }>;
+  /** Offers of the visible applications (status and approval only). */
+  offers?: ReadonlyArray<GateOffer & { applicationId: string }>;
+  /** Interviews of the visible applications, for the next step. */
+  interviews?: ReadonlyArray<GateInterview & { applicationId: string }>;
+  /** Server time of the render, so the gates judge interviews the same way. */
+  now: string;
   offerAccess?: { canManage: boolean; canDecide: boolean };
   offerDocuments?: Array<{ id: string; name: string; mimeType: string }>;
   members: ScheduleMemberOption[];
@@ -211,6 +225,7 @@ export function CandidateActionBar({
   aiConfigured?: boolean;
   /** What the viewer may do. Omitted means everything (the server still checks). */
   access?: {
+    canMove?: boolean;
     canReject?: boolean;
     canDelete?: boolean;
     canEdit?: boolean;
@@ -222,6 +237,8 @@ export function CandidateActionBar({
   const t = useTranslations("candidates.actionBar");
   const tMove = useTranslations("features.candidates.moveStageMenu");
   const tFeature = useTranslations("features.candidates.CandidateActionBar");
+  const tGate = useTranslations("features.applications.gating");
+  const tStep = useTranslations("features.applications.gating.nextStep");
 
   // ONE application in focus for the whole page (the URL says which); both
   // bars, the tabs and the summary card read the same one.
@@ -233,15 +250,34 @@ export function CandidateActionBar({
   const focusedOffers = offers.filter(
     (offer) => offer.applicationId === focused?.applicationId,
   );
-  const primary = focused
-    ? resolvePrimaryAction({
+  const focusedInterviews = interviews.filter(
+    (interview) => interview.applicationId === focused?.applicationId,
+  );
+  // One rule table decides what this application allows now and its next step.
+  const gateInput = focused
+    ? {
         status: focused.status,
-        stageKind: focused.stageKind,
+        phase: phaseKind({
+          stages,
+          currentStageId: focused.currentStageId,
+          currentKind: focused.stageKind,
+        }),
         offers: focusedOffers,
-        canManageOffers: offerAccess.canManage,
-        stages,
-        currentStageId: focused.currentStageId,
-      })
+        interviews: focusedInterviews,
+        hasOfferStage: stages.some((stage) => stage.kind === "offer"),
+        permissions: {
+          canMove: access?.canMove !== false,
+          canReject: access?.canReject !== false,
+          canEdit: access?.canEdit !== false,
+          canManageOffers: offerAccess.canManage,
+          canRequestFeedback: access?.canRequestFeedback !== false,
+        },
+        now: new Date(now),
+      }
+    : null;
+  const gates = gateInput ? applicationActions(gateInput) : null;
+  const primary = gateInput
+    ? resolveNextStep({ ...gateInput, stages, currentStageId: focused?.currentStageId ?? null })
     : ({ kind: "none" } as const);
   const isActive = focused?.status === "active";
   const isHired = focused?.status === "hired";
@@ -256,10 +292,14 @@ export function CandidateActionBar({
   const [ownerOpen, setOwnerOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [moveMenuOpen, setMoveMenuOpen] = useState(false);
+  const [hireWithoutOfferOpen, setHireWithoutOfferOpen] = useState(false);
+  const router = useRouter();
   const decisions = useApplicationDecisions({
     name,
     application: focused,
     onRequestReject: () => setRejectOpen(true),
+    hireNeedsReason: gates?.hire.state !== "allowed" && gates?.hireWithoutOffer.state === "allowed",
+    onRequestHireWithoutOffer: () => setHireWithoutOfferOpen(true),
   });
   const scheduleRef = useRef<HTMLSpanElement>(null);
   const editRef = useRef<HTMLSpanElement>(null);
@@ -295,14 +335,18 @@ export function CandidateActionBar({
    *   Interview           → Schedule  (get them in a room)
    *   Offer / Hired       → Email     (talk terms)
    */
+  const phase = gateInput?.phase ?? null;
   const stageActionKey: StageActionKey =
-    focused?.stageKind === "interview"
+    phase === "interview"
       ? "schedule"
-      : focused?.stageKind === "offer" || focused?.stageKind === "hired"
+      : phase === "offer" || phase === "hired"
         ? "email"
-        : focused
+        : focused && isActive
           ? "evaluate"
           : "email";
+  // Scheduling, evaluating and asking for feedback belong to an open application.
+  const maySchedule = !gates || isVisible(gates.scheduleInterview);
+  const mayEvaluate = Boolean(gates && isVisible(gates.evaluate));
 
   const triggerButton = (
     key: StageActionKey,
@@ -412,14 +456,14 @@ export function CandidateActionBar({
       />
     ) : null;
 
-  const mayReject = access?.canReject !== false;
+  const mayReject = Boolean(gates && isVisible(gates.reject));
   const mayDelete = access?.canDelete !== false;
   const mayAssignOwner = access?.canEdit !== false;
-  const mayRequestFeedback = access?.canRequestFeedback !== false;
+  const mayRequestFeedback = Boolean(gates && isVisible(gates.requestFeedback));
   const tOwner = useTranslations("features.candidates.ownership");
   const tFeedback = useTranslations("features.candidates.requestFeedback");
   const reject =
-    !isActive || !mayReject ? null : (
+    !mayReject ? null : (
       <RejectButton
         compact={variant === "compact"}
         pending={decisions.isPending}
@@ -435,9 +479,9 @@ export function CandidateActionBar({
    * so disabled and pending states apply exactly as for a mouse click.
    */
   const owner = variant === "full";
-  const canMove = isActive && stages.length > 0;
-  const canReject = isActive && !decisions.isPending;
-  const canEvaluate = Boolean(focused);
+  const canMove = Boolean(gates && isVisible(gates.moveStage)) && stages.length > 0;
+  const canReject = mayReject && !decisions.isPending;
+  const canEvaluate = mayEvaluate;
   const openMove = () => setMoveMenuOpen(true);
   const openReject = () => setRejectOpen(true);
   const openEvaluate = () => clickTrigger(evaluateRef);
@@ -445,16 +489,16 @@ export function CandidateActionBar({
   const openEmail = () => clickTrigger(emailRef);
 
   useShortcut("candidate.move", openMove, { enabled: owner && canMove });
-  useShortcut("candidate.reject", openReject, { enabled: owner && canReject && mayReject });
+  useShortcut("candidate.reject", openReject, { enabled: owner && canReject });
   useShortcut("candidate.evaluate", openEvaluate, { enabled: owner && canEvaluate });
-  useShortcut("candidate.schedule", openSchedule, { enabled: owner });
+  useShortcut("candidate.schedule", openSchedule, { enabled: owner && maySchedule });
 
   usePublishCandidateActions(
     {
       ...(canMove ? { move: { label: tMove("moveToStage"), run: openMove } } : {}),
-      ...(canReject && mayReject ? { reject: { label: t("rejectEllipsis"), run: openReject } } : {}),
+      ...(canReject ? { reject: { label: t("rejectEllipsis"), run: openReject } } : {}),
       ...(canEvaluate ? { evaluate: { label: t("evaluate"), run: openEvaluate } } : {}),
-      schedule: { label: t("scheduleInterview"), run: openSchedule },
+      ...(maySchedule ? { schedule: { label: t("scheduleInterview"), run: openSchedule } } : {}),
       email: { label: t("email"), run: openEmail },
     },
     owner,
@@ -462,14 +506,27 @@ export function CandidateActionBar({
 
   // The primary step for this application: the stage menu (advance), or the
   // one thing the stage is about (create the offer, hire, reactivate).
+  const offerStage = stages.find((stage) => stage.kind === "offer") ?? null;
   const stageMenu =
-    focused && isActive && stages.length > 0 ? (
+    focused && canMove ? (
       <MoveStageMenu
         stages={stages}
         currentStageId={focused.currentStageId}
         nextStage={primary.kind === "advance" ? primary.stage : null}
         pending={decisions.isPending}
         onSelect={decisions.requestStage}
+        extraActions={
+          gates?.moveToOfferAndDraft.state === "allowed" && offerStage
+            ? [
+                {
+                  key: "moveToOfferAndDraft",
+                  label: tGate("moveToOfferAndDraft"),
+                  onSelect: () =>
+                    decisions.moveToStage(offerStage, { onMoved: () => setOfferOpen(true) }),
+                },
+              ]
+            : undefined
+        }
         open={moveMenuOpen}
         onOpenChange={setMoveMenuOpen}
         className={variant === "compact" ? undefined : "max-sm:flex-1"}
@@ -478,19 +535,40 @@ export function CandidateActionBar({
   const primaryButton = (() => {
     const className = variant === "compact" ? undefined : "max-sm:flex-1";
     switch (primary.kind) {
+      case "recordOutcome":
+        return (
+          <Button size="sm" className={className} onClick={() => openProfileTab("interviews")}>
+            {tStep("recordOutcome")}
+          </Button>
+        );
+      case "schedule":
+        return maySchedule ? (
+          <Button size="sm" className={className} onClick={openSchedule}>
+            <CalendarClock className="size-4" />
+            {tStep("schedule")}
+          </Button>
+        ) : null;
       case "createOffer":
         return (
           <Button size="sm" className={className} onClick={() => setOfferOpen(true)}>
-            <BadgeDollarSign className="size-4" />
-            {t("createOffer")}
+            {primary.again ? tStep("createNewOffer") : tStep("createOffer")}
           </Button>
         );
-      case "reviewOffer":
+      case "sendOffer":
+      case "requestApproval":
+      case "recordDecision":
         return (
           <Button size="sm" className={className} onClick={() => openProfileTab("offers")}>
-            <BadgeDollarSign className="size-4" />
-            {t("reviewOffer")}
+            {tStep(primary.kind)}
           </Button>
+        );
+      case "awaitingApproval":
+        return (
+          <WithGateReason reason="awaitingApproval">
+            <Button size="sm" className={className} disabled>
+              {tStep("awaitingApproval")}
+            </Button>
+          </WithGateReason>
         );
       case "hire":
         return (
@@ -500,20 +578,20 @@ export function CandidateActionBar({
             disabled={decisions.isPending}
             onClick={() => void decisions.hire()}
           >
-            <CheckCircle2 className="size-4" />
-            {t("hire")}
+            {tStep("hire")}
           </Button>
         );
       case "reactivate":
         return (
           <Button
             size="sm"
+            variant="outline"
             className={className}
             disabled={decisions.isPending}
             onClick={() => void decisions.reactivate()}
           >
             <RotateCcw className="size-4" />
-            {t("reactivate")}
+            {tStep("reactivate")}
           </Button>
         );
       default:
@@ -543,8 +621,8 @@ export function CandidateActionBar({
       <div className="flex items-center gap-1.5">
         <span className="hidden min-w-0 max-w-48 md:block">{applicationSelector}</span>
         {email}
-        {schedule}
-        {evaluate}
+        {maySchedule ? schedule : null}
+        {mayEvaluate ? evaluate : null}
         {reject}
         {stageMenu}
         {primaryButton}
@@ -569,7 +647,7 @@ export function CandidateActionBar({
   // Schedule / Email already sit in row 1 (emphasized for this stage); only
   // Evaluate needs its own slot in the decision bar.
   const contextual =
-    stageActionKey === "evaluate" ? (
+    stageActionKey === "evaluate" && mayEvaluate ? (
       <span ref={evaluateRef} className="contents">
         {evaluate}
       </span>
@@ -584,9 +662,11 @@ export function CandidateActionBar({
           <span ref={emailRef} className="contents">
             {email}
           </span>
-          <span ref={scheduleRef} className="hidden sm:inline-flex">
-            {schedule}
-          </span>
+          {maySchedule ? (
+            <span ref={scheduleRef} className="hidden sm:inline-flex">
+              {schedule}
+            </span>
+          ) : null}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -609,14 +689,16 @@ export function CandidateActionBar({
                 action();
               }}
             >
-              <DropdownMenuItem
-                className="sm:hidden"
-                onSelect={() => queueAfterMenu(() => clickTrigger(scheduleRef))}
-              >
-                <CalendarClock className="size-4" />
-                {t("schedule")}
-              </DropdownMenuItem>
-              {stageActionKey !== "evaluate" && focused ? (
+              {maySchedule ? (
+                <DropdownMenuItem
+                  className="sm:hidden"
+                  onSelect={() => queueAfterMenu(() => clickTrigger(scheduleRef))}
+                >
+                  <CalendarClock className="size-4" />
+                  {t("schedule")}
+                </DropdownMenuItem>
+              ) : null}
+              {stageActionKey !== "evaluate" && mayEvaluate ? (
                 <DropdownMenuItem
                   onSelect={() => queueAfterMenu(() => clickTrigger(evaluateRef))}
                 >
@@ -643,28 +725,36 @@ export function CandidateActionBar({
                   {tFeedback("menuItem")}
                 </DropdownMenuItem>
               ) : null}
-              {isActive ? (
-                <>
-                  <DropdownMenuItem
-                    onSelect={() => queueAfterMenu(() => void decisions.hire())}
-                  >
-                    <CheckCircle2 className="size-4" />
-                    {t("markHired")}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onSelect={() => queueAfterMenu(() => void decisions.withdraw())}
-                  >
-                    <UserMinus className="size-4" />
-                    {t("markWithdrawn")}
-                  </DropdownMenuItem>
-                </>
+              {/* Hire: with an accepted offer it is the header's next step;
+                  without one, only the explicit path that records a reason. */}
+              {gates?.hire.state === "allowed" && primary.kind !== "hire" ? (
+                <DropdownMenuItem onSelect={() => queueAfterMenu(() => void decisions.hire())}>
+                  <CheckCircle2 className="size-4" />
+                  {t("markHired")}
+                </DropdownMenuItem>
+              ) : null}
+              {gates?.hireWithoutOffer.state === "allowed" ? (
+                <DropdownMenuItem
+                  onSelect={() => queueAfterMenu(() => setHireWithoutOfferOpen(true))}
+                >
+                  <CheckCircle2 className="size-4" />
+                  {tGate("hireWithoutOffer")}
+                </DropdownMenuItem>
+              ) : null}
+              {gates && isVisible(gates.withdraw) ? (
+                <DropdownMenuItem
+                  onSelect={() => queueAfterMenu(() => void decisions.withdraw())}
+                >
+                  <UserMinus className="size-4" />
+                  {t("markWithdrawn")}
+                </DropdownMenuItem>
               ) : null}
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 disabled={pool.isPending}
                 onSelect={() => pool.toggle()}
               >
-                <BookmarkSimpleIcon
+                <BookmarkIcon
                   className={cn("size-4", pool.inPool && "fill-current")}
                 />
                 {pool.inPool ? t("removeFromPool") : t("addToPool")}
@@ -756,6 +846,18 @@ export function CandidateActionBar({
       {offerDrawer}
       {followUpDialog}
       {focused ? (
+        <HireWithoutOfferDialog
+          open={hireWithoutOfferOpen}
+          onOpenChange={setHireWithoutOfferOpen}
+          target={{
+            applicationId: focused.applicationId,
+            candidateName: name,
+            jobTitle: focused.jobTitle,
+          }}
+          onHired={() => router.refresh()}
+        />
+      ) : null}
+      {focused ? (
         <>
           <AssignOwnerDialog
             open={ownerOpen}
@@ -774,7 +876,7 @@ export function CandidateActionBar({
       ) : null}
 
       {/* Hidden triggers driven from the ⋯ menu and the E shortcut */}
-      {stageActionKey !== "evaluate" ? (
+      {stageActionKey !== "evaluate" && mayEvaluate ? (
         <span ref={evaluateRef} className="hidden">
           {evaluate}
         </span>

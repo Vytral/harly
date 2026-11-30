@@ -53,13 +53,14 @@ import {
 } from "./lifecycle";
 import { OfferDecisionError } from "./decision";
 import { calendarDayInTimeZone } from "./dates";
-import { OFFER_DECLINE_REASON_CODES, OPEN_OFFER_STATUSES } from "./shared";
+import { OFFER_DECLINE_REASON_CODES } from "./shared";
 import {
   persistOfferEvent,
   publishOfferEvents,
   type PersistedOfferEvent,
 } from "./events";
 import { operationPermission } from "@/features/workspaces/operation-permissions";
+import { offerCreationBlockInTx } from "./creation-gate";
 
 const log = createLogger("offers");
 
@@ -264,6 +265,7 @@ export async function createOffer(input: {
           id: applications.id,
           candidateId: applications.candidateId,
           jobId: applications.jobId,
+          currentStageId: applications.currentStageId,
           status: applications.status,
         })
         .from(applications)
@@ -275,24 +277,16 @@ export async function createOffer(input: {
         )
         .for("update")
         .limit(1);
-      if (!lockedApplication || lockedApplication.status !== "active") {
-        throw new OfferRuleError("applicationNotActive");
-      }
+      if (!lockedApplication) throw new OfferRuleError("applicationNotActive");
 
-      const [existingActiveOffer] = await tx
-        .select({ id: offers.id })
-        .from(offers)
-        .where(
-          and(
-            eq(offers.workspaceId, workspaceId),
-            eq(offers.applicationId, application.id),
-            inArray(offers.status, [...OPEN_OFFER_STATUSES]),
-          ),
-        )
-        .limit(1);
-      if (existingActiveOffer) {
-        throw new OfferRuleError("activeOfferExists");
-      }
+      // Active, at the Offer step, and no draft or sent offer yet.
+      const { block } = await offerCreationBlockInTx(tx, {
+        workspaceId,
+        application: lockedApplication,
+      });
+      if (block === "applicationClosed") throw new OfferRuleError("applicationNotActive");
+      if (block === "beforeOfferStage") throw new OfferRuleError("offerStageRequired");
+      if (block === "openOfferExists") throw new OfferRuleError("activeOfferExists");
 
       const [createdOffer] = await tx
         .insert(offers)

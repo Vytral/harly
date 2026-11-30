@@ -67,7 +67,7 @@ export async function generateScreeningQuestionsWithAI(
 
   const { output } = await generateText({
     model: getModel(config),
-    system: withOutputLanguage(SYSTEM_PROMPT, "the job posting"),
+    instructions: withOutputLanguage(SYSTEM_PROMPT, "the job posting"),
     prompt: `Generate screening questions for this role:\n\n${facts}`,
     output: Output.object({
       schema: suggestedQuestionsSchema,

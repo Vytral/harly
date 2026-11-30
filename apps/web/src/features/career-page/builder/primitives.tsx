@@ -623,9 +623,9 @@ export function IconSelect({
         className="flex size-9 items-center justify-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-soft-ink transition-colors hover:bg-card-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         {hasIcon ? (
-          <CareerIcon name={value} className="size-4 text-near-ink" strokeWidth={1.8} />
+          <CareerIcon name={value} className="size-4 text-near-ink" />
         ) : (
-          <ImageIcon className="size-4" strokeWidth={1.8} />
+          <ImageIcon className="size-4" />
         )}
       </button>
 
@@ -658,7 +658,7 @@ export function IconSelect({
                 !value ? "border-near-ink/30 bg-lime-wash" : "border-transparent",
               )}
             >
-              <BanIcon className="size-4" strokeWidth={1.8} />
+              <BanIcon className="size-4" />
             </button>
             {filtered.map((name) => {
               const Icon = CAREER_ICONS[name];
@@ -676,7 +676,7 @@ export function IconSelect({
                     on ? "border-near-ink/30 bg-lime-wash text-near-ink" : "border-transparent text-soft-ink",
                   )}
                 >
-                  <Icon className="size-4" strokeWidth={1.8} />
+                  <Icon className="size-4" />
                 </button>
               );
             })}

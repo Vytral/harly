@@ -31,10 +31,10 @@ export function ProviderLogo({
   }
   const info = id ? getProvider(id) : undefined;
   if (info?.allowPrivateHosts) {
-    return <Server className={className} strokeWidth={1.8} aria-hidden />;
+    return <Server className={className} aria-hidden />;
   }
   if (info?.kind === "azure") {
-    return <Cloud className={className} strokeWidth={1.8} aria-hidden />;
+    return <Cloud className={className} aria-hidden />;
   }
-  return <Cpu className={className} strokeWidth={1.8} aria-hidden />;
+  return <Cpu className={className} aria-hidden />;
 }
