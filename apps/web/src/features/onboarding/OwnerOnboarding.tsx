@@ -29,7 +29,6 @@ import {
   MegaphoneIcon,
   PaletteIcon,
   UsersIcon,
-  WandSparklesIcon,
 } from "lucide-react";
 import { cn, slugify } from "@/lib/utils";
 import {
@@ -85,7 +84,7 @@ export function OwnerOnboarding({
   const router = useRouter();
   const steps: OnboardingStepMeta[] = [
     ...(!initialOrg && !suggestedCompanyName ? [{key: "workspace", label: t("company"), desc: t("companyDesc"), icon: Building2Icon}] : []),
-    {key: "branding", label: t("branding"), desc: t("brandingDesc"), icon: WandSparklesIcon},
+    {key: "branding", label: t("branding"), desc: t("brandingDesc"), icon: PaletteIcon},
     {key: "profile", label: t("you"), desc: t("youDesc"), icon: CircleUserIcon},
   ];
   const [step, setStep] = useState(0);

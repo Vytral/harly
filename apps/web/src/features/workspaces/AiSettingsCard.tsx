@@ -49,9 +49,9 @@ import {
   GlobeIcon,
   KeyRoundIcon,
   LoaderCircleIcon,
+  PenLine,
   RefreshCw,
   ScanText,
-  Wand2,
   ZapIcon,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -197,7 +197,7 @@ export function AiSettingsCard({
             description={t("resumeParsingDescription")}
           />
           <FeatureRow
-            icon={<Wand2 />}
+            icon={<PenLine />}
             title={t("jobDescriptionDrafting")}
             description={t("jobDescriptionDraftingDescription")}
           />
