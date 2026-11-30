@@ -368,7 +368,7 @@ export function NoteForm({
                   });
                 }}
               >
-                <Icon className="size-3.5" strokeWidth={2} />
+                <Icon className="size-3.5" />
               </button>
             ))}
           </div>

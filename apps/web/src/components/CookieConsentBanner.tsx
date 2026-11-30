@@ -282,12 +282,12 @@ const CookiePanel = (props: CookiePanelProps) => {
           className="absolute right-4 top-4 inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={t("close")}
         >
-          <X className="size-4" strokeWidth={2} aria-hidden="true" />
+          <X className="size-4" aria-hidden="true" />
         </button>
 
         <div className="flex flex-col items-start gap-3 pr-6">
           <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
-            <IconEl className="size-[18px]" strokeWidth={2} aria-hidden="true" />
+            <IconEl className="size-[18px]" aria-hidden="true" />
           </span>
 
           <h2 className="text-[16px] font-semibold leading-tight text-foreground">
@@ -369,9 +369,9 @@ const CookiePanel = (props: CookiePanelProps) => {
         >
           {customizeText}
           {showPrefs ? (
-            <ChevronUp className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
+            <ChevronUp className="size-3.5" aria-hidden="true" />
           ) : (
-            <ChevronDown className="size-3.5" strokeWidth={2.5} aria-hidden="true" />
+            <ChevronDown className="size-3.5" aria-hidden="true" />
           )}
         </button>
 

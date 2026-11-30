@@ -7,7 +7,7 @@ export default async function LegalNotFound() {
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center px-6 text-center">
       <div className="flex size-14 items-center justify-center rounded-2xl bg-sage/40 text-pine">
-        <FileText className="size-6" strokeWidth={1.8} />
+        <FileText className="size-6" />
       </div>
       <h1 className="mt-5 text-xl font-semibold tracking-tight text-foreground">
         {t("title")}

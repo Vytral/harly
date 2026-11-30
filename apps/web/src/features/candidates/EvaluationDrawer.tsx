@@ -203,7 +203,7 @@ export function EvaluationDrawer({
                       : "text-muted-foreground hover:bg-muted",
                   )}
                 >
-                  <r.icon className="size-5" strokeWidth={1.8} />
+                  <r.icon className="size-5" />
                   {t(`ratings.${r.key}`)}
                 </button>
               );

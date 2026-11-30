@@ -129,7 +129,7 @@ function ExperienceHeadline({ years }: { years: number | null }) {
   if (years === null) return null;
   return (
     <p className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground/90">
-      <Sparkles className="size-3.5 text-muted-foreground" strokeWidth={1.8} />
+      <Sparkles className="size-3.5 text-muted-foreground" />
       {t("yearsExperience", { count: years })}
     </p>
   );
@@ -144,7 +144,7 @@ function ApplicationMetaItem({
 }) {
   return (
     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-      <Icon className="size-3 shrink-0" strokeWidth={1.8} />
+      <Icon className="size-3 shrink-0" />
       {children}
     </span>
   );
@@ -167,7 +167,7 @@ function ApplicationDisclosure({
       <div className="flex items-center gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           <span className="flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
-            <Briefcase className="size-3.5" strokeWidth={1.8} />
+            <Briefcase className="size-3.5" />
           </span>
           <h3 className="truncate text-sm font-medium text-foreground">
             {application.jobTitle}
@@ -186,7 +186,7 @@ function ApplicationDisclosure({
           className="h-7 shrink-0 gap-1 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
           <Link href={`/dashboard/pipeline?job=${application.jobId}` as Route}>
-            <ExternalLink className="size-3.5" strokeWidth={1.8} />
+            <ExternalLink className="size-3.5" />
             {t("pipeline")}
           </Link>
         </Button>
@@ -213,12 +213,12 @@ function ApplicationDisclosure({
             aria-expanded={open}
             className="inline-flex items-center gap-1 rounded text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
           >
-            <MessageSquareText className="size-3 shrink-0" strokeWidth={1.8} />
+            <MessageSquareText className="size-3 shrink-0" />
             {t("answerCount", { count: application.answers.length })}
             {open ? (
-              <ChevronUp className="size-3 shrink-0" strokeWidth={2} />
+              <ChevronUp className="size-3 shrink-0" />
             ) : (
-              <ChevronDown className="size-3 shrink-0" strokeWidth={2} />
+              <ChevronDown className="size-3 shrink-0" />
             )}
           </button>
         ) : null}
@@ -309,9 +309,9 @@ export function CandidateDetailsPanel({
       >
         <span className="text-[15px] font-semibold tracking-[-0.01em]">{t("profile")}</span>
         {open ? (
-          <ChevronUp className="size-4 text-muted-foreground" strokeWidth={1.8} />
+          <ChevronUp className="size-4 text-muted-foreground" />
         ) : (
-          <ChevronDown className="size-4 text-muted-foreground" strokeWidth={1.8} />
+          <ChevronDown className="size-4 text-muted-foreground" />
         )}
       </button>
 

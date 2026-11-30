@@ -67,7 +67,7 @@ export function PortalNextStep({ step, orgName }: { step: PortalNextStepData; or
     return (
       <section className="flex items-start gap-4 rounded-2xl border border-hairline bg-card p-5">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-card-inset text-soft-ink">
-          <Coffee className="size-5" strokeWidth={1.8} />
+          <Coffee className="size-5" />
         </span>
         <div className="min-w-0">
           <p className="text-[15px] font-semibold text-near-ink">{step.headline}</p>
@@ -87,7 +87,7 @@ export function PortalNextStep({ step, orgName }: { step: PortalNextStepData; or
     >
       <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 size-48 rounded-full bg-lime/25 blur-3xl" />
       <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-lime text-lime-ink">
-        <Icon className="size-5" strokeWidth={1.9} />
+        <Icon className="size-5" />
       </span>
       <div className="relative min-w-0 flex-1">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-lime">{action.eyebrow}</p>

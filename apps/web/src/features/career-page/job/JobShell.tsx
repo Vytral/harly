@@ -191,7 +191,7 @@ export function JobShell({
                     : { color: onAccent }
                 }
               >
-                <ArrowLeft className="size-4" strokeWidth={2} />
+                <ArrowLeft className="size-4" />
                 {workspace.name}
               </Link>
             </div>
@@ -224,7 +224,7 @@ export function JobShell({
               href={(boardRoot || "/") as Route}
               className="inline-flex items-center gap-2 text-sm font-medium text-soft-ink transition-colors hover:text-near-ink"
             >
-              <ArrowLeft className="size-4" strokeWidth={1.8} aria-hidden />
+              <ArrowLeft className="size-4" aria-hidden />
               {logo ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -460,22 +460,22 @@ function JoinJobContent({
         style={{ animationDelay: "40ms" }}
       >
         <span className="flex items-center gap-1.5">
-          <MapPin className="size-3.5" strokeWidth={1.8} />
+          <MapPin className="size-3.5" />
           {job.location ?? formatWorkplaceType(job.workplaceType)}
         </span>
         <span className="flex items-center gap-1.5">
-          <Briefcase className="size-3.5" strokeWidth={1.8} />
+          <Briefcase className="size-3.5" />
           {formatEmploymentType(job.employmentType)}
         </span>
         {job.department && (
           <span className="flex items-center gap-1.5">
-            <Building2 className="size-3.5" strokeWidth={1.8} />
+            <Building2 className="size-3.5" />
             {job.department}
           </span>
         )}
         {comp && (
           <span className="flex items-center gap-1.5">
-            <Wallet className="size-3.5" strokeWidth={1.8} />
+            <Wallet className="size-3.5" />
             {comp}
           </span>
         )}
@@ -505,7 +505,7 @@ function JoinJobContent({
               href={overviewHref}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-soft-ink transition-colors hover:text-near-ink"
             >
-              <ArrowLeft className="size-3.5" strokeWidth={1.8} />
+              <ArrowLeft className="size-3.5" />
               {t("backToJob")}
             </Link>
           )}
@@ -522,12 +522,12 @@ function JoinJobContent({
           >
             {copied ? (
               <>
-                <Check className="size-3.5" strokeWidth={2} />
+                <Check className="size-3.5" />
                 {t("copied")}
               </>
             ) : (
               <>
-                <Link2 className="size-3.5" strokeWidth={1.8} />
+                <Link2 className="size-3.5" />
                 {t("copyLink")}
               </>
             )}

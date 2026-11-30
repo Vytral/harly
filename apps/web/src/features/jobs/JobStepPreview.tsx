@@ -548,7 +548,7 @@ function ReviewStep({ d, status }: { d: StepDraft; status: "draft" | "open" | "c
                 i.ok ? "bg-success-olive text-pure-snow" : "bg-soft-kraft text-transparent",
               )}
             >
-              <Check className="size-3" strokeWidth={3} />
+              <Check className="size-3 stroke-[2.5]" />
             </span>
             <span className={i.ok ? "text-near-ink" : "text-soft-ink"}>
               {i.optional && !i.ok

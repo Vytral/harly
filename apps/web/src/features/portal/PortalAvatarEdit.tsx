@@ -151,7 +151,7 @@ export function PortalAvatarEdit({
           aria-label={t("changeAvatar")}
           className="absolute bottom-0 right-0 flex size-7 items-center justify-center rounded-full border bg-card text-muted-foreground shadow-sm transition-all duration-150 ease-out hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97] sm:opacity-0 sm:group-hover:opacity-100"
         >
-          <Pencil className="size-3.5" strokeWidth={1.8} />
+          <Pencil className="size-3.5" />
         </button>
         {localAvatar && (
           <button

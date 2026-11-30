@@ -179,7 +179,7 @@ export function AshbyTemplate({
               <aside className="lg:sticky lg:top-8 lg:self-start">
                 <div className="flex items-center gap-2">
                   <div className="flex min-w-0 flex-1 items-center gap-2 rounded-[var(--career-r-inner,12px)] border border-hairline bg-pure-snow px-3 py-2 transition focus-within:border-near-ink">
-                    <Search className="size-4 shrink-0 text-soft-ink" strokeWidth={1.8} aria-hidden />
+                    <Search className="size-4 shrink-0 text-soft-ink" aria-hidden />
                     <label htmlFor={searchId} className="sr-only">
                       {t("searchRoles")}
                     </label>
@@ -200,7 +200,7 @@ export function AshbyTemplate({
                       aria-controls="career-facets"
                       className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[var(--career-r-inner,12px)] border border-hairline bg-pure-snow px-3 text-sm font-medium text-near-ink lg:hidden"
                     >
-                      <SlidersHorizontal className="size-4" strokeWidth={1.8} aria-hidden />
+                      <SlidersHorizontal className="size-4" aria-hidden />
                       {activeCount > 0 ? t("filtersWithCount", { count: activeCount }) : t("filters")}
                     </button>
                   )}
@@ -210,7 +210,7 @@ export function AshbyTemplate({
                   {facetGroups.map((g) => (
                     <div key={g.key} role="group" aria-label={g.label} className="mt-7">
                       <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-soft-ink">
-                        <g.icon className="size-3.5" strokeWidth={2} aria-hidden />
+                        <g.icon className="size-3.5" aria-hidden />
                         {g.label}
                       </div>
                       <div className="mt-2.5 space-y-0.5">
@@ -236,7 +236,7 @@ export function AshbyTemplate({
                                 )}
                                 style={on ? { backgroundColor: accent, color: onAccent } : undefined}
                               >
-                                {on && <Check className="size-3" strokeWidth={3} aria-hidden />}
+                                {on && <Check className="size-3 stroke-[2.5]" aria-hidden />}
                               </span>
                               <span className="flex-1 truncate">{v}</span>
                             </button>
@@ -303,7 +303,6 @@ export function AshbyTemplate({
                               </span>
                               <ArrowUpRight
                                 className="size-4 shrink-0 -translate-x-1 text-soft-ink opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:transition-none"
-                                strokeWidth={1.8}
                                 aria-hidden
                               />
                             </Link>

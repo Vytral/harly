@@ -297,7 +297,7 @@ export default async function CandidateDetailPage({
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 rounded transition-colors duration-150 hover:text-near-ink"
                 >
-                  <MapPin className="size-3.5 shrink-0" strokeWidth={1.6} />
+                  <MapPin className="size-3.5 shrink-0" />
                   {candidate.location}
                 </RedactLink>
               ) : null}

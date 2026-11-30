@@ -335,7 +335,7 @@ export function ShowcaseTemplate({
                 )}
               >
                 {config.hero.ctaButtonText || t("seeOpenRoles")}
-                <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
+                <ArrowRight className="size-4" aria-hidden />
               </a>
               {hasCulture && (
                 <a
@@ -503,7 +503,7 @@ export function ShowcaseTemplate({
                   )}
                 >
                   {t("joinTalentPool")}
-                  <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
+                  <ArrowRight className="size-4" aria-hidden />
                 </a>
               )}
             </div>
@@ -547,7 +547,6 @@ export function ShowcaseTemplate({
                     <span className="sr-only">{t("searchRoles")}</span>
                     <Search
                       className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-soft-ink"
-                      strokeWidth={1.8}
                       aria-hidden
                     />
                     <input
@@ -594,7 +593,6 @@ export function ShowcaseTemplate({
                         </select>
                         <ChevronDown
                           className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-soft-ink"
-                          strokeWidth={1.8}
                           aria-hidden
                         />
                       </label>
@@ -673,12 +671,10 @@ export function ShowcaseTemplate({
                                   <ArrowUpRight
                                     aria-hidden
                                     className="hidden size-4 shrink-0 -translate-x-1 text-near-ink opacity-0 transition-[transform,opacity] duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:transition-none sm:block"
-                                    strokeWidth={1.8}
                                   />
                                   <ChevronRight
                                     aria-hidden
                                     className="size-4 shrink-0 text-soft-ink sm:hidden"
-                                    strokeWidth={1.8}
                                   />
                                 </Link>
                               </li>
@@ -807,7 +803,7 @@ export function ShowcaseTemplate({
                   style={{ backgroundColor: ctaFill, color: readableInk(ctaFill) }}
                 >
                   {config.cta.buttonText || t("getInTouch")}
-                  <ArrowUpRight className="size-4" strokeWidth={2} aria-hidden />
+                  <ArrowUpRight className="size-4" aria-hidden />
                 </a>
               )}
             </div>

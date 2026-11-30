@@ -61,7 +61,7 @@ export function ScorecardList({
                     meta.className,
                   )}
                 >
-                  <meta.icon className="size-4" strokeWidth={2} />
+                  <meta.icon className="size-4" />
                   {t(`rating.${scorecard.rating}`)}
                 </span>
                 {scorecard.stageName ? (

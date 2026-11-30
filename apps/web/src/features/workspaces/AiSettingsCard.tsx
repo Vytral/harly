@@ -189,12 +189,12 @@ export function AiSettingsCard({
         </div>
         <SettingRows>
           <FeatureRow
-            icon={<ScanText strokeWidth={1.8} />}
+            icon={<ScanText />}
             title={t("resumeParsing")}
             description={t("resumeParsingDescription")}
           />
           <FeatureRow
-            icon={<Wand2 strokeWidth={1.8} />}
+            icon={<Wand2 />}
             title={t("jobDescriptionDrafting")}
             description={t("jobDescriptionDraftingDescription")}
           />
@@ -340,7 +340,7 @@ function AutoScoreFeatureCard({
 
   return (
       <SettingRow
-        icon={<Gauge strokeWidth={1.8} />}
+        icon={<Gauge />}
         title={t("autoScore")}
         description={t("autoScoreDescription")}
         control={
@@ -389,7 +389,7 @@ function DuplicateCheckFeatureCard({
 
   return (
       <SettingRow
-        icon={<CopyCheck strokeWidth={1.8} />}
+        icon={<CopyCheck />}
         title={t("duplicateDetection")}
         description={t("duplicateDetectionDescription")}
         control={
@@ -440,7 +440,7 @@ function ResumeAnonymizationFeatureCard({
 
   return (
       <SettingRow
-        icon={<EyeOff strokeWidth={1.8} />}
+        icon={<EyeOff />}
         title={t("resumeAnonymization")}
         description={t("resumeAnonymizationDescription")}
         control={
