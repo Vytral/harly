@@ -244,6 +244,7 @@ type ApplicationEventName =
   | "application.stage_changed"
   | "application.status_changed"
   | "application.hired"
+  | "application.withdrawn"
   | "application.rejected";
 
 type PendingEvent = { name: ApplicationEventName; event: PersistedDomainEvent };
@@ -616,6 +617,8 @@ async function applyToApplication(
       await persist("application.rejected", {
         rejection: { reasonCode: rejection?.reasonCode ?? null },
       });
+    } else if (nextStatus === "withdrawn") {
+      await persist("application.withdrawn", {});
     }
   }
 

@@ -1,3 +1,4 @@
+import type { Offer } from "@harly/db";
 import { z } from "zod";
 
 import {
@@ -45,7 +46,7 @@ const offerQuery = z.object({
   cursor: z.string().optional(),
   candidateId: z.string().uuid().optional(),
   applicationId: z.string().uuid().optional(),
-  status: z.string().optional(),
+  status: z.enum(["draft", "sent", "accepted", "declined", "withdrawn", "expired"] as const satisfies readonly Offer["status"][]).optional(),
 });
 
 export const listOffersContract = defineContract({

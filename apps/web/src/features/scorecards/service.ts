@@ -19,6 +19,11 @@ import {
   type Scorecard,
 } from "@harly/db";
 
+import {
+  persistDomainEvent,
+  publishPersistedDomainEvents,
+} from "@/server/events/emit";
+import { emitWebhookEvent, webhookOptionsAfterPersist } from "@/server/webhooks/emit";
 import { findActiveJobStage } from "./stage";
 import { scorecardScopeSql, type ActorAccess } from "@/features/workspaces/actor-access";
 
@@ -271,6 +276,7 @@ export async function createScorecardForApi(input: {
     interviewId: interview?.id ?? null,
   };
 
+  let resubmitted = false;
   const saved = await db.transaction(async (tx) => {
     let row: Scorecard | undefined;
     if (application) {
@@ -294,6 +300,7 @@ export async function createScorecardForApi(input: {
         )
         .limit(1);
       if (existing) {
+        resubmitted = true;
         [row] = await tx
           .update(scorecards)
           .set({ ...values, updatedAt: new Date() })
@@ -327,9 +334,35 @@ export async function createScorecardForApi(input: {
           ),
         );
     }
-    return row;
+    const event = await persistDomainEvent(tx, {
+      name: "scorecard.submitted",
+      workspaceId: input.workspaceId,
+      actorId: actor.userId,
+      aggregateType: "scorecard",
+      aggregateId: row.id,
+      payload: {
+        scorecard: serializeScorecard(row),
+        candidate: { id: row.candidateId },
+        ...(application
+          ? {
+              application: { id: application.id },
+              job: { id: application.jobId },
+            }
+          : {}),
+        ...(interview ? { interview: { id: interview.id } } : {}),
+        resubmitted,
+      },
+    });
+    return { row, event };
   });
-  return saved;
+  await publishPersistedDomainEvents([saved.event]);
+  await emitWebhookEvent(
+    input.workspaceId,
+    "scorecard.submitted",
+    { ...saved.event.payload, eventId: saved.event.eventId },
+    webhookOptionsAfterPersist(saved.event),
+  );
+  return saved.row;
 }
 
 /**

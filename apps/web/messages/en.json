@@ -9840,6 +9840,26 @@
             "blurb": "An application is rejected.",
             "phrase": "a candidate is rejected"
           },
+          "applicationWithdrawn": {
+            "label": "Application withdrawn",
+            "blurb": "An application is withdrawn.",
+            "phrase": "an application is withdrawn"
+          },
+          "offerAccepted": {
+            "label": "Offer accepted",
+            "blurb": "A candidate accepts an offer.",
+            "phrase": "an offer is accepted"
+          },
+          "offerDeclined": {
+            "label": "Offer declined",
+            "blurb": "A candidate declines an offer.",
+            "phrase": "an offer is declined"
+          },
+          "scorecardSubmitted": {
+            "label": "Feedback submitted",
+            "blurb": "Someone submits or updates interview feedback.",
+            "phrase": "interview feedback is submitted"
+          },
           "candidateCreated": {
             "label": "Candidate added",
             "blurb": "A new candidate record is created.",
@@ -10620,6 +10640,7 @@
         "applicationStageChanged": "Application moved stage",
         "applicationStatusChanged": "Application status changed",
         "applicationHired": "Candidate hired",
+        "applicationWithdrawn": "Application withdrawn",
         "applicationRejected": "Application rejected",
         "candidateCreated": "Candidate created",
         "candidateUpdated": "Candidate updated",
@@ -10629,6 +10650,13 @@
         "interviewCanceled": "Interview canceled",
         "interviewCompleted": "Interview completed",
         "interviewRescheduled": "Interview rescheduled",
+        "offerCreated": "Offer created",
+        "offerSent": "Offer sent",
+        "offerAccepted": "Offer accepted",
+        "offerDeclined": "Offer declined",
+        "offerWithdrawn": "Offer withdrawn",
+        "offerExpired": "Offer expired",
+        "scorecardSubmitted": "Scorecard submitted",
         "taskCreated": "Task created",
         "taskUpdated": "Task updated",
         "taskCompleted": "Task completed",
@@ -10639,7 +10667,6 @@
         "jobPublished": "Job published",
         "jobUpdated": "Job updated",
         "jobClosed": "Job closed",
-        "mailReceived": "Mail received",
         "evaluationCompleted": "AI evaluation completed",
         "webhookReceived": "Inbound webhook received",
         "interviewNoShow": "Candidate did not show up"
@@ -11240,9 +11267,13 @@
             "label": "Jobs",
             "description": "Publishing and closing roles."
           },
-          "mail": {
-            "label": "Mail",
-            "description": "Inbound email linked to candidates."
+          "offer": {
+            "label": "Offers",
+            "description": "Offers from draft to decision."
+          },
+          "scorecard": {
+            "label": "Feedback",
+            "description": "Interview scorecards."
           },
           "evaluation": {
             "label": "AI",
@@ -11262,6 +11293,7 @@
           "applicationStageChanged": "An application moves to another pipeline stage.",
           "applicationStatusChanged": "An application is activated, put on hold or withdrawn.",
           "applicationHired": "A candidate is marked as hired.",
+          "applicationWithdrawn": "An application is withdrawn.",
           "applicationRejected": "An application is rejected.",
           "candidateCreated": "A candidate profile is created.",
           "candidateUpdated": "A candidate profile changes.",
@@ -11271,6 +11303,14 @@
           "interviewCanceled": "An interview is canceled.",
           "interviewCompleted": "An interview is marked as completed.",
           "interviewRescheduled": "An interview moves to a new time.",
+          "interviewNoShow": "A candidate does not show up to an interview.",
+          "offerCreated": "An offer is drafted.",
+          "offerSent": "An offer reaches the candidate.",
+          "offerAccepted": "A candidate accepts an offer.",
+          "offerDeclined": "A candidate declines an offer.",
+          "offerWithdrawn": "An offer is withdrawn.",
+          "offerExpired": "An offer passes its respond-by date unanswered.",
+          "scorecardSubmitted": "Someone submits or updates interview feedback.",
           "taskCreated": "A task is created.",
           "taskUpdated": "A task changes.",
           "taskCompleted": "A task is marked as done.",
@@ -11281,7 +11321,6 @@
           "jobPublished": "A job goes live on your careers page.",
           "jobUpdated": "A job's details change.",
           "jobClosed": "A job is closed.",
-          "mailReceived": "An email arrives in a candidate's thread.",
           "evaluationCompleted": "An AI evaluation finishes.",
           "webhookReceived": "Harly receives a payload on an inbound webhook."
         }

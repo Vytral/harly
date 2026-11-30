@@ -13,6 +13,7 @@ import { notifyOutlookEvent } from "@/server/notify/outlook";
 import { notifyZoomEvent } from "@/server/notify/zoom";
 import { dispatchWorkflowEvent } from "@/features/automations/dispatch";
 import { createLogger } from "@/lib/logger";
+import { deriveEventAggregate } from "@/server/events/aggregate";
 import { emitDomainEvent } from "@/server/events/emit";
 
 const log = createLogger("webhooks");
@@ -62,42 +63,13 @@ export async function emitWebhookEvent(
       ? data.eventId
       : undefined);
   if (!options.skipDomainEvent) {
+    const aggregate = deriveEventAggregate(event, data);
     const persistedEvent = await emitDomainEvent({
       name: event,
       workspaceId,
       actorId: options.actorId,
-      aggregateType:
-        typeof data.application === "object" && data.application
-          ? "application"
-          : typeof data.candidate === "object" && data.candidate
-            ? "candidate"
-              : typeof data.interview === "object" && data.interview
-                ? "interview"
-                : typeof data.task === "object" && data.task
-                  ? "task"
-                  : typeof data.job === "object" && data.job
-                    ? "job"
-                    : typeof data.document === "object" && data.document
-                      ? "document"
-                    : undefined,
-      aggregateId:
-        typeof data.application === "object" &&
-        data.application &&
-        "id" in data.application
-          ? String(data.application.id)
-          : typeof data.candidate === "object" &&
-              data.candidate &&
-              "id" in data.candidate
-            ? String(data.candidate.id)
-            : typeof data.interview === "object" && data.interview && "id" in data.interview
-              ? String(data.interview.id)
-              : typeof data.task === "object" && data.task && "id" in data.task
-                ? String(data.task.id)
-                : typeof data.job === "object" && data.job && "id" in data.job
-                  ? String(data.job.id)
-                  : typeof data.document === "object" && data.document && "id" in data.document
-                    ? String(data.document.id)
-                  : undefined,
+      aggregateType: aggregate?.type,
+      aggregateId: aggregate?.id,
       payload: data,
       automationParentRunId: options.parentRunId,
     }, database).catch((error) =>
@@ -121,31 +93,7 @@ export async function emitWebhookEvent(
       (Array.isArray(endpoint.events) ? endpoint.events : []).includes(event),
     );
     if (subscribed.length > 0) {
-      const aggregateType:
-        | "application"
-        | "candidate"
-        | "interview"
-        | "task"
-        | "job"
-        | "document"
-        | undefined =
-          typeof data.application === "object" && data.application
-            ? "application"
-            : typeof data.candidate === "object" && data.candidate
-              ? "candidate"
-              : typeof data.interview === "object" && data.interview
-                ? "interview"
-                : typeof data.task === "object" && data.task
-                  ? "task"
-                  : typeof data.job === "object" && data.job
-                    ? "job"
-                    : typeof data.document === "object" && data.document
-                      ? "document"
-                    : undefined;
-      const aggregateEntity = aggregateType ? data[aggregateType] : undefined;
-      const aggregateId = aggregateEntity && typeof aggregateEntity === "object" && "id" in aggregateEntity
-        ? String(aggregateEntity.id)
-        : undefined;
+      const aggregate = deriveEventAggregate(event, data);
 
       for (const endpoint of subscribed) {
         const payload = buildWebhookEnvelope({
@@ -156,8 +104,8 @@ export async function emitWebhookEvent(
           eventVersion: 1,
           schemaVersion: 1,
           parentRunId: options.parentRunId,
-          aggregateType,
-          aggregateId,
+          aggregateType: aggregate?.type,
+          aggregateId: aggregate?.id,
         });
         const [row] = await database
           .insert(webhookDeliveries)

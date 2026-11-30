@@ -2,6 +2,7 @@ import "server-only";
 
 import { db } from "@harly/db";
 
+import type { PersistedOfferEvent } from "@/features/offers/events";
 import { processEmailOutbox } from "@/lib/email/outbox-processor";
 import { createLogger } from "@/lib/logger";
 import type { PersistedDomainEvent } from "@/server/events/emit";
@@ -29,6 +30,8 @@ export async function finalizeNativeSignatureEffects(input: {
   documentTargetContext: Record<string, unknown>;
   documentSignatureEvent: PersistedDomainEvent;
   applicationHiredEvent: PersistedDomainEvent | null;
+  /** `offer.accepted` of the offer this signature accepted, when it was one. */
+  offerEvent?: PersistedOfferEvent | null;
 }) {
   const deliver = async (effect: string, operation: () => Promise<unknown>) => {
     try {
@@ -100,6 +103,13 @@ export async function finalizeNativeSignatureEffects(input: {
           database: input.database,
         },
       );
+    });
+  }
+
+  if (input.offerEvent) {
+    await deliver("offer_accepted_event", async () => {
+      const { publishOfferEvents } = await import("@/features/offers/events");
+      await publishOfferEvents([input.offerEvent!]);
     });
   }
 

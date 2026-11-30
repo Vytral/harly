@@ -35,6 +35,7 @@ import { DAY_MS, linkLifetimeDays } from "./link-lifetime";
 import { ESIGN_CONSENT_VERSION } from "./consent";
 import { isNativeOfferAcceptanceAvailable } from "./fields";
 import { applyOfferDecision } from "@/features/offers/decision";
+import type { PersistedOfferEvent } from "@/features/offers/events";
 import {
   publishSiblingWithdrawals,
   type SiblingWithdrawal,
@@ -54,6 +55,7 @@ type FinalizedNativeSignature = {
   recipientId: string;
   artifacts: Array<{ id: string; kind: string }>;
   applicationHiredEvent: PersistedDomainEvent | null;
+  offerEvent: PersistedOfferEvent | null;
   siblingWithdrawals: SiblingWithdrawal[];
   hiredActorId: string;
   documentSignatureEvent: PersistedDomainEvent;
@@ -307,6 +309,7 @@ export async function finalizeNativeSignature(input: {
         }
       | undefined;
     let applicationHiredEvent: PersistedDomainEvent | null = null;
+    let offerEvent: PersistedOfferEvent | null = null;
     let siblingWithdrawals: SiblingWithdrawal[] = [];
     let hiredActorId = input.actorId ?? "";
 
@@ -535,6 +538,7 @@ export async function finalizeNativeSignature(input: {
         automationParentRunId: parentRunId ?? undefined,
       });
       applicationHiredEvent = decided.hiredEvent;
+      offerEvent = decided.offerEvent;
       siblingWithdrawals = decided.siblingWithdrawals;
       hiredActorId = decided.siblingActorUserId;
     }
@@ -545,6 +549,7 @@ export async function finalizeNativeSignature(input: {
         recipientId: recipient.id,
         artifacts,
         applicationHiredEvent,
+        offerEvent,
         siblingWithdrawals,
         hiredActorId,
         documentSignatureEvent,
@@ -588,6 +593,7 @@ export async function finalizeNativeSignature(input: {
     documentTargetContext: result.documentTargetContext,
     documentSignatureEvent: result.documentSignatureEvent,
     applicationHiredEvent: result.applicationHiredEvent,
+    offerEvent: result.offerEvent,
   });
 
   if (result.siblingWithdrawals.length > 0) {

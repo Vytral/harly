@@ -35,7 +35,7 @@ const webhookDeliveryPath = z.object({
 });
 const deliveryQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
-  status: z.string().optional(),
+  status: z.enum(["pending", "processing", "success", "failed", "dead_letter"]).optional(),
 });
 const attemptSchema = z.object({
   id: z.string().uuid(),

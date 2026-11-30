@@ -13,6 +13,7 @@ import {
 } from "@harly/db";
 
 import { revokeOfferSigning } from "@/lib/esign/offer-signing";
+import { persistOfferEvent, publishOfferEvents, type PersistedOfferEvent } from "./events";
 import { createLogger } from "@/lib/logger";
 
 const log = createLogger("offers-close");
@@ -34,6 +35,8 @@ export type ClosedOffer = {
   previousStatus: "draft" | "sent";
   /** DocuSeal submission to archive; null for email-only and native offers. */
   esignSubmissionId: string | null;
+  /** The `offer.withdrawn` event, published by `revokeClosedOfferSigning` after commit. */
+  event: PersistedOfferEvent;
 };
 
 /** The provider refused to archive a signing request, so the offer stays open. */
@@ -79,6 +82,8 @@ function needsProviderRevocation(offer: {
  * withdrawing the offer by hand). With `"deferred"` the caller must call
  * `revokeClosedOfferSigning` after its transaction commits; use it where the
  * outcome must not depend on a provider (a candidate already signed elsewhere).
+ * Whatever the mode, call `revokeClosedOfferSigning` after commit: it also
+ * publishes the `offer.withdrawn` events persisted here.
  *
  * The candidate is not emailed: the rejection email, or the fact that they
  * were hired, already explains what happened to the offer.
@@ -124,7 +129,7 @@ export async function closeOffersForApplication(
   }
 
   const now = new Date();
-  await tx
+  const withdrawnRows = await tx
     .update(offers)
     .set({ status: "withdrawn", decidedAt: now, updatedAt: now })
     .where(
@@ -135,7 +140,18 @@ export async function closeOffersForApplication(
           open.map((offer) => offer.id),
         ),
       ),
+    )
+    .returning();
+  const events = new Map<string, PersistedOfferEvent>();
+  for (const row of withdrawnRows) {
+    events.set(
+      row.id,
+      await persistOfferEvent(tx, "offer.withdrawn", row, {
+        actorUserId: input.actorId,
+        extra: { reason: input.reason },
+      }),
     );
+  }
 
   for (const offer of open) {
     if (offer.signatureEnvelopeRefId) {
@@ -172,6 +188,7 @@ export async function closeOffersForApplication(
     esignSubmissionId: needsProviderRevocation(offer)
       ? offer.esignSubmissionId
       : null,
+    event: events.get(offer.id)!,
   }));
 }
 
@@ -264,6 +281,11 @@ export async function revokeClosedOfferSigning(input: {
   workspaceId: string;
   closedOffers: readonly ClosedOffer[];
 }): Promise<ClosedOffer[]> {
+  // The offers are withdrawn and committed: tell realtime, webhooks and
+  // automations before the (slower, fallible) provider call.
+  await publishOfferEvents(input.closedOffers.map((offer) => offer.event)).catch(
+    (error) => log.error({ error }, "offer.withdrawn follow-up failed after commit"),
+  );
   const failed: ClosedOffer[] = [];
   for (const offer of input.closedOffers) {
     if (!offer.esignSubmissionId) continue;

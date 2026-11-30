@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { Interview } from "@harly/db";
+
 import {
   interviewCreateSchema,
   interviewUpdateSchema,
@@ -41,7 +43,7 @@ const interviewQuery = z.object({
   applicationId: z.string().uuid().optional(),
   jobId: z.string().uuid().optional(),
   interviewerId: z.string().uuid().optional(),
-  status: z.string().optional(),
+  status: z.enum(["scheduled", "completed", "canceled", "no_show"] as const satisfies readonly Interview["status"][]).optional(),
 });
 
 export const listInterviewsContract = defineContract({

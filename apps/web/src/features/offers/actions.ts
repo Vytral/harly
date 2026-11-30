@@ -54,6 +54,11 @@ import {
 import { OfferDecisionError } from "./decision";
 import { calendarDayInTimeZone } from "./dates";
 import { OFFER_DECLINE_REASON_CODES, OPEN_OFFER_STATUSES } from "./shared";
+import {
+  persistOfferEvent,
+  publishOfferEvents,
+  type PersistedOfferEvent,
+} from "./events";
 import { operationPermission } from "@/features/workspaces/operation-permissions";
 
 const log = createLogger("offers");
@@ -251,6 +256,7 @@ export async function createOffer(input: {
   }
 
   let newOfferId: string | undefined;
+  let createdEvent: PersistedOfferEvent | undefined;
   const transactionError = await db
     .transaction(async (tx) => {
       const [lockedApplication] = await tx
@@ -308,7 +314,7 @@ export async function createOffer(input: {
           supersedesOfferId: parsed.data.supersedesOfferId ?? null,
           createdById: context.user.id,
         })
-        .returning({ id: offers.id });
+        .returning();
       newOfferId = createdOffer?.id;
       if (createdOffer && parsed.data.documentIds.length > 0) {
         await tx.insert(documentAssociations).values(
@@ -335,6 +341,11 @@ export async function createOffer(input: {
             : {}),
         },
       });
+      if (createdOffer) {
+        createdEvent = await persistOfferEvent(tx, "offer.created", createdOffer, {
+          actorUserId: context.user.id,
+        });
+      }
     })
     .then(() => null)
     .catch((error: unknown) => {
@@ -344,6 +355,11 @@ export async function createOffer(input: {
     });
   if (transactionError) return { success: false, error: transactionError };
 
+  if (createdEvent) {
+    await publishOfferEvents([createdEvent]).catch((error) =>
+      log.error(error, "offer.created follow-up failed after commit"),
+    );
+  }
   revalidatePath(`/dashboard/candidates/${application.candidateId}`);
   return { success: true, offerId: newOfferId };
 }

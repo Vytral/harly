@@ -1,3 +1,4 @@
+import type { Application } from "@harly/db";
 import { z } from "zod";
 
 import {
@@ -28,7 +29,7 @@ const applicationQuery = z.object({
   limit: z.coerce.number().int().min(1).max(100).optional(),
   cursor: z.string().optional(),
   jobId: z.string().uuid().optional(),
-  status: z.string().optional(),
+  status: z.enum(["active", "hired", "rejected", "withdrawn"] as const satisfies readonly Application["status"][]).optional(),
 });
 
 const bulkResultSchema = z.object({

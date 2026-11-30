@@ -75,6 +75,10 @@ vi.mock("@harly/db", () => {
 });
 
 vi.mock("@/lib/email", () => ({ sendWorkspaceEmail: mocks.sendWorkspaceEmail }));
+vi.mock("@/features/offers/events", () => ({
+  persistOfferEvent: vi.fn(),
+  publishOfferEvents: vi.fn(),
+}));
 vi.mock("@/lib/email/branding", () => ({ getWorkspaceEmailBranding: mocks.getWorkspaceEmailBranding }));
 vi.mock("@/lib/email/reply-to", () => ({ resolveCandidateReplyTo: mocks.resolveCandidateReplyTo }));
 vi.mock("@/lib/email/suppression", async (importOriginal) => ({

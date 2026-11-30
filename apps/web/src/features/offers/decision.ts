@@ -27,6 +27,11 @@ import {
   type SiblingWithdrawal,
 } from "./withdraw-siblings";
 import { getOfferRecipient, offerHasExpired } from "./core";
+import {
+  persistOfferEvent,
+  publishOfferEvents,
+  type PersistedOfferEvent,
+} from "./events";
 import { notifyOfferFollowers } from "./notify";
 import type {
   OfferDecisionSource,
@@ -94,6 +99,8 @@ const SIGNATURE_SOURCES: readonly OfferDecisionSource[] = [
 
 export type OfferDecisionResult = {
   offer: Offer;
+  /** The `offer.accepted` / `offer.declined` event, published after commit. */
+  offerEvent: PersistedOfferEvent;
   hiredEvent: PersistedDomainEvent | null;
   siblingWithdrawals: SiblingWithdrawal[];
   /** Provider submission to archive after commit (manual decisions only). */
@@ -191,6 +198,17 @@ export async function applyOfferDecision(
     )
     .returning();
   if (!updated) throw new OfferDecisionError("offerChanged");
+
+  const offerEvent = await persistOfferEvent(
+    tx,
+    decision === "accepted" ? "offer.accepted" : "offer.declined",
+    updated,
+    {
+      actorUserId,
+      automationParentRunId: input.automationParentRunId,
+      extra: { source },
+    },
+  );
 
   const signingCycle = SIGNATURE_SOURCES.includes(source)
     ? null
@@ -298,6 +316,7 @@ export async function applyOfferDecision(
 
   return {
     offer: updated,
+    offerEvent,
     hiredEvent,
     siblingWithdrawals,
     signingCycle,
@@ -351,6 +370,7 @@ export async function completeOfferDecision(input: {
   decided: OfferDecisionResult;
 }): Promise<void> {
   const { workspaceId, offer, decided } = input;
+  await publishOfferEvents([decided.offerEvent]);
   await publishSiblingWithdrawals({
     workspaceId,
     actorUserId: decided.siblingActorUserId,
