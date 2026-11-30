@@ -20,9 +20,7 @@ import {
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import {
   LoaderCircleIcon,
-  LockIcon,
   PencilIcon,
-  ShieldCheckIcon,
   Trash2Icon,
 } from "lucide-react";
 import { AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
@@ -80,13 +78,6 @@ export function RolesManager({ roles }: { roles: RoleSummary[] }) {
           <Card key={role.key} className="gap-0 p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sage text-pine ring-1 ring-pine/10">
-                  {role.isOwner ? (
-                    <LockIcon className="size-5" />
-                  ) : (
-                    <ShieldCheckIcon className="size-5" />
-                  )}
-                </span>
                 <div>
                   <div className="flex items-center gap-2">
                     <p className="font-medium">{role.name}</p>

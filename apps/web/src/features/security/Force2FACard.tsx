@@ -7,7 +7,6 @@ import { toast } from "@/lib/notification-island/toast";
 
 import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
 import {
-  UsersIcon,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -48,7 +47,6 @@ export function Force2FACard({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={UsersIcon}
         title={t("title")}
         description={t("description")}
         badge={

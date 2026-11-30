@@ -32,7 +32,6 @@ import type {
 import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
 import {
   CheckIcon,
-  IdCardIcon,
   LoaderCircleIcon,
 } from "lucide-react";
 
@@ -350,7 +349,6 @@ export function CandidatePortalCard({
       <Card className="gap-0 overflow-hidden p-0">
         <div className="p-6">
           <SectionHeader
-            icon={IdCardIcon}
             title={t("portalTitle")}
             badge={
               <StatusPill tone={optimisticEnabled ? "on" : "off"}>

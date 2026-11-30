@@ -19,7 +19,6 @@ import {
 import { CodePanel } from "@/features/developers/developers-ui";
 import { SectionHeader } from "@/features/workspaces/settings-ui";
 import {
-  CodeIcon,
   RefreshCwIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -100,7 +99,6 @@ export function EmbedSection({
   return (
     <Card className="gap-6 p-6">
       <SectionHeader
-        icon={CodeIcon}
         title={t("title")}
         description={t("description")}
       />

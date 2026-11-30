@@ -7,7 +7,6 @@ import { authClient } from "@harly/auth/client";
 import { SectionHeader, StatusPill, BrandTile } from "@/features/workspaces/settings-ui";
 import {
   CheckIcon,
-  KeyRoundIcon,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { SsoConfigDrawer } from "@/features/security/SsoConfigDrawer";
@@ -101,7 +100,6 @@ export function SsoCard({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={KeyRoundIcon}
         title={t("title")}
         description={t("description")}
         badge={

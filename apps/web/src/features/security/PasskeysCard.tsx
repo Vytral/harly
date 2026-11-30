@@ -125,7 +125,6 @@ export function PasskeysCard({
         </DemoLockedNotice>
       ) : null}
       <SectionHeader
-        icon={FingerprintIcon}
         title={t("title")}
         description={t("description")}
         badge={

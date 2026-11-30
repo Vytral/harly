@@ -44,7 +44,6 @@ import {
 } from "@/features/workspaces/RolesManager";
 import {
   CopyIcon,
-  CrownIcon,
   EllipsisVerticalIcon,
   GlobeIcon,
   KeyRoundIcon,
@@ -57,7 +56,6 @@ import {
   ShieldCheckIcon,
   Trash2Icon,
   UserPlusIcon,
-  UsersIcon,
 } from "lucide-react";
 import { GithubIcon } from "@/components/ui/icons/GithubIcon";
 import { LinkedinLogo } from "@/components/ui/icons/brands";
@@ -153,7 +151,6 @@ export function MembersAndRoles({
             value="members"
             className="gap-2 rounded-[var(--radius-sm)] px-4 data-[state=active]:shadow-sm"
           >
-            <UsersIcon className="size-4" />
             {t("tabMembers")}
             <CountChip active={tab === "members"}>{members.length}</CountChip>
           </TabsTrigger>
@@ -162,7 +159,6 @@ export function MembersAndRoles({
               value="roles"
               className="gap-2 rounded-[var(--radius-sm)] px-4 data-[state=active]:shadow-sm"
             >
-              <ShieldCheckIcon className="size-4" />
               {t("tabRoles")}
               <CountChip active={tab === "roles"}>{roles.length}</CountChip>
             </TabsTrigger>
@@ -430,9 +426,6 @@ function MembersPanel({
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 text-sm font-medium">
                       <span className="truncate">{member.name}</span>
-                      {member.role === "owner" ? (
-                        <CrownIcon className="size-4 shrink-0 text-clay" />
-                      ) : null}
                       {member.isCurrentUser ? (
                         <Badge variant="secondary" className="shrink-0">
                           {t("you")}
@@ -536,9 +529,6 @@ function MembersPanel({
             })}
             {visible.length === 0 ? (
               <li className="flex flex-col items-center gap-2 px-4 py-12 text-center">
-                <span className="flex size-11 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-                  <UsersIcon className="size-5" />
-                </span>
                 <p className="text-sm font-medium">{t("noMembersMatch")}</p>
                 <p className="text-xs text-muted-foreground">
                   {t("tryDifferentSearch")}

@@ -4,22 +4,19 @@ import { cn } from "@/lib/utils";
 
 /**
  * Shared building blocks for the settings surface so every section reads the
- * same: a duotone feature tile + title + description header, status pills, and
+ * same: a title + description header (no icon tile: card titles carry no
+ * icon), status pills, and
  * a divided "cockpit" stat strip. Keeps each section card consistent without a
  * per-file re-implementation.
  */
 
-type IconType = React.ComponentType<{ className?: string }>;
-
 export function SectionHeader({
-  icon: Icon,
   title,
   description,
   badge,
   action,
   className,
 }: {
-  icon: IconType;
   title: ReactNode;
   description: ReactNode;
   badge?: ReactNode;
@@ -33,21 +30,16 @@ export function SectionHeader({
         className,
       )}
     >
-      <div className="flex items-start gap-4">
-        <span className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
-          <Icon className="size-5" />
-        </span>
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-near-ink">
-              {title}
-            </h2>
-            {badge}
-          </div>
-          <p className="max-w-prose text-sm text-muted-foreground">
-            {description}
-          </p>
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-near-ink">
+            {title}
+          </h2>
+          {badge}
         </div>
+        <p className="max-w-prose text-sm text-muted-foreground">
+          {description}
+        </p>
       </div>
       {action ? (
         <div className="flex shrink-0 flex-wrap items-center gap-2">{action}</div>
@@ -121,7 +113,7 @@ export function StatCell({
   );
 }
 
-/** A small brand/feature tile , square, bordered, holds a logo or duotone icon. */
+/** A small brand tile , square, bordered, holds a provider logo. */
 export function BrandTile({
   children,
   className,

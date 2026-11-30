@@ -42,7 +42,6 @@ import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
-  BotIcon,
   CheckIcon,
   CopyCheck,
   EyeOff,
@@ -113,7 +112,6 @@ export function AiSettingsCard({
       <Card className="gap-0 overflow-hidden p-0">
         <div className="p-6">
           <SectionHeader
-            icon={BotIcon}
             title={t("title")}
             badge={
               status.hasApiKey ? (

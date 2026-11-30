@@ -12,7 +12,6 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
-  TimerIcon,
 } from "lucide-react";
 import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
 
@@ -103,7 +102,6 @@ export function AutoUpdateCard({ initial }: { initial: AutoUpdateView }) {
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={TimerIcon}
         title={t("title")}
         description={t("description")}
         badge={<StatusPill tone={initial.enabled ? "on" : "off"}>{initial.enabled ? t("on") : t("off")}</StatusPill>}

@@ -1,7 +1,6 @@
 import {
   FileSpreadsheet,
   PencilIcon,
-  PlugIcon,
 } from "lucide-react";
 import type { ComponentType } from "react";
 import { getTranslations } from "next-intl/server";
@@ -231,7 +230,6 @@ export default async function IntegrationsSettingsPage() {
 
       <div className="border-b border-border/70 pb-5">
         <SectionHeader
-          icon={PlugIcon}
           title={t("title")}
           badge={
             <StatusPill tone={integrationsConfigured ? "on" : "neutral"}>

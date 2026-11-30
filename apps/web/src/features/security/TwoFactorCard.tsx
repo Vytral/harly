@@ -15,7 +15,6 @@ import {
   CopyIcon,
   DownloadIcon,
   LoaderCircleIcon,
-  SmartphoneIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -120,7 +119,6 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={SmartphoneIcon}
         title={t("title")}
         description={t("description")}
         badge={

@@ -131,7 +131,6 @@ export function AuditLogsCard({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={ScrollTextIcon}
         title={t("title")}
         description={t("description")}
         badge={

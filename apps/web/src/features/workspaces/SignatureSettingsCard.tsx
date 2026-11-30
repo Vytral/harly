@@ -4,7 +4,6 @@
 
 import { useEffect, useState, useTransition } from "react";
 import {
-  PencilIcon,
   Trash2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -84,7 +83,6 @@ export function SignatureSettingsCard({ settings }: { settings: Settings }) {
     <div className="space-y-6">
       <Card className="gap-5 p-6">
         <SectionHeader
-          icon={PencilIcon}
           title="Harly Signature"
           description={t("description")}
           badge={
