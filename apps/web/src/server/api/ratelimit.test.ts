@@ -22,6 +22,28 @@ import {
   rateLimitResultFromError,
 } from "@/server/api/ratelimit";
 
+describe("MemoryStore eviction", () => {
+  it("sweeps expired buckets on a later access", async () => {
+    vi.useFakeTimers();
+    try {
+      const store = new MemoryStore();
+      for (let i = 0; i < 50; i++) await store.consume(`old-${i}`, 5, 1_000);
+      expect(store.size).toBe(50);
+      vi.advanceTimersByTime(120_000);
+      await store.consume("fresh", 5, 1_000);
+      expect(store.size).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("caps live buckets", async () => {
+    const store = new MemoryStore();
+    for (let i = 0; i < 10_500; i++) await store.consume(`spray-${i}`, 5, 3_600_000);
+    expect(store.size).toBeLessThanOrEqual(10_000);
+  });
+});
+
 describe("MemoryStore rate limiting", () => {
   it("allows up to the limit then rejects the next call", async () => {
     const store = new MemoryStore();

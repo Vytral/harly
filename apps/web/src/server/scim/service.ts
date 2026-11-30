@@ -1,7 +1,7 @@
 import "server-only";
 
 import crypto from "node:crypto";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql, type SQL } from "drizzle-orm";
 import {
   customRoles,
   db,
@@ -213,6 +213,62 @@ async function roleFromInput(workspaceId: string, input: ScimUserInput): Promise
   return custom.key;
 }
 
+/**
+ * Fields a SCIM PATCH without a `path` may set. Everything else (id, schemas,
+ * meta, externalId, unknown keys such as `__proto__`) is dropped instead of
+ * being copied onto the update input.
+ */
+const SCIM_PATCHABLE_USER_KEYS = [
+  "userName",
+  "displayName",
+  "name",
+  "emails",
+  "title",
+  "department",
+  "region",
+  "team",
+  "manager",
+  "roles",
+] as const;
+
+export function pickScimPatchFields(value: unknown): Partial<ScimUserInput> {
+  const picked: Record<string, unknown> = {};
+  if (!value || typeof value !== "object" || Array.isArray(value)) return picked;
+  for (const key of SCIM_PATCHABLE_USER_KEYS) {
+    if (Object.hasOwn(value, key)) picked[key] = (value as Record<string, unknown>)[key];
+  }
+  return picked as Partial<ScimUserInput>;
+}
+
+/**
+ * Workspace owners are managed in Harly, never through the IdP: SCIM may not
+ * deactivate, demote or re-address an owner (this also protects the last
+ * owner from being locked out of their own workspace).
+ */
+function isOwnerRole(role: string | null): boolean {
+  return (role ?? "").split(",").some((part) => part.trim() === "owner");
+}
+
+export function assertScimMayModifyMember(
+  existing: { role: string | null; email: string },
+  input: Pick<ScimUserInput, "active" | "roles">,
+  nextEmail: string,
+): void {
+  if (!isOwnerRole(existing.role)) return;
+  // Re-sending "owner" is harmless (and the role is never changed for owners);
+  // any other requested role would be a demotion.
+  const demotes = Boolean(
+    input.roles?.some((item) => item.value && item.value.trim().toLowerCase() !== "owner"),
+  );
+  if (input.active === false || demotes || nextEmail !== existing.email.toLowerCase()) {
+    throw new ScimError(
+      "Workspace owners cannot be deactivated, demoted or re-addressed through SCIM. Manage them in Harly.",
+      403,
+      "mutability",
+    );
+  }
+}
+
 function statusFromActive(active: boolean | undefined): MemberStatus {
   return active === false ? "inactive" : "active";
 }
@@ -265,6 +321,7 @@ async function findMember(workspaceId: string, id: string) {
     .select({
       memberId: member.id,
       userId: user.id,
+      role: member.role,
       externalId: member.scimExternalId,
       memberStatus: member.status,
       department: member.department,
@@ -360,41 +417,54 @@ export async function upsertScimUser(
     throw new ScimError("SCIM userName/email is required.", 400, "invalidValue");
   }
   const externalId = clean(input.externalId, 255);
-  const identityMatch = options.memberId
-    ? eq(member.id, options.memberId)
-    : externalId
-      ? sql`(${member.scimExternalId} = ${externalId} or lower(${user.email}) = ${email})`
-      : sql`lower(${user.email}) = ${email}`;
-  const existingRows = await db
-    .select({
-      memberId: member.id,
-      userId: member.userId,
-      externalId: member.scimExternalId,
-      memberStatus: member.status,
-      department: member.department,
-      region: member.region,
-      team: member.team,
-      managerMemberId: member.managerMemberId,
-      memberCreatedAt: member.createdAt,
-      memberUpdatedAt: member.updatedAt,
-      name: user.name,
-      email: user.email,
-      jobTitle: user.jobTitle,
-    })
-    .from(member)
-    .innerJoin(user, eq(user.id, member.userId))
-    .where(
-      and(eq(member.organizationId, workspaceId), identityMatch),
-    )
-    // Deterministic when an externalId and an email point at different members:
-    // the externalId owner wins, then the oldest membership.
-    .orderBy(
-      sql`(${member.scimExternalId} is not distinct from ${externalId ?? null}) desc`,
-      asc(member.createdAt),
-      asc(member.id),
-    )
-    .limit(1);
-  const existing = existingRows[0];
+  const lookupMember = async (match: SQL) => {
+    const [row] = await db
+      .select({
+        memberId: member.id,
+        userId: member.userId,
+        role: member.role,
+        externalId: member.scimExternalId,
+        memberStatus: member.status,
+        department: member.department,
+        region: member.region,
+        team: member.team,
+        managerMemberId: member.managerMemberId,
+        memberCreatedAt: member.createdAt,
+        memberUpdatedAt: member.updatedAt,
+        name: user.name,
+        email: user.email,
+        jobTitle: user.jobTitle,
+      })
+      .from(member)
+      .innerJoin(user, eq(user.id, member.userId))
+      .where(and(eq(member.organizationId, workspaceId), match))
+      .orderBy(asc(member.createdAt), asc(member.id))
+      .limit(1);
+    return row;
+  };
+  // Match by ONE identifier. A PUT/PATCH targets the member in the URL. Otherwise
+  // the externalId (the IdP's stable id) wins; only when it matches nobody do we
+  // fall back to the email. Matching "externalId OR email" would let a payload
+  // pair one person's externalId with another person's email and rewrite the
+  // wrong account.
+  let existing: Awaited<ReturnType<typeof lookupMember>> | undefined;
+  if (options.memberId) {
+    existing = await lookupMember(eq(member.id, options.memberId));
+  } else {
+    if (externalId) {
+      existing = await lookupMember(eq(member.scimExternalId, externalId));
+    }
+    if (!existing) {
+      existing = await lookupMember(sql`lower(${user.email}) = ${email}`);
+      if (existing && externalId && existing.externalId && existing.externalId !== externalId) {
+        throw new ScimError(
+          "That userName already belongs to a user with a different externalId.",
+          409,
+          "uniqueness",
+        );
+      }
+    }
+  }
   if (options.memberId && !existing) {
     throw new ScimError("User not found.", 404);
   }
@@ -404,6 +474,19 @@ export async function upsertScimUser(
       409,
       "uniqueness",
     );
+  }
+  if (existing) {
+    assertScimMayModifyMember(existing, input, email);
+    if (email !== existing.email.toLowerCase()) {
+      const [clash] = await db
+        .select({ id: user.id })
+        .from(user)
+        .where(sql`lower(${user.email}) = ${email}`)
+        .limit(1);
+      if (clash && clash.id !== existing.userId) {
+        throw new ScimError("userName is already in use.", 409, "uniqueness");
+      }
+    }
   }
   if (!existing) {
     // The email belongs to an account outside this workspace: never attach it.
@@ -441,7 +524,7 @@ export async function upsertScimUser(
         team: clean(input.team),
         managerMemberId: manager?.memberId ?? null,
         updatedAt: new Date(),
-        ...(input.roles && role ? { role } : {}),
+        ...(input.roles && role && !isOwnerRole(existing.role) ? { role } : {}),
       }).where(eq(member.id, existing.memberId));
       return existing.memberId;
     }
@@ -487,6 +570,7 @@ export async function upsertScimUser(
 export async function deactivateScimUser(workspaceId: string, id: string, baseUrl: string) {
   const row = await findMember(workspaceId, id);
   if (!row) return null;
+  assertScimMayModifyMember(row, { active: false }, row.email.toLowerCase());
   await db.update(member).set({ status: "inactive", updatedAt: new Date() }).where(eq(member.id, id));
   await db.delete(session).where(eq(session.userId, row.userId));
   await logAuditEvent({
