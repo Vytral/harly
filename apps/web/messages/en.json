@@ -4756,7 +4756,9 @@
         "addedToPool": "{name} added to pool.",
         "bulkMovedToTrash": "Moved {count, plural, one {# candidate} other {# candidates}} to trash.",
         "nounSingular": "candidate",
-        "nounPlural": "candidates"
+        "nounPlural": "candidates",
+        "selectCandidate": "Select {name}",
+        "bulkMovedToTrashSkipped": "{count, plural, one {# candidate} other {# candidates}} moved to trash. {skipped, plural, one {# was left out (hired, or outside your access).} other {# were left out (hired, or outside your access).}}"
       },
       "scorecardList": {
         "rating": {
@@ -4786,7 +4788,7 @@
         "withWarning": "{message} {warning}",
         "couldNotUpdate": "Could not update candidate status.",
         "undo": "Undo",
-        "undone": "Rejection undone. {name} is active again.",
+        "undone": "Rejection undone. The application is active again.",
         "couldNotUndo": "Could not undo the rejection."
       },
       "moveStageMenu": {
@@ -4814,6 +4816,13 @@
         "cancel": "Cancel",
         "created": "Follow-up added.",
         "error": "Could not add the follow-up."
+      },
+      "applicationChoice": {
+        "title": "Which application?",
+        "description": "{count, plural, one {This candidate has} other {These candidates have}} more than one application. Choose the one this applies to.",
+        "continue": "Continue",
+        "cancel": "Cancel",
+        "selectFor": "Application for {name}"
       }
     },
     "careerPage": {
@@ -7452,7 +7461,8 @@
         "rejecting": "Rejecting…",
         "description": "They leave the active pipeline. You can reactivate them later.",
         "cancel": "Cancel",
-        "successWithWarning": "{message} {warning}"
+        "successWithWarning": "{message} {warning}",
+        "rejectedName": "Rejected {name}"
       },
       "rejectionReasonTag": {
         "rejectedWithReason": "Rejected · {reason}",

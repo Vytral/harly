@@ -24,7 +24,7 @@ export function useUndoRejection() {
   const t = useTranslations("features.candidates.decisions");
   const router = useRouter();
   return useCallback(
-    (applicationIds: string[], message: string, name: string) => {
+    (applicationIds: string[], message: string) => {
       toast.message(message, {
         duration: 10_000,
         action: {
@@ -36,7 +36,7 @@ export function useUndoRejection() {
               reactivation: { sendEmail: false },
             }).then((result) => {
               if (result.success) {
-                toast.success(t("undone", { name }));
+                toast.success(t("undone"));
                 router.refresh();
               } else {
                 toast.error(result.error ?? t("couldNotUndo"));

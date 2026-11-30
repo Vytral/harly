@@ -28,7 +28,13 @@ import {
   trashCandidateAction,
 } from "@/features/candidates/actions";
 import { addToPoolAction, removeFromPoolAction } from "@/features/pool/actions";
-import { bulkDecisionConfirmCopy } from "@/features/pipeline/confirmation";
+import { decisionConfirmCopy } from "@/features/pipeline/confirmation";
+import { useApplicationStatusLabel, useStageLabel } from "@/features/pipeline/use-labels";
+import { textsMatchQuery } from "@/features/search/query";
+import {
+  ApplicationChoiceDialog,
+  type ApplicationChoiceRow,
+} from "@/features/candidates/ApplicationChoiceDialog";
 import { toSafeCsv } from "@/lib/csv";
 import { candidateHref, directoryOrigin } from "@/features/candidates/origin";
 import { BulkEmailDrawer } from "@/features/candidates/BulkEmailDrawer";
@@ -94,6 +100,17 @@ export type CandidateRow = {
   /** Pre-formatted label (computed server-side to avoid hydration drift). */
   appliedLabel: string | null;
   applicationId: string | null;
+  /**
+   * Applications the row's actions can target: those passing the active
+   * application filters (all of them with none), newest first. More than one
+   * means an action asks which application it applies to.
+   */
+  applications: Array<{
+    applicationId: string;
+    jobTitle: string;
+    stageName: string | null;
+    status: "active" | "hired" | "rejected" | "withdrawn";
+  }>;
   /** Epoch millis of last candidate update. */
   updatedAt: number;
   inPool: boolean;
@@ -183,6 +200,9 @@ export function CandidatesTable({
   const t = useTranslations("candidates.table");
   const tConfirm = useTranslations("labels.pipeline.confirmation");
   const tx = useTranslations("features.candidates.candidatesTable");
+  const tChoice = useTranslations("features.candidates.applicationFocus");
+  const stageLabel = useStageLabel();
+  const statusLabel = useApplicationStatusLabel();
   const router = useRouter();
   const canReject = access?.canReject !== false;
   const canDelete = access?.canDelete !== false;
@@ -200,6 +220,11 @@ export function CandidatesTable({
   const [rejectTargets, setRejectTargets] = useState<RejectTarget[]>([]);
   const [rejectFromBulk, setRejectFromBulk] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
+  // Rows whose application has to be chosen before an action can run.
+  const [choice, setChoice] = useState<{
+    rows: ApplicationChoiceRow[];
+    resolve: (chosen: Map<string, string> | null) => void;
+  } | null>(null);
   const [isPending, startTransition] = useTransition();
   const confirm = useConfirm();
   // Rows open the candidate with this list's URL filters, so the candidate
@@ -246,13 +271,9 @@ export function CandidatesTable({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const base = rows.filter((r) => {
-      if (q) {
-        const hit =
-          r.fullName.toLowerCase().includes(q) ||
-          r.email.toLowerCase().includes(q) ||
-          (r.role ?? "").toLowerCase().includes(q) ||
-          (r.location ?? "").toLowerCase().includes(q);
-        if (!hit) return false;
+      // The same word-by-word match the server applies to the submitted query.
+      if (q && !textsMatchQuery([r.fullName, r.email, r.phone, r.role, r.department, r.location], q)) {
+        return false;
       }
       if (dept !== FILTER_ALL && r.department !== dept) return false;
       if (role !== FILTER_ALL && r.role !== role) return false;
@@ -315,48 +336,98 @@ export function CandidatesTable({
     });
   }
 
-  async function runBulk(next: "hired" | "rejected" | "active") {
-    const selectedRows = filtered.filter((r) => selected.has(r.id) && r.applicationId);
-    const applicationIds = selectedRows.map((r) => r.applicationId as string);
+  /**
+   * The application each row's action applies to. A row with one candidate
+   * application (or whose filters leave one) resolves by itself; otherwise the
+   * recruiter chooses, preselecting the application the row shows.
+   */
+  async function resolveTargets(targetRows: CandidateRow[]): Promise<RejectTarget[] | null> {
+    const ambiguous = targetRows.filter((row) => row.applications.length > 1);
+    let chosen = new Map<string, string>();
+    if (ambiguous.length > 0) {
+      const answer = await new Promise<Map<string, string> | null>((resolve) =>
+        setChoice({
+          resolve,
+          rows: ambiguous.map((row) => ({
+            key: row.id,
+            name: row.fullName,
+            defaultId: row.applicationId as string,
+            options: row.applications.map((application) => ({
+              id: application.applicationId,
+              label: tChoice("option", {
+                job: application.jobTitle,
+                stage: application.stageName
+                  ? stageLabel(application.stageName)
+                  : statusLabel(application.status),
+              }),
+            })),
+          })),
+        }),
+      );
+      if (!answer) return null;
+      chosen = answer;
+    }
+    return targetRows.map((row) => {
+      const applicationId = chosen.get(row.id) ?? (row.applicationId as string);
+      const option = row.applications.find((item) => item.applicationId === applicationId);
+      return {
+        applicationId,
+        candidateName: row.fullName,
+        jobTitle: option?.jobTitle ?? row.role,
+      };
+    });
+  }
 
-    if (applicationIds.length === 0) {
-      toast.error(tx("noApplicationSelected"));
+  /**
+   * Hire, reject or reactivate: one path for the row menu and the bulk bar, so
+   * both pick the application explicitly, confirm the same way, and send
+   * rejections through the reason + email dialog.
+   */
+  async function decide(targetRows: CandidateRow[], next: "hired" | "rejected" | "active") {
+    const withApplication = targetRows.filter((row) => row.applicationId);
+    if (withApplication.length === 0) {
+      toast.error(targetRows.length > 1 ? tx("noApplicationSelected") : tx("noApplicationForCandidate"));
       return;
     }
+    const targets = await resolveTargets(withApplication);
+    if (!targets) return;
+
     // Every reject, one candidate or many, asks for a reason and an email
     // decision in RejectDialog.
     if (next === "rejected") {
-      setRejectFromBulk(true);
-      setRejectTargets(
-        selectedRows.map((r) => ({
-          applicationId: r.applicationId as string,
-          candidateName: r.fullName,
-          jobTitle: r.role,
-        })),
-      );
+      setRejectFromBulk(targetRows.length > 1);
+      setRejectTargets(targets);
       setRejectOpen(true);
       return;
     }
+    const single = targets.length === 1 ? targets[0] : null;
     if (
-      applicationIds.length > 1 &&
-      next === "hired" &&
-      !(await confirm(bulkDecisionConfirmCopy(tConfirm, next, applicationIds.length)))
+      !(await confirm(
+        decisionConfirmCopy(
+          tConfirm,
+          next,
+          targets.length,
+          single ? { name: single.candidateName, job: single.jobTitle } : undefined,
+        ),
+      ))
     ) {
       return;
     }
     startTransition(async () => {
       const result = await bulkUpdateCandidateStatusAction({
-        applicationIds,
+        applicationIds: targets.map((target) => target.applicationId),
         status: next,
       });
       if (result.success) {
-        const message = tx("bulkUpdated", { count: applicationIds.length });
+        const message = single
+          ? tx("updated", { name: single.candidateName })
+          : tx("bulkUpdated", { count: targets.length });
         if (result.emailWarning) {
           toast.warning(tx("withWarning", { message, warning: result.emailWarning }));
         } else {
           toast.success(message);
         }
-        setSelected(new Set());
+        if (targetRows.length > 1) setSelected(new Set());
         router.refresh();
       } else {
         toast.error(result.error ?? tx("couldNotUpdateCandidates"));
@@ -364,43 +435,10 @@ export function CandidatesTable({
     });
   }
 
-  function runRowStatus(
-    row: CandidateRow,
-    next: "hired" | "rejected" | "active",
-  ) {
-    if (!row.applicationId) {
-      toast.error(tx("noApplicationForCandidate"));
-      return;
-    }
-    if (next === "rejected") {
-      setRejectFromBulk(false);
-      setRejectTargets([
-        {
-          applicationId: row.applicationId,
-          candidateName: row.fullName,
-          jobTitle: row.role,
-        },
-      ]);
-      setRejectOpen(true);
-      return;
-    }
-    startTransition(async () => {
-      const result = await bulkUpdateCandidateStatusAction({
-        applicationIds: [row.applicationId as string],
-        status: next,
-      });
-      if (result.success) {
-        if (result.emailWarning) {
-          toast.warning(tx("updatedWithWarning", { name: row.fullName, warning: result.emailWarning }));
-        } else {
-          toast.success(tx("updated", { name: row.fullName }));
-        }
-        router.refresh();
-      } else {
-        toast.error(result.error ?? tx("couldNotUpdateCandidate"));
-      }
-    });
-  }
+  const runBulk = (next: "hired" | "rejected" | "active") =>
+    decide(filtered.filter((r) => selected.has(r.id)), next);
+  const runRowStatus = (row: CandidateRow, next: "hired" | "rejected" | "active") =>
+    decide([row], next);
 
   async function runDelete(row: CandidateRow) {
     if (
@@ -470,7 +508,11 @@ export function CandidatesTable({
       const result = await bulkTrashCandidatesAction(ids);
       if (result.success) {
         const count = result.count ?? ids.length;
-        toast.success(tx("bulkMovedToTrash", { count }));
+        if (result.skipped) {
+          toast.warning(tx("bulkMovedToTrashSkipped", { count, skipped: result.skipped }));
+        } else {
+          toast.success(tx("bulkMovedToTrash", { count }));
+        }
         setSelected(new Set());
         router.refresh();
       } else {
@@ -680,7 +722,7 @@ export function CandidatesTable({
                         <Checkbox
                           checked={isSelected}
                           onCheckedChange={() => toggleOne(row.id)}
-                          aria-label={`Select ${row.fullName}`}
+                          aria-label={tx("selectCandidate", { name: row.fullName })}
                         />
                       </td>
 
@@ -749,7 +791,7 @@ export function CandidatesTable({
                         {row.stage ? (
                           <>
                             <p className="text-[13px] font-medium text-near-ink">
-                              {row.stage}
+                              {stageLabel(row.stage)}
                             </p>
                             <PipelineSpine
                               current={row.stage}
@@ -854,6 +896,18 @@ export function CandidatesTable({
         onSent={() => setSelected(new Set())}
       />
 
+      <ApplicationChoiceDialog
+        rows={choice?.rows ?? null}
+        onConfirm={(chosen) => {
+          choice?.resolve(chosen);
+          setChoice(null);
+        }}
+        onCancel={() => {
+          choice?.resolve(null);
+          setChoice(null);
+        }}
+      />
+
       <RejectDialog
         open={rejectOpen}
         onOpenChange={setRejectOpen}
@@ -905,7 +959,7 @@ function RowActions({
           {t("viewProfile")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => onStatus("hired")}>
+        <DropdownMenuItem disabled={row.status === "hired"} onSelect={() => onStatus("hired")}>
           <CheckCircle2 className="size-4 text-primary" />
           {t("markHired")}
         </DropdownMenuItem>
@@ -918,7 +972,7 @@ function RowActions({
           {t("reject")}
           </DropdownMenuItem>
         ) : null}
-        <DropdownMenuItem onSelect={() => onStatus("active")}>
+        <DropdownMenuItem disabled={row.status === "active"} onSelect={() => onStatus("active")}>
           <RotateCcw className="size-4" />
           {t("reactivate")}
         </DropdownMenuItem>

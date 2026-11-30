@@ -28,6 +28,8 @@ import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { rejectApplicationsAction } from "@/features/candidates/actions";
+import { useAdvanceAfterDecision } from "@/features/candidates/queue-navigation-context";
+import { useUndoRejection } from "@/features/candidates/use-application-decisions";
 import {
   getRejectDialogDataAction,
   previewRejectionEmailAction,
@@ -114,6 +116,8 @@ function RejectDialogBody({
   const t = useTranslations("features.rejectionReasons.rejectDialog");
   const tCopy = useTranslations("labels.rejectionReasons.dialogCopy");
   const router = useRouter();
+  const advance = useAdvanceAfterDecision();
+  const undoRejection = useUndoRejection();
   const ids = useId();
   const copy = rejectDialogCopy(tCopy, targets);
   const bulk = targets.length > 1;
@@ -203,18 +207,26 @@ function RejectDialogBody({
         setSubmitError(result.error ?? t("rejectFallback"));
         return;
       }
+      const message = sendEmail
+        ? copy.successMessage
+        : t("successWithoutEmail", { message: copy.successMessage });
+      // In the review queue a rejection is a decision: go on to the next item.
+      // Everywhere else it refreshes in place (what `advance` does when it does
+      // not navigate) and offers an Undo that reactivates without an email.
+      const advanced = bulk
+        ? false
+        : advance(first.applicationId, (name) => t("rejectedName", { name }));
+      if (bulk) (router as { refresh?: () => void }).refresh?.();
       if (result.emailWarning) {
         toast.warning(
           t("successWithWarning", { message: copy.successMessage, warning: result.emailWarning }),
         );
-      } else {
-        toast.success(
-          sendEmail
-            ? copy.successMessage
-            : t("successWithoutEmail", { message: copy.successMessage }),
+      } else if (!advanced) {
+        undoRejection(
+          targets.map((target) => target.applicationId),
+          message,
         );
       }
-      (router as { refresh?: () => void }).refresh?.();
       onDone();
     });
   }
