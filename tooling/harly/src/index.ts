@@ -2561,7 +2561,10 @@ async function backup(
     );
   const temp = await mkdtemp(path.join(os.tmpdir(), "harly-backup-"));
   const outputDirectory = path.join(directory, "backups");
-  await mkdir(outputDirectory, { recursive: true });
+  await mkdir(outputDirectory, { recursive: true, mode: 0o700 });
+  // An existing backups/ directory may have been created with looser
+  // permissions by an older CLI; archives hold database contents and .env.
+  await chmod(outputDirectory, 0o700);
   compose(directory, ["stop", "app", "scheduler"], { allowFailure: true });
   let written = false;
   try {
@@ -2611,19 +2614,35 @@ async function backup(
       outputDirectory,
       `${automatic ? AUTOMATIC_BACKUP_PREFIX : "harly-"}${new Date().toISOString().replace(/[:.]/g, "-")}.tar.gz`,
     );
-    run("tar", ["-czf", archive, "-C", temp, "."]);
+    // Create the archive owner-only from the start (umask 077) so it is never
+    // readable by other users, not even briefly before the chmod below.
+    const previousUmask = process.umask(0o077);
+    try {
+      run("tar", ["-czf", archive, "-C", temp, "."]);
+    } finally {
+      process.umask(previousUmask);
+    }
     await chmod(archive, 0o600);
     // A mode-0600 archive is the automatic local rollback point used before
     // updates. It is intentionally dependency-free, but not a replacement for
     // an off-host disaster-recovery backup.
     if (!encrypt) {
       written = true;
+      if (!automatic)
+        process.stderr.write(
+          "Warning: this backup is not encrypted and includes .env (database password, auth secret, API keys). Store it securely, or use --encrypt with AGE_RECIPIENT.\n",
+        );
       if (automatic) await pruneAutomaticBackups(directory);
       if (print) process.stdout.write(`${archive}\n`);
       return archive;
     }
     const encrypted = `${archive}.age`;
-    run("age", ["-r", recipient!, "-o", encrypted, archive]);
+    const encryptUmask = process.umask(0o077);
+    try {
+      run("age", ["-r", recipient!, "-o", encrypted, archive]);
+    } finally {
+      process.umask(encryptUmask);
+    }
     await chmod(encrypted, 0o600);
     await rm(archive, { force: true });
     written = true;
