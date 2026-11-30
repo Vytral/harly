@@ -54,6 +54,14 @@ export const baseJobs: Job[] = [
     intervalMs: 60_000,
   },
   {
+    // 24 hour interview reminders, feedback requests and overdue-feedback
+    // nudges. Each step claims its rows first, so a slow run never repeats one.
+    name: "interview-reminders",
+    path: "/api/cron/interview-reminders",
+    intervalMs: 5 * 60_000,
+    timeoutMs: 120_000,
+  },
+  {
     name: "evaluation-jobs",
     path: "/api/cron/evaluation-jobs",
     intervalMs: 60_000,

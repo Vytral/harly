@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, desc, eq, exists, isNull, lt, or } from "drizzle-orm";
 
-import { hasActorPermission } from "@/features/workspaces/permissions-server";
+import { getMemberPermissions } from "@/features/workspaces/member-permissions";
 
 import { ApiError, type Cursor } from "@harly/api";
 import {
@@ -337,7 +337,8 @@ export async function assertMayGiveFeedback(input: {
   applicationId: string;
   jobId: string;
 }): Promise<void> {
-  if (!(await hasActorPermission(input.workspaceId, input.userId, "interviews:feedback"))) {
+  const permissions = await getMemberPermissions(input.workspaceId, input.userId);
+  if (!permissions.includes("interviews:feedback")) {
     throw ApiError.forbidden("You do not have permission to submit interview feedback.");
   }
   const [onTeam] = await db
@@ -379,7 +380,7 @@ export async function assertMayGiveFeedback(input: {
     .limit(1);
   if (interviewer) return;
 
-  if (await hasActorPermission(input.workspaceId, input.userId, "hiring_team:manage")) return;
+  if (permissions.includes("hiring_team:manage")) return;
   throw ApiError.forbidden(
     "Only the interviewers and the hiring team of this job can submit feedback.",
   );

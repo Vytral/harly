@@ -20,6 +20,10 @@ import {
 
 import { ApiError } from "@harly/api";
 import {
+  getMemberPermissions,
+  getRolePermissions,
+} from "@/features/workspaces/member-permissions";
+import {
   getWorkspaceContext,
   getWorkspaceContextOrNull,
   type WorkspaceContext,
@@ -45,52 +49,7 @@ import {
 } from "@/features/workspaces/permissions";
 import { getTranslations } from "@/i18n/server";
 
-/**
- * Resolve the permission set for a role key within a workspace.
- *
- * Owner is always all-powerful. For everyone else (built-in or custom), a row
- * in `custom_roles` keyed by the role wins , that's how built-in roles get
- * tuned. With no override, built-ins fall back to their code defaults.
- */
-export async function getRolePermissions(
-  workspaceId: string,
-  roleKey: string,
-): Promise<Permission[]> {
-  if (roleIsAllPowerful(roleKey)) {
-    return [...PERMISSIONS];
-  }
-
-  const [row] = await db
-    .select({
-      permissions: customRoles.permissions,
-      updatedAt: customRoles.updatedAt,
-    })
-    .from(customRoles)
-    .where(
-      and(
-        eq(customRoles.workspaceId, workspaceId),
-        eq(customRoles.key, roleKey),
-      ),
-    )
-    .limit(1);
-
-  if (row) {
-    const perms = Array.isArray(row.permissions)
-      ? (row.permissions as string[])
-      : [];
-    return withLegacyRoleDefaults(
-      roleKey,
-      PERMISSIONS.filter((p) => perms.includes(p)),
-      row.updatedAt,
-    );
-  }
-
-  if (isBuiltinRole(roleKey)) {
-    return [...BUILTIN_ROLE_PERMISSIONS[roleKey as BuiltinRole]];
-  }
-
-  return [];
-}
+export { getMemberPermissions, getRolePermissions } from "@/features/workspaces/member-permissions";
 
 /**
  * Resolve the permission set for an actor (user) within a workspace.
@@ -113,23 +72,9 @@ export async function getActorPermissions(
     return getRolePermissions(workspaceId, roleKey);
   }
 
-  const [row] = await db
-    .select({ role: authMembers.role })
-    .from(authMembers)
-    .where(
-      and(
-        eq(authMembers.organizationId, workspaceId),
-        eq(authMembers.userId, actorId),
-      ),
-    )
-    .limit(1);
-
-  if (!row) {
-    return [];
-  }
-
-  return getRolePermissions(workspaceId, row.role);
+  return getMemberPermissions(workspaceId, actorId);
 }
+
 
 async function noPermissionMessage(): Promise<string> {
   const t = await getTranslations("server.workspaces.permissions");
