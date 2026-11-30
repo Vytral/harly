@@ -1,5 +1,5 @@
 {
-  "id": "c9db4155-9ae9-4a1c-963f-3255e5c27ffc",
+  "id": "2cf2bf17-ff10-4103-8bb3-7b03a9b88aa1",
   "prevId": "7d78f57f-062d-4cb9-9e51-aec73634355d",
   "version": "7",
   "dialect": "postgresql",
@@ -26364,6 +26364,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "cal_webhook_secret_ciphertext": {
+          "name": "cal_webhook_secret_ciphertext",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cal_webhook_secret_iv": {
+          "name": "cal_webhook_secret_iv",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cal_webhook_secret_tag": {
+          "name": "cal_webhook_secret_tag",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "email_enabled": {
           "name": "email_enabled",
           "type": "boolean",
@@ -26446,6 +26464,24 @@
         },
         "email_inbound_webhook_secret": {
           "name": "email_inbound_webhook_secret",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email_inbound_webhook_secret_ciphertext": {
+          "name": "email_inbound_webhook_secret_ciphertext",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email_inbound_webhook_secret_iv": {
+          "name": "email_inbound_webhook_secret_iv",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email_inbound_webhook_secret_tag": {
+          "name": "email_inbound_webhook_secret_tag",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -27291,6 +27327,24 @@
         },
         "docuseal_webhook_secret": {
           "name": "docuseal_webhook_secret",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "docuseal_webhook_secret_ciphertext": {
+          "name": "docuseal_webhook_secret_ciphertext",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "docuseal_webhook_secret_iv": {
+          "name": "docuseal_webhook_secret_iv",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "docuseal_webhook_secret_tag": {
+          "name": "docuseal_webhook_secret_tag",
           "type": "text",
           "primaryKey": false,
           "notNull": false
