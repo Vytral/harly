@@ -94,11 +94,9 @@
       "moreActions": "More notification actions",
       "filter": "Filter notifications",
       "all": "All",
-      "unreadCount": "Unread ({count})",
       "unread": "Unread",
       "noUnread": "No unread notifications",
       "caughtUp": "You're all caught up",
-      "emptyDescription": "Mentions, assignments and candidate updates land here.",
       "today": "Today",
       "earlier": "Earlier",
       "markUnread": "Mark as unread",
@@ -1469,16 +1467,12 @@
       "title": "Jobs",
       "create": "Create job",
       "overview": "Jobs overview",
-      "draft": "Draft",
       "notPublished": "not published",
-      "open": "Open",
       "acceptingApplicants": "accepting applicants",
-      "closed": "Closed",
       "noLongerHiring": "no longer hiring",
       "candidates": "Applications",
       "newThisWeek": "{count, plural, one {# new this week} other {# new this week}}",
       "acrossAllRoles": "across all jobs",
-      "view": "Jobs view",
       "active": "Active",
       "trash": "Trash",
       "trashEmptyTitle": "Trash is empty",
@@ -1487,8 +1481,7 @@
       "emptyDescription": "Create your first job. Harly adds the default hiring stages automatically.",
       "loadError": "Jobs could not load",
       "loading": "Loading…",
-      "applications": "Applications",
-      "allJobs": "All jobs"
+      "applications": "Applications"
     },
     "actions": {
       "publicLinkCopied": "Public link copied.",
@@ -2530,7 +2523,6 @@
     "people": {
       "page": {
         "title": "Team",
-        "description": "Everyone on the team, with contact details, specialties, and availability.",
         "emptyTitle": "No teammates yet",
         "emptyDescription": "Invite people from Settings → Members to see them here."
       }
@@ -3601,8 +3593,6 @@
         "emptyTitle": "Automate the repetitive hiring work",
         "emptyBody": "Write a simple recipe: <b>When</b> a candidate applies or moves stage, <b>if</b> they match a filter, <b>then</b> send an email, create a task, or tag the profile.",
         "chooseTemplate": "Choose a template",
-        "chooseTemplateHint": "Start from a ready-made recipe and tweak every detail.",
-        "buildOwnHint": "Build your own recipe in the editor.",
         "pickTemplateHint": "Pick one to start. You can change every detail in the editor.",
         "starterRecipes": "Starter recipes",
         "close": "Close"
@@ -7588,7 +7578,6 @@
         "loadErrorTitle": "Stages could not load",
         "tryAgain": "Try again",
         "loadingStages": "Loading stages",
-        "noActiveStages": "No active stages",
         "noActiveStagesDescription": "Add a stage below. New candidates enter the first active stage.",
         "activeStagesLabel": "Active stages in pipeline order",
         "outcomes": "Outcomes",
@@ -8544,8 +8533,6 @@
         "actionsLabel": "Task actions",
         "edit": "Edit",
         "delete": "Delete",
-        "application": "Application",
-        "interview": "Interview",
         "statusAction": "Status: {status}. Advance.",
         "statuses": {
           "pending": "To do",
@@ -8583,7 +8570,6 @@
         }
       },
       "taskRow": {
-        "application": "Application",
         "interview": "Interview",
         "statusAction": "Status: {status}. Advance.",
         "statuses": {
