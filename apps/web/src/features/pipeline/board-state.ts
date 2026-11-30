@@ -6,6 +6,7 @@ import {
 } from "@harly/db/stage-kind";
 
 import type { PipelineApplication, PipelineStage } from "@/features/pipeline/data";
+import { textsMatchQuery } from "@/features/search/query";
 import type { RejectionDecision } from "@/features/rejection-reasons/shared";
 
 /**
@@ -119,22 +120,21 @@ export function getOverTarget(
   return null;
 }
 
+/**
+ * Board and list search: every word of the query appears in the candidate's
+ * name, email or the application's source, in any order. The candidate page's
+ * previous / next (`queue-neighbors`) applies the same rule in SQL.
+ */
 export function matchesSearch(application: PipelineApplication, query: string) {
-  if (!query.trim()) {
-    return true;
-  }
-
-  const haystack = [
-    application.candidateFirstName,
-    application.candidateLastName,
-    application.candidateEmail,
-    application.jobTitle,
-    application.source ?? "",
-  ]
-    .join(" ")
-    .toLowerCase();
-
-  return haystack.includes(query.trim().toLowerCase());
+  return textsMatchQuery(
+    [
+      application.candidateFirstName,
+      application.candidateLastName,
+      application.candidateEmail,
+      application.source,
+    ],
+    query,
+  );
 }
 
 // ── Operations ──────────────────────────────────────────────────────────────
