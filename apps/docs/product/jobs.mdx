@@ -43,9 +43,17 @@ pipeline, application questions, and public posting. You manage jobs from
   </Step>
   <Step title="Publish">
     Review the public preview, then publish. The job appears on your career page
-    and accepts applications immediately.
+    and accepts applications immediately. Publishing needs a readable
+    description (or at least one filled section) and an **Apply until** date
+    that is not in the past. If you can create jobs but not publish them, the
+    job is saved as a draft and Harly says so.
   </Step>
 </Steps>
+
+You can also **Duplicate** a job from the jobs list or its menu. The copy is a
+new draft with the content, salary, location, keywords, and application form of
+the original. Candidates, custom stages, the hiring team, and the apply-until
+date are not copied.
 
 ## Customize your pipeline
 
@@ -73,13 +81,78 @@ edit jobs.
 
 | State | Meaning |
 | --- | --- |
-| Draft | Editable and private. Not listed publicly and not accepting applications. |
+| Draft | Editable and private. Not listed publicly and not accepting applications on any channel. |
 | Open | Listed on the career page and accepting applications. |
 | Closed | No longer accepting applications; existing applications stay editable. |
 
-Closing a job does not reject its open applications. Decide each outcome on the
-[pipeline](/product/candidates-and-pipeline) so candidates receive the right
-communication.
+A draft never accepts applications, whether they come from the career page, the
+candidate portal, the API, MCP, the talent pool, an import, or **Add candidate**.
+The same goes for a closed job and for one whose apply-until date has passed.
+
+Every change of state goes through the same checks and leaves an entry in the
+audit log. Publishing, closing, and unpublishing also emit the `job.published`,
+`job.closed`, and `job.updated` [webhook](/developers/webhooks) events.
+
+- **Publish** is its own permission (`jobs:publish`). Reopening a closed job
+  keeps its original publication date.
+- **Unpublish** takes a live job back to draft after you confirm. Saving a job
+  never changes its state: **Save** on a published job keeps it published.
+- **Close** asks why: position filled, role cancelled, on hold, or other. You can
+  also reject the candidates still in play in the same step; you choose the
+  reason and whether they are emailed. Otherwise closing leaves their
+  applications where they are, so decide each outcome on the
+  [pipeline](/product/candidates-and-pipeline).
+
+### Openings and filling a job
+
+**Openings** says how many people you want to hire (one by default). The job and
+the jobs list show how many are hired. When hired applications reach the number
+of openings, Harly closes the job with the reason *position filled* and tells
+the hiring team.
+
+### Apply-until date
+
+**Apply until** keeps the job open through the **end** of that day in your
+workspace time zone (Settings → Reports). When the day passes Harly closes the
+job with the reason *apply-until date passed* and notifies the hiring team; a
+scheduled task checks every 15 minutes, and the career page already stops
+showing the job. Extend the date and reopen the job if you are still hiring.
+
+### Approval before publishing
+
+Ask a teammate to sign off before a draft goes live. In the job editor, under
+**Approval**, choose **Request approval** and pick an approver: an active member
+who can approve jobs and can see this job.
+
+- The approver is notified and sees **Approve and publish** and **Reject**.
+  Approving publishes the job at once, with the same checks as any other
+  publish; if the job is no longer publishable, the request stays pending.
+  Rejecting needs a comment, which the requester sees.
+- While a request is pending, publishing is held and a job can have only one
+  request. The requester (or an owner or admin) can **withdraw** it or **change
+  the approver**.
+- Requesting needs permission to edit the job; deciding needs `jobs:approve`.
+
+### Move a job to the trash
+
+A job that still has active applications, scheduled interviews, or open offers
+cannot be moved to the trash: it would leave them alive for the candidates and
+out of reach for your team. Harly shows the counts and offers **Reject** for the
+remaining candidates; cancel interviews and withdraw offers first. A trashed job
+is closed (reason *role cancelled*). **Restore** brings it back as a **draft**
+under its old link when that is free, or a new one; publish it again when it is
+ready.
+
+### Departments
+
+A department is free text on the job. "Engineering" and "engineering" are the
+same department: the picker lists one spelling, and saving a job reuses the
+existing one. Departments of trashed jobs are not listed. (A managed list of
+departments is not part of Harly yet.)
+
+### Pay period
+
+A job can show its pay per year, per month, or **per hour**.
 
 ## Editing a published job
 

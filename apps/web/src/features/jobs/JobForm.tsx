@@ -22,6 +22,13 @@ import {
   type JobContentSection,
 } from "./config";
 import { getPublishBlockers, jobFormSchema } from "./validation";
+import { getJobActionErrorKey } from "./action-errors";
+import type { SaveJobResult } from "./actions";
+import {
+  dateInputToValue,
+  normalizeValidThrough,
+  validThroughToDateInput,
+} from "./valid-through";
 import {
   readFormPreviewFields,
   sameFormPreviewFields,
@@ -59,9 +66,14 @@ import type { CareerPageConfig } from "@/features/career-page/config";
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
 
 type JobFormProps = {
-  action: (formData: FormData) => Promise<void>;
+  /** Saves the job. Resolves with a result; the form navigates on success. */
+  action: (formData: FormData) => Promise<SaveJobResult>;
   job?: Job;
   submitLabel: string;
+  /** IANA zone the "apply until" day is read in. */
+  workspaceTimeZone: string;
+  /** Without publish permission a new job is saved as a draft. */
+  canPublish?: boolean;
   departments: string[];
   hiringTeam?: HiringTeamMember[];
   workspaceMembers?: WorkspaceMemberOption[];
@@ -75,6 +87,8 @@ type JobFormProps = {
   railActions?: ReactNode;
   previewWorkspace?: (WorkspaceBoardBranding & { id: string }) | null;
   previewConfig?: CareerPageConfig | null;
+  /** New jobs only: lets the creator pick the hiring team up front. */
+  newJobTeam?: { members: WorkspaceMemberOption[]; currentUserId: string };
 };
 
 function initialSectionsFor(
@@ -135,6 +149,8 @@ const FIELD_TO_SECTION: Record<string, SectionKey> = {
   location: "essentials",
   workplaceType: "essentials",
   employmentType: "essentials",
+  validThrough: "essentials",
+  openings: "essentials",
   description: "description",
   contentSectionsJson: "description",
   salaryMin: "compensation",
@@ -193,6 +209,8 @@ export function JobForm({
   action,
   job,
   submitLabel,
+  workspaceTimeZone,
+  canPublish = true,
   departments,
   hiringTeam,
   workspaceMembers,
@@ -204,9 +222,11 @@ export function JobForm({
   railActions,
   previewWorkspace,
   previewConfig,
+  newJobTeam,
 }: JobFormProps) {
   const t = useTranslations("jobs.form");
   const tValidation = useTranslations("jobs.validation");
+  const tErrors = useTranslations("jobs.errors");
   const localizedSections = SECTIONS.map((section) => ({
     key: section.key,
     label: t(`section.${section.key}`),
@@ -243,6 +263,7 @@ export function JobForm({
   );
   const [descriptionVersion, setDescriptionVersion] = useState(0);
   const [aiPending, startAi] = useTransition();
+  const [saving, startSaving] = useTransition();
 
   const [dirty, setDirty] = useState(false);
   const { confirmDiscard, discardDialogProps } = useUnsavedChangesGuard(dirty);
@@ -291,9 +312,7 @@ export function JobForm({
     remoteEligibleCountries: (
       (job?.remoteEligibleCountries as string[] | undefined) ?? []
     ).join(", "),
-    validThrough: job?.validThrough
-      ? job.validThrough.toISOString().slice(0, 10)
-      : "",
+    validThrough: validThroughToDateInput(job?.validThrough, workspaceTimeZone),
     slug: job?.slug ?? "",
     evaluationMode: job?.evaluationMode ?? "balanced",
     visibility: visibilityFromConfig(applicationConfig),
@@ -417,12 +436,20 @@ export function JobForm({
 
   // Publishing needs readable content; saving a draft only needs a title.
   const publishBlockers = useMemo(
-    () => getPublishBlockers({ description, contentSections: sections }),
-    [description, sections],
+    () =>
+      getPublishBlockers({
+        description,
+        contentSections: sections,
+        validThrough: normalizeValidThrough(
+          dateInputToValue(extraFields.validThrough),
+          workspaceTimeZone,
+        ),
+      }),
+    [description, sections, extraFields.validThrough, workspaceTimeZone],
   );
   const publishHint =
     (!job || job.status === "open") && publishBlockers.length > 0
-      ? tValidation("descriptionRequired")
+      ? tValidation(publishBlockers[0]!)
       : null;
   const aiOn = Boolean(aiConfigured);
 
@@ -467,6 +494,7 @@ export function JobForm({
       salaryMax: fd.get("salaryMax"),
       currency: fd.get("currency"),
       salaryPeriod: fd.get("salaryPeriod"),
+      openings: fd.get("openings"),
       officeAddress: fd.get("officeAddress"),
       officePhotosJson: fd.get("officePhotosJson"),
       applicationPhoneVisibility: fd.get("applicationPhoneVisibility"),
@@ -489,11 +517,15 @@ export function JobForm({
 
     const intent = (event.currentTarget as HTMLButtonElement).value;
     const publishing =
-      intent !== "draft" && (!job || job.status === "open");
+      intent !== "draft" && ((!job && canPublish) || job?.status === "open");
     const blockers = publishing
       ? getPublishBlockers({
           description: String(fd.get("description") ?? ""),
           contentSections: fd.get("contentSectionsJson"),
+          validThrough: normalizeValidThrough(
+            dateInputToValue(String(fd.get("validThrough") ?? "")),
+            workspaceTimeZone,
+          ),
         })
       : [];
 
@@ -501,7 +533,10 @@ export function JobForm({
 
     event.preventDefault();
     const issue = result.success
-      ? { message: blockers[0], path: ["description"] }
+      ? {
+          message: blockers[0],
+          path: [blockers[0] === "validThroughPast" ? "validThrough" : "description"],
+        }
       : result.error.issues[0];
     if (!issue) return;
 
@@ -517,7 +552,11 @@ export function JobForm({
               ? tValidation("periodRequired")
               : fieldName === "description"
                 ? tValidation("descriptionRequired")
-                : issue.message;
+                : fieldName === "validThrough"
+                  ? tValidation("validThroughPast")
+                  : fieldName === "applicationQuestionsJson"
+                    ? tValidation("questionsInvalid")
+                    : issue.message;
     toast.error(validationMessage);
     const sectionKey = FIELD_TO_SECTION[fieldName] ?? "essentials";
     jumpToSection(sectionKey);
@@ -525,7 +564,7 @@ export function JobForm({
     if (fieldName === "title") {
       setTitleError(true);
     }
-  }, [job, tValidation]);
+  }, [job, tValidation, canPublish, workspaceTimeZone]);
 
   const handleActiveChange = useCallback(
     (key: string) => {
@@ -548,61 +587,81 @@ export function JobForm({
       ? localizedSections[activeIndex + 1].key
       : null;
 
-  const primaryActions = (
+  // A new job offers "Save as draft" and (with permission) "Publish". An
+  // existing job has one "Save": it never changes status, and unpublishing is a
+  // separate, confirmed action in the rail.
+  const draftButton = (className?: string) => (
+    <Button
+      type="submit"
+      name="intent"
+      value="draft"
+      variant={canPublish ? "ghost" : "default"}
+      size="sm"
+      className={className}
+      disabled={saving}
+      onClick={validateBeforeSubmit}
+    >
+      {t("saveAsDraft")}
+    </Button>
+  );
+  const mainButton = (
+    <Button
+      type="submit"
+      name="intent"
+      value="continue"
+      size="sm"
+      disabled={saving}
+      onClick={validateBeforeSubmit}
+    >
+      {submitLabel}
+    </Button>
+  );
+  const primaryActions = job ? (
+    mainButton
+  ) : (
     <>
-      <Button
-        type="submit"
-        name="intent"
-        value="draft"
-        variant="ghost"
-        size="sm"
-        onClick={validateBeforeSubmit}
-      >
-        {t("saveAsDraft")}
-      </Button>
-      <Button
-        type="submit"
-        name="intent"
-        value="continue"
-        size="sm"
-        onClick={validateBeforeSubmit}
-      >
-        {submitLabel}
-      </Button>
+      {draftButton()}
+      {canPublish ? mainButton : null}
     </>
   );
 
   // Phones: the top bar only has room for the main save; "Save as draft"
   // stays reachable in the wizard footer on the last step.
-  const topBarActions = (
+  const topBarActions = job ? (
+    mainButton
+  ) : (
     <>
-      <Button
-        type="submit"
-        name="intent"
-        value="draft"
-        variant="ghost"
-        size="sm"
-        className="max-md:hidden"
-        onClick={validateBeforeSubmit}
-      >
-        {t("saveAsDraft")}
-      </Button>
-      <Button
-        type="submit"
-        name="intent"
-        value="continue"
-        size="sm"
-        onClick={validateBeforeSubmit}
-      >
-        {submitLabel}
-      </Button>
+      {draftButton(canPublish ? "max-md:hidden" : undefined)}
+      {canPublish ? mainButton : null}
     </>
   );
+
+  /** Runs the server action and navigates on success; shows the reason on failure. */
+  function handleAction(formData: FormData) {
+    startSaving(async () => {
+      const result = await action(formData);
+      if (!result.success) {
+        const key = getJobActionErrorKey(result.code);
+        toast.error(key ? tErrors(key) : (result.error ?? t("saveError")));
+        return;
+      }
+      setDirty(false);
+      if (result.draftReason === "noPublishPermission") {
+        toast.info(t("savedAsDraftNoPermission"));
+      }
+      router.push(
+        result.published
+          ? `/dashboard/jobs/${result.jobId}?published=1`
+          : `/dashboard/jobs/${result.jobId}`,
+      );
+      router.refresh();
+    });
+  }
 
   return (
     <form
       ref={formRef}
-      action={action}
+      action={handleAction}
       className="contents"
       onFocusCapture={handleFocusCapture}
     >
@@ -697,6 +756,7 @@ export function JobForm({
                         setTitleError={setTitleError}
                         workplace={workplace}
                         setWorkplace={setWorkplace}
+                        workspaceTimeZone={workspaceTimeZone}
                       />
                     </Card>
                   ) : null}
@@ -762,6 +822,8 @@ export function JobForm({
                         workspaceMembers={workspaceMembers}
                         aiConfigured={aiConfigured}
                         candidatePoolCount={candidatePoolCount}
+                        newJobTeam={newJobTeam}
+                        workspaceSlug={previewWorkspace?.slug}
                       />
                     </div>
                   ) : null}

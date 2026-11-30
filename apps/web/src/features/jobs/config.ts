@@ -13,6 +13,9 @@ export const jobQuestionTypes = [
 
 export type JobQuestionType = (typeof jobQuestionTypes)[number];
 
+/** Most screening questions a job can carry. */
+export const MAX_JOB_QUESTIONS = 10;
+
 export type JobApplicationQuestion = {
   id: string;
   label: string;
@@ -401,7 +404,7 @@ const applicationConfigSchema = z
     // Legacy single toggle , mapped to all three when present.
     profileLinksEnabled: z.boolean().optional(),
     sections: sectionsSchema.optional(),
-    questions: z.array(questionSchema).max(10).default([]),
+    questions: z.array(questionSchema).max(MAX_JOB_QUESTIONS).default([]),
   })
   .transform((config): JobApplicationConfig => {
     const profileLinks: JobProfileLinks =
@@ -465,7 +468,9 @@ export function parseJobApplicationQuestions(value: string | null | undefined) {
 
   try {
     const parsed: unknown = JSON.parse(value);
-    const rawQuestions = Array.isArray(parsed) ? parsed.slice(0, 10) : [];
+    const rawQuestions = Array.isArray(parsed)
+      ? parsed.slice(0, MAX_JOB_QUESTIONS)
+      : [];
 
     return rawQuestions.flatMap((question) => {
       const result = questionSchema.safeParse(question);
@@ -474,6 +479,74 @@ export function parseJobApplicationQuestions(value: string | null | undefined) {
   } catch {
     return [];
   }
+}
+
+export type JobQuestionIssue = {
+  /** Zero-based position in the submitted list; null for the list itself. */
+  index: number | null;
+  code:
+    | "invalidJson"
+    | "notAnArray"
+    | "tooMany"
+    | "invalidQuestion"
+    | "duplicateQuestion";
+  message?: string;
+};
+
+/**
+ * Strict variant of `parseJobApplicationQuestions` for saving a job: a bad
+ * entry, a duplicate id or more than ten questions is reported, never silently
+ * dropped, so a recruiter never loses a question without being told.
+ * `provided` is false when the payload is absent (callers keep what is stored).
+ */
+export function parseJobApplicationQuestionsStrict(
+  value: string | null | undefined,
+): { provided: boolean; questions: JobApplicationQuestion[]; issues: JobQuestionIssue[] } {
+  if (value == null) return { provided: false, questions: [], issues: [] };
+  if (!value.trim()) return { provided: true, questions: [], issues: [] };
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    return {
+      provided: true,
+      questions: [],
+      issues: [{ index: null, code: "invalidJson" }],
+    };
+  }
+  if (!Array.isArray(parsed)) {
+    return {
+      provided: true,
+      questions: [],
+      issues: [{ index: null, code: "notAnArray" }],
+    };
+  }
+
+  const issues: JobQuestionIssue[] = [];
+  if (parsed.length > MAX_JOB_QUESTIONS) {
+    issues.push({ index: null, code: "tooMany" });
+  }
+  const questions: JobApplicationQuestion[] = [];
+  const seen = new Set<string>();
+  parsed.slice(0, MAX_JOB_QUESTIONS).forEach((entry, index) => {
+    const result = questionSchema.safeParse(entry);
+    if (!result.success) {
+      issues.push({
+        index,
+        code: "invalidQuestion",
+        message: result.error.issues[0]?.message,
+      });
+      return;
+    }
+    if (seen.has(result.data.id)) {
+      issues.push({ index, code: "duplicateQuestion" });
+      return;
+    }
+    seen.add(result.data.id);
+    questions.push(result.data);
+  });
+  return { provided: true, questions, issues };
 }
 
 export function normalizeJobApplicationConfig(

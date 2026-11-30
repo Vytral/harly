@@ -146,6 +146,7 @@ export async function generateAiEvaluationAction(input: {
     db
       .select({
         question: applicationQuestions.label,
+        askedAs: applicationAnswers.questionLabel,
         answer: applicationAnswers.answer,
       })
       .from(applicationAnswers)
@@ -189,7 +190,11 @@ export async function generateAiEvaluationAction(input: {
         headline: row.headline,
         location: row.location,
         resumeText: resume.text,
-        answers: answerRows,
+        // What the candidate was asked then, not the question's current wording.
+        answers: answerRows.map((row) => ({
+          question: row.askedAs ?? row.question,
+          answer: row.answer,
+        })),
         skills: candidateSkills,
         experienceYears: row.experienceYears,
       },

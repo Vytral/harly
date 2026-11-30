@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  after: vi.fn(),
   enforceRateLimit: vi.fn(),
   resolvePublicWorkspace: vi.fn(),
   getPublicJobApplicationContext: vi.fn(),
@@ -9,16 +8,8 @@ const mocks = vi.hoisted(() => ({
   createApplicationFormSchema: vi.fn(),
   validateApplicationQuestionAnswers: vi.fn(),
   verifyCaptchaToken: vi.fn(),
-  sendApplicationReceivedEmails: vi.fn(),
-  scheduleAutoScore: vi.fn(),
-  scheduleAutoDuplicateCheck: vi.fn(),
-  scheduleApplicationResumeParse: vi.fn(),
 }));
 
-vi.mock("next/server", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("next/server")>()),
-  after: mocks.after,
-}));
 vi.mock("@/server/api/auth", () => ({
   getRequestRateLimit: () => null,
 }));
@@ -35,18 +26,6 @@ vi.mock("@/lib/logger", () => ({
 vi.mock("@/features/applications/data", () => ({
   getPublicJobApplicationContext: mocks.getPublicJobApplicationContext,
   createPublicApplication: mocks.createPublicApplication,
-}));
-vi.mock("@/features/applications/notifications", () => ({
-  sendApplicationReceivedEmails: mocks.sendApplicationReceivedEmails,
-}));
-vi.mock("@/features/applications/auto-score", () => ({
-  scheduleAutoScore: mocks.scheduleAutoScore,
-}));
-vi.mock("@/features/applications/auto-duplicates", () => ({
-  scheduleAutoDuplicateCheck: mocks.scheduleAutoDuplicateCheck,
-}));
-vi.mock("@/features/applications/auto-resume-parse", () => ({
-  scheduleApplicationResumeParse: mocks.scheduleApplicationResumeParse,
 }));
 vi.mock("@/lib/validations/applications", () => ({
   createApplicationFormSchema: mocks.createApplicationFormSchema,
@@ -117,18 +96,6 @@ describe("POST /api/public/v1/jobs/[slug]/applications", () => {
       ok: true,
       applicationId: "application-1",
       candidateId: "candidate-1",
-      email: {
-        candidateEmail: "ada@example.com",
-        candidateFirstName: "Ada",
-        candidateName: "Ada Lovelace",
-        jobTitle: "Engineer",
-        workspaceId: "ws-1",
-        workspaceName: "Acme",
-        workspaceSlug: "acme",
-        portalEnabled: false,
-        applicationId: "application-1",
-        ownerEmails: [],
-      },
     });
   });
 
@@ -166,25 +133,6 @@ describe("POST /api/public/v1/jobs/[slug]/applications", () => {
     expect(mocks.createPublicApplication).toHaveBeenCalled();
   });
 
-  it("parses the stored resume after the response, like a dashboard upload", async () => {
-    const response = await POST(
-      request({ ...APPLICATION_VALUES, consentGiven: true }),
-      { params: Promise.resolve({ slug: "engineer" }) },
-    );
-
-    expect(response.status).toBe(201);
-    const scheduled = mocks.after.mock.calls.at(-1)?.[0] as () => Promise<void>;
-    await scheduled();
-    expect(mocks.scheduleApplicationResumeParse).toHaveBeenCalledWith(
-      "candidate-1",
-      "ws-1",
-    );
-    expect(mocks.scheduleAutoScore).toHaveBeenCalledWith("application-1", "ws-1");
-    expect(mocks.scheduleApplicationResumeParse.mock.invocationCallOrder[0]).toBeLessThan(
-      mocks.scheduleAutoScore.mock.invocationCallOrder[0],
-    );
-  });
-
   it("requires configured legal consent before creating an application", async () => {
     const response = await POST(
       request({ ...APPLICATION_VALUES, consentGiven: false }),
@@ -198,9 +146,18 @@ describe("POST /api/public/v1/jobs/[slug]/applications", () => {
     expect(mocks.createPublicApplication).not.toHaveBeenCalled();
   });
 
-  it("passes server-resolved consent text and request evidence to the domain service", async () => {
+  it("passes the consent evidence and the candidate's language to the domain service", async () => {
     const response = await POST(
-      request({ ...APPLICATION_VALUES, consentGiven: true }),
+      new Request("https://harly.example/api/public/v1/jobs/engineer/applications", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "user-agent": "candidate-browser/1.0",
+          "x-real-ip": "203.0.113.10",
+          "accept-language": "pt-BR,pt;q=0.9,en;q=0.5",
+        },
+        body: JSON.stringify({ ...APPLICATION_VALUES, consentGiven: true }),
+      }),
       { params: Promise.resolve({ slug: "engineer" }) },
     );
 
@@ -209,35 +166,71 @@ describe("POST /api/public/v1/jobs/[slug]/applications", () => {
       { jobSlug: "engineer", workspaceSlug: "acme" },
       APPLICATION_VALUES,
       {
+        channel: "public_api",
         consent: {
-          consentText: "I agree to Acme's privacy policy.",
+          given: true,
           ipAddress: "203.0.113.10",
           userAgent: "candidate-browser/1.0",
         },
+        locale: "pt-BR",
       },
     );
   });
 
-  it("waits for durable application email enqueue before acknowledging", async () => {
-    let release: (() => void) | undefined;
-    mocks.sendApplicationReceivedEmails.mockImplementation(
-      () => new Promise<void>((resolve) => {
-        release = resolve;
-      }),
-    );
-
-    let settled = false;
-    const responsePromise = POST(
-      request({ ...APPLICATION_VALUES, consentGiven: true }),
-      { params: Promise.resolve({ slug: "engineer" }) },
-    ).then((response) => {
-      settled = true;
-      return response;
+  it("does not guess a language when the browser sent none", async () => {
+    await POST(request({ ...APPLICATION_VALUES, consentGiven: true }), {
+      params: Promise.resolve({ slug: "engineer" }),
     });
 
-    await vi.waitFor(() => expect(mocks.sendApplicationReceivedEmails).toHaveBeenCalled());
-    expect(settled).toBe(false);
-    release?.();
-    await expect(responsePromise).resolves.toMatchObject({ status: 201 });
+    expect(mocks.createPublicApplication.mock.calls[0]?.[2]).toMatchObject({ locale: null });
+  });
+
+  it("checks the challenge only after the submission is valid", async () => {
+    mocks.createApplicationFormSchema.mockReturnValue({
+      safeParse: () => ({
+        success: false,
+        error: { flatten: () => ({ fieldErrors: { email: ["Enter a valid email."] } }) },
+      }),
+    });
+
+    const response = await POST(request({ ...APPLICATION_VALUES, consentGiven: true }), {
+      params: Promise.resolve({ slug: "engineer" }),
+    });
+
+    expect(response.status).toBe(422);
+    // A CAPTCHA token works once: a refused form must not spend it.
+    expect(mocks.verifyCaptchaToken).not.toHaveBeenCalled();
+  });
+
+  it("answers a duplicate exactly like a first application, so it never reveals who applied", async () => {
+    mocks.createPublicApplication.mockResolvedValue({
+      ok: false,
+      code: "alreadyApplied",
+      message: "You've already applied to this job.",
+    });
+
+    const response = await POST(request({ ...APPLICATION_VALUES, consentGiven: true }), {
+      params: Promise.resolve({ slug: "engineer" }),
+    });
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toMatchObject({ data: { received: true } });
+  });
+
+  it.each([
+    ["jobUnavailable", 404],
+    ["resumeInvalid", 422],
+    ["resumeRequired", 422],
+    ["consentRequired", 422],
+    ["notAccepting", 409],
+    ["candidateBeingCreated", 409],
+  ])("maps %s to HTTP %i", async (code, status) => {
+    mocks.createPublicApplication.mockResolvedValue({ ok: false, code, message: code });
+
+    const response = await POST(request({ ...APPLICATION_VALUES, consentGiven: true }), {
+      params: Promise.resolve({ slug: "engineer" }),
+    });
+
+    expect(response.status).toBe(status);
   });
 });

@@ -1,0 +1,855 @@
+import "server-only";
+
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { after } from "next/server";
+
+import {
+  activityEvents,
+  applicationAnswers,
+  applicationQuestions,
+  applications,
+  applicationStageHistory,
+  candidateFiles,
+  candidates,
+  consentRecords,
+  db,
+  jobHiringTeam,
+  jobs,
+  member as authMembers,
+  organization,
+  user as authUsers,
+  workspaceSettings,
+  type Application,
+  type Candidate,
+  type CandidateEducationEntry,
+  type CandidateExperienceEntry,
+} from "@harly/db";
+import { normalizeEmailLocale, type EmailLocale } from "@harly/config/email-locale";
+
+import { isJobOpenForApplications } from "@/features/jobs/visibility";
+import { normalizeJobApplicationConfig } from "@/features/jobs/config";
+import { lockApplicationPipelineOrder } from "@/features/applications/pipeline-order";
+import { resolveEntryStage } from "@/features/pipeline/stage-resolver";
+import {
+  verifyResumeUpload,
+  type VerifiedResumeUpload,
+} from "@/features/applications/resume-upload";
+import { buildQuestionAnswerRows } from "@/features/applications/questions";
+import { resolveApplicationConsentText } from "@/features/applications/consent";
+import { sendApplicationReceivedEmails } from "@/features/applications/notifications";
+import { runApplicationIntakeJobs } from "@/features/applications/intake-jobs";
+import { buildApplicationEventPayload } from "@/features/applications/application-events";
+import { createLogger } from "@/lib/logger";
+import type { ApplicationFormValues } from "@/lib/validations/applications";
+import {
+  persistDomainEvent,
+  publishPersistedDomainEvents,
+  type PersistedDomainEvent,
+} from "@/server/events/emit";
+import { emitWebhookEvent } from "@/server/webhooks/emit";
+
+/**
+ * The one way an application comes into existence. The hosted form, the public
+ * API, the candidate portal, the REST API, MCP, the talent pool, CSV import and
+ * the "add candidate" drawer all call this, so every path applies the same
+ * rules: the job must be open, the entry stage comes from the stage `kind`, a
+ * candidate cannot have two live applications to one job, the answers keep the
+ * question wording the candidate saw, consent is recorded, one canonical
+ * `application.created` event is emitted, and the same follow-up work (resume
+ * parse, duplicate check, auto-score) is scheduled.
+ *
+ * What differs between paths is explicit, in `APPLICATION_CHANNELS`.
+ */
+
+const log = createLogger("create-application");
+
+export type ApplicationChannel =
+  | "public_form"
+  | "public_api"
+  | "portal"
+  | "api"
+  | "mcp"
+  | "pool"
+  | "csv_import"
+  | "manual";
+
+type ChannelPolicy = {
+  /** Default value of `applications.source`. */
+  source: string;
+  /**
+   * The candidate submitted this themselves: they get the "application
+   * received" email, the hiring team gets the "new application" email, and
+   * their consent to the privacy notice is recorded.
+   */
+  selfServe: boolean;
+  /** A trashed profile with the same email is brought back (candidate applied again). */
+  restoreTrashedProfile: boolean;
+  /**
+   * Parse the resume, look for duplicates and auto-score once stored. Off for
+   * bulk imports, which would otherwise start one scoring job per row.
+   */
+  followUps: boolean;
+};
+
+export const APPLICATION_CHANNELS: Record<ApplicationChannel, ChannelPolicy> = {
+  public_form: { source: "public_form", selfServe: true, restoreTrashedProfile: true, followUps: true },
+  public_api: { source: "public_form", selfServe: true, restoreTrashedProfile: true, followUps: true },
+  portal: { source: "portal", selfServe: true, restoreTrashedProfile: false, followUps: true },
+  api: { source: "api", selfServe: false, restoreTrashedProfile: false, followUps: true },
+  mcp: { source: "sourced", selfServe: false, restoreTrashedProfile: false, followUps: true },
+  pool: { source: "sourced", selfServe: false, restoreTrashedProfile: false, followUps: true },
+  csv_import: { source: "csv_import", selfServe: false, restoreTrashedProfile: false, followUps: false },
+  manual: { source: "manual", selfServe: false, restoreTrashedProfile: false, followUps: true },
+};
+
+export type CreateApplicationFailureCode =
+  | "jobNotFound"
+  | "jobNotOpen"
+  | "notAccepting"
+  | "candidateNotFound"
+  | "alreadyApplied"
+  | "candidateBeingCreated"
+  | "resumeRequired"
+  | "resumeInvalid"
+  | "consentRequired";
+
+type Executor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** What a submitted form adds on top of the candidate's profile. */
+export type ApplicationSubmission = {
+  coverLetter?: string | null;
+  /** Answers by question id, as the candidate gave them. */
+  questionAnswers?: Record<string, string>;
+  resume?: {
+    key: string;
+    fileName?: string;
+    fileType?: string;
+    fileSize?: number;
+  } | null;
+  /** `given` is the ticked checkbox (needed when the workspace has legal pages). */
+  consent?: {
+    given: boolean;
+    ipAddress: string | null;
+    userAgent: string | null;
+  };
+};
+
+export type CreateApplicationInput = {
+  workspaceId: string;
+  jobId: string;
+  channel: ApplicationChannel;
+  /** Overrides the channel's default `applications.source`. */
+  source?: string;
+  candidate:
+    | { kind: "existing"; candidateId: string }
+    | { kind: "profile"; values: ApplicationFormValues };
+  /** The person acting for the candidate (recruiter, API key owner); null when self-serve. */
+  actorUserId?: string | null;
+  submission?: ApplicationSubmission;
+  /** The candidate's language (page locale or Accept-Language), for their first email. */
+  locale?: string | null;
+};
+
+/** Who and what the "application received" emails are about. */
+export type ApplicationReceivedEmail = {
+  candidateEmail: string;
+  candidateFirstName: string;
+  candidateName: string;
+  jobTitle: string;
+  workspaceId: string;
+  workspaceName: string;
+  workspaceSlug: string;
+  portalEnabled: boolean;
+  applicationId: string;
+  ownerEmails: string[];
+  ownerRecipients: Array<{ email: string; preferredEmailLocale: string | null }>;
+};
+
+/** What to run once the creating transaction has committed. */
+export type ApplicationCreatedEffects = {
+  /** Realtime + webhook delivery, received emails, resume parse / duplicate check / auto-score. */
+  run: () => Promise<void>;
+};
+
+export type CreateApplicationOutcome =
+  | { ok: false; code: CreateApplicationFailureCode }
+  | {
+      ok: true;
+      application: Application;
+      candidate: Candidate;
+      email: ApplicationReceivedEmail;
+      effects: ApplicationCreatedEffects;
+    };
+
+/** Map known uniqueness races to a stable failure code, or null. */
+export function getApplicationConflictCode(
+  error: unknown,
+): Extract<CreateApplicationFailureCode, "alreadyApplied" | "candidateBeingCreated"> | null {
+  const seen = new Set<unknown>();
+  const parts: string[] = [];
+  let current: unknown = error;
+
+  while (current && !seen.has(current)) {
+    seen.add(current);
+    if (typeof current !== "object") break;
+    const value = current as {
+      code?: unknown;
+      constraint?: unknown;
+      detail?: unknown;
+      message?: unknown;
+      cause?: unknown;
+    };
+    if (typeof value.code === "string") parts.push(value.code);
+    if (typeof value.constraint === "string") parts.push(value.constraint);
+    if (typeof value.detail === "string") parts.push(value.detail);
+    if (typeof value.message === "string") parts.push(value.message);
+    current = value.cause;
+  }
+
+  const description = parts.join(" ").toLowerCase();
+  if (
+    parts.includes("23505") &&
+    (description.includes("applications_workspace_candidate_job_idx") ||
+      (description.includes("applications") &&
+        description.includes("candidate") &&
+        description.includes("job")))
+  ) {
+    return "alreadyApplied";
+  }
+  if (
+    parts.includes("23505") &&
+    description.includes("candidates_workspace_email_idx")
+  ) {
+    return "candidateBeingCreated";
+  }
+  return null;
+}
+
+function normalizeEducationEntries(
+  entries: ApplicationFormValues["educationEntries"],
+): CandidateEducationEntry[] {
+  return entries.map((entry) => ({
+    id: entry.id,
+    school: entry.school,
+    degree: entry.degree ?? null,
+    field: entry.field ?? null,
+    startDate: entry.startDate ?? null,
+    endDate: entry.endDate ?? null,
+    description: entry.description ?? null,
+  }));
+}
+
+function normalizeExperienceEntries(
+  entries: ApplicationFormValues["experienceEntries"],
+): CandidateExperienceEntry[] {
+  return entries.map((entry) => ({
+    id: entry.id,
+    company: entry.company,
+    title: entry.title,
+    startDate: entry.startDate ?? null,
+    endDate: entry.current ? null : (entry.endDate ?? null),
+    current: entry.current ?? null,
+    location: entry.location ?? null,
+    description: entry.description ?? null,
+  }));
+}
+
+/** Run work after the response when there is a request, else right away. */
+function runAfterResponse(work: () => Promise<void>) {
+  const guarded = () =>
+    work().catch((error) => log.error({ error }, "application follow-up failed"));
+  try {
+    after(guarded);
+  } catch {
+    // No request scope (a script or a test): run it detached.
+    void guarded();
+  }
+}
+
+/**
+ * Create an application. Opens its own transaction, then delivers the
+ * after-commit effects (events, webhook, emails, follow-up jobs).
+ */
+export async function createApplication(
+  input: CreateApplicationInput,
+): Promise<CreateApplicationOutcome> {
+  const prepared = await prepareResume(input);
+  if (!prepared.ok) return prepared;
+
+  let outcome: CreateApplicationOutcome;
+  try {
+    outcome = await db.transaction((tx) =>
+      createApplicationInTx(tx, input, prepared.resume),
+    );
+  } catch (error) {
+    const conflict = getApplicationConflictCode(error);
+    if (conflict) return { ok: false, code: conflict };
+    throw error;
+  }
+  if (outcome.ok) await outcome.effects.run();
+  return outcome;
+}
+
+/**
+ * Check the uploaded resume before any transaction opens: verification reads
+ * the stored file, which must never hold a database transaction open.
+ */
+export async function prepareResume(
+  input: Pick<CreateApplicationInput, "workspaceId" | "submission">,
+): Promise<
+  | { ok: true; resume: VerifiedResumeUpload | null }
+  | { ok: false; code: "resumeInvalid" }
+> {
+  const resume = input.submission?.resume;
+  if (!resume) return { ok: true, resume: null };
+  const verified = await verifyResumeUpload({
+    workspaceId: input.workspaceId,
+    key: resume.key,
+    fileName: resume.fileName,
+    fileType: resume.fileType,
+    fileSize: resume.fileSize,
+  });
+  return verified ? { ok: true, resume: verified } : { ok: false, code: "resumeInvalid" };
+}
+
+/**
+ * The transactional core. Callers that already hold a transaction (CSV import)
+ * use this and run `outcome.effects.run()` after their commit.
+ */
+export async function createApplicationInTx(
+  tx: Tx,
+  input: CreateApplicationInput,
+  verifiedResume: VerifiedResumeUpload | null = null,
+): Promise<CreateApplicationOutcome> {
+  const { workspaceId, jobId } = input;
+  const policy = APPLICATION_CHANNELS[input.channel];
+  const now = new Date();
+
+  // KEY SHARE conflicts with the FOR UPDATE that status changes and stage
+  // changes take, so a job closing (or a stage being retyped) and an
+  // application arriving are ordered, never interleaved.
+  const [job] = await tx
+    .select({
+      id: jobs.id,
+      title: jobs.title,
+      status: jobs.status,
+      publishedAt: jobs.publishedAt,
+      validThrough: jobs.validThrough,
+      applicationConfig: jobs.applicationConfig,
+    })
+    .from(jobs)
+    .where(
+      and(
+        eq(jobs.id, jobId),
+        eq(jobs.workspaceId, workspaceId),
+        isNull(jobs.deletedAt),
+      ),
+    )
+    .for("key share")
+    .limit(1);
+  if (!job) return { ok: false, code: "jobNotFound" };
+  // Drafts, closed and expired jobs accept no applications on any path.
+  if (!isJobOpenForApplications(job, now)) return { ok: false, code: "jobNotOpen" };
+
+  const config = normalizeJobApplicationConfig(job.applicationConfig);
+  const submission = input.submission;
+  if (
+    submission &&
+    config.sections.profile.resume.visibility === "required" &&
+    !verifiedResume
+  ) {
+    return { ok: false, code: "resumeRequired" };
+  }
+
+  const [workspace] = await tx
+    .select({
+      name: organization.name,
+      slug: organization.slug,
+      portalEnabled: workspaceSettings.candidatePortalEnabled,
+      legalConfigured: workspaceSettings.legalConfigured,
+      consentText: workspaceSettings.consentCheckboxText,
+    })
+    .from(organization)
+    .leftJoin(
+      workspaceSettings,
+      eq(workspaceSettings.organizationId, organization.id),
+    )
+    .where(eq(organization.id, workspaceId))
+    .limit(1);
+  if (!workspace) throw new Error("Workspace could not be resolved.");
+
+  // With legal pages configured the candidate must tick the box. Without them
+  // the default notice is shown and applying counts as agreeing to it.
+  if (
+    policy.selfServe &&
+    workspace.legalConfigured &&
+    !submission?.consent?.given
+  ) {
+    return { ok: false, code: "consentRequired" };
+  }
+
+  const resolved = await resolveCandidate(tx, input, policy, now);
+  if (!resolved.ok) return resolved;
+  const { candidate } = resolved;
+
+  // A candidate can have one live application per job. A rejected or withdrawn
+  // one does not block applying again; an active or hired one does.
+  const [duplicate] = await tx
+    .select({ id: applications.id })
+    .from(applications)
+    .where(
+      and(
+        eq(applications.workspaceId, workspaceId),
+        eq(applications.candidateId, candidate.id),
+        eq(applications.jobId, job.id),
+        inArray(applications.status, ["active", "hired"]),
+      ),
+    )
+    .limit(1);
+  if (duplicate) return { ok: false, code: "alreadyApplied" };
+
+  const firstStage = await resolveEntryStage(tx, { workspaceId, jobId: job.id });
+  if (!firstStage) return { ok: false, code: "notAccepting" };
+
+  await lockApplicationPipelineOrder(tx, workspaceId, firstStage.id);
+  const [nextOrder] = await tx
+    .select({
+      value: sql<number>`coalesce(max(${applications.pipelineOrder}), 0) + 1`,
+    })
+    .from(applications)
+    .where(
+      and(
+        eq(applications.workspaceId, workspaceId),
+        eq(applications.currentStageId, firstStage.id),
+      ),
+    );
+
+  const values = input.candidate.kind === "profile" ? input.candidate.values : null;
+  const educationEntries = values
+    ? normalizeEducationEntries(values.educationEntries)
+    : (candidate.educationEntries ?? []);
+  const experienceEntries = values
+    ? normalizeExperienceEntries(values.experienceEntries)
+    : (candidate.experienceEntries ?? []);
+  const coverLetter = submission?.coverLetter ?? values?.coverLetter ?? null;
+  const source = input.source ?? policy.source;
+
+  const [application] = await tx
+    .insert(applications)
+    .values({
+      workspaceId,
+      candidateId: candidate.id,
+      jobId: job.id,
+      currentStageId: firstStage.id,
+      pipelineOrder: nextOrder?.value ?? 1,
+      source,
+      status: "active",
+      appliedAt: now,
+      coverLetter,
+      snapshot: {
+        firstName: candidate.firstName,
+        lastName: candidate.lastName,
+        email: candidate.email,
+        phone: values?.phone ?? candidate.phone ?? null,
+        address: values ? (values.address ?? values.location ?? null) : (candidate.address ?? null),
+        photoUrl: values?.photoUrl ?? candidate.avatarUrl ?? null,
+        headline: values?.headline ?? candidate.headline ?? null,
+        linkedinUrl: values?.linkedinUrl ?? candidate.linkedinUrl ?? null,
+        githubUrl: values?.githubUrl ?? candidate.githubUrl ?? null,
+        websiteUrl: values?.websiteUrl ?? candidate.websiteUrl ?? null,
+        coverLetter,
+        educationEntries,
+        experienceEntries,
+        resumeUrl: verifiedResume?.fileUrl ?? null,
+        resumeFileName: verifiedResume?.fileName ?? null,
+        resumeFileType: verifiedResume?.fileType ?? null,
+        resumeFileSize: verifiedResume?.fileSize ?? null,
+      },
+    })
+    .returning();
+  if (!application) throw new Error("Application could not be created.");
+
+  if (verifiedResume) {
+    await tx.insert(candidateFiles).values({
+      workspaceId,
+      candidateId: candidate.id,
+      fileName: verifiedResume.fileName,
+      fileUrl: verifiedResume.fileUrl,
+      fileType: verifiedResume.fileType,
+      fileSize: verifiedResume.fileSize,
+      uploadedById: input.actorUserId ?? null,
+    });
+  }
+
+  await tx.insert(applicationStageHistory).values({
+    workspaceId,
+    applicationId: application.id,
+    fromStageId: null,
+    toStageId: firstStage.id,
+    movedById: input.actorUserId ?? null,
+  });
+
+  if (submission?.questionAnswers) {
+    await storeAnswers(tx, {
+      workspaceId,
+      jobId: job.id,
+      applicationId: application.id,
+      questions: config.questions,
+      answers: submission.questionAnswers,
+    });
+  }
+
+  const candidateName = `${candidate.firstName} ${candidate.lastName}`.trim();
+  await tx.insert(activityEvents).values({
+    workspaceId,
+    actorId: input.actorUserId ?? null,
+    entityType: "application",
+    entityId: application.id,
+    type: "application.created",
+    // Answers live in application_answers; the activity entry only records
+    // what is not stored anywhere else.
+    metadata: {
+      source,
+      jobTitle: job.title,
+      candidateName,
+      resumeFileName: verifiedResume?.fileName ?? null,
+      acceptedAgreements: config.questions
+        .filter(
+          (question) =>
+            question.type === "consent" &&
+            submission?.questionAnswers?.[question.id] === "agree",
+        )
+        .map((question) => ({
+          questionId: question.id,
+          title: question.label,
+          text: question.description ?? "",
+          acceptedLabel: question.agreeLabel ?? "I agree",
+          declinedLabel: question.disagreeLabel ?? "I do not agree",
+        })),
+    },
+  });
+
+  // Proof of consent (GDPR Art. 7), for every candidate-submitted application.
+  if (policy.selfServe) {
+    await tx.insert(consentRecords).values({
+      workspaceId,
+      candidateId: candidate.id,
+      applicationId: application.id,
+      consentType: "data_processing",
+      consentText: resolveApplicationConsentText({
+        legalConfigured: workspace.legalConfigured,
+        consentCheckboxText: workspace.consentText,
+      }),
+      granted: true,
+      ipAddress: submission?.consent?.ipAddress ?? null,
+      userAgent: submission?.consent?.userAgent ?? null,
+    });
+  }
+
+  const recipients = policy.selfServe
+    ? await loadHiringTeamRecipients(tx, workspaceId, job.id)
+    : [];
+
+  // One canonical payload for every channel and every consumer (webhooks,
+  // automations, the inbox).
+  const payload = buildApplicationEventPayload(application, {
+    candidate: { id: candidate.id, email: candidate.email, name: candidateName },
+    job: { id: job.id, title: job.title },
+    source,
+  });
+  const domainEvent = await persistDomainEvent(tx, {
+    name: "application.created",
+    workspaceId,
+    actorId: input.actorUserId ?? undefined,
+    aggregateType: "application",
+    aggregateId: application.id,
+    payload,
+  });
+
+  const email: ApplicationReceivedEmail = {
+    candidateEmail: candidate.email,
+    candidateFirstName: candidate.firstName,
+    candidateName,
+    jobTitle: job.title,
+    workspaceId,
+    workspaceName: workspace.name,
+    workspaceSlug: workspace.slug,
+    portalEnabled: workspace.portalEnabled === true,
+    applicationId: application.id,
+    ownerEmails: recipients.map((recipient) => recipient.email),
+    ownerRecipients: recipients,
+  };
+
+  return {
+    ok: true,
+    application,
+    candidate,
+    email,
+    effects: {
+      run: () =>
+        deliverApplicationCreated({
+          domainEvent,
+          payload,
+          selfServe: policy.selfServe,
+          followUps: policy.followUps,
+          email,
+          actorUserId: input.actorUserId ?? null,
+        }),
+    },
+  };
+}
+
+async function deliverApplicationCreated(input: {
+  domainEvent: PersistedDomainEvent;
+  payload: Record<string, unknown>;
+  selfServe: boolean;
+  followUps: boolean;
+  email: ApplicationReceivedEmail;
+  actorUserId: string | null;
+}) {
+  const { email } = input;
+  await publishPersistedDomainEvents([input.domainEvent]);
+  await emitWebhookEvent(
+    email.workspaceId,
+    "application.created",
+    { ...input.payload, eventId: input.domainEvent.eventId },
+    {
+      actorId: input.actorUserId ?? undefined,
+      skipDomainEvent: true,
+      eventId: input.domainEvent.eventId,
+    },
+  );
+  // The helper awaits durable outbox inserts before returning, so serverless
+  // runtimes cannot finish the response before the emails are queued.
+  if (input.selfServe) await sendApplicationReceivedEmails(email);
+
+  if (!input.followUps) return;
+  const candidateId = (input.payload.candidate as { id: string }).id;
+  runAfterResponse(() =>
+    runApplicationIntakeJobs({
+      applicationId: email.applicationId,
+      candidateId,
+      workspaceId: email.workspaceId,
+    }),
+  );
+}
+
+async function resolveCandidate(
+  tx: Tx,
+  input: CreateApplicationInput,
+  policy: ChannelPolicy,
+  now: Date,
+): Promise<
+  | { ok: true; candidate: Candidate }
+  | { ok: false; code: "candidateNotFound" | "alreadyApplied" | "candidateBeingCreated" }
+> {
+  const { workspaceId } = input;
+  const locale = normalizeEmailLocale(input.locale);
+
+  if (input.candidate.kind === "existing") {
+    const [candidate] = await tx
+      .select()
+      .from(candidates)
+      .where(
+        and(
+          eq(candidates.id, input.candidate.candidateId),
+          eq(candidates.workspaceId, workspaceId),
+          isNull(candidates.deletedAt),
+        ),
+      )
+      .limit(1);
+    if (!candidate) return { ok: false, code: "candidateNotFound" };
+    return { ok: true, candidate: await fillLocale(tx, candidate, locale) };
+  }
+
+  const values = input.candidate.values;
+  const [existing] = await tx
+    .select()
+    .from(candidates)
+    .where(
+      and(
+        eq(candidates.workspaceId, workspaceId),
+        sql`lower(${candidates.email}) = ${values.email.toLowerCase()}`,
+      ),
+    )
+    .limit(1);
+
+  const submittedAddress = values.address ?? values.location ?? null;
+  const educationEntries = normalizeEducationEntries(values.educationEntries);
+  const experienceEntries = normalizeExperienceEntries(values.experienceEntries);
+
+  if (existing) {
+    // A live application blocks before anything is restored or updated, so a
+    // retry never undeletes a trashed profile just because it is not accepted.
+    const [live] = await tx
+      .select({ id: applications.id })
+      .from(applications)
+      .where(
+        and(
+          eq(applications.workspaceId, workspaceId),
+          eq(applications.candidateId, existing.id),
+          eq(applications.jobId, input.jobId),
+          inArray(applications.status, ["active", "hired"]),
+        ),
+      )
+      .limit(1);
+    if (live) return { ok: false, code: "alreadyApplied" };
+
+    if (!existing.deletedAt) {
+      return { ok: true, candidate: await fillLocale(tx, existing, locale) };
+    }
+    if (!policy.restoreTrashedProfile) {
+      return { ok: false, code: "candidateNotFound" };
+    }
+    const [restored] = await tx
+      .update(candidates)
+      .set({
+        deletedAt: null,
+        firstName: values.firstName,
+        lastName: values.lastName,
+        phone: values.phone ?? existing.phone,
+        address: submittedAddress ?? existing.address,
+        linkedinUrl: values.linkedinUrl ?? existing.linkedinUrl,
+        githubUrl: values.githubUrl ?? existing.githubUrl,
+        websiteUrl: values.websiteUrl ?? existing.websiteUrl,
+        avatarUrl: values.photoUrl ?? existing.avatarUrl,
+        headline: values.headline ?? existing.headline,
+        educationEntries:
+          educationEntries.length > 0 ? educationEntries : existing.educationEntries,
+        experienceEntries:
+          experienceEntries.length > 0 ? experienceEntries : existing.experienceEntries,
+        skills: values.skills && values.skills.length > 0 ? values.skills : existing.skills,
+        experienceYears: values.experienceYears ?? existing.experienceYears,
+        preferredEmailLocale: existing.preferredEmailLocale ?? locale,
+        updatedAt: now,
+      })
+      .where(
+        and(eq(candidates.id, existing.id), eq(candidates.workspaceId, workspaceId)),
+      )
+      .returning();
+    return { ok: true, candidate: restored ?? existing };
+  }
+
+  const [created] = await tx
+    .insert(candidates)
+    .values({
+      workspaceId,
+      firstName: values.firstName,
+      lastName: values.lastName,
+      email: values.email,
+      phone: values.phone,
+      address: submittedAddress,
+      linkedinUrl: values.linkedinUrl,
+      githubUrl: values.githubUrl,
+      websiteUrl: values.websiteUrl,
+      avatarUrl: values.photoUrl,
+      headline: values.headline,
+      educationEntries,
+      experienceEntries,
+      skills: values.skills ?? [],
+      experienceYears: values.experienceYears ?? null,
+      preferredEmailLocale: locale,
+    })
+    .returning();
+  if (!created) throw new Error("Candidate could not be created.");
+  return { ok: true, candidate: created };
+}
+
+/** Record the candidate's language on first contact, never overriding a choice. */
+async function fillLocale(
+  tx: Executor,
+  candidate: Candidate,
+  locale: EmailLocale | null,
+): Promise<Candidate> {
+  if (!locale || candidate.preferredEmailLocale) return candidate;
+  const [updated] = await tx
+    .update(candidates)
+    .set({ preferredEmailLocale: locale })
+    .where(eq(candidates.id, candidate.id))
+    .returning();
+  return updated ?? candidate;
+}
+
+async function storeAnswers(
+  tx: Tx,
+  input: {
+    workspaceId: string;
+    jobId: string;
+    applicationId: string;
+    questions: ReturnType<typeof normalizeJobApplicationConfig>["questions"];
+    answers: Record<string, string>;
+  },
+) {
+  const rows = await tx
+    .select({ id: applicationQuestions.id, key: applicationQuestions.key })
+    .from(applicationQuestions)
+    .where(
+      and(
+        eq(applicationQuestions.workspaceId, input.workspaceId),
+        eq(applicationQuestions.jobId, input.jobId),
+      ),
+    )
+    .orderBy(asc(applicationQuestions.order));
+  const rowByKey = new Map(rows.map((row) => [row.key, row.id]));
+
+  // The job's current configuration decides which questions exist; a question
+  // removed from the form is never asked again, even though its row is kept.
+  const persistable = input.questions.flatMap((question) => {
+    const dbId = rowByKey.get(question.id);
+    return dbId
+      ? [{ dbId, id: question.id, label: question.label, type: question.type, required: question.required }]
+      : [];
+  });
+  const answerRows = buildQuestionAnswerRows({
+    workspaceId: input.workspaceId,
+    applicationId: input.applicationId,
+    questions: persistable,
+    answers: input.answers,
+  }).filter((row) => row.answer.length > 0 && row.questionType !== "info");
+  if (answerRows.length > 0) await tx.insert(applicationAnswers).values(answerRows);
+}
+
+async function loadHiringTeamRecipients(
+  tx: Tx,
+  workspaceId: string,
+  jobId: string,
+): Promise<Array<{ email: string; preferredEmailLocale: string | null }>> {
+  // The "new application" email goes to the job's active hiring-team members,
+  // like the in-app notification. When the job has none, the active owners get
+  // it. Inactive or suspended members never receive candidate details.
+  const columns = {
+    email: authUsers.email,
+    preferredEmailLocale: authUsers.preferredEmailLocale,
+  };
+  const team = await tx
+    .selectDistinct(columns)
+    .from(jobHiringTeam)
+    .innerJoin(
+      authMembers,
+      and(
+        eq(authMembers.userId, jobHiringTeam.userId),
+        eq(authMembers.organizationId, workspaceId),
+        eq(authMembers.status, "active"),
+      ),
+    )
+    .innerJoin(authUsers, eq(authUsers.id, jobHiringTeam.userId))
+    .where(
+      and(
+        eq(jobHiringTeam.workspaceId, workspaceId),
+        eq(jobHiringTeam.jobId, jobId),
+      ),
+    );
+  if (team.length > 0) return team;
+  return tx
+    .select(columns)
+    .from(authMembers)
+    .innerJoin(authUsers, eq(authUsers.id, authMembers.userId))
+    .where(
+      and(
+        eq(authMembers.organizationId, workspaceId),
+        eq(authMembers.role, "owner"),
+        eq(authMembers.status, "active"),
+      ),
+    );
+}

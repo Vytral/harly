@@ -21,8 +21,12 @@ import {
   type TransitionActor,
 } from "@/features/applications/transitions";
 import { ConcurrencyConflictError } from "@/lib/concurrent";
+import {
+  createApplication,
+  type ApplicationChannel,
+  type CreateApplicationFailureCode,
+} from "@/features/applications/create-application";
 
-import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import { emitWebhookEvent } from "@/server/webhooks/emit";
 import {
   persistDomainEvent,
@@ -135,129 +139,52 @@ export async function getApplicationForApi(input: {
   return application;
 }
 
+/** A refused application, as the API error clients already know. */
+function applicationFailureToApiError(code: CreateApplicationFailureCode): ApiError {
+  switch (code) {
+    case "jobNotFound":
+      return ApiError.notFound("Job not found.");
+    case "candidateNotFound":
+      return ApiError.notFound("Candidate not found.");
+    case "jobNotOpen":
+      return ApiError.unprocessable(
+        "This job is not open for applications. Only published, unexpired jobs accept them.",
+      );
+    case "notAccepting":
+      return ApiError.unprocessable(
+        "This job has no open pipeline stage to receive applications.",
+      );
+    case "alreadyApplied":
+      return ApiError.conflict("This candidate has already applied to this job.");
+    case "candidateBeingCreated":
+      return ApiError.conflict("This candidate is being created. Try again.");
+    default:
+      return ApiError.unprocessable("The application could not be created.");
+  }
+}
+
+/**
+ * Add an existing candidate to a job for a recruiter-side caller (REST API,
+ * MCP, the talent pool, "add candidate"). The job must be open on every path.
+ */
 export async function createApplicationForApi(input: {
   workspaceId: string;
   jobId: string;
   candidateId: string;
   source?: string;
-  /** Publishable keys may only apply to jobs that are public (open, published). */
-  requirePublicJob?: boolean;
+  channel?: Extract<ApplicationChannel, "api" | "mcp" | "pool" | "manual">;
+  actorUserId?: string | null;
 }): Promise<Application> {
-  const { workspaceId, jobId, candidateId } = input;
-
-  const { application, event } = await db.transaction(async (tx) => {
-    // KEY SHARE conflicts with the FOR UPDATE that every stage change takes, so
-    // the entry stage read below cannot race a concurrent kind change.
-    const [job] = await tx
-      .select({ id: jobs.id })
-      .from(jobs)
-      .where(
-        and(
-          eq(jobs.id, jobId),
-          eq(jobs.workspaceId, workspaceId),
-          isNull(jobs.deletedAt),
-          input.requirePublicJob ? publicJobVisibilityConditions() : undefined,
-        ),
-      )
-      .for("key share")
-      .limit(1);
-    if (!job) throw ApiError.notFound("Job not found.");
-
-    const [candidate] = await tx
-      .select({ id: candidates.id })
-      .from(candidates)
-      .where(
-        and(
-          eq(candidates.id, candidateId),
-          eq(candidates.workspaceId, workspaceId),
-          isNull(candidates.deletedAt),
-        ),
-      )
-      .limit(1);
-    if (!candidate) throw ApiError.notFound("Candidate not found.");
-
-    const firstStage = await resolveEntryStage(tx, { workspaceId, jobId });
-    if (!firstStage) {
-      throw ApiError.unprocessable(
-        "This job has no open pipeline stage to receive applications.",
-      );
-    }
-
-    // Serialise writes entering one stage. Besides preserving pipeline order,
-    // this makes the duplicate read below safe under concurrent API requests.
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtext(${workspaceId} || ':' || ${firstStage.id}))`,
-    );
-
-    const [duplicate] = await tx
-      .select({ id: applications.id })
-      .from(applications)
-      .where(
-        and(
-          eq(applications.workspaceId, workspaceId),
-          eq(applications.candidateId, candidateId),
-          eq(applications.jobId, jobId),
-        ),
-      )
-      .limit(1);
-    if (duplicate) {
-      throw ApiError.conflict(
-        "This candidate has already applied to this job.",
-      );
-    }
-
-    const [nextOrder] = await tx
-      .select({
-        value: sql<number>`coalesce(max(${applications.pipelineOrder}), 0) + 1`,
-      })
-      .from(applications)
-      .where(
-        and(
-          eq(applications.workspaceId, workspaceId),
-          eq(applications.currentStageId, firstStage.id),
-        ),
-      );
-
-    const [created] = await tx
-      .insert(applications)
-      .values({
-        workspaceId,
-        candidateId,
-        jobId,
-        currentStageId: firstStage.id,
-        pipelineOrder: nextOrder?.value ?? 1,
-        source: input.source ?? "api",
-        status: "active",
-        appliedAt: new Date(),
-      })
-      .returning();
-
-    await tx.insert(applicationStageHistory).values({
-      workspaceId,
-      applicationId: created.id,
-      fromStageId: null,
-      toStageId: firstStage.id,
-      movedById: null,
-    });
-
-    return {
-      application: created,
-      event: await persistDomainEvent(tx, {
-        name: "application.created",
-        workspaceId,
-        aggregateType: "application",
-        aggregateId: created.id,
-        payload: { application: serializeApplication(created) },
-      }),
-    };
+  const outcome = await createApplication({
+    workspaceId: input.workspaceId,
+    jobId: input.jobId,
+    channel: input.channel ?? "api",
+    source: input.source,
+    candidate: { kind: "existing", candidateId: input.candidateId },
+    actorUserId: input.actorUserId ?? null,
   });
-
-  await publishPersistedDomainEvents([event]);
-  await emitWebhookEvent(workspaceId, "application.created", {
-    application: serializeApplication(application),
-    eventId: event.eventId,
-  }, { skipDomainEvent: true, eventId: event.eventId });
-  return application;
+  if (!outcome.ok) throw applicationFailureToApiError(outcome.code);
+  return outcome.application;
 }
 
 export type BulkApplicationItem =

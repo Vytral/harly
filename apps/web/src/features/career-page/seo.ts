@@ -112,7 +112,7 @@ export function jobPostingJsonLd(workspace: WorkspaceBoardBranding, job: Job) {
     posting.jobLocation = { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: job.location ?? undefined, addressRegion: job.jobLocationRegion ?? undefined, addressCountry: job.jobLocationCountry ?? undefined } };
   }
   if (job.salaryMin != null && job.salaryMax != null && job.currency && job.salaryPeriod) {
-    posting.baseSalary = { "@type": "MonetaryAmount", currency: job.currency, value: { "@type": "QuantitativeValue", minValue: job.salaryMin, maxValue: job.salaryMax, unitText: job.salaryPeriod === "annual" ? "YEAR" : "MONTH" } };
+    posting.baseSalary = { "@type": "MonetaryAmount", currency: job.currency, value: { "@type": "QuantitativeValue", minValue: job.salaryMin, maxValue: job.salaryMax, unitText: job.salaryPeriod === "annual" ? "YEAR" : job.salaryPeriod === "hourly" ? "HOUR" : "MONTH" } };
   }
   return posting;
 }

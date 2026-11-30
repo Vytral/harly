@@ -7,7 +7,10 @@ import type { Route } from "next";
 import { Search } from "lucide-react";
 
 import { JobStatusBadge } from "@/components/ui/StatusBadge";
-import { JobActionsMenu } from "@/features/jobs/JobActionsMenu";
+import {
+  JobActionsMenu,
+  type JobActionsPermissions,
+} from "@/features/jobs/JobActionsMenu";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,6 +24,7 @@ import {
 } from "@/components/ui/human-table";
 import { ShortDate } from "@/lib/date-hydration";
 import { JobIdentity } from "@/features/jobs/JobIdentity";
+import { canonicalDepartments, departmentKey } from "@/features/jobs/department";
 import {
   formatEmploymentType,
   formatWorkplaceType,
@@ -37,24 +41,29 @@ export type JobRow = {
   status: "draft" | "open" | "closed";
   applicants: number;
   activeApplicants: number;
+  hiredApplicants: number;
   newApplicants: number;
+  openings: number;
   createdAt: Date;
 };
 
 type SortKey = "recent" | "oldest" | "applicants" | "title";
 
-function uniqueSorted(values: (string | null)[]) {
-  return Array.from(
-    new Set(values.filter((v): v is string => Boolean(v && v.trim()))),
-  ).sort((a, b) => a.localeCompare(b));
-}
 
 const STATUS_OPTIONS = ["draft", "open", "closed"];
 const EMPLOYMENT_OPTIONS = ["full_time", "part_time", "contract", "internship"];
 const WORKPLACE_OPTIONS = ["remote", "hybrid", "onsite"];
 
 const SORT_OPTIONS = ["recent", "oldest", "applicants", "title"];
-export function JobsTable({ jobs }: { jobs: JobRow[] }) {
+export function JobsTable({
+  jobs,
+  workspaceSlug,
+  permissions,
+}: {
+  jobs: JobRow[];
+  workspaceSlug: string;
+  permissions: JobActionsPermissions;
+}) {
   const t = useTranslations("jobs.table");
   const statusLabels = { draft: t("draft"), open: t("open"), closed: t("closed") };
   const sortLabels = { recent: t("mostRecent"), oldest: t("oldest"), applicants: t("mostApplicants"), title: t("titleAZ") };
@@ -65,8 +74,9 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
   const [workplace, setWorkplace] = useState(FILTER_ALL);
   const [sortKey, setSortKey] = useState<SortKey>("recent");
 
+  // "Engineering" and "engineering" are one department.
   const departments = useMemo(
-    () => uniqueSorted(jobs.map((j) => j.department)),
+    () => canonicalDepartments(jobs.map((j) => j.department)),
     [jobs],
   );
 
@@ -81,7 +91,7 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
         if (!haystack.includes(q)) return false;
       }
       if (status !== FILTER_ALL && j.status !== status) return false;
-      if (dept !== FILTER_ALL && j.department !== dept) return false;
+      if (dept !== FILTER_ALL && departmentKey(j.department) !== departmentKey(dept)) return false;
       if (employment !== FILTER_ALL && j.employmentType !== employment)
         return false;
       if (workplace !== FILTER_ALL && j.workplaceType !== workplace) return false;
@@ -242,12 +252,23 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
                     {job.activeApplicants}/{job.applicants}
                     <span className="sr-only">{t("candidatesActive")}</span>
                   </span>
+                  <span className="ml-2 text-[12px] tabular-nums text-soft-ink">
+                    {t("hired", { hired: job.hiredApplicants, openings: job.openings })}
+                  </span>
                 </Td>
                 <Td>
                   <JobStatusBadge status={job.status} />
                 </Td>
                 <Td className="w-12 text-right">
-                  <JobActionsMenu jobId={job.id} slug={job.slug} />
+                  <JobActionsMenu
+                    jobId={job.id}
+                    slug={job.slug}
+                    jobTitle={job.title}
+                    status={job.status}
+                    workspaceSlug={workspaceSlug}
+                    activeApplications={job.activeApplicants}
+                    permissions={permissions}
+                  />
                 </Td>
               </Tr>
             ))}

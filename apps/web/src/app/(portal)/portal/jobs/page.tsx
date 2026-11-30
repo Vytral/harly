@@ -1,11 +1,12 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { desc, eq, and, inArray, isNull } from "drizzle-orm";
+import { desc, eq, and, inArray } from "drizzle-orm";
 import type { Route } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { applications, db, jobs } from "@harly/db";
+import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShell } from "@/features/portal/PortalShellServer";
 import {
@@ -59,7 +60,13 @@ function formatSalary(
     v >= 1000
       ? t("salary.thousandAmount", { currency: cur, value: Math.round(v / 1000) })
       : t("salary.amount", { currency: cur, value: v });
-  const suffix = t(period === "monthly" ? "salary.perMonth" : "salary.perYear");
+  const suffix = t(
+    period === "monthly"
+      ? "salary.perMonth"
+      : period === "hourly"
+        ? "salary.perHour"
+        : "salary.perYear",
+  );
   if (min && max) return t("salary.range", { min: fmt(min), max: fmt(max), period: suffix });
   if (min) return t("salary.from", { amount: fmt(min), period: suffix });
   return t("salary.upTo", { amount: fmt(max!), period: suffix });
@@ -92,8 +99,7 @@ export default async function PortalJobsPage() {
     .where(
       and(
         eq(jobs.workspaceId, session.workspaceId),
-        eq(jobs.status, "open"),
-        isNull(jobs.deletedAt),
+        publicJobVisibilityConditions(),
       ),
     )
     .orderBy(desc(jobs.publishedAt));

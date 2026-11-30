@@ -245,7 +245,9 @@ function CompensationStep({ d, focus }: { d: StepDraft; focus: string | null }) 
   const text = range
     ? f.salaryPeriod === "monthly"
       ? t("salaryMonthly", { range })
-      : t("salaryYearly", { range })
+      : f.salaryPeriod === "hourly"
+        ? t("salaryHourly", { range })
+        : t("salaryYearly", { range })
     : null;
   const top = Math.max(f.salaryMax ?? 0, f.salaryMin ?? 0, 1);
   const lo = f.salaryMin != null ? (f.salaryMin / top) * 100 : 0;

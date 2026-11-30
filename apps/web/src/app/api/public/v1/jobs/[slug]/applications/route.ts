@@ -1,12 +1,10 @@
 import { ApiError } from "@harly/api";
-import { after } from "next/server";
 
 import {
   createPublicApplication,
   getPublicJobApplicationContext,
+  type PublicApplicationFailureCode,
 } from "@/features/applications/data";
-import { sendApplicationReceivedEmails } from "@/features/applications/notifications";
-import { runApplicationIntakeJobs } from "@/features/applications/intake-jobs";
 import {
   createApplicationFormSchema,
   validateApplicationQuestionAnswers,
@@ -16,6 +14,7 @@ import { readJsonBody } from "@/server/api/body";
 import { clientIp, enforceRateLimit } from "@/server/api/ratelimit";
 import { verifyCaptchaToken } from "@/lib/captcha";
 import { HONEYPOT_FIELD, isHoneypotTripped } from "@/lib/honeypot";
+import { negotiateLocale } from "@/i18n/negotiate";
 import { apiOk, corsPreflight, withApi } from "@/server/api/respond";
 
 export const runtime = "nodejs";
@@ -24,8 +23,35 @@ export const maxDuration = 60;
 type Context = { params: Promise<{ slug: string }> };
 
 /**
+ * What a failed application tells an anonymous caller. Only states they can act
+ * on get their own status; a duplicate is NOT one of them (see the handler):
+ * answering "you already applied" would tell anyone which email addresses have.
+ */
+function failureToApiError(
+  code: Exclude<PublicApplicationFailureCode, "alreadyApplied" | "duplicateApplication">,
+  message: string,
+): ApiError {
+  switch (code) {
+    case "jobUnavailable":
+      return ApiError.notFound(message);
+    case "resumeRequired":
+    case "resumeInvalid":
+    case "consentRequired":
+      return ApiError.unprocessable(message);
+    case "candidateBeingCreated":
+    case "notAccepting":
+      return ApiError.conflict(message);
+  }
+}
+
+/**
  * POST /api/public/v1/jobs/{slug}/applications , submit an application from a
  * custom form or the embed widget. CORS-open; rate-limited + honeypot-guarded.
+ *
+ * Responses: 201 received (also when the email had already applied, so the
+ * endpoint never reveals that), 404 unknown or closed job, 422 invalid input
+ * (with `details` per field), 409 the job cannot take applications right now,
+ * 403 failed verification, 429 rate limited.
  */
 export const POST = withApi(
   async (request, context) => {
@@ -51,26 +77,6 @@ export const POST = withApi(
       throw ApiError.badRequest("Expected a JSON body.");
     }
 
-    // Anti-bot: the public apply API is the documented custom-form / embed
-    // entrypoint, so the CAPTCHA challenge MUST be enforced here too (not
-    // only in the Server Action). When a global secret is configured this is
-    // mandatory for every workspace; the token is supplied by the embed widget.
-    // `captchaToken` is the current key; `turnstileToken` stays accepted so
-    // older embedded widgets keep working.
-    const token = body.captchaToken ?? body.turnstileToken;
-    const tokenStr =
-      typeof token === "string" && token.length > 0 ? token : null;
-    const captchaOk = await verifyCaptchaToken(
-      tokenStr,
-      workspace.workspaceId,
-      clientIp(request),
-    );
-    if (!captchaOk) {
-      throw ApiError.forbidden(
-        "Verification failed. Complete the challenge and try again.",
-      );
-    }
-
     // Honeypot: real users never fill this hidden field.
     if (isHoneypotTripped(body[HONEYPOT_FIELD])) {
       throw ApiError.badRequest("Rejected.");
@@ -84,6 +90,8 @@ export const POST = withApi(
       throw ApiError.notFound("Job not available.");
     }
 
+    // Validate before the challenge: a CAPTCHA token works once, so spending it
+    // on a request that is then refused for a typo would waste the token.
     const schema = createApplicationFormSchema(jobContext.applicationConfig);
     const parsed = schema.safeParse(body);
     if (!parsed.success) {
@@ -108,33 +116,57 @@ export const POST = withApi(
       );
     }
 
+    // Anti-bot: the public apply API is the documented custom-form / embed
+    // entrypoint, so the CAPTCHA challenge MUST be enforced here too (not
+    // only in the Server Action). When a global secret is configured this is
+    // mandatory for every workspace; the token is supplied by the embed widget.
+    // `captchaToken` is the current key; `turnstileToken` stays accepted so
+    // older embedded widgets keep working.
+    const token = body.captchaToken ?? body.turnstileToken;
+    const tokenStr =
+      typeof token === "string" && token.length > 0 ? token : null;
+    const captchaOk = await verifyCaptchaToken(
+      tokenStr,
+      workspace.workspaceId,
+      remoteIp,
+    );
+    if (!captchaOk) {
+      throw ApiError.forbidden(
+        "Verification failed. Complete the challenge and try again.",
+      );
+    }
+
+    // The candidate's language for their first email: an explicit `locale`, else
+    // the browser's Accept-Language.
+    const requestedLanguage =
+      typeof body.locale === "string" && body.locale.trim()
+        ? body.locale
+        : request.headers.get("accept-language");
+    const locale = requestedLanguage ? negotiateLocale(requestedLanguage) : null;
+
     const result = await createPublicApplication(
       { jobSlug: slug, workspaceSlug: workspace.slug },
       parsed.data,
       {
-        consent: consentGiven
-          ? {
-              consentText: jobContext.applicationConfig.consentText,
-              ipAddress: remoteIp,
-              userAgent: request.headers.get("user-agent"),
-            }
-          : null,
+        channel: "public_api",
+        consent: {
+          given: consentGiven,
+          ipAddress: remoteIp,
+          userAgent: request.headers.get("user-agent"),
+        },
+        locale,
       },
     );
     if (!result.ok) {
-      throw ApiError.conflict(result.message);
+      if (result.code === "alreadyApplied" || result.code === "duplicateApplication") {
+        // Indistinguishable from a first application.
+        return apiOk(
+          { received: true, message: "Application received." },
+          { cors: true, status: 201 },
+        );
+      }
+      throw failureToApiError(result.code, result.message);
     }
-
-    // Wait until the durable email outbox rows exist before acknowledging the
-    // application. Delivery itself remains retryable by the outbox worker.
-    await sendApplicationReceivedEmails(result.email);
-    after(async () => {
-      await runApplicationIntakeJobs({
-        applicationId: result.applicationId,
-        candidateId: result.candidateId,
-        workspaceId: jobContext.workspaceId,
-      });
-    });
 
     return apiOk(
       { received: true, message: "Application received." },

@@ -308,6 +308,7 @@ function buildTitle(
   event: WebhookEvent,
   candidateName: string | null,
   jobTitle: string | null,
+  data: EventPayload = {},
 ): string {
   const label = WEBHOOK_EVENT_LABELS[event] ?? event;
 
@@ -344,6 +345,12 @@ function buildTitle(
   if (event === "job.published" && jobTitle) {
     return `${jobTitle} published`;
   }
+  if (event === "job.closed" && jobTitle) {
+    if (data.reason === "filled") return `${jobTitle} is filled and closed`;
+    if (data.reason === "expired") {
+      return `${jobTitle} closed: apply-until date passed`;
+    }
+  }
 
   return label;
 }
@@ -353,6 +360,7 @@ function buildCopy(
   event: WebhookEvent,
   candidateName: string | null,
   jobTitle: string | null,
+  data: EventPayload = {},
 ): NotificationCopy {
   if (event === "application.created" && candidateName) {
     return { key: "candidateApplied", values: { candidateName } };
@@ -386,6 +394,14 @@ function buildCopy(
   }
   if (event === "job.published" && jobTitle) {
     return { key: "jobPublishedNamed", values: { jobTitle } };
+  }
+  if (event === "job.closed" && jobTitle) {
+    if (data.reason === "filled") {
+      return { key: "jobClosedFilled", values: { jobTitle } };
+    }
+    if (data.reason === "expired") {
+      return { key: "jobExpired", values: { jobTitle } };
+    }
   }
   return { key: eventTitleKey(event) };
 }
@@ -456,6 +472,8 @@ export async function notifyInboxEvent(
   actorId?: string,
   eventId?: string,
 ): Promise<void> {
+  // Editing a job is not news for the team; publishing and closing are.
+  if (event === "job.updated") return;
   try {
     const recipientIds = await resolveRecipients(
       workspaceId,
@@ -466,7 +484,7 @@ export async function notifyInboxEvent(
     if (recipientIds.length === 0) return;
 
     const { candidateName, jobTitle } = extractIds(data);
-    const title = buildTitle(event, candidateName, jobTitle);
+    const title = buildTitle(event, candidateName, jobTitle, data);
     const body = buildDetail(candidateName, jobTitle);
     const href = buildHref(event, data);
 
@@ -478,7 +496,7 @@ export async function notifyInboxEvent(
       title,
       body: body ?? undefined,
       href: href ?? undefined,
-      copy: buildCopy(event, candidateName, jobTitle),
+      copy: buildCopy(event, candidateName, jobTitle, data),
       metadata: { event },
       dedupeKey: eventId ? `event:${eventId}` : undefined,
     });

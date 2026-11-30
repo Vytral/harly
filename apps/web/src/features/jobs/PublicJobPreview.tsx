@@ -9,14 +9,16 @@ import { cn } from "@/lib/utils";
 
 type PublicJobPreviewProps = {
   slug: string;
+  /** The workspace's own board, so the preview is this workspace's job and no other's. */
+  workspaceSlug: string;
 };
 
 /** Live preview of the real public job page (no mockup). */
-export function PublicJobPreview({ slug }: PublicJobPreviewProps) {
+export function PublicJobPreview({ slug, workspaceSlug }: PublicJobPreviewProps) {
   const t = useTranslations("jobs.publicPreview");
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [nonce, setNonce] = useState(0);
-  const src = `/jobs/${slug}?preview=1`;
+  const src = `/board/${workspaceSlug}/jobs/${slug}?preview=1`;
 
   return (
     <section className="overflow-hidden rounded-xl border bg-card shadow-sm">

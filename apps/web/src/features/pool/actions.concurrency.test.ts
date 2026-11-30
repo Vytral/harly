@@ -42,6 +42,7 @@ vi.mock("@/features/workspaces/permissions-server", () => ({
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/features/applications/create-application", () => ({ createApplication: vi.fn() }));
 
 import { addToPoolAction } from "./actions";
 

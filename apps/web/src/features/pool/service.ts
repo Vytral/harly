@@ -302,5 +302,7 @@ export async function assignPoolEntryToJobForApi(input: {
     candidateId: entry.candidateId,
     jobId: input.jobId,
     source: "sourced",
+    channel: "pool",
+    actorUserId: input.actorId,
   });
 }

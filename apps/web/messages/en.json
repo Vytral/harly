@@ -1406,7 +1406,9 @@
       },
       "viewJob": "View job",
       "sectionRequirements": "Requirements",
-      "sectionBenefits": "Benefits"
+      "sectionBenefits": "Benefits",
+      "saveError": "Could not save the job. Try again.",
+      "savedAsDraftNoPermission": "Saved as a draft. You do not have permission to publish, so ask someone who does."
     },
     "table": {
       "search": "Search jobs…",
@@ -1425,18 +1427,19 @@
       "jobTitle": "Job title",
       "created": "Created",
       "pendingCandidates": "Pending candidates",
-      "candidates": "Candidates",
+      "candidates": "Applications",
       "actions": "Actions",
       "active": "{count, plural, one {Active (#)} other {Active (#)}}",
       "nonePending": "None pending",
       "newCandidates": "{count, plural, one {+# new candidate} other {+# new candidates}}",
-      "candidateCounts": "{total, plural, one {# candidate} other {# candidates}}; {active} active",
-      "candidatesActive": "candidates active",
+      "candidateCounts": "{total, plural, one {# application} other {# applications}}; {active} active",
+      "candidatesActive": "applications active",
       "noMatches": "No jobs match your filters.",
       "clearFilters": "Clear filters",
       "draft": "Draft",
       "open": "Open",
-      "closed": "Closed"
+      "closed": "Closed",
+      "hired": "{hired}/{openings} hired"
     },
     "list": {
       "title": "Jobs",
@@ -1459,7 +1462,9 @@
       "emptyTitle": "No jobs yet",
       "emptyDescription": "Create your first opening. Harly adds the default hiring stages automatically.",
       "loadError": "Jobs could not load",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "applications": "Applications",
+      "allJobs": "All jobs"
     },
     "actions": {
       "publicLinkCopied": "Public link copied.",
@@ -1470,7 +1475,12 @@
       "edit": "Edit",
       "viewPublicPage": "View public page",
       "copyLink": "Copy link",
-      "moveToTrash": "Move to trash"
+      "moveToTrash": "Move to trash",
+      "duplicate": "Duplicate",
+      "duplicated": "Job duplicated as a draft.",
+      "duplicateError": "Could not duplicate the job.",
+      "close": "Close job",
+      "restoredAsDraft": "Job restored as a draft. Publish it again when it is ready."
     },
     "status": {
       "moveToDraft": "Move to draft",
@@ -1480,7 +1490,14 @@
       "open": "Open",
       "closed": "Closed",
       "updated": "Job status updated to {status}.",
-      "updateError": "Could not update job status."
+      "updateError": "Could not update job status.",
+      "reopen": "Reopen",
+      "unpublish": "Unpublish",
+      "unpublishTitle": "Unpublish “{title}”?",
+      "unpublishDescription": "The job leaves your career page and stops accepting applications. Candidates already in the pipeline stay where they are, and you can publish it again later.",
+      "unpublishConfirm": "Unpublish",
+      "publishHeldForApproval": "Publishing is on hold until the approval request is decided.",
+      "closedBecause": "Closed: {reason}"
     },
     "trashActions": {
       "restored": "Job restored.",
@@ -1497,7 +1514,8 @@
       "barLabel": "Candidates still active",
       "summary": "{total, plural, one {{active} of # candidate still active} other {{active} of # candidates still active}}",
       "newThisWeek": "{count, plural, one {# new this week} other {# new this week}}",
-      "openPipeline": "Open pipeline"
+      "openPipeline": "Open pipeline",
+      "hiredOfOpenings": "{hired, plural, one {# hired} other {# hired}} of {openings, plural, one {# opening} other {# openings}}"
     },
     "share": {
       "linkCopied": "Public link copied to clipboard.",
@@ -1534,7 +1552,10 @@
       "workplaceType": "Workplace type",
       "eligibleCountries": "Eligible countries for remote work",
       "worldwideHint": "Leave blank to allow applications from anywhere.",
-      "postingExpires": "Posting expires"
+      "postingExpires": "Apply until",
+      "postingExpiresHint": "The job stays open through the end of this day in the workspace time zone, then closes itself.",
+      "openings": "Openings",
+      "openingsHint": "How many people you want to hire. The job closes itself when this many are hired."
     },
     "compensation": {
       "salaryMin": "Minimum salary",
@@ -1542,7 +1563,8 @@
       "currency": "Currency",
       "period": "Pay period",
       "perYear": "Per year",
-      "perMonth": "Per month"
+      "perMonth": "Per month",
+      "perHour": "Per hour"
     },
     "advanced": {
       "publicSlug": "Public URL slug",
@@ -1655,7 +1677,9 @@
       "salaryOrder": "Maximum salary must be greater than or equal to minimum salary.",
       "currencyRequired": "Choose a currency when you enter a salary.",
       "periodRequired": "Choose a pay period when you enter a salary.",
-      "descriptionRequired": "Add a description or fill in at least one section before publishing. You can still save a draft without it."
+      "descriptionRequired": "Add a description or fill in at least one section before publishing. You can still save a draft without it.",
+      "validThroughPast": "The apply-until date is in the past. Choose a later date before publishing.",
+      "questionsInvalid": "A screening question is not valid. Check labels, options and that there are at most 10."
     },
     "stepPreview": {
       "editing": "Editing",
@@ -1751,7 +1775,8 @@
         "relaxed": "Relaxed",
         "balanced": "Balanced",
         "strict": "Strict"
-      }
+      },
+      "salaryHourly": "{range} per hour"
     },
     "description": {
       "description": "Description",
@@ -1844,7 +1869,9 @@
       "genericError": "Something went wrong.",
       "recruiter": "Recruiter",
       "hiringManager": "Hiring manager",
-      "interviewer": "Interviewer"
+      "interviewer": "Interviewer",
+      "newJobDescription": "You are the first recruiter. Add the people who should help hire for this role; they join when the job is created.",
+      "creatorIsRecruiter": "You are added as the recruiter automatically."
     },
     "errors": {
       "jobNotFound": "Job not found.",
@@ -1860,7 +1887,103 @@
       "aiDraftNotConfigured": "Enable AI in Settings to generate a draft.",
       "aiQuestionsNotConfigured": "Enable AI in Settings to suggest questions.",
       "aiGenerationFailed": "AI generation failed. Try again.",
-      "descriptionRequired": "Add a description or fill in at least one section before publishing. You can still save a draft without it."
+      "descriptionRequired": "Add a description or fill in at least one section before publishing. You can still save a draft without it.",
+      "validThroughPast": "The apply-until date is in the past. Choose a later date before publishing.",
+      "jobHasActiveWork": "This job still has active applications, scheduled interviews or open offers. Resolve them first.",
+      "invalidJob": "Some job details are not valid. Check the form and try again.",
+      "questionsInvalid": "The screening questions are not valid: check each question has a label, select questions have options, ids are unique and there are at most 10.",
+      "createScopeRegions": "Your role is limited to specific regions, so you cannot create jobs.",
+      "createScopeDepartment": "Your role is limited to certain departments. Choose one of your departments for this job.",
+      "jobNotDraft": "Only draft jobs can be sent for approval.",
+      "approverIsRequester": "You cannot approve your own job. Choose someone else.",
+      "approverNotEligible": "That person cannot approve this job. Choose a member who can approve jobs and see this one.",
+      "approvalNotFound": "That approval request no longer exists.",
+      "approvalAlreadyDecided": "This approval request was already decided or withdrawn.",
+      "notAssignedApprover": "Only the assigned approver can decide this request.",
+      "approvalNotAllowed": "Only the person who asked, or an admin, can change this request.",
+      "commentRequired": "Say what needs to change when you reject a job.",
+      "invalidInput": "That request was not valid. Refresh the page and try again.",
+      "notPermitted": "You do not have permission to do that.",
+      "lastRecruiter": "A job needs at least one recruiter. Add another recruiter before removing or changing this one."
+    },
+    "lifecycle": {
+      "reasons": {
+        "filled": "Position filled",
+        "cancelled": "Role cancelled",
+        "on_hold": "On hold",
+        "expired": "Apply-until date passed",
+        "other": "Other"
+      },
+      "close": {
+        "title": "Close “{title}”?",
+        "description": "The job leaves your career page and stops accepting applications. Candidates already in the pipeline are kept. You can reopen it later.",
+        "reasonLabel": "Why is it closing?",
+        "rejectRemaining": "{count, plural, one {Also reject the # candidate still in play} other {Also reject the # candidates still in play}}",
+        "rejectRemainingHint": "You choose the reason and whether they are emailed on the next step.",
+        "keepsCandidates": "{count, plural, one {# candidate stays in the pipeline.} other {# candidates stay in the pipeline.}}",
+        "cancel": "Cancel",
+        "confirm": "Close job",
+        "closeAndReject": "Close and reject the rest",
+        "closed": "“{title}” is closed.",
+        "error": "Could not close the job.",
+        "truncated": "Showing {shown} of {total} candidates. Reject the rest afterwards from the pipeline."
+      },
+      "trash": {
+        "title": "“{title}” still has work in progress",
+        "description": "Moving it to the trash would leave these alive for the candidates and out of reach for your team.",
+        "activeApplications": "{count, plural, one {# active application} other {# active applications}}",
+        "scheduledInterviews": "{count, plural, one {# scheduled interview} other {# scheduled interviews}}",
+        "openOffers": "{count, plural, one {# open offer} other {# open offers}}",
+        "resolveFirst": "Cancel the interviews and withdraw the offers first.",
+        "openPipeline": "Open the pipeline",
+        "cancel": "Cancel",
+        "moveToTrash": "Move to trash",
+        "rejectRemaining": "{count, plural, one {Reject # candidate and move to trash} other {Reject # candidates and move to trash}}",
+        "error": "Could not move the job to the trash."
+      }
+    },
+    "approval": {
+      "title": "Approval",
+      "intro": "Ask a teammate to review this job before it goes live. Publishing stays locked until they decide.",
+      "request": "Request approval",
+      "noApprovers": "No one else can approve this job yet. Give a teammate the Approve jobs permission in Settings.",
+      "waitingFor": "Waiting for {approver} to approve.",
+      "requestedBy": "Requested by {requester} on {date}.",
+      "approve": "Approve and publish",
+      "reject": "Reject",
+      "changeApprover": "Change approver",
+      "withdraw": "Withdraw request",
+      "requestTitle": "Request approval",
+      "requestDescription": "Choose who reviews “{title}”. They are notified and can approve it, which publishes the job, or reject it with a reason.",
+      "reassignTitle": "Change approver",
+      "reassignDescription": "Choose who should review “{title}” instead. They are notified.",
+      "approverLabel": "Approver",
+      "approverPlaceholder": "Choose an approver",
+      "requestConfirm": "Send request",
+      "reassignConfirm": "Change approver",
+      "approveTitle": "Approve and publish?",
+      "approveDescription": "“{title}” goes live on your career page right away.",
+      "approveCommentLabel": "Comment (optional)",
+      "approveConfirm": "Approve and publish",
+      "rejectTitle": "Reject this job?",
+      "rejectDescription": "“{title}” stays a draft and the requester sees your reason.",
+      "rejectCommentLabel": "What needs to change?",
+      "rejectConfirm": "Reject",
+      "withdrawTitle": "Withdraw the approval request?",
+      "withdrawDescription": "The job stays a draft and the approver is told. You can ask again later.",
+      "withdrawConfirm": "Withdraw",
+      "cancel": "Cancel",
+      "requested": "Approval requested.",
+      "reassigned": "Approver changed.",
+      "approved": "Job approved and published.",
+      "rejected": "Job rejected.",
+      "withdrawn": "Request withdrawn.",
+      "genericError": "Could not complete that. Try again.",
+      "last": {
+        "approved": "Approved by {approver}",
+        "rejected": "Rejected by {approver}",
+        "cancelled": "Request withdrawn"
+      }
     }
   },
   "emailPreference": {
@@ -1962,7 +2085,16 @@
       "noSpecificJob": "No specific job",
       "noteOptional": "Note (optional)",
       "fitNotePlaceholder": "Why are they a good fit?",
-      "featuredReferral": "Featured referral"
+      "featuredReferral": "Featured referral",
+      "resume": "Resume (optional)",
+      "resumeHint": "PDF, DOC or DOCX, up to 10 MB. It is parsed automatically.",
+      "addToJob": "Add to a job (optional)",
+      "noJob": "Don't add to a job",
+      "addToJobHint": "Creates an application in the job's first stage. Only open jobs are listed.",
+      "inTrash": "A candidate with this email is in the trash. Restore them to add them again.",
+      "restoreAndContinue": "Restore and continue",
+      "restoredAndAdded": "Candidate restored and added.",
+      "resumeNotSaved": "The candidate was added, but the resume could not be saved. Upload it from their profile."
     },
     "editCandidate": {
       "title": "Edit candidate",
@@ -2620,7 +2752,8 @@
           "amount": "{currency} {value}",
           "thousandAmount": "{currency} {value}k",
           "perMonth": "/mo",
-          "perYear": "/yr"
+          "perYear": "/yr",
+          "perHour": "/hr"
         },
         "workplaceOptions": {
           "remote": "Remote",
@@ -2651,7 +2784,8 @@
           "amount": "{currency} {value}",
           "thousandAmount": "{currency} {value}k",
           "perMonth": "/mo",
-          "perYear": "/yr"
+          "perYear": "/yr",
+          "perHour": "/hr"
         },
         "workplaceOptions": {
           "remote": "Remote",
@@ -3215,7 +3349,8 @@
           "title": "Thank you for applying"
         },
         "consent": {
-          "defaultText": "I agree to the privacy policy and consent to the processing of my personal data."
+          "defaultText": "I agree to the privacy policy and consent to the processing of my personal data.",
+          "notice": "By applying you agree that this company will process your application data to evaluate you for this role."
         },
         "yesNo": {
           "yes": "Yes",
@@ -7394,7 +7529,8 @@
         "consent": "I agree to the processing of my personal data for this application.",
         "applicationSubmitted": "Application submitted!",
         "submitting": "Submitting…",
-        "submit": "Submit application"
+        "submit": "Submit application",
+        "consentNotice": "By applying you agree that this company will process your application data to evaluate you for this role."
       },
       "PortalApplicationRow": {
         "applied": "Applied {date}",
@@ -10665,7 +10801,8 @@
         "experience": "Experience",
         "compensation": "Compensation",
         "perMonth": "/mo",
-        "perYear": "/yr"
+        "perYear": "/yr",
+        "perHour": "/hr"
       },
       "templates": {
         "minimal": {
@@ -11204,10 +11341,10 @@
         "body": "Review this job before recruiting starts."
       },
       "jobApprovalApproved": {
-        "title": "Job approved: {jobId}"
+        "title": "Job approved: {jobTitle}"
       },
       "jobApprovalRejected": {
-        "title": "Job rejected: {jobId}"
+        "title": "Job rejected: {jobTitle}"
       },
       "offerAccepted": {
         "title": "Offer accepted, {offerTitle}"
@@ -11377,6 +11514,20 @@
       "privacyRequestReceived": {
         "title": "{candidateName} asked to erase their data",
         "body": "Review the request on the candidate's profile."
+      },
+      "jobApprovalCancelled": {
+        "title": "Approval request withdrawn: {jobTitle}"
+      },
+      "jobClosedFilled": {
+        "title": "{jobTitle} is filled and closed",
+        "body": "All openings have been hired."
+      },
+      "jobExpired": {
+        "title": "{jobTitle} closed: apply-until date passed",
+        "body": "Extend the date and reopen the job if you are still hiring."
+      },
+      "jobTeamAdded": {
+        "title": "You joined the hiring team: {jobTitle}"
       }
     },
     "onboarding": {
@@ -12212,7 +12363,10 @@
         "unableToUpdateNote": "Unable to update the note.",
         "unableToDeleteNote": "Unable to delete the note.",
         "bulkEmailVariableUnavailable": "{variables} cannot be used in a bulk email because it has no value to fill in. Use the candidate, job and company variables.",
-        "bulkEmailNoRecipients": "Nobody in this selection can receive the email: they are sample data, opted out, or a variable has no value for them."
+        "bulkEmailNoRecipients": "Nobody in this selection can receive the email: they are sample data, opted out, or a variable has no value for them.",
+        "candidateInTrash": "A candidate with this email is in the trash.",
+        "jobNotOpen": "That job is not open for applications. Publish it first, or add the candidate without a job.",
+        "alreadyApplied": "This candidate already has an active application to that job."
       },
       "validation": {
         "noteBodyRequired": "Note body is required.",
@@ -12290,7 +12444,9 @@
         "jobNotFound": "Job not found.",
         "noOpenPipelineStage": "This job has no open pipeline stage to receive applications.",
         "importRowFailed": "Could not import this row.",
-        "invalidRow": "Invalid row."
+        "invalidRow": "Invalid row.",
+        "jobNotOpen": "This job is not open for applications. Publish it before importing candidates.",
+        "candidateInTrash": "This candidate is in the trash. Restore them first."
       },
       "referrals": {
         "workspaceAccessDenied": "Workspace access denied.",

@@ -10,11 +10,14 @@ import {
   candidates,
   db,
   jobs,
+  workspaceSettings,
 } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShell } from "@/features/portal/PortalShellServer";
 import { JobApplyForm } from "@/features/portal/JobApplyForm";
 import { normalizeJobApplicationConfig } from "@/features/jobs/config";
+import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
+import { resolveApplicationConsentText } from "@/features/applications/consent";
 import { RichBody } from "@/features/career-page/RichBody";
 import {
   MapPinIcon,
@@ -42,7 +45,13 @@ function formatSalary(
     v >= 1000
       ? t("salary.thousandAmount", { currency: cur, value: Math.round(v / 1000) })
       : t("salary.amount", { currency: cur, value: v });
-  const suffix = t(period === "monthly" ? "salary.perMonth" : "salary.perYear");
+  const suffix = t(
+    period === "monthly"
+      ? "salary.perMonth"
+      : period === "hourly"
+        ? "salary.perHour"
+        : "salary.perYear",
+  );
   if (min && max) return t("salary.range", { min: fmt(min), max: fmt(max), period: suffix });
   if (min) return t("salary.from", { amount: fmt(min), period: suffix });
   return t("salary.upTo", { amount: fmt(max!), period: suffix });
@@ -101,13 +110,22 @@ export default async function JobDetailPage({ params }: PageProps) {
       and(
         eq(jobs.id, jobId),
         eq(jobs.workspaceId, session.workspaceId),
-        eq(jobs.status, "open"),
-        isNull(jobs.deletedAt),
+        publicJobVisibilityConditions(),
       ),
     )
     .limit(1);
 
   if (!job) redirect("/portal/jobs" as Route);
+
+  // The same privacy text the hosted form shows and records.
+  const [legal] = await db
+    .select({
+      legalConfigured: workspaceSettings.legalConfigured,
+      consentCheckboxText: workspaceSettings.consentCheckboxText,
+    })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, session.workspaceId))
+    .limit(1);
 
   const [existingApp] = await db
     .select({ id: applications.id })
@@ -209,7 +227,15 @@ export default async function JobDetailPage({ params }: PageProps) {
             </Link>
           </div>
         ) : (
-          <JobApplyForm jobId={job.id} questions={questions} />
+          <JobApplyForm
+            jobId={job.id}
+            questions={questions}
+            legalConfigured={legal?.legalConfigured === true}
+            consentText={resolveApplicationConsentText({
+              legalConfigured: legal?.legalConfigured,
+              consentCheckboxText: legal?.consentCheckboxText,
+            })}
+          />
         )}
       </div>
     </PortalShell>

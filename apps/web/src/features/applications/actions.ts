@@ -1,17 +1,14 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { getTranslations } from "@/i18n/server";
+import { getLocale, getTranslations } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { after } from "next/server";
 
 import { db, workspaceSettings } from "@harly/db";
 import { isDemoMode } from "@harly/config";
-import {
-  createPublicApplication,
-  DEFAULT_APPLICATION_CONSENT_TEXT,
-} from "@/features/applications/data";
+import { createPublicApplication } from "@/features/applications/data";
 import {
   CAPTCHA_RESPONSE_FIELDS,
   verifyCaptchaToken,
@@ -26,7 +23,6 @@ import {
   validateApplicationQuestionAnswers,
 } from "@/lib/validations/applications";
 import { getPublicJobApplicationContext } from "@/features/applications/data";
-import { sendApplicationReceivedEmails } from "@/features/applications/notifications";
 import { storage } from "@/lib/storage";
 import { extractResumeText } from "@/lib/resume/extract-text";
 import {
@@ -42,7 +38,6 @@ import {
   extractResumeAutofillFields,
   type ResumeAutofillFields,
 } from "@/features/applications/resume-autofill";
-import { runApplicationIntakeJobs } from "@/features/applications/intake-jobs";
 
 const PARSE_LIMIT = 5;
 const PARSE_WINDOW_MS = 60_000;
@@ -288,19 +283,6 @@ export async function submitApplicationAction(
     return { status: "error", message: t("botVerificationFailed") };
   }
 
-  const captchaValid = await verifyCaptchaToken(
-    captchaToken,
-    jobContext.workspaceId,
-    remoteIp,
-    true,
-  );
-  if (!captchaValid) {
-    return {
-      status: "error",
-      message: t("botVerificationFailed"),
-    };
-  }
-
   const applicationFormSchema = createApplicationFormSchema(
     jobContext.applicationConfig,
     tValidation,
@@ -385,15 +367,8 @@ export async function submitApplicationAction(
   }
 
   const consentGiven = formData.get("consentGiven") === "true";
-
-  // Resolve the wording on the server, rather than trusting a browser value.
-  let consentText = DEFAULT_APPLICATION_CONSENT_TEXT;
   const [settings] = await db
-    .select({
-      consentCheckboxText: workspaceSettings.consentCheckboxText,
-      legalConfigured: workspaceSettings.legalConfigured,
-      legalPages: workspaceSettings.legalPages,
-    })
+    .select({ legalConfigured: workspaceSettings.legalConfigured })
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, jobContext.workspaceId))
     .limit(1);
@@ -403,19 +378,32 @@ export async function submitApplicationAction(
       message: t("failures.consentRequired"),
     };
   }
-  if (settings?.consentCheckboxText) {
-    consentText = settings.consentCheckboxText;
+
+  // The challenge is checked last. A CAPTCHA token works once, so spending it
+  // before the form was validated would leave the candidate with a dead
+  // widget after fixing a typo. (The form resets the widget after any error.)
+  const captchaValid = await verifyCaptchaToken(
+    captchaToken,
+    jobContext.workspaceId,
+    remoteIp,
+    true,
+  );
+  if (!captchaValid) {
+    return {
+      status: "error",
+      message: t("botVerificationFailed"),
+    };
   }
 
   try {
     const result = await createPublicApplication(input, parsed.data, {
-      consent: consentGiven
-        ? {
-            consentText,
-            ipAddress: remoteIp,
-            userAgent: requestHeaders.get("user-agent") ?? null,
-          }
-        : null,
+      channel: "public_form",
+      consent: {
+        given: consentGiven,
+        ipAddress: remoteIp,
+        userAgent: requestHeaders.get("user-agent") ?? null,
+      },
+      locale: await getLocale(),
     });
 
     if (!result.ok) {
@@ -424,20 +412,6 @@ export async function submitApplicationAction(
         message: t(`failures.${result.code}`),
       };
     }
-
-    // The helper awaits durable outbox inserts before returning. Keep this
-    // awaited so serverless runtimes cannot finish the response first.
-    await sendApplicationReceivedEmails(result.email);
-
-    // Run opted-in AI automations after the response without risking a dropped
-    // fire-and-forget promise in serverless runtimes.
-    after(async () => {
-      await runApplicationIntakeJobs({
-        applicationId: result.applicationId,
-        candidateId: result.candidateId,
-        workspaceId: jobContext.workspaceId,
-      });
-    });
 
     revalidatePath("/dashboard/candidates");
     return {

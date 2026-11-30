@@ -4,61 +4,128 @@ import type { Job } from "@harly/db";
 import { Archive, FileEdit, Send } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { toast } from "@/lib/notification-island/toast";
 
-import { updateJobStatusAction } from "./actions";
+import { changeJobStatusAction } from "./actions";
 import { getJobActionErrorKey } from "./action-errors";
+import { CloseJobDialog } from "./CloseJobDialog";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
-export function JobStatusActions({ job }: { job: Job }) {
+/**
+ * Publish, unpublish, close and reopen for the job editor rail. Each button is
+ * shown only when the viewer may use it; closing asks why, unpublishing asks to
+ * confirm (it takes the job off the career page), and publishing is held while
+ * an approval request is pending.
+ */
+export function JobStatusActions({
+  job,
+  canPublish,
+  canEdit,
+  canReject,
+  hasPendingApproval,
+  activeApplications,
+}: {
+  job: Job;
+  canPublish: boolean;
+  canEdit: boolean;
+  canReject: boolean;
+  hasPendingApproval: boolean;
+  activeApplications: number;
+}) {
   const t = useTranslations("jobs.status");
+  const tReasons = useTranslations("jobs.lifecycle.reasons");
   const tErrors = useTranslations("jobs.errors");
-  const statusLabels = { draft: t("draft"), open: t("open"), closed: t("closed") };
-  const actionLabels = { draft: t("moveToDraft"), open: t("publish"), closed: t("close") };
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const actions = (["draft", "open", "closed"] as const).filter(
-    (status) => status !== job.status,
-  );
+  const [closeOpen, setCloseOpen] = useState(false);
+  const [unpublishOpen, setUnpublishOpen] = useState(false);
 
-  function changeStatus(status: string) {
+  function change(status: "draft" | "open") {
     startTransition(async () => {
-      const formData = new FormData();
-      formData.set("jobId", job.id);
-      formData.set("status", status);
-      try {
-        await updateJobStatusAction(formData);
-        toast.success(t("updated", { status: statusLabels[status as keyof typeof statusLabels] ?? status }));
-        router.refresh();
-      } catch (error) {
-        const errorKey = getJobActionErrorKey(error instanceof Error ? error.message : null);
-        toast.error(
-          errorKey ? tErrors(errorKey) : t("updateError"),
-        );
+      const result = await changeJobStatusAction({ jobId: job.id, status });
+      if (!result.success) {
+        const key = getJobActionErrorKey(result.code);
+        toast.error(key ? tErrors(key) : t("updateError"));
+        return;
       }
+      toast.success(t("updated", { status: status === "open" ? t("open") : t("draft") }));
+      router.refresh();
     });
   }
 
+  const publishLabel = job.status === "closed" ? t("reopen") : t("publish");
+  const showPublish = canPublish && job.status !== "open";
+
   return (
     <div className="flex flex-col gap-1.5">
-      {actions.map((status) => {
-        const Icon = status === "draft" ? FileEdit : status === "open" ? Send : Archive;
-        return (
+      {showPublish ? (
+        <>
           <Button
-            key={status}
             type="button"
-            variant={status === "open" ? "default" : "outline"}
+            size="sm"
+            className="w-full justify-start"
+            disabled={isPending || hasPendingApproval}
+            onClick={() => change("open")}
+          >
+            <Send className="size-4" />
+            {publishLabel}
+          </Button>
+          {hasPendingApproval ? (
+            <p className="px-1 text-[12px] text-soft-ink">{t("publishHeldForApproval")}</p>
+          ) : null}
+        </>
+      ) : null}
+      {canEdit && job.status === "open" ? (
+        <>
+          <Button
+            type="button"
+            variant="outline"
             size="sm"
             className="w-full justify-start"
             disabled={isPending}
-            onClick={() => changeStatus(status)}
+            onClick={() => setCloseOpen(true)}
           >
-            <Icon className="size-4" />
-            {actionLabels[status as keyof typeof actionLabels]}
+            <Archive className="size-4" />
+            {t("close")}
           </Button>
-        );
-      })}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="w-full justify-start"
+            disabled={isPending}
+            onClick={() => setUnpublishOpen(true)}
+          >
+            <FileEdit className="size-4" />
+            {t("unpublish")}
+          </Button>
+        </>
+      ) : null}
+      {job.status === "closed" && job.closedReason ? (
+        <p className="px-1 text-[12px] text-soft-ink">
+          {t("closedBecause", { reason: tReasons(job.closedReason as never) })}
+        </p>
+      ) : null}
+
+      <CloseJobDialog
+        open={closeOpen}
+        onOpenChange={setCloseOpen}
+        jobId={job.id}
+        jobTitle={job.title}
+        activeApplications={activeApplications}
+        canReject={canReject}
+      />
+      <ConfirmDialog
+        open={unpublishOpen}
+        onOpenChange={setUnpublishOpen}
+        tone="warning"
+        title={t("unpublishTitle", { title: job.title })}
+        description={t("unpublishDescription")}
+        confirmLabel={t("unpublishConfirm")}
+        onConfirm={() => change("draft")}
+      />
     </div>
   );
 }

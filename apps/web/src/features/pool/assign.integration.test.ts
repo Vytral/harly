@@ -15,12 +15,12 @@ import {
 // 'active'`), so an ON CONFLICT clause without the same predicate fails with
 // 42P10 on every insert. This runs the real action against Postgres.
 
-const ctx = vi.hoisted(() => ({ workspaceId: "" }));
+const ctx = vi.hoisted(() => ({ workspaceId: "", userId: "" }));
 
 vi.mock("@/features/workspaces/permissions-server", () => ({
   requirePermission: vi.fn(async () => ({
     organization: { id: ctx.workspaceId },
-    user: { id: "fixture-user" },
+    user: { id: ctx.userId },
   })),
   requireCandidatePermission: vi.fn(async () => undefined),
   requireJobPermission: vi.fn(async () => undefined),
@@ -37,6 +37,7 @@ describe.skipIf(!runPipelineIntegration)("talent pool: assign to job (database)"
   beforeAll(async () => {
     fx = await createPipelineFixture();
     ctx.workspaceId = fx.workspaceId;
+    ctx.userId = fx.userId;
     const [row] = await db
       .insert(candidates)
       .values({

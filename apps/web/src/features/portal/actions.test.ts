@@ -3,22 +3,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   cookies: vi.fn(),
   dbSelect: vi.fn(),
-  transaction: vi.fn(),
   resolvePortalSession: vi.fn(),
   validatePortalApplication: vi.fn(),
-  verifyResumeUpload: vi.fn(),
-  lockApplicationPipelineOrder: vi.fn(),
-  persistDomainEvent: vi.fn(),
-  publishPersistedDomainEvents: vi.fn(),
-  emitWebhookEvent: vi.fn(),
-  sendApplicationReceivedEmails: vi.fn(),
-  findActiveCandidateByEmail: vi.fn(),
+  createApplication: vi.fn(),
   getApplicationConflictMessage: vi.fn(),
+  headers: vi.fn(),
 }));
 
 vi.mock("next/headers", () => ({
   cookies: mocks.cookies,
-  headers: vi.fn(),
+  headers: mocks.headers,
 }));
 vi.mock("drizzle-orm", () => ({
   and: vi.fn(),
@@ -30,32 +24,13 @@ vi.mock("drizzle-orm", () => ({
   isNull: vi.fn(),
   sql: vi.fn(),
 }));
-vi.mock("@harly/db", async () => ({
-  // Pure stage-kind helpers are real: they pick the entry stage by kind.
-  ...(await vi.importActual<typeof import("@harly/db/stage-kind")>(
-    "@harly/db/stage-kind",
-  )),
-  db: { select: mocks.dbSelect, transaction: mocks.transaction },
+vi.mock("@harly/db", () => ({
+  db: { select: mocks.dbSelect },
   applications: {},
-  applicationStageHistory: {},
-  activityEvents: {},
-  applicationAnswers: {},
-  applicationQuestions: {},
-  candidateFiles: {},
   jobs: {},
-  jobStages: {
-    id: "jobStages.id",
-    name: "jobStages.name",
-    kind: "jobStages.kind",
-    archivedAt: "jobStages.archivedAt",
-    workspaceId: "jobStages.workspaceId",
-    jobId: "jobStages.jobId",
-    order: "jobStages.order",
-  },
   offers: {},
   signatureRecipients: {},
   workspaceSettings: {},
-  consentRecords: {},
   candidatePortalMagicLinks: {},
   member: {},
   organization: {},
@@ -65,279 +40,147 @@ vi.mock("@/lib/portal-auth", () => ({
   PORTAL_SESSION_COOKIE: "portal-session",
   resolvePortalSession: mocks.resolvePortalSession,
 }));
-vi.mock("@/lib/portal-credentials", () => ({
-  findActiveCandidateByEmail: mocks.findActiveCandidateByEmail,
-}));
+vi.mock("@/lib/portal-credentials", () => ({ findActiveCandidateByEmail: vi.fn() }));
 vi.mock("@/features/jobs/config", () => ({
   normalizeJobApplicationConfig: () => ({
     sections: { profile: { resume: { visibility: "optional" } } },
-    questions: [],
+    questions: [
+      { id: "why", label: "Why us?", type: "text", required: true },
+    ],
   }),
 }));
+vi.mock("@/features/jobs/visibility", () => ({ publicJobVisibilityConditions: () => "visible" }));
 vi.mock("@/features/portal/application-validation", () => ({
   validatePortalApplication: mocks.validatePortalApplication,
 }));
-vi.mock("@/features/applications/resume-upload", () => ({
-  verifyResumeUpload: mocks.verifyResumeUpload,
-}));
-const ENTRY_STAGE = {
-  id: "stage-1",
-  name: "Applied",
-  kind: "applied",
-  order: 0,
-  archivedAt: null,
-};
-
-vi.mock("@/features/applications/pipeline-order", () => ({
-  lockApplicationPipelineOrder: mocks.lockApplicationPipelineOrder,
+vi.mock("@/features/applications/create-application", () => ({
+  createApplication: mocks.createApplication,
 }));
 vi.mock("@/features/applications/data", () => ({
   getApplicationConflictMessage: mocks.getApplicationConflictMessage,
 }));
-vi.mock("@/server/events/emit", () => ({
-  persistDomainEvent: mocks.persistDomainEvent,
-  publishPersistedDomainEvents: mocks.publishPersistedDomainEvents,
-}));
-vi.mock("@/server/webhooks/emit", () => ({
-  emitWebhookEvent: mocks.emitWebhookEvent,
-}));
-vi.mock("@/features/applications/notifications", () => ({
-  sendApplicationReceivedEmails: mocks.sendApplicationReceivedEmails,
-}));
-vi.mock("@/lib/logger", () => ({
-  createLogger: () => ({ error: vi.fn() }),
-}));
+vi.mock("@/server/api/ratelimit", () => ({ clientIp: () => "1.1.1.1", enforceRateLimit: vi.fn() }));
+vi.mock("@/lib/logger", () => ({ createLogger: () => ({ error: vi.fn() }) }));
 vi.mock("@harly/emails", () => ({}));
 vi.mock("@/lib/email", () => ({ getWorkspaceEmailSender: vi.fn() }));
+vi.mock("@/i18n/server", () => ({
+  getLocale: async () => "es",
+  getTranslations: async () => (key: string) => key,
+}));
 
 import { applyToJobAction } from "./actions";
 
-vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
-
 function query(value: unknown) {
-  const builder = new Proxy(
-    function () {},
-    {
-      get(_target, property) {
-        if (property === "then") {
-          return (resolve: (result: unknown) => void) => resolve(value);
-        }
-        return () => builder;
-      },
-      apply() {
-        return builder;
-      },
+  const builder: unknown = new Proxy(function () {}, {
+    get(_target, property) {
+      if (property === "then") return (resolve: (result: unknown) => void) => resolve(value);
+      return () => builder;
     },
-  );
+    apply() {
+      return builder;
+    },
+  });
   return builder;
 }
 
-function makeTransaction() {
-  const inserts: unknown[] = [];
-  const values = [
-    [{ value: 1 }],
-    [{ id: "application-1" }],
-    [],
-    [],
-    [],
-    [],
-  ];
-  const builder = new Proxy(
-    function () {},
-    {
-      get(_target, property) {
-        if (property === "then") {
-          return (resolve: (result: unknown) => void) =>
-            resolve(values.shift() ?? []);
-        }
-        if (property === "values") {
-          return (value: unknown) => {
-            inserts.push(value);
-            return builder;
-          };
-        }
-        return () => builder;
-      },
-      apply() {
-        return builder;
-      },
-    },
-  );
-  return {
-    inserts,
-    select: vi.fn(() => builder),
-    insert: vi.fn(() => builder),
-    execute: vi.fn().mockResolvedValue([]),
-  };
-}
-
 describe("applyToJobAction", () => {
-  function seedDbSelects() {
-    mocks.dbSelect
-      .mockReturnValueOnce(query([
-        {
-          id: "job-1",
-          title: "Engineer",
-          status: "open",
-          applicationConfig: { resumeRequired: false },
-        },
-      ]))
-      .mockReturnValueOnce(query([]))
-      .mockReturnValueOnce(query([{ legalConfigured: false, consentCheckboxText: null }]))
-      .mockReturnValueOnce(query([]))
-      .mockReturnValueOnce(query([ENTRY_STAGE]))
-      .mockReturnValueOnce(query([{ name: "Acme", slug: "acme" }]))
-      .mockReturnValueOnce(query([]));
-  }
-
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.dbSelect.mockReset();
-    mocks.cookies.mockResolvedValue({
-      get: () => ({ value: "session-token" }),
-    });
+    mocks.cookies.mockResolvedValue({ get: () => ({ value: "session-token" }) });
+    mocks.headers.mockResolvedValue(new Headers({ "user-agent": "test-agent" }));
     mocks.resolvePortalSession.mockResolvedValue({
       workspaceId: "workspace_1",
       candidateId: "candidate_1",
       email: "ada@example.com",
-      firstName: "Ada",
-      lastName: "Lovelace",
     });
-    mocks.validatePortalApplication.mockReturnValue({ ok: true, answers: {} });
-    mocks.findActiveCandidateByEmail.mockResolvedValue(null);
-    mocks.verifyResumeUpload.mockResolvedValue(null);
+    mocks.validatePortalApplication.mockReturnValue({ ok: true, answers: { why: "Because" } });
     mocks.getApplicationConflictMessage.mockReturnValue(null);
-    mocks.persistDomainEvent.mockResolvedValue({
-      eventId: "event-1",
-      eventName: "application.created",
-      workspaceId: "workspace_1",
-      payload: {},
+    mocks.dbSelect.mockReturnValue(query([{ id: "job-1", applicationConfig: {} }]));
+    mocks.createApplication.mockResolvedValue({
+      ok: true,
+      application: { id: "application-1" },
     });
-    seedDbSelects();
   });
 
-  it("persists the same durable event and assigns portal source/order", async () => {
-    const transaction = makeTransaction();
-    mocks.transaction.mockImplementation(async (callback: (value: unknown) => Promise<unknown>) =>
-      callback(transaction),
-    );
-
+  it("goes through the shared application service as the portal channel", async () => {
     const result = await applyToJobAction({
       jobId: "job-1",
-      answers: {},
-      consentGiven: false,
+      answers: { why: "Because" },
+      consentGiven: true,
     });
 
     expect(result).toEqual({ ok: true, applicationId: "application-1" });
-    expect(mocks.lockApplicationPipelineOrder).toHaveBeenCalledWith(
-      transaction,
-      "workspace_1",
-      "stage-1",
-    );
-    expect(mocks.persistDomainEvent).toHaveBeenCalledWith(
-      transaction,
+    expect(mocks.createApplication).toHaveBeenCalledWith(
       expect.objectContaining({
-        name: "application.created",
         workspaceId: "workspace_1",
-        aggregateId: "application-1",
-        payload: expect.objectContaining({
-          candidate: expect.objectContaining({ name: "Ada Lovelace" }),
+        jobId: "job-1",
+        channel: "portal",
+        candidate: { kind: "existing", candidateId: "candidate_1" },
+        locale: "es",
+        submission: expect.objectContaining({
+          questionAnswers: { why: "Because" },
+          consent: { given: true, ipAddress: "1.1.1.1", userAgent: "test-agent" },
         }),
       }),
     );
-    expect(mocks.publishPersistedDomainEvents).toHaveBeenCalledWith([
-      expect.objectContaining({ eventId: "event-1" }),
-    ]);
-    expect(mocks.emitWebhookEvent).toHaveBeenCalledWith(
-      "workspace_1",
-      "application.created",
-      expect.any(Object),
-      { skipDomainEvent: true, eventId: "event-1" },
-    );
-    expect(transaction.inserts).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          source: "portal",
-          pipelineOrder: 1,
-        }),
-      ]),
+  });
+
+  it("validates against the job's current form, not stored question rows", async () => {
+    await applyToJobAction({ jobId: "job-1", answers: {} });
+
+    expect(mocks.validatePortalApplication).toHaveBeenCalledWith(
+      expect.objectContaining({
+        questions: [expect.objectContaining({ key: "why", required: true })],
+      }),
     );
   });
 
+  it("refuses a job that is draft, closed or expired", async () => {
+    mocks.dbSelect.mockReturnValue(query([]));
+
+    const result = await applyToJobAction({ jobId: "job-1", answers: {} });
+
+    expect(result).toEqual({ ok: false, error: "jobNotOpen" });
+    expect(mocks.createApplication).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["alreadyApplied", "alreadyApplied"],
+    ["jobNotOpen", "jobNotOpen"],
+    ["notAccepting", "pipelineNotConfigured"],
+    ["resumeInvalid", "resumeInvalid"],
+    ["consentRequired", "consentRequired"],
+  ])("explains a refused application (%s)", async (code, message) => {
+    mocks.createApplication.mockResolvedValue({ ok: false, code });
+
+    const result = await applyToJobAction({ jobId: "job-1", answers: {} });
+
+    expect(result).toEqual({ ok: false, error: message });
+  });
+
   it("turns a duplicate race into the known conflict result", async () => {
-    seedDbSelects();
-    const tx = makeTransaction();
     const duplicate = Object.assign(new Error("duplicate"), {
       code: "23505",
       constraint: "applications_workspace_candidate_job_idx",
     });
-    mocks.transaction.mockRejectedValue(duplicate);
+    mocks.createApplication.mockRejectedValue(duplicate);
     mocks.getApplicationConflictMessage.mockReturnValue(
       "You have already applied to this job.",
     );
 
-    await expect(
-      applyToJobAction({ jobId: "job-1", answers: {} }),
-    ).resolves.toEqual({
+    await expect(applyToJobAction({ jobId: "job-1", answers: {} })).resolves.toEqual({
       ok: false,
       error: "You have already applied to this job.",
     });
-    expect(tx).toBeDefined();
   });
 
-  it("does not bypass a required resume when the storage object is absent", async () => {
-    mocks.dbSelect.mockReset();
-    mocks.dbSelect
-      .mockReturnValueOnce(query([
-        {
-          id: "job-1",
-          title: "Engineer",
-          status: "open",
-          applicationConfig: { resumeRequired: true },
-        },
-      ]))
-      .mockReturnValueOnce(query([]))
-      .mockReturnValueOnce(query([{ legalConfigured: false }]))
-      .mockReturnValueOnce(query([]))
-      .mockReturnValueOnce(query([ENTRY_STAGE]));
-    mocks.validatePortalApplication.mockReturnValue({ ok: true, answers: {} });
+  it("asks for a session before anything else", async () => {
+    mocks.cookies.mockResolvedValue({ get: () => undefined });
 
-    await expect(
-      applyToJobAction({
-        jobId: "job-1",
-        answers: {},
-        resumeKey: "workspaces/workspace_1/resumes/upload/cv.pdf",
-      }),
-    ).resolves.toEqual({ ok: false, error: "Resume upload is invalid." });
-    expect(mocks.transaction).not.toHaveBeenCalled();
-  });
+    const result = await applyToJobAction({ jobId: "job-1", answers: {} });
 
-  it("waits for the durable email enqueue before returning success", async () => {
-    const transaction = makeTransaction();
-    let release: (() => void) | undefined;
-    mocks.sendApplicationReceivedEmails.mockImplementation(
-      () => new Promise<void>((resolve) => {
-        release = resolve;
-      }),
-    );
-    mocks.transaction.mockImplementation(async (callback: (value: unknown) => Promise<unknown>) =>
-      callback(transaction),
-    );
-
-    let settled = false;
-    const resultPromise = applyToJobAction({ jobId: "job-1", answers: {} }).then(
-      (result) => {
-        settled = true;
-        return result;
-      },
-    );
-
-    await vi.waitFor(() => expect(mocks.sendApplicationReceivedEmails).toHaveBeenCalled());
-    expect(settled).toBe(false);
-    release?.();
-    await expect(resultPromise).resolves.toEqual({
-      ok: true,
-      applicationId: "application-1",
-    });
+    expect(result).toEqual({ ok: false, error: "unauthorized" });
+    expect(mocks.createApplication).not.toHaveBeenCalled();
   });
 });

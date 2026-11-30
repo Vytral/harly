@@ -722,6 +722,9 @@ export function ApplyForm({
 
   const action = submitApplicationAction.bind(null, { jobSlug, workspaceSlug });
   const [state, formAction, isPending] = useActionState(action, initialState);
+  // Each submission spends the CAPTCHA token, so the widget starts a new
+  // challenge as soon as one is sent: a refused form can then be resubmitted.
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
   const [form, dispatch] = useReducer(formReducer, initialFormState);
   const {
@@ -1113,9 +1116,16 @@ export function ApplyForm({
     }
   }
 
+  /** The upload must target the workspace this job belongs to, not the oldest one. */
+  function presignUrl(path: string) {
+    return workspaceSlug
+      ? `${path}?workspace=${encodeURIComponent(workspaceSlug)}`
+      : path;
+  }
+
   async function uploadResume(file: File) {
     const presignResponse = await fetch(
-      "/api/public/v1/resume/presign",
+      presignUrl("/api/public/v1/resume/presign"),
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1155,7 +1165,7 @@ export function ApplyForm({
 
   async function uploadImage(file: File) {
     const presignResponse = await fetch(
-      "/api/public/v1/image/presign",
+      presignUrl("/api/public/v1/image/presign"),
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1308,6 +1318,7 @@ export function ApplyForm({
       startTransition(() => {
         formAction(formData);
       });
+      setCaptchaResetKey((key) => key + 1);
     } catch (error) {
       setIsSubmittingForm(false);
       setResumeError(
@@ -2611,7 +2622,7 @@ export function ApplyForm({
 
           {captchaSiteKey ? (
             <div className="flex justify-center">
-              <CaptchaWidget provider={captchaProvider} siteKey={captchaSiteKey} />
+              <CaptchaWidget provider={captchaProvider} siteKey={captchaSiteKey} resetKey={captchaResetKey} />
             </div>
           ) : null}
 
@@ -2624,7 +2635,11 @@ export function ApplyForm({
               privacyPolicyUrl={privacyPolicyUrl}
               error={consentError}
             />
-          ) : null}
+          ) : (
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              {t("consent.notice")}
+            </p>
+          )}
 
           <button
             type="submit"
@@ -3259,7 +3274,7 @@ export function ApplyForm({
 
           {captchaSiteKey ? (
             <div className="flex justify-center">
-              <CaptchaWidget provider={captchaProvider} siteKey={captchaSiteKey} />
+              <CaptchaWidget provider={captchaProvider} siteKey={captchaSiteKey} resetKey={captchaResetKey} />
             </div>
           ) : null}
 
@@ -3272,7 +3287,11 @@ export function ApplyForm({
               privacyPolicyUrl={privacyPolicyUrl}
               error={consentError}
             />
-          ) : null}
+          ) : (
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              {t("consent.notice")}
+            </p>
+          )}
 
           <Button
             type="submit"

@@ -59,12 +59,17 @@ export function JobHiringTeam({
 
   function run(promise: Promise<{ success: boolean; code?: JobActionErrorKey }>) {
     startTransition(async () => {
-      const result = await promise;
-      if (!result.success) {
-        const errorKey = getJobActionErrorKey(result.code);
-        toast.error(errorKey ? tErrors(errorKey) : t("genericError"));
+      try {
+        const result = await promise;
+        if (!result.success) {
+          const errorKey = getJobActionErrorKey(result.code);
+          toast.error(errorKey ? tErrors(errorKey) : t("genericError"));
+        } else {
+          router.refresh();
+        }
+      } catch {
+        toast.error(t("genericError"));
       }
-      else router.refresh();
     });
   }
 

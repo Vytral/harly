@@ -27,6 +27,13 @@ import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { countCandidatePool } from "@/features/matching/data";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
+import { roleIsAllPowerful } from "@/features/workspaces/permissions";
+import { JobApprovalPanel } from "@/features/jobs/JobApprovalPanel";
+import {
+  getJobApprovalSummary,
+  listEligibleApprovers,
+} from "@/features/jobs/approval";
+import { getWorkspaceTimeZoneForJobs } from "@/features/jobs/data";
 import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
@@ -53,9 +60,24 @@ export default async function DashboardJobPage({
   if (!result) {
     notFound();
   }
-  const { organization: workspace } = await getWorkspaceContext();
-  const [departments, hiringTeam, workspaceMembers, aiStatus, candidatePoolCount, careerPageData, canEditJobs, allJobStats] =
-    await Promise.all([
+  const { organization: workspace, user, roleKey } = await getWorkspaceContext();
+  const [
+    departments,
+    hiringTeam,
+    workspaceMembers,
+    aiStatus,
+    candidatePoolCount,
+    careerPageData,
+    canEditJobs,
+    allJobStats,
+    canPublish,
+    canCreate,
+    canDelete,
+    canReject,
+    canApprove,
+    approval,
+    workspaceTimeZone,
+  ] = await Promise.all([
       listWorkspaceDepartments(),
       listJobHiringTeam(jobId),
       listWorkspaceMembers(),
@@ -64,7 +86,18 @@ export default async function DashboardJobPage({
       getCareerPageData(workspace.slug),
       can("jobs:edit"),
       listJobsWithStats(),
+      can("jobs:publish"),
+      can("jobs:create"),
+      can("jobs:delete"),
+      can("candidates:reject"),
+      can("jobs:approve"),
+      getJobApprovalSummary(jobId),
+      getWorkspaceTimeZoneForJobs(workspace.id),
     ]);
+  const approvers =
+    canEditJobs && result.job.status === "draft"
+      ? await listEligibleApprovers(workspace.id, result.job, user.id)
+      : [];
   const stats = allJobStats.find((row) => row.id === jobId);
 
   const { job } = result;
@@ -79,6 +112,8 @@ export default async function DashboardJobPage({
       action={updateJobAction}
       job={job}
       submitLabel={t("saveChanges")}
+      workspaceTimeZone={workspaceTimeZone}
+      canPublish={canPublish}
       departments={departments}
       hiringTeam={hiringTeam}
       workspaceMembers={workspaceMembers}
@@ -89,7 +124,16 @@ export default async function DashboardJobPage({
       previewWorkspace={careerPageData?.workspace ?? null}
       previewConfig={careerPageData?.config ?? null}
       headerActions={
-        <JobActionsMenu jobId={job.id} slug={job.slug} redirectAfterTrash />
+        <JobActionsMenu
+          jobId={job.id}
+          slug={job.slug}
+          jobTitle={job.title}
+          status={job.status}
+          workspaceSlug={workspace.slug}
+          activeApplications={stats?.activeApplicants ?? 0}
+          permissions={{ canEdit: canEditJobs, canCreate, canDelete, canReject }}
+          redirectAfterTrash
+        />
       }
       // Rendered twice (rail + mobile popover), so the children carry keys.
       railActions={
@@ -101,22 +145,49 @@ export default async function DashboardJobPage({
               applicants={stats.applicants}
               active={stats.activeApplicants}
               newThisWeek={stats.newApplicants}
+              hired={stats.hiredApplicants}
+              openings={job.openings}
             />
           ) : null}
-          <Button key="view" asChild variant="outline" size="sm" className="w-full justify-start">
-            <a href={`/jobs/${job.slug}`} target="_blank" rel="noreferrer">
-              <ExternalLink className="size-4" />
-              {t("viewJob")}
-            </a>
-          </Button>
-          <JobShareButton
-            key="share"
-            url={publicUrl}
-            title={job.title}
-            workspaceSlug={workspace.slug}
-            slug={job.slug}
+          {job.status === "open" ? (
+            <Button key="view" asChild variant="outline" size="sm" className="w-full justify-start">
+              <a href={publicUrl} target="_blank" rel="noreferrer">
+                <ExternalLink className="size-4" />
+                {t("viewJob")}
+              </a>
+            </Button>
+          ) : null}
+          {job.status === "open" ? (
+            <JobShareButton
+              key="share"
+              url={publicUrl}
+              title={job.title}
+              workspaceSlug={workspace.slug}
+              slug={job.slug}
+            />
+          ) : null}
+          <JobStatusActions
+            key="status"
+            job={job}
+            canPublish={canPublish}
+            canEdit={canEditJobs}
+            canReject={canReject}
+            hasPendingApproval={Boolean(approval.pending)}
+            activeApplications={stats?.activeApplicants ?? 0}
           />
-          <JobStatusActions key="status" job={job} />
+          <JobApprovalPanel
+            key="approval"
+            jobId={job.id}
+            jobTitle={job.title}
+            jobStatus={job.status}
+            pending={approval.pending}
+            last={approval.last}
+            approvers={approvers}
+            viewerId={user.id}
+            canRequest={canEditJobs}
+            canDecide={canApprove}
+            isOversight={roleIsAllPowerful(roleKey)}
+          />
           {canEditJobs ? (
             <StageEditorTrigger
               key="stages"

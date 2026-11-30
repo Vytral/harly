@@ -1,14 +1,11 @@
 import { decodeCursor, paginate, parseLimit } from "@harly/api";
 import { NextResponse } from "next/server";
-import { after } from "next/server";
 
 import {
   createApplicationForApi,
   listApplicationsForApi,
   serializeApplication,
 } from "@/features/applications/service";
-import { scheduleAutoScore } from "@/features/applications/auto-score";
-import { scheduleAutoDuplicateCheck } from "@/features/applications/auto-duplicates";
 import { buildRouteHandler } from "@/server/api/contracts";
 import {
   createApplicationContract,
@@ -64,13 +61,6 @@ export const POST = withApi(
         jobId: values.jobId,
         candidateId: values.candidateId,
         source: values.source,
-        requirePublicJob: auth.type === "publishable",
-      });
-      after(async () => {
-        await Promise.allSettled([
-          scheduleAutoScore(application.id, auth.workspaceId),
-          scheduleAutoDuplicateCheck(application.candidateId, auth.workspaceId),
-        ]);
       });
       const response = apiOk(serializeApplication(application), {
         status: 201,

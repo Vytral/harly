@@ -7,21 +7,21 @@ import { jobSalaryIssues } from "@harly/validators";
 import {
   db,
   defaultStageRows,
-  jobApprovalRequests,
   jobHiringTeam,
   jobs,
   jobStages,
   type Job,
 } from "@harly/db";
 
-import { emitWebhookEvent } from "@/server/webhooks/emit";
-import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import { publicJobVisibilityConditions } from "./data";
+import { generateUniqueJobSlug } from "./slug";
 import {
-  persistDomainEvent,
-  publishPersistedDomainEvents,
-} from "@/server/events/emit";
-
-import { generateUniqueJobSlug, publicJobVisibilityConditions } from "./data";
+  applyJobStatusChange,
+  changeJobStatus,
+  recordJobUpdated,
+  trashJobSafely,
+  type JobStatusFailureCode,
+} from "./lifecycle";
 import { getPublishBlockers, publishBlockerMessage, type JobStatus } from "./validation";
 
 /**
@@ -47,83 +47,15 @@ export type JobApiInput = {
   salaryMax?: number | null;
   currency?: string | null;
   salaryPeriod?: string | null;
+  openings?: number;
 };
 
-export function serializeJob(job: Job) {
-  return {
-    id: job.id,
-    title: job.title,
-    slug: job.slug,
-    status: job.status,
-    department: job.department,
-    location: job.location,
-    employmentType: job.employmentType,
-    workplaceType: job.workplaceType,
-    description: job.description,
-    requirements: job.requirements,
-    benefits: job.benefits,
-    keywords: job.keywords,
-    salaryMin: job.salaryMin,
-    salaryMax: job.salaryMax,
-    currency: job.currency,
-    salaryPeriod: job.salaryPeriod,
-    publishedAt: job.publishedAt?.toISOString() ?? null,
-    createdAt: job.createdAt.toISOString(),
-    updatedAt: job.updatedAt.toISOString(),
-  };
-}
-
-/**
- * Job shape for publishable (browser-exposed) keys: only fields that are
- * already public on the career page. Internal sourcing keywords and audit
- * timestamps stay out.
- */
-export function serializeJobForPublishableKey(job: Job) {
-  const full: Record<string, unknown> = serializeJob(job);
-  delete full.keywords;
-  delete full.createdAt;
-  delete full.updatedAt;
-  return full as Omit<ReturnType<typeof serializeJob>, "keywords" | "createdAt" | "updatedAt">;
-}
-
-/** Serialize a job for the key type that asked for it. */
-export function serializeJobForKey(job: Job, keyType: "publishable" | "secret") {
-  return keyType === "publishable"
-    ? serializeJobForPublishableKey(job)
-    : serializeJob(job);
-}
-
-function appBaseUrl(): string {
-  return getHarlyPublicOrigin();
-}
-
-/** Public (unauthenticated) job shape for the embed widget / board API. */
-export function serializePublicJob(job: Job, workspaceSlug: string) {
-  const base = appBaseUrl();
-  return {
-    id: job.id,
-    slug: job.slug,
-    title: job.title,
-    department: job.department,
-    location: job.location,
-    employmentType: job.employmentType,
-    workplaceType: job.workplaceType,
-    description: job.description,
-    requirements: job.requirements,
-    benefits: job.benefits,
-    keywords: job.keywords,
-    salaryMin: job.salaryMin,
-    salaryMax: job.salaryMax,
-    currency: job.currency,
-    salaryPeriod: job.salaryPeriod,
-    publishedAt: job.publishedAt?.toISOString() ?? null,
-    // Public job details (overview) — preferred share / deep-link target.
-    hostedJobUrl: `${base}/board/${workspaceSlug}/jobs/${job.slug}`,
-    // Hosted apply form — only for explicit apply actions.
-    hostedApplyUrl: `${base}/board/${workspaceSlug}/apply/${job.slug}`,
-    boardUrl: `${base}/board/${workspaceSlug}`,
-  };
-}
+export {
+  serializeJob,
+  serializeJobForKey,
+  serializeJobForPublishableKey,
+  serializePublicJob,
+} from "./serialize";
 
 /** Cursor predicate for (createdAt desc, id desc) keyset pagination. */
 function cursorWhere(cursor: Cursor | null) {
@@ -181,6 +113,15 @@ export async function getJobForApi(input: {
   return job;
 }
 
+/** A refused status change, as the API error clients already know. */
+function statusFailureToApiError(code: JobStatusFailureCode): ApiError {
+  if (code === "jobNotFound") return ApiError.notFound("Job not found.");
+  if (code === "pendingApproval") {
+    return ApiError.conflict("Job has a pending approval request.");
+  }
+  return ApiError.unprocessable(publishBlockerMessage(code));
+}
+
 export async function createJobForApi(input: {
   workspaceId: string;
   actorUserId: string;
@@ -197,7 +138,7 @@ export async function createJobForApi(input: {
     if (blockers.length) throw ApiError.unprocessable(publishBlockerMessage(blockers[0]!));
   }
 
-  const { job, event } = await db.transaction(async (tx) => {
+  const { job, effects } = await db.transaction(async (tx) => {
     const [created] = await tx
       .insert(jobs)
       .values({
@@ -217,8 +158,8 @@ export async function createJobForApi(input: {
         salaryMax: values.salaryMax ?? null,
         currency: values.currency ?? null,
         salaryPeriod: values.salaryPeriod ?? null,
-        status,
-        publishedAt: status === "open" ? new Date() : null,
+        openings: values.openings ?? 1,
+        status: "draft",
         createdById: actorUserId,
       })
       .returning();
@@ -236,27 +177,19 @@ export async function createJobForApi(input: {
       role: "recruiter",
     });
 
-    if (status !== "open") return { job: created, event: null };
-    return {
-      job: created,
-      event: await persistDomainEvent(tx, {
-        name: "job.published",
-        workspaceId,
-        actorId: actorUserId,
-        aggregateType: "job",
-        aggregateId: created.id,
-        payload: { job: serializeJob(created) },
-      }),
-    };
+    if (status === "draft") return { job: created, effects: null };
+    const changed = await applyJobStatusChange(tx, {
+      workspaceId,
+      jobId: created.id,
+      status,
+      actor: { userId: actorUserId },
+      source: "api",
+    });
+    if (!changed.ok) throw statusFailureToApiError(changed.code);
+    return { job: changed.job, effects: changed.effects };
   });
 
-  if (event) {
-    await publishPersistedDomainEvents([event]);
-    await emitWebhookEvent(workspaceId, "job.published", {
-      job: serializeJob(job),
-      eventId: event.eventId,
-    }, { actorId: actorUserId, skipDomainEvent: true, eventId: event.eventId });
-  }
+  await effects?.publish();
   return job;
 }
 
@@ -285,75 +218,72 @@ export async function updateJobForApi(input: {
     if (salaryIssue) throw ApiError.unprocessable(salaryIssue.message);
   }
 
-  const nextStatus = input.values.status ?? existing.status;
-  const nextDescription = input.values.description ?? existing.description;
-  if (nextStatus === "open") {
+  const { status: requestedStatus, ...fields } = input.values;
+  const nextStatus = requestedStatus ?? existing.status;
+  const nextDescription = fields.description ?? existing.description;
+  // An open job must stay publishable after an edit, not only when it opens.
+  if (nextStatus === "open" && existing.status === "open") {
     const blockers = getPublishBlockers({
       description: nextDescription,
       contentSections: existing.contentSections,
     });
     if (blockers.length) throw ApiError.unprocessable(publishBlockerMessage(blockers[0]!));
   }
-  if (nextStatus === "open") {
-    const [pending] = await db.select({ id: jobApprovalRequests.id }).from(jobApprovalRequests).where(and(eq(jobApprovalRequests.workspaceId, input.workspaceId), eq(jobApprovalRequests.jobId, input.jobId), eq(jobApprovalRequests.status, "pending"))).limit(1);
-    if (pending) throw ApiError.conflict("Job has a pending approval request.");
-  }
-  const becomesPublished =
-    nextStatus === "open" &&
-    (existing.status !== "open" || !existing.publishedAt);
+  const hasFieldChanges = Object.values(fields).some((value) => value !== undefined);
 
-  const { updated, event } = await db.transaction(async (tx) => {
-    const [next] = await tx
-      .update(jobs)
-      .set({
-      title: input.values.title ?? existing.title,
-      description: nextDescription,
-      department: input.values.department === undefined ? existing.department : input.values.department,
-      location: input.values.location === undefined ? existing.location : input.values.location,
-      employmentType: input.values.employmentType ?? existing.employmentType,
-      workplaceType: input.values.workplaceType ?? existing.workplaceType,
-      requirements: input.values.requirements === undefined ? existing.requirements : input.values.requirements,
-      benefits: input.values.benefits === undefined ? existing.benefits : input.values.benefits,
-      keywords: input.values.keywords ?? (existing.keywords as string[]),
-      salaryMin: input.values.salaryMin === undefined ? existing.salaryMin : input.values.salaryMin,
-      salaryMax: input.values.salaryMax === undefined ? existing.salaryMax : input.values.salaryMax,
-      currency: input.values.currency === undefined ? existing.currency : input.values.currency,
-      salaryPeriod: input.values.salaryPeriod === undefined ? existing.salaryPeriod : input.values.salaryPeriod,
-      status: nextStatus,
-      publishedAt:
-        nextStatus === "open"
-          ? becomesPublished
-            ? new Date()
-            : existing.publishedAt
-          : null,
-      updatedAt: new Date(),
-      })
-      .where(
-        and(eq(jobs.id, input.jobId), eq(jobs.workspaceId, input.workspaceId)),
-      )
-      .returning();
-    if (!next) throw ApiError.notFound("Job not found.");
-    return {
-      updated: next,
-      event: becomesPublished
-        ? await persistDomainEvent(tx, {
-            name: "job.published",
-            workspaceId: input.workspaceId,
-            aggregateType: "job",
-            aggregateId: next.id,
-            payload: { job: serializeJob(next) },
-          })
-        : null,
-    };
+  const { updated, effects } = await db.transaction(async (tx) => {
+    let current = existing;
+    const pending: Array<Awaited<ReturnType<typeof recordJobUpdated>>> = [];
+
+    if (hasFieldChanges) {
+      const [next] = await tx
+        .update(jobs)
+        .set({
+          title: fields.title ?? existing.title,
+          description: nextDescription,
+          department: fields.department === undefined ? existing.department : fields.department,
+          location: fields.location === undefined ? existing.location : fields.location,
+          employmentType: fields.employmentType ?? existing.employmentType,
+          workplaceType: fields.workplaceType ?? existing.workplaceType,
+          requirements: fields.requirements === undefined ? existing.requirements : fields.requirements,
+          benefits: fields.benefits === undefined ? existing.benefits : fields.benefits,
+          keywords: fields.keywords ?? (existing.keywords as string[]),
+          salaryMin: fields.salaryMin === undefined ? existing.salaryMin : fields.salaryMin,
+          salaryMax: fields.salaryMax === undefined ? existing.salaryMax : fields.salaryMax,
+          currency: fields.currency === undefined ? existing.currency : fields.currency,
+          salaryPeriod: fields.salaryPeriod === undefined ? existing.salaryPeriod : fields.salaryPeriod,
+          openings: fields.openings ?? existing.openings,
+          updatedAt: new Date(),
+        })
+        .where(
+          and(
+            eq(jobs.id, input.jobId),
+            eq(jobs.workspaceId, input.workspaceId),
+            isNull(jobs.deletedAt),
+          ),
+        )
+        .returning();
+      if (!next) throw ApiError.notFound("Job not found.");
+      current = next;
+      pending.push(await recordJobUpdated(tx, { job: next, actor: { userId: null }, source: "api" }));
+    }
+
+    if (nextStatus !== existing.status) {
+      const changed = await applyJobStatusChange(tx, {
+        workspaceId: input.workspaceId,
+        jobId: input.jobId,
+        status: nextStatus,
+        actor: { userId: null },
+        source: "api",
+      });
+      if (!changed.ok) throw statusFailureToApiError(changed.code);
+      current = changed.job;
+      if (changed.effects) pending.push(changed.effects);
+    }
+    return { updated: current, effects: pending };
   });
 
-  if (event) {
-    await publishPersistedDomainEvents([event]);
-    await emitWebhookEvent(input.workspaceId, "job.published", {
-      job: serializeJob(updated),
-      eventId: event.eventId,
-    }, { skipDomainEvent: true, eventId: event.eventId });
-  }
+  for (const effect of effects) await effect.publish();
   return updated;
 }
 
@@ -362,31 +292,31 @@ export async function setJobStatusForApi(input: {
   jobId: string;
   status: JobStatus;
 }): Promise<Job> {
-  return updateJobForApi({
+  const result = await changeJobStatus({
     workspaceId: input.workspaceId,
     jobId: input.jobId,
-    values: { status: input.status },
+    status: input.status,
+    actor: { userId: null },
+    source: "api",
   });
+  if (!result.ok) throw statusFailureToApiError(result.code);
+  return result.job;
 }
 
 export async function deleteJobForApi(input: {
   workspaceId: string;
   jobId: string;
 }): Promise<void> {
-  await getJobForApi({ workspaceId: input.workspaceId, jobId: input.jobId });
-  await db
-    .update(jobs)
-    .set({
-      deletedAt: new Date(),
-      status: "closed",
-      publishedAt: null,
-      updatedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(jobs.id, input.jobId),
-        eq(jobs.workspaceId, input.workspaceId),
-        isNull(jobs.deletedAt),
-      ),
-    );
+  const result = await trashJobSafely({
+    workspaceId: input.workspaceId,
+    jobId: input.jobId,
+    actor: { userId: null },
+    source: "api",
+  });
+  if (result.ok) return;
+  if (result.code === "jobNotFound") throw ApiError.notFound("Job not found.");
+  const { activeApplications, scheduledInterviews, openOffers } = result.impact;
+  throw ApiError.conflict(
+    `Job still has ${activeApplications} active application(s), ${scheduledInterviews} scheduled interview(s) and ${openOffers} open offer(s). Close the job and resolve them before deleting it.`,
+  );
 }

@@ -110,6 +110,29 @@
                           "description": {
                             "type": "string"
                           },
+                          "contentSections": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                },
+                                "body": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "title",
+                                "body"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
                           "requirements": {
                             "type": [
                               "string",
@@ -152,6 +175,29 @@
                               "null"
                             ]
                           },
+                          "validThrough": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "openings": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "closedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "closedReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "publishedAt": {
                             "type": [
                               "string",
@@ -175,12 +221,14 @@
                           "employmentType",
                           "workplaceType",
                           "description",
+                          "contentSections",
                           "requirements",
                           "benefits",
                           "salaryMin",
                           "salaryMax",
                           "currency",
                           "salaryPeriod",
+                          "validThrough",
                           "publishedAt"
                         ],
                         "additionalProperties": false
@@ -425,6 +473,29 @@
                         "description": {
                           "type": "string"
                         },
+                        "contentSections": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "body"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "requirements": {
                           "type": [
                             "string",
@@ -467,6 +538,29 @@
                             "null"
                           ]
                         },
+                        "validThrough": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "openings": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "closedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "closedReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "publishedAt": {
                           "type": [
                             "string",
@@ -490,12 +584,14 @@
                         "employmentType",
                         "workplaceType",
                         "description",
+                        "contentSections",
                         "requirements",
                         "benefits",
                         "salaryMin",
                         "salaryMax",
                         "currency",
                         "salaryPeriod",
+                        "validThrough",
                         "publishedAt"
                       ],
                       "additionalProperties": false
@@ -879,13 +975,19 @@
                         "type": "string",
                         "enum": [
                           "annual",
-                          "monthly"
+                          "monthly",
+                          "hourly"
                         ]
                       },
                       {
                         "type": "null"
                       }
                     ]
+                  },
+                  "openings": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
                   }
                 },
                 "required": [
@@ -980,6 +1082,29 @@
                         "description": {
                           "type": "string"
                         },
+                        "contentSections": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "body"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "requirements": {
                           "type": [
                             "string",
@@ -1022,6 +1147,29 @@
                             "null"
                           ]
                         },
+                        "validThrough": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "openings": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "closedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "closedReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "publishedAt": {
                           "type": [
                             "string",
@@ -1045,12 +1193,14 @@
                         "employmentType",
                         "workplaceType",
                         "description",
+                        "contentSections",
                         "requirements",
                         "benefits",
                         "salaryMin",
                         "salaryMax",
                         "currency",
                         "salaryPeriod",
+                        "validThrough",
                         "publishedAt"
                       ],
                       "additionalProperties": false
@@ -1305,6 +1455,29 @@
                         "description": {
                           "type": "string"
                         },
+                        "contentSections": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "body"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "requirements": {
                           "type": [
                             "string",
@@ -1347,6 +1520,29 @@
                             "null"
                           ]
                         },
+                        "validThrough": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "openings": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "closedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "closedReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "publishedAt": {
                           "type": [
                             "string",
@@ -1370,12 +1566,14 @@
                         "employmentType",
                         "workplaceType",
                         "description",
+                        "contentSections",
                         "requirements",
                         "benefits",
                         "salaryMin",
                         "salaryMax",
                         "currency",
                         "salaryPeriod",
+                        "validThrough",
                         "publishedAt"
                       ],
                       "additionalProperties": false
@@ -1756,13 +1954,19 @@
                         "type": "string",
                         "enum": [
                           "annual",
-                          "monthly"
+                          "monthly",
+                          "hourly"
                         ]
                       },
                       {
                         "type": "null"
                       }
                     ]
+                  },
+                  "openings": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
                   }
                 },
                 "additionalProperties": false
@@ -1781,7 +1985,7 @@
       },
       "delete": {
         "summary": "Delete job",
-        "description": "Soft-delete a job. Reverts its status to closed.",
+        "description": "Move a job to the trash: it is closed (reason `cancelled`) and leaves the career page. Refused with 409 while the job still has active applications, scheduled interviews or open offers: close the job and resolve them first. A trashed job can be restored from the dashboard as a draft.",
         "operationId": "deleteJob",
         "tags": [
           "Jobs"
@@ -1955,6 +2159,39 @@
               }
             }
           },
+          "409": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "429": {
             "description": "OK",
             "content": {
@@ -2002,7 +2239,7 @@
     "/api/v1/jobs/{id}/publish": {
       "post": {
         "summary": "Publish job",
-        "description": "Set job status to open and set publishedAt timestamp.",
+        "description": "Set job status to open. The original publishedAt is kept when a closed job is reopened. Refused (422) without readable content or with an apply-until date in the past, and (409) while an approval request is pending.",
         "operationId": "publishJob",
         "tags": [
           "Jobs"
@@ -2070,6 +2307,29 @@
                         "description": {
                           "type": "string"
                         },
+                        "contentSections": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "body"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "requirements": {
                           "type": [
                             "string",
@@ -2112,6 +2372,29 @@
                             "null"
                           ]
                         },
+                        "validThrough": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "openings": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "closedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "closedReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "publishedAt": {
                           "type": [
                             "string",
@@ -2135,12 +2418,14 @@
                         "employmentType",
                         "workplaceType",
                         "description",
+                        "contentSections",
                         "requirements",
                         "benefits",
                         "salaryMin",
                         "salaryMax",
                         "currency",
                         "salaryPeriod",
+                        "validThrough",
                         "publishedAt"
                       ],
                       "additionalProperties": false
@@ -2329,7 +2614,7 @@
     "/api/v1/jobs/{id}/close": {
       "post": {
         "summary": "Close job",
-        "description": "Set job status to closed.",
+        "description": "Set job status to closed (reason `other`). The job leaves the career page and stops taking applications; existing applications stay in the pipeline.",
         "operationId": "closeJob",
         "tags": [
           "Jobs"
@@ -2397,6 +2682,29 @@
                         "description": {
                           "type": "string"
                         },
+                        "contentSections": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "body"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "requirements": {
                           "type": [
                             "string",
@@ -2439,6 +2747,29 @@
                             "null"
                           ]
                         },
+                        "validThrough": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "openings": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "closedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "closedReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "publishedAt": {
                           "type": [
                             "string",
@@ -2462,12 +2793,14 @@
                         "employmentType",
                         "workplaceType",
                         "description",
+                        "contentSections",
                         "requirements",
                         "benefits",
                         "salaryMin",
                         "salaryMax",
                         "currency",
                         "salaryPeriod",
+                        "validThrough",
                         "publishedAt"
                       ],
                       "additionalProperties": false

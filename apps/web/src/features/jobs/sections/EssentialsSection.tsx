@@ -2,6 +2,8 @@ import type { Job } from "@harly/db";
 import { useTranslations } from "next-intl";
 
 import { DepartmentCombobox } from "../DepartmentCombobox";
+import { MAX_JOB_OPENINGS } from "../lifecycle-constants";
+import { validThroughToDateInput } from "../valid-through";
 import { FieldBox, fieldBoxControlClassName, fieldBoxSelectTriggerClassName } from "@/components/ui/field-box";
 import { Input } from "@/components/ui/input";
 import {
@@ -21,6 +23,7 @@ export function EssentialsSection({
   setTitleError,
   workplace,
   setWorkplace,
+  workspaceTimeZone,
 }: {
   job?: Job;
   departments: string[];
@@ -30,6 +33,7 @@ export function EssentialsSection({
   setTitleError: (value: boolean) => void;
   workplace: string;
   setWorkplace: (value: string) => void;
+  workspaceTimeZone: string;
 }) {
   const t = useTranslations("jobs.essentials");
   const employmentTypes = [
@@ -154,12 +158,26 @@ export function EssentialsSection({
         </FieldBox>
       ) : null}
 
-      <FieldBox label={t("postingExpires")} htmlFor="validThrough">
+      <FieldBox label={t("postingExpires")} htmlFor="validThrough" hint={t("postingExpiresHint")}>
         <Input
           id="validThrough"
           name="validThrough"
           type="date"
-          defaultValue={job?.validThrough ? job.validThrough.toISOString().slice(0, 10) : ""}
+          defaultValue={validThroughToDateInput(job?.validThrough, workspaceTimeZone)}
+          className={fieldBoxControlClassName}
+        />
+      </FieldBox>
+
+      <FieldBox label={t("openings")} htmlFor="openings" hint={t("openingsHint")}>
+        <Input
+          id="openings"
+          name="openings"
+          type="number"
+          min="1"
+          max={MAX_JOB_OPENINGS}
+          step="1"
+          inputMode="numeric"
+          defaultValue={job?.openings ?? 1}
           className={fieldBoxControlClassName}
         />
       </FieldBox>
