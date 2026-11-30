@@ -3636,6 +3636,8 @@
         "noStages": "No stages defined yet",
         "selectStage": "Select a stage…",
         "selectFallback": "Select…",
+        "toggleYes": "Yes",
+        "toggleNo": "No",
         "addAnother": "+ Add another action",
         "chooseAction": "Choose an action",
         "maxReached": "Maximum of {max} actions reached.",
@@ -4200,6 +4202,8 @@
           "inDays": "In {count, plural, one {# day} other {# days}}",
           "inWeeks": "In {count, plural, one {# week} other {# weeks}}",
           "selectPlaceholder": "Select…",
+          "toggleYes": "Yes",
+          "toggleNo": "No",
           "insertVariable": "Insert a workflow variable…",
           "insertVariableInto": "Insert variable into {label}",
           "documentListHelp": "The candidate will see these requests in the portal. Add a document-package wait after this step to continue when they are accepted.",
@@ -9984,14 +9988,36 @@
             "label": "Move to stage",
             "blurb": "Advance the application to a pipeline stage.",
             "fields": {
-              "toStageName": "Target stage"
+              "toStageKind": "Target stage kind (survives renames)",
+              "toStageName": "Target stage name",
+              "rejectionReasonCode": "Rejection reason code",
+              "rejectionNote": "Rejection note (internal)",
+              "sendEmail": "Email the candidate the rejection"
+            },
+            "options": {
+              "toStageKind": {
+                "applied": "Applied",
+                "screening": "Screening",
+                "interview": "Interview",
+                "offer": "Offer",
+                "hired": "Hired (hires the candidate)",
+                "rejected": "Rejected (rejects the candidate)",
+                "withdrawn": "Withdrawn",
+                "custom": "Custom"
+              }
+            },
+            "placeholders": {
+              "rejectionNote": "Why the candidate was rejected"
             }
           },
           "setStatus": {
             "label": "Set status",
             "blurb": "Set the application status (hired, rejected, …).",
             "fields": {
-              "status": "Status"
+              "status": "Status",
+              "rejectionReasonCode": "Rejection reason code",
+              "rejectionNote": "Rejection note (internal)",
+              "sendEmail": "Email the candidate"
             },
             "options": {
               "status": {
@@ -10000,6 +10026,9 @@
                 "rejected": "Rejected",
                 "withdrawn": "Withdrawn"
               }
+            },
+            "placeholders": {
+              "rejectionNote": "Why the candidate was rejected"
             }
           },
           "addNote": {

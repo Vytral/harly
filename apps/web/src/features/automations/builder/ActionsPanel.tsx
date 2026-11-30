@@ -471,6 +471,23 @@ function ConfigEditor({
     );
   }
 
+  if (field.kind === "toggle") {
+    return (
+      <div>
+        <Label field={field} />
+        <BuilderSelect
+          value={value === true ? "true" : value === false ? "false" : ""}
+          onChange={(e) => onChange(e.target.value === "" ? undefined : e.target.value === "true")}
+          className={base}
+        >
+          <option value="">{t("selectFallback")}</option>
+          <option value="true">{t("toggleYes")}</option>
+          <option value="false">{t("toggleNo")}</option>
+        </BuilderSelect>
+      </div>
+    );
+  }
+
   if (field.kind === "stage") {
     return (
       <div>
