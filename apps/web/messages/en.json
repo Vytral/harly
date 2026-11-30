@@ -3178,9 +3178,6 @@
     "sheet": {
       "close": "Close"
     },
-    "sidePanel": {
-      "closePanel": "Close panel"
-    },
     "fileUpload": {
       "title": "Drop files here",
       "description": "Add files to the upload queue",
@@ -3238,6 +3235,17 @@
     "dropZone": {
       "title": "Drag a file here or click to browse",
       "dropTitle": "Drop to attach"
+    },
+    "datePicker": {
+      "placeholder": "Pick a date",
+      "dialogLabel": "Choose a date",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "today": "Today",
+      "clear": "Clear"
+    },
+    "timeSelect": {
+      "placeholder": "Pick a time"
     },
     "formFooter": {
       "save": "Save changes",

@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -218,13 +218,7 @@ function RequestForm({
 
       <div className="space-y-1.5 sm:max-w-48">
         <Label htmlFor={`${id}-due`}>{t("dueLabel")}</Label>
-        <Input
-          id={`${id}-due`}
-          type="date"
-          value={dueDate}
-          min={inDays(0)}
-          onChange={(event) => setDueDate(event.target.value)}
-        />
+        <DatePicker id={`${id}-due`} value={dueDate} min={inDays(0)} onChange={setDueDate} />
       </div>
 
       {error ? <Callout tone="danger">{error}</Callout> : null}

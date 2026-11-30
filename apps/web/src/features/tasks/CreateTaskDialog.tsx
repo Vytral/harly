@@ -15,6 +15,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { InterviewerSelect } from "@/features/candidates/InterviewerSelect";
@@ -157,12 +158,10 @@ export function CreateTaskDialog({
                 <Calendar className="mr-1 inline size-3" />
                 {t("dueDate")}
               </label>
-              <Input
+              <DatePicker
                 id="new-task-due-date"
-                type="date"
                 value={dueDate}
-                onChange={(e) => setDueDate(e.target.value)}
-                className="h-9"
+                onChange={setDueDate}
               />
             </div>
           </div>

@@ -35,6 +35,7 @@ import {
   WorkableLogo,
 } from "@/components/ui/icons/brands";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
+import { DropZone } from "@/components/ui/drop-zone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SecretInput } from "@/components/ui/secret-input";
@@ -482,14 +483,13 @@ export function ImportCandidatesDrawer({
             {source === "csv" ? (
               <div className="space-y-2">
                 <Label htmlFor="import-file">{t("sources.csv")}</Label>
-                <Input
+                <DropZone
                   id="import-file"
-                  type="file"
                   accept=".csv,.tsv,text/csv,text/tab-separated-values"
-                  onChange={(e) => {
-                    const selected = e.target.files?.[0];
+                  title={file?.fileName}
+                  onFiles={(files) => {
+                    const selected = files[0];
                     if (selected) void handleFile(selected);
-                    e.target.value = "";
                   }}
                 />
                 <p className="text-xs text-muted-foreground">

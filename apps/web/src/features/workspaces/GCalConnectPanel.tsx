@@ -31,6 +31,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export function GCalConnectPanel({
   status,
@@ -236,7 +243,7 @@ function GCalConfigForm({
       </div>
 
       <div className="space-y-2">
-        <Label>{t("calendar")}</Label>
+        <Label htmlFor="gcal-calendar">{t("calendar")}</Label>
         {calendars === null ? (
           <Button
             variant="outline"
@@ -248,17 +255,28 @@ function GCalConfigForm({
             {loading ? t("loadingCalendars") : t("loadCalendars")}
           </Button>
         ) : (
-          <select
-            className="w-full rounded-lg border bg-card px-3 py-2 text-sm"
-            value={selected}
-            onChange={(e) => setSelected(e.target.value)}
+          <Select
+            // A stored id that is not in the list (the "primary" alias) shows
+            // the primary calendar, as the native select used to, without
+            // changing what gets saved until the user picks one.
+            value={
+              calendars.some((cal) => cal.id === selected)
+                ? selected
+                : (calendars.find((cal) => cal.primary) ?? calendars[0])?.id ?? ""
+            }
+            onValueChange={setSelected}
           >
-            {calendars.map((cal) => (
-              <option key={cal.id} value={cal.id}>
-                {cal.primary ? t("primaryOption", { name: cal.name }) : cal.name}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id="gcal-calendar" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {calendars.map((cal) => (
+                <SelectItem key={cal.id} value={cal.id}>
+                  {cal.primary ? t("primaryOption", { name: cal.name }) : cal.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         )}
       </div>
 

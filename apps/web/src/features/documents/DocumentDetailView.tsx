@@ -48,7 +48,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { InfoRow, InfoRows } from "@/components/ui/info-row";
-import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { PageHeader } from "@/components/ui/PageHeader";
 import {
   Select,
@@ -163,12 +163,11 @@ function ExpiresAtField({
   return (
     <div className="space-y-1.5 sm:text-right">
       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-        <Input
-          type="date"
+        <DatePicker
           aria-label={t("ariaLabel")}
           value={value}
           disabled={!editable || isPending}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={setValue}
           className="h-8 w-40"
         />
         {dirty ? (

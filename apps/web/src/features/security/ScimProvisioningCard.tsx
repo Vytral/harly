@@ -7,6 +7,7 @@ import { toast } from "@/lib/notification-island/toast";
 import { Copy, KeyRound, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SectionHeader } from "@/features/workspaces/settings-ui";
@@ -55,7 +56,7 @@ export function ScimProvisioningCard({ tokens, workspaceId, isOwner }: { tokens:
       ) : null}
       {isOwner ? <div className="grid gap-3 sm:grid-cols-[1fr_180px_auto] sm:items-end">
         <div className="space-y-2"><Label htmlFor="scim-token-name">{t("tokenName")}</Label><Input id="scim-token-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("tokenNamePlaceholder")} /></div>
-        <div className="space-y-2"><Label htmlFor="scim-token-expiry">{t("expires")}</Label><Input id="scim-token-expiry" type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} /></div>
+        <div className="space-y-2"><Label htmlFor="scim-token-expiry">{t("expires")}</Label><DatePicker id="scim-token-expiry" value={expiresAt} onChange={setExpiresAt} /></div>
         <Button type="button" onClick={create} disabled={pending || !name.trim()}><Plus className="size-4" />{t("createToken")}</Button>
       </div> : null}
       <div className="divide-y rounded-xl border border-border/70">

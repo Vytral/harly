@@ -10,6 +10,13 @@ import {
 } from "@harly/config/email-locale";
 import { Button } from "@/components/ui/button";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Card,
   CardContent,
   CardDescription,
@@ -18,6 +25,9 @@ import {
 } from "@/components/ui/card";
 import { DemoLockedNotice } from "@/features/demo/DemoLockedNotice";
 import { updateOwnEmailPreferenceAction } from "@/features/people/actions";
+
+/** Radix Select reserves "" for "no value", so "no preference" gets a stand-in. */
+const NO_PREFERENCE = "__no_preference__";
 
 export function EmailLanguagePreference({
   initialValue,
@@ -65,23 +75,26 @@ export function EmailLanguagePreference({
           {t("label")}
         </label>
         <div className="flex flex-wrap items-center gap-3">
-          <select
-            id="email-language-preference"
-            value={value}
+          <Select
+            value={value === "" ? NO_PREFERENCE : value}
             disabled={demoLocked || pending}
-            onChange={(event) => {
-              setValue(event.target.value as EmailLocale | "");
+            onValueChange={(next) => {
+              setValue(next === NO_PREFERENCE ? "" : (next as EmailLocale));
               setNotice(null);
             }}
-            className="min-h-10 min-w-56 rounded-md border bg-background px-3 py-2 text-sm"
           >
-            <option value="">{t("noPreference")}</option>
-            {supportedEmailLocales.map((locale) => (
-              <option key={locale} value={locale} lang={locale}>
-                {t(`locales.${locale}`)}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id="email-language-preference" className="min-w-56">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NO_PREFERENCE}>{t("noPreference")}</SelectItem>
+              {supportedEmailLocales.map((locale) => (
+                <SelectItem key={locale} value={locale} lang={locale}>
+                  {t(`locales.${locale}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Button
             type="button"
             onClick={savePreference}

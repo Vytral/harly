@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -148,12 +149,7 @@ function FollowUpForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor={`${ids}-due`}>{t("dueLabel")}</Label>
-          <Input
-            id={`${ids}-due`}
-            type="date"
-            value={dueDate}
-            onChange={(event) => setDueDate(event.target.value)}
-          />
+          <DatePicker id={`${ids}-due`} value={dueDate} onChange={setDueDate} />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor={`${ids}-owner`}>{t("assigneeLabel")}</Label>

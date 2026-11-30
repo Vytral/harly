@@ -16,6 +16,7 @@ import type { WorkspaceMemberOption } from "@/features/jobs/hiring-team-data";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
+import { DropZone } from "@/components/ui/drop-zone";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -204,16 +205,16 @@ export function AddCandidateDrawer({
 
           <div className="space-y-1.5">
             <Label htmlFor="add-candidate-resume">{t("resume")}</Label>
-            <Input
+            <DropZone
               id="add-candidate-resume"
-              type="file"
               accept=".pdf,.doc,.docx"
-              onChange={(event) => {
-                setResume(event.target.files?.[0] ?? null);
+              title={resume?.name}
+              hint={t("resumeHint")}
+              onFiles={(files) => {
+                setResume(files[0] ?? null);
                 setResumeError(null);
               }}
             />
-            <p className="text-[12.5px] text-muted-foreground">{t("resumeHint")}</p>
             {resumeError ? (
               <p className="text-[12.5px] text-destructive" role="alert">
                 {resumeError}

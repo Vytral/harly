@@ -9,6 +9,13 @@ import type { SignaturePlacement } from "@/lib/esign/native/bake";
 import { usePdfPageRenderer } from "@/features/documents/usePdfPageRenderer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Callout } from "@/components/ui/callout";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 /** A placement the recruiter is authoring. Widens SignaturePlacement with
  *  optional fields only, so existing callers passing bare {page,x,y,w,h}
@@ -478,20 +485,25 @@ export function PdfSignaturePlacer({
                       >
                         {onPageChange && pageCount > 1 ? (
                           <>
-                            <select
-                              value={placement.page}
-                              onChange={(event) =>
-                                onPageChange(index, Number(event.target.value))
-                              }
-                              className="h-8 rounded-md border border-hairline bg-pure-snow px-1.5 text-base font-medium md:h-7 md:text-xs text-near-ink outline-none focus-visible:ring-2 focus-visible:ring-near-ink/30"
-                              aria-label={t("pageFor", { index: index + 1 })}
+                            <Select
+                              value={String(placement.page)}
+                              onValueChange={(next) => onPageChange(index, Number(next))}
                             >
-                              {Array.from({ length: pageCount }, (_, p) => (
-                                <option key={p + 1} value={p + 1}>
-                                  {t("pageOption", { page: p + 1 })}
-                                </option>
-                              ))}
-                            </select>
+                              <SelectTrigger
+                                size="sm"
+                                aria-label={t("pageFor", { index: index + 1 })}
+                                className="border-hairline px-2 font-medium md:text-caption md:data-[size=sm]:h-7"
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent position="popper">
+                                {Array.from({ length: pageCount }, (_, p) => (
+                                  <SelectItem key={p + 1} value={String(p + 1)}>
+                                    {t("pageOption", { page: p + 1 })}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
                             <span className="mx-0.5 h-4 w-px bg-hairline" aria-hidden />
                           </>
                         ) : null}
