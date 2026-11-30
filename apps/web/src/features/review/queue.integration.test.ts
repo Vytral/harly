@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 
-import { applications, candidates, db, scorecards } from "@harly/db";
+import { applications, candidates, db, interviewFeedbackRequests, interviews, scorecards } from "@harly/db";
 
 import {
   createAuthorizationFixture,
@@ -124,5 +124,89 @@ describe.skipIf(!runPipelineIntegration)("review queue (database)", () => {
     // Someone else's scorecard does not clear it for them.
     const other = await getReviewQueue(await actor("scoped"));
     expect(other.items.map((item) => item.applicationId)).toContain(app!.id);
+  });
+
+  describe("interview feedback", () => {
+    let interviewId: string;
+    let applicationId: string;
+
+    beforeAll(async () => {
+      const [app] = await db
+        .select({ id: applications.id })
+        .from(applications)
+        .where(eq(applications.candidateId, interviewCandidate));
+      applicationId = app!.id;
+      const [row] = await db
+        .insert(interviews)
+        .values({
+          workspaceId: fx.workspaceId,
+          applicationId,
+          candidateId: interviewCandidate,
+          jobId: fx.jobA,
+          interviewerId: fx.users.full,
+          scheduledAt: new Date(Date.now() - 3 * 86_400_000),
+          status: "completed",
+        })
+        .returning({ id: interviews.id });
+      interviewId = row!.id;
+    });
+
+    it("lists the application only for the interviewer who owes feedback, not for everyone who can see it", async () => {
+      await db.insert(interviewFeedbackRequests).values({
+        workspaceId: fx.workspaceId,
+        interviewId,
+        userId: fx.users.full,
+        dueAt: new Date(),
+      });
+
+      const mine = await getReviewQueue(await actor("full"));
+      const item = mine.items.find((entry) => entry.applicationId === applicationId);
+      expect(item).toMatchObject({ action: "interviewFeedback", stageKind: "interview" });
+      expect(item!.ageDays).toBeGreaterThanOrEqual(2);
+
+      // Same stage, same view access, no interview: not their queue.
+      const other = await getReviewQueue(await actor("scoped"));
+      expect(other.items.map((entry) => entry.applicationId)).not.toContain(applicationId);
+      // It is no longer waiting to be scheduled either.
+      const scheduling = await getNeedsScheduling(await actor("full"));
+      expect(scheduling.items.map((entry) => entry.applicationId)).not.toContain(applicationId);
+    });
+
+    it("clears once the feedback for that interview is submitted", async () => {
+      const [scorecard] = await db
+        .insert(scorecards)
+        .values({
+          workspaceId: fx.workspaceId,
+          candidateId: interviewCandidate,
+          applicationId,
+          interviewId,
+          authorId: fx.users.full,
+          rating: "strong",
+        })
+        .returning({ id: scorecards.id });
+      await db
+        .update(interviewFeedbackRequests)
+        .set({ status: "submitted", scorecardId: scorecard!.id })
+        .where(eq(interviewFeedbackRequests.interviewId, interviewId));
+
+      const queue = await getReviewQueue(await actor("full"));
+      expect(queue.items.map((entry) => entry.applicationId)).not.toContain(applicationId);
+    });
+
+    it("keeps the feedback in the queue after the candidate moved to a later stage", async () => {
+      await db
+        .update(interviewFeedbackRequests)
+        .set({ status: "pending", scorecardId: null })
+        .where(eq(interviewFeedbackRequests.interviewId, interviewId));
+      await db
+        .update(applications)
+        .set({ currentStageId: fx.stagesA.offer!.id })
+        .where(eq(applications.id, applicationId));
+
+      const queue = await getReviewQueue(await actor("full"));
+      expect(queue.items.find((entry) => entry.applicationId === applicationId)).toMatchObject({
+        action: "interviewFeedback",
+      });
+    });
   });
 });
