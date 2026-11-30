@@ -32,8 +32,17 @@ import {
   type ConditionContext,
   type ConditionsResult,
 } from "./conditions";
-import { actorHasPermission as runtimeActorHasPermission } from "./runtime/workflow-permissions";
-import { getActionHandler, type ActionContext, type ActionResult } from "./registry";
+import {
+  actorCanActOnRecords,
+  actorHasPermission as runtimeActorHasPermission,
+  recordIdsFromConfig,
+} from "./runtime/workflow-permissions";
+import {
+  getActionHandler,
+  targetFromTrigger,
+  type ActionContext,
+  type ActionResult,
+} from "./registry";
 import {
   conditionsSchema,
   triggerSchema,
@@ -396,6 +405,22 @@ async function executeAction(
       await recordStep(result, "failed");
       return result;
     }
+  }
+
+  // Role scope, once for every action: the workflow acts as its creator, who
+  // may only touch (or be told about) records their role can see in the app.
+  const scope = await actorCanActOnRecords(db, workspaceId, actionCtx.actorUserId, {
+    ...targetFromTrigger(actionCtx.triggerPayload),
+    ...recordIdsFromConfig(parsed.data),
+  });
+  if (!scope.ok) {
+    const result: ActionResult = {
+      success: false,
+      error: scope.reason,
+      errorCode: "actor_out_of_scope",
+    };
+    await recordStep(result, "failed");
+    return result;
   }
 
   let externalReservation: ExternalActionReservationReceipt | null = null;

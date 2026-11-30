@@ -249,7 +249,7 @@ function erase<I>(handler: ActionHandler<I>): AnyActionHandler {
  * Returns nulls when the payload doesn't carry them; the handler then fails
  * with a clear "no target" error rather than a silent no-op.
  */
-function targetFromTrigger(payload: Record<string, unknown>): AutomationTarget {
+export function targetFromTrigger(payload: Record<string, unknown>): AutomationTarget {
   const app = payload.application as Record<string, unknown> | undefined;
   const candidate = payload.candidate as Record<string, unknown> | undefined;
   const interview = payload.interview as Record<string, unknown> | undefined;
