@@ -14,10 +14,9 @@ import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import {
   ChevronRightIcon,
+  LayoutTemplateIcon,
   PlusIcon,
   Trash2Icon,
-  WandSparklesIcon,
-  ZapIcon,
 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
@@ -189,7 +188,7 @@ function Header({ count, onCreate }: { count: number; onCreate: () => void }) {
           </Link>
         </Button>
         <Button type="button" onClick={onCreate}>
-          <WandSparklesIcon className="size-4" /> {t("templates")}
+          {t("templates")}
         </Button>
       </div>
     </div>
@@ -243,16 +242,6 @@ function WorkflowCard({
         href={`/dashboard/automations/${workflow.id}` as Route}
         className="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
       >
-        <span
-          className={cn(
-            "grid size-9 shrink-0 place-items-center rounded-[var(--radius-btn)] border transition-colors",
-            workflow.enabled
-              ? "border-transparent bg-chartreuse-signal text-chartreuse-ink"
-              : "border-hairline bg-pure-snow text-soft-ink",
-          )}
-        >
-          <ZapIcon className="size-4" />
-        </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <span className="truncate text-sm font-semibold text-near-ink">{workflow.name}</span>
@@ -307,10 +296,7 @@ function EmptyState({ onShowTemplates }: { onShowTemplates: () => void }) {
     "group flex w-full items-center gap-4 rounded-[var(--radius-card)] bg-card p-4 text-left shadow-[var(--shadow-card)] transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink";
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4 py-6">
-      <div className="flex items-start gap-4 rounded-[var(--radius-card)] bg-lime-wash p-5">
-        <span className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-btn)] bg-pure-snow text-near-ink">
-          <WandSparklesIcon className="size-5" />
-        </span>
+      <div className="rounded-[var(--radius-card)] bg-lime-wash p-5">
         <div>
           <h1 className="font-display text-xl text-near-ink">
             {t("emptyTitle")}
@@ -326,7 +312,7 @@ function EmptyState({ onShowTemplates }: { onShowTemplates: () => void }) {
       </div>
       <button type="button" onClick={onShowTemplates} className={choice}>
         <span className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
-          <WandSparklesIcon className="size-5" />
+          <LayoutTemplateIcon className="size-5" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-near-ink">{t("chooseTemplate")}</span>
@@ -385,9 +371,6 @@ function TemplateGallery({
             disabled={pending}
             className="group flex items-center gap-3 rounded-[var(--radius-inner)] p-3 text-left transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink disabled:opacity-60"
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
-              <ZapIcon className="size-4" />
-            </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[11px] font-medium uppercase tracking-wider text-quiet-mist">
                 {copy.category}

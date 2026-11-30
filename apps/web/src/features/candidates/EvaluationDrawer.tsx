@@ -6,11 +6,10 @@ import { stageLabel } from "@/features/pipeline/stage-label";
 import {
   LoaderCircleIcon,
   Minus,
-  SparklesIcon,
   ThumbsDown,
   ThumbsUp,
-  WandSparklesIcon,
 } from "lucide-react";
+import { HarlyAILogoMark } from "@/components/ui/icons/HarlyAILogoMark";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -236,7 +235,7 @@ export function EvaluationDrawer({
               {suggesting ? (
                 <LoaderCircleIcon className="size-3.5 animate-spin" />
               ) : (
-                <SparklesIcon className="size-3.5" />
+                <HarlyAILogoMark className="size-3.5" />
               )}
               {suggesting ? t("thinking") : t("suggestAttributes")}
             </button>
@@ -289,7 +288,7 @@ export function EvaluationDrawer({
               {refining ? (
                 <LoaderCircleIcon className="size-3.5 animate-spin" />
               ) : (
-                <WandSparklesIcon className="size-3.5" />
+                <HarlyAILogoMark className="size-3.5" />
               )}
               {refining ? t("refining") : t("refineWithAi")}
             </button>

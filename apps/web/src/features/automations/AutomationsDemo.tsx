@@ -4,7 +4,6 @@ import {
   ArrowUpRightIcon,
   InfoIcon,
   LockIcon,
-  ZapIcon,
 } from "lucide-react";
 
 import { WORKFLOW_TEMPLATES, getTemplate, templateCopy } from "./builder/templates";
@@ -127,16 +126,6 @@ export async function AutomationsDemo() {
             )}
           >
             <div className="flex items-start gap-3">
-              <span
-                className={cn(
-                  "mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg",
-                  recipe.enabled
-                    ? "bg-near-ink text-primary-foreground"
-                    : "bg-soft-kraft text-soft-ink",
-                )}
-              >
-                <ZapIcon className="size-4" />
-              </span>
               <div className="min-w-0">
                 <h2 className="truncate font-display text-base font-semibold text-near-ink">
                   {recipe.name}

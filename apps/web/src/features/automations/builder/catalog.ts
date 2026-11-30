@@ -16,9 +16,13 @@
  * with `catalog.` here, so the same translator can serve every builder helper.
  */
 
+import type { ComponentType } from "react";
 import type { useTranslations } from "next-intl";
+import { HarlyAILogoMark } from "@/components/ui/icons/HarlyAILogoMark";
 
 import {
+  CalendarClockIcon,
+  CalendarPlusIcon,
   CalendarIcon,
   CircleCheckIcon,
   KeyRoundIcon,
@@ -28,7 +32,6 @@ import {
   SendIcon,
   SettingsIcon,
   Trash2Icon,
-  WandSparklesIcon,
   WebhookIcon,
   ZapIcon,
 } from "lucide-react";
@@ -211,7 +214,7 @@ export type ActionMeta = {
   group: "Pipeline" | "Candidate" | "Communication" | "Task" | "Meetings" | "Documents" | "External";
   /** Translated group name for headings. */
   groupLabel: string;
-  icon: typeof ZapIcon;
+  icon: ComponentType<{ className?: string }>;
   /** Config fields the editor renders, in order. */
   config: ConfigField[];
   /** Available in the v2 runtime (has a registered handler). False hides from picker. */
@@ -399,7 +402,7 @@ const ACTION_ROWS: ActionRow[] = [
   {
     type: "schedule_interview",
     group: "Meetings",
-    icon: WandSparklesIcon,
+    icon: CalendarPlusIcon,
     available: true,
     config: [
       { key: "type", kind: "select", options: [{ value: "screening" }, { value: "culture_fit" }, { value: "technical" }, { value: "onsite" }, { value: "final" }] },
@@ -427,7 +430,7 @@ const ACTION_ROWS: ActionRow[] = [
   {
     type: "reschedule_interview",
     group: "Meetings",
-    icon: WandSparklesIcon,
+    icon: CalendarClockIcon,
     available: true,
     config: [
       { key: "interviewId", kind: "interview", required: true, placeholder: true },
@@ -507,10 +510,10 @@ const ACTION_ROWS: ActionRow[] = [
     available: true,
     config: [{ key: "offerId", kind: "text", required: true, placeholder: true }],
   },
-  { type: "ai_score", group: "Candidate", icon: WandSparklesIcon, available: true, config: [] },
+  { type: "ai_score", group: "Candidate", icon: HarlyAILogoMark, available: true, config: [] },
   { type: "erase_candidate_data", group: "Candidate", icon: Trash2Icon, available: true, config: [] },
-  { type: "ai_summarize", group: "External", icon: WandSparklesIcon, available: false, config: [] },
-  { type: "ai_decide", group: "External", icon: WandSparklesIcon, available: false, config: [] },
+  { type: "ai_summarize", group: "External", icon: HarlyAILogoMark, available: false, config: [] },
+  { type: "ai_decide", group: "External", icon: HarlyAILogoMark, available: false, config: [] },
 ];
 
 function resolveConfigField(actionKey: string, row: ConfigRow, t: BuilderT): ConfigField {

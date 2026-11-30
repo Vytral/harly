@@ -4,9 +4,9 @@ import { useRef, useState } from "react";
 import {
   Paperclip,
   SendIcon,
-  SparklesIcon,
   X,
 } from "lucide-react";
+import { HarlyAILogoMark } from "@/components/ui/icons/HarlyAILogoMark";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -374,7 +374,7 @@ export function MailComposer({
         </Button>
         {aiConfigured && onDraftAI ? (
           <Button type="button" variant="outline" size="sm" onClick={draftWithAI} disabled={drafting || sending}>
-            <SparklesIcon className="size-4 text-primary" />
+            <HarlyAILogoMark className="size-4" />
             {drafting ? t("drafting") : aiDraftText}
           </Button>
         ) : null}

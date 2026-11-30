@@ -10,12 +10,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import {
   BanIcon,
-  BotIcon,
   InboxIcon,
   MailIcon,
-  SparklesIcon,
   UserPlusIcon,
 } from "lucide-react";
+import { HarlyAILogoMark } from "@/components/ui/icons/HarlyAILogoMark";
 import type { InboxApplication, InboxCandidate, InboxMember, InboxThread } from "@/features/mailbox/data";
 import { ThreadChips } from "@/features/mailbox/InboxThreadMeta";
 import { threadPersonName } from "@/features/mailbox/inbox-filters";
@@ -175,12 +174,12 @@ export function InboxActionsPanel({
           </div>
           <div className="space-y-2">
             <Button className="w-full justify-start" size="sm" variant="outline" disabled={aiPending} onClick={() => runAi(onSummarize, (result) => setAiSummary(result.summary ?? null))}>
-              <SparklesIcon className="size-4 text-success-olive" />
+              <HarlyAILogoMark className="size-4" />
               {aiPending ? t("working") : t("summarizeConversation")}
             </Button>
             {thread.transport === "imap" ? (
               <Button className="w-full justify-start" size="sm" variant="outline" disabled={aiPending} onClick={() => runAi(onSuggestReply)}>
-                <BotIcon className="size-4" />
+                <HarlyAILogoMark className="size-4" />
                 {t("suggestReply")}
               </Button>
             ) : null}
