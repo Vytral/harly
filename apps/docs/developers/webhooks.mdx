@@ -104,7 +104,7 @@ app.post(
 
 | Event | When it fires |
 | --- | --- |
-| `application.created` | Application submitted |
+| `application.created` | An application was created, from any channel (career page, public API, candidate portal, REST API, MCP, talent pool, import or **Add candidate**). The payload always has `application` (with `source`), `candidate` (`id`, `email`, `name`), `job` (`id`, `title`) and `source`. |
 | `application.stage_changed` | Application moved to a different stage |
 | `application.hired` | Application marked as hired |
 | `application.rejected` | Application rejected |
@@ -114,7 +114,9 @@ app.post(
 | `interview.rescheduled` | Interview time or details changed |
 | `interview.canceled` | Interview canceled |
 | `interview.completed` | Interview marked complete |
-| `job.published` | Job published to the career page |
+| `job.published` | Job published or reopened. The payload carries the `job` and `previousStatus`. |
+| `job.updated` | Job content edited, unpublished back to draft (`change: "unpublished"`), or restored from the trash (`change: "restored"`) |
+| `job.closed` | Job closed, with a `reason`: `filled`, `cancelled`, `on_hold`, `expired` or `other` (a trashed job closes as `cancelled`) |
 
 ## Delivery and retries
 
