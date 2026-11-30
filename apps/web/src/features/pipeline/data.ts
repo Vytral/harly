@@ -29,6 +29,7 @@ import {
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { jobScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
+import { STALE_AFTER_DAYS } from "@/features/pipeline/stale";
 import { candidateAvatarFallbackSrcs } from "@/lib/candidate-avatar";
 import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
 
@@ -90,6 +91,36 @@ export type PipelineData =
       stages: PipelineStage[];
       applications: PipelineApplication[];
     };
+
+/**
+ * Last stage move per application of one job. Scoped to the job so the
+ * aggregate never walks the whole workspace history.
+ */
+function latestStageMoveForJob(workspaceId: string, jobId: string) {
+  return db
+    .select({
+      applicationId: applicationStageHistory.applicationId,
+      createdAt: max(applicationStageHistory.createdAt).as(
+        "last_stage_moved_at",
+      ),
+    })
+    .from(applicationStageHistory)
+    .innerJoin(
+      applications,
+      and(
+        eq(applications.workspaceId, applicationStageHistory.workspaceId),
+        eq(applications.id, applicationStageHistory.applicationId),
+      ),
+    )
+    .where(
+      and(
+        eq(applicationStageHistory.workspaceId, workspaceId),
+        eq(applications.jobId, jobId),
+      ),
+    )
+    .groupBy(applicationStageHistory.applicationId)
+    .as("latest_stage_move");
+}
 
 /**
  * Whether a job is inside the actor's role scope. Unrestricted actors always
@@ -238,18 +269,6 @@ export async function getPipelineData(
   // default job and the applications below all stay inside it.
   const actor = await resolveSearchActor();
   const jobScope = jobScopeSql(actor);
-  const latestStageMove = db
-    .select({
-      applicationId: applicationStageHistory.applicationId,
-      createdAt: max(applicationStageHistory.createdAt).as(
-        "last_stage_moved_at",
-      ),
-    })
-    .from(applicationStageHistory)
-    .where(eq(applicationStageHistory.workspaceId, workspace.id))
-    .groupBy(applicationStageHistory.applicationId)
-    .as("latest_stage_move");
-
   const jobOptions = await db
     .select({
       id: jobs.id,
@@ -273,6 +292,8 @@ export async function getPipelineData(
     requestedJob?.id ?? (await getDefaultPipelineJobId(actor));
   const selectedJob =
     jobOptions.find((job) => job.id === defaultJobId) ?? jobOptions[0];
+
+  const latestStageMove = latestStageMoveForJob(workspace.id, selectedJob.id);
 
   const [stages, jobApplications] = await Promise.all([
     db
@@ -326,6 +347,8 @@ export async function getPipelineData(
         and(
           eq(candidates.workspaceId, workspace.id),
           eq(candidates.id, applications.candidateId),
+          // Trashed candidates leave the board until they are restored.
+          isNull(candidates.deletedAt),
         ),
       )
       .innerJoin(
@@ -429,9 +452,9 @@ export async function getPipelineSummary(jobId: string): Promise<PipelineSummary
   const actor = await resolveSearchActor();
   if (!(await jobInActorScope(actor, jobId))) return null;
 
-  const STALLED_DAYS = 14;
-
-  const stalledThreshold = new Date(Date.now() - STALLED_DAYS * 24 * 60 * 60 * 1000);
+  const stalledThreshold = new Date(
+    Date.now() - STALE_AFTER_DAYS * 24 * 60 * 60 * 1000,
+  );
 
   // Total active applications for this job.
   const [totalsRow] = await db
@@ -445,6 +468,14 @@ export async function getPipelineSummary(jobId: string): Promise<PipelineSummary
         isNull(jobs.deletedAt),
       ),
     )
+    .innerJoin(
+      candidates,
+      and(
+        eq(candidates.workspaceId, workspace.id),
+        eq(candidates.id, applications.candidateId),
+        isNull(candidates.deletedAt),
+      ),
+    )
     .where(
       and(
         eq(applications.workspaceId, workspace.id),
@@ -456,16 +487,8 @@ export async function getPipelineSummary(jobId: string): Promise<PipelineSummary
   const totalActive = Number(totalsRow?.total ?? 0);
   if (totalActive === 0) return null;
 
-  // Applications that haven't moved stages in STALLED_DAYS days.
-  const latestStageMove = db
-    .select({
-      applicationId: applicationStageHistory.applicationId,
-      lastMoved: max(applicationStageHistory.createdAt).as("last_moved"),
-    })
-    .from(applicationStageHistory)
-    .where(eq(applicationStageHistory.workspaceId, workspace.id))
-    .groupBy(applicationStageHistory.applicationId)
-    .as("latest_stage_move");
+  // Applications that haven't moved stages in STALE_AFTER_DAYS days.
+  const latestStageMove = latestStageMoveForJob(workspace.id, jobId);
 
   const [stalledRow] = await db
     .select({ stalled: count() })
@@ -478,13 +501,21 @@ export async function getPipelineSummary(jobId: string): Promise<PipelineSummary
         isNull(jobs.deletedAt),
       ),
     )
+    .innerJoin(
+      candidates,
+      and(
+        eq(candidates.workspaceId, workspace.id),
+        eq(candidates.id, applications.candidateId),
+        isNull(candidates.deletedAt),
+      ),
+    )
     .leftJoin(latestStageMove, eq(latestStageMove.applicationId, applications.id))
     .where(
       and(
         eq(applications.workspaceId, workspace.id),
         eq(applications.jobId, jobId),
         eq(applications.status, "active"),
-        sql`coalesce(${latestStageMove.lastMoved}, ${applications.createdAt}) < ${stalledThreshold.toISOString()}`,
+        sql`coalesce(${latestStageMove.createdAt}, ${applications.createdAt}) < ${stalledThreshold.toISOString()}`,
       ),
     );
 
@@ -503,6 +534,14 @@ export async function getPipelineSummary(jobId: string): Promise<PipelineSummary
         eq(jobs.workspaceId, workspace.id),
         eq(jobs.id, applications.jobId),
         isNull(jobs.deletedAt),
+      ),
+    )
+    .innerJoin(
+      candidates,
+      and(
+        eq(candidates.workspaceId, workspace.id),
+        eq(candidates.id, applications.candidateId),
+        isNull(candidates.deletedAt),
       ),
     )
     .where(
@@ -538,6 +577,14 @@ export async function getPipelineSummary(jobId: string): Promise<PipelineSummary
         isNull(jobs.deletedAt),
       ),
     )
+    .innerJoin(
+      candidates,
+      and(
+        eq(candidates.workspaceId, workspace.id),
+        eq(candidates.id, applications.candidateId),
+        isNull(candidates.deletedAt),
+      ),
+    )
     .where(eq(aiEvaluations.workspaceId, workspace.id))
     .groupBy(aiEvaluations.recommendation);
 
@@ -557,7 +604,7 @@ export async function getPipelineSummary(jobId: string): Promise<PipelineSummary
   return {
     totalActive,
     stalledCandidates: Number(stalledRow?.stalled ?? 0),
-    stalledDays: STALLED_DAYS,
+    stalledDays: STALE_AFTER_DAYS,
     unscored: Number(unscoredRow?.unscored ?? 0),
     byRecommendation: byRec,
   };

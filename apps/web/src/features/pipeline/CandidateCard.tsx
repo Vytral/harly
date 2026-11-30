@@ -19,6 +19,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { PipelineApplication } from "@/features/pipeline/data";
+import { STALE_AFTER_DAYS } from "@/features/pipeline/stale";
 import { candidateHref, pipelineOrigin } from "@/features/candidates/origin";
 import { useDaysSince } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
@@ -35,9 +36,6 @@ type CandidateCardProps = {
 type CandidateCardOverlayProps = {
   application: PipelineApplication;
 };
-
-/** Days a candidate can sit in a stage before the card admits it is stuck. */
-const STALE_AFTER_DAYS = 14;
 
 /**
  * AI fit, stated the way a colleague would state it.
