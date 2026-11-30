@@ -19,7 +19,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { PipelineApplication } from "@/features/pipeline/data";
-import { STALE_AFTER_DAYS } from "@/features/pipeline/stale";
 import {
   candidateHref,
   pipelineOrigin,
@@ -103,10 +102,18 @@ function AiFitNote({
 }
 
 /** Only speaks up once someone has been waiting too long. */
-function StageAge({ value }: { value: string }) {
+function StageAge({
+  value,
+  slaDays,
+  active,
+}: {
+  value: string;
+  slaDays: number;
+  active: boolean;
+}) {
   const t = useTranslations("features.pipeline.CandidateCard");
   const days = useDaysSince(value);
-  const stale = days >= STALE_AFTER_DAYS;
+  const stale = active && days >= slaDays;
 
   return (
     <span
@@ -233,7 +240,11 @@ export function CandidateCard({
                   source={application.evaluationSource}
                 />
               ) : null}
-              <StageAge value={stageStartedAt} />
+              <StageAge
+                value={stageStartedAt}
+                slaDays={application.slaDays}
+                active={application.status === "active"}
+              />
               {application.isFeaturedReferral ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -249,6 +260,11 @@ export function CandidateCard({
               ) : null}
               {application.status !== "active" ? (
                 <ApplicationStatusBadge status={application.status} />
+              ) : null}
+              {application.ownerName ? (
+                <span className="font-chrome min-w-0 truncate text-[11px] text-quiet-mist">
+                  {application.ownerName}
+                </span>
               ) : null}
             </div>
           </div>

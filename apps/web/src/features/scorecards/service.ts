@@ -19,6 +19,11 @@ import {
   type Scorecard,
 } from "@harly/db";
 
+import {
+  fulfilApplicationFeedbackRequests,
+  hasOpenFeedbackRequest,
+} from "@/features/review/feedback-requests";
+
 import { findActiveJobStage } from "./stage";
 
 /** Workspace-scoped scorecard service for REST API. Never reads session state. */
@@ -307,6 +312,15 @@ export async function createScorecardForApi(input: {
     }
     if (!row) throw ApiError.internal("Unable to create scorecard.");
 
+    if (application) {
+      // Feedback a teammate asked for on this application is answered by any scorecard on it.
+      await fulfilApplicationFeedbackRequests(tx, {
+        workspaceId: input.workspaceId,
+        applicationId: application.id,
+        userId: actor.userId,
+        scorecardId: row.id,
+      });
+    }
     if (interview) {
       await tx
         .update(interviewFeedbackRequests)
@@ -381,6 +395,8 @@ export async function assertMayGiveFeedback(input: {
   if (interviewer) return;
 
   if (permissions.includes("hiring_team:manage")) return;
+  // Someone asked for feedback on this application may give it.
+  if (await hasOpenFeedbackRequest(input)) return;
   throw ApiError.forbidden(
     "Only the interviewers and the hiring team of this job can submit feedback.",
   );

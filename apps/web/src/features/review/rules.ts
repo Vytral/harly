@@ -13,6 +13,11 @@
  *   has moved to since. Being able to see a candidate is not a reason to be
  *   asked for feedback on them.
  *
+ * - Requested feedback: a teammate asked me, from the candidate profile, for
+ *   feedback on an application (an `interview_feedback_requests` row with no
+ *   interview). It is cleared by submitting any scorecard on that application,
+ *   and it shows whatever stage the application is in.
+ *
  * An interview-stage application with no interview on the books has nothing to
  * give feedback on yet; it needs scheduling instead and is not in the queue.
  */
@@ -30,6 +35,8 @@ export type ReviewStageRow = {
   hasInterview: boolean;
   /** I am on an ended interview of this application and have not given feedback. */
   owesInterviewFeedback?: boolean;
+  /** A teammate asked me for feedback on this application and I have not given it. */
+  owesRequestedFeedback?: boolean;
 };
 
 /** A scorecard the current user authored. */
@@ -65,6 +72,7 @@ function reviewedByMe(row: ReviewStageRow, mine: ReadonlySet<string>): boolean {
 
 /** The current user owes a review: resume review in screening, or feedback on an interview they were on. */
 export function isPendingMyReview(row: ReviewStageRow, mine: ReadonlySet<string>): boolean {
+  if (row.owesRequestedFeedback) return true;
   if (row.kind === "interview") return Boolean(row.owesInterviewFeedback);
   return !reviewedByMe(row, mine);
 }

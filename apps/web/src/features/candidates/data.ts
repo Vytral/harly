@@ -145,6 +145,10 @@ export type CandidateListItem = {
     status: CandidateApplicationStatus;
     source: string | null;
     appliedAt: Date;
+    ownerId: string | null;
+    ownerName: string | null;
+    /** Active and past the stage's SLA. */
+    overSla: boolean;
   } | null;
 };
 
@@ -156,6 +160,10 @@ export type CandidateDirectoryFilters = {
   status?: CandidateApplicationStatus;
   source?: string;
   tag?: string;
+  /** Only applications the viewer owns. */
+  mine?: boolean;
+  /** Only active applications past their stage's SLA. */
+  overSla?: boolean;
   sort?: "recent" | "oldest" | "modified" | "name";
   page?: number;
   pageSize?: number;
@@ -527,6 +535,10 @@ export async function listCandidates() {
           status: row.applicationStatus,
           source: row.applicationSource ?? null,
           appliedAt: row.appliedAt,
+          // This legacy list does not read ownership or SLA.
+          ownerId: null,
+          ownerName: null,
+          overSla: false,
         };
       }
     }
@@ -698,6 +710,9 @@ export async function listCandidateDirectory(
         applicationStatus: latestApplication.status,
         applicationSource: latestApplication.source,
         appliedAt: latestApplication.appliedAt,
+        applicationOwnerId: latestApplication.ownerId,
+        applicationOwnerName: authUsers.name,
+        applicationOverSla: latestApplication.overSla,
         jobTitle: latestApplication.jobTitle,
         jobDepartment: latestApplication.jobDepartment,
         currentStageName: latestApplication.stageName,
@@ -711,6 +726,7 @@ export async function listCandidateDirectory(
         applicationCounts,
         eq(applicationCounts.candidateId, candidates.id),
       )
+      .leftJoin(authUsers, eq(authUsers.id, latestApplication.ownerId))
       .where(where)
       .orderBy(...directoryOrder(filters.sort, latestApplication))
       .limit(pageSize)
@@ -851,6 +867,9 @@ export async function listCandidateDirectory(
               status: row.applicationStatus,
               source: row.applicationSource ?? null,
               appliedAt: row.appliedAt,
+              ownerId: row.applicationOwnerId ?? null,
+              ownerName: row.applicationOwnerName ?? null,
+              overSla: row.applicationOverSla === true,
             }
           : null,
       updatedAt: row.updatedAt,

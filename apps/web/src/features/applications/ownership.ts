@@ -1,0 +1,224 @@
+import "server-only";
+
+import { and, eq, inArray, isNull } from "drizzle-orm";
+
+import { ApiError } from "@harly/api";
+import {
+  activityEvents,
+  applications,
+  candidates,
+  db,
+  jobs,
+  notifications,
+  user,
+} from "@harly/db";
+
+import {
+  jobsAccessibleToMember,
+  loadJobAccessTargets,
+} from "@/features/jobs/member-access";
+import { withNotificationCopy } from "@/features/notifications/copy";
+import { logAuditEvent } from "@/lib/audit-log";
+
+/**
+ * Application owner: the recruiter accountable for an application. One
+ * function behind the profile, the bulk bars, REST and MCP, so permission,
+ * role scope, activity, audit and the notification never drift apart.
+ */
+
+export const MAX_OWNER_BULK = 200;
+
+export type AssignOwnerInput = {
+  workspaceId: string;
+  /** The person making the change. Needs `candidates:edit` on every job involved. */
+  actorUserId: string;
+  applicationIds: readonly string[];
+  /** The new owner, or null to clear it. */
+  ownerId: string | null;
+};
+
+export type AssignOwnerResult = {
+  /** Applications whose owner actually changed. */
+  changed: string[];
+  /** Applications that already had this owner. */
+  unchanged: string[];
+};
+
+export async function assignApplicationOwners(
+  input: AssignOwnerInput,
+): Promise<AssignOwnerResult> {
+  const ids = [...new Set(input.applicationIds)];
+  if (ids.length === 0) return { changed: [], unchanged: [] };
+  if (ids.length > MAX_OWNER_BULK) {
+    throw ApiError.unprocessable(
+      `Assign at most ${MAX_OWNER_BULK} applications at a time.`,
+    );
+  }
+
+  const rows = await db
+    .select({
+      id: applications.id,
+      candidateId: applications.candidateId,
+      jobId: applications.jobId,
+      ownerId: applications.ownerId,
+      candidateName: candidates.firstName,
+      candidateLastName: candidates.lastName,
+      jobTitle: jobs.title,
+    })
+    .from(applications)
+    .innerJoin(
+      candidates,
+      and(
+        eq(candidates.id, applications.candidateId),
+        eq(candidates.workspaceId, input.workspaceId),
+        isNull(candidates.deletedAt),
+      ),
+    )
+    .innerJoin(
+      jobs,
+      and(
+        eq(jobs.id, applications.jobId),
+        eq(jobs.workspaceId, input.workspaceId),
+        isNull(jobs.deletedAt),
+      ),
+    )
+    .where(
+      and(
+        eq(applications.workspaceId, input.workspaceId),
+        inArray(applications.id, ids),
+      ),
+    );
+
+  // Unknown, trashed and out-of-scope applications answer the same way.
+  const notFound = () => ApiError.notFound("Application not found.");
+  if (rows.length !== ids.length) throw notFound();
+
+  const targets = await loadJobAccessTargets(
+    input.workspaceId,
+    rows.map((row) => row.jobId),
+  );
+  const actorJobs = await jobsAccessibleToMember({
+    workspaceId: input.workspaceId,
+    userId: input.actorUserId,
+    permission: "candidates:edit",
+    targets,
+  });
+  if (rows.some((row) => !actorJobs.has(row.jobId))) throw notFound();
+
+  let ownerName: string | null = null;
+  if (input.ownerId) {
+    const ownerJobs = await jobsAccessibleToMember({
+      workspaceId: input.workspaceId,
+      userId: input.ownerId,
+      permission: "candidates:view",
+      targets,
+    });
+    if (rows.some((row) => !ownerJobs.has(row.jobId))) {
+      throw ApiError.unprocessable(
+        "That person cannot see every selected application, so they cannot own them.",
+      );
+    }
+    const [owner] = await db
+      .select({ name: user.name })
+      .from(user)
+      .where(eq(user.id, input.ownerId))
+      .limit(1);
+    ownerName = owner?.name ?? null;
+  }
+
+  const changing = rows.filter((row) => row.ownerId !== input.ownerId);
+  const unchanged = rows.filter((row) => row.ownerId === input.ownerId);
+
+  if (changing.length > 0) {
+    await db.transaction(async (tx) => {
+      const updated = await tx
+        .update(applications)
+        .set({ ownerId: input.ownerId, updatedAt: new Date() })
+        .where(
+          and(
+            eq(applications.workspaceId, input.workspaceId),
+            inArray(
+              applications.id,
+              changing.map((row) => row.id),
+            ),
+          ),
+        )
+        .returning({ id: applications.id });
+      if (updated.length !== changing.length) throw notFound();
+
+      await tx.insert(activityEvents).values(
+        changing.map((row) => ({
+          workspaceId: input.workspaceId,
+          actorId: input.actorUserId,
+          entityType: "application" as const,
+          entityId: row.id,
+          type: "application.owner_changed",
+          metadata: {
+            applicationId: row.id,
+            jobId: row.jobId,
+            fromOwnerId: row.ownerId,
+            toOwnerId: input.ownerId,
+            toOwnerName: ownerName,
+          },
+        })),
+      );
+
+      // Tell the new owner, never the person assigning to themselves.
+      if (input.ownerId && input.ownerId !== input.actorUserId) {
+        const [only] = changing.length === 1 ? changing : [];
+        const stamp = Date.now();
+        await tx
+          .insert(notifications)
+          .values({
+            workspaceId: input.workspaceId,
+            userId: input.ownerId,
+            actorId: input.actorUserId,
+            type: "application.assigned",
+            title: only
+              ? `You now own ${only.candidateName} ${only.candidateLastName}`
+              : `You now own ${changing.length} candidates`,
+            body: only ? only.jobTitle : null,
+            href: only
+              ? `/dashboard/candidates/${only.candidateId}?application=${only.id}`
+              : "/dashboard/candidates?mine=1",
+            metadata: withNotificationCopy(
+              { applicationIds: changing.map((row) => row.id) },
+              only
+                ? {
+                    key: "applicationAssigned",
+                    values: {
+                      candidateName: `${only.candidateName} ${only.candidateLastName}`,
+                      job: only.jobTitle,
+                    },
+                  }
+                : {
+                    key: "applicationsAssigned",
+                    values: { count: changing.length },
+                  },
+            ),
+            dedupeKey: `application-owner:${changing[0]!.id}:${input.ownerId}:${stamp}`,
+          })
+          .onConflictDoNothing();
+      }
+    });
+
+    await logAuditEvent({
+      workspaceId: input.workspaceId,
+      actorId: input.actorUserId,
+      action: "application.owner_changed",
+      resourceType: "application",
+      resourceId: changing.length === 1 ? changing[0]!.id : undefined,
+      metadata: {
+        count: changing.length,
+        toOwnerId: input.ownerId,
+        applicationIds: changing.map((row) => row.id).slice(0, 20),
+      },
+    });
+  }
+
+  return {
+    changed: changing.map((row) => row.id),
+    unchanged: unchanged.map((row) => row.id),
+  };
+}
+

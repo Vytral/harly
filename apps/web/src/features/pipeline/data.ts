@@ -24,12 +24,14 @@ import {
   effectiveStageKind,
   jobs,
   jobStages,
+  user as authUsers,
   type StageKind,
 } from "@harly/db";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { jobScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
-import { STALE_AFTER_DAYS } from "@/features/pipeline/stale";
+import { effectiveSlaDays } from "@/features/pipeline/sla";
+import { overSlaSql } from "@/features/pipeline/sla-sql";
 import type { JobStageOption } from "@/features/pipeline/stage-options";
 import { candidateAvatarFallbackSrcs } from "@/lib/candidate-avatar";
 import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
@@ -47,6 +49,8 @@ export type PipelineStage = {
   kind: StageKind;
   color: string | null;
   order: number;
+  /** The stage's own SLA in days; null means the workspace default applies. */
+  slaDays: number | null;
   emailConfig: {
     candidateUpdatesEnabled: boolean;
   };
@@ -71,6 +75,10 @@ export type PipelineApplication = {
   appliedAt: string;
   createdAt: string;
   lastStageMovedAt: string | null;
+  /** SLA that applies to the current stage (its own, else the default). */
+  slaDays: number;
+  ownerId: string | null;
+  ownerName: string | null;
   aiScore: number | null;
   evaluationSource: "ai" | "rules" | null;
   evaluationEngineVersion: string | null;
@@ -354,6 +362,7 @@ export async function getPipelineData(
         kind: jobStages.kind,
         color: jobStages.color,
         order: jobStages.order,
+        slaDays: jobStages.slaDays,
         emailConfig: jobStages.emailConfig,
       })
       .from(jobStages)
@@ -385,6 +394,8 @@ export async function getPipelineData(
         appliedAt: applications.appliedAt,
         createdAt: applications.createdAt,
         lastStageMovedAt: latestStageMove.createdAt,
+        ownerId: applications.ownerId,
+        ownerName: authUsers.name,
         aiScore: aiEvaluations.score,
         evaluationSource: aiEvaluations.source,
         evaluationEngineVersion: aiEvaluations.engineVersion,
@@ -411,6 +422,7 @@ export async function getPipelineData(
         ),
       )
       .leftJoin(latestStageMove, eq(latestStageMove.applicationId, applications.id))
+      .leftJoin(authUsers, eq(authUsers.id, applications.ownerId))
       .leftJoin(
         aiEvaluations,
         and(
@@ -445,6 +457,7 @@ export async function getPipelineData(
     featuredReferralRows.map((row) => row.candidateId),
   );
   const gravatarEnabled = await getWorkspaceGravatarEnabled(workspace.id);
+  const stageSla = new Map(stages.map((stage) => [stage.id, stage.slaDays]));
 
   return {
     kind: "ready",
@@ -453,6 +466,7 @@ export async function getPipelineData(
     applications: jobApplications.map(({ candidateGithubUrl, ...application }) => ({
       ...application,
       isFeaturedReferral: featuredReferralCandidateIds.has(application.candidateId),
+      slaDays: effectiveSlaDays(stageSla.get(application.currentStageId)),
       evaluationSource:
         application.evaluationSource === "rules"
           ? "rules"
@@ -483,8 +497,6 @@ export async function getPipelineData(
 export type PipelineSummary = {
   totalActive: number;
   stalledCandidates: number;
-  /** Days threshold used for stalled calculation. */
-  stalledDays: number;
   unscored: number;
   byRecommendation: {
     strong_yes: number;
@@ -502,10 +514,6 @@ export async function getPipelineSummary(jobId: string): Promise<PipelineSummary
   const { organization: workspace } = await getWorkspaceContext();
   const actor = await resolveSearchActor();
   if (!(await jobInActorScope(actor, jobId))) return null;
-
-  const stalledThreshold = new Date(
-    Date.now() - STALE_AFTER_DAYS * 24 * 60 * 60 * 1000,
-  );
 
   // Total active applications for this job.
   const [totalsRow] = await db
@@ -538,9 +546,7 @@ export async function getPipelineSummary(jobId: string): Promise<PipelineSummary
   const totalActive = Number(totalsRow?.total ?? 0);
   if (totalActive === 0) return null;
 
-  // Applications that haven't moved stages in STALE_AFTER_DAYS days.
-  const latestStageMove = latestStageMoveForJob(workspace.id, jobId);
-
+  // Active applications past their stage's SLA.
   const [stalledRow] = await db
     .select({ stalled: count() })
     .from(applications)
@@ -560,13 +566,12 @@ export async function getPipelineSummary(jobId: string): Promise<PipelineSummary
         isNull(candidates.deletedAt),
       ),
     )
-    .leftJoin(latestStageMove, eq(latestStageMove.applicationId, applications.id))
+    .innerJoin(jobStages, eq(jobStages.id, applications.currentStageId))
     .where(
       and(
         eq(applications.workspaceId, workspace.id),
         eq(applications.jobId, jobId),
-        eq(applications.status, "active"),
-        sql`coalesce(${latestStageMove.createdAt}, ${applications.createdAt}) < ${stalledThreshold.toISOString()}`,
+        overSlaSql(),
       ),
     );
 
@@ -655,7 +660,6 @@ export async function getPipelineSummary(jobId: string): Promise<PipelineSummary
   return {
     totalActive,
     stalledCandidates: Number(stalledRow?.stalled ?? 0),
-    stalledDays: STALE_AFTER_DAYS,
     unscored: Number(unscoredRow?.unscored ?? 0),
     byRecommendation: byRec,
   };

@@ -47,6 +47,7 @@ import {
   type PersistedDomainEvent,
 } from "@/server/events/emit";
 import { emitWebhookEvent } from "@/server/webhooks/emit";
+import { resolveDefaultApplicationOwner } from "./default-owner";
 
 /**
  * The one way an application comes into existence. The hosted form, the public
@@ -435,12 +436,20 @@ export async function createApplicationInTx(
   const coverLetter = submission?.coverLetter ?? values?.coverLetter ?? null;
   const source = input.source ?? policy.source;
 
+  const ownerId = await resolveDefaultApplicationOwner(tx, {
+    workspaceId,
+    jobId: job.id,
+    channel: input.channel,
+    actorUserId: input.actorUserId,
+  });
+
   const [application] = await tx
     .insert(applications)
     .values({
       workspaceId,
       candidateId: candidate.id,
       jobId: job.id,
+      ownerId,
       currentStageId: firstStage.id,
       pipelineOrder: nextOrder?.value ?? 1,
       source,

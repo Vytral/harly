@@ -314,6 +314,7 @@ export async function listCandidateInterviews(
   const briefs = new Map(briefRows.map((row) => [row.id, row.briefContent]));
   const feedbackByInterview = new Map<string, InterviewFeedbackItem[]>();
   for (const request of feedbackRows) {
+    if (!request.interviewId) continue;
     const current = feedbackByInterview.get(request.interviewId) ?? [];
     current.push({
       userId: request.userId,

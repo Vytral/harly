@@ -296,7 +296,8 @@
       "empty": "No reviews pending. Your team is on top of feedback.",
       "more": "{count, plural, one {# more in your queue} other {# more in your queue}}",
       "interviewFeedback": "Interview feedback",
-      "resumeReview": "Resume review"
+      "resumeReview": "Resume review",
+      "requestedFeedback": "Feedback requested"
     },
     "forYouToday": {
       "title": "For you today",
@@ -7260,7 +7261,7 @@
         "fitWeak": "Weak fit",
         "scored": "Scored",
         "fitTooltip": "{engine} gives this a {score}/100 fit. It is a suggestion, not a decision.",
-        "stuckDays": "Stuck {days}d",
+        "stuckDays": "Over SLA: {days}d",
         "days": "{days}d",
         "openProfile": "Open {name} profile",
         "featuredReferral": "Featured referral",
@@ -7433,7 +7434,7 @@
         "active": "active",
         "ratedGoodFit": "rated a good fit",
         "notRated": "not rated",
-        "stuckDays": "stuck {days}+ days"
+        "overSla": "Over SLA"
       },
       "PipelineViewToggle": {
         "list": "List",
@@ -11017,7 +11018,8 @@
     "review": {
       "queueAction": {
         "interviewFeedback": "Interview feedback",
-        "resumeReview": "Resume review"
+        "resumeReview": "Resume review",
+        "requestedFeedback": "Feedback requested"
       }
     },
     "rejectionReasons": {
@@ -11557,6 +11559,21 @@
       "interviewFeedbackDue": {
         "title": "Feedback needed: {candidateName}",
         "body": "Your feedback on the {job} interview is overdue."
+      },
+      "feedbackRequestDue": {
+        "title": "Feedback needed: {candidateName}",
+        "body": "The feedback you were asked for on the {job} application is overdue."
+      },
+      "feedbackRequested": {
+        "title": "{actor} asked for your feedback on {candidateName}",
+        "body": "{job}"
+      },
+      "applicationAssigned": {
+        "title": "You now own {candidateName}",
+        "body": "{job}"
+      },
+      "applicationsAssigned": {
+        "title": "{count, plural, one {You now own # candidate} other {You now own # candidates}}"
       },
       "interviewRescheduleRequested": {
         "title": "{candidateName} asked to reschedule",

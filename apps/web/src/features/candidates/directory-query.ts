@@ -22,6 +22,7 @@ import {
   jobs,
 } from "@harly/db";
 
+import { overSlaSql } from "@/features/pipeline/sla-sql";
 import { candidateFullName, lowerLike, tokensMatch } from "@/features/search/match";
 import { normalizeSearchQuery } from "@/features/search/query";
 import {
@@ -51,6 +52,10 @@ export type DirectoryQueryFilters = {
   status?: "active" | "hired" | "rejected" | "withdrawn";
   source?: string;
   tag?: string;
+  /** Only applications owned by the actor ("My candidates"). */
+  mine?: boolean;
+  /** Only active applications past their stage's SLA ("No movement"). */
+  overSla?: boolean;
   sort?: "recent" | "oldest" | "modified" | "name";
 };
 
@@ -61,7 +66,9 @@ export function hasApplicationFilters(filters: DirectoryQueryFilters): boolean {
       filters.role ||
       filters.stage ||
       filters.status ||
-      filters.source,
+      filters.source ||
+      filters.mine ||
+      filters.overSla,
   );
 }
 
@@ -75,6 +82,7 @@ export function applicationFilterPredicates(
   if (filters.stage) predicates.push(eq(jobStages.name, filters.stage));
   if (filters.status) predicates.push(eq(applications.status, filters.status));
   if (filters.source) predicates.push(eq(applications.source, filters.source));
+  if (filters.overSla) predicates.push(overSlaSql());
   return predicates;
 }
 
@@ -90,6 +98,7 @@ export function directoryApplicationWhere(
   return and(
     eq(applications.workspaceId, actor.workspaceId),
     jobScopeSql(actor),
+    filters.mine ? eq(applications.ownerId, actor.userId) : undefined,
     ...applicationFilterPredicates(filters),
   );
 }
@@ -111,6 +120,8 @@ export function latestMatchingApplication(
       status: applications.status,
       source: applications.source,
       appliedAt: applications.appliedAt,
+      ownerId: applications.ownerId,
+      overSla: sql<boolean>`${overSlaSql()}`.as("over_sla"),
     })
     .from(applications)
     .innerJoin(

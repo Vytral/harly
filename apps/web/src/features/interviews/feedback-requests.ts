@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm";
 
 import {
+  applications,
   candidates,
   db,
   interviewFeedbackRequests,
@@ -196,7 +197,8 @@ export async function createDueFeedbackRequests(
 export type OverdueFeedbackRequest = {
   id: string;
   workspaceId: string;
-  interviewId: string;
+  /** Null for feedback a teammate requested from the candidate profile. */
+  interviewId: string | null;
   userId: string;
   userEmail: string | null;
   userName: string | null;
@@ -204,8 +206,8 @@ export type OverdueFeedbackRequest = {
   applicationId: string;
   candidateName: string;
   jobTitle: string;
-  interviewType: string;
-  scheduledAt: Date;
+  interviewType: string | null;
+  scheduledAt: Date | null;
   dueAt: Date;
   reminderCount: number;
 };
@@ -224,8 +226,8 @@ export async function listOverdueFeedbackRequests(
       userId: interviewFeedbackRequests.userId,
       userEmail: authUsers.email,
       userName: authUsers.name,
-      candidateId: interviews.candidateId,
-      applicationId: interviews.applicationId,
+      candidateId: applications.candidateId,
+      applicationId: applications.id,
       candidateName: sql<string>`${candidates.firstName} || ' ' || ${candidates.lastName}`,
       jobTitle: jobs.title,
       interviewType: interviews.type,
@@ -234,12 +236,19 @@ export async function listOverdueFeedbackRequests(
       reminderCount: interviewFeedbackRequests.reminderCount,
     })
     .from(interviewFeedbackRequests)
-    .innerJoin(interviews, eq(interviews.id, interviewFeedbackRequests.interviewId))
+    .leftJoin(interviews, eq(interviews.id, interviewFeedbackRequests.interviewId))
+    .innerJoin(
+      applications,
+      eq(
+        applications.id,
+        sql`coalesce(${interviewFeedbackRequests.applicationId}, ${interviews.applicationId})`,
+      ),
+    )
     .innerJoin(
       candidates,
-      and(eq(candidates.id, interviews.candidateId), isNull(candidates.deletedAt)),
+      and(eq(candidates.id, applications.candidateId), isNull(candidates.deletedAt)),
     )
-    .innerJoin(jobs, and(eq(jobs.id, interviews.jobId), isNull(jobs.deletedAt)))
+    .innerJoin(jobs, and(eq(jobs.id, applications.jobId), isNull(jobs.deletedAt)))
     .innerJoin(authUsers, eq(authUsers.id, interviewFeedbackRequests.userId))
     .where(
       and(
@@ -286,12 +295,14 @@ export async function nudgeOverdueFeedback(
       userId: request.userId,
       type: "interview.feedback_due",
       title: `Feedback needed: ${request.candidateName}`,
-      body: `Your feedback on the ${request.jobTitle} interview is overdue.`,
+      body: request.interviewId
+        ? `Your feedback on the ${request.jobTitle} interview is overdue.`
+        : `The feedback you were asked for on the ${request.jobTitle} application is overdue.`,
       href: `/dashboard/candidates/${request.candidateId}?application=${request.applicationId}`,
       metadata: withNotificationCopy(
-        { interviewId: request.interviewId },
+        { interviewId: request.interviewId, applicationId: request.applicationId },
         {
-          key: "interviewFeedbackDue",
+          key: request.interviewId ? "interviewFeedbackDue" : "feedbackRequestDue",
           values: { candidateName: request.candidateName, job: request.jobTitle },
         },
       ),
