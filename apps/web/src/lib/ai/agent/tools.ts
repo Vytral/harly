@@ -2014,7 +2014,9 @@ function buildReadTools(ctx: HarlyToolContext) {
         "List upcoming scheduled interviews (future), with candidate, job, type, and time. Use for 'what interviews are coming up', 'my schedule'.",
       inputSchema: z.object({}),
       execute: async () => {
-        const rows = await listUpcomingInterviews();
+        // Seeing everyone's interviews takes interviews:manage, as on the calendar page.
+        const everyone = !ctx.permissions || ctx.permissions.includes("interviews:manage");
+        const rows = await listUpcomingInterviews(everyone ? "all" : "mine");
         return {
           count: rows.length,
           interviews: rows.slice(0, 20).map((r) => ({
