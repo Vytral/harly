@@ -419,7 +419,7 @@ export async function decideOfferNow(input: {
   );
 
   try {
-    await completeOfferDecision({ workspaceId: input.workspaceId, offer, decided });
+    await completeOfferDecision({ workspaceId: input.workspaceId, decided });
   } catch (error) {
     log.error({ error, offerId: offer.id }, "decision follow-up failed after commit");
   }

@@ -9,6 +9,7 @@ import {
   candidatePortalNotifications,
   db,
   documents,
+  domainEventOutbox,
   jobHiringTeam,
   member,
   notifications,
@@ -280,6 +281,25 @@ describe.skipIf(!runPipelineIntegration)("offer lifecycle (database)", () => {
         .from(activityEvents)
         .where(and(eq(activityEvents.entityId, offer.applicationId), eq(activityEvents.type, "offer.accepted")));
       expect(activity?.actorId).toBeNull();
+
+      // The acceptance hires through the transition core: canonical events, each once.
+      const events = await db
+        .select({ name: domainEventOutbox.eventName, payload: domainEventOutbox.payload })
+        .from(domainEventOutbox)
+        .where(and(eq(domainEventOutbox.workspaceId, fx.workspaceId), eq(domainEventOutbox.aggregateId, offer.applicationId)));
+      const names = events.map((event) => event.name);
+      expect(names.filter((name) => name === "application.hired")).toHaveLength(1);
+      expect(names.filter((name) => name === "application.status_changed")).toHaveLength(1);
+      const hiredEvent = events.find((event) => event.name === "application.hired");
+      expect(hiredEvent?.payload).toMatchObject({
+        application: { id: offer.applicationId, status: "hired" },
+        offer: { id: offer.id },
+      });
+      const [hiredActivity] = await db
+        .select({ metadata: activityEvents.metadata })
+        .from(activityEvents)
+        .where(and(eq(activityEvents.entityId, offer.applicationId), eq(activityEvents.type, "application.hired")));
+      expect(hiredActivity?.metadata).toMatchObject({ via: "offer", offerId: offer.id, source: "docuseal" });
     });
 
     it("stores the decline reason and closes the signing request on a manual decision", async () => {

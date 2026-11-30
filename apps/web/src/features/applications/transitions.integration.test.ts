@@ -29,8 +29,12 @@ const mail = vi.hoisted(() => ({
   >(async () => ({ queued: 0, sent: 0, failed: 0 })),
 }));
 vi.mock("@/features/pipeline/emails", () => mail);
-const esign = vi.hoisted(() => ({ revokeOfferSigning: vi.fn(async () => true) }));
-vi.mock("@/lib/esign/offer-signing", () => esign);
+const esign = vi.hoisted(() => ({ archiveSubmissionIdempotent: vi.fn(async (_ctx: unknown, _id: string) => true) }));
+vi.mock("@/lib/esign/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/esign/client")>()),
+  freshEsignContext: vi.fn(async () => ({})),
+  archiveSubmissionIdempotent: esign.archiveSubmissionIdempotent,
+}));
 vi.mock("@/server/events/emit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/server/events/emit")>()),
   publishPersistedDomainEvents: vi.fn(async () => undefined),
@@ -60,8 +64,8 @@ describe.skipIf(!runPipelineIntegration)("application transitions (database)", (
   beforeEach(() => {
     webhooks.emitWebhookEvent.mockClear();
     mail.sendPipelineEmails.mockClear();
-    esign.revokeOfferSigning.mockClear();
-    esign.revokeOfferSigning.mockResolvedValue(true);
+    esign.archiveSubmissionIdempotent.mockClear();
+    esign.archiveSubmissionIdempotent.mockResolvedValue(true);
   });
 
   async function app(applicationId: string) {
@@ -222,10 +226,7 @@ describe.skipIf(!runPipelineIntegration)("application transitions (database)", (
       const [closed] = await db.select().from(offers).where(eq(offers.id, offer!.id));
       expect(closed).toMatchObject({ status: "withdrawn" });
       expect(closed!.decidedAt).not.toBeNull();
-      expect(esign.revokeOfferSigning).toHaveBeenCalledWith({
-        workspaceId: fx.workspaceId,
-        esignSubmissionId: "ds-1",
-      });
+      expect(esign.archiveSubmissionIdempotent).toHaveBeenCalledWith(expect.anything(), "ds-1");
       expect(await activityTypes(applicationId)).toContain("offer.withdrawn");
     });
 
@@ -244,7 +245,7 @@ describe.skipIf(!runPipelineIntegration)("application transitions (database)", (
           esignSubmissionId: "ds-2",
         })
         .returning({ id: offers.id });
-      esign.revokeOfferSigning.mockResolvedValue(false);
+      esign.archiveSubmissionIdempotent.mockResolvedValue(false);
 
       await expect(
         transitionApplications({
@@ -624,7 +625,7 @@ describe.skipIf(!runPipelineIntegration)("application transitions (database)", (
       expect(voided).toMatchObject({ status: "voided", voidReason: "application_withdrawn" });
       const recipients = await db.select({ status: signatureRecipients.status }).from(signatureRecipients).where(and(eq(signatureRecipients.envelopeId, envelope!.id)));
       expect(recipients.map((r) => r.status)).toEqual(["voided"]);
-      expect(esign.revokeOfferSigning).not.toHaveBeenCalled();
+      expect(esign.archiveSubmissionIdempotent).not.toHaveBeenCalled();
     });
   });
 

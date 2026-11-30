@@ -49,23 +49,6 @@ const SIGNABLE_MIME = new Set([
 ]);
 
 /**
- * Revoke the signing ceremony of a sent offer before it is withdrawn: archives
- * the DocuSeal submission, and is a no-op (returns true) for native offers,
- * whose envelope is voided by the withdraw transaction itself.
- */
-export async function revokeOfferSigning(input: {
-  workspaceId: string;
-  esignSubmissionId: string | null;
-}): Promise<boolean> {
-  if (!input.esignSubmissionId || input.esignSubmissionId.startsWith("native:")) {
-    return true;
-  }
-  const ctx = await freshEsignContext(input.workspaceId);
-  if (!ctx) return false;
-  return archiveSubmissionIdempotent(ctx, input.esignSubmissionId);
-}
-
-/**
  * Create a DocuSeal submission for an offer and persist the submission id on the
  * offer row. Returns the submission id, or null when e-signature is not
  * configured / not the selected channel (caller falls back to email-only).

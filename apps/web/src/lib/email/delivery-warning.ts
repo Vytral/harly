@@ -6,6 +6,8 @@
 
 export type OutboxDeliveryState = {
   status: string;
+  /** Earliest delivery time of a deliberately deferred row (a held rejection). */
+  sendAt?: Date | null;
 };
 
 /**
@@ -20,10 +22,14 @@ export function emailDeliveryWarning(
   t: DeliveryTranslator,
   label: string,
   states: readonly OutboxDeliveryState[],
+  now: Date = new Date(),
 ): string | undefined {
   const finalFailure = states.some((state) => state.status === "failed");
+  // A row held back on purpose (`sendAt` still ahead) is waiting, not retrying.
   const retrying = states.some(
-    (state) => state.status === "pending" || state.status === "processing",
+    (state) =>
+      (state.status === "pending" && !(state.sendAt && state.sendAt > now)) ||
+      state.status === "processing",
   );
   if (finalFailure) {
     return t("notSentFinal", { label });

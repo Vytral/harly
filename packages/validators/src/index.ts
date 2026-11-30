@@ -240,6 +240,13 @@ export const applicationRejectSchema = z.object({
   note: z.string().trim().max(2000).optional(),
   sendEmail: z.boolean().optional(),
   templateId: z.uuid().nullable().optional(),
+  /**
+   * Hold the rejection email back this many hours so the decision can still be
+   * undone (0 sends at once). Same values as the dashboard's rejection dialog.
+   */
+  emailDelayHours: z
+    .union([z.literal(0), z.literal(1), z.literal(4), z.literal(24), z.literal(72)])
+    .optional(),
 });
 export const applicationMoveSchema = z.object({
   toStageId: z.uuid(),

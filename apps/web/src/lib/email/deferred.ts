@@ -37,7 +37,7 @@ export async function cancelPendingApplicationEmails(
     kinds?: readonly string[];
     note?: string;
   },
-  database: typeof db = db,
+  database: Pick<typeof db, "update"> = db,
 ): Promise<number> {
   const cancelled = await database
     .update(emailOutbox)

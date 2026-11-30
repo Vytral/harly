@@ -1560,7 +1560,7 @@ const applicationsReject = defineMcpTool({
   name: "applications_reject",
   title: "Reject applications",
   description:
-    "Reject one or more applications (up to 100) with a reason from the workspace catalog (pipeline_list_rejection_reasons) and an optional internal note. sendEmail decides whether each candidate receives the rejection email: true sends it immediately with the chosen template (templateId), or the workspace's active rejection template, or Harly's built-in one; false rejects silently. This is a human hiring decision: only call it when the user explicitly asked to reject these people, never on an AI score alone, and confirm sendEmail with them. Hard to undo (reopen with applications_set_status 'active', but an email cannot be unsent).",
+    "Reject one or more applications (up to 100) with a reason from the workspace catalog (pipeline_list_rejection_reasons) and an optional internal note. sendEmail decides whether each candidate receives the rejection email: true sends it (immediately, or after emailDelayHours) with the chosen template (templateId), or the workspace's active rejection template, or Harly's built-in one; false rejects silently. This is a human hiring decision: only call it when the user explicitly asked to reject these people, never on an AI score alone, and confirm sendEmail with them. Hard to undo (reopen with applications_set_status 'active', but an email cannot be unsent).",
   group: "pipeline",
   scope: "candidates:write",
   permission: "candidates:reject",
@@ -1571,6 +1571,10 @@ const applicationsReject = defineMcpTool({
     note: z.string().trim().max(2000).optional().describe("Internal note about the decision. Never shown to the candidate."),
     sendEmail: z.boolean().describe("true = email the candidate now; false = reject without emailing."),
     templateId: z.uuid().nullable().optional().describe("Rejection email template id; null = Harly's built-in email; omit = the workspace's active template. Only used when sendEmail is true."),
+    emailDelayHours: z
+      .union([z.literal(0), z.literal(1), z.literal(4), z.literal(24), z.literal(72)])
+      .optional()
+      .describe("Hold the rejection email back this many hours so the decision can still be undone (reopening the application cancels an unsent email). 0 or omitted sends immediately. Only used when sendEmail is true."),
   }),
   async run(input, ctx) {
     const reasons = await listRejectionReasons(ctx.workspaceId);
@@ -1588,6 +1592,7 @@ const applicationsReject = defineMcpTool({
         note: input.note,
         sendEmail: input.sendEmail,
         ...(input.templateId !== undefined ? { templateId: input.templateId } : {}),
+        ...(input.emailDelayHours !== undefined ? { emailDelayHours: input.emailDelayHours } : {}),
       }),
     );
     if (!result.success) failure(result.error, "Could not reject the applications.");
@@ -1596,6 +1601,7 @@ const applicationsReject = defineMcpTool({
       applicationIds,
       reasonCode: input.reasonCode,
       emailSent: input.sendEmail,
+      emailDelayHours: input.sendEmail ? (input.emailDelayHours ?? 0) : 0,
       emailWarning: result.emailWarning ?? null,
     };
   },

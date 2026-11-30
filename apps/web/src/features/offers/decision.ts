@@ -2,30 +2,14 @@ import "server-only";
 
 import { and, eq } from "drizzle-orm";
 
-import {
-  activityEvents,
-  applications,
-  applicationStageHistory,
-  offers,
-  type Offer,
-} from "@harly/db";
+import { activityEvents, applications, offers, type Offer } from "@harly/db";
 
 import { getTranslations } from "@/i18n/server";
-import { emitWebhookEvent } from "@/server/webhooks/emit";
 import {
-  publishPersistedDomainEvents,
-} from "@/server/events/emit";
-
-import { ensureStageOfKind } from "@/features/pipeline/stage-resolver";
-import {
-  persistDomainEvent,
-  type PersistedDomainEvent,
-} from "@/server/events/emit";
-import {
-  publishSiblingWithdrawals,
-  withdrawSiblingApplicationsForHire,
-  type SiblingWithdrawal,
-} from "./withdraw-siblings";
+  applyTransitionInTx,
+  finishTransitionEffects,
+  type AppliedTransition,
+} from "@/features/applications/transitions";
 import { getOfferRecipient, offerHasExpired } from "./core";
 import { notifyOfferFollowers } from "./notify";
 import type {
@@ -51,20 +35,25 @@ import {
  *    be `active`. Otherwise accepting would silently revive a rejected or
  *    withdrawn candidacy or overwrite a competing decision. The whole
  *    transaction is rolled back (the offer is not marked accepted).
- *  - Accepting is always recorded as a stage move into the job's `hired`
- *    stage (found by kind, created when missing), withdraws the candidate's
- *    sibling applications and writes the `application.hired` activity.
- *  - The offer.accepted / offer.declined activity row, the domain event and the
- *    hiring-team notification are written inside the same transaction as the
- *    offer mutation, so every path (dashboard, REST, MCP, portal, DocuSeal,
- *    native signing, reconciliation) behaves the same.
+ *  - Accepting hires through the application-transition core
+ *    (`applyTransitionInTx`), exactly like any other hire: stage history, the
+ *    `application.stage_changed` / `application.status_changed` /
+ *    `application.hired` events, the candidate's other applications withdrawn,
+ *    open offers closed and the job closed when its openings are filled. The
+ *    offer adds `via: "offer"` to the activity and its id and title to the
+ *    hired event.
+ *  - The offer.accepted / offer.declined activity row and the hiring-team
+ *    notification are written inside the same transaction as the offer
+ *    mutation, so every path (dashboard, REST, MCP, portal, DocuSeal, native
+ *    signing, reconciliation) behaves the same.
  *  - A manual decision closes the signing cycle (envelope voided, letter no
  *    longer "pending signature"); a decision that comes FROM the signature does
  *    not.
  *  - Expiry is evaluated at `decidedAt` (the moment the candidate signed), not
  *    when a webhook or cron happens to run.
  *
- * Callers run `completeOfferDecision` after the transaction commits.
+ * Callers run `completeOfferDecision` (or `finishTransitionEffects` with
+ * `decided.hire.effects`) after the transaction commits.
  */
 
 export type OfferDecision = "accepted" | "declined";
@@ -94,14 +83,12 @@ const SIGNATURE_SOURCES: readonly OfferDecisionSource[] = [
 
 export type OfferDecisionResult = {
   offer: Offer;
-  hiredEvent: PersistedDomainEvent | null;
-  siblingWithdrawals: SiblingWithdrawal[];
+  /** The hire the acceptance made; null for a decline. Its effects publish after commit. */
+  hire: AppliedTransition | null;
   /** Provider submission to archive after commit (manual decisions only). */
   signingCycle: VoidedSigningCycle | null;
-  /** Who is recorded as the actor on the post-commit events. */
+  /** Who is recorded as the actor on the post-commit events (null: the candidate). */
   actorUserId: string | null;
-  /** The user recorded on sibling withdrawals (the author when the actor is null). */
-  siblingActorUserId: string;
 };
 
 export async function applyOfferDecision(
@@ -126,10 +113,6 @@ export async function applyOfferDecision(
 ): Promise<OfferDecisionResult> {
   const { workspaceId, actorUserId, offer, decision, source } = input;
   const decidedAt = input.decidedAt ?? new Date();
-  // Sibling withdrawal still records a user; fall back to the offer's author
-  // when the candidate's signature is the actor.
-  const siblingActor = actorUserId ?? offer.createdById;
-
   // Lock the application first (accept only: a decline never touches it) so
   // every writer takes the locks in the same order.
   let application:
@@ -200,59 +183,22 @@ export async function applyOfferDecision(
         reason: `offer_${decision}`,
       });
 
-  let siblingWithdrawals: SiblingWithdrawal[] = [];
+  let hire: AppliedTransition | null = null;
   if (decision === "accepted" && application) {
-    // A hire is always recorded as a stage move. The hired stage is found by
-    // kind (not by name) and created when the job has none, so the
-    // application never ends up `hired` without a history row.
-    const hiredStage = await ensureStageOfKind(tx, {
+    hire = await applyTransitionInTx(tx, {
       workspaceId,
-      jobId: offer.jobId,
-      kind: "hired",
+      applicationId: application.id,
+      actorUserId,
+      transition: { kind: "hire" },
+      extras: {
+        activity: { via: "offer", offerId: offer.id, source },
+        hiredPayload: { offer: { id: offer.id, title: offer.title } },
+      },
+      automationRunId: input.automationParentRunId,
     });
-
-    const [hired] = await tx
-      .update(applications)
-      .set({
-        status: "hired",
-        currentStageId: hiredStage.id,
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(applications.workspaceId, workspaceId),
-          eq(applications.id, application.id),
-          eq(applications.status, "active"),
-        ),
-      )
-      .returning({ id: applications.id });
-    if (!hired) throw new OfferDecisionError("applicationChanged");
-
-    if (hiredStage.id !== application.currentStageId) {
-      await tx.insert(applicationStageHistory).values({
-        workspaceId,
-        applicationId: application.id,
-        fromStageId: application.currentStageId,
-        toStageId: hiredStage.id,
-        movedById: actorUserId,
-      });
-    }
-
-    siblingWithdrawals = await withdrawSiblingApplicationsForHire(tx, {
-      workspaceId,
-      candidateId: offer.candidateId,
-      hiredApplicationId: application.id,
-      actorUserId: siblingActor,
-    });
-
-    await tx.insert(activityEvents).values({
-      workspaceId,
-      actorId: actorUserId,
-      entityType: "application",
-      entityId: application.id,
-      type: "application.hired",
-      metadata: { via: "offer", offerId: offer.id, source },
-    });
+    // The application was active under our lock, so a hire that changed nothing
+    // means another writer got there first.
+    if (!hire.changed) throw new OfferDecisionError("applicationChanged");
   }
 
   // Audit log inside the tx so it is atomic with the decision mutation.
@@ -271,23 +217,6 @@ export async function applyOfferDecision(
     },
   });
 
-  const hiredEvent =
-    decision === "accepted"
-      ? await persistDomainEvent(tx, {
-          name: "application.hired",
-          workspaceId,
-          actorId: actorUserId ?? undefined,
-          aggregateType: "application",
-          aggregateId: offer.applicationId,
-          automationParentRunId: input.automationParentRunId,
-          payload: {
-            application: { id: offer.applicationId, jobId: offer.jobId },
-            candidate: { id: offer.candidateId },
-            offer: { id: offer.id, title: offer.title },
-          },
-        })
-      : null;
-
   await notifyDecision(tx, {
     workspaceId,
     actorUserId,
@@ -298,11 +227,9 @@ export async function applyOfferDecision(
 
   return {
     offer: updated,
-    hiredEvent,
-    siblingWithdrawals,
+    hire,
     signingCycle,
     actorUserId,
-    siblingActorUserId: siblingActor,
   };
 }
 
@@ -341,37 +268,20 @@ async function notifyDecision(
 }
 
 /**
- * Post-commit work shared by every decision path: publish the sibling
- * withdrawals and the hire event/webhook. Failures are the caller's to log; the
- * decision itself is already durable.
+ * Post-commit work shared by every decision path: publish the hire's events and
+ * webhooks, the siblings' withdrawals, e-sign revocations and the job's
+ * auto-close. Failures are the caller's to log; the decision itself is already
+ * durable.
  */
 export async function completeOfferDecision(input: {
   workspaceId: string;
-  offer: Pick<Offer, "id" | "applicationId" | "candidateId" | "jobId" | "title">;
   decided: OfferDecisionResult;
 }): Promise<void> {
-  const { workspaceId, offer, decided } = input;
-  await publishSiblingWithdrawals({
+  const { workspaceId, decided } = input;
+  if (!decided.hire) return;
+  await finishTransitionEffects({
     workspaceId,
-    actorUserId: decided.siblingActorUserId,
-    withdrawals: decided.siblingWithdrawals,
+    actorUserId: decided.actorUserId,
+    effects: [decided.hire.effects],
   });
-  if (decided.hiredEvent) {
-    await publishPersistedDomainEvents([decided.hiredEvent]);
-    await emitWebhookEvent(
-      workspaceId,
-      "application.hired",
-      {
-        application: { id: offer.applicationId, jobId: offer.jobId },
-        candidate: { id: offer.candidateId },
-        offer: { id: offer.id, title: offer.title },
-        eventId: decided.hiredEvent.eventId,
-      },
-      {
-        actorId: decided.actorUserId ?? undefined,
-        skipDomainEvent: true,
-        eventId: decided.hiredEvent.eventId,
-      },
-    );
-  }
 }

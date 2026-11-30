@@ -22,8 +22,12 @@ import {
 
 const webhookMock = vi.hoisted(() => ({ emitWebhookEvent: vi.fn(async () => undefined) }));
 vi.mock("@/server/webhooks/emit", () => webhookMock);
-const esignMock = vi.hoisted(() => ({ revokeOfferSigning: vi.fn(async () => true) }));
-vi.mock("@/lib/esign/offer-signing", () => esignMock);
+const esignMock = vi.hoisted(() => ({ archiveSubmissionIdempotent: vi.fn(async (_ctx: unknown, _id: string) => true) }));
+vi.mock("@/lib/esign/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/esign/client")>()),
+  freshEsignContext: vi.fn(async () => ({})),
+  archiveSubmissionIdempotent: esignMock.archiveSubmissionIdempotent,
+}));
 vi.mock("@/lib/email/outbox-processor", () => ({
   enqueueEmailOutbox: vi.fn(async () => "outbox-id"),
   processEmailOutbox: vi.fn(async () => ({ processed: 0, sent: 0, failed: 0 })),
@@ -45,8 +49,8 @@ describe.skipIf(!runPipelineIntegration)("withdrawSiblingApplicationsForHire", (
   });
   beforeEach(() => {
     webhookMock.emitWebhookEvent.mockClear();
-    esignMock.revokeOfferSigning.mockClear();
-    esignMock.revokeOfferSigning.mockResolvedValue(true);
+    esignMock.archiveSubmissionIdempotent.mockClear();
+    esignMock.archiveSubmissionIdempotent.mockResolvedValue(true);
   });
 
   async function setup() {
@@ -230,7 +234,7 @@ describe.skipIf(!runPipelineIntegration)("withdrawSiblingApplicationsForHire", (
       }),
     );
     // Provider calls never happen inside the hire transaction.
-    expect(esignMock.revokeOfferSigning).not.toHaveBeenCalled();
+    expect(esignMock.archiveSubmissionIdempotent).not.toHaveBeenCalled();
 
     const [offer] = await db.select().from(offers).where(eq(offers.id, native!.id));
     expect(offer.status).toBe("withdrawn");
@@ -267,16 +271,13 @@ describe.skipIf(!runPipelineIntegration)("withdrawSiblingApplicationsForHire", (
         actorUserId: fx.userId,
       }),
     );
-    expect(esignMock.revokeOfferSigning).not.toHaveBeenCalled();
+    expect(esignMock.archiveSubmissionIdempotent).not.toHaveBeenCalled();
 
-    esignMock.revokeOfferSigning.mockRejectedValueOnce(new Error("provider down"));
+    esignMock.archiveSubmissionIdempotent.mockRejectedValueOnce(new Error("provider down"));
     await expect(
       publishSiblingWithdrawals({ workspaceId: fx.workspaceId, actorUserId: fx.userId, withdrawals }),
     ).resolves.toBeUndefined();
-    expect(esignMock.revokeOfferSigning).toHaveBeenCalledWith({
-      workspaceId: fx.workspaceId,
-      esignSubmissionId: "ds-123",
-    });
+    expect(esignMock.archiveSubmissionIdempotent).toHaveBeenCalledWith(expect.anything(), "ds-123");
     const [offer] = await db.select({ status: offers.status }).from(offers).where(eq(offers.applicationId, siblingId));
     expect(offer.status).toBe("withdrawn");
   });

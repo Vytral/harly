@@ -16,24 +16,37 @@ export const OFFER_LETTER_TARGET_TYPE = "offer_letter";
 const SUPERSEDED_LETTER_TARGET_TYPE = "offer_letter_superseded";
 
 /**
- * Archive a DocuSeal submission at the provider. Never called inside a
- * transaction: it is an HTTP request. Returns false when the provider could
- * not be reached; the local envelope is then flagged for the reconciliation
- * cron to retry.
+ * Archive a DocuSeal submission at the provider; true when it is archived (or
+ * there is nothing to archive: no submission, or a native envelope that the
+ * database transaction already voided). Never throws. It is an HTTP request:
+ * do not call it while rows are locked, except where a failure must roll the
+ * transaction back (closing an application's offers with immediate revocation).
+ */
+export async function archiveProviderSubmission(input: {
+  workspaceId: string;
+  submissionId: string | null;
+}): Promise<boolean> {
+  if (!input.submissionId || input.submissionId.startsWith("native:")) return true;
+  try {
+    const ctx = await freshEsignContext(input.workspaceId);
+    return ctx ? await archiveSubmissionIdempotent(ctx, input.submissionId) : false;
+  } catch (error) {
+    log.error({ error, submissionId: input.submissionId }, "could not archive the DocuSeal submission");
+    return false;
+  }
+}
+
+/**
+ * Archive a DocuSeal submission after the transaction that voided its envelope
+ * committed. Returns false when the provider could not be reached; the local
+ * envelope is then flagged for the reconciliation cron to retry.
  */
 export async function revokeProviderSubmission(input: {
   workspaceId: string;
   submissionId: string | null;
   envelopeId?: string | null;
 }): Promise<boolean> {
-  if (!input.submissionId || input.submissionId.startsWith("native:")) return true;
-  let archived = false;
-  try {
-    const ctx = await freshEsignContext(input.workspaceId);
-    archived = ctx ? await archiveSubmissionIdempotent(ctx, input.submissionId) : false;
-  } catch (error) {
-    log.error({ error, submissionId: input.submissionId }, "could not archive the DocuSeal submission");
-  }
+  const archived = await archiveProviderSubmission(input);
   if (!archived && input.envelopeId) {
     await db
       .update(signatureEnvelopes)

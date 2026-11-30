@@ -134,7 +134,7 @@ export const rejectApplicationContract = defineContract({
   operationId: "rejectApplication",
   summary: "Reject application",
   description:
-    "Rejects the application and closes its open offers. The body is optional: without it the reason is `other` and the candidate receives the rejection email. Send `reasonCode` (a code from the workspace's rejection reasons), an internal `note`, `sendEmail: false` to reject silently, or `templateId` to choose the email template.",
+    "Rejects the application and closes its open offers. The body is optional: without it the reason is `other` and the candidate receives the rejection email. Send `reasonCode` (a code from the workspace's rejection reasons), an internal `note`, `sendEmail: false` to reject silently, `templateId` to choose the email template, or `emailDelayHours` (0, 1, 4, 24 or 72) to hold the email back so the rejection can still be undone: reopening the application cancels an email that has not been sent.",
   tags: ["Applications"],
   auth: { scopes: ["applications:reject"], keyTypes: ["secret"] },
   idempotent: true,

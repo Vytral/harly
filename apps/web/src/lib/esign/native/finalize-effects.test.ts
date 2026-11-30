@@ -33,14 +33,6 @@ const event = {
   aggregateId: "envelope-1",
   payload: {},
 } as unknown as PersistedDomainEvent;
-const hiredEvent = {
-  ...event,
-  eventId: "event-2",
-  eventName: "application.hired",
-  actorId: "recruiter-1",
-  payload: { application: { id: "application-1" } },
-} as unknown as PersistedDomainEvent;
-
 describe("finalizeNativeSignatureEffects", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -58,7 +50,6 @@ describe("finalizeNativeSignatureEffects", () => {
       nextOutboxId: "outbox-2",
       documentTargetContext: { application: { id: "application-1" } },
       documentSignatureEvent: event,
-      applicationHiredEvent: null,
     });
 
     expect(effects.processEmailOutbox).toHaveBeenCalledWith({
@@ -92,7 +83,6 @@ describe("finalizeNativeSignatureEffects", () => {
       nextOutboxId: null,
       documentTargetContext: {},
       documentSignatureEvent: event,
-      applicationHiredEvent: null,
     });
 
     expect(effects.processEmailOutbox).not.toHaveBeenCalled();
@@ -120,23 +110,17 @@ describe("finalizeNativeSignatureEffects", () => {
       nextOutboxId: "outbox-2",
       documentTargetContext: {},
       documentSignatureEvent: event,
-      applicationHiredEvent: hiredEvent,
     })).resolves.toBeUndefined();
 
-    expect(effects.publishPersistedDomainEvents).toHaveBeenCalledWith([event, hiredEvent], database);
+    expect(effects.publishPersistedDomainEvents).toHaveBeenCalledWith([event], database);
     expect(effects.emitWebhookEvent).toHaveBeenCalledWith(
       "workspace-1",
       "document.signature_changed",
       expect.any(Object),
       expect.objectContaining({ parentRunId: "run-1", database }),
     );
-    expect(effects.emitWebhookEvent).toHaveBeenNthCalledWith(
-      2,
-      "workspace-1",
-      "application.hired",
-      hiredEvent.payload,
-      expect.objectContaining({ eventId: "event-2", parentRunId: "run-1", database }),
-    );
+    // The hire (application.hired) is published by the transition core, not here.
+    expect(effects.emitWebhookEvent).toHaveBeenCalledTimes(1);
     expect(effects.resumeWorkflowDocumentWaits).toHaveBeenCalledWith(
       { workspaceId: "workspace-1", resourceId: "document-1" },
       database,
