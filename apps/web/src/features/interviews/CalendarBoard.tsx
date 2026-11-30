@@ -62,6 +62,17 @@ function buildMonthGrid(monthStart: Date): Date[] {
   });
 }
 
+/** Sunday of the week that contains `date`, at local midnight. */
+function startOfWeek(date: Date): Date {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  d.setDate(d.getDate() - d.getDay());
+  return d;
+}
+
+function isoDay(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
 export function CalendarBoard({
   focusDate,
   monthParam,
@@ -69,6 +80,9 @@ export function CalendarBoard({
   interviews,
   jobOptions,
   interviewerOptions,
+  initialView = "month",
+  scope = "all",
+  canSeeEveryone = false,
 }: {
   /** `YYYY-MM-DD` to open on (from `?date=`): that day starts selected. */
   focusDate: string | null;
@@ -77,6 +91,11 @@ export function CalendarBoard({
   interviews: UpcomingInterviewItem[];
   jobOptions: FilterOption[];
   interviewerOptions: FilterOption[];
+  initialView?: "month" | "week";
+  /** Whose interviews are loaded: everyone's, or only the viewer's. */
+  scope?: "all" | "mine";
+  /** The viewer may switch between the two. */
+  canSeeEveryone?: boolean;
 }) {
   const t = useTranslations("features.interviews.calendarBoard");
   const ilt = useTranslations("labels.interviews");
@@ -92,6 +111,20 @@ export function CalendarBoard({
     return dayKey(new Date(y, m - 1, d));
   });
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [view, setView] = useState<"month" | "week">(initialView);
+  // The week on screen. It starts on the focused day, or today when that is in
+  // this month, or the first week of the month.
+  const [weekStart, setWeekStart] = useState<Date>(() => {
+    if (focusDate) {
+      const [y, m, d] = focusDate.split("-").map(Number);
+      return startOfWeek(new Date(y, m - 1, d));
+    }
+    const now = new Date();
+    const [y, m] = monthParam.split("-").map(Number);
+    return startOfWeek(
+      now.getFullYear() === y && now.getMonth() === m - 1 ? now : new Date(y, m - 1, 1),
+    );
+  });
   const detailRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -134,17 +167,55 @@ export function CalendarBoard({
     return map;
   }, [filtered]);
 
+  const scopeQuery = scope === "mine" && canSeeEveryone ? "&scope=mine" : "";
+
   function goToMonth(offset: number) {
     const next = new Date(year, month - 1 + offset, 1);
     const param = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}`;
-    router.push(`/dashboard/calendars?month=${param}`);
+    router.push(`/dashboard/calendars?month=${param}${scopeQuery}`);
   }
 
   function goToday() {
     const now = new Date();
     const param = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-    router.push(`/dashboard/calendars?month=${param}`);
+    router.push(
+      view === "week"
+        ? `/dashboard/calendars?date=${isoDay(now)}&view=week${scopeQuery}`
+        : `/dashboard/calendars?month=${param}${scopeQuery}`,
+    );
   }
+
+  function goToWeek(offsetWeeks: number) {
+    const next = new Date(weekStart);
+    next.setDate(next.getDate() + offsetWeeks * 7);
+    // A server round trip loads the data around the new week.
+    router.push(`/dashboard/calendars?date=${isoDay(next)}&view=week${scopeQuery}`);
+  }
+
+  function switchScope(next: "all" | "mine") {
+    const base = view === "week" ? `date=${isoDay(weekStart)}&view=week` : `month=${monthParam}`;
+    router.push(`/dashboard/calendars?${base}${next === "mine" ? "&scope=mine" : ""}`);
+  }
+
+  const weekDays = useMemo(
+    () =>
+      Array.from({ length: 7 }, (_, i) => {
+        const d = new Date(weekStart);
+        d.setDate(d.getDate() + i);
+        return d;
+      }),
+    [weekStart],
+  );
+  // What is on screen. The server sends a window wider than the grid so every
+  // browser zone is covered; counts and the empty state only look at the grid.
+  const shownCount = useMemo(() => {
+    const keys = new Set((view === "week" ? weekDays : grid).map(dayKey));
+    return filtered.filter((iv) => keys.has(dayKey(new Date(iv.scheduledAt)))).length;
+  }, [filtered, view, weekDays, grid]);
+  const weekLabel = useMemo(() => {
+    const fmt = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
+    return `${fmt.format(weekDays[0]!)} – ${fmt.format(weekDays[6]!)}`;
+  }, [weekDays, locale]);
 
   const selectedDayInterviews = selectedDay
     ? (byDay.get(selectedDay) ?? [])
@@ -210,37 +281,73 @@ export function CalendarBoard({
             </button>
           ) : null}
         </div>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => goToMonth(-1)}
-            className="inline-flex size-9 items-center justify-center rounded-full bg-soft-kraft text-near-ink transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink active:scale-[0.97]"
-            aria-label={t("previousMonth")}
-          >
-            <CaretLeftIcon className="size-4" />
-          </button>
-          <button
-            type="button"
-            onClick={goToday}
-            className="h-9 rounded-full bg-soft-kraft px-4 text-[13px] font-medium text-near-ink transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink active:scale-[0.97]"
-          >
-            {monthLabel}
-          </button>
-          <button
-            type="button"
-            onClick={() => goToMonth(1)}
-            className="inline-flex size-9 items-center justify-center rounded-full bg-soft-kraft text-near-ink transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink active:scale-[0.97]"
-            aria-label={t("nextMonth")}
-          >
-            <CaretRightIcon className="size-4" />
-          </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {canSeeEveryone ? (
+            <div className="flex items-center gap-1 rounded-full bg-soft-kraft p-1" role="group" aria-label={t("scopeLabel")}>
+              {(["all", "mine"] as const).map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={scope === option}
+                  onClick={() => switchScope(option)}
+                  className={cn(
+                    "h-7 rounded-full px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
+                    scope === option ? "bg-card text-near-ink shadow-sm" : "text-soft-ink hover:text-near-ink",
+                  )}
+                >
+                  {t(option === "all" ? "scopeAll" : "scopeMine")}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          <div className="flex items-center gap-1 rounded-full bg-soft-kraft p-1" role="group" aria-label={t("viewLabel")}>
+            {(["month", "week"] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                aria-pressed={view === option}
+                onClick={() => setView(option)}
+                className={cn(
+                  "h-7 rounded-full px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
+                  view === option ? "bg-card text-near-ink shadow-sm" : "text-soft-ink hover:text-near-ink",
+                )}
+              >
+                {t(option === "month" ? "viewMonth" : "viewWeek")}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => (view === "week" ? goToWeek(-1) : goToMonth(-1))}
+              className="inline-flex size-9 items-center justify-center rounded-full bg-soft-kraft text-near-ink transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink active:scale-[0.97]"
+              aria-label={view === "week" ? t("previousWeek") : t("previousMonth")}
+            >
+              <CaretLeftIcon className="size-4" />
+            </button>
+            <button
+              type="button"
+              onClick={goToday}
+              className="h-9 rounded-full bg-soft-kraft px-4 text-[13px] font-medium text-near-ink transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink active:scale-[0.97]"
+            >
+              {view === "week" ? weekLabel : monthLabel}
+            </button>
+            <button
+              type="button"
+              onClick={() => (view === "week" ? goToWeek(1) : goToMonth(1))}
+              className="inline-flex size-9 items-center justify-center rounded-full bg-soft-kraft text-near-ink transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink active:scale-[0.97]"
+              aria-label={view === "week" ? t("nextWeek") : t("nextMonth")}
+            >
+              <CaretRightIcon className="size-4" />
+            </button>
+          </div>
         </div>
       </header>
 
       <p className="text-[13px] text-soft-ink">
         {hasAnyFilter
-          ? t("summaryFiltered", { count: filtered.length })
-          : t("summary", { count: filtered.length })}
+          ? t("summaryFiltered", { count: shownCount })
+          : t("summary", { count: shownCount })}
       </p>
 
       {/* Mobile: agenda list grouped by day (7-col grid is unreadable under sm) */}
@@ -304,8 +411,54 @@ export function CalendarBoard({
               })}
       </div>
 
+      {view === "week" ? (
+        <div
+          className="hidden overflow-hidden rounded-[var(--radius-card)] bg-card shadow-[var(--shadow-card)] sm:block"
+          role="grid"
+          aria-label={t("weekGridLabel", { week: weekLabel })}
+        >
+          <div className="grid grid-cols-7 divide-x divide-hairline">
+            {weekDays.map((date) => {
+              const key = dayKey(date);
+              const dayInterviews = byDay.get(key) ?? [];
+              const isToday = key === today;
+              return (
+                <div key={key} role="gridcell" className={cn("min-h-64 space-y-1.5 p-2", isToday && "bg-lime-wash")}>
+                  <p className="text-[11px] font-medium uppercase tracking-wide text-soft-ink">
+                    {date.toLocaleDateString(locale, { weekday: "short", day: "numeric" })}
+                  </p>
+                  {dayInterviews.map((iv) => {
+                    const ModeIcon = MODE_ICON[iv.mode];
+                    return (
+                      <Link
+                        key={iv.id}
+                        href={`/dashboard/candidates/${iv.candidateId}`}
+                        className={cn(
+                          "block rounded-[var(--radius-inner)] px-2 py-1.5 text-xs transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
+                          MODE_TONE[iv.mode],
+                          iv.status === "canceled" && "line-through opacity-60",
+                        )}
+                      >
+                        <span className="flex items-center gap-1 font-medium tabular-nums">
+                          <ModeIcon className="size-3 shrink-0" />
+                          {new Date(iv.scheduledAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}
+                        </span>
+                        <span className="block truncate font-medium">{iv.candidateName}</span>
+                        <span className="block truncate opacity-80">
+                          {iv.title ?? interviewTypeLabel(iv.type, ilt)}
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div
+        {view === "month" ? <motion.div
           key={monthParam}
           initial={shouldReduceMotion ? false : { opacity: 0, x: 8 }}
           animate={{ opacity: 1, x: 0 }}
@@ -410,11 +563,11 @@ export function CalendarBoard({
               );
             })}
           </div>
-        </motion.div>
+        </motion.div> : null}
       </AnimatePresence>
 
       <AnimatePresence>
-        {selectedDay ? (
+        {view === "month" && selectedDay ? (
           <motion.div
             ref={detailRef}
             initial={shouldReduceMotion ? false : { opacity: 0, y: -4 }}
@@ -595,7 +748,7 @@ export function CalendarBoard({
         ) : null}
       </AnimatePresence>
 
-      {filtered.length === 0 ? (
+      {shownCount === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center gap-2 py-12 text-center">
             <CalendarIcon className="size-8 text-quiet-mist" />

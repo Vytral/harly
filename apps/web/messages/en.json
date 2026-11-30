@@ -259,13 +259,9 @@
       "needsScheduling": "Needs scheduling",
       "today": "Today",
       "days": "{count, plural, one {# day} other {# days}}",
-      "interviewTypes": {
-        "culture_fit": "Culture fit interview",
-        "technical": "Technical interview",
-        "onsite": "Onsite interview",
-        "final": "Final interview",
-        "screening": "Screening call"
-      }
+      "myCalendar": "My calendar",
+      "needsClosing": "Needs closing",
+      "needsClosingHint": "These interviews have ended. Mark each one as completed or as a no-show."
     },
     "inboxCard": {
       "title": "Decisions waiting",
@@ -6396,7 +6392,16 @@
         "viewInGoogleCalendar": "View in Google Calendar",
         "emptyTitle": "No interviews this month",
         "emptyFilteredDescription": "Try clearing a filter, or schedule one from a candidate's profile.",
-        "emptyDescription": "Schedule an interview from a candidate's profile to see it here."
+        "emptyDescription": "Schedule an interview from a candidate's profile to see it here.",
+        "scopeLabel": "Whose interviews",
+        "scopeAll": "Everyone",
+        "scopeMine": "Mine",
+        "viewLabel": "Calendar view",
+        "viewMonth": "Month",
+        "viewWeek": "Week",
+        "previousWeek": "Previous week",
+        "nextWeek": "Next week",
+        "weekGridLabel": "Interview calendar for the week of {week}"
       }
     },
     "legal": {

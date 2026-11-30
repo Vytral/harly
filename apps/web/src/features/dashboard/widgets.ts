@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { and, asc, count, desc, eq, exists, gte, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, gte, inArray, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { getTranslations } from "@/i18n/server";
 
 import {
@@ -41,6 +41,8 @@ import {
 } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { getNeedsScheduling, getReviewQueue } from "@/features/review/queue";
+import { interviewIsMineSql } from "@/features/interviews/data";
+import { interviewTypeLabel } from "@/features/interviews/shared";
 import type { Permission } from "@/features/workspaces/permissions";
 import { taskDueState } from "@/features/tasks/shared";
 import { daysSince } from "@/lib/date";
@@ -90,22 +92,6 @@ export const getDashboardWidgetAccess = cache(async (): Promise<DashboardWidgetA
     performance: has("reports:read") && isUnrestrictedScope(actor.scope),
   };
 });
-
-/** Key under `shell.todayInterviews.interviewTypes` for an interview type. */
-function interviewTypeKey(type: string): "culture_fit" | "technical" | "onsite" | "final" | "screening" {
-  switch (type) {
-    case "culture_fit":
-      return "culture_fit";
-    case "technical":
-      return "technical";
-    case "onsite":
-      return "onsite";
-    case "final":
-      return "final";
-    default:
-      return "screening";
-  }
-}
 
 // ── Pipeline overview (one job, counts per stage) ──────────────────────────
 
@@ -242,19 +228,28 @@ export const getPipelineOverview = cache(async (jobId?: string) => {
 // ── Today's interviews ──────────────────────────────────────────────────────
 
 const TODAY_INTERVIEWS_SHOWN = 8;
+const UNCLOSED_INTERVIEWS_SHOWN = 4;
+/** Past interviews still waiting to be closed are looked for this far back. */
+const UNCLOSED_LOOKBACK_DAYS = 14;
 
 /**
  * Interviews on the workspace's local day, canceled ones excluded. `total`
  * counts every remaining interview of the day; `items` is the first few. `date`
  * is that local day as `YYYY-MM-DD`, ready for `/dashboard/calendars?date=`.
+ *
+ * Someone who can manage interviews sees the whole workspace; an interviewer
+ * (feedback permission only) sees the interviews they are on. `unclosed` lists
+ * interviews whose time passed without being completed, canceled or marked as
+ * a no-show, so the coordinator can close them.
  */
 export const getTodayInterviews = cache(async () => {
   const { organization: workspace } = await getWorkspaceContext();
   const actor = await widgetActor();
   if (!hasAnyPermission(actor, ["interviews:manage", "interviews:feedback"])) {
-    return { total: 0, items: [], date: null };
+    return { total: 0, items: [], date: null, mine: false, unclosed: { total: 0, items: [] } };
   }
-  const t = await getTranslations("shell.todayInterviews.interviewTypes");
+  const tl = await getTranslations("labels.interviews");
+  const mine = !actorHasPermission(actor, "interviews:manage");
   // "Today" is the workspace's local day, not the server's.
   const timeZone = await getWorkspaceTimeZone(workspace.id);
   const now = new Date();
@@ -262,65 +257,85 @@ export const getTodayInterviews = cache(async () => {
   const start = today.from;
   const end = today.to;
 
-  const rows = await db
-    .select({
-      id: interviews.id,
-      scheduledAt: interviews.scheduledAt,
-      type: interviews.type,
-      title: interviews.title,
-      candidateId: candidates.id,
-      first: candidates.firstName,
-      last: candidates.lastName,
-      jobTitle: jobs.title,
-      interviewer: user.name,
-      interviewerImage: user.image,
-      gcalEventId: interviews.gcalEventId,
-    })
-    .from(interviews)
-    .innerJoin(
-      candidates,
-      and(
-        eq(candidates.workspaceId, workspace.id),
-        eq(candidates.id, interviews.candidateId),
-        isNull(candidates.deletedAt),
-      ),
-    )
-    .innerJoin(
-      jobs,
-      and(
-        eq(jobs.workspaceId, workspace.id),
-        eq(jobs.id, interviews.jobId),
-        isNull(jobs.deletedAt),
-      ),
-    )
-    .leftJoin(user, eq(user.id, interviews.interviewerId))
-    .where(
-      and(
-        eq(interviews.workspaceId, workspace.id),
-        gte(interviews.scheduledAt, start),
-        lt(interviews.scheduledAt, end),
-        ne(interviews.status, "canceled"),
-        jobScopeSql(actor),
-      ),
-    )
-    .orderBy(asc(interviews.scheduledAt));
+  const select = {
+    id: interviews.id,
+    scheduledAt: interviews.scheduledAt,
+    type: interviews.type,
+    title: interviews.title,
+    candidateId: candidates.id,
+    first: candidates.firstName,
+    last: candidates.lastName,
+    jobTitle: jobs.title,
+    interviewer: user.name,
+    interviewerImage: user.image,
+    gcalEventId: interviews.gcalEventId,
+  };
+  const base = (where: (SQL | undefined)[]) =>
+    db
+      .select(select)
+      .from(interviews)
+      .innerJoin(
+        candidates,
+        and(
+          eq(candidates.workspaceId, workspace.id),
+          eq(candidates.id, interviews.candidateId),
+          isNull(candidates.deletedAt),
+        ),
+      )
+      .innerJoin(
+        jobs,
+        and(
+          eq(jobs.workspaceId, workspace.id),
+          eq(jobs.id, interviews.jobId),
+          isNull(jobs.deletedAt),
+        ),
+      )
+      .leftJoin(user, eq(user.id, interviews.interviewerId))
+      .where(
+        and(
+          eq(interviews.workspaceId, workspace.id),
+          jobScopeSql(actor),
+          mine ? interviewIsMineSql(actor.userId) : undefined,
+          ...where,
+        ),
+      );
+  const toItem = (r: Awaited<ReturnType<ReturnType<typeof base>["limit"]>>[number]) => ({
+    id: r.id,
+    scheduledAt: r.scheduledAt,
+    type: r.type,
+    // Same wording as the calendar and the candidate profile.
+    label: r.title ?? interviewTypeLabel(r.type, tl),
+    hasCustomTitle: r.title !== null,
+    candidateId: r.candidateId,
+    candidate: `${r.first} ${r.last}`,
+    job: r.jobTitle,
+    interviewer: r.interviewer ?? null,
+    interviewerImage: r.interviewerImage ?? null,
+    inGoogleCalendar: r.gcalEventId !== null,
+  });
+
+  const rows = await base([
+    gte(interviews.scheduledAt, start),
+    lt(interviews.scheduledAt, end),
+    ne(interviews.status, "canceled"),
+  ]).orderBy(asc(interviews.scheduledAt));
+
+  const lookback = new Date(now.getTime() - UNCLOSED_LOOKBACK_DAYS * 86_400_000);
+  const unclosedRows = await base([
+    eq(interviews.status, "scheduled"),
+    gte(interviews.scheduledAt, lookback),
+    sql`${interviews.scheduledAt} + (${interviews.durationMins} * interval '1 minute') < ${now.toISOString()}`,
+  ]).orderBy(desc(interviews.scheduledAt));
 
   return {
     total: rows.length,
     date: localDateKey(now, timeZone),
-    items: rows.slice(0, TODAY_INTERVIEWS_SHOWN).map((r) => ({
-      id: r.id,
-      scheduledAt: r.scheduledAt,
-      type: r.type,
-      label: r.title ?? t(interviewTypeKey(r.type)),
-      hasCustomTitle: r.title !== null,
-      candidateId: r.candidateId,
-      candidate: `${r.first} ${r.last}`,
-      job: r.jobTitle,
-      interviewer: r.interviewer ?? null,
-      interviewerImage: r.interviewerImage ?? null,
-      inGoogleCalendar: r.gcalEventId !== null,
-    })),
+    mine,
+    items: rows.slice(0, TODAY_INTERVIEWS_SHOWN).map(toItem),
+    unclosed: {
+      total: unclosedRows.length,
+      items: unclosedRows.slice(0, UNCLOSED_INTERVIEWS_SHOWN).map(toItem),
+    },
   };
 });
 
