@@ -25,6 +25,7 @@ import {
   documents,
   dsarRequests,
   interviews,
+  jobHiringTeam,
   mailThreads,
   offers,
   poolEntries,
@@ -328,6 +329,47 @@ describe.skipIf(!runPipelineIntegration)("merge duplicate candidates (database)"
       await foreign.cleanup();
     }
     void other;
+  });
+
+  it("shows a job-limited actor only the applications on jobs they can see", async () => {
+    const survivor = await addCandidate("Scope");
+    const duplicate = await addCandidate("Scope2");
+    const hiddenJob = secondJob[0]!;
+    await db.insert(jobHiringTeam).values({
+      workspaceId: fx.workspaceId,
+      jobId: fx.jobId,
+      userId: scoped,
+      role: "recruiter",
+    });
+    try {
+      await addApp(survivor, fx.stages.applied!.id);
+      await addApp(duplicate, fx.stages.rejected!.id, fx.jobId, "rejected");
+      await addApp(duplicate, hiddenJob.stages.applied!.id, hiddenJob.jobId);
+      await addApp(survivor, hiddenJob.stages.applied!.id, hiddenJob.jobId);
+
+      const preview = await previewCandidateMerge({
+        workspaceId: fx.workspaceId,
+        actorUserId: scoped,
+        survivorId: survivor,
+        duplicateId: duplicate,
+      });
+      expect(preview.survivor.applications).toHaveLength(1);
+      expect(preview.duplicate.applications).toHaveLength(1);
+      expect(JSON.stringify(preview)).not.toContain("Fixture job " + hiddenJob.jobId.slice(0, 4));
+      // The hidden jobs still stop the merge, without being named.
+      expect(preview.blockers).toEqual([{ code: "outOfScope" }]);
+
+      const full = await previewCandidateMerge({
+        workspaceId: fx.workspaceId,
+        actorUserId: admin,
+        survivorId: survivor,
+        duplicateId: duplicate,
+      });
+      expect(full.survivor.applications).toHaveLength(2);
+      expect(full.blockers.map((blocker) => blocker.code)).toContain("sameJob");
+    } finally {
+      await db.delete(jobHiringTeam).where(and(eq(jobHiringTeam.workspaceId, fx.workspaceId), eq(jobHiringTeam.userId, scoped)));
+    }
   });
 
   it("follows a chain of merges", async () => {
