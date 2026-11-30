@@ -40,6 +40,8 @@ vi.mock("@/features/candidates/CandidatesTable", () => ({ CandidatesTable: () =>
 vi.mock("@/features/candidates/import/ImportCandidatesDrawer", () => ({ ImportCandidatesDrawer: () => null }));
 vi.mock("@/features/candidates/TrashCandidateActions", () => ({ TrashCandidateActions: () => null }));
 vi.mock("@/features/candidates/AddCandidateDrawer", () => ({ AddCandidateDrawer: () => null }));
+vi.mock("@/features/saved-views/data", () => ({ listMySavedViews: vi.fn(async () => []) }));
+vi.mock("@/features/saved-views/SavedViewsMenu", () => ({ SavedViewsMenu: () => null }));
 
 import CandidatesPage from "./page";
 
