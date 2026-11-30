@@ -202,4 +202,39 @@ describe.skipIf(!runPipelineIntegration)("candidate email suppression and delive
     expect(await statusOf(otherApplication)).toBe("pending");
     expect(await statusOf(interview)).toBe("pending");
   });
+
+  it("threads a reply onto the email it answers, joins a known candidate's conversation, and keeps strangers apart", async () => {
+    const { candidateId } = await fx.addApplication({ stageId: fx.stages.applied!.id });
+    const base = { workspaceId: fx.workspaceId, source: "legacy-webhook" as const, direction: "inbound" as const, toEmails: ["hiring@acme.example"], textBody: "text" };
+
+    // Replies that carry In-Reply-To follow the message they answer, whatever their subject.
+    const sent = await insertCanonicalMessage({
+      ...base, source: "provider", direction: "outbound", candidateId, applicationId: null,
+      participantEmail: "ava@example.test", fromEmail: "hiring@acme.example", subject: "Next steps",
+      messageId: "<out-1@ats.example.test>", receivedAt: new Date(),
+    });
+    const reply = await insertCanonicalMessage({
+      ...base, candidateId, applicationId: null, participantEmail: "ava@example.test", fromEmail: "ava@example.test",
+      subject: "totally different subject", inReplyTo: "<out-1@ats.example.test>", messageId: "<in-1@mail.example.test>", receivedAt: new Date(),
+    });
+    expect(reply.threadId).toBe(sent.threadId);
+
+    // Without headers, the same candidate with the same subject joins the open conversation.
+    const again = await insertCanonicalMessage({
+      ...base, candidateId, applicationId: null, participantEmail: "ava@example.test", fromEmail: "ava@example.test",
+      subject: "Re: Next steps", messageId: "<in-2@mail.example.test>", receivedAt: new Date(),
+    });
+    expect(again.threadId).toBe(sent.threadId);
+
+    // Two unknown senders writing "Hello" are two conversations.
+    const strangerA = await insertCanonicalMessage({
+      ...base, candidateId: null, applicationId: null, participantEmail: "a@example.org", fromEmail: "a@example.org",
+      subject: "Hello", messageId: "<a-1@mail.example.org>", receivedAt: new Date(),
+    });
+    const strangerB = await insertCanonicalMessage({
+      ...base, candidateId: null, applicationId: null, participantEmail: "b@example.org", fromEmail: "b@example.org",
+      subject: "Hello", messageId: "<b-1@mail.example.org>", receivedAt: new Date(),
+    });
+    expect(strangerA.threadId).not.toBe(strangerB.threadId);
+  });
 });
