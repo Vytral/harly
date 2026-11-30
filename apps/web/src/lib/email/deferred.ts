@@ -4,6 +4,13 @@ import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import { db, emailOutbox } from "@harly/db";
 
+export {
+  REJECTION_EMAIL_DELAY_HOURS,
+  isRejectionEmailDelay,
+  rejectionEmailSendAt,
+  type RejectionEmailDelayHours,
+} from "./rejection-delay";
+
 /**
  * Deferred candidate email. A rejection can be held back so the recruiter has
  * time to change their mind: it is queued with `sendAt`, stays `pending` and
@@ -13,23 +20,6 @@ import { db, emailOutbox } from "@harly/db";
  * Producers pass `sendAt` in the enqueue options (see `EnqueueOptions` in outbox-processor);
  * the helpers here pick the delay and cancel what is still waiting.
  */
-
-/** Delays, in hours, the rejection flow offers. `0` sends at once. */
-export const REJECTION_EMAIL_DELAY_HOURS = [0, 1, 4, 24, 72] as const;
-export type RejectionEmailDelayHours = (typeof REJECTION_EMAIL_DELAY_HOURS)[number];
-
-export function isRejectionEmailDelay(value: unknown): value is RejectionEmailDelayHours {
-  return (REJECTION_EMAIL_DELAY_HOURS as readonly unknown[]).includes(value);
-}
-
-/** The `sendAt` for a delay in hours, or undefined to send immediately. */
-export function rejectionEmailSendAt(
-  delayHours: number | null | undefined,
-  now: Date = new Date(),
-): Date | undefined {
-  if (!delayHours || delayHours <= 0) return undefined;
-  return new Date(now.getTime() + delayHours * 60 * 60 * 1000);
-}
 
 /** Kinds that announce the state of an application and so go stale when it changes. */
 export const APPLICATION_STATE_EMAIL_KINDS = ["pipeline.stage", "pipeline.rejected"] as const;

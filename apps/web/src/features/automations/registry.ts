@@ -25,7 +25,9 @@ import {
   workflowDocumentTemplates,
   workspaceSettings,
   normalizeStageName,
+  candidateFacingStageName,
 } from "@harly/db";
+import { resolveEmailLocale } from "@harly/config/email-locale";
 import { actorCanActOnApplication, actorHasPermission } from "./runtime/workflow-permissions";
 
 import { decryptSecret } from "@/lib/crypto";
@@ -508,6 +510,8 @@ async function loadTemplateValues(
 }> {
   const database = ctx.database ?? db;
   let candidate: { firstName: string; lastName: string; email: string } | null = null;
+  // Dates are written for the candidate who reads them, not in the server's language.
+  let dateLocale: string = resolveEmailLocale(null);
   let companyName = "Harly";
   let jobTitle = "";
   let stageName = "";
@@ -528,6 +532,7 @@ async function loadTemplateValues(
         email: candidates.email,
         firstName: candidates.firstName,
         lastName: candidates.lastName,
+        preferredEmailLocale: candidates.preferredEmailLocale,
       })
       .from(candidates)
       .where(
@@ -538,7 +543,11 @@ async function loadTemplateValues(
         ),
       )
       .limit(1);
-    if (cand) candidate = cand;
+    if (cand) {
+      const { preferredEmailLocale, ...rest } = cand;
+      candidate = rest;
+      dateLocale = resolveEmailLocale(preferredEmailLocale);
+    }
   }
 
   const [ws] = await database
@@ -557,15 +566,15 @@ async function loadTemplateValues(
     if (j) jobTitle = j.title;
   }
 
+  // The stage a candidate reads in an email is its public name, never the internal working name.
   const payload = ctx.triggerPayload;
   const namedStage =
     (typeof payload.toStageName === "string" && payload.toStageName) ||
     (typeof payload.stageName === "string" && payload.stageName) ||
     "";
-  if (namedStage) stageName = namedStage;
-  else if (target.applicationId) {
+  if (target.applicationId) {
     const [stage] = await database
-      .select({ name: jobStages.name })
+      .select({ name: jobStages.name, publicName: jobStages.publicName })
       .from(jobStages)
       .innerJoin(
         applications,
@@ -576,8 +585,9 @@ async function loadTemplateValues(
         ),
       )
       .limit(1);
-    if (stage) stageName = stage.name;
+    if (stage) stageName = candidateFacingStageName(stage);
   }
+  if (!stageName) stageName = namedStage;
 
   if (ctx.actorUserId) {
     const [actor] = await database
@@ -603,8 +613,9 @@ async function loadTemplateValues(
       .limit(1);
     if (interview) {
       const scheduledAt = interview.scheduledAt;
-      interviewDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(scheduledAt);
-      interviewTime = new Intl.DateTimeFormat("en-US", { timeStyle: "short" }).format(scheduledAt);
+      // Interviews carry no zone of their own here, so the time is stated in UTC and labelled as such.
+      interviewDate = new Intl.DateTimeFormat(dateLocale, { dateStyle: "medium", timeZone: "UTC" }).format(scheduledAt);
+      interviewTime = `${new Intl.DateTimeFormat(dateLocale, { timeStyle: "short", timeZone: "UTC" }).format(scheduledAt)} (UTC)`;
       interviewLocation = interview.location ?? interview.meetLink ?? "";
       interviewDuration = `${interview.durationMins} min`;
       if (interview.interviewerId) {
@@ -629,8 +640,8 @@ async function loadTemplateValues(
       offerSalary = offer.salaryAmount === null || offer.salaryAmount === undefined
         ? ""
         : `${offer.currency ?? ""} ${offer.salaryAmount}${offer.salaryPeriod ? ` / ${offer.salaryPeriod}` : ""}`.trim();
-      offerExpiry = offer.expiresAt ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(offer.expiresAt) : "";
-      offerStartDate = offer.startDate ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(offer.startDate) : "";
+      offerExpiry = offer.expiresAt ? new Intl.DateTimeFormat(dateLocale, { dateStyle: "medium", timeZone: "UTC" }).format(offer.expiresAt) : "";
+      offerStartDate = offer.startDate ? new Intl.DateTimeFormat(dateLocale, { dateStyle: "medium", timeZone: "UTC" }).format(offer.startDate) : "";
       offerUrl = `${getHarlyPublicOrigin()}/portal/applications/${offer.applicationId}`;
     }
   }

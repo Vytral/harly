@@ -6218,6 +6218,13 @@
           "unsubscribe": "Unsubscribed from bulk email",
           "manual": "Blocked by an admin"
         }
+      },
+      "rejectionDelay": {
+        "label": "Send the rejection email",
+        "now": "Now",
+        "afterHours": "{hours, plural, one {In # hour} other {In # hours}}",
+        "helpNow": "The candidate is emailed right away.",
+        "helpDeferred": "The email waits in the delivery log. It is cancelled if you reopen the application first, and you can cancel it there."
       }
     },
     "emailTemplates": {
