@@ -10,7 +10,7 @@ import { db, emailOutbox } from "@harly/db";
  * visible in the delivery log, and is cancelled by either the recruiter or any
  * later change of the application.
  *
- * Producers call `enqueueEmailOutbox(..., { sendAt })` (see outbox-processor);
+ * Producers pass `sendAt` in the enqueue options (see `EnqueueOptions` in outbox-processor);
  * the helpers here pick the delay and cancel what is still waiting.
  */
 
