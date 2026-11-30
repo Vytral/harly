@@ -148,4 +148,10 @@ function LinkTabs({
   )
 }
 
-export { Tabs, TabsList, TabsTrigger, TabsContent, TabBar, LinkTabs }
+/**
+ * The recipe as classes, for tab rows that need a control the components do
+ * not cover (for example a "More" popover at the end of the row).
+ */
+const tabClasses = { list: tabListClass, trigger: tabTriggerClass, active: tabActiveClass } as const
+
+export { Tabs, TabsList, TabsTrigger, TabsContent, TabBar, LinkTabs, tabClasses }

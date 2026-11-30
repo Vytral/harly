@@ -26,7 +26,6 @@ import { toast } from "@/lib/notification-island/toast";
 
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
-import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Command,
@@ -48,9 +47,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { StatTile } from "@/components/ui/stat-tile";
+import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
 import { StatusPill } from "@/components/ui/status-pill";
-import { TONE_TEXT_CLASS } from "@/lib/status-tone";
+import { documentStateTone, TONE_TEXT_CLASS, type StatusTone } from "@/lib/status-tone";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { cn } from "@/lib/utils";
 import { DocumentsWorkspaceTabs } from "./DocumentsWorkspaceTabs";
@@ -561,12 +560,12 @@ export function DocumentsHub({
   }
 
   const inArchive = focus === "archived";
-  const tiles: Array<{ key: HubFocus; label: string; tone?: string }> = [
-    { key: "active", label: t("tiles.active") },
-    { key: "pending", label: t("tiles.awaitingSignature"), tone: "text-warning-clay" },
-    { key: "expiring", label: t("tiles.expiring"), tone: "text-warning-clay" },
-    { key: "lapsed", label: t("tiles.datePassed"), tone: "text-danger-rust" },
-    { key: "archived", label: t("tiles.archived") },
+  const tiles: Array<{ key: HubFocus; label: string; tone: StatusTone }> = [
+    { key: "active", label: t("tiles.active"), tone: "neutral" },
+    { key: "pending", label: t("tiles.awaitingSignature"), tone: documentStateTone("pending") },
+    { key: "expiring", label: t("tiles.expiring"), tone: "warning" },
+    { key: "lapsed", label: t("tiles.datePassed"), tone: documentStateTone("lapsed") },
+    { key: "archived", label: t("tiles.archived"), tone: documentStateTone("archived") },
   ];
 
   return (
@@ -649,29 +648,24 @@ export function DocumentsHub({
           </span>
         </Callout>
       ) : null}
-      <Card className="grid grid-cols-2 gap-3 p-4 duration-500 animate-in fade-in slide-in-from-bottom-2 sm:grid-cols-3 lg:grid-cols-5">
+      <StatTileRow label={t("tiles.label")}>
         {tiles.map((tile) => (
-          <button
+          <StatTile
             key={tile.key}
-            type="button"
-            aria-pressed={focus === tile.key}
-            onClick={() => {
+            kind="status"
+            tone={tile.tone}
+            label={tile.label}
+            value={counts[tile.key]}
+            selected={focus === tile.key}
+            muted={counts[tile.key] === 0}
+            onSelect={() => {
               setFocus(tile.key);
               clearSelection();
               update("focus", tile.key);
             }}
-            className="rounded-[var(--radius-inner)] text-left outline-none focus-visible:ring-[3px] focus-visible:ring-near-ink/20"
-          >
-            <StatTile
-              className="h-full cursor-pointer hover:bg-soft-kraft data-[selected]:hover:bg-pure-snow"
-              label={tile.label}
-              selected={focus === tile.key}
-              muted={counts[tile.key] === 0}
-              value={<span className={tile.tone}>{counts[tile.key]}</span>}
-            />
-          </button>
+          />
         ))}
-      </Card>
+      </StatTileRow>
       <section className="space-y-3 duration-500 animate-in fade-in slide-in-from-bottom-2">
         <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap">
           <div className="relative min-w-0 flex-1 lg:min-w-64">

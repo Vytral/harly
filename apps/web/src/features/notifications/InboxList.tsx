@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
+import { TabBar } from "@/components/ui/tabs";
 
 type Filter = "all" | "unread";
 
@@ -177,31 +178,16 @@ export function InboxList({ items }: { items: NotificationItem[] }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-        <div role="tablist" aria-label={t("filterLabel")} className="flex items-center gap-1.5">
-          {(
-            [
-              ["all", t("all"), items.length],
-              ["unread", t("unread"), unread],
-            ] as const
-          ).map(([value, label, count]) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={filter === value}
-              onClick={() => setFilter(value)}
-              className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
-                filter === value
-                  ? "bg-near-ink text-pure-snow"
-                  : "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink",
-              )}
-            >
-              {label}
-              {count > 0 ? <span className="tabular-nums opacity-70">{count}</span> : null}
-            </button>
-          ))}
-        </div>
+        <TabBar
+          aria-label={t("filterLabel")}
+          className="w-auto border-b-0"
+          value={filter}
+          onValueChange={setFilter}
+          items={[
+            { value: "all", label: t("all"), count: items.length > 0 ? items.length : undefined },
+            { value: "unread", label: t("unread"), count: unread > 0 ? unread : undefined },
+          ]}
+        />
 
         <div className="flex items-center gap-2">
           {unread > 0 ? (

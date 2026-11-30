@@ -6238,7 +6238,8 @@
           "awaitingSignature": "Awaiting signature",
           "expiring": "Expiring in 30 days",
           "datePassed": "Date passed",
-          "archived": "Archived"
+          "archived": "Archived",
+          "label": "Documents overview"
         },
         "filters": {
           "category": "Category",

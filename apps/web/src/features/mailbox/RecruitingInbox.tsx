@@ -48,6 +48,7 @@ import {
   suggestMailboxReplyAction,
   updateMailboxThreadAction,
 } from "@/features/mailbox/actions";
+import { tabClasses } from "@/components/ui/tabs";
 
 const isDesktop = () => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches;
 
@@ -96,9 +97,10 @@ function ConnectionStrip({ status, onRetry, retrying }: { status: InboxMailboxSt
   );
 }
 
-const pillBase = "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink motion-reduce:active:scale-100";
-const pillOn = "bg-near-ink text-pure-snow";
-const pillOff = "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink";
+// Underline tabs (components/ui/tabs), as classes because the row ends in a "More" popover.
+const pillBase = tabClasses.trigger;
+const pillOn = tabClasses.active;
+const pillOff = "";
 
 function FilterTabs({
   filter,
@@ -130,7 +132,7 @@ function FilterTabs({
     <nav
       role="tablist"
       aria-label={t("filters")}
-      className="-mx-3 flex items-center gap-1.5 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      className={tabClasses.list}
     >
       {PRIMARY_INBOX_FILTERS.map((value) => {
         const active = filter === value;
@@ -147,7 +149,7 @@ function FilterTabs({
           >
             {inboxFilterLabel(value, tRoot)}
             {count > 0 ? (
-              <span className={cn("tabular-nums", active ? "text-pure-snow/70" : value === "unread" ? "font-semibold text-near-ink" : "text-faint-ink")}>
+              <span className={cn("text-small tabular-nums", value === "unread" && !active ? "font-semibold text-near-ink" : "font-normal text-faint-ink")}>
                 {count}
                 {active && hasMore && value === filter ? "+" : ""}
               </span>
