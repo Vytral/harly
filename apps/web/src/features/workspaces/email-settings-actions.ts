@@ -13,6 +13,7 @@ import { createEmailSender, type EmailProviderConfig } from "@harly/emails";
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { MIN_WEBHOOK_SECRET_LENGTH, sealWebhookSecret } from "@/lib/webhook-secrets";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
+import { pinMailHost } from "@/lib/mailbox/host-policy";
 import { createLogger } from "@/lib/logger";
 import { normalizeInboundReplyDomain } from "@/lib/email/inbound-token";
 import {
@@ -132,6 +133,17 @@ export async function saveEmailSettingsAction(input: {
 
   const { enabled, provider, from, apiKey, smtpHost, smtpPort, smtpSecure, smtpUser } =
     parsed.data;
+
+  if (provider === "smtp" && smtpHost) {
+    try {
+      await pinMailHost(smtpHost);
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : t("invalidSettings"),
+      };
+    }
+  }
 
   const status = await getWorkspaceEmailStatus(context.organization.id);
   if (enabled && provider === "resend" && !apiKey && !status.hasSecret) {
@@ -351,6 +363,7 @@ export async function sendTestEmailAction(input: {
       secure: Boolean(smtpSecure),
       user: smtpUser,
       pass,
+      resolveHost: pinMailHost,
     };
   }
 

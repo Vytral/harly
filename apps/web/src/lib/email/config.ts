@@ -6,6 +6,7 @@ import { db, workspaceSettings } from "@harly/db";
 import type { EmailProviderConfig, InboundProviderId } from "@harly/emails";
 
 import { decryptSecret, isEncryptionConfigured } from "@/lib/crypto";
+import { pinMailHost } from "@/lib/mailbox/host-policy";
 import {
   hasStoredWebhookSecret,
   resolveWebhookSecret,
@@ -171,6 +172,7 @@ export async function getWorkspaceEmailConfig(
     secure: Boolean(row.emailSmtpSecure),
     user: row.emailSmtpUser ?? undefined,
     pass,
+    resolveHost: pinMailHost,
   };
 }
 
