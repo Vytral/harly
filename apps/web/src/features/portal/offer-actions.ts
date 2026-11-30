@@ -62,6 +62,9 @@ export async function declineOfferFromPortal(input: unknown): Promise<PortalOffe
       declineReason: parsed.data.reason ?? null,
     });
   } catch (error) {
+    if (error instanceof OfferDecisionError && error.code === "offerExpired") {
+      return { ok: false, error: t("offerExpired") };
+    }
     if (error instanceof OfferLifecycleError || error instanceof OfferDecisionError) {
       return { ok: false, error: t("offerNotWaiting") };
     }

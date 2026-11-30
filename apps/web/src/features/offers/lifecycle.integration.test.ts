@@ -346,6 +346,33 @@ describe.skipIf(!runPipelineIntegration)("offer lifecycle (database)", () => {
       expect(recipient?.status).toBe("voided");
     });
 
+    it("refuses a candidate's decline from the portal after the respond-by date, but records a recruiter's", async () => {
+      const deadline = new Date(Date.now() - HOUR);
+      const late = await addOffer({ expiresAt: deadline });
+      await expect(
+        decideOfferNow({
+          workspaceId: fx.workspaceId,
+          actorUserId: null,
+          offerId: late.id,
+          decision: "declined",
+          source: "portal",
+          declineReasonCode: "timing",
+        }),
+      ).rejects.toMatchObject({ code: "offerExpired" });
+      expect((await reload(late.id)).status).toBe("sent");
+
+      await expect(
+        decideOfferNow({
+          workspaceId: fx.workspaceId,
+          actorUserId: fx.userId,
+          offerId: late.id,
+          decision: "declined",
+          source: "dashboard",
+          declineReasonCode: "timing",
+        }),
+      ).resolves.toMatchObject({ offer: { status: "declined" } });
+    });
+
     it("judges expiry at the moment of signing, not when the event is processed", async () => {
       const deadline = new Date(Date.now() - HOUR);
       const signedInTime = await addOffer({ expiresAt: deadline });
