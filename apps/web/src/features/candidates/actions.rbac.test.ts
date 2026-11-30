@@ -57,6 +57,7 @@ vi.mock("./referrals/service", () => ({
   serializeReferral: vi.fn(),
 }));
 vi.mock("@/features/pipeline/actions", () => ({ updateApplicationStatus: vi.fn() }));
+vi.mock("@/features/applications/create-application", () => ({ createApplicationInTx: vi.fn() }));
 vi.mock("./data", () => ({
   permanentlyDeleteCandidate: vi.fn(),
   restoreCandidate: vi.fn(),

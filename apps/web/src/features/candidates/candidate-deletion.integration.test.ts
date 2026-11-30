@@ -80,6 +80,7 @@ import {
   documentVersions,
   documents,
   dsarRequests,
+  interviews,
   evaluationRubrics,
   jobApprovalRequests,
   jobEmbeddings,
@@ -479,10 +480,16 @@ integration("permanent candidate deletion", () => {
       ok: false,
       code: "jobHasActiveWork",
     });
+    // Resolve everything that was alive on the job: applications, offers, interviews.
     await db
       .update(applications)
       .set({ status: "rejected" })
-      .where(eq(applications.id, applicationId));
+      .where(eq(applications.jobId, jobId));
+    await db.update(offers).set({ status: "withdrawn" }).where(eq(offers.jobId, jobId));
+    await db
+      .update(interviews)
+      .set({ status: "canceled" })
+      .where(eq(interviews.jobId, jobId));
     await expect(trashJobSafely(lifecycle)).resolves.toMatchObject({ ok: true });
     expect(
       (await listOpenJobsForWorkspaceSlug(context.workspaceId)).jobs.some(

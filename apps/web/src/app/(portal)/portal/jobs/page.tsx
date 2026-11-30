@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { desc, eq, and, inArray, isNull } from "drizzle-orm";
+import { desc, eq, and, inArray } from "drizzle-orm";
 import type { Route } from "next";
 import { getTranslations } from "next-intl/server";
 

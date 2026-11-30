@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, notInArray, sql } from "drizzle-orm";
+import { and, eq, notInArray } from "drizzle-orm";
 import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
 import { aiEngineVersion, sourceScopedEvaluationFields } from "@/features/evaluations/source-fields";
@@ -145,7 +145,8 @@ export async function generateAiEvaluationAction(input: {
     loadResumeDocument({ workspaceId, candidateId: row.candidateId }),
     db
       .select({
-        question: sql<string>`coalesce(${applicationAnswers.questionLabel}, ${applicationQuestions.label})`,
+        question: applicationQuestions.label,
+        askedAs: applicationAnswers.questionLabel,
         answer: applicationAnswers.answer,
       })
       .from(applicationAnswers)
@@ -189,7 +190,11 @@ export async function generateAiEvaluationAction(input: {
         headline: row.headline,
         location: row.location,
         resumeText: resume.text,
-        answers: answerRows,
+        // What the candidate was asked then, not the question's current wording.
+        answers: answerRows.map((row) => ({
+          question: row.askedAs ?? row.question,
+          answer: row.answer,
+        })),
         skills: candidateSkills,
         experienceYears: row.experienceYears,
       },

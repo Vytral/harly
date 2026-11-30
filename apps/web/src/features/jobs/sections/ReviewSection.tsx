@@ -19,6 +19,7 @@ export function ReviewSection({
   aiConfigured,
   candidatePoolCount,
   newJobTeam,
+  workspaceSlug,
 }: {
   job?: Job;
   title: string;
@@ -31,6 +32,7 @@ export function ReviewSection({
   candidatePoolCount?: number;
   /** Who can be added to a job that is being created; undefined hides the picker. */
   newJobTeam?: { members: WorkspaceMemberOption[]; currentUserId: string };
+  workspaceSlug?: string;
 }) {
   const t = useTranslations("jobs.review");
   const workplaceLabels: Record<string, string> = {
@@ -67,7 +69,9 @@ export function ReviewSection({
                 aiConfigured={Boolean(aiConfigured)}
                 candidatePoolCount={candidatePoolCount ?? 0}
               />
-              <PublicJobPreview slug={job.slug} />
+              {workspaceSlug && job.status === "open" ? (
+                <PublicJobPreview slug={job.slug} workspaceSlug={workspaceSlug} />
+              ) : null}
             </>
           ) : null}
         </>

@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/human-table";
 import { ShortDate } from "@/lib/date-hydration";
 import { JobIdentity } from "@/features/jobs/JobIdentity";
+import { canonicalDepartments, departmentKey } from "@/features/jobs/department";
 import {
   formatEmploymentType,
   formatWorkplaceType,
@@ -48,11 +49,6 @@ export type JobRow = {
 
 type SortKey = "recent" | "oldest" | "applicants" | "title";
 
-function uniqueSorted(values: (string | null)[]) {
-  return Array.from(
-    new Set(values.filter((v): v is string => Boolean(v && v.trim()))),
-  ).sort((a, b) => a.localeCompare(b));
-}
 
 const STATUS_OPTIONS = ["draft", "open", "closed"];
 const EMPLOYMENT_OPTIONS = ["full_time", "part_time", "contract", "internship"];
@@ -78,8 +74,9 @@ export function JobsTable({
   const [workplace, setWorkplace] = useState(FILTER_ALL);
   const [sortKey, setSortKey] = useState<SortKey>("recent");
 
+  // "Engineering" and "engineering" are one department.
   const departments = useMemo(
-    () => uniqueSorted(jobs.map((j) => j.department)),
+    () => canonicalDepartments(jobs.map((j) => j.department)),
     [jobs],
   );
 
@@ -94,7 +91,7 @@ export function JobsTable({
         if (!haystack.includes(q)) return false;
       }
       if (status !== FILTER_ALL && j.status !== status) return false;
-      if (dept !== FILTER_ALL && j.department !== dept) return false;
+      if (dept !== FILTER_ALL && departmentKey(j.department) !== departmentKey(dept)) return false;
       if (employment !== FILTER_ALL && j.employmentType !== employment)
         return false;
       if (workplace !== FILTER_ALL && j.workplaceType !== workplace) return false;

@@ -823,6 +823,7 @@ export function JobForm({
                         aiConfigured={aiConfigured}
                         candidatePoolCount={candidatePoolCount}
                         newJobTeam={newJobTeam}
+                        workspaceSlug={previewWorkspace?.slug}
                       />
                     </div>
                   ) : null}

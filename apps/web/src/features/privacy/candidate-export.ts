@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import {
   aiEvaluations,
@@ -81,8 +81,10 @@ export async function buildCandidateDataExport(input: {
     ? await db
         .select({
           applicationId: applicationAnswers.applicationId,
-          label: sql<string>`coalesce(${applicationAnswers.questionLabel}, ${applicationQuestions.label})`,
-          type: sql<string>`coalesce(${applicationAnswers.questionType}, ${applicationQuestions.type})`,
+          label: applicationQuestions.label,
+          type: applicationQuestions.type,
+          askedAs: applicationAnswers.questionLabel,
+          askedType: applicationAnswers.questionType,
           answer: applicationAnswers.answer,
         })
         .from(applicationAnswers)
@@ -101,7 +103,11 @@ export async function buildCandidateDataExport(input: {
   const answersByApplication = new Map<string, JsonRecord[]>();
   for (const answer of answers) {
     const list = answersByApplication.get(answer.applicationId) ?? [];
-    list.push({ label: answer.label, type: answer.type, answer: answer.answer });
+    list.push({
+      label: answer.askedAs ?? answer.label,
+      type: answer.askedType ?? answer.type,
+      answer: answer.answer,
+    });
     answersByApplication.set(answer.applicationId, list);
   }
 

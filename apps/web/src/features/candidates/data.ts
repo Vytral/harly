@@ -1068,8 +1068,10 @@ export async function getCandidateProfile(candidateId: string) {
             id: applicationAnswers.id,
             applicationId: applicationAnswers.applicationId,
             // What the candidate was asked then, not the question's current wording.
-            label: sql<string>`coalesce(${applicationAnswers.questionLabel}, ${applicationQuestions.label})`,
-            type: sql<string>`coalesce(${applicationAnswers.questionType}, ${applicationQuestions.type})`,
+            label: applicationQuestions.label,
+            type: applicationQuestions.type,
+            askedAs: applicationAnswers.questionLabel,
+            askedType: applicationAnswers.questionType,
             answer: applicationAnswers.answer,
             order: applicationQuestions.order,
           })
@@ -1101,8 +1103,9 @@ export async function getCandidateProfile(candidateId: string) {
     const existing = answersByApplication.get(answer.applicationId) ?? [];
     existing.push({
       id: answer.id,
-      label: answer.label,
-      type: answer.type,
+      // What the candidate was asked then, not the question's current wording.
+      label: answer.askedAs ?? answer.label,
+      type: answer.askedType ?? answer.type,
       answer: answer.answer,
     });
     answersByApplication.set(answer.applicationId, existing);

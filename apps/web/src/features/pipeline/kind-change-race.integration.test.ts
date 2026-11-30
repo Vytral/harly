@@ -13,6 +13,7 @@ import {
   createApplicationForApi,
   moveApplicationStageForApi,
 } from "@/features/applications/service";
+import { lockApplicationPipelineOrder } from "@/features/applications/pipeline-order";
 import {
   createPipelineFixture,
   runPipelineIntegration,
@@ -251,9 +252,7 @@ describe.skipIf(!runPipelineIntegration)("stage kind change vs an in-flight move
     const holder = db.transaction(async (tx) => {
       const [self] = await tx.execute<{ pid: number }>(sql`select pg_backend_pid() as pid`);
       holderPid = Number(self!.pid);
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(hashtext(${fx.workspaceId} || ':' || ${entry.id}))`,
-      );
+      await lockApplicationPipelineOrder(tx, fx.workspaceId, entry.id);
       holderLocked.resolve();
       await releaseHolder.promise;
     });
