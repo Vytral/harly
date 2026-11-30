@@ -43,7 +43,6 @@ import {
   builtinRoleScope,
   rolePolicyIsStrictlyBelow,
   unrestrictedRoleScope,
-  type BuiltinRole,
   type Permission,
   type RoleScope,
 } from "@/features/workspaces/permissions";

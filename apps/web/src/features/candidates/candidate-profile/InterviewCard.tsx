@@ -119,9 +119,7 @@ export function InterviewCard({
   const statusMeta = INTERVIEW_STATUS_META[interview.status];
   const isPast = interview.status !== "scheduled";
   // Scheduled, but its time has gone by: somebody still has to close it.
-  const endedUnclosed =
-    interview.status === "scheduled" &&
-    new Date(interview.scheduledAt).getTime() + interview.durationMins * 60_000 < Date.now();
+  const endedUnclosed = interview.status === "scheduled" && Boolean(interview.endedUnclosed);
   const others = interview.participants.filter((p) => p.role !== "lead");
 
   function update(status: "completed" | "canceled" | "no_show") {

@@ -114,7 +114,7 @@ export function CalendarBoard({
   const [view, setView] = useState<"month" | "week">(initialView);
   // The week on screen. It starts on the focused day, or today when that is in
   // this month, or the first week of the month.
-  const [weekStart, setWeekStart] = useState<Date>(() => {
+  const [weekStart] = useState<Date>(() => {
     if (focusDate) {
       const [y, m, d] = focusDate.split("-").map(Number);
       return startOfWeek(new Date(y, m - 1, d));

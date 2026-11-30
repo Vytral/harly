@@ -87,6 +87,8 @@ export type CandidateInterviewItem = {
   zoomMeetingId: string | null;
   candidateConfirmedAt: string | null;
   rescheduleRequestedAt: string | null;
+  /** Still scheduled although its time has passed: somebody has to close it. */
+  endedUnclosed?: boolean;
   /** The viewer's own scorecard for this interview, to preload the drawer. */
   myFeedback?: { rating: "strong" | "mixed" | "weak"; comment: string | null } | null;
   /** Who still owes feedback and who gave it. */

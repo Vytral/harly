@@ -217,6 +217,9 @@ function toItem(
     zoomMeetingId: row.zoomMeetingId,
     candidateConfirmedAt: row.candidateConfirmedAt?.toISOString() ?? null,
     rescheduleRequestedAt: row.rescheduleRequestedAt?.toISOString() ?? null,
+    endedUnclosed:
+      row.status === "scheduled" &&
+      row.scheduledAt.getTime() + row.durationMins * 60_000 < Date.now(),
   };
 }
 
