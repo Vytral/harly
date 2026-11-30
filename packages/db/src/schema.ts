@@ -181,9 +181,9 @@ export const offerStatusEnum = pgEnum("offer_status", [
   "accepted",
   "declined",
   "withdrawn",
-  // Added after the first release: a draft waiting for an approver, and an
-  // offer whose respond-by date passed without a decision.
-  "pending_approval",
+  // Added after the first release: an offer whose respond-by date passed
+  // without a decision. (An offer waiting for approval stays `draft`; the
+  // pending `offer_approvals` row says so.)
   "expired",
 ]);
 
@@ -2670,7 +2670,7 @@ export const offers = pgTable(
     }).onDelete("cascade"),
     uniqueIndex("offers_application_active_uidx")
       .on(table.applicationId)
-      .where(sql`${table.status} in ('draft', 'pending_approval', 'sent')`),
+      .where(sql`${table.status} in ('draft', 'sent')`),
     index("offers_supersedes_idx").on(table.supersedesOfferId),
     index("offers_workspace_created_at_idx").on(
       table.workspaceId,

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/features/interviews/actions", () => ({}));
 vi.mock("@/features/candidates/actions", () => ({}));
 vi.mock("@/features/offers/actions", () => ({}));
+vi.mock("@/features/offers/service", () => ({}));
 vi.mock("@/features/documents/actions", () => ({}));
 vi.mock("@/features/documents/data", () => ({}));
 vi.mock("@/features/documents/native-signature-actions", () => ({}));

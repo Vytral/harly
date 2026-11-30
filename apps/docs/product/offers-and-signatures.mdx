@@ -11,15 +11,14 @@ through Harly Sign (built-in) or DocuSeal (self-hosted external service).
 
 | State | Meaning |
 | --- | --- |
-| Draft | Created, editable, not sent. |
-| Waiting for approval | An approver has been asked to review the terms. The offer cannot be edited or sent until the request is approved, rejected or taken back. Only used when [approval is required](#require-approval-before-sending). |
+| Draft | Created, editable, not sent. When [approval is required](#require-approval-before-sending) a draft also shows an approval state: **Waiting for approval** (it cannot be edited or sent until the request is decided or taken back), **Approved**, or **Rejected**. |
 | Sent | Delivered to the candidate. They can read the terms, download the letter and answer from the candidate portal. |
 | Accepted | The candidate accepted (by signing, or recorded by your team). The application is marked hired. |
 | Declined | The candidate declined. The reason they gave is shown on the offer. |
 | Expired | The respond-by date passed without an answer. You can [extend the deadline](#respond-by-date-reminders-and-extensions) to reopen it, or create a new offer. |
 | Withdrawn | Your team withdrew the offer. Any open signature request is cancelled. |
 
-An application has at most one open offer (draft, waiting for approval or sent)
+An application has at most one open offer (draft or sent)
 at a time. To replace an offer that was declined, expired or withdrawn, choose
 **Re-issue** on it: the new offer starts from the same terms and records which
 offer it replaces.
@@ -63,7 +62,7 @@ Under **Settings → Integrations → Harly Sign → Offer approval**, turn on
 **Required before sending** to make every offer go through an approver first.
 
 1. A recruiter chooses **Request approval** on the draft, with an optional note.
-   The offer moves to **Waiting for approval** and everyone with the
+   The draft shows **Waiting for approval** and everyone with the
    `offers:approve` permission is notified.
 2. An approver chooses **Approve**, or **Reject** with a comment explaining what
    to change. Nobody can approve or reject their own request. The offer returns

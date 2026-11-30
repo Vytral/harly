@@ -9,6 +9,7 @@ import { hasActorPermission } from "@/features/workspaces/permissions-server";
 import { logAuditEvent } from "@/lib/audit-log";
 import { createNotification } from "@/server/notify/inbox";
 import {
+  hasPendingApproval,
   listOfferApproverIds,
   workspaceRequiresOfferApproval,
 } from "./approval-policy";
@@ -54,7 +55,7 @@ async function notifyApprovalEvent(input: {
   });
 }
 
-/** draft -> pending_approval: ask the approvers to review the current terms. */
+/** Ask the approvers to review a draft's current terms (the offer stays a draft). */
 export async function requestOfferApproval(input: {
   workspaceId: string;
   actorUserId: string;
@@ -70,6 +71,7 @@ export async function requestOfferApproval(input: {
   const step = nextApprovalTransition({
     action: "request",
     offerStatus: offer.status,
+    approvalPending: await hasPendingApproval(workspaceId, offer.id),
     workspaceRequiresApproval: required,
   });
   if (!step.ok) throw new OfferApprovalError(step.refusal);
@@ -82,6 +84,9 @@ export async function requestOfferApproval(input: {
       .for("update")
       .limit(1);
     if (!locked || locked.status !== "draft") throw new OfferApprovalError("offerChanged");
+    if (await hasPendingApproval(workspaceId, offer.id, tx)) {
+      throw new OfferApprovalError("alreadyPending");
+    }
 
     const [created] = await tx
       .insert(offerApprovals)
@@ -96,7 +101,9 @@ export async function requestOfferApproval(input: {
       .returning();
     await tx
       .update(offers)
-      .set({ status: step.offerStatus, updatedAt: new Date() })
+      // Touch the row so an editor that loaded it before the request cannot
+      // overwrite the terms that were put up for approval.
+      .set({ updatedAt: new Date() })
       .where(and(eq(offers.workspaceId, workspaceId), eq(offers.id, offer.id)));
     await tx.insert(activityEvents).values({
       workspaceId,
@@ -162,7 +169,8 @@ export async function decideOfferApproval(input: {
     .limit(1);
   const step = nextApprovalTransition({
     action: input.decision,
-    offerStatus: pending ? offer.status : "draft",
+    offerStatus: offer.status,
+    approvalPending: Boolean(pending),
     workspaceRequiresApproval: true,
     actorIsRequester: pending?.requestedById === actorUserId,
     comment: input.comment,
@@ -178,7 +186,7 @@ export async function decideOfferApproval(input: {
       .where(and(eq(offers.workspaceId, workspaceId), eq(offers.id, offer.id)))
       .for("update")
       .limit(1);
-    if (!locked || locked.status !== "pending_approval") {
+    if (!locked || locked.status !== "draft") {
       throw new OfferApprovalError("offerChanged");
     }
     const [decided] = await tx
@@ -198,7 +206,6 @@ export async function decideOfferApproval(input: {
     await tx
       .update(offers)
       .set({
-        status: step.offerStatus,
         updatedAt: now,
         ...(input.decision === "approve"
           ? {
@@ -240,7 +247,7 @@ export async function decideOfferApproval(input: {
   });
 }
 
-/** pending_approval -> draft: take the request back (the edit/withdraw escape hatch). */
+/** Take a pending request back so the draft can be edited again. */
 export async function cancelOfferApproval(input: {
   workspaceId: string;
   actorUserId: string;
@@ -252,6 +259,7 @@ export async function cancelOfferApproval(input: {
   const step = nextApprovalTransition({
     action: "cancel",
     offerStatus: offer.status,
+    approvalPending: await hasPendingApproval(workspaceId, offer.id),
     workspaceRequiresApproval: true,
   });
   if (!step.ok) throw new OfferApprovalError(step.refusal);
@@ -263,7 +271,7 @@ export async function cancelOfferApproval(input: {
       .where(and(eq(offers.workspaceId, workspaceId), eq(offers.id, offer.id)))
       .for("update")
       .limit(1);
-    if (!locked || locked.status !== "pending_approval") {
+    if (!locked || locked.status !== "draft") {
       throw new OfferApprovalError("offerChanged");
     }
     await tx
@@ -278,7 +286,7 @@ export async function cancelOfferApproval(input: {
       );
     await tx
       .update(offers)
-      .set({ status: step.offerStatus, updatedAt: new Date() })
+      .set({ updatedAt: new Date() })
       .where(and(eq(offers.workspaceId, workspaceId), eq(offers.id, offer.id)));
     await tx.insert(activityEvents).values({
       workspaceId,

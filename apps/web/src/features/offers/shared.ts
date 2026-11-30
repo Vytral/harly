@@ -2,7 +2,6 @@
 
 export type OfferStatus =
   | "draft"
-  | "pending_approval"
   | "sent"
   | "accepted"
   | "declined"
@@ -14,7 +13,6 @@ export const OFFER_STATUS_META: Record<
   { variant: "neutral" | "info" | "success" | "danger" }
 > = {
   draft: { variant: "neutral" },
-  pending_approval: { variant: "info" },
   sent: { variant: "info" },
   accepted: { variant: "success" },
   declined: { variant: "danger" },
@@ -29,7 +27,6 @@ export const OFFER_STATUS_META: Record<
  */
 export const OPEN_OFFER_STATUSES = [
   "draft",
-  "pending_approval",
   "sent",
 ] as const satisfies readonly OfferStatus[];
 
@@ -76,6 +73,13 @@ export type OfferApprovalStatus =
   | "rejected"
   | "cancelled";
 
+/**
+ * Derived from the offer's approval rounds, never stored on the offer: the
+ * offer stays a draft while its approval is pending. `approved` only while the
+ * terms are the ones that were approved.
+ */
+export type OfferApprovalState = "pending" | "approved" | "rejected";
+
 export type OfferApprovalItem = {
   id: string;
   status: OfferApprovalStatus;
@@ -112,6 +116,8 @@ export type CandidateOfferItem = {
   letterTemplateId: string | null;
   /** The workspace requires approval before an offer can be sent. */
   requiresApproval: boolean;
+  /** Where the approval of the CURRENT terms stands (null: never asked). */
+  approvalStatus: OfferApprovalState | null;
   /** The current terms were approved (or approval is not required). */
   readyToSend: boolean;
   /** The viewer may approve or reject a pending request on this offer. */

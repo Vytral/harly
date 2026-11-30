@@ -3,7 +3,7 @@ import { ApiError } from "@harly/api";
 import {
   cancelOfferApprovalForApi,
   requestOfferApprovalForApi,
-  serializeOffer,
+  serializeOfferWithApproval,
 } from "@/features/offers/service";
 import { resolveWorkspaceActorUserId } from "@/server/api/actor";
 import { buildRouteHandler } from "@/server/api/contracts";
@@ -35,7 +35,7 @@ export const POST = withApi(
       offerId: params.id,
       note: values.note,
     });
-    return apiOk(serializeOffer(offer));
+    return apiOk(await serializeOfferWithApproval(offer));
   }),
 );
 
@@ -56,6 +56,6 @@ export const DELETE = withApi(
       actorUserId,
       offerId: params.id,
     });
-    return apiOk(serializeOffer(offer));
+    return apiOk(await serializeOfferWithApproval(offer));
   }),
 );

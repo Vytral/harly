@@ -4,7 +4,8 @@ import { NextResponse } from "next/server";
 import {
   createOfferForApi,
   listOffersForApi,
-  serializeOffer,
+  serializeOfferWithApproval,
+  serializeOffersWithApproval,
 } from "@/features/offers/service";
 import { resolveWorkspaceActorUserId } from "@/server/api/actor";
 import { buildRouteHandler } from "@/server/api/contracts";
@@ -44,7 +45,7 @@ export const GET = withApi(
         id: offer.id,
       }),
     );
-    return apiOk(items.map(serializeOffer), { pagination: meta });
+    return apiOk(await serializeOffersWithApproval(items), { pagination: meta });
   }),
 );
 
@@ -84,7 +85,7 @@ export const POST = withApi(
         supersedesOfferId: values.supersedesOfferId ?? null,
       },
     });
-    const response = apiOk(serializeOffer(offer), { status: 201 });
+    const response = apiOk(await serializeOfferWithApproval(offer), { status: 201 });
     if (reservation.kind === "reserved") {
       await reservation.complete({
         status: response.status,

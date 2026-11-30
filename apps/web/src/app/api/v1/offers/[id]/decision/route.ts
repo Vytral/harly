@@ -1,6 +1,6 @@
 import { ApiError } from "@harly/api";
 
-import { decideOfferForApi, serializeOffer } from "@/features/offers/service";
+import { decideOfferForApi, serializeOfferWithApproval } from "@/features/offers/service";
 import { resolveWorkspaceActorUserId } from "@/server/api/actor";
 import { buildRouteHandler } from "@/server/api/contracts";
 import { decideOfferContract } from "@/server/api/contracts/offers";
@@ -31,6 +31,6 @@ export const POST = withApi(
       declineReason: decisionBody.declineReason,
     });
 
-    return apiOk(serializeOffer(offer));
+    return apiOk(await serializeOfferWithApproval(offer));
   }),
 );

@@ -171,8 +171,14 @@ describe.skipIf(!runPipelineIntegration)("offer lifecycle (database)", () => {
         await expect(send()).rejects.toMatchObject({ code: "approvalRequired" });
 
         await requestOfferApproval({ workspaceId: fx.workspaceId, actorUserId: fx.userId, offerId: offer.id });
-        expect((await reload(offer.id)).status).toBe("pending_approval");
+        // The offer stays a draft; the pending approval round says so.
+        expect((await reload(offer.id)).status).toBe("draft");
+        const pending = await db.select().from(offerApprovals).where(eq(offerApprovals.offerId, offer.id));
+        expect(pending.map((round) => round.status)).toEqual(["pending"]);
         await expect(send()).rejects.toMatchObject({ code: "approvalPending" });
+        await expect(
+          requestOfferApproval({ workspaceId: fx.workspaceId, actorUserId: fx.userId, offerId: offer.id }),
+        ).rejects.toMatchObject({ code: "alreadyPending" });
 
         // The requester cannot approve their own request.
         await expect(
@@ -380,7 +386,7 @@ describe.skipIf(!runPipelineIntegration)("offer lifecycle (database)", () => {
 
   describe("withdraw", () => {
     it("closes the signing cycle and the pending approval", async () => {
-      const offer = await addOffer({ status: "pending_approval", sentAt: null });
+      const offer = await addOffer({ status: "draft", sentAt: null });
       await db.insert(offerApprovals).values({
         workspaceId: fx.workspaceId,
         offerId: offer.id,

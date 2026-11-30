@@ -116,7 +116,7 @@ export function OffersPanel({
     offers.some(
       (offer) =>
         offer.applicationId === applicationId &&
-        ["draft", "pending_approval", "sent"].includes(offer.status),
+        ["draft", "sent"].includes(offer.status),
     );
 
   return (
@@ -150,6 +150,7 @@ export function OffersPanel({
             const expiresAt = offer.expiresAt;
             const decidedAt = offer.decidedAt;
             const latestApproval = offer.approvals[0] ?? null;
+            const approvalPending = offer.approvalStatus === "pending";
             const needsApproval = offer.requiresApproval && !offer.readyToSend;
             const canReissue =
               canManage &&
@@ -170,14 +171,16 @@ export function OffersPanel({
                       <p className="text-sm text-muted-foreground">{offer.jobTitle}</p>
                       <div className="mt-0.5 flex flex-wrap items-center gap-2">
                         <p className="text-base font-semibold tracking-tight">{offer.title}</p>
-                        <Badge variant={meta.variant}>{t(`statusLabel.${offer.status}`)}</Badge>
-                        {offer.status === "draft" && offer.requiresApproval && offer.readyToSend ? (
+                        <Badge variant={approvalPending ? "info" : meta.variant}>
+                          {approvalPending ? t("waitingForApproval") : t(`statusLabel.${offer.status}`)}
+                        </Badge>
+                        {offer.status === "draft" && !approvalPending && offer.requiresApproval && offer.readyToSend ? (
                           <Badge variant="success">{t("approved")}</Badge>
                         ) : null}
                       </div>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {canManage && offer.status === "draft" ? (
+                      {canManage && offer.status === "draft" && !approvalPending ? (
                         <>
                           <Button
                             size="sm"
@@ -212,7 +215,7 @@ export function OffersPanel({
                           )}
                         </>
                       ) : null}
-                      {offer.status === "pending_approval" ? (
+                      {approvalPending ? (
                         <>
                           {offer.viewerCanApprove ? (
                             <>
@@ -307,9 +310,7 @@ export function OffersPanel({
                         </Button>
                       ) : null}
                       {canDecide &&
-                      (offer.status === "draft" ||
-                        offer.status === "pending_approval" ||
-                        offer.status === "sent") ? (
+                      (offer.status === "draft" || offer.status === "sent") ? (
                         <Button
                           size="sm"
                           variant="ghost"
@@ -348,23 +349,23 @@ export function OffersPanel({
                     ) : null}
                   </div>
 
-                  {needsApproval && offer.status === "draft" ? (
+                  {needsApproval && offer.status === "draft" && !approvalPending ? (
                     <p className="text-sm text-muted-foreground">{t("approvalNeeded")}</p>
                   ) : null}
 
-                  {latestApproval && latestApproval.status !== "pending" && offer.status === "draft" ? (
+                  {latestApproval && !approvalPending && offer.status === "draft" ? (
                     <p className="text-sm text-muted-foreground">
                       {latestApproval.status === "rejected"
                         ? t("rejectedBy", {
                             name: latestApproval.decidedByName ?? t("someone"),
                             comment: latestApproval.decisionComment ?? "",
                           })
-                        : latestApproval.status === "approved"
+                        : latestApproval.status === "approved" && offer.approvalStatus === "approved"
                           ? t("approvedBy", { name: latestApproval.decidedByName ?? t("someone") })
                           : null}
                     </p>
                   ) : null}
-                  {offer.status === "pending_approval" && latestApproval ? (
+                  {approvalPending && latestApproval ? (
                     <p className="text-sm text-muted-foreground">
                       {t("waitingFor", { name: latestApproval.requestedByName ?? t("someone") })}
                     </p>

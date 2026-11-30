@@ -6861,7 +6861,6 @@
         "decidedBy": "{name} · <time></time> · decided <decidedTime></decidedTime>",
         "statusLabel": {
           "draft": "Draft",
-          "pending_approval": "Waiting for approval",
           "sent": "Sent",
           "accepted": "Accepted",
           "declined": "Declined",
@@ -6887,7 +6886,8 @@
         "approvalRejected": "Offer rejected",
         "approvalCancelled": "Approval request taken back",
         "deadlineExtended": "Deadline extended and the candidate was told",
-        "declineNoteLine": "\"{note}\""
+        "declineNoteLine": "\"{note}\"",
+        "waitingForApproval": "Waiting for approval"
       },
       "offerFieldPlacementDialog": {
         "signerLabel": "Candidate",

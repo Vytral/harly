@@ -2,7 +2,7 @@ import { ApiError } from "@harly/api";
 
 import {
   decideOfferApprovalForApi,
-  serializeOffer,
+  serializeOfferWithApproval,
 } from "@/features/offers/service";
 import { resolveWorkspaceActorUserId } from "@/server/api/actor";
 import { buildRouteHandler } from "@/server/api/contracts";
@@ -32,6 +32,6 @@ export const POST = withApi(
       decision: values.decision,
       comment: values.comment,
     });
-    return apiOk(serializeOffer(offer));
+    return apiOk(await serializeOfferWithApproval(offer));
   }),
 );

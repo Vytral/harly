@@ -33,6 +33,8 @@ const offerSchema = z.object({
   supersedesOfferId: z.string().uuid().nullable().optional(),
   letterTemplateId: z.string().uuid().nullable().optional(),
   approvedAt: z.string().nullable().optional(),
+  approvalStatus: z.enum(["pending", "approved", "rejected"]).nullable().optional().describe("Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved."),
+  termsApproved: z.boolean().optional().describe("The current terms are the ones an approver approved."),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -172,7 +174,7 @@ export const requestOfferApprovalContract = defineContract({
   operationId: "requestOfferApproval",
   summary: "Request offer approval",
   description:
-    "Ask the approvers to review a draft offer's current terms. Only when the workspace requires approval. The offer becomes `pending_approval` and cannot be sent or edited until it is approved, rejected or the request is cancelled.",
+    "Ask the approvers to review a draft offer's current terms. Only when the workspace requires approval. The offer stays a `draft` with `approvalStatus` `pending` and cannot be sent or edited until it is approved, rejected or the request is cancelled.",
   tags: ["Offers"],
   auth: { scopes: ["offers:write"] },
   idempotent: true,
@@ -192,7 +194,7 @@ export const cancelOfferApprovalContract = defineContract({
   path: "/api/v1/offers/{id}/approval",
   operationId: "cancelOfferApproval",
   summary: "Cancel an approval request",
-  description: "Take back a pending approval request. The offer returns to `draft`.",
+  description: "Take back a pending approval request so the draft can be edited again.",
   tags: ["Offers"],
   auth: { scopes: ["offers:write"] },
   parameters: { path: offerIdPath },
@@ -211,7 +213,7 @@ export const decideOfferApprovalContract = defineContract({
   operationId: "decideOfferApproval",
   summary: "Approve or reject an offer",
   description:
-    "Approve or reject an offer that is `pending_approval`. The key's creator must hold the `offers:approve` permission and cannot be the person who requested the approval. Rejecting needs a comment.",
+    "Approve or reject an offer whose `approvalStatus` is `pending`. The key's creator must hold the `offers:approve` permission and cannot be the person who requested the approval. Rejecting needs a comment.",
   tags: ["Offers"],
   auth: { scopes: ["offers:approve"] },
   idempotent: true,

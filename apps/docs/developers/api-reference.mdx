@@ -46,7 +46,7 @@ workspace.
 | Candidates | List, create, update, delete, notes, tags, files | `candidates:read`, `candidates:write`, `notes:read`, `notes:write`, `tags:read`, `tags:write`, `files:read` |
 | Applications | List, create, move, reject, hire, bulk create | `applications:read`, `applications:write` |
 | Interviews | List, create, update, cancel, complete | `interviews:read`, `interviews:write` |
-| Offers | Draft, send, decide, withdraw, request approval, extend the deadline | `offers:read`, `offers:write`, `offers:decide`, `offers:approve` |
+| Offers | Draft, send, decide, withdraw, request approval, extend the deadline. Offers carry `approvalStatus` (`pending`, `approved`, `rejected` or `null`) and `termsApproved`; an offer waiting for approval is still a `draft` | `offers:read`, `offers:write`, `offers:decide`, `offers:approve` |
 | Scorecards | Create, read | `scorecards:read`, `scorecards:write` |
 | Tasks | List, create, update | `tasks:read`, `tasks:write` |
 | Talent pool | List, create, assign | `pool:read`, `pool:write` |

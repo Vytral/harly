@@ -9,6 +9,7 @@ import {
   candidates,
   db,
   jobs,
+  offerApprovals,
   offers,
   workflowDocumentTemplates,
   type Offer,
@@ -23,6 +24,7 @@ import {
 import {
   assertOfferTerms,
   getWorkspaceTimeZone,
+  hashOfferTerms,
   normalizeCurrencyCode,
   type OfferTerms,
 } from "./core";
@@ -37,9 +39,10 @@ import {
   withdrawOfferNow,
   type OfferRecord,
 } from "./lifecycle";
+import { hasPendingApproval } from "./approval-policy";
+import { deriveApproval, type DerivedApproval } from "./approval-state";
 import { OPEN_OFFER_STATUSES, type OfferDeclineReasonCode } from "./shared";
 import { discardOfferLetter } from "@/lib/esign/offer-cycle";
-import { hashOfferTerms } from "./core";
 
 /** Workspace-scoped offer service for REST API. Never reads session state. */
 
@@ -84,6 +87,49 @@ export function serializeOffer(offer: Offer) {
     createdAt: offer.createdAt.toISOString(),
     updatedAt: offer.updatedAt.toISOString(),
   };
+}
+
+/** Approval state derived for each offer from its latest approval round. */
+async function loadApprovalStates(rows: readonly Offer[]) {
+  const states = new Map<string, DerivedApproval>();
+  if (rows.length === 0) return states;
+  const rounds = await db
+    .select({ offerId: offerApprovals.offerId, status: offerApprovals.status })
+    .from(offerApprovals)
+    .where(inArray(offerApprovals.offerId, rows.map((row) => row.id)))
+    .orderBy(desc(offerApprovals.createdAt));
+  const latest = new Map<string, "pending" | "approved" | "rejected" | "cancelled">();
+  for (const round of rounds) {
+    if (!latest.has(round.offerId)) latest.set(round.offerId, round.status as "pending" | "approved" | "rejected" | "cancelled");
+  }
+  for (const row of rows) {
+    states.set(
+      row.id,
+      deriveApproval({
+        latestRoundStatus: latest.get(row.id) ?? null,
+        approvedTermsHash: row.approvedTermsHash,
+        termsHash: hashOfferTerms(row),
+      }),
+    );
+  }
+  return states;
+}
+
+/** `serializeOffer` plus the derived `approvalStatus` and `termsApproved`. */
+export async function serializeOfferWithApproval(offer: Offer) {
+  const states = await loadApprovalStates([offer]);
+  return { ...serializeOffer(offer), ...states.get(offer.id)! };
+}
+
+/** The derived approval state of one offer (for the MCP). */
+export async function getOfferApprovalState(workspaceId: string, offerId: string) {
+  const offer = await getOfferForApi({ workspaceId, offerId });
+  return (await loadApprovalStates([offer])).get(offer.id)!;
+}
+
+export async function serializeOffersWithApproval(rows: readonly Offer[]) {
+  const states = await loadApprovalStates(rows);
+  return rows.map((row) => ({ ...serializeOffer(row), ...states.get(row.id)! }));
 }
 
 function cursorWhere(cursor: Cursor | null) {
@@ -400,7 +446,7 @@ export async function updateOfferForApi(input: {
   values: Partial<OfferApiInput>;
 }): Promise<Offer> {
   const existing = await getOfferForApi(input);
-  if (existing.status === "pending_approval") {
+  if (await hasPendingApproval(input.workspaceId, existing.id)) {
     throw ApiError.conflict(
       "This offer is waiting for approval. Cancel the approval request before editing it.",
     );
@@ -500,7 +546,7 @@ export async function decideOfferForApi(input: {
   }
 }
 
-/** draft | pending_approval | sent -> withdrawn. */
+/** draft | sent -> withdrawn. */
 export async function withdrawOfferForApi(input: {
   workspaceId: string;
   actorUserId: string;
@@ -514,7 +560,7 @@ export async function withdrawOfferForApi(input: {
   }
 }
 
-/** draft -> pending_approval. */
+/** Ask for approval of a draft. */
 export async function requestOfferApprovalForApi(input: {
   workspaceId: string;
   actorUserId: string;
@@ -547,7 +593,7 @@ export async function decideOfferApprovalForApi(input: {
   return getOfferForApi(input);
 }
 
-/** pending_approval -> draft. */
+/** Take a pending approval request back. */
 export async function cancelOfferApprovalForApi(input: {
   workspaceId: string;
   actorUserId: string;

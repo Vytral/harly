@@ -15516,6 +15516,26 @@
                               "null"
                             ]
                           },
+                          "approvalStatus": {
+                            "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pending",
+                                  "approved",
+                                  "rejected"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "termsApproved": {
+                            "description": "The current terms are the ones an approver approved.",
+                            "type": "boolean"
+                          },
                           "createdAt": {
                             "type": "string"
                           },
@@ -15796,6 +15816,26 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
                         },
                         "createdAt": {
                           "type": "string"
@@ -16295,6 +16335,26 @@
                             "null"
                           ]
                         },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -16618,6 +16678,26 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
                         },
                         "createdAt": {
                           "type": "string"
@@ -17091,6 +17171,26 @@
                             "null"
                           ]
                         },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -17416,6 +17516,26 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
                         },
                         "createdAt": {
                           "type": "string"
@@ -17829,6 +17949,26 @@
                             "null"
                           ]
                         },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -18006,7 +18146,7 @@
     "/api/v1/offers/{id}/approval": {
       "post": {
         "summary": "Request offer approval",
-        "description": "Ask the approvers to review a draft offer's current terms. Only when the workspace requires approval. The offer becomes `pending_approval` and cannot be sent or edited until it is approved, rejected or the request is cancelled.",
+        "description": "Ask the approvers to review a draft offer's current terms. Only when the workspace requires approval. The offer stays a `draft` with `approvalStatus` `pending` and cannot be sent or edited until it is approved, rejected or the request is cancelled.",
         "operationId": "requestOfferApproval",
         "tags": [
           "Offers"
@@ -18155,6 +18295,26 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
                         },
                         "createdAt": {
                           "type": "string"
@@ -18388,7 +18548,7 @@
       },
       "delete": {
         "summary": "Cancel an approval request",
-        "description": "Take back a pending approval request. The offer returns to `draft`.",
+        "description": "Take back a pending approval request so the draft can be edited again.",
         "operationId": "cancelOfferApproval",
         "tags": [
           "Offers"
@@ -18537,6 +18697,26 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
                         },
                         "createdAt": {
                           "type": "string"
@@ -18748,7 +18928,7 @@
     "/api/v1/offers/{id}/approval/decision": {
       "post": {
         "summary": "Approve or reject an offer",
-        "description": "Approve or reject an offer that is `pending_approval`. The key's creator must hold the `offers:approve` permission and cannot be the person who requested the approval. Rejecting needs a comment.",
+        "description": "Approve or reject an offer whose `approvalStatus` is `pending`. The key's creator must hold the `offers:approve` permission and cannot be the person who requested the approval. Rejecting needs a comment.",
         "operationId": "decideOfferApproval",
         "tags": [
           "Offers"
@@ -18897,6 +19077,26 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
                         },
                         "createdAt": {
                           "type": "string"
@@ -19324,6 +19524,26 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
                         },
                         "createdAt": {
                           "type": "string"

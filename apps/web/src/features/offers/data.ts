@@ -17,6 +17,7 @@ import { resolveSearchActor } from "@/features/search/workspace-search";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { can } from "@/features/workspaces/permissions-server";
 import { workspaceRequiresOfferApproval } from "./approval-policy";
+import { deriveApproval } from "./approval-state";
 import { hashOfferTerms } from "./core";
 import type {
   CandidateOfferItem,
@@ -117,6 +118,11 @@ export async function listOffersForCandidate(
       letterTemplateId: row.letterTemplateId,
     });
     const rounds = approvals.get(row.id) ?? [];
+    const derived = deriveApproval({
+      latestRoundStatus: rounds[0]?.status ?? null,
+      approvedTermsHash,
+      termsHash: hash,
+    });
     return {
       ...row,
       status: row.status as OfferStatus,
@@ -127,12 +133,13 @@ export async function listOffersForCandidate(
       createdAt: row.createdAt.toISOString(),
       sentAt: row.sentAt?.toISOString() ?? null,
       requiresApproval,
-      readyToSend: !requiresApproval || approvedTermsHash === hash,
+      approvalStatus: derived.approvalStatus,
+      readyToSend: !requiresApproval || derived.termsApproved,
       viewerCanApprove:
         canApprove &&
-        row.status === "pending_approval" &&
-        rounds[0]?.status === "pending" &&
-        rounds[0].requestedById !== user.id,
+        row.status === "draft" &&
+        derived.approvalStatus === "pending" &&
+        rounds[0]?.requestedById !== user.id,
       approvals: rounds.map((round) => ({
         id: round.id,
         status: round.status,
