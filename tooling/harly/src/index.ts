@@ -1384,6 +1384,9 @@ HARLY_ALLOW_PRIVATE_WEBHOOKS=false
 
 # Email (Resend). Without a key, outgoing email is skipped.
 RESEND_API_KEY=
+# Signing secret of a Resend webhook for email.bounced and email.complained,
+# posted to /api/webhooks/email-events/resend (optional).
+RESEND_WEBHOOK_SECRET=
 EMAIL_FROM=Harly <noreply@mail.example.com>
 
 # Sign-in and integrations (leave empty to disable)
@@ -1575,6 +1578,7 @@ async function init() {
             ]
           : []),
         "RESEND_API_KEY=",
+        "RESEND_WEBHOOK_SECRET=",
         "EMAIL_FROM=",
         `HARLY_APP_MEMORY=${resources.app}`,
         `HARLY_APP_NODE_OPTIONS=${resources.appNodeOptions}`,

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- `harly init` writes `RESEND_WEBHOOK_SECRET` to the generated `.env`. Set it to the signing secret of a Resend webhook for `email.bounced` and `email.complained` so Harly marks bounced addresses and stops emailing them.
+
 ## 0.7.2 — 2026-11-22
 
 ### Fixed
