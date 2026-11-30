@@ -111,6 +111,7 @@ import {
   requeueCandidateDeletionJob,
   startCandidateDeletionJob,
 } from "./deletion-jobs";
+import { operationPermission } from "@/features/workspaces/operation-permissions";
 
 export type CandidateActionState = {
   success: boolean;
@@ -797,7 +798,7 @@ export async function createCandidate(input: {
       return { success: false, error: t("workspaceAccessDenied") };
     }
 
-    await requirePermission("candidates:edit");
+    await requirePermission(operationPermission("candidate.create"));
 
     const referral = parsed.data.referral;
     if (referral?.jobId) {
@@ -1482,8 +1483,8 @@ export async function createScorecard(input: {
   try {
     // Permission and scope errors carry their own message; show it instead of
     // a generic failure.
-    await requireCandidatePermission("interviews:feedback", input.candidateId);
-    await requireApplicationPermission("interviews:feedback", parsed.data.applicationId);
+    await requireCandidatePermission(operationPermission("scorecard.submit"), input.candidateId);
+    await requireApplicationPermission(operationPermission("scorecard.submit"), parsed.data.applicationId);
   } catch (error) {
     return {
       success: false,
@@ -2187,7 +2188,7 @@ const candidateIdsSchema = z.array(z.string().min(1)).min(1).max(200);
 export async function trashCandidateAction(
   candidateId: string,
 ): Promise<CandidateActionState> {
-  await requireCandidatePermission("candidates:delete", candidateId);
+  await requireCandidatePermission(operationPermission("candidate.delete"), candidateId);
   const { user, organization } = await getWorkspaceContext();
   const result = await trashCandidate(candidateId);
 
@@ -2222,7 +2223,7 @@ export async function bulkTrashCandidatesAction(
     return { success: false, error: t("invalidSelection") };
   }
 
-  await requirePermission("candidates:delete");
+  await requirePermission(operationPermission("candidate.delete"));
   const { user, organization } = await getWorkspaceContext();
   const result = await trashCandidates(parsed.data);
 

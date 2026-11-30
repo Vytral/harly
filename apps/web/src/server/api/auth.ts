@@ -18,6 +18,10 @@ import {
   resolveActorAccess,
   type ActorAccess,
 } from "@/features/workspaces/actor-access";
+import {
+  operationPermission,
+  type OperationKey,
+} from "@/features/workspaces/operation-permissions";
 import { unrestrictedRoleScope } from "@/features/workspaces/permissions";
 import {
   enforceRateLimit,
@@ -246,4 +250,21 @@ function assertKeyScope(
 /** Assert a scope on an already-authenticated context. */
 export function requireScope(context: ApiKeyContext, scope: ApiScope): void {
   assertKeyScope(context, scope);
+}
+
+/**
+ * An operation needs the permission the shared table (`OPERATION_PERMISSIONS`)
+ * lists for it, held by the key's creator right now, whatever scope the key
+ * holds. Publishable keys are public and skip the creator check.
+ */
+export function requireOperation(
+  context: Pick<ApiKeyContext, "type" | "access">,
+  operation: OperationKey,
+): void {
+  const permission = operationPermission(operation);
+  if (context.type === "secret" && !context.access.permissions.includes(permission)) {
+    throw ApiError.forbidden(
+      `The member who created this key no longer holds the \`${permission}\` permission this operation needs.`,
+    );
+  }
 }

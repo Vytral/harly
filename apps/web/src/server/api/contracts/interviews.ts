@@ -67,6 +67,7 @@ export const createInterviewContract = defineContract({
   summary: "Create interview",
   tags: ["Interviews"],
   auth: { scopes: ["interviews:write"] },
+  operation: "interview.schedule",
   access: {
     records: "scoped",
     refs: [

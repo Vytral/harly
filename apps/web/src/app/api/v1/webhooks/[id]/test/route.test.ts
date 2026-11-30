@@ -17,6 +17,7 @@ vi.mock("@/features/developers/data", () => ({
   getWebhookEndpoint: mocks.getWebhookEndpoint,
 }));
 vi.mock("@/server/api/auth", () => ({
+  requireOperation: vi.fn(),
   authenticateApiKey: mocks.authenticate,
   getRequestRateLimit: vi.fn(() => null),
 }));

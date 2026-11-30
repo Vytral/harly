@@ -41,7 +41,7 @@ describe.skipIf(!runPipelineIntegration)("automation runtime enforces the creato
   let candidateInside: string;
   let offerOutside: string;
 
-  function run(actionType: string, input: Record<string, unknown>, application: string, job: string, candidate: string, extra: Record<string, unknown> = {}) {
+  function run(actionType: string, input: Record<string, string>, application: string, job: string, candidate: string, extra: Record<string, string> = {}) {
     return createRegistryActionAdapter(db).execute({
       workspaceId: fx.workspaceId,
       runId: randomUUID(),

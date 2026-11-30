@@ -40,6 +40,7 @@ import {
 } from "./lifecycle";
 import { InterviewServiceError, type InterviewErrorCode } from "./errors";
 import type { DeliveryResult } from "./delivery";
+import { operationPermission } from "@/features/workspaces/operation-permissions";
 
 const log = createLogger("interviews");
 
@@ -238,7 +239,7 @@ export async function scheduleInterview(
       return { success: false, error: t("workspaceAccessDenied") };
     }
     await requireApplicationPermission(
-      "interviews:manage",
+      operationPermission("interview.schedule"),
       parsed.data.applicationId,
     );
 

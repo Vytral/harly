@@ -73,6 +73,7 @@ vi.mock("@/features/jobs/service", () => ({
 }));
 
 vi.mock("@/server/api/auth", () => ({
+  requireOperation: vi.fn(),
   authenticateApiKey: mocks.authenticate,
   hasApiScope: (scopes: string[], scope: string) => scopes.includes(scope),
   getRequestRateLimit: mocks.getRequestRateLimit,

@@ -18,6 +18,7 @@ vi.mock("next/server", async (importOriginal) => ({
   after: mocks.after,
 }));
 vi.mock("@/server/api/auth", () => ({
+  requireOperation: vi.fn(),
   authenticateApiKey: mocks.authenticate,
   hasApiScope: (scopes: string[], scope: string) => scopes.includes(scope),
   requireScope: vi.fn(),

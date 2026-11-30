@@ -27,6 +27,7 @@ import { defineMcpTool, McpToolError } from "../../types";
 import { assertSuccess } from "./common";
 import { clampLimit, defaultSignatureFields, paginate, serializeOfferRow } from "./format";
 import { queryOfferSignature, queryOffers } from "./queries";
+import { operationPermission } from "@/features/workspaces/operation-permissions";
 
 const isoDateTime = (what: string) => z.iso.datetime().nullable().describe(`${what} as an ISO 8601 UTC timestamp (2026-12-01T00:00:00Z), or null.`);
 
@@ -149,7 +150,7 @@ export const offerTools = [
       "Create a draft offer for an active application. Nothing is sent to the candidate; use offers_send afterwards. Only one draft or sent offer can exist per application. salaryAmount needs currency and salaryPeriod. documentIds attaches existing Documents-hub files (documents_list). Returns the new offerId. When the workspace requires approval, ask for it with offers_request_approval before sending; recording the candidate's answer needs offers:decide (offers_record_decision). Pass supersedesOfferId to re-issue a declined, expired or withdrawn offer of the same application.",
     group: "offers",
     scope: "offers:write",
-    permission: "offers:manage",
+    permission: operationPermission("offer.create"),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     input: z.object({
       applicationId: z.string().min(1).describe("Application to make the offer on (candidates_get). Must be active."),
@@ -213,7 +214,7 @@ export const offerTools = [
       "Send a draft offer to the candidate. Emails the candidate (and, depending on the workspace signature channel, creates a DocuSeal request or a native e-signature offer letter they sign in the portal), then marks the offer sent. With the native channel the letter needs a signature box: pass signatureFields with exact placement, or autoPlaceSignature=true to put one at the bottom of the last page. Fails if the offer is not a draft, its respond-by date passed, the workspace requires approval that has not been given for the current terms, or the candidate has no email. This contacts the candidate and cannot be recalled except by offers_withdraw: confirm with the user first.",
     group: "offers",
     scope: "offers:write",
-    permission: "offers:manage",
+    permission: operationPermission("offer.send"),
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     input: z.object({
       offerId: z.string().uuid().describe("Draft offer id from offers_list."),
@@ -242,7 +243,7 @@ export const offerTools = [
       "Record the candidate's answer to a SENT offer: accepted or declined. Requires the offers:decide permission. Accepting moves the application to the job's Hired stage, marks it hired and withdraws the candidate's other applications as the app does; declining just closes the offer and can store the reason the candidate gave (declineReasonCode, declineReason). Use only when the candidate has actually answered (outside the portal e-signature).",
     group: "offers",
     scope: "offers:write",
-    permission: "offers:decide",
+    permission: operationPermission("offer.decide"),
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     input: z.object({
       offerId: z.string().uuid().describe("Sent offer id from offers_list."),
@@ -264,7 +265,7 @@ export const offerTools = [
       "Withdraw a draft, pending-approval or sent offer. A sent offer is revoked (its signature request is voided) and the candidate is emailed a withdrawal notice. Cannot be undone; create a new offer instead. Not possible once accepted or declined.",
     group: "offers",
     scope: "offers:write",
-    permission: "offers:decide",
+    permission: operationPermission("offer.withdraw"),
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
     input: z.object({ offerId: z.string().uuid().describe("Offer id from offers_list (draft or sent).") }),
     async run(input) {
@@ -301,7 +302,7 @@ export const offerTools = [
       "Approve or reject an offer whose approvalStatus (offers_get) is pending. Requires the offers:approve permission, and you cannot decide a request you made yourself. Approving returns the offer to draft, ready to send; rejecting returns it to draft and needs a comment saying what to change.",
     group: "offers",
     scope: "offers:write",
-    permission: "offers:approve",
+    permission: operationPermission("offer.approve"),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     input: z.object({
       offerId: z.string().uuid().describe("Offer id from offers_list (approvalStatus pending)."),

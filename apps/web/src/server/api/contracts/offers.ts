@@ -71,6 +71,7 @@ export const createOfferContract = defineContract({
   summary: "Create offer",
   tags: ["Offers"],
   auth: { scopes: ["offers:write"] },
+  operation: "offer.create",
   access: {
     records: "scoped",
     refs: [
@@ -141,6 +142,7 @@ export const sendOfferContract = defineContract({
   summary: "Send offer",
   tags: ["Offers"],
   auth: { scopes: ["offers:write"] },
+  operation: "offer.send",
   access: {
     records: "scoped",
     refs: [
@@ -164,6 +166,7 @@ export const decideOfferContract = defineContract({
   summary: "Decide offer",
   tags: ["Offers"],
   auth: { scopes: ["offers:decide"] },
+  operation: "offer.decide",
   access: {
     records: "scoped",
     refs: [
@@ -189,6 +192,7 @@ export const withdrawOfferContract = defineContract({
   summary: "Withdraw offer",
   tags: ["Offers"],
   auth: { scopes: ["offers:decide"] },
+  operation: "offer.withdraw",
   access: {
     records: "scoped",
     refs: [
@@ -265,6 +269,7 @@ export const decideOfferApprovalContract = defineContract({
     "Approve or reject an offer whose `approvalStatus` is `pending`. The key's creator must hold the `offers:approve` permission and cannot be the person who requested the approval. Rejecting needs a comment.",
   tags: ["Offers"],
   auth: { scopes: ["offers:approve"] },
+  operation: "offer.approve",
   access: {
     records: "scoped",
     refs: [

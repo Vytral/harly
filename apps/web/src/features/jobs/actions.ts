@@ -46,6 +46,7 @@ import { normalizeCareerPageConfig } from "@/features/career-page/config";
 import { normalizeJobApplicationConfig } from "./config";
 import type { JobActionErrorKey } from "./action-errors";
 import type { RejectTarget } from "@/features/rejection-reasons/shared";
+import { operationPermission } from "@/features/workspaces/operation-permissions";
 
 function parseJobFormData(formData: FormData) {
   return jobFormSchema.safeParse({
@@ -159,7 +160,7 @@ async function parseHiringTeam(formData: FormData) {
 }
 
 export async function createJobAction(formData: FormData): Promise<SaveJobResult> {
-  const context = await requirePermission("jobs:create");
+  const context = await requirePermission(operationPermission("job.create"));
   const form = await readJobForm(formData);
   if (!form.ok) return form.state;
   const { values } = form;
@@ -208,7 +209,7 @@ export async function createJobAction(formData: FormData): Promise<SaveJobResult
 
 export async function updateJobAction(formData: FormData): Promise<SaveJobResult> {
   const jobId = String(formData.get("jobId") ?? "");
-  const context = await requireJobPermission("jobs:edit", jobId);
+  const context = await requireJobPermission(operationPermission("job.update"), jobId);
   const form = await readJobForm(formData);
   if (!form.ok) return form.state;
   const { values } = form;
@@ -276,7 +277,7 @@ export async function trashJobAction(jobId: string): Promise<TrashJobResult> {
 export async function getJobTrashImpactAction(
   jobId: string,
 ): Promise<{ success: true; impact: JobTrashImpact } | (JobActionState & { success: false })> {
-  const context = await requireJobPermission("jobs:delete", jobId);
+  const context = await requireJobPermission(operationPermission("job.delete"), jobId);
   return {
     success: true,
     impact: await getJobTrashImpact(context.organization.id, jobId),
@@ -377,7 +378,7 @@ export async function generateJobDraftAction(input: {
   workplaceType?: string;
   keywords?: string[];
 }): Promise<GenerateJobDraftResult> {
-  const context = await requirePermission("jobs:create");
+  const context = await requirePermission(operationPermission("job.create"));
 
   if (!input.title?.trim()) {
     return generateFailure("titleRequired");
@@ -437,7 +438,7 @@ export async function generateScreeningQuestionsAction(input: {
   requirements?: string | null;
   keywords?: string[];
 }): Promise<GenerateQuestionsResult> {
-  const context = await requirePermission("jobs:create");
+  const context = await requirePermission(operationPermission("job.create"));
 
   if (!input.title?.trim()) {
     return generateFailure("titleRequired");

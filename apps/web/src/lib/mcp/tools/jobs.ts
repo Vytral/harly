@@ -83,6 +83,7 @@ import {
   listPendingApprovalsForMe,
   stageAgingForJob,
 } from "./jobs/queries";
+import { operationPermission } from "@/features/workspaces/operation-permissions";
 
 // Jobs tools. Each one calls the same actions and data functions as the
 // dashboard, so role scope (departments, regions, assigned jobs) and the
@@ -500,7 +501,7 @@ const jobsCreate = defineMcpTool({
     "Create a new job as a DRAFT with the default pipeline stages; you become its recruiter. Needs a title plus either a description or at least one content section. employmentType defaults to full_time and workplaceType to onsite. The job is not public until you call jobs_publish (or the approval flow completes). Use jobs_generate_description first if you need AI wording. Returns the new job and its dashboard URL. Not idempotent: calling twice creates two jobs.",
   group: "jobs",
   scope: "jobs:write",
-  permission: "jobs:create",
+  permission: operationPermission("job.create"),
   annotations: WRITE_ONCE,
   input: createInput,
   async run(input, ctx) {
@@ -646,7 +647,7 @@ const jobsPublish = defineMcpTool({
     "Make a draft or closed job live on the public career page and job board (this is how you reopen a closed job). Needs the jobs:publish permission. Fails if the job has a pending approval request: resolve it with jobs_decide_approval first. Already-open jobs are left untouched (changed:false). Returns the status and the public + apply URLs.",
   group: "jobs",
   scope: "jobs:write",
-  permission: "jobs:publish",
+  permission: operationPermission("job.publish"),
   annotations: { ...WRITE_IDEMPOTENT, openWorldHint: true },
   input: statusInput,
   run: ({ jobId }, ctx) => changeStatus(jobId, "open", ctx),
@@ -670,7 +671,7 @@ const jobsClose = defineMcpTool({
   description: "Close a job: it disappears from the public career page and stops accepting applications, while existing applications stay in the pipeline. Give a reason (filled, cancelled, on_hold or other; default other). Reopen later with jobs_publish. Candidates still in play are not rejected: use the applications tools for that.",
   group: "jobs",
   scope: "jobs:write",
-  permission: "jobs:edit",
+  permission: operationPermission("job.close"),
   annotations: WRITE_IDEMPOTENT,
   input: statusInput.extend({
     reason: z.enum(MANUAL_JOB_CLOSED_REASONS).default("other").describe("Why the job is closed."),
@@ -948,7 +949,7 @@ const jobsTrash = defineMcpTool({
   description: "Soft-delete a job: it is closed, leaves the job list and the public career page, but nothing is erased, and jobs_restore brings it back as a draft. Refused while the job still has active applications, scheduled interviews or open offers: resolve those first. There is no tool for permanent deletion.",
   group: "jobs",
   scope: "jobs:write",
-  permission: "jobs:delete",
+  permission: operationPermission("job.delete"),
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({ jobId: jobIdField }),
   async run({ jobId }) {

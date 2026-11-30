@@ -49,6 +49,7 @@ export const createScorecardContract = defineContract({
   summary: "Create scorecard",
   tags: ["Scorecards"],
   auth: { scopes: ["scorecards:write"] },
+  operation: "scorecard.submit",
   access: {
     records: "scoped",
     refs: [

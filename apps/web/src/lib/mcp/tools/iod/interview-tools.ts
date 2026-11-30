@@ -28,6 +28,7 @@ import {
   toIso,
 } from "./format";
 import { queryInterviewById, queryInterviews, queryScorecards } from "./queries";
+import { operationPermission } from "@/features/workspaces/operation-permissions";
 
 const INTERVIEW_TYPES = ["screening", "culture_fit", "technical", "onsite", "final"] as const;
 const INTERVIEW_MODES = ["video", "phone", "onsite"] as const;
@@ -261,7 +262,7 @@ export const interviewTools = [
       "Schedule an interview for a candidate's application. Creates the interview, adds it to the candidate's portal, creates the meeting through the connected provider (Zoom, Teams, Google Meet or Jitsi per meetingProvider; 'auto' picks the first connected one) and a calendar event, emails the candidate the invite unless sendEmail is false, and always emails each interviewer the invitation with a calendar file. 'notes' stay internal and are never sent to the candidate; 'candidateMessage' is the text the candidate sees in the invite. Fails if an interviewer already has an overlapping interview, the time is in the past, or the application is rejected, hired or withdrawn. Returns interviewId, delivery status (meeting link, email, provider syncs) and warnings. Check interviews_find_availability or interviews_prepare_schedule first. Contacts the candidate: confirm details with the user before calling.",
     group: "interviews",
     scope: "interviews:write",
-    permission: "interviews:manage",
+    permission: operationPermission("interview.schedule"),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     input: z.object({
       candidateId: idField("Candidate id", "candidates_search"),
@@ -516,7 +517,7 @@ export const interviewTools = [
       "Submit the calling user's feedback (scorecard) on a candidate's application: overall rating strong, mixed or weak plus a comment. Pass interviewId to give feedback on one interview (one scorecard per user and interview; submitting again updates it); without it the feedback is stage-level, one per user and stage, and the stage defaults to the application's current stage. Only interviewers and the job's hiring team may submit. Get applicationId from candidates_get and interviewId from interviews_list.",
     group: "interviews",
     scope: "interviews:write",
-    permission: "interviews:feedback",
+    permission: operationPermission("scorecard.submit"),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     input: z.object({
       candidateId: idField("Candidate id", "candidates_search"),

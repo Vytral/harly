@@ -5,6 +5,7 @@ import {
   serializeJobForKey,
   updateJobForApi,
 } from "@/features/jobs/service";
+import { requireOperation, requireScope } from "@/server/api/auth";
 import { withApi, apiOk } from "@/server/api/respond";
 import { buildRouteHandler } from "@/server/api/contracts";
 import {
@@ -30,6 +31,11 @@ export const GET = withApi(
 export const PATCH = withApi(
   buildRouteHandler(updateJobContract, async ({ params, body, auth }) => {
     const values = jobUpdateSchema.parse(body);
+    // Setting a job open is publishing it, whichever route does it.
+    if (values.status === "open") {
+      requireScope(auth, "jobs:publish");
+      requireOperation(auth, "job.publish");
+    }
     const job = await updateJobForApi({
       workspaceId: auth.workspaceId,
       jobId: params.id,

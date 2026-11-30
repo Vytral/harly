@@ -10,6 +10,7 @@ vi.mock("@/features/candidates/files-service", () => ({
   listCandidateFilesForApi: mocks.list,
 }));
 vi.mock("@/server/api/auth", () => ({
+  requireOperation: vi.fn(),
   authenticateApiKey: mocks.authenticate,
   getRequestRateLimit: mocks.getRequestRateLimit,
 }));

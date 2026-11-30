@@ -2,7 +2,13 @@ import { z } from "zod";
 import { NextResponse } from "next/server";
 
 import { ApiError, type ApiKeyType, type ApiScope } from "@harly/api";
-import { authenticateApiKey, requireScope, type ApiKeyContext } from "@/server/api/auth";
+import {
+  authenticateApiKey,
+  requireOperation,
+  requireScope,
+  type ApiKeyContext,
+} from "@/server/api/auth";
+import type { OperationKey } from "@/features/workspaces/operation-permissions";
 import {
   actorCanAccess,
   type ScopedResource,
@@ -76,6 +82,12 @@ export type ContractDefinition = {
      */
     keyTypes?: ApiKeyType[];
   };
+  /**
+   * The hiring operation this performs, when it is one of those in the shared
+   * permission table. The key's creator must hold that table permission, so a
+   * REST call needs what the dashboard needs for the same action.
+   */
+  operation?: OperationKey;
   /** Role-scope behavior; see {@link ContractAccess}. */
   access: ContractAccess;
   idempotent?: boolean;
@@ -233,6 +245,8 @@ export function buildRouteHandler<
           requireScope(auth, scope);
         }
       }
+
+      if (contract.operation) requireOperation(auth, contract.operation);
 
       const idempotency =
         (contract.method === "POST" || contract.method === "PUT" || contract.method === "PATCH") && contract.idempotent

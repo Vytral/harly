@@ -93,6 +93,7 @@ export const createCandidateContract = defineContract({
   summary: "Create candidate",
   tags: ["Candidates"],
   auth: { scopes: ["candidates:write"] },
+  operation: "candidate.create",
   access: { records: "scoped" },
   idempotent: true,
   requestBody: candidateCreateSchema,
@@ -134,6 +135,7 @@ export const updateCandidateContract = defineContract({
   summary: "Update candidate",
   tags: ["Candidates"],
   auth: { scopes: ["candidates:write"] },
+  operation: "candidate.update",
   access: {
     records: "scoped",
     refs: [
@@ -160,6 +162,7 @@ export const deleteCandidateContract = defineContract({
     "Moves the candidate to the trash, like the dashboard. It needs the `candidates:delete` scope (`candidates:write` is not enough), refuses a candidate with a hired application with `409`, and can be undone from Settings. Permanent erasure is a dashboard operation.",
   tags: ["Candidates"],
   auth: { scopes: ["candidates:delete"] },
+  operation: "candidate.delete",
   access: {
     records: "scoped",
     refs: [

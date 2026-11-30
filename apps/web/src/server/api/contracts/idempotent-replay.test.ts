@@ -4,6 +4,7 @@ import { z } from "zod";
 const mocks = vi.hoisted(() => ({ authenticate: vi.fn(), reserve: vi.fn() }));
 
 vi.mock("@/server/api/auth", () => ({
+  requireOperation: vi.fn(),
   authenticateApiKey: mocks.authenticate,
   hasApiScope: () => true,
 }));

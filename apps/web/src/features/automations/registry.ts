@@ -29,6 +29,7 @@ import {
 } from "@harly/db";
 import { ApiError } from "@harly/api";
 import { automationTransitionActor } from "@/features/applications/transition-actors";
+import { operationPermission } from "@/features/workspaces/operation-permissions";
 import { resolveStageByKind } from "@/features/pipeline/stage-resolver";
 import { resolveEmailLocale } from "@harly/config/email-locale";
 
@@ -836,7 +837,7 @@ async function runTransitionStep<T>(
 
 const moveStageHandler: ActionHandler<z.infer<typeof moveStageSchema>> = {
   schema: moveStageSchema,
-  requiresPermission: "candidates:move",
+  requiresPermission: operationPermission("application.move"),
   label: "Move to stage",
   summarize: (input) =>
     `Move to ${input.toStageName ?? input.toStageKind ?? input.toStageId}`,
@@ -892,7 +893,7 @@ const setStatusSchema = z.object({
 
 const setStatusHandler: ActionHandler<z.infer<typeof setStatusSchema>> = {
   schema: setStatusSchema,
-  requiresPermission: "candidates:edit",
+  requiresPermission: operationPermission("application.hire"),
   label: "Set status",
   summarize: (input) => `Set status: ${input.status}`,
   async run(input, ctx) {
@@ -1251,7 +1252,7 @@ const createTaskSchema = z.object({
 
 const createTaskHandler: ActionHandler<z.infer<typeof createTaskSchema>> = {
   schema: createTaskSchema,
-  requiresPermission: "collab:write",
+  requiresPermission: "tasks:write",
   label: "Create task",
   summarize: (input) => `Create task: ${input.title}`,
   async run(input, ctx) {
@@ -1630,7 +1631,7 @@ const scheduleInterviewWorkflowSchema = z.object({
 
 const scheduleInterviewWorkflowHandler: ActionHandler<z.infer<typeof scheduleInterviewWorkflowSchema>> = {
   schema: scheduleInterviewWorkflowSchema,
-  requiresPermission: "interviews:manage",
+  requiresPermission: operationPermission("interview.schedule"),
   label: "Schedule interview",
   summarize: (input) => `Schedule ${input.type.replaceAll("_", " ")} interview`,
   async run(input, ctx) {
@@ -1807,7 +1808,7 @@ const createOfferWorkflowSchema = z.object({
 
 const createOfferWorkflowHandler: ActionHandler<z.infer<typeof createOfferWorkflowSchema>> = {
   schema: createOfferWorkflowSchema,
-  requiresPermission: "offers:manage",
+  requiresPermission: operationPermission("offer.create"),
   label: "Create offer",
   summarize: (input) => `Create offer: ${input.title}`,
   async run(input, ctx) {
@@ -1843,7 +1844,7 @@ const createOfferWorkflowHandler: ActionHandler<z.infer<typeof createOfferWorkfl
 const sendOfferWorkflowSchema = z.object({ offerId: z.string().min(1) });
 const sendOfferWorkflowHandler: ActionHandler<z.infer<typeof sendOfferWorkflowSchema>> = {
   schema: sendOfferWorkflowSchema,
-  requiresPermission: "offers:manage",
+  requiresPermission: operationPermission("offer.send"),
   label: "Send offer",
   summarize: () => "Send offer to candidate",
   async run(_input, ctx) {
@@ -2025,6 +2026,46 @@ const sendInAppAlertHandler: ActionHandler<z.infer<typeof sendInAppAlertSchema>>
   },
 };
 
+/**
+ * Who a workflow email may go to. Like the dashboard and MCP, an email goes to
+ * the candidate it concerns; the one extension is an active member of this
+ * workspace (for example a hiring manager). Any other address is refused, so a
+ * workflow cannot send candidate data to an arbitrary recipient.
+ */
+async function resolveWorkflowRecipient(
+  ctx: ActionContext,
+  requested: string | undefined,
+  candidateEmail: string | null | undefined,
+): Promise<{ ok: true; email: string } | { ok: false; error: string; errorCode: string }> {
+  if (!requested) {
+    return candidateEmail
+      ? { ok: true, email: candidateEmail }
+      : { ok: false, error: "No recipient email found for candidate.", errorCode: "RECIPIENT_REQUIRED" };
+  }
+  if (candidateEmail && requested.toLowerCase() === candidateEmail.toLowerCase()) {
+    return { ok: true, email: candidateEmail };
+  }
+  const [teammate] = await (ctx.database ?? db)
+    .select({ email: authUsers.email })
+    .from(workspaceMembers)
+    .innerJoin(authUsers, eq(authUsers.id, workspaceMembers.userId))
+    .where(
+      and(
+        eq(workspaceMembers.organizationId, ctx.workspaceId),
+        eq(workspaceMembers.status, "active"),
+        sql`lower(${authUsers.email}) = ${requested.toLowerCase()}`,
+      ),
+    )
+    .limit(1);
+  return teammate
+    ? { ok: true, email: teammate.email }
+    : {
+        ok: false,
+        error: "Emails can only be sent to the candidate or to a member of this workspace.",
+        errorCode: "RECIPIENT_NOT_ALLOWED",
+      };
+}
+
 // ---------------------------------------------------------------------------
 // send_email — enqueue a candidate email via the durable outbox
 // ---------------------------------------------------------------------------
@@ -2043,7 +2084,7 @@ const sendEmailSchema = z
 
 const sendEmailHandler: ActionHandler<z.infer<typeof sendEmailSchema>> = {
   schema: sendEmailSchema,
-  requiresPermission: "collab:write",
+  requiresPermission: operationPermission("email.send"),
   label: "Send email",
   summarize: (input) =>
     input.subject ? `Send email: ${input.subject}` : "Send candidate email",
@@ -2056,10 +2097,11 @@ const sendEmailHandler: ActionHandler<z.infer<typeof sendEmailSchema>> = {
       candidateId,
     });
 
-    const toEmail = input.toEmail ?? candidate?.email;
-    if (!toEmail) {
-      return { success: false, error: "No recipient email found for candidate." };
+    const recipient = await resolveWorkflowRecipient(ctx, input.toEmail, candidate?.email);
+    if (!recipient.ok) {
+      return { success: false, error: recipient.error, errorCode: recipient.errorCode };
     }
+    const toEmail = recipient.email;
 
     let subject = input.subject ?? "";
     let body = input.body ?? "";
@@ -2128,7 +2170,7 @@ const sendBookingLinkSchema = z.object({
 
 const sendBookingLinkHandler: ActionHandler<z.infer<typeof sendBookingLinkSchema>> = {
   schema: sendBookingLinkSchema,
-  requiresPermission: "collab:write",
+  requiresPermission: operationPermission("email.send"),
   label: "Send booking link",
   summarize: () => "Send a self-scheduling link",
   async run(input, ctx) {
@@ -2154,8 +2196,11 @@ const sendBookingLinkHandler: ActionHandler<z.infer<typeof sendBookingLinkSchema
     const target = effectiveTarget(ctx);
     const candidateId = target.candidateId;
     const { values, candidate, companyName } = await loadTemplateValues(ctx, { ...target, candidateId });
-    const toEmail = input.toEmail ?? candidate?.email;
-    if (!toEmail) return { success: false, error: "No recipient email found for candidate." };
+    const recipient = await resolveWorkflowRecipient(ctx, input.toEmail, candidate?.email);
+    if (!recipient.ok) {
+      return { success: false, error: recipient.error, errorCode: recipient.errorCode };
+    }
+    const toEmail = recipient.email;
 
     const name = [candidate?.firstName, candidate?.lastName].filter(Boolean).join(" ") || null;
     const bookingUrl = buildCalBookingLink({

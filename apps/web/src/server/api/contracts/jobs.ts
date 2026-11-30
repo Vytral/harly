@@ -107,6 +107,7 @@ export const createJobContract = defineContract({
   description: "Create a new job posting in the workspace.",
   tags: ["Jobs"],
   auth: { scopes: ["jobs:write"] },
+  operation: "job.create",
   access: { records: "scoped" },
   idempotent: true,
   requestBody: jobCreateSchema,
@@ -152,6 +153,7 @@ export const updateJobContract = defineContract({
   description: "Update fields of an existing job.",
   tags: ["Jobs"],
   auth: { scopes: ["jobs:write"] },
+  operation: "job.update",
   access: {
     records: "scoped",
     refs: [
@@ -179,6 +181,7 @@ export const deleteJobContract = defineContract({
     "Move a job to the trash: it is closed (reason `cancelled`) and leaves the career page. Refused with 409 while the job still has active applications, scheduled interviews or open offers: close the job and resolve them first. A trashed job can be restored from the dashboard as a draft.",
   tags: ["Jobs"],
   auth: { scopes: ["jobs:delete"] },
+  operation: "job.delete",
   access: {
     records: "scoped",
     refs: [
@@ -204,6 +207,7 @@ export const publishJobContract = defineContract({
     "Set job status to open. The original publishedAt is kept when a closed job is reopened. Refused (422) without readable content or with an apply-until date in the past, and (409) while an approval request is pending.",
   tags: ["Jobs"],
   auth: { scopes: ["jobs:publish"] },
+  operation: "job.publish",
   access: {
     records: "scoped",
     refs: [
@@ -228,7 +232,8 @@ export const closeJobContract = defineContract({
   description:
     "Set job status to closed (reason `other`). The job leaves the career page and stops taking applications; existing applications stay in the pipeline.",
   tags: ["Jobs"],
-  auth: { scopes: ["jobs:publish"] },
+  auth: { scopes: ["jobs:write"] },
+  operation: "job.close",
   access: {
     records: "scoped",
     refs: [

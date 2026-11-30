@@ -54,6 +54,7 @@ import {
 import { OfferDecisionError } from "./decision";
 import { calendarDayInTimeZone } from "./dates";
 import { OFFER_DECLINE_REASON_CODES, OPEN_OFFER_STATUSES } from "./shared";
+import { operationPermission } from "@/features/workspaces/operation-permissions";
 
 const log = createLogger("offers");
 
@@ -178,7 +179,7 @@ export async function createOffer(input: {
   let context;
   try {
     context = await requireApplicationPermission(
-      "offers:manage",
+      operationPermission("offer.create"),
       parsed.data.applicationId,
     );
   } catch (error) {
@@ -454,7 +455,7 @@ export async function sendOffer(input: {
 
   let context;
   try {
-    context = await requireOfferPermission("offers:manage", parsed.data.offerId);
+    context = await requireOfferPermission(operationPermission("offer.send"), parsed.data.offerId);
   } catch (error) {
     log.error(error, "sendOffer failed");
     return { success: false, error: t("noPermission") };
@@ -646,7 +647,7 @@ export async function decideOffer(input: {
 
   let context;
   try {
-    context = await requireOfferPermission("offers:decide", parsed.data.offerId);
+    context = await requireOfferPermission(operationPermission("offer.decide"), parsed.data.offerId);
   } catch (error) {
     log.error(error, "decideOffer failed");
     return { success: false, error: t("noPermission") };
@@ -695,7 +696,7 @@ export async function withdrawOffer(input: {
 
   let context;
   try {
-    context = await requireOfferPermission("offers:decide", parsed.data.offerId);
+    context = await requireOfferPermission(operationPermission("offer.withdraw"), parsed.data.offerId);
   } catch (error) {
     log.error(error, "withdrawOffer failed");
     return { success: false, error: t("noPermission") };
@@ -782,7 +783,7 @@ export async function decideApproval(input: {
   if (!parsed.success) return { success: false, error: t("invalidOffer") };
   let context;
   try {
-    context = await requireOfferPermission("offers:approve", parsed.data.offerId);
+    context = await requireOfferPermission(operationPermission("offer.approve"), parsed.data.offerId);
   } catch {
     return { success: false, error: t("noPermission") };
   }

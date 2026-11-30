@@ -67,6 +67,21 @@ function memberDatabase(rows: Array<{ userId: string }>) {
   } as never;
 }
 
+/** Resolves the recipient lookup (members joined to users) to one teammate. */
+function teammateDatabase(email: string) {
+  const empty = () => ({ where: vi.fn(() => ({ limit: vi.fn().mockResolvedValue([]) })) });
+  return {
+    select: vi.fn(() => ({
+      from: vi.fn(() => ({
+        ...empty(),
+        innerJoin: vi.fn(() => ({
+          where: vi.fn(() => ({ limit: vi.fn().mockResolvedValue([{ email }]) })),
+        })),
+      })),
+    })),
+  } as never;
+}
+
 function queuedDatabase(rows: unknown[][]) {
   return {
     select: vi.fn(() => ({
@@ -78,6 +93,65 @@ function queuedDatabase(rows: unknown[][]) {
     })),
   } as never;
 }
+
+describe("workflow email recipients", () => {
+  const ctx = (database: never) => ({
+    database,
+    workspaceId: "workspace-1",
+    actorUserId: "actor-1",
+    triggerEvent: "application.created" as const,
+    triggerPayload: {},
+    effectKey: "workflow:run-9:node:email",
+    runId: "run-9",
+  });
+  const noTeammate = {
+    select: vi.fn(() => ({
+      from: vi.fn(() => ({
+        where: vi.fn(() => ({ limit: vi.fn().mockResolvedValue([]) })),
+        innerJoin: vi.fn(() => ({
+          where: vi.fn(() => ({ limit: vi.fn().mockResolvedValue([]) })),
+        })),
+      })),
+    })),
+  } as never;
+
+  it("refuses an address that is neither the candidate nor a member of the workspace", async () => {
+    enqueueEmailOutbox.mockClear();
+    const result = await ACTION_REGISTRY.send_email!.run(
+      { toEmail: "outsider@example.net", subject: "Hello", body: "Hi" },
+      ctx(noTeammate),
+    );
+    expect(result).toMatchObject({ success: false, errorCode: "RECIPIENT_NOT_ALLOWED" });
+    expect(enqueueEmailOutbox).not.toHaveBeenCalled();
+  });
+
+  it("refuses the same address for a booking link", async () => {
+    enqueueEmailOutbox.mockClear();
+    const result = await ACTION_REGISTRY.send_booking_link!.run(
+      { toEmail: "outsider@example.net" },
+      ctx(noTeammate),
+    );
+    expect(result).toMatchObject({ success: false, errorCode: "RECIPIENT_NOT_ALLOWED" });
+    expect(enqueueEmailOutbox).not.toHaveBeenCalled();
+  });
+
+  it("allows an active member of the workspace", async () => {
+    enqueueEmailOutbox.mockClear();
+    const result = await ACTION_REGISTRY.send_email!.run(
+      { toEmail: "manager@example.com", subject: "Hello", body: "Hi" },
+      ctx(teammateDatabase("manager@example.com")),
+    );
+    expect(result).toMatchObject({ success: true });
+    expect(enqueueEmailOutbox).toHaveBeenCalledWith(
+      "workspace-1",
+      "automation.email",
+      expect.objectContaining({ to: "manager@example.com" }),
+      "workflow:run-9:node:email",
+      "actor-1",
+      expect.anything(),
+    );
+  });
+});
 
 describe("automation action registry", () => {
   beforeEach(() => {
@@ -275,7 +349,7 @@ describe("automation action registry", () => {
   });
 
   it("reads Cal.com settings through the worker database seam", async () => {
-    const database = memberDatabase([]);
+    const database = teammateDatabase("candidate@example.com");
     const result = await ACTION_REGISTRY.send_booking_link!.run(
       { toEmail: "candidate@example.com" },
       {
@@ -309,7 +383,7 @@ describe("automation action registry", () => {
         body: '<p onclick="x()">Hello</p><script>alert(1)</script>{{booking_link}}',
       },
       {
-        database: memberDatabase([]),
+        database: teammateDatabase("candidate@example.com"),
         workspaceId: "workspace-1",
         actorUserId: "actor-1",
         triggerEvent: "application.created",
