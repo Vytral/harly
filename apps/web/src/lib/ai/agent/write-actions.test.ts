@@ -652,6 +652,45 @@ describe("Harly AI task updates", () => {
     );
   });
 
+  it("rejects a candidate with the reason and email choice the tool input carries", async () => {
+    const applicationId = "11111111-1111-4111-8111-111111111111";
+    vi.mocked(updateApplicationStatus).mockResolvedValue({ success: true });
+    await expect(
+      confirmAgentWriteAction("rejectCandidate", {
+        applicationId,
+        reasonCode: "skills_mismatch",
+        note: "Needs more depth",
+        sendEmail: true,
+      }),
+    ).resolves.toMatchObject({ success: true });
+    expect(updateApplicationStatus).toHaveBeenLastCalledWith({
+      applicationIds: [applicationId],
+      workspaceId: "workspace-1",
+      status: "rejected",
+      rejection: { reasonCode: "skills_mismatch", note: "Needs more depth", sendEmail: true },
+    });
+
+    await confirmAgentWriteAction("rejectCandidate", {
+      applicationId,
+      reasonCode: null,
+      note: null,
+      sendEmail: false,
+    });
+    expect(updateApplicationStatus).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        rejection: { reasonCode: "other", note: undefined, sendEmail: false },
+      }),
+    );
+  });
+
+  it("refuses a rejection that leaves the candidate email undecided", async () => {
+    const result = await confirmAgentWriteAction("rejectCandidate", {
+      applicationId: "11111111-1111-4111-8111-111111111111",
+    });
+    expect(result.success).toBe(false);
+    expect(updateApplicationStatus).not.toHaveBeenCalled();
+  });
+
   it("rejects prepare and confirm of applyAutomationProposal when actor lacks automations:manage", async () => {
     mocks.getActorPermissions.mockResolvedValue([
       "candidates:view", "collab:write", "tasks:read", "tasks:write",
