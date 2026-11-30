@@ -10291,7 +10291,8 @@
         "submitted": "In review",
         "accepted": "Accepted",
         "declined": "Declined",
-        "waived": "Waived"
+        "waived": "Waived",
+        "cancelled": "Cancelled"
       }
     },
     "candidates": {
@@ -11043,6 +11044,22 @@
       "documentDeclined": {
         "title": "Document needs another upload",
         "body": "Your upload for \"{title}\" was declined. Please upload it again."
+      },
+      "documentCancelled": {
+        "title": "Document request withdrawn",
+        "body": "\"{title}\" is no longer needed."
+      },
+      "documentRequestDueSoon": {
+        "title": "Document due soon",
+        "body": "Please upload \"{title}\" before the deadline."
+      },
+      "documentRequestOverdue": {
+        "title": "Document is overdue",
+        "body": "\"{title}\" is past its deadline. Please upload it as soon as you can."
+      },
+      "documentRequestOverdueStaff": {
+        "title": "Document request overdue",
+        "body": "{candidateName} has not uploaded \"{documentTitle}\" and it is past its due date."
       }
     },
     "onboarding": {
@@ -11653,7 +11670,8 @@
         "applicationNotFound": "Application not found.",
         "requestNotFound": "Document request not found.",
         "reviewOnlySubmitted": "Only a submitted document can be reviewed.",
-        "alreadySubmitted": "This document was already submitted. Decline or accept it instead."
+        "cannotWaive": "This request is already accepted, waived or cancelled, so it cannot be waived.",
+        "cannotCancel": "Only a request the candidate has not acted on yet can be cancelled. Review or waive it instead."
       },
       "savedSignatureActions": {
         "invalidImage": "Invalid signature image.",

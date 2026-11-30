@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
 
@@ -16,7 +16,12 @@ import {
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { withNotificationCopy } from "@/features/notifications/copy";
 import { createLogger } from "@/lib/logger";
-import { canReviewRequest } from "./requests-shared";
+import {
+  canCancelRequest,
+  canReviewRequest,
+  canWaiveRequest,
+  requestStatusesBefore,
+} from "./requests-shared";
 import { associationTargetsInScope } from "./scope-access";
 import { reconcileDocumentRequestPackage } from "./requests-service";
 import { resumeWorkflowDocumentWaits } from "@/features/automations/runtime/worker";
@@ -24,6 +29,39 @@ import { resumeWorkflowDocumentWaits } from "@/features/automations/runtime/work
 const log = createLogger("document-requests");
 
 type ServerTranslator = Awaited<ReturnType<typeof getTranslations>>;
+type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+type RequestActivity =
+  | "document.request_accepted"
+  | "document.request_declined"
+  | "document.request_waived"
+  | "document.request_cancelled";
+
+/** Audit trail for a recruiter's decision on one request, on the candidate's timeline. */
+async function logRequestActivity(
+  tx: DatabaseTransaction,
+  input: {
+    workspaceId: string;
+    actorId: string;
+    type: RequestActivity;
+    request: { id: string; candidateId: string; applicationId: string; title: string };
+    note?: string | null;
+  },
+) {
+  await tx.insert(activityEvents).values({
+    workspaceId: input.workspaceId,
+    actorId: input.actorId,
+    entityType: "candidate",
+    entityId: input.request.candidateId,
+    type: input.type,
+    metadata: {
+      requestId: input.request.id,
+      applicationId: input.request.applicationId,
+      title: input.request.title,
+      ...(input.note ? { note: input.note } : {}),
+    },
+  });
+}
 
 export type DocumentRequestActionResult = { ok: boolean; error?: string };
 
@@ -221,6 +259,13 @@ export async function reviewDocumentRequest(input: {
     if (!updated) throw new Error("This document request changed while it was being reviewed.");
     if (request.packageId) await reconcileDocumentRequestPackage(tx, { workspaceId: context.organization.id, packageId: request.packageId });
 
+    await logRequestActivity(tx, {
+      workspaceId: context.organization.id,
+      actorId: context.user.id,
+      type: parsed.data.decision === "accepted" ? "document.request_accepted" : "document.request_declined",
+      request,
+      note: parsed.data.note?.trim() || null,
+    });
     await tx.insert(candidatePortalNotifications).values({
       workspaceId: context.organization.id,
       candidateId: request.candidateId,
@@ -251,7 +296,7 @@ export async function reviewDocumentRequest(input: {
 
 const waiveSchema = z.object({ requestId: z.uuid() });
 
-/** Waive a request the candidate no longer needs to fulfill (terminal). */
+/** Waive a request the candidate no longer needs to fulfill (terminal). Accepted requests stay accepted. */
 export async function waiveDocumentRequest(input: {
   requestId: string;
 }): Promise<DocumentRequestActionResult> {
@@ -263,7 +308,10 @@ export async function waiveDocumentRequest(input: {
   const parsed = waiveSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: t("invalidRequest") };
   const [target] = await db
-    .select({ applicationId: documentRequests.applicationId })
+    .select({
+      status: documentRequests.status,
+      applicationId: documentRequests.applicationId,
+    })
     .from(documentRequests)
     .where(
       and(
@@ -275,6 +323,7 @@ export async function waiveDocumentRequest(input: {
   if (!target || !(await applicationInCallerScope(context, target.applicationId))) {
     return { ok: false, error: t("requestNotFound") };
   }
+  if (!canWaiveRequest(target.status)) return { ok: false, error: t("cannotWaive") };
 
   const updated = await db.transaction(async (tx) => {
     const [row] = await tx
@@ -289,17 +338,28 @@ export async function waiveDocumentRequest(input: {
         and(
           eq(documentRequests.workspaceId, context.organization.id),
           eq(documentRequests.id, parsed.data.requestId),
+          inArray(documentRequests.status, requestStatusesBefore("waived")),
         ),
       )
       .returning({
+        id: documentRequests.id,
+        title: documentRequests.title,
         candidateId: documentRequests.candidateId,
         applicationId: documentRequests.applicationId,
         packageId: documentRequests.packageId,
       });
-    if (row?.packageId) await reconcileDocumentRequestPackage(tx, { workspaceId: context.organization.id, packageId: row.packageId });
+    if (!row) return null;
+    if (row.packageId) await reconcileDocumentRequestPackage(tx, { workspaceId: context.organization.id, packageId: row.packageId });
+    await logRequestActivity(tx, {
+      workspaceId: context.organization.id,
+      actorId: context.user.id,
+      type: "document.request_waived",
+      request: row,
+    });
     return row;
   });
-  if (!updated) return { ok: false, error: t("requestNotFound") };
+  // The request changed state between the read and the guarded update.
+  if (!updated) return { ok: false, error: t("cannotWaive") };
 
   await resumeWorkflowDocumentWaits({
     workspaceId: context.organization.id,
@@ -311,7 +371,10 @@ export async function waiveDocumentRequest(input: {
 
 const cancelSchema = z.object({ requestId: z.uuid() });
 
-/** Delete a request that hasn't been submitted yet. */
+/**
+ * Cancel a request the candidate has not acted on yet. The row is kept as a
+ * `cancelled` record for history (hidden from the candidate), never deleted.
+ */
 export async function cancelDocumentRequest(input: {
   requestId: string;
 }): Promise<DocumentRequestActionResult> {
@@ -342,22 +405,48 @@ export async function cancelDocumentRequest(input: {
   if (!(await applicationInCallerScope(context, request.applicationId))) {
     return { ok: false, error: t("requestNotFound") };
   }
-  if (request.status === "submitted") {
-    return { ok: false, error: t("alreadySubmitted") };
-  }
+  if (!canCancelRequest(request.status)) return { ok: false, error: t("cannotCancel") };
 
-  await db.transaction(async (tx) => {
-    await tx
-      .delete(documentRequests)
+  const cancelled = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(documentRequests)
+      .set({
+        status: "cancelled",
+        reviewedById: context.user.id,
+        reviewedAt: new Date(),
+        updatedAt: new Date(),
+      })
       .where(
         and(
           eq(documentRequests.workspaceId, context.organization.id),
           eq(documentRequests.id, parsed.data.requestId),
-          eq(documentRequests.status, request.status),
+          inArray(documentRequests.status, requestStatusesBefore("cancelled")),
         ),
-      );
+      )
+      .returning({ id: documentRequests.id, title: documentRequests.title });
+    if (!row) return false;
     if (request.packageId) await reconcileDocumentRequestPackage(tx, { workspaceId: context.organization.id, packageId: request.packageId });
+    await logRequestActivity(tx, {
+      workspaceId: context.organization.id,
+      actorId: context.user.id,
+      type: "document.request_cancelled",
+      request: { id: row.id, title: row.title, candidateId: request.candidateId, applicationId: request.applicationId },
+    });
+    await tx.insert(candidatePortalNotifications).values({
+      workspaceId: context.organization.id,
+      candidateId: request.candidateId,
+      type: "document_cancelled",
+      title: "Document request withdrawn",
+      body: `"${row.title}" is no longer needed.`,
+      href: `/portal/applications/${request.applicationId}`,
+      metadata: withNotificationCopy(
+        { requestId: row.id, applicationId: request.applicationId },
+        { key: "documentCancelled", values: { title: row.title } },
+      ),
+    });
+    return true;
   });
+  if (!cancelled) return { ok: false, error: t("cannotCancel") };
 
   log.info({ requestId: parsed.data.requestId }, "document request cancelled");
   await resumeWorkflowDocumentWaits({

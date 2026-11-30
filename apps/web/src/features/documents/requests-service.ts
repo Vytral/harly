@@ -1,17 +1,27 @@
 import "server-only";
 
-import { and, asc, eq, lte, inArray } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 
 import {
   activityEvents,
   applications,
   candidatePortalNotifications,
+  candidates,
   db,
   documentRequestPackages,
   documentRequests,
+  jobHiringTeam,
+  member as authMembers,
+  notifications,
 } from "@harly/db";
 
 import { withNotificationCopy } from "@/features/notifications/copy";
+import {
+  REQUEST_REMINDER_INTERVAL_HOURS,
+  REQUEST_REMINDER_LEAD_HOURS,
+  REQUEST_REMINDER_OVERDUE_DAYS,
+  selectRequestReminder,
+} from "./requests-shared";
 
 type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -215,11 +225,13 @@ export async function reconcileDocumentRequestPackage(
       eq(documentRequests.workspaceId, input.workspaceId),
       eq(documentRequests.packageId, input.packageId),
     ));
-  const status = rows.length === 0
+  // Cancelled items are history: they neither block nor count toward completion.
+  const live = rows.filter((row) => row.status !== "cancelled");
+  const status = live.length === 0
     ? "cancelled"
-    : rows.some((row) => row.status === "declined")
+    : live.some((row) => row.status === "declined")
     ? "declined"
-    : rows.length > 0 && rows.every((row) => row.status === "accepted" || row.status === "waived")
+    : live.every((row) => row.status === "accepted" || row.status === "waived")
       ? "completed"
       : "pending";
   await tx
@@ -300,5 +312,153 @@ export async function expireOverdueDocumentRequestPackages(
       });
     }
     return expired.map((row) => ({ workspaceId: row.workspaceId, packageId: row.id }));
+  });
+}
+
+/**
+ * Who should hear about a candidate's document request activity: the user who
+ * asked for it while they are still a member of the workspace, otherwise the
+ * hiring team of the application's job.
+ */
+export async function resolveDocumentRequestStaff(
+  database: Pick<typeof db, "select">,
+  input: { workspaceId: string; applicationId: string; requestedById: string | null },
+): Promise<string[]> {
+  if (input.requestedById) {
+    const [membership] = await database
+      .select({ userId: authMembers.userId })
+      .from(authMembers)
+      .where(and(
+        eq(authMembers.organizationId, input.workspaceId),
+        eq(authMembers.userId, input.requestedById),
+      ))
+      .limit(1);
+    if (membership) return [membership.userId];
+  }
+  const team = await database
+    .select({ userId: jobHiringTeam.userId })
+    .from(jobHiringTeam)
+    .innerJoin(applications, and(
+      eq(applications.jobId, jobHiringTeam.jobId),
+      eq(applications.workspaceId, input.workspaceId),
+    ))
+    .innerJoin(authMembers, and(
+      eq(authMembers.userId, jobHiringTeam.userId),
+      eq(authMembers.organizationId, input.workspaceId),
+    ))
+    .where(and(
+      eq(jobHiringTeam.workspaceId, input.workspaceId),
+      eq(applications.id, input.applicationId),
+    ));
+  return [...new Set(team.map((row) => row.userId))];
+}
+
+/**
+ * Remind candidates about pending requests that are due within the lead window
+ * or overdue (portal notification, at most one per interval per request, tracked
+ * in `last_reminder_at`) and tell the requester once when a request is overdue.
+ * Requests of closed applications and of expired/finished packages stay quiet.
+ */
+export async function sendDocumentRequestReminders(
+  database: typeof db = db,
+  now = new Date(),
+): Promise<{ reminded: number; overdue: number }> {
+  const horizon = new Date(now.getTime() + REQUEST_REMINDER_LEAD_HOURS * 3_600_000);
+  const overdueFloor = new Date(now.getTime() - REQUEST_REMINDER_OVERDUE_DAYS * 86_400_000);
+  const lastReminderCutoff = new Date(now.getTime() - REQUEST_REMINDER_INTERVAL_HOURS * 3_600_000);
+  return database.transaction(async (tx) => {
+    const rows = await tx
+      .select({
+        id: documentRequests.id,
+        workspaceId: documentRequests.workspaceId,
+        candidateId: documentRequests.candidateId,
+        applicationId: documentRequests.applicationId,
+        title: documentRequests.title,
+        status: documentRequests.status,
+        dueAt: documentRequests.dueAt,
+        lastReminderAt: documentRequests.lastReminderAt,
+        requestedById: documentRequests.requestedById,
+        firstName: candidates.firstName,
+        lastName: candidates.lastName,
+        email: candidates.email,
+      })
+      .from(documentRequests)
+      .innerJoin(applications, and(
+        eq(applications.id, documentRequests.applicationId),
+        eq(applications.workspaceId, documentRequests.workspaceId),
+        eq(applications.status, "active"),
+      ))
+      .innerJoin(candidates, and(
+        eq(candidates.id, documentRequests.candidateId),
+        eq(candidates.workspaceId, documentRequests.workspaceId),
+        isNull(candidates.deletedAt),
+      ))
+      .leftJoin(documentRequestPackages, eq(documentRequestPackages.id, documentRequests.packageId))
+      .where(and(
+        eq(documentRequests.status, "pending"),
+        lte(documentRequests.dueAt, horizon),
+        gte(documentRequests.dueAt, overdueFloor),
+        or(isNull(documentRequests.lastReminderAt), lte(documentRequests.lastReminderAt, lastReminderCutoff)),
+        or(isNull(documentRequests.packageId), eq(documentRequestPackages.status, "pending")),
+      ))
+      .orderBy(asc(documentRequests.dueAt), asc(documentRequests.id))
+      .limit(200)
+      .for("update", { of: documentRequests, skipLocked: true });
+
+    let reminded = 0;
+    let overdue = 0;
+    for (const row of rows) {
+      const kind = selectRequestReminder(row, now);
+      if (!kind) continue;
+      await tx.insert(candidatePortalNotifications).values({
+        workspaceId: row.workspaceId,
+        candidateId: row.candidateId,
+        type: "document_reminder",
+        title: kind === "overdue" ? "Document is overdue" : "Document due soon",
+        body: kind === "overdue"
+          ? `"${row.title}" is past its deadline. Please upload it as soon as you can.`
+          : `Please upload "${row.title}" before the deadline.`,
+        href: `/portal/applications/${row.applicationId}`,
+        metadata: withNotificationCopy(
+          { requestId: row.id, applicationId: row.applicationId, kind },
+          {
+            key: kind === "overdue" ? "documentRequestOverdue" : "documentRequestDueSoon",
+            values: { title: row.title },
+          },
+        ),
+      });
+      await tx
+        .update(documentRequests)
+        .set({ lastReminderAt: now })
+        .where(eq(documentRequests.id, row.id));
+      reminded += 1;
+
+      if (kind !== "overdue") continue;
+      const candidateName = [row.firstName, row.lastName].filter(Boolean).join(" ") || row.email;
+      const staff = await resolveDocumentRequestStaff(tx, row);
+      if (staff.length > 0) {
+        await tx
+          .insert(notifications)
+          .values(staff.map((userId) => ({
+            workspaceId: row.workspaceId,
+            userId,
+            actorId: null,
+            type: "document.request_overdue",
+            title: "Document request overdue",
+            body: `${candidateName} has not uploaded "${row.title}" and it is past its due date.`,
+            href: `/dashboard/candidates/${row.candidateId}`,
+            metadata: withNotificationCopy(
+              { requestId: row.id, applicationId: row.applicationId },
+              { key: "documentRequestOverdueStaff", values: { candidateName, documentTitle: row.title } },
+            ),
+            dedupeKey: `doc-request-overdue-${row.id}`,
+          })))
+          .onConflictDoNothing({
+            target: [notifications.workspaceId, notifications.userId, notifications.dedupeKey],
+          });
+      }
+      overdue += 1;
+    }
+    return { reminded, overdue };
   });
 }

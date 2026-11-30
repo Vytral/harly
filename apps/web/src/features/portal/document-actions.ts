@@ -23,7 +23,11 @@ import { canCandidateUpload } from "@/features/documents/requests-shared";
 import { verifyUploadedDocument } from "@/features/documents/verify";
 import { createLogger } from "@/lib/logger";
 import { resumeWorkflowDocumentWaits } from "@/features/automations/runtime/worker";
-import { reconcileDocumentRequestPackage } from "@/features/documents/requests-service";
+import {
+  reconcileDocumentRequestPackage,
+  resolveDocumentRequestStaff,
+} from "@/features/documents/requests-service";
+import { appendDocumentVersion } from "@/features/documents/versions";
 import { rotateNativePortalSigningLink } from "@/lib/esign/native/remote";
 import { withNotificationCopy } from "@/features/notifications/copy";
 
@@ -138,6 +142,7 @@ export async function submitDocumentRequestAction(input: {
       title: documentRequests.title,
       applicationId: documentRequests.applicationId,
       packageId: documentRequests.packageId,
+      documentId: documentRequests.documentId,
       requestedById: documentRequests.requestedById,
     })
     .from(documentRequests)
@@ -167,49 +172,79 @@ export async function submitDocumentRequestAction(input: {
 
   try {
     await db.transaction(async (tx) => {
-      const [document] = await tx
-        .insert(documents)
-        .values({
+      // A re-upload (after a decline, or a second submission) adds a version to
+      // the document already linked to the request, so the history stays on one
+      // document. A missing, archived or signature-locked document is replaced.
+      let documentId: string | null = null;
+      let versionNumber = 1;
+      if (request.documentId) {
+        const [existing] = await tx
+          .select({ id: documents.id, status: documents.status, signatureStatus: documents.signatureStatus })
+          .from(documents)
+          .where(and(eq(documents.id, request.documentId), eq(documents.workspaceId, session.workspaceId)))
+          .for("update")
+          .limit(1);
+        if (existing && existing.status === "active" && !["signed", "pending"].includes(existing.signatureStatus)) {
+          documentId = existing.id;
+          ({ versionNumber } = await appendDocumentVersion(tx, {
+            workspaceId: session.workspaceId,
+            documentId: existing.id,
+            originalName: name,
+            mimeType: parsed.data.mimeType,
+            sizeBytes: parsed.data.sizeBytes,
+            checksum: checked.checksum,
+            storageKey: parsed.data.storageKey,
+            uploadedById: request.requestedById ?? null,
+          }));
+        }
+      }
+      if (!documentId) {
+        const [document] = await tx
+          .insert(documents)
+          .values({
+            workspaceId: session.workspaceId,
+            name: request.title.slice(0, 255),
+            originalName: name,
+            mimeType: parsed.data.mimeType,
+            sizeBytes: parsed.data.sizeBytes,
+            checksum: checked.checksum,
+            storageKey: parsed.data.storageKey,
+            // No dashboard user owns a candidate upload; the requester reviews it.
+            ownerId: request.requestedById ?? null,
+            createdById: request.requestedById ?? null,
+          })
+          .returning({ id: documents.id });
+        if (!document) throw new Error(t("documentNotSaved"));
+        documentId = document.id;
+
+        await tx.insert(documentVersions).values({
           workspaceId: session.workspaceId,
-          name: request.title.slice(0, 255),
-          originalName: name,
-          mimeType: parsed.data.mimeType,
+          documentId,
+          versionNumber,
+          storageKey: parsed.data.storageKey,
           sizeBytes: parsed.data.sizeBytes,
           checksum: checked.checksum,
-          storageKey: parsed.data.storageKey,
-          // No dashboard user owns a candidate upload; the requester reviews it.
-          ownerId: request.requestedById ?? null,
-          createdById: request.requestedById ?? null,
-        })
-        .returning({ id: documents.id });
-      if (!document) throw new Error(t("documentNotSaved"));
+          mimeType: parsed.data.mimeType,
+          uploadedById: request.requestedById ?? null,
+        });
 
-      await tx.insert(documentVersions).values({
-        workspaceId: session.workspaceId,
-        documentId: document.id,
-        versionNumber: 1,
-        storageKey: parsed.data.storageKey,
-        sizeBytes: parsed.data.sizeBytes,
-        checksum: checked.checksum,
-        uploadedById: request.requestedById ?? null,
-      });
-
-      await tx.insert(documentAssociations).values([
-        {
-          workspaceId: session.workspaceId,
-          documentId: document.id,
-          targetType: "candidate",
-          targetId: session.candidateId,
-          createdById: request.requestedById ?? null,
-        },
-        {
-          workspaceId: session.workspaceId,
-          documentId: document.id,
-          targetType: "application",
-          targetId: request.applicationId,
-          createdById: request.requestedById ?? null,
-        },
-      ]);
+        await tx.insert(documentAssociations).values([
+          {
+            workspaceId: session.workspaceId,
+            documentId,
+            targetType: "candidate",
+            targetId: session.candidateId,
+            createdById: request.requestedById ?? null,
+          },
+          {
+            workspaceId: session.workspaceId,
+            documentId,
+            targetType: "application",
+            targetId: request.applicationId,
+            createdById: request.requestedById ?? null,
+          },
+        ]);
+      }
 
       // Atomically claim the request: only advance if still uploadable, so a
       // double submit can't overwrite an already-submitted upload.
@@ -217,7 +252,7 @@ export async function submitDocumentRequestAction(input: {
         .update(documentRequests)
         .set({
           status: "submitted",
-          documentId: document.id,
+          documentId,
           submittedAt: new Date(),
           // Clear any prior review so a re-upload after a decline reopens it.
           reviewedById: null,
@@ -245,28 +280,40 @@ export async function submitDocumentRequestAction(input: {
         metadata: {
           requestId: request.id,
           applicationId: request.applicationId,
-          documentId: document.id,
+          documentId,
+          versionNumber,
           title: request.title,
         },
       });
 
-      // Notify the requester (falls back to nobody if the requester is gone).
-      if (request.requestedById) {
+      // Tell the requester; when they are gone or no longer a member, the job's
+      // hiring team hears about it instead.
+      const staff = await resolveDocumentRequestStaff(tx, {
+        workspaceId: session.workspaceId,
+        applicationId: request.applicationId,
+        requestedById: request.requestedById,
+      });
+      if (staff.length > 0) {
         const candidateName = [session.firstName, session.lastName].filter(Boolean).join(" ") || session.email;
-        await tx.insert(notifications).values({
-          workspaceId: session.workspaceId,
-          userId: request.requestedById,
-          actorId: null,
-          type: "document.submitted",
-          title: "Document submitted",
-          body: `${candidateName} uploaded "${request.title}" for review.`,
-          href: `/dashboard/candidates/${session.candidateId}`,
-          metadata: withNotificationCopy(
-            { requestId: request.id, applicationId: request.applicationId },
-            { key: "documentSubmitted", values: { candidateName, documentTitle: request.title } },
-          ),
-          dedupeKey: `doc-request-submit-${request.id}-${document.id}`,
-        });
+        await tx
+          .insert(notifications)
+          .values(staff.map((userId) => ({
+            workspaceId: session.workspaceId,
+            userId,
+            actorId: null,
+            type: "document.submitted",
+            title: "Document submitted",
+            body: `${candidateName} uploaded "${request.title}" for review.`,
+            href: `/dashboard/candidates/${session.candidateId}`,
+            metadata: withNotificationCopy(
+              { requestId: request.id, applicationId: request.applicationId },
+              { key: "documentSubmitted", values: { candidateName, documentTitle: request.title } },
+            ),
+            dedupeKey: `doc-request-submit-${request.id}-${documentId}-v${versionNumber}`,
+          })))
+          .onConflictDoNothing({
+            target: [notifications.workspaceId, notifications.userId, notifications.dedupeKey],
+          });
       }
     });
   } catch (error) {
