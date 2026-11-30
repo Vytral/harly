@@ -13,7 +13,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
-This release reworks the hiring flow end to end: every way of moving, rejecting, hiring, scheduling or making an offer now follows the same rules, candidates can reply to every email, and offers have a full lifecycle. It includes a database migration that runs automatically on start.
+This release reworks the hiring flow end to end: every way of moving, rejecting, hiring, scheduling or making an offer now follows the same rules, each action is available only at the step where it makes sense, candidates can reply to every email, and offers have a full lifecycle. The interface gets one consistent design across the dashboard, settings, portal and career pages. It includes a database migration that runs automatically on start.
+
+**Breaking for API and automation users:** hiring now needs an accepted offer or an explicit reason, and offers can only be created at an Offer stage. See Changed.
 
 ### Added
 
@@ -25,12 +27,13 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - **Interviews.** Panel interviews (several interviewers, one candidate invitation, a warning when the candidate is double-booked). Interviewers get their own email with a calendar file whatever video tool is used. Reminders about 24 hours ahead for candidates and interviewers. Candidates can confirm or ask for a new time from the portal. No-shows can be recorded, and interviews that ended without being closed are listed on the dashboard. A "Message for the candidate" field, separate from internal notes. The calendar has a week view and shows your own interviews by default.
 - **Feedback.** Each interviewer sees the feedback they owe in their review queue, with in-app and email reminders when it is overdue. Recruiters can request feedback on an application from any teammate. Feedback is blind by default (others' scorecards stay hidden until you submit yours); turn it off in Settings.
 - **Candidates and pipeline.** Applications have an owner (the job's recruiter by default), shown on cards and lists, with a "My candidates" filter. Each stage can have a time limit (SLA); applications past it are flagged, filterable as "No movement" and listed in a Home widget. Duplicate candidates can be merged with a preview and a choice per conflicting field. Saved views for the candidates directory and pipeline. "Add follow-up" creates a task from the candidate profile, and task owners are reminded when a task is due. Notes can be edited and deleted by their author and admins.
-- **Candidate profile.** The profile works on one application at a time, picked in the header and kept in the page address. The main action follows the stage: "Create offer", then "Review offer", then "Hire" once accepted; other stages get a menu of every stage. A rejection shows Undo, which reopens the application without emailing the candidate.
+- **Candidate profile.** The profile works on one application at a time, picked in the header and kept in the page address. The main action is the application's next step (see Step-aware actions); a menu lists every stage. A rejection shows Undo, which reopens the application without emailing the candidate.
 - **Rejections.** Rejection emails can be held back 1, 4, 24 or 72 hours and are cancelled if the application is reopened first.
 - **Email.** Candidate replies are no longer lost: every candidate email has a Reply-To that reaches the team, and a reply that can't be matched to an application is kept as an unlinked Inbox thread. The team is notified of replies from the provider webhook and from the connected mailbox. Resend bounce and spam-complaint handling (set `RESEND_WEBHOOK_SECRET` and point a Resend webhook at `/api/webhooks/email-events/resend`): affected emails are marked, the sender and admins are alerted, and the address goes onto a suppression list (Settings → Email). Bulk email has a preview, is queued and retried, and carries an unsubscribe link. Email templates have per-language versions, version history and "Send me a test". Stages can have a "Shown to candidates as" name used in the portal and in every candidate email.
 - **Candidate portal.** Notifications are shown in the candidate's language. Erasure requests notify owners and admins and send the candidate an acknowledgement.
 - **Embed widget.** `data-apply="inline"` applies inside the widget, and every question type is supported.
 - **API, webhooks and automations.** `POST /api/v1/applications/{id}/reject` accepts `{ reasonCode, note, sendEmail, templateId, emailDelayHours }`. `PATCH /api/v1/applications/{id}` sets the owner, and stages accept `slaDays`. New offer approval and deadline endpoints and the `offers:approve` scope. New events `application.withdrawn`, `offer.created`, `offer.sent`, `offer.accepted`, `offer.declined`, `offer.withdrawn`, `offer.expired`, `scorecard.submitted` and `interview.no_show`, and workflow triggers for `application.withdrawn`, `offer.accepted`, `offer.declined` and `scorecard.submitted`. Automations `move_stage` and `set_status` accept `toStageId`/`toStageKind`, a rejection reason and `sendEmail`, also in the builder. New MCP tools for offer approval and deadlines, `applications_set_owner`, and interview fields for panels and candidate messages.
+- **Step-aware actions.** The candidate page, pipeline and candidates list show only the actions an application allows at its step, and the header shows the real next step (record an interview outcome, create or send the offer, record the candidate's decision, hire). Actions that are not available yet explain why. "Move to Offer and draft offer" is in the stage menu at the interview stage. "Hire without an offer" asks for a reason, which is kept in the timeline. Pending offer approvals can be approved or rejected from the Offers inbox.
 - New scheduler jobs: `task-reminders`, `offer-deadlines`, `interview-reminders` and `job-expiry`. They run inside the bundled scheduler; operators with a custom scheduler should add them (see Operations).
 
 ### Changed
@@ -51,6 +54,14 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - Deleting a candidate through the API needs the new `candidates:delete` scope; `candidates:write` no longer allows it. Creating a job through the API needs `jobs:create`, setting a job open needs `jobs:publish`, and closing needs `jobs:write`. Recreate integration keys that relied on the old scopes.
 - SCIM provisioning maps custom roles by key and refuses unknown roles instead of assigning recruiter.
 - The `mail.received` webhook event is removed; it never fired.
+- **Breaking (API and automations): hiring needs an accepted offer.** REST `POST /api/v1/applications/{id}/hire` and moves into a Hired stage, MCP `applications_set_status`, and the `set_status` and `move_stage` automation steps answer 422 `offer_required` when the application has no accepted offer. Send `withoutOfferReason` to hire anyway; the reason is kept in the timeline and in the `application.hired` webhook as `hiredWithoutOffer.reason`. Accepting an offer still hires as before.
+- **Offers can only be created at an Offer stage** (or a custom stage after it), for an active application with no open offer, from every surface. REST answers 409 with `offer_stage_required`, `offer_already_open` or `application_not_active`.
+- Interview feedback opens once the interview has ended; canceled interviews and no-shows take none. Feedback can't be requested on closed applications. The candidate portal shows the Offer step only once an offer reaches the candidate, and an expired offer can no longer be declined from the portal.
+- Anonymous applications are limited to 3 per address per hour and 300 per job per hour, and anonymous AI resume parsing falls back to the built-in parser after 300 parses per workspace per day. Re-applying with the email of a trashed profile starts a new profile instead of reviving the old one.
+- Inbound email without a reply token is linked to a candidate by sender only when Postmark or Resend report a passing SPF, DKIM or DMARC result; otherwise it arrives as an unlinked Inbox thread.
+- Short-lived signed tokens (upload links, OAuth state, signing sessions) use a derived key, so tokens in flight during the upgrade stop working and must be requested again.
+- SCIM refuses to deactivate, demote or change the email of a workspace owner. Regex conditions in workflows are limited in length and nesting. Career-page rich text keeps only YouTube, Vimeo and Loom embeds.
+- Dependencies updated to current releases, including Next.js 16.4.6, React 19.3, AI SDK 7 with its provider packages, Better Auth 1.7.29, react-email 6, Motion 14, Slack SDK 8, imapflow 2 and SimpleWebAuthn 14. Passkey registration prefers an ML-DSA-44 key where the runtime supports it. Node.js 22 and the supported PostgreSQL versions are unchanged.
 
 ### Fixed
 
@@ -64,6 +75,8 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - Dashboard job creation no longer creates jobs the creator can't see or duplicate drafts. Hiring team changes save the role, keep at least one recruiter and notify the person added. The public API no longer exposes internal keywords. Resumes upload to the right workspace on multi-workspace installs, and a renamed zip is no longer accepted as a resume. Departments differing only in case are merged.
 - Lost webhooks between commit and delivery are recovered automatically. The OpenAPI document reports the real version.
 - The navigation no longer runs under the create button at tablet widths, and the cookie banner no longer covers the portal sign-in button on phones.
+- Inbound email attachments are no longer dropped on local storage, and the per-recipient portal magic-link limit now applies.
+- Drafts in the Offers inbox no longer show a respond-by date, and completed tasks no longer show red overdue dates.
 
 ### Security
 
@@ -73,6 +86,17 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - Interview availability, sync retries and scorecard submission check permissions and job scope.
 - Magic links no longer let anyone create candidate records by entering an email address.
 - Merging a duplicate erases its profile data and keeps consent and privacy records on the surviving candidate.
+- Cal.com, inbound email and DocuSeal webhook secrets are stored encrypted. Existing secrets keep working and are re-encrypted the next time the integration is saved. Webhook endpoints are throttled per address, cap the body size and answer an unknown workspace and a bad signature the same way; replayed Cal.com deliveries are ignored.
+- Invitations require proof of control of the invited mailbox. Password sign-in locks for 15 minutes after 10 failed attempts on one account.
+- Workspace IMAP and SMTP servers, for the connected mailbox and for outbound email, must not be private or internal addresses, and every connection goes to the validated address. Set `HARLY_ALLOW_PRIVATE_MAIL_HOSTS=true` if your mail server is internal; workspaces that already send through one will fail until you do.
+- AI provider calls refuse hosts that resolve to internal addresses unless `HARLY_ALLOW_LOCAL_LLM=1`, and candidate-provided text is fenced off from model instructions. Workflow `http_request` actions can no longer leak workspace secrets through candidate-controlled text.
+- `/uploads` serves only verified images and sends every other file as a download; DOCX uploads are checked for zip bombs; unreferenced anonymous uploads are cleaned up by the `candidate-reconciliation` job. Harly sends a baseline Content-Security-Policy and a report-only script policy.
+- The hosted application form answers an email that already applied like any other, so it can't be used to check who applied. Portal magic-link responses no longer reveal through timing whether an address is known.
+- Offer reminder emails respect the suppression list. Replies sent through the connected mailbox check the suppression list and are sanitized.
+- Role scope and permissions: the candidate merge preview hides applications on jobs you can't open; offer terms are left out of generated documents for members who can't manage offers; scorecard counts in MCP `candidates_compare` follow blind feedback; the AI assistant lists only your own upcoming interviews unless you can manage interviews; in-app automation alerts only go to members who can open the candidate; mentions, the talent pool, new mailbox threads and scorecards follow role scope; revoking an API key with broader access than your own is refused.
+- The portal "Add to calendar" file can no longer be given extra entries through an interview's location, and repeated reschedule requests no longer notify the hiring team each time. Native signing caps codes and attempts per recipient.
+- Recipient and sender addresses are redacted in structured logs. Release workflows use pinned actions and least-privilege tokens.
+- Next.js is updated to 16.4.6, fixing the advisories reported against 16.4.1, and the unused, deprecated `@better-auth/cli` is removed. A full dependency audit reports no known vulnerabilities.
 
 ## [0.5.3] - 2026-11-22
 

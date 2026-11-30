@@ -5,6 +5,11 @@
 ### Added
 
 - `harly init` writes `RESEND_WEBHOOK_SECRET` to the generated `.env`. Set it to the signing secret of a Resend webhook for `email.bounced` and `email.complained` so Harly marks bounced addresses and stops emailing them.
+- `harly init` writes `HARLY_ALLOW_PRIVATE_MAIL_HOSTS=false` to the generated `.env`, and the generated `compose.yaml` forwards it. Set it to `true` only if the workspace mailbox or outbound SMTP server is on an internal address.
+
+### Security
+
+- `harly backup` creates `backups/` with mode 0700 and writes archives readable only by their owner, and warns that an unencrypted backup includes `.env`.
 
 ## 0.7.2 — 2026-11-22
 
