@@ -24,7 +24,7 @@ import {
 } from "@harly/db";
 
 import { getTranslations } from "@/i18n/server";
-import { createCandidatePortalNotification } from "@/features/portal/notify";
+import { createLocalizedPortalNotification } from "@/features/portal/notify";
 import { getWorkspaceEmailSender } from "@/lib/email";
 import { offerSendOutcomeMessage } from "@/lib/email/delivery-warning";
 import {
@@ -365,14 +365,12 @@ export async function notifyCandidateOfferSent(
   workspaceId: string,
   offer: Pick<Offer, "candidateId" | "applicationId" | "title">,
 ): Promise<void> {
-  const t = await getTranslations("server.offers.actions");
   try {
-    await createCandidatePortalNotification({
+    await createLocalizedPortalNotification({
       workspaceId,
       candidateId: offer.candidateId,
       type: "offer.sent",
-      title: t("candidateOfferTitle"),
-      body: offer.title,
+      params: { offerTitle: offer.title },
       href: `/portal/applications/${offer.applicationId}`,
       metadata: { applicationId: offer.applicationId },
     });

@@ -5,7 +5,6 @@ import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import {
   activityEvents,
   applications,
-  candidatePortalNotifications,
   candidates,
   db,
   interviews,
@@ -13,9 +12,8 @@ import {
   type Interview,
 } from "@harly/db";
 
-import { translatorFor } from "@/i18n/translator";
-import { resolveEmailLocale } from "@harly/config/email-locale";
-import { formatInterviewWhen } from "@/lib/email/interview-time";
+import { createLocalizedPortalNotification } from "@/features/portal/notify";
+import type { PortalNotificationParams } from "@/features/portal/notification-copy";
 import {
   persistDomainEvent,
   publishPersistedDomainEvents,
@@ -222,21 +220,21 @@ async function lockInterviewers(
   }
 }
 
-/** Candidate-facing text for the portal: the candidate's language and zone. */
-async function portalText(input: {
+/**
+ * Params for the candidate's portal notification. The time is stored as an
+ * instant plus the zone the candidate sees it in; the portal formats it in the
+ * candidate's own language when they read it.
+ */
+async function portalWhen(input: {
   workspaceId: string;
   candidateId: string;
-  action: "scheduled" | "rescheduled" | "canceled";
   when: Date;
   requestedTimeZone?: string | null;
   actorId: string | null;
-}) {
-  // Reads only: the candidate's language and zone need no part of the transaction.
+}): Promise<PortalNotificationParams> {
+  // Reads only: the candidate's zone needs no part of the transaction.
   const [candidate] = await db
-    .select({
-      locale: candidates.preferredEmailLocale,
-      timezone: candidates.timezone,
-    })
+    .select({ timezone: candidates.timezone })
     .from(candidates)
     .where(
       and(
@@ -245,7 +243,6 @@ async function portalText(input: {
       ),
     )
     .limit(1);
-  const locale = resolveEmailLocale(candidate?.locale);
   const zone = await resolveInterviewZone({
     workspaceId: input.workspaceId,
     kind: "interview.scheduled",
@@ -253,13 +250,7 @@ async function portalText(input: {
     candidateTimeZone: candidate?.timezone,
     actorId: input.actorId,
   });
-  const t = translatorFor(locale, "server.interviews.actions");
-  const when = formatInterviewWhen(input.when, zone, locale);
-  return input.action === "scheduled"
-    ? { title: t("scheduledTitle"), body: t("scheduledBody", { when }) }
-    : input.action === "rescheduled"
-      ? { title: t("rescheduledTitle"), body: t("rescheduledBody", { when }) }
-      : { title: t("canceledTitle"), body: t("canceledBody") };
+  return { whenIso: input.when.toISOString(), ...(zone ? { timeZone: zone } : {}) };
 }
 
 /** Same rule everywhere: the stored link follows the location, except for provider-owned links. */
@@ -429,18 +420,18 @@ export async function createInterview(
         via: ctx.via,
       },
     });
-    await tx.insert(candidatePortalNotifications).values({
+    await createLocalizedPortalNotification({
+      database: tx,
       workspaceId: ctx.workspaceId,
       candidateId: values.candidateId,
       type: "interview_scheduled",
-      ...(await portalText({
+      params: await portalWhen({
         workspaceId: ctx.workspaceId,
         candidateId: values.candidateId,
-        action: "scheduled",
         when: interview.scheduledAt,
         requestedTimeZone: options.timeZone,
         actorId: ctx.actorUserId,
-      })),
+      }),
       href: `/portal/applications/${application.id}`,
       metadata: { interviewId: interview.id, applicationId: application.id },
     });
@@ -696,18 +687,18 @@ export async function updateInterview(
       metadata: { interviewId, via: ctx.via, changed: Object.entries(change).filter(([, v]) => v).map(([k]) => k) },
     });
     if (candidateVisible) {
-      await tx.insert(candidatePortalNotifications).values({
+      await createLocalizedPortalNotification({
+        database: tx,
         workspaceId: ctx.workspaceId,
         candidateId: row.candidateId,
         type: "interview_rescheduled",
-        ...(await portalText({
+        params: await portalWhen({
           workspaceId: ctx.workspaceId,
           candidateId: row.candidateId,
-          action: "rescheduled",
           when: row.scheduledAt,
           requestedTimeZone: options.timeZone,
           actorId: ctx.actorUserId,
-        })),
+        }),
         href: `/portal/applications/${row.applicationId}`,
         metadata: { interviewId, applicationId: row.applicationId },
       });
@@ -833,17 +824,11 @@ export async function closeInterview(
       metadata: { interviewId, via: ctx.via },
     });
     if (status === "canceled") {
-      await tx.insert(candidatePortalNotifications).values({
+      await createLocalizedPortalNotification({
+        database: tx,
         workspaceId: ctx.workspaceId,
         candidateId: row.candidateId,
         type: "interview_canceled",
-        ...(await portalText({
-          workspaceId: ctx.workspaceId,
-          candidateId: row.candidateId,
-          action: "canceled",
-          when: row.scheduledAt,
-          actorId: ctx.actorUserId,
-        })),
         href: `/portal/applications/${row.applicationId}`,
         metadata: { interviewId, applicationId: row.applicationId },
       });

@@ -80,27 +80,3 @@ function englishCopy(
   const t = translatorFor("en", `labels.portalNotifications.${key}`);
   return { title: t("title", values), body: entry.body ? t("body", values) : null };
 }
-
-/**
- * Create a notification with fixed English text. Kept for existing callers;
- * new code should use `createLocalizedPortalNotification`.
- */
-export async function createCandidatePortalNotification(input: {
-  workspaceId: string;
-  candidateId: string;
-  type: string;
-  title: string;
-  body?: string | null;
-  href?: string | null;
-  metadata?: Record<string, unknown>;
-}): Promise<void> {
-  await db.insert(candidatePortalNotifications).values({
-    workspaceId: input.workspaceId,
-    candidateId: input.candidateId,
-    type: input.type,
-    title: input.title,
-    body: input.body ?? null,
-    href: input.href ?? null,
-    metadata: input.metadata ?? {},
-  });
-}

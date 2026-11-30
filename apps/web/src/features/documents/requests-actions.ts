@@ -1,5 +1,6 @@
 "use server";
 
+import { createLocalizedPortalNotification } from "@/features/portal/notify";
 import { revalidatePath } from "next/cache";
 import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -8,13 +9,11 @@ import { getTranslations } from "@/i18n/server";
 import {
   activityEvents,
   applications,
-  candidatePortalNotifications,
   db,
   documentRequests,
 } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
-import { withNotificationCopy } from "@/features/notifications/copy";
 import { createLogger } from "@/lib/logger";
 import {
   canCancelRequest,
@@ -170,20 +169,14 @@ export async function requestDocuments(input: {
     });
 
     const count = parsed.data.items.length;
-    await tx.insert(candidatePortalNotifications).values({
+    await createLocalizedPortalNotification({
+      database: tx,
       workspaceId: context.organization.id,
       candidateId: application.candidateId,
       type: "document_requested",
-      title: count === 1 ? "A document was requested" : `${count} documents were requested`,
-      body:
-        count === 1
-          ? `Please upload: ${parsed.data.items[0]!.title}.`
-          : `You have ${count} documents to upload for your application.`,
+      params: { count, title: parsed.data.items[0]!.title },
       href: `/portal/applications/${application.id}`,
-      metadata: withNotificationCopy(
-        { applicationId: application.id, count },
-        { key: "documentRequested", values: { count, title: parsed.data.items[0]!.title } },
-      ),
+      metadata: { applicationId: application.id, count },
     });
   });
 
@@ -266,23 +259,14 @@ export async function reviewDocumentRequest(input: {
       request,
       note: parsed.data.note?.trim() || null,
     });
-    await tx.insert(candidatePortalNotifications).values({
+    await createLocalizedPortalNotification({
+      database: tx,
       workspaceId: context.organization.id,
       candidateId: request.candidateId,
       type: parsed.data.decision === "accepted" ? "document_accepted" : "document_declined",
-      title: parsed.data.decision === "accepted" ? "Document accepted" : "Document needs another upload",
-      body:
-        parsed.data.decision === "accepted"
-          ? `Your upload for "${request.title}" was accepted.`
-          : `Your upload for "${request.title}" was declined. Please upload it again.`,
+      params: { title: request.title },
       href: `/portal/applications/${request.applicationId}`,
-      metadata: withNotificationCopy(
-        { requestId: request.id, applicationId: request.applicationId },
-        {
-          key: parsed.data.decision === "accepted" ? "documentAccepted" : "documentDeclined",
-          values: { title: request.title },
-        },
-      ),
+      metadata: { requestId: request.id, applicationId: request.applicationId },
     });
   });
 
@@ -432,17 +416,14 @@ export async function cancelDocumentRequest(input: {
       type: "document.request_cancelled",
       request: { id: row.id, title: row.title, candidateId: request.candidateId, applicationId: request.applicationId },
     });
-    await tx.insert(candidatePortalNotifications).values({
+    await createLocalizedPortalNotification({
+      database: tx,
       workspaceId: context.organization.id,
       candidateId: request.candidateId,
       type: "document_cancelled",
-      title: "Document request withdrawn",
-      body: `"${row.title}" is no longer needed.`,
+      params: { title: row.title },
       href: `/portal/applications/${request.applicationId}`,
-      metadata: withNotificationCopy(
-        { requestId: row.id, applicationId: request.applicationId },
-        { key: "documentCancelled", values: { title: row.title } },
-      ),
+      metadata: { requestId: row.id, applicationId: request.applicationId },
     });
     return true;
   });

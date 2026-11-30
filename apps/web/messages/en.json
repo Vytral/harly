@@ -11667,6 +11667,22 @@
       "documentExpired": {
         "title": "Document request expired",
         "body": "A document request passed its deadline. Contact the recruiting team if you need more time."
+      },
+      "documentCancelled": {
+        "title": "Document request withdrawn",
+        "body": "\"{title}\" is no longer needed."
+      },
+      "documentReminder": {
+        "title": "{kind, select, overdue {Document is overdue} other {Document due soon}}",
+        "body": "{kind, select, overdue {\"{title}\" is past its deadline. Please upload it as soon as you can.} other {Please upload \"{title}\" before the deadline.}}"
+      },
+      "offerReminder": {
+        "title": "Your offer is waiting for an answer",
+        "body": "{offerTitle}"
+      },
+      "offerDeadlineExtended": {
+        "title": "Your offer deadline was extended",
+        "body": "{offerTitle}"
       }
     }
   },
