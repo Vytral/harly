@@ -61,7 +61,9 @@ describe("parseResumeWithAI", () => {
 
     expect(diagnostics.join(" ")).toMatch(/truncated: kept \d+ of \d+/);
     const prompt = (vi.mocked(generateText).mock.calls[0]![0] as { prompt: string }).prompt;
-    const body = prompt.split('"""\n')[1]!.replace(/\n"""$/, "");
+    const body = prompt
+      .split(/<<<RESUME [0-9a-f]+>>>\n/)[1]!
+      .replace(/\n<<<\/RESUME [0-9a-f]+>>>$/, "");
     expect(body.endsWith("Python")).toBe(true);
     expect(body.split("\n").every((l) => l === "" || l === line.trim())).toBe(true);
   });
