@@ -24,11 +24,9 @@ const sendCanonicalEmail = vi.hoisted(() =>
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/audit-log", () => ({ logAuditEvent: vi.fn(async () => undefined) }));
-vi.mock("@/lib/mail/feature-flag", () => ({
-  isMailUnificationEnabled: vi.fn(async () => true),
-}));
 vi.mock("@/lib/mail/send-canonical-email", () => ({ sendCanonicalEmail }));
 vi.mock("@/lib/mail/canonical", () => ({ insertCanonicalMessage: vi.fn(async () => undefined) }));
+vi.mock("@/lib/email/outbox-processor", () => ({ enqueueEmailOutbox: vi.fn(), processEmailOutbox: vi.fn() }));
 vi.mock("@/lib/email/inbound-token", () => ({ getInboundReplyTo: vi.fn(async () => undefined) }));
 vi.mock("@/lib/email", () => ({ getWorkspaceEmailSender: vi.fn(async () => null) }));
 vi.mock("@/server/webhooks/emit", () => ({ emitWebhookEvent: vi.fn(async () => undefined) }));

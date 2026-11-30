@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createElement } from "react";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 import {
   applications,
@@ -20,12 +20,15 @@ import {
   type CanonicalAttachment,
   type MailSource,
 } from "./canonical";
-import { isMailUnificationEnabled } from "./feature-flag";
 import {
   MailDeliveryConflictError,
   SampleRecipientError,
+  SuppressedRecipientError,
   type MailDeliveryConflictCode,
 } from "./delivery-state";
+import { generateMessageId } from "@/lib/email/message-id";
+import { resolveCandidateReplyTo } from "@/lib/email/reply-to";
+import { findBlockingSuppression } from "@/lib/email/suppression";
 import { createLogger } from "@/lib/logger";
 const log = createLogger("canonical-mail-send");
 
@@ -49,7 +52,7 @@ export type SendCanonicalEmailInput = {
   replyTo?: string | null;
 };
 
-export { SampleRecipientError };
+export { SampleRecipientError, SuppressedRecipientError };
 
 /** The bare address of a `Name <address>` From value. */
 export function bareAddress(from: string): string {
@@ -69,7 +72,7 @@ async function senderAddress(input: SendCanonicalEmailInput): Promise<string> {
   } catch (error) {
     log.warn({ error }, "could not resolve the sender address for the conversation record");
   }
-  return bareAddress(process.env.EMAIL_FROM ?? "noreply@harly.local");
+  return bareAddress(process.env.EMAIL_FROM ?? "noreply@harly.dev");
 }
 
 export type SendCanonicalEmailResult = {
@@ -118,7 +121,7 @@ function payloadHash(input: SendCanonicalEmailInput) {
  * is never re-sent automatically; `sending` means another request owns it.
  */
 async function reserve(input: SendCanonicalEmailInput, hash: string): Promise<Reservation> {
-  const generatedMessageId = `<${randomUUID()}@harly.local>`;
+  const generatedMessageId = generateMessageId();
   const [created] = await db
     .insert(mailIdempotencyKeys)
     .values({
@@ -276,9 +279,11 @@ async function persistAccepted(
   row: IdempotencyRow,
   providerMessageId: string | null,
   acceptanceRecorded: boolean,
+  /** The From the provider reported for this send. Unknown when finishing an earlier send. */
+  sentFrom?: string,
 ): Promise<SendCanonicalEmailResult> {
   let canonical: Awaited<ReturnType<typeof insertCanonicalMessage>>;
-  const fromEmail = await senderAddress(input);
+  const fromEmail = sentFrom ? bareAddress(sentFrom) : await senderAddress(input);
   try {
     canonical = await insertCanonicalMessage({
       ...input,
@@ -409,11 +414,12 @@ export async function sendCanonicalEmail(
   input: SendCanonicalEmailInput,
 ): Promise<SendCanonicalEmailResult> {
   if (isSampleEmailAddress(input.toEmail)) throw new SampleRecipientError();
-  const enabled = await isMailUnificationEnabled(input.workspaceId);
-  if (!enabled)
-    throw new Error(
-      "Canonical mail sending is not enabled for this workspace.",
-    );
+  const blocked = await findBlockingSuppression(
+    input.workspaceId,
+    [input.toEmail],
+    "transactional",
+  );
+  if (blocked) throw new SuppressedRecipientError(blocked.reason);
   await assertCandidateAndApplication(input);
   const hash = payloadHash(input);
   const reservation = await reserve(input, hash);
@@ -444,9 +450,18 @@ export async function sendCanonicalEmail(
   // The body is client-supplied HTML; sanitize it before it reaches a provider.
   const safeHtmlBody = input.htmlBody?.trim() ? sanitizeComposerHtml(input.htmlBody).trim() : "";
   let providerMessageId: string | null;
+  let sentFrom: string | undefined;
   try {
     const sender = await getWorkspaceEmailSender(input.workspaceId, input.authorId);
     if (!sender) throw new Error("Email sending is not configured.");
+    // Every email to a candidate carries a Reply-To that reaches the team.
+    const replyTo =
+      input.replyTo ??
+      (await resolveCandidateReplyTo({
+        workspaceId: input.workspaceId,
+        applicationId: input.applicationId,
+        candidateId: input.candidateId,
+      }));
     const provider = await sender.send({
       to: input.toEmail,
       subject: input.subject,
@@ -459,12 +474,14 @@ export async function sendCanonicalEmail(
             { style: { whiteSpace: "pre-wrap", fontFamily: "sans-serif" } },
             input.textBody,
           ),
-      replyTo: input.replyTo ?? undefined,
+      text: input.textBody,
+      replyTo,
       messageId: row.messageId,
       idempotencyKey: input.idempotencyKey,
       attachments: input.attachments,
     });
     providerMessageId = provider.messageId ?? row.messageId;
+    sentFrom = provider.from;
   } catch (error) {
     if (error instanceof DeliveryOutcomeUnknownError) {
       // The message may have reached the server. Mark the key unknown so the
@@ -496,7 +513,7 @@ export async function sendCanonicalEmail(
 
   // Point of no return: the provider accepted the message.
   const recorded = await markAccepted(row.id, providerMessageId);
-  const result = await persistAccepted(input, row, providerMessageId, recorded);
+  const result = await persistAccepted(input, row, providerMessageId, recorded, sentFrom);
   if (!recorded) {
     log.error(
       { idempotencyRowId: row.id },

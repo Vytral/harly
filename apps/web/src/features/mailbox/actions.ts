@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { composerAttachmentsSchema, decodeComposerAttachments, richBodyReact } from "@/features/mailbox/compose-shared";
+import { composerAttachmentsSchema, decodeComposerAttachments } from "@/features/mailbox/compose-shared";
 import { getTranslations } from "@/i18n/server";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
@@ -19,15 +19,11 @@ import { aiNotConfiguredResult } from "@/lib/ai/availability-shared";
 import { enforceRateLimit } from "@/server/api/ratelimit";
 import { generateMailboxReplyWithAI, generateMailboxSummaryWithAI } from "@/lib/ai/surfaces/mailbox-assistance";
 import { logAuditEvent } from "@/lib/audit-log";
-import { getWorkspaceEmailSender } from "@/lib/email";
-import { getInboundReplyTo } from "@/lib/email/inbound-token";
-import { insertCanonicalMessage } from "@/lib/mail/canonical";
 import {
   sendCanonicalEmail,
   type SendCanonicalEmailInput,
   type SendCanonicalEmailResult,
 } from "@/lib/mail/send-canonical-email";
-import { isMailUnificationEnabled } from "@/lib/mail/feature-flag";
 import {
   completeLegacyMailDelivery,
   failLegacyMailDelivery,
@@ -362,29 +358,10 @@ export async function replyMailboxThreadAction(input: {
   const now = new Date();
   const attachments = decodeComposerAttachments(parsed.data.attachments);
 
-  if (await isMailUnificationEnabled(organization.id)) {
-    const outcome = await sendCanonicalForMailbox({
-      workspaceId: organization.id,
-      idempotencyKey: parsed.data.idempotencyKey,
-      threadId: thread.id,
-      candidateId: thread.candidateId,
-      applicationId,
-      toEmail: thread.participantEmail,
-      subject,
-      textBody: parsed.data.body,
-      htmlBody: parsed.data.html ?? null,
-      inReplyTo: lastMessage?.messageId ?? null,
-      references: lastMessage?.references ? `${lastMessage.references} ${lastMessage.messageId ?? ""}`.trim() : lastMessage?.messageId ?? null,
-      attachments: (attachments ?? []).map((attachment) => ({ filename: attachment.filename, contentType: attachment.contentType ?? "application/octet-stream", content: attachment.content! })),
-      sourceHint: "smtp",
-      authorId: user.id,
-    }, t);
-    if (!outcome.ok) return outcome;
-    revalidatePath("/dashboard/inbox");
-    return { ok: true, threadId: outcome.result.threadId, idempotentReplay: outcome.result.idempotentReplay, legacyWriteWarning: outcome.result.legacyWriteWarning, note: outcome.result.persisted === false ? outcome.result.legacyWriteWarning : undefined };
-  }
-
-  const mailboxConfig = await getMailboxConfig(organization.id);
+  // A conversation that came in through the connected mailbox is answered from
+  // that mailbox (and the copy filed in its Sent folder). Everything else goes
+  // through the canonical sender.
+  const mailboxConfig = thread.source === "imap" ? await getMailboxConfig(organization.id) : null;
 
   if (mailboxConfig) {
     const delivery = await reserveLegacyMailDelivery({
@@ -439,73 +416,34 @@ export async function replyMailboxThreadAction(input: {
     }
   }
 
-  const sender = await getWorkspaceEmailSender(organization.id, user.id);
-  if (!sender) return { ok: false, error: t("actions.senderNotConfigured") };
-
-  const delivery = await reserveLegacyMailDelivery({
+  const outcome = await sendCanonicalForMailbox({
     workspaceId: organization.id,
     idempotencyKey: parsed.data.idempotencyKey,
-    payload: { threadId: thread.id, body: parsed.data.body, html: parsed.data.html ?? null, subject, attachments: parsed.data.attachments },
+    threadId: thread.id,
     candidateId: thread.candidateId,
     applicationId,
-    threadId: thread.id,
+    toEmail: thread.participantEmail,
+    subject,
+    textBody: parsed.data.body,
+    htmlBody: parsed.data.html ?? null,
+    inReplyTo: lastMessage?.messageId ?? null,
+    references: lastMessage?.references ? `${lastMessage.references} ${lastMessage.messageId ?? ""}`.trim() : lastMessage?.messageId ?? null,
+    attachments: (attachments ?? []).map((attachment) => ({ filename: attachment.filename, contentType: attachment.contentType ?? "application/octet-stream", content: attachment.content! })),
+    sourceHint: "smtp",
+    authorId: user.id,
+  }, t);
+  if (!outcome.ok) return outcome;
+  await logAuditEvent({
+    workspaceId: organization.id,
+    actorId: user.id,
+    actorEmail: user.email,
+    action: "mailbox.reply.sent",
+    resourceType: "mail_thread",
+    resourceId: thread.id,
+    metadata: { transport: "provider" },
   });
-  if (delivery.kind === "replay") return { ok: true, threadId: delivery.threadId ?? thread.id, idempotentReplay: true };
-  if (delivery.kind === "unknown") return conflictResult("delivery_unknown", t);
-  if (delivery.kind === "in_progress") return conflictResult("delivery_in_progress", t);
-
-  const replyTo = applicationId
-    ? await getInboundReplyTo(organization.id, applicationId)
-    : undefined;
-
-  try {
-    const result = await sender.send({
-      to: thread.participantEmail,
-      subject,
-      messageId: delivery.messageId,
-      idempotencyKey: parsed.data.idempotencyKey,
-      replyTo,
-      react: richBodyReact(parsed.data.body, parsed.data.html),
-      attachments,
-    });
-
-    const [saved] = await db.insert(mailMessages).values({
-      workspaceId: organization.id,
-      threadId: thread.id,
-      candidateId: thread.candidateId,
-      applicationId,
-      messageId: result.messageId || delivery.messageId,
-      inReplyTo: lastMessage?.messageId ?? null,
-      references: lastMessage?.messageId ?? null,
-      direction: "outbound",
-      fromEmail: process.env.EMAIL_FROM ?? "noreply@harly.local",
-      toEmails: [thread.participantEmail],
-      subject,
-      textBody: parsed.data.body,
-      receivedAt: now,
-      readAt: now,
-    }).returning({ id: mailMessages.id });
-    await completeLegacyMailDelivery({ id: delivery.id, threadId: thread.id, mailMessageId: saved.id, providerMessageId: result.messageId });
-
-    await db.update(mailThreads).set({ lastMessageAt: now }).where(and(eq(mailThreads.id, thread.id), eq(mailThreads.workspaceId, organization.id)));
-
-    await logAuditEvent({
-      workspaceId: organization.id,
-      actorId: user.id,
-      actorEmail: user.email,
-      action: "mailbox.reply.sent",
-      resourceType: "mail_thread",
-      resourceId: thread.id,
-      metadata: { transport: "provider" },
-    });
-
-    revalidatePath("/dashboard/inbox");
-    return { ok: true };
-  } catch (error) {
-    await failLegacyMailDelivery(delivery.id, error);
-    log.error(error, "reply send failed via provider");
-    return { ok: false, error: t("actions.replyFailed") };
-  }
+  revalidatePath("/dashboard/inbox");
+  return { ok: true, threadId: outcome.result.threadId, idempotentReplay: outcome.result.idempotentReplay, legacyWriteWarning: outcome.result.legacyWriteWarning, note: outcome.result.persisted === false ? outcome.result.legacyWriteWarning : undefined };
 }
 
 export async function createMailboxThreadAction(input: {
@@ -558,73 +496,21 @@ export async function createMailboxThreadAction(input: {
     : [];
   const attachments = decodeComposerAttachments(parsed.data.attachments);
 
-  if (await isMailUnificationEnabled(organization.id)) {
-    const outcome = await sendCanonicalForMailbox({
-      workspaceId: organization.id,
-      idempotencyKey: parsed.data.idempotencyKey,
-      candidateId: candidate?.id ?? null,
-      applicationId: application?.id ?? null,
-      toEmail: parsed.data.toEmail,
-      subject: parsed.data.subject,
-      textBody: parsed.data.body,
-      htmlBody: parsed.data.html ?? null,
-      attachments: (attachments ?? []).map((attachment) => ({ filename: attachment.filename, contentType: attachment.contentType ?? "application/octet-stream", content: attachment.content! })),
-      authorId: user.id,
-    }, t);
-    if (!outcome.ok) return outcome;
-    revalidatePath("/dashboard/inbox");
-    return { ok: true, threadId: outcome.result.threadId, delivered: outcome.result.delivered, legacyWriteWarning: outcome.result.legacyWriteWarning, note: outcome.result.persisted === false ? outcome.result.legacyWriteWarning : undefined };
-  }
-
-  const sender = await getWorkspaceEmailSender(organization.id, user.id);
-  if (!sender) {
-    return { ok: false, error: t("actions.senderNotConfigured") };
-  }
-
-  const delivery = await reserveLegacyMailDelivery({
+  const outcome = await sendCanonicalForMailbox({
     workspaceId: organization.id,
     idempotencyKey: parsed.data.idempotencyKey,
-    payload: { toEmail: parsed.data.toEmail, subject: parsed.data.subject, body: parsed.data.body, html: parsed.data.html ?? null, attachments: parsed.data.attachments },
     candidateId: candidate?.id ?? null,
     applicationId: application?.id ?? null,
-  });
-  if (delivery.kind === "replay") return { ok: true, threadId: delivery.threadId ?? "", delivered: true, idempotentReplay: true };
-  if (delivery.kind === "unknown") return conflictResult("delivery_unknown", t);
-  if (delivery.kind === "in_progress") return conflictResult("delivery_in_progress", t);
-
-  try {
-    const result = await sender.send({
-      to: parsed.data.toEmail,
-      subject: parsed.data.subject,
-      messageId: delivery.messageId,
-      idempotencyKey: parsed.data.idempotencyKey,
-      replyTo: application ? await getInboundReplyTo(organization.id, application.id) : undefined,
-      react: richBodyReact(parsed.data.body, parsed.data.html),
-      attachments,
-    });
-    const created = await insertCanonicalMessage({
-      workspaceId: organization.id,
-      source: "provider",
-      candidateId: candidate?.id ?? null,
-      applicationId: application?.id ?? null,
-      participantEmail: parsed.data.toEmail,
-      subject: parsed.data.subject,
-      receivedAt: new Date(),
-      messageId: result.messageId || delivery.messageId,
-      direction: "outbound",
-      fromEmail: process.env.EMAIL_FROM ?? "noreply@harly.local",
-      toEmails: [parsed.data.toEmail],
-      textBody: parsed.data.body,
-      htmlBody: parsed.data.html,
-      readAt: new Date(),
-    });
-    await completeLegacyMailDelivery({ id: delivery.id, threadId: created.threadId, mailMessageId: created.messageId, providerMessageId: result.messageId });
-    revalidatePath("/dashboard/inbox");
-    return { ok: true, threadId: created.threadId, delivered: true };
-  } catch (error) {
-    await failLegacyMailDelivery(delivery.id, error);
-    return { ok: false, error: t("actions.emailFailed") };
-  }
+    toEmail: parsed.data.toEmail,
+    subject: parsed.data.subject,
+    textBody: parsed.data.body,
+    htmlBody: parsed.data.html ?? null,
+    attachments: (attachments ?? []).map((attachment) => ({ filename: attachment.filename, contentType: attachment.contentType ?? "application/octet-stream", content: attachment.content! })),
+    authorId: user.id,
+  }, t);
+  if (!outcome.ok) return outcome;
+  revalidatePath("/dashboard/inbox");
+  return { ok: true, threadId: outcome.result.threadId, delivered: outcome.result.delivered, legacyWriteWarning: outcome.result.legacyWriteWarning, note: outcome.result.persisted === false ? outcome.result.legacyWriteWarning : undefined };
 }
 
 /**

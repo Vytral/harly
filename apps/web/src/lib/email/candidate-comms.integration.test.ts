@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 
-import { db, emailOutbox, emailSuppressions, mailMessages, notifications } from "@harly/db";
+import { db, emailOutbox, mailMessages, notifications } from "@harly/db";
 
 import {
   createPipelineFixture,

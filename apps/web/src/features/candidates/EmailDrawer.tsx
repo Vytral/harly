@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils";
 export type EmailTemplateOption = {
   id: string;
   name: string;
+  /** The template type; templates passed without one are treated as free-form. */
+  type?: string;
   subject: string;
   body: string;
 };
@@ -116,11 +118,12 @@ export function EmailDrawer({
               }
               return { subject: result.subject, body: result.body };
             }}
-            onSend={async ({ subject, html, text, attachments }) => {
+            onSend={async ({ subject, html, text, attachments, idempotencyKey }) => {
               const result = await sendCandidateMessage({
                 candidateId,
                 workspaceId,
                 threadId,
+                idempotencyKey,
                 toEmail: email,
                 subject,
                 body: text,

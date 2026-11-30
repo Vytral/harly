@@ -4098,10 +4098,10 @@
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Email # candidate} other {Email # candidates}}",
-        "variablesHint": "Variables like {example} are filled in per candidate when sending.",
+        "variablesHint": "Variables like {example} are filled in per candidate. Preview the email for a real recipient before sending.",
         "sendFailed": "Could not send the emails.",
         "partialSend": "{sent} sent, {failed} failed.",
-        "queued": "{count, plural, one {Email queued for # candidate.} other {Email queued for # candidates.}}",
+        "queued": "{count, plural, one {Email queued for # candidate; it is sending now.} other {Email queued for # candidates; they are sending now.}}",
         "startFromTemplate": "Start from a template",
         "templateLoaded": "Loaded into this email",
         "chooseTemplate": "Choose a template (optional)",
@@ -4111,7 +4111,19 @@
         "messagePlaceholder": "Hi {variable},\n\n…",
         "cancel": "Cancel",
         "sending": "Sending…",
-        "sendToAll": "Send to all"
+        "sendToAll": "Send to all",
+        "sent": "{count, plural, one {Email sent to # candidate.} other {Email sent to # candidates.}}",
+        "preview": "Preview",
+        "previewTitle": "Preview",
+        "previewRecipient": "Preview as",
+        "previewTo": "To {name} ({email})",
+        "previewNobody": "Nobody in this selection can receive the email.",
+        "previewCount": "{count, plural, =0 {No candidate will receive this email.} one {# candidate will receive this email.} other {# candidates will receive this email.}}",
+        "previewStale": "You changed the email after this preview. Preview it again to send.",
+        "sendToCount": "{count, plural, =0 {Send} one {Send to #} other {Send to #}}",
+        "skippedSample": "{count} sample candidates skipped.",
+        "skippedSuppressed": "{count} skipped because their address bounced or opted out.",
+        "skippedMissingValue": "{count} skipped because a variable has no value for them."
       },
       "CandidateActionBar": {
         "resumeTitle": "{name}’s resume"
@@ -11855,7 +11867,9 @@
         "noJobForCandidate": "No job found for this candidate.",
         "suggestionFailed": "Suggestion failed. Check your AI settings.",
         "invalidInput": "Invalid input.",
-        "exportTooLarge": "This export contains {total, number} rows. Narrow the filters to {max, number} or fewer candidates."
+        "exportTooLarge": "This export contains {total, number} rows. Narrow the filters to {max, number} or fewer candidates.",
+        "bulkEmailVariableUnavailable": "{variables} cannot be used in a bulk email because it has no value to fill in. Use the candidate, job and company variables.",
+        "bulkEmailNoRecipients": "Nobody in this selection can receive the email: they are sample data, opted out, or a variable has no value for them."
       },
       "validation": {
         "noteBodyRequired": "Note body is required.",
@@ -12464,7 +12478,8 @@
       },
       "sendFailure": {
         "sampleRecipient": "This is a sample-data address and can't receive email.",
-        "generic": "Unable to send. Please try again."
+        "generic": "Unable to send. Please try again.",
+        "suppressed": "This address bounced or opted out earlier, so Harly will not email it. An admin can lift the block in Settings, Email."
       }
     },
     "emailOutbox": {

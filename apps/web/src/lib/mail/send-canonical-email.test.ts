@@ -9,7 +9,7 @@ const state = vi.hoisted(() => ({
   send: vi.fn(),
   insertCanonical: vi.fn(),
   from: undefined as string | undefined,
-  flagEnabled: true,
+  suppressed: null as null | { email: string; reason: "bounce"; detail: null },
   senderError: null as unknown,
   failAcceptanceWrites: false,
 }));
@@ -93,8 +93,11 @@ vi.mock("@/lib/email", () => ({
 vi.mock("./canonical", () => ({
   insertCanonicalMessage: (...args: unknown[]) => state.insertCanonical(...args),
 }));
-vi.mock("./feature-flag", () => ({
-  isMailUnificationEnabled: async () => state.flagEnabled,
+vi.mock("@/lib/email/suppression", () => ({
+  findBlockingSuppression: async () => state.suppressed,
+}));
+vi.mock("@/lib/email/reply-to", () => ({
+  resolveCandidateReplyTo: async () => "reply+tok@replies.example.com",
 }));
 vi.mock("@/lib/logger", () => ({
   createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
@@ -122,7 +125,7 @@ beforeEach(() => {
   state.send.mockReset();
   state.insertCanonical.mockReset();
   state.from = undefined;
-  state.flagEnabled = true;
+  state.suppressed = null;
   state.senderError = null;
   state.failAcceptanceWrites = false;
 });
