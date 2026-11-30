@@ -60,7 +60,7 @@
     "ai": "^6.0.196",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
-    "better-auth": "^1.7.7",
+    "better-auth": "^1.7.29",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -103,7 +103,6 @@
   },
   "devDependencies": {
     "@apidevtools/swagger-parser": "^12.1.0",
-    "@better-auth/cli": "^1.4.21",
     "@formatjs/icu-messageformat-parser": "3.5.23",
     "@playwright/test": "^1.51.1",
     "@tailwindcss/postcss": "^4",
