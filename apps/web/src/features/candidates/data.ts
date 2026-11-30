@@ -1580,6 +1580,10 @@ export async function getCandidateProfile(candidateId: string) {
         "interview.canceled": tl("interviewCanceled"),
         "interview.completed": tl("interviewCompleted"),
         "interview.rescheduled": tl("interviewRescheduled"),
+        "interview.updated": tl("interviewUpdated"),
+        "interview.no_show": tl("interviewNoShow"),
+        "interview.confirmed": tl("interviewConfirmed"),
+        "interview.reschedule_requested": tl("interviewRescheduleRequested"),
       };
       const meta = isRecord(event.metadata) ? event.metadata : null;
       const interviewType =

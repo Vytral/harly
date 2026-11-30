@@ -55,6 +55,8 @@ export type WorkspaceBranding = {
   hideHarlyBranding: boolean;
   /** Gravatar pictures for candidates; off unless an admin enabled them. */
   gravatarEnabled: boolean;
+  /** Interviewers see others' scorecards only after submitting their own. */
+  blindFeedbackEnabled: boolean;
   /** IANA reporting time zone; null means UTC. */
   timezone: string | null;
 };
@@ -162,6 +164,7 @@ async function getWorkspaceBranding(
     sidebarLogoDarkUrl: settings?.sidebarLogoDarkUrl ?? null,
     hideHarlyBranding: settings?.hideHarlyBranding ?? false,
     gravatarEnabled: settings?.gravatarEnabled ?? false,
+    blindFeedbackEnabled: settings?.blindFeedbackEnabled ?? true,
     timezone: settings?.timezone ?? null,
   };
 }

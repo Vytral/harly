@@ -9411,6 +9411,13 @@
         "secretHint": "Encrypted at rest. Never visible again after saving.",
         "partialCredentials": "Enter both Client ID and Client Secret to replace the saved credentials.",
         "connectZoom": "Connect Zoom"
+      },
+      "blindFeedbackSettingsCard": {
+        "title": "Blind feedback",
+        "description": "Interviewers see other people's scorecards on a candidate only after they submit their own, so one opinion does not sway the next. Owners, admins and roles that edit jobs always see all feedback.",
+        "enabled": "Blind feedback is on.",
+        "disabled": "Blind feedback is off. Everyone with access sees all scorecards.",
+        "updateFailed": "Could not update the setting."
       }
     },
     "search": {
@@ -10358,7 +10365,11 @@
         "documentExpired": "Document expired",
         "documentActivity": "Document activity",
         "labelWithDetail": "{label}, {detail}",
-        "anonymized": "Candidate data anonymized (retention policy)"
+        "anonymized": "Candidate data anonymized (retention policy)",
+        "interviewUpdated": "Interview updated",
+        "interviewNoShow": "Candidate did not show up",
+        "interviewConfirmed": "Candidate confirmed the interview",
+        "interviewRescheduleRequested": "Candidate asked to reschedule"
       },
       "origin": {
         "review": "Review queue",
@@ -11564,6 +11575,9 @@
         "encryptionKeyMissing": "Server encryption key is not configured.",
         "credentialsRequired": "Both Client ID and Client Secret are required.",
         "notInstalled": "Zoom is not installed."
+      },
+      "blindFeedbackSettingsActions": {
+        "invalidSetting": "This setting isn't valid."
       }
     },
     "documents": {

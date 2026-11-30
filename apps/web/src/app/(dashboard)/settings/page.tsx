@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { CompanyBrandingSection } from "@/features/workspaces/CompanyBrandingSection";
+import { BlindFeedbackSettingsCard } from "@/features/workspaces/BlindFeedbackSettingsCard";
 import { GravatarSettingsCard } from "@/features/workspaces/GravatarSettingsCard";
 import { RejectionReasonsCard } from "@/features/rejection-reasons/RejectionReasonsCard";
 import { listRejectionReasons } from "@/features/rejection-reasons/data";
@@ -26,7 +27,12 @@ export default async function SettingsPage() {
       <CompanyBrandingSection
         workspace={branding}
         currentRole={context.role}
-        afterIdentity={<GravatarSettingsCard enabled={branding.gravatarEnabled} />}
+        afterIdentity={
+          <div className="space-y-6">
+            <GravatarSettingsCard enabled={branding.gravatarEnabled} />
+            <BlindFeedbackSettingsCard enabled={branding.blindFeedbackEnabled} />
+          </div>
+        }
       />
       <RejectionReasonsCard reasons={rejectionReasons} />
     </div>
