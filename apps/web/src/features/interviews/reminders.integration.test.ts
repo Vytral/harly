@@ -61,7 +61,6 @@ describe.skipIf(!runPipelineIntegration)("interview reminders and feedback chasi
     });
     return row!;
   }
-  const kinds = () => m.enqueue.mock.calls.map(([, kind]) => kind as string);
 
   beforeAll(async () => {
     fx = await createInterviewFixture();
@@ -80,14 +79,20 @@ describe.skipIf(!runPipelineIntegration)("interview reminders and feedback chasi
   });
 
   describe("sendInterviewReminders", () => {
+    // The sweep is global, so these look at this workspace's rows and emails only.
+    const mine = (kind: string) =>
+      m.enqueue.mock.calls.filter(([workspaceId, k]) => workspaceId === fx.workspaceId && k === kind);
+    const reminded = async (id: string) =>
+      (await db.select({ at: interviews.reminderSentAt }).from(interviews).where(eq(interviews.id, id)))[0]!.at;
+
     it("reminds the candidate and each interviewer once, about a day ahead", async () => {
       const row = await interview();
 
-      expect(await sendInterviewReminders()).toBe(1);
+      await sendInterviewReminders();
 
-      expect(kinds().filter((k) => k === "interview.reminder")).toHaveLength(1);
-      expect(kinds().filter((k) => k === "interview.interviewer")).toHaveLength(2);
-      const candidatePayload = m.enqueue.mock.calls.find(([, kind]) => kind === "interview.reminder")![2];
+      expect(mine("interview.reminder")).toHaveLength(1);
+      expect(mine("interview.interviewer")).toHaveLength(2);
+      const candidatePayload = mine("interview.reminder")[0]![2];
       expect(candidatePayload.candidateMessage).toBe("Bring a laptop");
       expect(JSON.stringify(candidatePayload)).not.toContain("INTERNAL ONLY");
       const [stored] = await db.select().from(interviews).where(eq(interviews.id, row.id));
@@ -96,23 +101,26 @@ describe.skipIf(!runPipelineIntegration)("interview reminders and feedback chasi
       expect(stored!.updatedAt.getTime()).toBe(row.updatedAt.getTime());
 
       m.enqueue.mockClear();
-      expect(await sendInterviewReminders()).toBe(0);
-      expect(m.enqueue).not.toHaveBeenCalled();
+      await sendInterviewReminders();
+      expect(mine("interview.reminder")).toHaveLength(0);
     });
 
     it("leaves alone interviews that are too far, too close, canceled or in the past", async () => {
-      await interview({ scheduledAt: new Date(Date.now() + 40 * HOUR) });
-      await interview({ scheduledAt: new Date(Date.now() + 10 * 60_000) });
-      await interview({ status: "canceled" });
-      await interview({ scheduledAt: new Date(Date.now() - HOUR) });
-      expect(await sendInterviewReminders()).toBe(0);
+      const rows = [
+        await interview({ scheduledAt: new Date(Date.now() + 40 * HOUR) }),
+        await interview({ scheduledAt: new Date(Date.now() + 10 * 60_000) }),
+        await interview({ status: "canceled" }),
+        await interview({ scheduledAt: new Date(Date.now() - HOUR) }),
+      ];
+      await sendInterviewReminders();
+      for (const row of rows) expect(await reminded(row.id)).toBeNull();
+      expect(mine("interview.reminder")).toHaveLength(0);
     });
 
     it("two overlapping runs send one reminder", async () => {
       await interview();
-      const [a, b] = await Promise.all([sendInterviewReminders(), sendInterviewReminders()]);
-      expect(a + b).toBe(1);
-      expect(kinds().filter((k) => k === "interview.reminder")).toHaveLength(1);
+      await Promise.all([sendInterviewReminders(), sendInterviewReminders()]);
+      expect(mine("interview.reminder")).toHaveLength(1);
     });
   });
 
