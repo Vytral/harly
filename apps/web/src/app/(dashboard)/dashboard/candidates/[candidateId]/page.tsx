@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { resolveMergedCandidate } from "@/features/candidates/merge-redirect";
 import { ArrowLeft, MapPin } from "lucide-react";
 
 import { CandidateAvatarEdit } from "@/features/candidates/CandidateAvatarEdit";
@@ -66,6 +67,18 @@ export default async function CandidateDetailPage({
 }: CandidateDetailPageProps) {
   const [{ candidateId }, rawSearchParams] = await Promise.all([params, searchParams]);
   const navigationContext = parseCandidateNavigation(rawSearchParams);
+
+  // A merged duplicate's old link leads to the candidate it was merged into,
+  // when the viewer can open that one.
+  const merged = await resolveMergedCandidate(candidateId);
+  if (merged) {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(rawSearchParams)) {
+      if (typeof value === "string") query.set(key, value);
+    }
+    const suffix = query.toString();
+    redirect(`/dashboard/candidates/${merged}${suffix ? `?${suffix}` : ""}` as Route);
+  }
 
   try {
     await requireCandidatePermission("candidates:view", candidateId);
@@ -409,8 +422,10 @@ export default async function CandidateDetailPage({
 
             <DuplicateDetectionCard
               candidateId={candidate.id}
+              candidateName={fullName}
               suspects={suspectCandidates}
               aiConfigured={aiConfigured}
+              canMerge={canEditCandidates && canDeleteCandidates}
             />
 
             <CandidateProfileTabs

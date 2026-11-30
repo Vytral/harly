@@ -1993,6 +1993,8 @@ export async function listTrashedCandidates(): Promise<TrashedCandidateItem[]> {
       and(
         eq(candidates.workspaceId, workspace.id),
         isNotNull(candidates.deletedAt),
+        // A merged duplicate is a redirect stub, not something to restore.
+        isNull(candidates.mergedIntoId),
         candidateScopeSql(actor, candidates.id),
       ),
     )
@@ -2114,7 +2116,7 @@ export async function trashCandidates(candidateIds: string[]) {
   return { ok: true, count: rows.length, ids: rows.map((row) => row.id) } as const;
 }
 
-/** Restore a candidate out of the trash. */
+/** Restore a candidate out of the trash. A merged duplicate cannot be restored: its data moved to the survivor. */
 export async function restoreCandidate(
   candidateId: string,
   options?: CandidateLifecycleOptions,
@@ -2130,6 +2132,7 @@ export async function restoreCandidate(
       and(
         eq(candidates.id, candidateId),
         eq(candidates.workspaceId, workspace.id),
+        isNull(candidates.mergedIntoId),
         scope,
       ),
     )

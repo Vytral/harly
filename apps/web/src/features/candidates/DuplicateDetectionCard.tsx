@@ -10,6 +10,7 @@ import { detectCandidateDuplicatesAction, type DuplicateMatch } from "@/features
 import { AiButton } from "@/components/ui/AiButton";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { MergeCandidatesDialog } from "@/features/candidates/MergeCandidatesDialog";
 
 type SuspectCandidate = {
   candidateId: string;
@@ -19,13 +20,20 @@ type SuspectCandidate = {
 
 export function DuplicateDetectionCard({
   candidateId,
+  candidateName,
   suspects,
   aiConfigured,
+  canMerge = false,
 }: {
   candidateId: string;
+  candidateName: string;
   suspects: SuspectCandidate[];
   aiConfigured: boolean;
+  /** The viewer may edit and delete candidates (the server checks again). */
+  canMerge?: boolean;
 }) {
+  const [mergeWith, setMergeWith] = useState<{ candidateId: string; fullName: string } | null>(null);
+  const mergeLabel = useTranslations("features.candidates.merge");
   const t = useTranslations("features.candidates.DuplicateDetectionCard");
   const locale = useLocale();
   const [matches, setMatches] = useState<DuplicateMatch[] | null>(null);
@@ -55,6 +63,17 @@ export function DuplicateDetectionCard({
     });
   }
 
+  const mergeDialog = mergeWith ? (
+    <MergeCandidatesDialog
+      open
+      onOpenChange={(open) => {
+        if (!open) setMergeWith(null);
+      }}
+      current={{ candidateId, fullName: candidateName }}
+      other={mergeWith}
+    />
+  ) : null;
+
   // After AI check with no matches
   if (checked && matches !== null && matches.length === 0) {
     return null;
@@ -81,18 +100,30 @@ export function DuplicateDetectionCard({
                   </Link>
                   <p className="text-xs text-muted-foreground truncate">{matchReason(m)}</p>
                 </div>
-                <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${
-                    m.confidence === "high"
-                      ? "bg-destructive/10 text-destructive"
-                      : "bg-clay/15 text-clay"
-                  }`}
-                >
-                  {m.confidence === "high" ? t("likelyDuplicate") : t("possibleMatch")}
+                <span className="flex shrink-0 items-center gap-2">
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                      m.confidence === "high"
+                        ? "bg-destructive/10 text-destructive"
+                        : "bg-clay/15 text-clay"
+                    }`}
+                  >
+                    {m.confidence === "high" ? t("likelyDuplicate") : t("possibleMatch")}
+                  </span>
+                  {canMerge ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setMergeWith({ candidateId: m.candidateId, fullName: m.fullName })}
+                    >
+                      {mergeLabel("action")}
+                    </Button>
+                  ) : null}
                 </span>
               </li>
             ))}
           </ul>
+          {mergeDialog}
         </CardContent>
       </Card>
     );
@@ -121,12 +152,24 @@ export function DuplicateDetectionCard({
         ) : (
           <div className="flex flex-wrap gap-2">
             {suspects.map((s) => (
-              <Button key={s.candidateId} asChild size="sm" variant="outline">
-                <Link href={`/dashboard/candidates/${s.candidateId}`}>{t("viewCandidate", { name: s.fullName })}</Link>
-              </Button>
+              <span key={s.candidateId} className="flex items-center gap-1">
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`/dashboard/candidates/${s.candidateId}`}>{t("viewCandidate", { name: s.fullName })}</Link>
+                </Button>
+                {canMerge ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setMergeWith({ candidateId: s.candidateId, fullName: s.fullName })}
+                  >
+                    {mergeLabel("action")}
+                  </Button>
+                ) : null}
+              </span>
             ))}
           </div>
         )}
+        {mergeDialog}
       </CardContent>
     </Card>
   );
