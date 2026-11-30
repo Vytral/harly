@@ -35,7 +35,7 @@ export function ContrastNotice({
           key={w.id}
           className="flex gap-2.5 rounded-[var(--radius-inner)] border border-warning-clay/25 bg-warning-clay/[0.07] px-3 py-2.5"
         >
-          <AlertIcon className="mt-0.5 size-4 shrink-0 text-warning-clay" strokeWidth={1.8} />
+          <AlertIcon className="mt-0.5 size-4 shrink-0 text-warning-clay" />
           <div className="min-w-0 flex-1 space-y-1.5">
             <p className="text-[12px] leading-snug text-near-ink">{w.message}</p>
             {w.suggestion ? (

@@ -1372,7 +1372,7 @@ export function ApplyForm({
           style={{ backgroundColor: "var(--board-primary)" }}
           aria-hidden
         >
-          <Check className="size-6" strokeWidth={2.5} />
+          <Check className="size-6" />
         </span>
         <p className="mt-4 text-xs font-medium uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
           {t("success.eyebrow")}
@@ -1898,7 +1898,7 @@ export function ApplyForm({
                         style={{ backgroundColor: "var(--board-primary)" }}
                         aria-hidden
                       >
-                        <Check className="size-3" strokeWidth={3} />
+                        <Check className="size-3 stroke-[2.5]" />
                       </span>
                       {resumeFile.name} ({formatFileSize(resumeFile.size)})
                     </p>
@@ -1932,7 +1932,7 @@ export function ApplyForm({
                       }}
                       aria-hidden
                     >
-                      <UploadCloud className="size-5" strokeWidth={1.6} />
+                      <UploadCloud className="size-5" />
                     </span>
                     <p className="text-sm text-zinc-700 dark:text-zinc-300">
                       {isDragging
@@ -1966,7 +1966,7 @@ export function ApplyForm({
                       }}
                       aria-hidden
                     >
-                      <Upload className="size-[18px]" strokeWidth={1.8} />
+                      <Upload className="size-[18px]" />
                     </span>
                     <div>
                       <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
@@ -1997,7 +1997,7 @@ export function ApplyForm({
                       style={{ backgroundColor: "var(--board-primary)" }}
                       aria-hidden
                     >
-                      <Check className="size-3" strokeWidth={3} />
+                      <Check className="size-3 stroke-[2.5]" />
                     </span>
                     {resumeFile.name} ({formatFileSize(resumeFile.size)})
                   </p>
@@ -2022,7 +2022,7 @@ export function ApplyForm({
                         color: "var(--board-primary)",
                       }}
                     >
-                      <Paperclip className="size-4" strokeWidth={2} />
+                      <Paperclip className="size-4" />
                       {isDragging ? t("resume.dropHere") : t("resume.uploadFile")}
                     </span>
                     <span className="text-sm text-zinc-500 dark:text-zinc-400">
@@ -2169,7 +2169,7 @@ export function ApplyForm({
                 </FieldLabel>
                 <div className="relative mt-1.5">
                   <InputIcon>
-                    <MapPin className="size-4" strokeWidth={1.8} />
+                    <MapPin className="size-4" />
                   </InputIcon>
                   <input
                     name="address"
@@ -2250,7 +2250,7 @@ export function ApplyForm({
                         onClick={addEducationEntry}
                         className={secondaryButtonClass}
                       >
-                        <Plus className="size-4" strokeWidth={2} />
+                        <Plus className="size-4" />
                         {t("profile.addEducation")}
                       </button>
                     </div>
@@ -2286,7 +2286,7 @@ export function ApplyForm({
                         onClick={addExperienceEntry}
                         className={secondaryButtonClass}
                       >
-                        <Plus className="size-4" strokeWidth={2} />
+                        <Plus className="size-4" />
                         {t("profile.addExperience")}
                       </button>
                     </div>
@@ -2321,7 +2321,7 @@ export function ApplyForm({
                   onClick={() => setShowLinks(true)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3.5 py-2 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800/50"
                 >
-                  <Plus className="size-4" strokeWidth={2} />
+                  <Plus className="size-4" />
                   {t("links.add")}
                 </button>
               ) : (
@@ -2411,7 +2411,7 @@ export function ApplyForm({
                       <p className={hintClass}>{t("links.websiteExample")}</p>
                       <div className="relative mt-1.5">
                         <InputIcon>
-                          <Globe className="size-4" strokeWidth={1.8} />
+                          <Globe className="size-4" />
                         </InputIcon>
                         <input
                           name="websiteUrl"
@@ -2675,7 +2675,7 @@ export function ApplyForm({
                 ? t("submit.submitting")
                 : t("submit.submit")}
             {!isSubmittingForm && !isPending ? (
-              <Send className="size-4" strokeWidth={2} />
+              <Send className="size-4" />
             ) : null}
           </button>
         </>
@@ -2717,7 +2717,7 @@ export function ApplyForm({
                     style={{ backgroundColor: "var(--board-primary)" }}
                     aria-hidden
                   >
-                    <Check className="size-3" strokeWidth={3} />
+                    <Check className="size-3 stroke-[2.5]" />
                   </span>
                   {t("resume.uploaded", {
                     name: resumeFile.name,
@@ -2746,7 +2746,7 @@ export function ApplyForm({
                     }}
                     aria-hidden
                   >
-                    <UploadCloud className="size-5" strokeWidth={1.8} />
+                    <UploadCloud className="size-5" />
                   </span>
                   <p className="text-sm text-zinc-700 dark:text-zinc-300">
                     {isDragging
@@ -2928,7 +2928,7 @@ export function ApplyForm({
                     onClick={() => setShowLinks(true)}
                     className={`inline-flex items-center gap-1.5 ${rBtnLg} border border-zinc-200 px-3.5 py-2 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800/50`}
                   >
-                    <Plus className="size-4" strokeWidth={2} />
+                    <Plus className="size-4" />
                     {t("links.add")}
                   </button>
                 ) : (
@@ -3010,7 +3010,7 @@ export function ApplyForm({
                         </FieldLabel>
                         <div className="relative mt-1.5">
                           <InputIcon>
-                            <Globe className="size-4" strokeWidth={1.8} />
+                            <Globe className="size-4" />
                           </InputIcon>
                           <input
                             name="websiteUrl"
@@ -3069,7 +3069,7 @@ export function ApplyForm({
                         onClick={addEducationEntry}
                         className={secondaryButtonClass}
                       >
-                        <Plus className="size-4" strokeWidth={2} />
+                        <Plus className="size-4" />
                         {t("profile.addEducation")}
                       </button>
                     </div>
@@ -3105,7 +3105,7 @@ export function ApplyForm({
                         onClick={addExperienceEntry}
                         className={secondaryButtonClass}
                       >
-                        <Plus className="size-4" strokeWidth={2} />
+                        <Plus className="size-4" />
                         {t("profile.addExperience")}
                       </button>
                     </div>

@@ -33,18 +33,18 @@ import {
 } from "@/features/developers/webhook-ui";
 import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
 import {
-  ArrowsClockwiseIcon,
   ArrowUpRightIcon,
-  CheckCircleIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
   CopyIcon,
-  DotsThreeVerticalIcon,
-  PaperPlaneDuotoneIcon,
+  EllipsisVerticalIcon,
+  LoaderCircleIcon,
   PlusIcon,
-  ShieldCheckDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-  WebhooksDuotoneIcon,
-} from "@/components/ui/icons/phosphor";
+  RefreshCwIcon,
+  SendIcon,
+  ShieldCheckIcon,
+  WebhookIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
@@ -195,13 +195,12 @@ export function WebhooksSection({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={WebhooksDuotoneIcon}
         title={t("webhooksTitle")}
         description={t("sectionDescription")}
         action={
           <>
             <Button variant="outline" onClick={() => setGuideOpen(true)}>
-              <ShieldCheckDuotoneIcon className="size-4" /> {t("verifySignatures")}
+              <ShieldCheckIcon className="size-4" /> {t("verifySignatures")}
             </Button>
             {canManage ? (
               <Button onClick={() => setFormFor("new")}>
@@ -226,7 +225,7 @@ export function WebhooksSection({
 
       {webhooks.length === 0 ? (
         <EmptyRow
-          icon={WebhooksDuotoneIcon}
+          icon={WebhookIcon}
           title={t("emptyTitle")}
           description={t("emptyDescription")}
           action={
@@ -430,9 +429,9 @@ function EndpointRow({
           <div className="flex shrink-0 items-center gap-1.5">
             <Button size="sm" variant="outline" onClick={onTest} disabled={busy || running || !hook.enabled}>
               {running ? (
-                <SpinnerIcon className="size-3.5 animate-spin" />
+                <LoaderCircleIcon className="size-3.5 animate-spin" />
               ) : (
-                <PaperPlaneDuotoneIcon className="size-3.5" />
+                <SendIcon className="size-3.5" />
               )}
               {t("sendTestEvent")}
             </Button>
@@ -447,7 +446,7 @@ function EndpointRow({
                   className="text-muted-foreground"
                   aria-label={t("actionsFor", { name: shortUrl(hook.url, 32) })}
                 >
-                  <DotsThreeVerticalIcon className="size-4" />
+                  <EllipsisVerticalIcon className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -485,9 +484,9 @@ function TestResult({ result, onDismiss }: { result: WebhookTestResult; onDismis
       )}
     >
       {ok ? (
-        <CheckCircleIcon className="mt-0.5 size-4 shrink-0 text-success-olive" />
+        <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-success-olive" />
       ) : (
-        <WarningCircleIcon className="mt-0.5 size-4 shrink-0 text-danger-rust" />
+        <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-danger-rust" />
       )}
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className="font-medium">
@@ -732,7 +731,7 @@ function EndpointForm({
           {t("cancel")}
         </Button>
         <Button onClick={submit} disabled={pending}>
-          {pending ? <SpinnerIcon className="size-4 animate-spin" /> : null}
+          {pending ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
           {editing ? t("saveChanges") : t("createEndpoint")}
         </Button>
       </DialogFooter>
@@ -995,9 +994,9 @@ function DeliveryItem({
         </div>
         <Button size="sm" variant="outline" disabled={retrying || inFlight} onClick={onRetry}>
           {retrying ? (
-            <SpinnerIcon className="size-3.5 animate-spin" />
+            <LoaderCircleIcon className="size-3.5 animate-spin" />
           ) : (
-            <ArrowsClockwiseIcon className="size-3.5" />
+            <RefreshCwIcon className="size-3.5" />
           )}
           {t("retry")}
         </Button>

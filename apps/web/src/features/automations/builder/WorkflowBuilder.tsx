@@ -888,7 +888,7 @@ export function WorkflowBuilder({
                       )}
                     >
                       {aiOpen ? (
-                        <X className="size-[17px]" strokeWidth={2} />
+                        <X className="size-[17px]" />
                       ) : (
                         <Image
                           src="/harly-ai-animado.svg"

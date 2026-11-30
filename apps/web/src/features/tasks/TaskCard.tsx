@@ -165,10 +165,10 @@ export function TaskCardView({
             aria-label={t("statusAction", { status: t(`statuses.${task.status}`) })}
             className={cn("mt-0.5 shrink-0 rounded-full transition hover:scale-110 active:scale-95", STATUS_COLOR[task.status])}
           >
-            <StatusIcon className="size-[18px]" strokeWidth={2} />
+            <StatusIcon className="size-[18px]" />
           </button>
         ) : (
-          <StatusIcon className={cn("mt-0.5 size-[18px] shrink-0", STATUS_COLOR[task.status])} strokeWidth={2} />
+          <StatusIcon className={cn("mt-0.5 size-[18px] shrink-0", STATUS_COLOR[task.status])} />
         )}
 
         <p className={cn("min-w-0 flex-1 text-sm font-medium leading-snug", done && "text-muted-foreground line-through")}>

@@ -7,13 +7,13 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
 import {
-  AuditDuotoneIcon,
-  CaretDownIcon,
   CheckIcon,
+  ChevronDownIcon,
   CopyIcon,
-  DownloadDuotoneIcon,
+  DownloadIcon,
+  ScrollTextIcon,
   SearchIcon,
-} from "@/components/ui/icons/phosphor";
+} from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { cn, copyText } from "@/lib/utils";
@@ -131,7 +131,6 @@ export function AuditLogsCard({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={AuditDuotoneIcon}
         title={t("title")}
         description={t("description")}
         badge={
@@ -193,7 +192,7 @@ export function AuditLogsCard({
         {canExport ? (
           <div className="flex items-center gap-2">
             <a href={exportHref} className="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors hover:bg-accent">
-              <DownloadDuotoneIcon className="size-4" />
+              <DownloadIcon className="size-4" />
               CSV
             </a>
             <a href={jsonExportHref} className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium transition-colors hover:bg-accent">
@@ -222,7 +221,7 @@ export function AuditLogsCard({
                 <tr>
                   <td colSpan={6} className="py-16">
                     <div className="flex flex-col items-center gap-2 text-center">
-                      <AuditDuotoneIcon className="size-8 text-muted-foreground/40" />
+                      <ScrollTextIcon className="size-8 text-muted-foreground/40" />
                       <p className="text-sm font-medium text-foreground">
                         {hasFilter ? t("noMatching") : t("noEvents")}
                       </p>
@@ -264,7 +263,7 @@ export function AuditLogsCard({
                             }}
                             className="flex size-5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted active:scale-95"
                           >
-                            <CaretDownIcon
+                            <ChevronDownIcon
                               className={cn(
                                 "size-3 transition-transform duration-150",
                                 expanded && "rotate-180",

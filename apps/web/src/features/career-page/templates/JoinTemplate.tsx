@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { ArrowUpRight, Check, ChevronRight, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useEnumLabels } from "@/lib/enum-labels";
 
 import { cn } from "@/lib/utils";
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
@@ -72,6 +73,7 @@ export function JoinTemplate({
   portalEnabled?: boolean;
 }) {
   const t = useTranslations("features.careerPage.joinTemplate");
+  const labels = useEnumLabels();
   const theme = careerTheme(config, workspace.primaryColor);
   const { accent, tintBg, tintInk } = theme;
   const base = boardBase(boardRoot);
@@ -88,16 +90,16 @@ export function JoinTemplate({
   const [location, setLocation] = useState(ALL);
 
   const departments = useMemo(() => facet(jobs, (j) => j.department), [jobs]);
-  const locations = useMemo(() => facet(jobs, jobLocation), [jobs]);
+  const locations = useMemo(() => facet(jobs, (j) => jobLocation(j, labels)), [jobs, labels]);
 
   const shown = useMemo(
     () =>
       jobs.filter((j) => {
         if (department !== ALL && j.department !== department) return false;
-        if (location !== ALL && jobLocation(j) !== location) return false;
+        if (location !== ALL && jobLocation(j, labels) !== location) return false;
         return true;
       }),
-    [jobs, department, location],
+    [jobs, department, location, labels],
   );
 
   const stats = config.overview.enabled ? visibleStats(config.overview.stats) : [];
@@ -106,11 +108,11 @@ export function JoinTemplate({
   const officeLocations = useMemo(() => {
     const map = new Map<string, number>();
     jobs.forEach((j) => {
-      const loc = jobLocation(j);
+      const loc = jobLocation(j, labels);
       map.set(loc, (map.get(loc) ?? 0) + 1);
     });
     return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
-  }, [jobs]);
+  }, [jobs, labels]);
 
   const subhead = config.hero.subhead || workspace.tagline;
   const excerpt = config.intro.body ? htmlToExcerpt(config.intro.body, Infinity) : "";
@@ -197,7 +199,7 @@ export function JoinTemplate({
                         ·
                       </span>
                     )}
-                    {Icon && <Icon className="size-3.5" strokeWidth={1.8} aria-hidden />}
+                    {Icon && <Icon className="size-3.5" aria-hidden />}
                     {st.value} {st.label}
                   </span>
                 );
@@ -325,17 +327,16 @@ export function JoinTemplate({
                         {job.title}
                       </span>
                       <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-soft-ink">
-                        <MapPin className="size-3.5 shrink-0" strokeWidth={1.8} aria-hidden />
-                        {jobLocation(job)}
+                        <MapPin className="size-3.5 shrink-0" aria-hidden />
+                        {jobLocation(job, labels)}
                         <span className="text-quiet-mist" aria-hidden>
                           ·
                         </span>
-                        {jobType(job)}
+                        {jobType(job, labels)}
                       </span>
                     </span>
                     <ChevronRight
                       className="size-4 shrink-0 text-soft-ink transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
-                      strokeWidth={1.8}
                       aria-hidden
                     />
                   </Link>
@@ -367,7 +368,6 @@ export function JoinTemplate({
                 <li key={`${v.title}-${i}`} className="flex items-start gap-2.5">
                   <Check
                     className="mt-0.5 size-4 shrink-0"
-                    strokeWidth={2}
                     style={{ color: "var(--career-accent)" }}
                     aria-hidden
                   />
@@ -409,7 +409,6 @@ export function JoinTemplate({
                   <span className="flex items-center gap-2 font-medium tracking-tight">
                     <MapPin
                       className="size-4 shrink-0"
-                      strokeWidth={1.8}
                       style={{ color: "var(--career-accent)" }}
                       aria-hidden
                     />
@@ -447,7 +446,7 @@ export function JoinTemplate({
                 style={{ backgroundColor: ctaBg, color: readableInk(ctaBg) }}
               >
                 {config.cta.buttonText || t("getInTouch")}
-                <ArrowUpRight className="size-4" strokeWidth={2} aria-hidden />
+                <ArrowUpRight className="size-4" aria-hidden />
               </a>
             )}
           </section>

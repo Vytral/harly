@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 
-import { CheckCircleIcon, ClockIcon, XCircleIcon } from "@/components/ui/icons/phosphor";
+import {
+  CircleCheckIcon,
+  CircleXIcon,
+  ClockIcon,
+} from "lucide-react";
 import { RelativeTime } from "@/lib/date-hydration";
 import { toast } from "@/lib/notification-island/toast";
 import { cn } from "@/lib/utils";
@@ -155,7 +159,7 @@ function ApprovalRow({
           onClick={() => decide("rejected")}
           className={cn("inline-flex items-center gap-1 rounded-[var(--radius-btn)] bg-danger-rust/10 px-2.5 py-1.5 text-xs font-medium text-danger-rust hover:bg-danger-rust/15 disabled:opacity-50")}
         >
-          <XCircleIcon className="size-3.5" /> {t("reject")}
+          <CircleXIcon className="size-3.5" /> {t("reject")}
         </button>}
         {!expired && <button
           type="button"
@@ -163,7 +167,7 @@ function ApprovalRow({
           onClick={() => decide("approved")}
           className="inline-flex items-center gap-1 rounded-[var(--radius-btn)] bg-near-ink px-2.5 py-1.5 text-xs font-medium text-primary-foreground hover:bg-near-ink/90 disabled:opacity-50"
         >
-          <CheckCircleIcon className="size-3.5" /> {t("approve")}
+          <CircleCheckIcon className="size-3.5" /> {t("approve")}
         </button>}
       </div>
     </div>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { eq, and, inArray, isNull } from "drizzle-orm";
 import type { Route } from "next";
 import { getTranslations } from "next-intl/server";
+import { enumLabels } from "@/lib/enum-labels";
 
 import {
   applications,
@@ -19,10 +20,6 @@ import { normalizeJobApplicationConfig } from "@/features/jobs/config";
 import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import { resolveApplicationConsentText } from "@/features/applications/consent";
 import { RichBody } from "@/features/career-page/RichBody";
-import {
-  MapPinIcon,
-  CurrencyDollarIcon,
-} from "@/components/ui/icons/phosphor";
 
 export const dynamic = "force-dynamic";
 
@@ -57,31 +54,9 @@ function formatSalary(
   return t("salary.upTo", { amount: fmt(max!), period: suffix });
 }
 
-const WORKPLACE_KEYS: Record<string, "remote" | "hybrid" | "onsite"> = {
-  remote: "remote",
-  hybrid: "hybrid",
-  onsite: "onsite",
-};
-
-const EMPLOYMENT_KEYS: Record<string, "fullTime" | "partTime" | "contract" | "internship"> = {
-  full_time: "fullTime",
-  part_time: "partTime",
-  contract: "contract",
-  internship: "internship",
-};
-
-function workplaceLabel(t: PortalT, value: string): string {
-  const key = WORKPLACE_KEYS[value];
-  return key ? t(`workplaceOptions.${key}`) : value;
-}
-
-function employmentLabel(t: PortalT, value: string): string {
-  const key = EMPLOYMENT_KEYS[value];
-  return key ? t(`employmentOptions.${key}`) : value;
-}
-
 export default async function JobDetailPage({ params }: PageProps) {
   const t = await getTranslations("pages.portalJobDetail.page");
+  const labels = enumLabels(await getTranslations("labels.enums"));
   const { jobId } = await params;
   const cookieStore = await cookies();
   const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
@@ -184,27 +159,9 @@ export default async function JobDetailPage({ params }: PageProps) {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             {job.title}
           </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-            {job.department && <span>{job.department}</span>}
-            {job.location && (
-              <span className="flex items-center gap-1">
-                <MapPinIcon className="size-3.5" />
-                {job.location}
-              </span>
-            )}
-            {job.workplaceType && (
-              <span>{workplaceLabel(t, job.workplaceType)}</span>
-            )}
-            {job.employmentType && (
-              <span>{employmentLabel(t, job.employmentType)}</span>
-            )}
-            {salary && (
-              <span className="flex items-center gap-1">
-                <CurrencyDollarIcon className="size-3.5" />
-                {salary}
-              </span>
-            )}
-          </div>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {[...labels.jobMeta(job), salary].filter(Boolean).join(" · ")}
+          </p>
         </div>
 
         {job.description && (

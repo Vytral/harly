@@ -14,7 +14,10 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CheckIcon, CopyIcon, PlugsConnectedIcon, RobotDuotoneIcon } from "@/components/ui/icons/phosphor";
+import {
+  CheckIcon,
+  CopyIcon,
+} from "lucide-react";
 import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
 import { revokeMcpConnectionAction, updateMcpSettingsAction } from "@/lib/mcp/settings-actions";
 import { toast } from "@/lib/notification-island/toast";
@@ -261,7 +264,6 @@ export function AiAgentsSettings(props: {
     <div className="space-y-6">
       <Card className="gap-5 p-6">
         <SectionHeader
-          icon={RobotDuotoneIcon}
           title={t("title")}
           description={t("description", { workspace: props.workspaceName })}
           badge={<StatusPill tone={enabled ? "on" : "off"}>{enabled ? t("statusOn") : t("statusOff")}</StatusPill>}
@@ -305,7 +307,6 @@ export function AiAgentsSettings(props: {
       {props.canUse ? (
         <Card className="gap-4 p-6">
           <SectionHeader
-            icon={PlugsConnectedIcon}
             title={props.canManage ? t("connectedAppsTitle") : t("yourConnectedAppsTitle")}
             description={props.canManage ? t("connectedAppsAdminDesc") : t("connectedAppsMemberDesc")}
           />
@@ -335,7 +336,6 @@ export function AiAgentsSettings(props: {
         <Card className="gap-0 overflow-hidden p-0">
           <div className="px-6 pt-6 pb-2">
             <SectionHeader
-              icon={RobotDuotoneIcon}
               title={t("controlsTitle")}
               description={t("controlsDesc")}
             />

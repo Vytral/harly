@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronsUpDown, Check, TriangleAlert } from "lucide-react";
+import {
+  Check,
+  ChevronsUpDown,
+  LoaderCircleIcon,
+  TriangleAlert,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import {
@@ -13,7 +18,6 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { SpinnerIcon } from "@/components/ui/icons/phosphor";
 import {
   formatContextWindow,
   formatPricePerM,
@@ -119,7 +123,7 @@ export function ModelCombobox({
             )}
           </span>
           {loading ? (
-            <SpinnerIcon className="size-4 shrink-0 text-muted-foreground" />
+            <LoaderCircleIcon className="size-4 shrink-0 text-muted-foreground animate-spin" />
           ) : (
             <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           )}

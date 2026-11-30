@@ -1,5 +1,6 @@
 import { CheckCircle2, Rocket } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useEnumLabels } from "@/lib/enum-labels";
 import type { Job } from "@harly/db";
 
 import type { HiringTeamMember, WorkspaceMemberOption } from "../hiring-team-data";
@@ -35,11 +36,7 @@ export function ReviewSection({
   workspaceSlug?: string;
 }) {
   const t = useTranslations("jobs.review");
-  const workplaceLabels: Record<string, string> = {
-    remote: t("remote"),
-    hybrid: t("hybrid"),
-    onsite: t("onsite"),
-  };
+  const labels = useEnumLabels();
   return (
     <div data-section="review" className="space-y-5">
       <div className="rounded-[var(--radius-card)] bg-card p-5 shadow-[var(--shadow-card)]">
@@ -52,7 +49,7 @@ export function ReviewSection({
               {title || t("newJob")}
             </p>
             <p className="mt-0.5 text-sm text-soft-ink">
-              {workplaceLabels[workplace] ?? workplace}
+              {labels.workplaceType(workplace)}
               {job ? ` · ${t("readyToSave")}` : ` · ${t("readyTo", { action: submitLabel.toLowerCase() })}`}
             </p>
           </div>

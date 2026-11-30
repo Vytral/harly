@@ -6,6 +6,7 @@ import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useEnumLabels } from "@/lib/enum-labels";
 import { stageLabel } from "@/features/pipeline/stage-label";
 import {
   ArrowRightLeft,
@@ -101,6 +102,7 @@ export function PipelineList({
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectTargets, setRejectTargets] = useState<RejectTarget[]>([]);
   const t = useTranslations("features.pipeline.PipelineList");
+  const labels = useEnumLabels();
   const confirmMessages = useTranslations("labels.pipeline.confirmation");
   const tStages = useTranslations("labels.pipeline.stages");
   const selectAllId = useId();
@@ -440,7 +442,7 @@ export function PipelineList({
                       {fullName}
                     </p>
                     <p className="truncate text-xs text-soft-ink">
-                      {a.source ? t("emailVia", { email: a.candidateEmail, source: a.source }) : a.candidateEmail}
+                      {a.source ? t("emailVia", { email: a.candidateEmail, source: labels.applicationSource(a.source) }) : a.candidateEmail}
                     </p>
                   </div>
                 </Link>

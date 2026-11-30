@@ -3,9 +3,8 @@ import { cn } from "@/lib/utils";
 import {
   ArrowUpRightIcon,
   InfoIcon,
-  LightningIcon,
-  LockSimpleIcon,
-} from "@/components/ui/icons/phosphor";
+  LockIcon,
+} from "lucide-react";
 
 import { WORKFLOW_TEMPLATES, getTemplate, templateCopy } from "./builder/templates";
 import { triggerMeta, type BuilderT } from "./builder/catalog";
@@ -87,7 +86,7 @@ export async function AutomationsDemo() {
           </p>
         </div>
         <span className="font-chrome inline-flex items-center gap-1.5 rounded-full bg-soft-kraft px-3 py-1 text-[12px] text-soft-ink">
-          <LockSimpleIcon className="size-3.5" /> {t("viewOnly")}
+          <LockIcon className="size-3.5" /> {t("viewOnly")}
         </span>
       </div>
 
@@ -127,16 +126,6 @@ export async function AutomationsDemo() {
             )}
           >
             <div className="flex items-start gap-3">
-              <span
-                className={cn(
-                  "mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg",
-                  recipe.enabled
-                    ? "bg-near-ink text-primary-foreground"
-                    : "bg-soft-kraft text-soft-ink",
-                )}
-              >
-                <LightningIcon className="size-4" />
-              </span>
               <div className="min-w-0">
                 <h2 className="truncate font-display text-base font-semibold text-near-ink">
                   {recipe.name}

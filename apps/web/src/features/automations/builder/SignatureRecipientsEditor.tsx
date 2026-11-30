@@ -2,7 +2,10 @@
 
 import { useTranslations } from "next-intl";
 
-import { PlusIcon, TrashIcon } from "@/components/ui/icons/phosphor";
+import {
+  PlusIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { builderFieldClass } from "./field-styles";
 
 export type SignatureRecipientDraft = { name: string; email: string };
@@ -78,7 +81,7 @@ export function SignatureRecipientsEditor({
               aria-label={t("removeSigner", { index: index + 1 })}
               className="rounded p-1 text-soft-ink hover:bg-danger-rust/10 hover:text-danger-rust"
             >
-              <TrashIcon className="size-3.5" />
+              <Trash2Icon className="size-3.5" />
             </button>
           </div>
           <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">

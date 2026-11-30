@@ -3,7 +3,13 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { stageLabel } from "@/features/pipeline/stage-label";
-import { Minus, ThumbsDown, ThumbsUp } from "lucide-react";
+import {
+  LoaderCircleIcon,
+  Minus,
+  ThumbsDown,
+  ThumbsUp,
+} from "lucide-react";
+import { HarlyAILogoMark } from "@/components/ui/icons/HarlyAILogoMark";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -16,11 +22,6 @@ import { useAdvanceAfterDecision } from "@/features/candidates/queue-navigation-
 import { Button } from "@/components/ui/button";
 import { SidePanel } from "@/components/ui/side-panel";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  MagicWandDuotoneIcon,
-  SparkleFillIcon,
-  SpinnerIcon,
-} from "@/components/ui/icons/phosphor";
 import { useAiEnabled } from "@/components/ai/AiAvailability";
 import { cn } from "@/lib/utils";
 
@@ -203,7 +204,7 @@ export function EvaluationDrawer({
                       : "text-muted-foreground hover:bg-muted",
                   )}
                 >
-                  <r.icon className="size-5" strokeWidth={1.8} />
+                  <r.icon className="size-5" />
                   {t(`ratings.${r.key}`)}
                 </button>
               );
@@ -232,9 +233,9 @@ export function EvaluationDrawer({
               )}
             >
               {suggesting ? (
-                <SpinnerIcon className="size-3.5 animate-spin" />
+                <LoaderCircleIcon className="size-3.5 animate-spin" />
               ) : (
-                <SparkleFillIcon className="size-3.5" />
+                <HarlyAILogoMark className="size-3.5" />
               )}
               {suggesting ? t("thinking") : t("suggestAttributes")}
             </button>
@@ -285,9 +286,9 @@ export function EvaluationDrawer({
               )}
             >
               {refining ? (
-                <SpinnerIcon className="size-3.5 animate-spin" />
+                <LoaderCircleIcon className="size-3.5 animate-spin" />
               ) : (
-                <MagicWandDuotoneIcon className="size-3.5" />
+                <HarlyAILogoMark className="size-3.5" />
               )}
               {refining ? t("refining") : t("refineWithAi")}
             </button>

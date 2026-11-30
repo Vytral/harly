@@ -4,7 +4,13 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
-import { Eye, EyeOff, Trash2, ExternalLink } from "lucide-react";
+import {
+  ExternalLink,
+  Eye,
+  EyeOff,
+  LoaderCircleIcon,
+  Trash2,
+} from "lucide-react";
 
 import {
   saveOAuthProviderAction,
@@ -18,7 +24,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
-import { SpinnerIcon } from "@/components/ui/icons/phosphor";
 
 type ProviderInfo = {
   id: OAuthProvider;
@@ -158,7 +163,7 @@ export function SsoConfigDrawer({
                 onClick={remove}
               >
                 {deleting ? (
-                  <SpinnerIcon className="size-4" />
+                  <LoaderCircleIcon className="size-4 animate-spin" />
                 ) : (
                   <Trash2 className="size-4" />
                 )}
@@ -172,7 +177,7 @@ export function SsoConfigDrawer({
                 {t("cancel")}
               </Button>
               <Button onClick={save} disabled={saving || !clientId.trim()}>
-                {saving ? <SpinnerIcon className="size-4" /> : null}
+                {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
                 {t("save")}
               </Button>
             </>
@@ -189,7 +194,7 @@ export function SsoConfigDrawer({
                 onClick={save}
                 disabled={saving || !clientId.trim() || !clientSecret.trim()}
               >
-                {saving ? <SpinnerIcon className="size-4" /> : null}
+                {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
                 {t("save")}
               </Button>
             </>

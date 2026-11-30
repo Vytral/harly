@@ -13,11 +13,11 @@ import {
 } from "@/features/developers/actions";
 import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
 import {
-  DotsThreeVerticalIcon,
-  KeyDuotoneIcon,
+  EllipsisVerticalIcon,
+  KeyRoundIcon,
+  LoaderCircleIcon,
   PlusIcon,
-  SpinnerIcon,
-} from "@/components/ui/icons/phosphor";
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { SecretField } from "@/components/ui/secret-field";
 import { Button } from "@/components/ui/button";
@@ -188,7 +188,6 @@ function ApiKeysSection({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={KeyDuotoneIcon}
         title={t("apiKeysTitle")}
         description={t("apiKeysDescription")}
         action={
@@ -269,14 +268,14 @@ function ApiKeysSection({
             disabled={pending}
             className="transition-transform active:scale-[0.97]"
           >
-            {pending && <SpinnerIcon className="size-4 animate-spin" />} {t("createKey")}
+            {pending && <LoaderCircleIcon className="size-4 animate-spin" />} {t("createKey")}
           </Button>
         </div>
       )}
 
       {apiKeys.length === 0 ? (
         <EmptyRow
-          icon={KeyDuotoneIcon}
+          icon={KeyRoundIcon}
           title={t("emptyTitle")}
           description={t("emptyDescription")}
         />
@@ -342,7 +341,7 @@ function ApiKeysSection({
                         className="shrink-0 text-muted-foreground"
                         aria-label={t("keyActions")}
                       >
-                        <DotsThreeVerticalIcon className="size-4" />
+                        <EllipsisVerticalIcon className="size-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
@@ -352,7 +351,7 @@ function ApiKeysSection({
                         onClick={() => revoke(key.id)}
                       >
                         {pending && revokingId === key.id && (
-                          <SpinnerIcon className="size-3.5 animate-spin" />
+                          <LoaderCircleIcon className="size-3.5 animate-spin" />
                         )}
                         {t("revokeKey")}
                       </DropdownMenuItem>

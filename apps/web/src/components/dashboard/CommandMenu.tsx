@@ -6,19 +6,23 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import {
+  BriefcaseIcon,
   CalendarClock,
+  CirclePlusIcon,
+  CircleUserIcon,
   ClipboardCheck,
   FileUp,
   Keyboard,
   ListChecks,
   ListTodo,
+  type LucideIcon,
   Mail,
   MoveRight,
   ScanSearch,
+  SearchIcon,
   UserPlus,
   UserX,
   X,
-  type LucideIcon,
 } from "lucide-react";
 
 import { UserAvatar } from "@/components/ui/UserAvatar";
@@ -39,12 +43,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  BriefcaseIcon,
-  MagnifyingGlassIcon,
-  PlusCircleIcon,
-  UserCircleIcon,
-} from "@/components/ui/icons/command";
 import { allNavItems, hasNavPermission } from "@/components/dashboard/nav-items";
 import { useWorkspaceSearch } from "@/features/search/use-workspace-search";
 import { presentResults } from "@/features/search/search-controller";
@@ -348,7 +346,7 @@ export function CommandMenu({
           className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-popover text-popover-foreground"
         >
           <CommandInput
-            icon={<MagnifyingGlassIcon className="size-5 shrink-0 text-ink-soft" />}
+            icon={<SearchIcon className="size-5 shrink-0 text-ink-soft" />}
             placeholder={t("placeholder")}
             value={input}
             onValueChange={handleInputChange}
@@ -512,7 +510,7 @@ export function CommandMenu({
                   onSelect={() => go(seeAllHref)}
                   className="gap-3 rounded-2xl"
                 >
-                  <MagnifyingGlassIcon className="size-4 shrink-0 text-ink-soft" />
+                  <SearchIcon className="size-4 shrink-0 text-ink-soft" />
                   {t("seeAll", { query: state.query })}
                 </CommandItem>
               </CommandGroup>
@@ -628,7 +626,7 @@ export function CommandMenu({
                     onSelect={() => go("/dashboard/jobs/new")}
                     className="gap-3 rounded-2xl"
                   >
-                    <PlusCircleIcon />
+                    <CirclePlusIcon className="size-4" />
                     {t("newJob")}
                   </CommandItem>
                   <CommandItem
@@ -636,7 +634,7 @@ export function CommandMenu({
                     onSelect={() => go("/account")}
                     className="gap-3 rounded-2xl"
                   >
-                    <UserCircleIcon />
+                    <CircleUserIcon className="size-4" />
                     {t("accountSettings")}
                   </CommandItem>
                 </CommandGroup>
@@ -678,7 +676,7 @@ function ResultIcon({
   if (group === "jobs") {
     return (
       <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sage">
-        <BriefcaseIcon className="text-sage-ink" />
+        <BriefcaseIcon className="size-4 text-sage-ink" />
       </span>
     );
   }

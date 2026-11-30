@@ -131,7 +131,7 @@ export function PrivacyRequestCard({
                 typeMeta.className,
               )}
             >
-              <typeMeta.icon className="size-4" strokeWidth={1.8} />
+              <typeMeta.icon className="size-4" />
             </span>
             <h3 className="font-medium">{tDsar(`type.${request.type}`)}</h3>
             <DsarStatusBadge

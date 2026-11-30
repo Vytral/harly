@@ -25,11 +25,11 @@ import {
 } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  GearSixIcon,
-  SealCheckDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  BadgeCheckIcon,
+  CircleAlertIcon,
+  LoaderCircleIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -110,7 +110,7 @@ export function MicrosoftTeamsConnectPanel({
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
               >
-                <GearSixIcon className="size-4" />
+                <SettingsIcon className="size-4" />
                 {open ? t("hideSettings") : t("manage")}
               </Button>
             ) : status.hasCredentials ? (
@@ -133,7 +133,7 @@ export function MicrosoftTeamsConnectPanel({
 
       {!status.hasCredentials && !isConnected ? (
         <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("credentialsHint", {
               code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
@@ -152,7 +152,7 @@ export function MicrosoftTeamsConnectPanel({
             <StatCell label="Teams">
               {status.enabled ? (
                 <>
-                  <SealCheckDuotoneIcon className="size-3.5 text-pine" />
+                  <BadgeCheckIcon className="size-3.5 text-pine" />
                   {t("ready")}
                 </>
               ) : (
@@ -167,9 +167,9 @@ export function MicrosoftTeamsConnectPanel({
                 className="flex items-center gap-1.5 text-sm font-medium text-pine hover:underline disabled:opacity-50"
               >
                 {testing ? (
-                  <SpinnerIcon className="size-3.5" />
+                  <LoaderCircleIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <SealCheckDuotoneIcon className="size-3.5" />
+                  <BadgeCheckIcon className="size-3.5" />
                 )}
                 {testing ? t("testing") : t("testConnection")}
               </button>
@@ -199,7 +199,7 @@ export function MicrosoftTeamsConnectPanel({
                 onClick={disconnect}
                 disabled={disconnecting}
               >
-                {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
+                {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
                 {t("disconnect")}
               </Button>
               <Button asChild size="sm" variant="outline">

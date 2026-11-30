@@ -51,7 +51,7 @@ export function CandidateStageStepper({
               )}
             >
               {state === "done" ? (
-                <Check className="size-3 text-success-olive" strokeWidth={2.4} />
+                <Check className="size-3 text-success-olive stroke-[2.5]" />
               ) : null}
               {stageLabel(stage.name)}
             </span>

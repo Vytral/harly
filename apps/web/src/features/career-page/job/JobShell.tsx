@@ -7,7 +7,7 @@ import { ArrowLeft, Briefcase, Building2, Check, Link2, MapPin, Wallet } from "l
 import { useLocale, useTranslations } from "next-intl";
 
 import { cn, copyText } from "@/lib/utils";
-import { formatEmploymentType, formatWorkplaceType } from "@/lib/format";
+import { useEnumLabels } from "@/lib/enum-labels";
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
 
 import type { CareerPageConfig } from "../config";
@@ -50,6 +50,7 @@ export function JobShell({
 }) {
   const t = useTranslations("features.careerPage.jobShell");
   const tMeta = useTranslations("labels.careerPage.jobMeta");
+  const labels = useEnumLabels();
   const locale = useLocale();
   const theme = careerTheme(config, workspace.primaryColor);
   const { accent, onAccent, accentText } = theme;
@@ -63,7 +64,7 @@ export function JobShell({
         : "max-w-4xl";
   const overviewHref = `${base}/jobs/${job.slug}` as Route;
   const applyHref = `${base}/apply/${job.slug}` as Route;
-  const meta = buildJobMeta(job, locale, tMeta);
+  const meta = buildJobMeta(job, locale, tMeta, labels);
   // Honour hero.logoType here too, so the wordmark choice carries to job pages.
   const logo =
     config.hero.logoType === "fullLogo"
@@ -191,7 +192,7 @@ export function JobShell({
                     : { color: onAccent }
                 }
               >
-                <ArrowLeft className="size-4" strokeWidth={2} />
+                <ArrowLeft className="size-4" />
                 {workspace.name}
               </Link>
             </div>
@@ -224,7 +225,7 @@ export function JobShell({
               href={(boardRoot || "/") as Route}
               className="inline-flex items-center gap-2 text-sm font-medium text-soft-ink transition-colors hover:text-near-ink"
             >
-              <ArrowLeft className="size-4" strokeWidth={1.8} aria-hidden />
+              <ArrowLeft className="size-4" aria-hidden />
               {logo ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -428,6 +429,7 @@ function JoinJobContent({
 }) {
   const t = useTranslations("features.careerPage.jobShell");
   const tMeta = useTranslations("labels.careerPage.jobMeta");
+  const labels = useEnumLabels();
   const locale = useLocale();
   const [copied, setCopied] = useState(false);
   const comp = formatCompensation(job, locale, tMeta);
@@ -460,22 +462,22 @@ function JoinJobContent({
         style={{ animationDelay: "40ms" }}
       >
         <span className="flex items-center gap-1.5">
-          <MapPin className="size-3.5" strokeWidth={1.8} />
-          {job.location ?? formatWorkplaceType(job.workplaceType)}
+          <MapPin className="size-3.5" />
+          {job.location ?? labels.workplaceType(job.workplaceType)}
         </span>
         <span className="flex items-center gap-1.5">
-          <Briefcase className="size-3.5" strokeWidth={1.8} />
-          {formatEmploymentType(job.employmentType)}
+          <Briefcase className="size-3.5" />
+          {labels.employmentType(job.employmentType)}
         </span>
         {job.department && (
           <span className="flex items-center gap-1.5">
-            <Building2 className="size-3.5" strokeWidth={1.8} />
+            <Building2 className="size-3.5" />
             {job.department}
           </span>
         )}
         {comp && (
           <span className="flex items-center gap-1.5">
-            <Wallet className="size-3.5" strokeWidth={1.8} />
+            <Wallet className="size-3.5" />
             {comp}
           </span>
         )}
@@ -505,7 +507,7 @@ function JoinJobContent({
               href={overviewHref}
               className="inline-flex items-center gap-1.5 text-sm font-medium text-soft-ink transition-colors hover:text-near-ink"
             >
-              <ArrowLeft className="size-3.5" strokeWidth={1.8} />
+              <ArrowLeft className="size-3.5" />
               {t("backToJob")}
             </Link>
           )}
@@ -522,12 +524,12 @@ function JoinJobContent({
           >
             {copied ? (
               <>
-                <Check className="size-3.5" strokeWidth={2} />
+                <Check className="size-3.5" />
                 {t("copied")}
               </>
             ) : (
               <>
-                <Link2 className="size-3.5" strokeWidth={1.8} />
+                <Link2 className="size-3.5" />
                 {t("copyLink")}
               </>
             )}

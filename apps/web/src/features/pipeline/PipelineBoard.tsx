@@ -22,7 +22,14 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { useRouter, useSearchParams } from "next/navigation";
-import { RotateCcw, UserPlus } from "lucide-react";
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  RotateCcw,
+  SearchIcon,
+  UserPlus,
+  XIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
@@ -85,12 +92,6 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
-import {
-  CaretDownIcon,
-  CheckIcon,
-  SearchIcon,
-  XIcon,
-} from "@/components/ui/icons/phosphor";
 import {
   Select,
   SelectContent,
@@ -688,7 +689,7 @@ export function PipelineBoard({
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm">
               {t("moveToStage")}
-              <CaretDownIcon className="size-4" />
+              <ChevronDownIcon className="size-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">

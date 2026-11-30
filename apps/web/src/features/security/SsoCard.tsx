@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl";
 
 import { authClient } from "@harly/auth/client";
 import { SectionHeader, StatusPill, BrandTile } from "@/features/workspaces/settings-ui";
-import { SsoDuotoneIcon, CheckIcon } from "@/components/ui/icons/phosphor";
+import {
+  CheckIcon,
+} from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { SsoConfigDrawer } from "@/features/security/SsoConfigDrawer";
 import { SsoProviderDrawer } from "@/features/security/SsoProviderDrawer";
@@ -98,7 +100,6 @@ export function SsoCard({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={SsoDuotoneIcon}
         title={t("title")}
         description={t("description")}
         badge={

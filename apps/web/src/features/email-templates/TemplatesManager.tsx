@@ -26,14 +26,13 @@ import {
   variablesForType,
 } from "@/features/email-templates/interpolate";
 import {
-  CaretRightIcon,
+  ChevronRightIcon,
   FileTextIcon,
   PlusIcon,
   SearchIcon,
-  StarFillIcon,
   StarIcon,
-  TrashIcon,
-} from "@/components/ui/icons/phosphor";
+  Trash2Icon,
+} from "lucide-react";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { Button } from "@/components/ui/button";
@@ -273,9 +272,6 @@ export function TemplatesManager({
         onClick={() => openNew(starter)}
         className="group flex w-full items-center gap-3 rounded-[var(--radius-inner)] px-3 py-3 text-left transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
-          <FileTextIcon className="size-4" />
-        </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-near-ink">{t(`starters.${starter.key}.name`)}</span>
@@ -285,7 +281,7 @@ export function TemplatesManager({
           </span>
           <span className="mt-0.5 block truncate text-[13px] text-soft-ink">{t(`starters.${starter.key}.subject`)}</span>
         </span>
-        <CaretRightIcon className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
+        <ChevronRightIcon className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
       </button>
     );
   }
@@ -350,10 +346,7 @@ export function TemplatesManager({
       {/* Empty state */}
       {templates.length === 0 ? (
         <div className="space-y-4">
-          <div className="flex items-center gap-4 rounded-[var(--radius-card)] bg-lime-wash px-5 py-5">
-            <span className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-btn)] bg-pure-snow text-near-ink">
-              <FileTextIcon className="size-5" />
-            </span>
+          <div className="rounded-[var(--radius-card)] bg-lime-wash px-5 py-5">
             <div className="min-w-0">
               <p className="text-[15px] font-semibold tracking-[-0.01em] text-near-ink">{t("emptyTitle")}</p>
               <p className="mt-0.5 text-sm text-soft-ink">
@@ -382,9 +375,6 @@ export function TemplatesManager({
               key={template.id}
               className="group flex items-start gap-3 px-4 py-4 transition-colors hover:bg-row-wash"
             >
-              <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
-                <FileTextIcon className="size-4" />
-              </span>
               <button
                 type="button"
                 disabled={isPending}
@@ -431,11 +421,9 @@ export function TemplatesManager({
                     disabled={isPending}
                     onClick={() => toggleActive(template)}
                   >
-                    {template.isActive ? (
-                      <StarFillIcon className="size-4" />
-                    ) : (
-                      <StarIcon className="size-4" />
-                    )}
+                    <StarIcon
+                      className={cn("size-4", template.isActive && "fill-current")}
+                    />
                   </Button>
                 ) : null}
                 <Button
@@ -446,9 +434,9 @@ export function TemplatesManager({
                   disabled={isPending}
                   onClick={() => remove(template)}
                 >
-                  <TrashIcon className="size-4" />
+                  <Trash2Icon className="size-4" />
                 </Button>
-                <CaretRightIcon aria-hidden className="size-4 text-quiet-mist" />
+                <ChevronRightIcon aria-hidden className="size-4 text-quiet-mist" />
               </div>
             </div>
           ))}

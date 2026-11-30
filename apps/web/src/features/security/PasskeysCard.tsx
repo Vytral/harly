@@ -10,11 +10,11 @@ import { randomId } from "@/lib/utils";
 
 import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
 import {
-  FingerPrintDuotoneIcon,
-  TrashIcon,
+  FingerprintIcon,
+  LoaderCircleIcon,
   PlusIcon,
-  SpinnerIcon,
-} from "@/components/ui/icons/phosphor";
+  Trash2Icon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -125,7 +125,6 @@ export function PasskeysCard({
         </DemoLockedNotice>
       ) : null}
       <SectionHeader
-        icon={FingerPrintDuotoneIcon}
         title={t("title")}
         description={t("description")}
         badge={
@@ -169,9 +168,9 @@ export function PasskeysCard({
               disabled={demoLocked || isPending}
             >
               {isPending ? (
-                <SpinnerIcon className="mr-1.5 size-3.5" />
+                <LoaderCircleIcon className="mr-1.5 size-3.5 animate-spin" />
               ) : (
-                <FingerPrintDuotoneIcon className="mr-1.5 size-3.5" />
+                <FingerprintIcon className="mr-1.5 size-3.5" />
               )}
               {t("register")}
             </Button>
@@ -195,7 +194,7 @@ export function PasskeysCard({
               className="flex items-center justify-between gap-4 rounded-[var(--radius-inner)] bg-card-inset px-4 py-3"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <FingerPrintDuotoneIcon className="size-5 shrink-0 text-muted-foreground" />
+                <FingerprintIcon className="size-5 shrink-0 text-muted-foreground" />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{pk.name}</p>
                   <p className="text-xs text-muted-foreground">
@@ -224,7 +223,7 @@ export function PasskeysCard({
                 onClick={() => handleDelete(pk.id)}
                 disabled={demoLocked || isPending}
               >
-                <TrashIcon className="size-4" />
+                <Trash2Icon className="size-4" />
                 <span className="sr-only">{t("remove")}</span>
               </Button>
             </div>

@@ -1,5 +1,7 @@
 import { useTranslations } from "next-intl";
-import { SignOutIcon } from "@/components/ui/icons/phosphor";
+import {
+  LogOutIcon,
+} from "lucide-react";
 import { signOutPortalAction } from "@/features/portal/actions";
 
 export function PortalSignOutButton() {
@@ -10,7 +12,7 @@ export function PortalSignOutButton() {
         type="submit"
         className="flex w-full items-center gap-2 px-2 py-1.5 text-sm text-rust transition-colors"
       >
-        <SignOutIcon className="size-4" />
+        <LogOutIcon className="size-4" />
         {t("signOut")}
       </button>
     </form>

@@ -2,27 +2,15 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { useEnumLabels } from "@/lib/enum-labels";
 import Link from "next/link";
 import type { Route } from "next";
 import {
-  Briefcase,
-  Building,
-  Calendar,
   ChevronDown,
   ChevronUp,
   ExternalLink,
-  FileSpreadsheet,
-  Globe,
-  Layers,
-  Mail,
-  Megaphone,
   MessageSquareText,
-  MousePointerClick,
-  Phone,
   Sparkles,
-  Upload,
-  UserPlus,
-  Users,
 } from "lucide-react";
 
 import type {
@@ -60,20 +48,6 @@ type Application = {
   source: string | null;
   rejection?: ApplicationRejectionSummary | null;
   answers: Array<{ id: string; label: string; type: string; answer: string }>;
-};
-
-const APPLICATION_SOURCE_ICON: Record<string, typeof Briefcase> = {
-  public_form: Briefcase,
-  csv_import: FileSpreadsheet,
-  referral: Users,
-  linkedin: Briefcase,
-  career_page: Globe,
-  agency: Building,
-  direct_apply: MousePointerClick,
-  internal: UserPlus,
-  email: Mail,
-  event: Megaphone,
-  manual: Upload,
 };
 
 function SectionLabel({
@@ -129,22 +103,16 @@ function ExperienceHeadline({ years }: { years: number | null }) {
   if (years === null) return null;
   return (
     <p className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground/90">
-      <Sparkles className="size-3.5 text-muted-foreground" strokeWidth={1.8} />
+      <Sparkles className="size-3.5 text-muted-foreground" />
       {t("yearsExperience", { count: years })}
     </p>
   );
 }
 
-function ApplicationMetaItem({
-  icon: Icon,
-  children,
-}: {
-  icon: typeof Calendar;
-  children: React.ReactNode;
-}) {
+/** One fact in an application's meta line; facts after the first get a dot separator. */
+function ApplicationMetaItem({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-      <Icon className="size-3 shrink-0" strokeWidth={1.8} />
+    <span className="text-xs text-muted-foreground [&:not(:first-child)]:before:mr-1.5 [&:not(:first-child)]:before:content-['·']">
       {children}
     </span>
   );
@@ -160,15 +128,12 @@ function ApplicationDisclosure({
   const stageLabel = useStageLabel();
   const [open, setOpen] = useState(false);
   const hasAnswers = application.answers.length > 0;
-  const SourceIcon = application.source ? APPLICATION_SOURCE_ICON[application.source] : null;
+  const labels = useEnumLabels();
 
   return (
     <div className="group/app space-y-0 py-4 first:pt-0 last:pb-0">
       <div className="flex items-center gap-3">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
-            <Briefcase className="size-3.5" strokeWidth={1.8} />
-          </span>
           <h3 className="truncate text-sm font-medium text-foreground">
             {application.jobTitle}
           </h3>
@@ -186,24 +151,24 @@ function ApplicationDisclosure({
           className="h-7 shrink-0 gap-1 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
         >
           <Link href={`/dashboard/pipeline?job=${application.jobId}` as Route}>
-            <ExternalLink className="size-3.5" strokeWidth={1.8} />
+            <ExternalLink className="size-3.5" />
             {t("pipeline")}
           </Link>
         </Button>
       </div>
 
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 pl-[2.4rem]">
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
         {application.currentStageName ? (
-          <ApplicationMetaItem icon={Layers}>
+          <ApplicationMetaItem>
             {stageLabel(application.currentStageName)}
           </ApplicationMetaItem>
         ) : null}
-        <ApplicationMetaItem icon={Calendar}>
+        <ApplicationMetaItem>
           <ShortDate value={application.appliedAt} />
         </ApplicationMetaItem>
-        {SourceIcon && application.source ? (
-          <ApplicationMetaItem icon={SourceIcon}>
-            {t(`sources.${application.source}`)}
+        {application.source ? (
+          <ApplicationMetaItem>
+            {labels.applicationSource(application.source)}
           </ApplicationMetaItem>
         ) : null}
         {hasAnswers ? (
@@ -213,12 +178,12 @@ function ApplicationDisclosure({
             aria-expanded={open}
             className="inline-flex items-center gap-1 rounded text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
           >
-            <MessageSquareText className="size-3 shrink-0" strokeWidth={1.8} />
+            <MessageSquareText className="size-3 shrink-0" />
             {t("answerCount", { count: application.answers.length })}
             {open ? (
-              <ChevronUp className="size-3 shrink-0" strokeWidth={2} />
+              <ChevronUp className="size-3 shrink-0" />
             ) : (
-              <ChevronDown className="size-3 shrink-0" strokeWidth={2} />
+              <ChevronDown className="size-3 shrink-0" />
             )}
           </button>
         ) : null}
@@ -309,9 +274,9 @@ export function CandidateDetailsPanel({
       >
         <span className="text-[15px] font-semibold tracking-[-0.01em]">{t("profile")}</span>
         {open ? (
-          <ChevronUp className="size-4 text-muted-foreground" strokeWidth={1.8} />
+          <ChevronUp className="size-4 text-muted-foreground" />
         ) : (
-          <ChevronDown className="size-4 text-muted-foreground" strokeWidth={1.8} />
+          <ChevronDown className="size-4 text-muted-foreground" />
         )}
       </button>
 
@@ -383,9 +348,8 @@ export function CandidateDetailsPanel({
                 value={
                   <a
                     href={`mailto:${email}`}
-                    className="inline-flex items-center gap-2 text-near-ink transition-colors hover:underline"
+                    className="text-near-ink transition-colors hover:underline"
                   >
-                    <Mail className="size-3.5 shrink-0 text-soft-ink" />
                     {email}
                   </a>
                 }
@@ -396,9 +360,8 @@ export function CandidateDetailsPanel({
                   value={
                     <a
                       href={`tel:${phone}`}
-                      className="inline-flex items-center gap-2 text-near-ink transition-colors hover:underline"
+                      className="text-near-ink transition-colors hover:underline"
                     >
-                      <Phone className="size-3.5 shrink-0 text-soft-ink" />
                       {phone}
                     </a>
                   }
@@ -412,9 +375,8 @@ export function CandidateDetailsPanel({
                       href={`https://maps.google.com/?q=${encodeURIComponent(address)}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 text-near-ink transition-colors hover:underline"
+                      className="text-near-ink transition-colors hover:underline"
                     >
-                      <Globe className="size-3.5 shrink-0 text-soft-ink" />
                       {address}
                     </a>
                   }
@@ -428,7 +390,7 @@ export function CandidateDetailsPanel({
                       href={linkedinUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 text-near-ink transition-colors hover:underline"
+                      className="text-near-ink transition-colors hover:underline"
                     >
                       <ExternalLink className="size-3.5 shrink-0 text-soft-ink" />
                       {linkedinUrl}
@@ -444,7 +406,7 @@ export function CandidateDetailsPanel({
                       href={githubUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 text-near-ink transition-colors hover:underline"
+                      className="text-near-ink transition-colors hover:underline"
                     >
                       <ExternalLink className="size-3.5 shrink-0 text-soft-ink" />
                       {githubUrl}
@@ -460,7 +422,7 @@ export function CandidateDetailsPanel({
                       href={websiteUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 text-near-ink transition-colors hover:underline"
+                      className="text-near-ink transition-colors hover:underline"
                     >
                       <ExternalLink className="size-3.5 shrink-0 text-soft-ink" />
                       {websiteUrl}

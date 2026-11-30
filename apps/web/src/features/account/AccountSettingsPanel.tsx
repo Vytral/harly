@@ -656,7 +656,7 @@ export function AccountSettingsPanel({
             aria-label={t("changeAvatar")}
             className="absolute inset-0 flex items-center justify-center rounded-full bg-black/0 text-white/0 transition-all duration-150 ease-out hover:bg-black/40 hover:text-white/90 focus-visible:bg-black/40 focus-visible:text-white/90 focus-visible:outline-none active:scale-[0.97]"
           >
-            <Camera className="size-5" strokeWidth={1.8} />
+            <Camera className="size-5" />
           </button>
           {image && (
             <button

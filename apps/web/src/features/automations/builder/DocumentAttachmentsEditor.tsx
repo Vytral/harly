@@ -2,7 +2,10 @@
 
 import { useTranslations } from "next-intl";
 
-import { CaretDownIcon, TrashIcon } from "@/components/ui/icons/phosphor";
+import {
+  ChevronDownIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { BuilderSelect } from "./inspector/BuilderSelect";
 
 export type DocumentAttachmentDraft = {
@@ -72,13 +75,13 @@ export function DocumentAttachmentsEditor({
         <div key={`${attachment.documentId}-${index}`} className="flex items-center gap-2 rounded-md border border-border/70 bg-warm-paper px-2 py-1.5">
           <span className="min-w-0 flex-1 truncate text-xs text-foreground">{index + 1}. {attachment.name}</span>
           <button type="button" onClick={() => move(index, -1)} disabled={index === 0} aria-label={t("moveUp", { name: attachment.name })} className="rounded p-1 text-soft-ink hover:bg-soft-kraft disabled:opacity-25">
-            <CaretDownIcon className="size-3.5 rotate-180" />
+            <ChevronDownIcon className="size-3.5 rotate-180" />
           </button>
           <button type="button" onClick={() => move(index, 1)} disabled={index === attachments.length - 1} aria-label={t("moveDown", { name: attachment.name })} className="rounded p-1 text-soft-ink hover:bg-soft-kraft disabled:opacity-25">
-            <CaretDownIcon className="size-3.5" />
+            <ChevronDownIcon className="size-3.5" />
           </button>
           <button type="button" onClick={() => remove(index)} aria-label={t("remove", { name: attachment.name })} className="rounded p-1 text-soft-ink hover:bg-danger-rust/10 hover:text-danger-rust">
-            <TrashIcon className="size-3.5" />
+            <Trash2Icon className="size-3.5" />
           </button>
         </div>
       ))}

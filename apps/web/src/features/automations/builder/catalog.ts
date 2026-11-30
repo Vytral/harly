@@ -16,22 +16,25 @@
  * with `catalog.` here, so the same translator can serve every builder helper.
  */
 
+import type { ComponentType } from "react";
 import type { useTranslations } from "next-intl";
+import { HarlyAILogoMark } from "@/components/ui/icons/HarlyAILogoMark";
 
 import {
-  ChatCircleDotsIcon,
-  CalendarBlankIcon,
-  CheckCircleIcon,
-  EnvelopeSimpleDuotoneIcon,
-  GearSixIcon,
-  KeyDuotoneIcon,
-  LightningIcon,
-  MagicWandDuotoneIcon,
-  PaperPlaneDuotoneIcon,
+  CalendarClockIcon,
+  CalendarPlusIcon,
+  CalendarIcon,
+  CircleCheckIcon,
+  KeyRoundIcon,
+  MailIcon,
+  MessageCircleMoreIcon,
   PencilIcon,
-  TrashIcon,
-  WebhooksDuotoneIcon,
-} from "@/components/ui/icons/phosphor";
+  SendIcon,
+  SettingsIcon,
+  Trash2Icon,
+  WebhookIcon,
+  ZapIcon,
+} from "lucide-react";
 
 import type { ActionType, Operator, WorkflowEvent } from "../schema";
 
@@ -211,7 +214,7 @@ export type ActionMeta = {
   group: "Pipeline" | "Candidate" | "Communication" | "Task" | "Meetings" | "Documents" | "External";
   /** Translated group name for headings. */
   groupLabel: string;
-  icon: typeof LightningIcon;
+  icon: ComponentType<{ className?: string }>;
   /** Config fields the editor renders, in order. */
   config: ConfigField[];
   /** Available in the v2 runtime (has a registered handler). False hides from picker. */
@@ -263,7 +266,7 @@ const ACTION_ROWS: ActionRow[] = [
   {
     type: "move_stage",
     group: "Pipeline",
-    icon: GearSixIcon,
+    icon: SettingsIcon,
     available: true,
     config: [
       { key: "toStageKind", kind: "select", options: STAGE_KIND_OPTIONS },
@@ -276,7 +279,7 @@ const ACTION_ROWS: ActionRow[] = [
   {
     type: "set_status",
     group: "Pipeline",
-    icon: CheckCircleIcon,
+    icon: CircleCheckIcon,
     available: true,
     config: [
       {
@@ -300,21 +303,21 @@ const ACTION_ROWS: ActionRow[] = [
   {
     type: "add_tag",
     group: "Candidate",
-    icon: LightningIcon,
+    icon: ZapIcon,
     available: true,
     config: [{ key: "label", kind: "tag", required: true, maxLength: 50, placeholder: true }],
   },
   {
     type: "remove_tag",
     group: "Candidate",
-    icon: TrashIcon,
+    icon: Trash2Icon,
     available: true,
     config: [{ key: "label", kind: "tag", required: true, maxLength: 50, placeholder: true }],
   },
   {
     type: "create_task",
     group: "Task",
-    icon: CheckCircleIcon,
+    icon: CircleCheckIcon,
     available: true,
     config: [
       { key: "title", kind: "text", required: true, maxLength: 200, placeholder: true },
@@ -327,7 +330,7 @@ const ACTION_ROWS: ActionRow[] = [
   {
     type: "send_slack",
     group: "Communication",
-    icon: ChatCircleDotsIcon,
+    icon: MessageCircleMoreIcon,
     available: true,
     config: [
       { key: "message", kind: "textarea", required: true, maxLength: 2000, placeholder: true },
@@ -336,7 +339,7 @@ const ACTION_ROWS: ActionRow[] = [
   {
     type: "send_email",
     group: "Communication",
-    icon: EnvelopeSimpleDuotoneIcon,
+    icon: MailIcon,
     available: true,
     config: [
       { key: "templateId", kind: "email-template" },
@@ -348,7 +351,7 @@ const ACTION_ROWS: ActionRow[] = [
   {
     type: "send_booking_link",
     group: "Meetings",
-    icon: CalendarBlankIcon,
+    icon: CalendarIcon,
     available: true,
     config: [
       { key: "toEmail", kind: "text", placeholder: true },
@@ -359,7 +362,7 @@ const ACTION_ROWS: ActionRow[] = [
   {
     type: "request_documents",
     group: "Documents",
-    icon: KeyDuotoneIcon,
+    icon: KeyRoundIcon,
     available: true,
     config: [
       { key: "items", kind: "document-list", required: true },
@@ -369,7 +372,7 @@ const ACTION_ROWS: ActionRow[] = [
   {
     type: "generate_document",
     group: "Documents",
-    icon: KeyDuotoneIcon,
+    icon: KeyRoundIcon,
     available: true,
     config: [
       { key: "templateId", kind: "document-template" },
@@ -399,7 +402,7 @@ const ACTION_ROWS: ActionRow[] = [
   {
     type: "schedule_interview",
     group: "Meetings",
-    icon: MagicWandDuotoneIcon,
+    icon: CalendarPlusIcon,
     available: true,
     config: [
       { key: "type", kind: "select", options: [{ value: "screening" }, { value: "culture_fit" }, { value: "technical" }, { value: "onsite" }, { value: "final" }] },
@@ -427,7 +430,7 @@ const ACTION_ROWS: ActionRow[] = [
   {
     type: "reschedule_interview",
     group: "Meetings",
-    icon: MagicWandDuotoneIcon,
+    icon: CalendarClockIcon,
     available: true,
     config: [
       { key: "interviewId", kind: "interview", required: true, placeholder: true },
@@ -439,14 +442,14 @@ const ACTION_ROWS: ActionRow[] = [
   {
     type: "cancel_interview",
     group: "Meetings",
-    icon: TrashIcon,
+    icon: Trash2Icon,
     available: true,
     config: [{ key: "interviewId", kind: "interview", required: true, placeholder: true }],
   },
   {
     type: "http_request",
     group: "External",
-    icon: WebhooksDuotoneIcon,
+    icon: WebhookIcon,
     available: true,
     config: [
       { key: "url", kind: "text", required: true, placeholder: "https://api.example.com/hook" },
@@ -461,21 +464,21 @@ const ACTION_ROWS: ActionRow[] = [
   {
     type: "send_telegram",
     group: "Communication",
-    icon: PaperPlaneDuotoneIcon,
+    icon: SendIcon,
     available: true,
     config: [{ key: "message", kind: "textarea", required: true, maxLength: 2000, placeholder: true }],
   },
   {
     type: "send_discord",
     group: "Communication",
-    icon: ChatCircleDotsIcon,
+    icon: MessageCircleMoreIcon,
     available: true,
     config: [{ key: "message", kind: "textarea", required: true, maxLength: 2000, placeholder: true }],
   },
   {
     type: "send_in_app_alert",
     group: "Communication",
-    icon: EnvelopeSimpleDuotoneIcon,
+    icon: MailIcon,
     available: true,
     config: [
       { key: "recipientUserId", kind: "owner" },
@@ -487,7 +490,7 @@ const ACTION_ROWS: ActionRow[] = [
   {
     type: "create_offer",
     group: "Task",
-    icon: KeyDuotoneIcon,
+    icon: KeyRoundIcon,
     available: true,
     config: [
       { key: "title", kind: "text", required: true, maxLength: 200, placeholder: true },
@@ -503,14 +506,14 @@ const ACTION_ROWS: ActionRow[] = [
   {
     type: "send_offer",
     group: "Communication",
-    icon: PaperPlaneDuotoneIcon,
+    icon: SendIcon,
     available: true,
     config: [{ key: "offerId", kind: "text", required: true, placeholder: true }],
   },
-  { type: "ai_score", group: "Candidate", icon: MagicWandDuotoneIcon, available: true, config: [] },
-  { type: "erase_candidate_data", group: "Candidate", icon: TrashIcon, available: true, config: [] },
-  { type: "ai_summarize", group: "External", icon: MagicWandDuotoneIcon, available: false, config: [] },
-  { type: "ai_decide", group: "External", icon: MagicWandDuotoneIcon, available: false, config: [] },
+  { type: "ai_score", group: "Candidate", icon: HarlyAILogoMark, available: true, config: [] },
+  { type: "erase_candidate_data", group: "Candidate", icon: Trash2Icon, available: true, config: [] },
+  { type: "ai_summarize", group: "External", icon: HarlyAILogoMark, available: false, config: [] },
+  { type: "ai_decide", group: "External", icon: HarlyAILogoMark, available: false, config: [] },
 ];
 
 function resolveConfigField(actionKey: string, row: ConfigRow, t: BuilderT): ConfigField {

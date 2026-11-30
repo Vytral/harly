@@ -19,7 +19,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import {
   TargetIcon,
   UserPlusIcon,
-} from "@/components/ui/icons/phosphor";
+} from "lucide-react";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { duration, easing, resolveTransition } from "@/lib/motion";
 import { cn } from "@/lib/utils";

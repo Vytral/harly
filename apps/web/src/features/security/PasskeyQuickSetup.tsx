@@ -7,10 +7,10 @@ import { startRegistration } from "@simplewebauthn/browser";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
-  FingerPrintDuotoneIcon,
-  SpinnerIcon,
   CheckIcon,
-} from "@/components/ui/icons/phosphor";
+  FingerprintIcon,
+  LoaderCircleIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -66,7 +66,7 @@ export function PasskeyQuickSetup() {
   return (
     <div className="flex items-center justify-between gap-4 rounded-xl border bg-card px-4 py-3.5">
       <span className="flex items-start gap-3">
-        <FingerPrintDuotoneIcon className="mt-0.5 size-5 text-pine" />
+        <FingerprintIcon className="mt-0.5 size-5 text-pine" />
         <span>
           <span className="block text-sm font-medium text-foreground">
             {t("title")}
@@ -84,9 +84,9 @@ export function PasskeyQuickSetup() {
         disabled={isPending}
       >
         {isPending ? (
-          <SpinnerIcon className="mr-1.5 size-3.5" />
+          <LoaderCircleIcon className="mr-1.5 size-3.5 animate-spin" />
         ) : (
-          <FingerPrintDuotoneIcon className="mr-1.5 size-3.5" />
+          <FingerprintIcon className="mr-1.5 size-3.5" />
         )}
         {t("addPasskey")}
       </Button>

@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useEnumLabels } from "@/lib/enum-labels";
 
 import { cn } from "@/lib/utils";
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
@@ -24,7 +25,7 @@ import { CareerFaq } from "@/features/career-page/CareerFaq";
 import { CareerFooter } from "@/features/career-page/CareerFooter";
 import { RichBody } from "@/features/career-page/RichBody";
 import {
-  FILTER_META,
+  filterMeta,
   applyFacets,
   boardBase,
   emptySelection,
@@ -70,6 +71,7 @@ export function AshbyTemplate({
 }) {
   const t = useTranslations("features.careerPage.ashbyTemplate");
   const tFacets = useTranslations("labels.careerPage.facets");
+  const labels = useEnumLabels();
   const theme = careerTheme(config, workspace.primaryColor);
   const { accent, onAccent } = theme;
   const base = boardBase(boardRoot);
@@ -90,10 +92,10 @@ export function AshbyTemplate({
           key: k,
           label: tFacets(k),
           icon: ICONS[k],
-          values: facet(jobs, FILTER_META[k].pick),
+          values: facet(jobs, filterMeta(labels)[k].pick),
         }))
         .filter((g) => g.values.length > 0),
-    [jobs, enabled, tFacets],
+    [jobs, enabled, tFacets, labels],
   );
 
   function toggle(facetKey: FilterKind, value: string) {
@@ -105,7 +107,7 @@ export function AshbyTemplate({
     });
   }
 
-  const shown = useMemo(() => applyFacets(jobs, sel, query), [jobs, sel, query]);
+  const shown = useMemo(() => applyFacets(jobs, sel, labels, query), [jobs, sel, labels, query]);
   const groups = useMemo(() => groupByDepartment(shown, tFacets("other")), [shown, tFacets]);
   const activeCount = sel.department.size + sel.location.size + sel.type.size;
 
@@ -179,7 +181,7 @@ export function AshbyTemplate({
               <aside className="lg:sticky lg:top-8 lg:self-start">
                 <div className="flex items-center gap-2">
                   <div className="flex min-w-0 flex-1 items-center gap-2 rounded-[var(--career-r-inner,12px)] border border-hairline bg-pure-snow px-3 py-2 transition focus-within:border-near-ink">
-                    <Search className="size-4 shrink-0 text-soft-ink" strokeWidth={1.8} aria-hidden />
+                    <Search className="size-4 shrink-0 text-soft-ink" aria-hidden />
                     <label htmlFor={searchId} className="sr-only">
                       {t("searchRoles")}
                     </label>
@@ -200,7 +202,7 @@ export function AshbyTemplate({
                       aria-controls="career-facets"
                       className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-[var(--career-r-inner,12px)] border border-hairline bg-pure-snow px-3 text-sm font-medium text-near-ink lg:hidden"
                     >
-                      <SlidersHorizontal className="size-4" strokeWidth={1.8} aria-hidden />
+                      <SlidersHorizontal className="size-4" aria-hidden />
                       {activeCount > 0 ? t("filtersWithCount", { count: activeCount }) : t("filters")}
                     </button>
                   )}
@@ -210,7 +212,7 @@ export function AshbyTemplate({
                   {facetGroups.map((g) => (
                     <div key={g.key} role="group" aria-label={g.label} className="mt-7">
                       <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-soft-ink">
-                        <g.icon className="size-3.5" strokeWidth={2} aria-hidden />
+                        <g.icon className="size-3.5" aria-hidden />
                         {g.label}
                       </div>
                       <div className="mt-2.5 space-y-0.5">
@@ -236,7 +238,7 @@ export function AshbyTemplate({
                                 )}
                                 style={on ? { backgroundColor: accent, color: onAccent } : undefined}
                               >
-                                {on && <Check className="size-3" strokeWidth={3} aria-hidden />}
+                                {on && <Check className="size-3 stroke-[2.5]" aria-hidden />}
                               </span>
                               <span className="flex-1 truncate">{v}</span>
                             </button>
@@ -292,18 +294,17 @@ export function AshbyTemplate({
                                 </span>
                                 {/* Mobile keeps the meta, stacked under the title. */}
                                 <span className="mt-0.5 block text-sm text-soft-ink sm:hidden">
-                                  {jobLocation(job)} · {jobType(job)}
+                                  {jobLocation(job, labels)} · {jobType(job, labels)}
                                 </span>
                               </span>
                               <span className="hidden text-sm text-soft-ink sm:inline">
-                                {jobLocation(job)}
+                                {jobLocation(job, labels)}
                               </span>
                               <span className="hidden text-sm text-soft-ink sm:inline">
-                                {jobType(job)}
+                                {jobType(job, labels)}
                               </span>
                               <ArrowUpRight
                                 className="size-4 shrink-0 -translate-x-1 text-soft-ink opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:transition-none"
-                                strokeWidth={1.8}
                                 aria-hidden
                               />
                             </Link>

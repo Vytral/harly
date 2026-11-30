@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useTranslations } from "next-intl";
 
-import { formatEmploymentType, formatWorkplaceType } from "@/lib/format";
+import { useEnumLabels } from "@/lib/enum-labels";
 import { readableInk } from "@/features/career-page/color";
 
 export type PublicJobBrand = {
@@ -61,6 +61,7 @@ export function PublicJobPageHeader({
   activeTab: "overview" | "application";
 }) {
   const t = useTranslations("features.publicJob.components");
+  const labels = useEnumLabels();
   const accent = brand.accentColor;
   const overviewHref = `${brand.boardHref}/jobs/${job.slug}`;
   const applyHref = `${brand.boardHref}/apply/${job.slug}`;
@@ -90,10 +91,9 @@ export function PublicJobPageHeader({
           {job.title}
         </h1>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
-          <MetaBadge>{job.location ?? t("remote")}</MetaBadge>
-          {job.department ? <MetaBadge>{job.department}</MetaBadge> : null}
-          <MetaBadge>{formatWorkplaceType(job.workplaceType)}</MetaBadge>
-          <MetaBadge>{formatEmploymentType(job.employmentType)}</MetaBadge>
+          {labels.jobMeta(job).map((part) => (
+            <MetaBadge key={part}>{part}</MetaBadge>
+          ))}
         </div>
       </div>
 

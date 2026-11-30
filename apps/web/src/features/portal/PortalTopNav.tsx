@@ -10,12 +10,12 @@ import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { spring } from "@/lib/motion";
 import {
-  HouseIcon,
   BellIcon,
-  UserCircleIcon,
   BriefcaseIcon,
+  CircleUserIcon,
   FileTextIcon,
-} from "@/components/ui/icons/phosphor";
+  HouseIcon,
+} from "lucide-react";
 import { headerCornerBadge, headerRoundButton } from "@/components/dashboard/header-styles";
 import {
   DropdownMenu,
@@ -217,7 +217,7 @@ export function PortalTopNav({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                   <Link href={"/portal/profile" as Route}>
-                    <UserCircleIcon className="size-4" />
+                    <CircleUserIcon className="size-4" />
                     {t("profilePrivacy")}
                   </Link>
                 </DropdownMenuItem>

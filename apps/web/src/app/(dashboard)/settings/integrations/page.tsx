@@ -1,4 +1,7 @@
-import { FileSpreadsheet } from "lucide-react";
+import {
+  FileSpreadsheet,
+  PencilIcon,
+} from "lucide-react";
 import type { ComponentType } from "react";
 import { getTranslations } from "next-intl/server";
 
@@ -14,8 +17,6 @@ import {
   WorkableLogo,
 } from "@/components/ui/icons/brands";
 import { OAuthFeedback } from "@/components/OAuthFeedback";
-import { PlugIcon } from "@/components/ui/icons/settings";
-import { PencilIcon } from "@/components/ui/icons/phosphor";
 import {
   IntegrationMarketplace,
   type MarketplaceGroup,
@@ -229,7 +230,6 @@ export default async function IntegrationsSettingsPage() {
 
       <div className="border-b border-border/70 pb-5">
         <SectionHeader
-          icon={PlugIcon}
           title={t("title")}
           badge={
             <StatusPill tone={integrationsConfigured ? "on" : "neutral"}>
