@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
 import { db } from "@harly/db";
@@ -34,6 +34,17 @@ export async function addToPoolAction(input: {
   if (!parsed.success) return { success: false, error: t("invalidInput") };
 
   const { user, organization: workspace } = await requirePermission("candidates:edit");
+
+  // Role scope: out-of-scope and unknown candidates/jobs answer identically so
+  // the action is not an existence oracle.
+  try {
+    await requireCandidatePermission("candidates:edit", parsed.data.candidateId);
+    if (parsed.data.jobId) {
+      await requireJobPermission("candidates:edit", parsed.data.jobId);
+    }
+  } catch {
+    return { success: false, error: t("candidateNotFound") };
+  }
 
   const [candidate] = await db
     .select({ id: candidates.id })
@@ -99,6 +110,12 @@ export async function removeFromPoolAction(input: {
 
   const { organization: workspace } = await requirePermission("candidates:edit");
 
+  try {
+    await requireCandidatePermission("candidates:edit", parsed.data.candidateId);
+  } catch {
+    return { success: false, error: t("notInPool") };
+  }
+
   const [entry] = await db
     .select({ id: poolEntries.id })
     .from(poolEntries)
@@ -138,20 +155,31 @@ export async function bulkRemoveFromPoolAction(input: {
 
   const { organization: workspace } = await requirePermission("candidates:edit");
 
-  // Find active pool entries for these candidates
-  const entries = await db
-    .select({ id: poolEntries.id, candidateId: poolEntries.candidateId })
-    .from(poolEntries)
-    .where(
-      and(
-        eq(poolEntries.workspaceId, workspace.id),
-        isNull(poolEntries.removedAt),
-      ),
-    );
+  // Only candidates the caller can reach are considered; the rest are treated
+  // exactly like candidates that are not in the pool.
+  const reachableIds: string[] = [];
+  for (const candidateId of new Set(parsed.data.candidateIds)) {
+    try {
+      await requireCandidatePermission("candidates:edit", candidateId);
+      reachableIds.push(candidateId);
+    } catch {
+      // Out of scope or unknown: skipped without revealing which.
+    }
+  }
 
-  const entriesToRemove = entries.filter((e) =>
-    parsed.data.candidateIds.includes(e.candidateId),
-  );
+  // Find active pool entries for these candidates
+  const entriesToRemove = reachableIds.length
+    ? await db
+        .select({ id: poolEntries.id, candidateId: poolEntries.candidateId })
+        .from(poolEntries)
+        .where(
+          and(
+            eq(poolEntries.workspaceId, workspace.id),
+            isNull(poolEntries.removedAt),
+            inArray(poolEntries.candidateId, reachableIds),
+          ),
+        )
+    : [];
 
   if (entriesToRemove.length === 0) {
     return { success: false, error: t("noCandidatesInPool") };

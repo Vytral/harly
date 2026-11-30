@@ -10,7 +10,7 @@ import { getWorkspaceContext } from "@/features/workspaces/context";
 import { mailThreadScopeSql } from "@/features/mailbox/data";
 import { candidateScopeSql, jobScopeSql } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
-import { requirePermission } from "@/features/workspaces/permissions-server";
+import { requireCandidatePermission, requirePermission } from "@/features/workspaces/permissions-server";
 import { getMailboxConfig } from "@/lib/mailbox/config";
 import { createLogger } from "@/lib/logger";
 import { syncMailbox } from "@/lib/mailbox/sync";
@@ -468,6 +468,14 @@ export async function createMailboxThreadAction(input: {
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? t("actions.enterSubjectAndMessage") };
 
   await requirePermission("collab:write");
+  if (parsed.data.candidateId) {
+    // Role scope: out-of-scope and unknown candidates answer the same way.
+    try {
+      await requireCandidatePermission("collab:write", parsed.data.candidateId);
+    } catch {
+      return { ok: false, error: t("actions.candidateNotFound") };
+    }
+  }
   const { organization, user } = await getWorkspaceContext();
   const [candidate] = parsed.data.candidateId
     ? await db
