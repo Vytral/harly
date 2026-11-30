@@ -1,29 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import type { Route } from "next";
 import { useMemo } from "react";
 import {
   ArrowDownRight,
   ArrowUpRight,
-  Briefcase,
-  Clock,
   Download,
-  Funnel,
-  Hourglass,
   Info,
-  LineChart,
-  Target,
-  TrendingUp,
-  Users,
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Tile } from "@/components/dashboard/widgets/primitives";
 import { FilterChip } from "@/components/ui/data-table";
-import { ValueSwap } from "@/components/ui/value-swap";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { toSafeCsv } from "@/lib/csv";
@@ -41,6 +31,8 @@ import type { ReportsData } from "./data";
 import { REPORT_RANGE_DAYS } from "./ranges";
 import { monthLabel } from "./window";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { EmptyState } from "@/components/ui/empty-state";
+import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
@@ -86,22 +78,10 @@ function formatPercent(value: number | null) {
   return value == null ? "—" : `${value}%`;
 }
 
-type IconComponent = React.ComponentType<{ className?: string; strokeWidth?: number }>;
-
 type EmptyPanelAction = { href: Route; label: string };
 
-function EmptyPanel({ icon: Icon, text, action }: { icon: IconComponent; text: string; action?: EmptyPanelAction }) {
-  return (
-    <div className="m-3 flex flex-1 flex-col items-center justify-center gap-2 rounded-[var(--radius-inner)] bg-card-inset px-6 py-10 text-center">
-      <Icon className="size-5 text-quiet-mist" strokeWidth={1.6} />
-      <p className="text-sm text-soft-ink">{text}</p>
-      {action ? (
-        <Button asChild variant="outline" size="sm" className="mt-2">
-          <Link href={action.href}>{action.label}</Link>
-        </Button>
-      ) : null}
-    </div>
-  );
+function EmptyPanel({ text, action }: { text: string; action?: EmptyPanelAction }) {
+  return <EmptyState variant="inline" title={text} action={action} />;
 }
 
 /** A delta badge. `null` means there is nothing to compare: show nothing. */
@@ -124,63 +104,11 @@ function DeltaBadge({ value, invert = false }: { value: number | null; invert?: 
   );
 }
 
-function StatCell({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  delta,
-  invertDelta,
-  index,
-}: {
-  icon: IconComponent;
-  label: string;
-  value: string;
-  hint: string;
-  /** `undefined` hides the badge; `null` shows a dash. */
-  delta?: number | null;
-  invertDelta?: boolean;
-  index: number;
-}) {
-  const shouldReduceMotion = useReducedMotion();
-  return (
-    <motion.div
-      initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, ease: EASE_OUT, delay: index * 0.05 }}
-      className="rounded-[var(--radius-inner)] bg-card-inset p-4"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <span className="flex size-8 items-center justify-center rounded-[var(--radius-btn)] bg-pure-snow text-soft-ink">
-          <Icon className="size-4" strokeWidth={1.8} />
-        </span>
-        {delta !== undefined ? <DeltaBadge value={delta} invert={invertDelta} /> : null}
-      </div>
-      <p className="mt-4 text-xs font-medium text-soft-ink">{label}</p>
-      <p className="font-display mt-1 text-[28px] leading-none tabular-nums text-near-ink">
-        <ValueSwap value={value} />
-      </p>
-      <p className="mt-1 truncate text-xs text-soft-ink">{hint}</p>
-    </motion.div>
-  );
-}
-
-function CardHead({
-  icon: Icon,
-  title,
-  subtitle,
-}: {
-  icon: IconComponent;
-  title: string;
-  subtitle: string;
-}) {
+function CardHead({ title, subtitle }: { title: string; subtitle: string }) {
   const t = useTranslations("features.reports.reportsDashboard");
   return (
     <div className="flex items-center gap-2.5">
-      <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow">
-        <Icon className="size-4 text-near-ink" strokeWidth={1.8} />
-      </span>
-      <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-near-ink">{title}</h2>
+      <h2 className="text-title font-semibold text-near-ink">{title}</h2>
       <Tooltip>
         <TooltipTrigger asChild>
           <button
@@ -371,21 +299,18 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
 
   const stats = [
     {
-      icon: Users,
       label: t("stats.applications"),
       value: comparison.applications.current.toLocaleString(locale),
       hint: t("stats.receivedHint", { range: rangeLower }),
       delta: comparison.applications.deltaPct,
     },
     {
-      icon: Briefcase,
       label: t("stats.hires"),
       value: comparison.hires.current.toLocaleString(locale),
       hint: t("stats.hiredHint", { range: rangeLower }),
       delta: comparison.hires.deltaPct,
     },
     {
-      icon: Clock,
       label: t("stats.avgTimeToHire"),
       value: formatDays(t, summary.avgTimeToHireDays),
       hint: summary.avgTimeToHireDays == null
@@ -395,7 +320,6 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
       invertDelta: true,
     },
     {
-      icon: TrendingUp,
       label: t("stats.offerAcceptance"),
       value: formatPercent(summary.offerAcceptRate),
       hint: offersDecided > 0
@@ -439,11 +363,17 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
         </p>
       </Card>
 
-      <Card className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((s, i) => (
-          <StatCell key={s.label} {...s} index={i} />
+      <StatTileRow label={t("stats.label")}>
+        {stats.map((stat) => (
+          <StatTile
+            key={stat.label}
+            label={stat.label}
+            value={stat.value}
+            hint={stat.hint}
+            delta={stat.delta !== undefined ? <DeltaBadge value={stat.delta} invert={stat.invertDelta} /> : undefined}
+          />
         ))}
-      </Card>
+      </StatTileRow>
 
       <motion.div
         initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
@@ -452,7 +382,6 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
       >
         <Tile className="gap-5 p-5">
           <CardHead
-            icon={LineChart}
             title={t("trend.title")}
             subtitle={t("trend.subtitle")}
           />
@@ -470,7 +399,7 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
               />
             </>
           ) : (
-            <EmptyPanel icon={LineChart} text={t("trend.empty")} action={jobsAction} />
+            <EmptyPanel text={t("trend.empty")} action={jobsAction} />
           )}
         </Tile>
       </motion.div>
@@ -483,7 +412,6 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
       >
         <Tile className="gap-5 p-5">
           <CardHead
-            icon={Funnel}
             title={t("funnel.title")}
             subtitle={t("funnel.subtitle", { range: rangeLower })}
           />
@@ -507,13 +435,12 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
               />
             </>
           ) : (
-            <EmptyPanel icon={Funnel} text={t("funnel.empty")} action={pipelineAction} />
+            <EmptyPanel text={t("funnel.empty")} action={pipelineAction} />
           )}
         </Tile>
 
         <Tile className="gap-5 p-5">
           <CardHead
-            icon={Hourglass}
             title={t("timeToHire.title")}
             subtitle={t("timeToHire.subtitle", { range: rangeLower })}
           />
@@ -534,7 +461,7 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
               />
             </div>
           ) : (
-            <EmptyPanel icon={Hourglass} text={t("timeToHire.empty", { range: rangeLower })} action={pipelineAction} />
+            <EmptyPanel text={t("timeToHire.empty", { range: rangeLower })} action={pipelineAction} />
           )}
         </Tile>
       </motion.section>
@@ -546,14 +473,13 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
       >
         <Tile className="gap-5 p-5">
           <CardHead
-            icon={Target}
             title={t("sources.title")}
             subtitle={t("sources.subtitle", { range: rangeLower })}
           />
           {sourceData.length ? (
             <SourceBars sources={sourceData} />
           ) : (
-            <EmptyPanel icon={Users} text={t("sources.empty", { range: rangeLower })} action={jobsAction} />
+            <EmptyPanel text={t("sources.empty", { range: rangeLower })} action={jobsAction} />
           )}
         </Tile>
       </motion.div>

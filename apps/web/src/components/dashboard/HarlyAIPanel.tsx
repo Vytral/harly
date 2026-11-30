@@ -2041,7 +2041,7 @@ function StagePath({
 
 // ─── Empty state ───────────────────────────────────────────────────────────────
 
-function EmptyState({
+function ChatWelcome({
   firstName,
   surface,
   onStarter,
@@ -2576,7 +2576,7 @@ function HarlyChat({
         <ChatContainerRoot className="h-0 min-h-0 flex-1 px-4">
           <ChatContainerContent className="gap-4 py-4">
             {!hasMessages && (
-              <EmptyState
+              <ChatWelcome
                 firstName={firstName}
                 surface={surfaceContext}
                 onStarter={runStarter}

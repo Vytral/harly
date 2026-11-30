@@ -4,7 +4,8 @@ import { useTransition } from "react";
 import { useTranslations } from "next-intl";
 
 import { authClient } from "@harly/auth/client";
-import { SectionHeader, BrandTile } from "@/features/workspaces/settings-ui";
+import { BrandTile } from "@/components/ui/brand-tile";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
 import { StatusPill } from "@/components/ui/status-pill";
 import { SsoDuotoneIcon, CheckIcon } from "@/components/ui/icons/phosphor";
 import { Card } from "@/components/ui/card";

@@ -39,7 +39,7 @@ export function SectionHeader({
         </span>
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-near-ink">
+            <h2 className="text-title font-semibold text-near-ink">
               {title}
             </h2>
             {badge}
@@ -56,7 +56,10 @@ export function SectionHeader({
   );
 }
 
-/** One cell of a divided horizontal stat strip (cockpit row). */
+/**
+ * One cell of a divided key/value strip (account, calendar, status…). Text
+ * values, not KPIs: numbers that matter use `StatTile`.
+ */
 export function StatCell({
   label,
   children,
@@ -68,32 +71,11 @@ export function StatCell({
 }) {
   return (
     <div className={cn("px-5 py-4", className)}>
-      <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-        {label}
-      </p>
-      <div className="mt-1 flex min-h-6 items-center gap-2 text-sm font-medium text-foreground">
+      <p className="text-caption font-medium text-soft-ink">{label}</p>
+      <div className="mt-1 flex min-h-6 items-center gap-2 text-body font-medium text-near-ink">
         {children}
       </div>
     </div>
   );
 }
 
-/** A small brand/feature tile , square, bordered, holds a logo or duotone icon. */
-export function BrandTile({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <span
-      className={cn(
-        "flex size-10 shrink-0 items-center justify-center rounded-xl border bg-card",
-        className,
-      )}
-    >
-      {children}
-    </span>
-  );
-}

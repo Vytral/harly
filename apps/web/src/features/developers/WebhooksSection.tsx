@@ -16,7 +16,7 @@ import {
   updateWebhookAction,
   type WebhookTestResult,
 } from "@/features/developers/actions";
-import { CodePanel, copy, EmptyRow } from "@/features/developers/developers-ui";
+import { CodePanel, copy } from "@/features/developers/developers-ui";
 import {
   VERIFY_SNIPPETS,
   endpointHealth,
@@ -74,6 +74,7 @@ import { SecretField } from "@/components/ui/secret-field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/lib/notification-island/toast";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export type WebhookView = {
   id: string;
@@ -221,7 +222,7 @@ export function WebhooksSection({
       </p>
 
       {webhooks.length === 0 ? (
-        <EmptyRow
+        <EmptyState
           icon={WebhooksDuotoneIcon}
           title={t("emptyTitle")}
           description={t("emptyDescription")}

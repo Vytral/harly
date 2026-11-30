@@ -79,6 +79,7 @@ import {
   type DocumentHubData,
   type DocumentListItem,
 } from "./shared";
+import { EmptyState } from "@/components/ui/empty-state";
 
 /** Which slice of the library the stat tiles are filtering to. */
 export type HubFocus = "active" | "pending" | "expiring" | "lapsed" | "archived";
@@ -169,7 +170,8 @@ function OwnerCell({ document }: { document: DocumentListItem }) {
   );
 }
 
-function EmptyState({
+/** Empty library or no matches, through the shared EmptyState. */
+function DocumentsEmpty({
   data,
   filtered,
   onUpload,
@@ -185,38 +187,32 @@ function EmptyState({
   const t = useTranslations("features.documents.documentsHub");
   const empty = data.documents.length === 0;
   return (
-    <div className="flex min-h-64 flex-col items-center justify-center gap-1.5 px-6 py-14 text-center">
-      <span className="mb-3 flex size-12 items-center justify-center rounded-[var(--radius-btn)] bg-lime-wash text-sage-ink">
-        <FolderCog className="size-5" />
-      </span>
-      <p className="text-[15px] font-semibold text-near-ink">
-        {empty ? t("emptyLibraryTitle") : t("noMatchesTitle")}
-      </p>
-      <p className="max-w-sm text-sm leading-6 text-soft-ink">
-        {empty
-          ? t("emptyLibraryHint")
-          : t("noMatchesHint")}
-      </p>
-      <div className="mt-4 flex flex-wrap justify-center gap-2">
-        {empty && data.canManage ? (
-          <>
-            <Button size="sm" onClick={onUpload}>
-              <Upload className="size-4" />
-              {t("uploadFirst")}
-            </Button>
-            <Button size="sm" variant="outline" onClick={onGenerate}>
-              <FileText className="size-4" />
-              {t("generateFromTemplate")}
-            </Button>
-          </>
-        ) : null}
-        {!empty && filtered ? (
+    <EmptyState
+      variant="filtered"
+      icon={FolderCog}
+      title={empty ? t("emptyLibraryTitle") : t("noMatchesTitle")}
+      description={empty ? t("emptyLibraryHint") : t("noMatchesHint")}
+      action={
+        empty && data.canManage ? (
+          <Button size="sm" onClick={onUpload}>
+            <Upload className="size-4" />
+            {t("uploadFirst")}
+          </Button>
+        ) : !empty && filtered ? (
           <Button size="sm" variant="outline" onClick={onClear}>
             {t("clearFilters")}
           </Button>
-        ) : null}
-      </div>
-    </div>
+        ) : undefined
+      }
+      secondaryAction={
+        empty && data.canManage ? (
+          <Button size="sm" variant="outline" onClick={onGenerate}>
+            <FileText className="size-4" />
+            {t("generateFromTemplate")}
+          </Button>
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -872,7 +868,7 @@ export function DocumentsHub({
             <SortHeader label={t("columns.updated")} sortKey="updated" active={sort.key === "updated"} dir={sort.dir} onSort={onSort} />
           </div>
           {filtered.length === 0 ? (
-            <EmptyState
+            <DocumentsEmpty
               data={data}
               filtered={filtersActive}
               onUpload={() => setUploadOpen(true)}
@@ -942,7 +938,7 @@ export function DocumentsHub({
         </section>
       ) : filtered.length === 0 ? (
         <section className="overflow-hidden rounded-[var(--radius-card)] bg-card shadow-[var(--shadow-card)] duration-500 animate-in fade-in slide-in-from-bottom-3">
-          <EmptyState
+          <DocumentsEmpty
             data={data}
             filtered={filtersActive}
             onUpload={() => setUploadOpen(true)}

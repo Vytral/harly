@@ -402,9 +402,7 @@ export function SourceBars({ sources }: { sources: SourceDatum[] }) {
             className="grid grid-cols-[minmax(84px,160px)_minmax(0,1fr)_auto] items-center gap-3 sm:gap-4"
           >
             <span className="flex min-w-0 items-center gap-2">
-              <span className="flex size-5 shrink-0 items-center justify-center text-soft-ink">
-                <SourceLogo source={row.source} className="size-4" />
-              </span>
+              <SourceLogo source={row.source} className="size-4 shrink-0" />
               <span className="truncate text-sm font-medium text-near-ink">{row.label}</span>
             </span>
             <span className="flex min-w-0 flex-col gap-1">

@@ -32,7 +32,8 @@ import { ProviderLogo } from "@/features/workspaces/provider-logos";
 import { ModelCombobox, ToolCallingWarning } from "@/features/workspaces/ModelCombobox";
 import { SecretInput } from "@/components/ui/secret-input";
 import type { WorkspaceAiStatus } from "@/lib/ai/config";
-import { BrandTile, SectionHeader, StatCell } from "@/features/workspaces/settings-ui";
+import { BrandTile } from "@/components/ui/brand-tile";
+import { SectionHeader, StatCell } from "@/features/workspaces/settings-ui";
 import { StatusPill } from "@/components/ui/status-pill";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { Button } from "@/components/ui/button";
@@ -224,7 +225,7 @@ export function AiSettingsCard({
                     : "bg-card hover:border-foreground/15",
                 )}
               >
-                <BrandTile className="size-8 rounded-lg">
+                <BrandTile size="sm">
                   <ProviderLogo id={provider.id} className="size-4" />
                 </BrandTile>
                 <span className="min-w-0">

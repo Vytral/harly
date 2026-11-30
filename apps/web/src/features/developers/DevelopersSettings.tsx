@@ -31,13 +31,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { Chip, EmptyRow, SecretBanner } from "@/features/developers/developers-ui";
+import { Chip, SecretBanner } from "@/features/developers/developers-ui";
 import {
   WebhooksSection,
   type WebhookView,
 } from "@/features/developers/WebhooksSection";
 import { EmbedSection } from "@/features/developers/EmbedSection";
 import type { EventOption } from "@/features/developers/webhook-ui";
+import { EmptyState } from "@/components/ui/empty-state";
 
 /** Message keys for API scopes , raw scope strings surface in a tooltip. */
 const SCOPE_KEYS = {
@@ -275,7 +276,7 @@ function ApiKeysSection({
       )}
 
       {apiKeys.length === 0 ? (
-        <EmptyRow
+        <EmptyState
           icon={KeyDuotoneIcon}
           title={t("emptyTitle")}
           description={t("emptyDescription")}

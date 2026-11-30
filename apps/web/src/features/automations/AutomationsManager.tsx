@@ -33,7 +33,9 @@ import type { SerializedWorkflow } from "./builder/types";
 import { restoreAtIndex } from "./list-restore";
 import { PendingApprovalsPanel } from "./PendingApprovalsPanel";
 import type { PendingWorkflowApproval } from "./data";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Workflow } from "lucide-react";
 
 export function AutomationsManager({
   initialWorkflows,
@@ -117,7 +119,7 @@ export function AutomationsManager({
   }
 
   if (isEmpty && !showTemplates) {
-    return <EmptyState onShowTemplates={() => setShowTemplates(true)} />;
+    return <AutomationsEmpty onShowTemplates={() => setShowTemplates(true)} />;
   }
 
   return (
@@ -298,50 +300,26 @@ function WorkflowCard({
   );
 }
 
-function EmptyState({ onShowTemplates }: { onShowTemplates: () => void }) {
+function AutomationsEmpty({ onShowTemplates }: { onShowTemplates: () => void }) {
   const t = useTranslations("features.automations.AutomationsManager");
-  const choice =
-    "group flex w-full items-center gap-4 rounded-[var(--radius-card)] bg-card p-4 text-left shadow-[var(--shadow-card)] transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink";
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-4 py-6">
-      <div className="flex items-start gap-4 rounded-[var(--radius-card)] bg-lime-wash p-5">
-        <span className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-btn)] bg-pure-snow text-near-ink">
-          <MagicWandDuotoneIcon className="size-5" />
-        </span>
-        <div>
-          <h1 className="font-display text-xl text-near-ink">
-            {t("emptyTitle")}
-          </h1>
-          <p className="mt-1.5 max-w-md text-sm leading-relaxed text-soft-ink">
-            {t.rich("emptyBody", {
-              b: (chunks) => (
-                <strong className="font-medium text-near-ink">{chunks}</strong>
-              ),
-            })}
-          </p>
-        </div>
-      </div>
-      <button type="button" onClick={onShowTemplates} className={choice}>
-        <span className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
-          <MagicWandDuotoneIcon className="size-5" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-near-ink">{t("chooseTemplate")}</span>
-          <span className="mt-0.5 block text-[13px] text-soft-ink">{t("chooseTemplateHint")}</span>
-        </span>
-        <CaretRightIcon aria-hidden className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
-      </button>
-      <Link href={"/dashboard/automations/new" as Route} className={choice}>
-        <span className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
-          <PlusIcon className="size-5" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold text-near-ink">{t("startFromScratch")}</span>
-          <span className="mt-0.5 block text-[13px] text-soft-ink">{t("buildOwnHint")}</span>
-        </span>
-        <CaretRightIcon aria-hidden className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
-      </Link>
-    </div>
+    <EmptyState
+      icon={Workflow}
+      title={t("emptyTitle")}
+      description={t.rich("emptyBody", {
+        b: (chunks) => <strong className="font-medium text-near-ink">{chunks}</strong>,
+      })}
+      action={
+        <Button type="button" onClick={onShowTemplates}>
+          {t("chooseTemplate")}
+        </Button>
+      }
+      secondaryAction={
+        <Button asChild variant="outline">
+          <Link href={"/dashboard/automations/new" as Route}>{t("startFromScratch")}</Link>
+        </Button>
+      }
+    />
   );
 }
 

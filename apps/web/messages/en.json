@@ -8032,7 +8032,8 @@
           "noHiresHint": "No hires {range}",
           "applyToHireHint": "Apply to hire, for hires {range}",
           "offersDecidedHint": "{accepted} of {decided} decided offers, {range}",
-          "noOffersDecidedHint": "No offers decided {range}"
+          "noOffersDecidedHint": "No offers decided {range}",
+          "label": "Key figures"
         },
         "trend": {
           "title": "Hiring trend",

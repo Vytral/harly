@@ -21,6 +21,7 @@ export function StatTile({
   label,
   value,
   hint,
+  delta,
   tone = "neutral",
   selected,
   muted,
@@ -31,6 +32,8 @@ export function StatTile({
   label: React.ReactNode;
   value: React.ReactNode;
   hint?: React.ReactNode;
+  /** Change against the previous period (metric tiles), shown on the label row. */
+  delta?: React.ReactNode;
   /** Status tone for `kind="status"`. */
   tone?: StatusTone;
   selected?: boolean;
@@ -43,7 +46,7 @@ export function StatTile({
   const interactive = Boolean(onSelect) && !muted;
   const body = (
     <>
-      <div className="flex min-h-5 items-center text-caption font-medium text-soft-ink">
+      <div className="flex min-h-5 items-center justify-between gap-2 text-caption font-medium text-soft-ink">
         {kind === "status" ? (
           <StatusPill tone={tone} size="sm">
             {label}
@@ -51,6 +54,7 @@ export function StatTile({
         ) : (
           <span className="truncate">{label}</span>
         )}
+        {delta}
       </div>
       <div
         className={cn(
