@@ -9,6 +9,7 @@ import {
 } from "@/features/jobs/service";
 import type { JobStatus } from "@/features/jobs/validation";
 import { resolveWorkspaceActorUserId } from "@/server/api/actor";
+import { requireOperation, requireScope } from "@/server/api/auth";
 import { buildRouteHandler } from "@/server/api/contracts";
 import {
   createJobContract,
@@ -28,6 +29,7 @@ export const GET = withApi(
     const status = publicOnly ? undefined : (q.status as JobStatus | undefined);
     const rows = await listJobsForApi({
       workspaceId: auth.workspaceId,
+      viewer: auth.access,
       publicOnly,
       status,
       cursor: decodeCursor(q.cursor ?? null),
@@ -48,6 +50,11 @@ export const GET = withApi(
 export const POST = withApi(
   buildRouteHandler(createJobContract, async ({ body, auth, request }) => {
     const values = jobCreateSchema.parse(body);
+    // Opening a job is publishing it: it needs what the dashboard needs for it.
+    if (values.status === "open") {
+      requireScope(auth, "jobs:publish");
+      requireOperation(auth, "job.publish");
+    }
     const idempotency = await reserveIdempotencyKey(request, auth, {
       path: createJobContract.path,
     });

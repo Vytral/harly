@@ -22,6 +22,7 @@ import { ApiError } from "@harly/api";
 import {
   getMemberPermissions,
   getRolePermissions,
+  getRolePolicy,
 } from "@/features/workspaces/member-permissions";
 import {
   getWorkspaceContext,
@@ -48,7 +49,14 @@ import {
 } from "@/features/workspaces/permissions";
 import { getTranslations } from "@/i18n/server";
 
-export { getMemberPermissions, getRolePermissions } from "@/features/workspaces/member-permissions";
+export {
+  getMemberPermissions,
+  getMemberPolicy,
+  getRolePermissions,
+  getRolePolicy,
+  type MemberPolicy,
+  type RolePolicy,
+} from "@/features/workspaces/member-permissions";
 
 /**
  * Resolve the permission set for an actor (user) within a workspace.
@@ -114,55 +122,6 @@ export async function hasActorPermission(
 ): Promise<boolean> {
   const permissions = await getActorPermissions(workspaceId, actorId);
   return permissions.includes(permission);
-}
-
-export type RolePolicy = {
-  permissions: Permission[];
-  scope: RoleScope;
-};
-
-/** Resolve capabilities and tenant-local constraints for a role. */
-export async function getRolePolicy(
-  workspaceId: string,
-  roleKey: string,
-): Promise<RolePolicy> {
-  if (roleIsAllPowerful(roleKey)) {
-    return { permissions: [...PERMISSIONS], scope: unrestrictedRoleScope() };
-  }
-
-  const [row] = await db
-    .select({
-      permissions: customRoles.permissions,
-      scope: customRoles.scope,
-      updatedAt: customRoles.updatedAt,
-    })
-    .from(customRoles)
-    .where(
-      and(
-        eq(customRoles.workspaceId, workspaceId),
-        eq(customRoles.key, roleKey),
-      ),
-    )
-    .limit(1);
-
-  if (row) {
-    const rawPermissions = Array.isArray(row.permissions)
-      ? (row.permissions as string[])
-      : [];
-    return {
-      permissions: withLegacyRoleDefaults(
-        roleKey,
-        PERMISSIONS.filter((permission) => rawPermissions.includes(permission)),
-        row.updatedAt,
-      ),
-      scope: builtinRoleScope(roleKey, row.scope),
-    };
-  }
-
-  return {
-    permissions: await getRolePermissions(workspaceId, roleKey),
-    scope: builtinRoleDefaultScope(roleKey),
-  };
 }
 
 /** Permission set for the current user in the active workspace. */

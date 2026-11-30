@@ -1,3 +1,4 @@
+import type { Offer } from "@harly/db";
 import { z } from "zod";
 
 import {
@@ -45,7 +46,7 @@ const offerQuery = z.object({
   cursor: z.string().optional(),
   candidateId: z.string().uuid().optional(),
   applicationId: z.string().uuid().optional(),
-  status: z.string().optional(),
+  status: z.enum(["draft", "sent", "accepted", "declined", "withdrawn", "expired"] as const satisfies readonly Offer["status"][]).optional(),
 });
 
 export const listOffersContract = defineContract({
@@ -55,6 +56,7 @@ export const listOffersContract = defineContract({
   summary: "List offers",
   tags: ["Offers"],
   auth: { scopes: ["offers:read"] },
+  access: { records: "scoped" },
   parameters: { query: offerQuery },
   responses: {
     200: successEnvelopeSchema(z.array(offerSchema)),
@@ -70,6 +72,13 @@ export const createOfferContract = defineContract({
   summary: "Create offer",
   tags: ["Offers"],
   auth: { scopes: ["offers:write"] },
+  operation: "offer.create",
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "body", field: "applicationId", resource: "application" },
+    ],
+  },
   idempotent: true,
   requestBody: offerCreateSchema,
   responses: {
@@ -88,6 +97,12 @@ export const getOfferContract = defineContract({
   summary: "Get offer",
   tags: ["Offers"],
   auth: { scopes: ["offers:read"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "offer" },
+    ],
+  },
   parameters: { path: offerIdPath },
   responses: {
     200: successEnvelopeSchema(offerSchema),
@@ -104,6 +119,12 @@ export const updateOfferContract = defineContract({
   summary: "Update offer",
   tags: ["Offers"],
   auth: { scopes: ["offers:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "offer" },
+    ],
+  },
   parameters: { path: offerIdPath },
   requestBody: offerUpdateSchema,
   responses: {
@@ -122,6 +143,13 @@ export const sendOfferContract = defineContract({
   summary: "Send offer",
   tags: ["Offers"],
   auth: { scopes: ["offers:write"] },
+  operation: "offer.send",
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "offer" },
+    ],
+  },
   idempotent: true,
   parameters: { path: offerIdPath },
   responses: {
@@ -139,6 +167,13 @@ export const decideOfferContract = defineContract({
   summary: "Decide offer",
   tags: ["Offers"],
   auth: { scopes: ["offers:decide"] },
+  operation: "offer.decide",
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "offer" },
+    ],
+  },
   idempotent: true,
   parameters: { path: offerIdPath },
   requestBody: offerDecisionSchema,
@@ -158,6 +193,13 @@ export const withdrawOfferContract = defineContract({
   summary: "Withdraw offer",
   tags: ["Offers"],
   auth: { scopes: ["offers:decide"] },
+  operation: "offer.withdraw",
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "offer" },
+    ],
+  },
   idempotent: true,
   parameters: { path: offerIdPath },
   responses: {
@@ -177,6 +219,12 @@ export const requestOfferApprovalContract = defineContract({
     "Ask the approvers to review a draft offer's current terms. Only when the workspace requires approval. The offer stays a `draft` with `approvalStatus` `pending` and cannot be sent or edited until it is approved, rejected or the request is cancelled.",
   tags: ["Offers"],
   auth: { scopes: ["offers:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "offer" },
+    ],
+  },
   idempotent: true,
   parameters: { path: offerIdPath },
   requestBody: offerApprovalRequestSchema,
@@ -197,6 +245,12 @@ export const cancelOfferApprovalContract = defineContract({
   description: "Take back a pending approval request so the draft can be edited again.",
   tags: ["Offers"],
   auth: { scopes: ["offers:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "offer" },
+    ],
+  },
   parameters: { path: offerIdPath },
   responses: {
     200: successEnvelopeSchema(offerSchema),
@@ -216,6 +270,13 @@ export const decideOfferApprovalContract = defineContract({
     "Approve or reject an offer whose `approvalStatus` is `pending`. The key's creator must hold the `offers:approve` permission and cannot be the person who requested the approval. Rejecting needs a comment.",
   tags: ["Offers"],
   auth: { scopes: ["offers:approve"] },
+  operation: "offer.approve",
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "offer" },
+    ],
+  },
   idempotent: true,
   parameters: { path: offerIdPath },
   requestBody: offerApprovalDecisionSchema,
@@ -238,6 +299,12 @@ export const extendOfferDeadlineContract = defineContract({
     "Move the respond-by date (`expiresAt`) of a `sent` or `expired` offer to a later one. The letter and signature request are rebuilt for the new date, reminders restart and the candidate is notified. An expired offer is reopened.",
   tags: ["Offers"],
   auth: { scopes: ["offers:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "offer" },
+    ],
+  },
   idempotent: true,
   parameters: { path: offerIdPath },
   requestBody: offerDeadlineSchema,

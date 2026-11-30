@@ -21,6 +21,7 @@ const payloadSchemas = {
     })
     .passthrough(),
   "application.hired": z.object({ application: entitySchema }).passthrough(),
+  "application.withdrawn": z.object({ application: entitySchema }).passthrough(),
   "application.rejected": z.object({ application: entitySchema }).passthrough(),
   "candidate.created": z.object({ candidate: entitySchema }).passthrough(),
   "candidate.updated": z.object({ candidate: entitySchema }).passthrough(),
@@ -36,6 +37,15 @@ const payloadSchemas = {
   "job.published": z.object({ job: entitySchema }).passthrough(),
   "job.updated": z.object({ job: entitySchema }).passthrough(),
   "job.closed": z.object({ job: entitySchema }).passthrough(),
+  "offer.created": z.object({ offer: entitySchema, application: entitySchema, candidate: entitySchema, job: entitySchema }).passthrough(),
+  "offer.sent": z.object({ offer: entitySchema, application: entitySchema, candidate: entitySchema, job: entitySchema }).passthrough(),
+  "offer.accepted": z.object({ offer: entitySchema, application: entitySchema, candidate: entitySchema, job: entitySchema }).passthrough(),
+  "offer.declined": z.object({ offer: entitySchema, application: entitySchema, candidate: entitySchema, job: entitySchema }).passthrough(),
+  "offer.withdrawn": z.object({ offer: entitySchema, application: entitySchema, candidate: entitySchema, job: entitySchema }).passthrough(),
+  "offer.expired": z.object({ offer: entitySchema, application: entitySchema, candidate: entitySchema, job: entitySchema }).passthrough(),
+  "scorecard.submitted": z
+    .object({ scorecard: entitySchema, candidate: entitySchema })
+    .passthrough(),
   "task.created": z.object({ task: entitySchema }).passthrough(),
   "task.updated": z.object({ task: entitySchema }).passthrough(),
   "task.completed": z.object({ task: entitySchema }).passthrough(),
@@ -68,7 +78,6 @@ const payloadSchemas = {
       candidate: entitySchema.optional(),
     })
     .passthrough(),
-  "mail.received": z.object({ message: entitySchema }).passthrough(),
   "evaluation.completed": z
     .object({
       application: entitySchema,
@@ -98,6 +107,7 @@ export const DOMAIN_EVENTS = {
   APPLICATION_STAGE_CHANGED: "application.stage_changed",
   APPLICATION_STATUS_CHANGED: "application.status_changed",
   APPLICATION_HIRED: "application.hired",
+  APPLICATION_WITHDRAWN: "application.withdrawn",
   APPLICATION_REJECTED: "application.rejected",
   CANDIDATE_CREATED: "candidate.created",
   CANDIDATE_UPDATED: "candidate.updated",
@@ -111,6 +121,13 @@ export const DOMAIN_EVENTS = {
   JOB_PUBLISHED: "job.published",
   JOB_UPDATED: "job.updated",
   JOB_CLOSED: "job.closed",
+  OFFER_CREATED: "offer.created",
+  OFFER_SENT: "offer.sent",
+  OFFER_ACCEPTED: "offer.accepted",
+  OFFER_DECLINED: "offer.declined",
+  OFFER_WITHDRAWN: "offer.withdrawn",
+  OFFER_EXPIRED: "offer.expired",
+  SCORECARD_SUBMITTED: "scorecard.submitted",
   TASK_CREATED: "task.created",
   TASK_UPDATED: "task.updated",
   TASK_COMPLETED: "task.completed",
@@ -118,7 +135,6 @@ export const DOMAIN_EVENTS = {
   DOCUMENT_SIGNATURE_SENT: "document.signature_sent",
   DOCUMENT_SIGNATURE_CHANGED: "document.signature_changed",
   DOCUMENT_SIGNATURE_VOIDED: "document.signature_voided",
-  MAIL_RECEIVED: "mail.received",
   EVALUATION_COMPLETED: "evaluation.completed",
   WEBHOOK_RECEIVED: "webhook.received",
 } as const;

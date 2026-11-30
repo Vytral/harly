@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/server/api/auth", () => ({
+  requireOperation: vi.fn(),
   authenticateApiKey: mocks.authenticate,
   hasApiScope: (scopes: string[], scope: string) => scopes.includes(scope),
 }));
@@ -67,6 +68,7 @@ describe("buildRouteHandler enforces keyTypes", () => {
     operationId: "testSecretOnly",
     summary: "test",
     auth: { scopes: ["applications:write"], keyTypes: ["secret"] },
+    access: { records: "none" },
     requestBody: z.object({}),
     responses: { 200: z.object({}) },
   });

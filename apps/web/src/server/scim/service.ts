@@ -3,6 +3,7 @@ import "server-only";
 import crypto from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
 import {
+  customRoles,
   db,
   member,
   memberStatusEnum,
@@ -163,19 +164,53 @@ function displayNameFromInput(input: ScimUserInput, fallback: string) {
   );
 }
 
-function roleFromInput(input: ScimUserInput) {
-  const role = input.roles?.find((item) => item.value)?.value?.trim().toLowerCase();
-  return role && [
-        "admin",
-        "recruiter",
-        "hiring_manager",
-        "coordinator",
-        "sourcer",
-        "interviewer",
-        "viewer",
-      ].includes(role)
-    ? role
-    : "recruiter";
+const SCIM_BUILTIN_ROLES: readonly string[] = [
+  "admin",
+  "recruiter",
+  "hiring_manager",
+  "coordinator",
+  "sourcer",
+  "interviewer",
+  "viewer",
+];
+
+/**
+ * The workspace role a SCIM user is provisioned with: a built-in role or a
+ * custom role of this workspace, by key. A role the workspace does not have is
+ * refused with a SCIM error instead of silently becoming a recruiter, so an IdP
+ * misconfiguration is visible and never grants access nobody chose. A user
+ * provisioned without any role is a recruiter. Ownership is never assigned
+ * through SCIM.
+ */
+async function roleFromInput(workspaceId: string, input: ScimUserInput): Promise<string> {
+  const role = input.roles?.find((item) => item.value?.trim())?.value?.trim().toLowerCase();
+  if (!role) return "recruiter";
+  if (role === "owner") {
+    throw new ScimError(
+      "The owner role cannot be assigned through SCIM.",
+      400,
+      "invalidValue",
+    );
+  }
+  if (SCIM_BUILTIN_ROLES.includes(role)) return role;
+  const [custom] = await db
+    .select({ key: customRoles.key })
+    .from(customRoles)
+    .where(
+      and(
+        eq(customRoles.workspaceId, workspaceId),
+        sql`lower(${customRoles.key}) = ${role}`,
+      ),
+    )
+    .limit(1);
+  if (!custom) {
+    throw new ScimError(
+      `Unknown role "${role.slice(0, 80)}". Use a built-in role or the key of a custom role of this workspace.`,
+      400,
+      "invalidValue",
+    );
+  }
+  return custom.key;
 }
 
 function statusFromActive(active: boolean | undefined): MemberStatus {
@@ -381,6 +416,8 @@ export async function upsertScimUser(
       throw new ScimError("userName is already in use.", 409, "uniqueness");
     }
   }
+  // Resolve the role before anything is written, so a bad role fails the whole request.
+  const role = input.roles || !existing ? await roleFromInput(workspaceId, input) : null;
   const name = displayNameFromInput(input, email.split("@")[0] ?? email);
   const active = statusFromActive(input.active);
   const managerId = clean(input.manager?.value);
@@ -404,7 +441,7 @@ export async function upsertScimUser(
         team: clean(input.team),
         managerMemberId: manager?.memberId ?? null,
         updatedAt: new Date(),
-        ...(input.roles ? { role: roleFromInput(input) } : {}),
+        ...(input.roles && role ? { role } : {}),
       }).where(eq(member.id, existing.memberId));
       return existing.memberId;
     }
@@ -422,7 +459,7 @@ export async function upsertScimUser(
       id: newMemberId,
       organizationId: workspaceId,
       userId,
-      role: roleFromInput(input),
+      role: role ?? "recruiter",
       department: clean(input.department),
       region: clean(input.region),
       team: clean(input.team),

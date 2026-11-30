@@ -52,7 +52,7 @@ import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { graphNodeStore } from "./node-store";
 import { graphRunLeases, type RunLease } from "./leases";
 import { graphRunStore } from "./run-store";
-import { actorHasPermission } from "./workflow-permissions";
+import { actorCanActOnRecords, actorHasPermission } from "./workflow-permissions";
 import { effectiveApprovalPolicy } from "./approval-policy";
 import { nextLocalDeadline } from "./local-time";
 import {
@@ -236,6 +236,24 @@ export function createRegistryActionAdapter(
               fieldPath: resolvedTarget.fieldPath,
               category: "validation",
               retryAdvice: "fix_configuration",
+            },
+          };
+        }
+
+        const scope = await actorCanActOnRecords(
+          database,
+          request.workspaceId,
+          request.actorUserId,
+          resolvedTarget.target,
+        );
+        if (!scope.ok) {
+          return {
+            status: "failed",
+            code: "ACTOR_NOT_AUTHORIZED",
+            details: {
+              message: scope.reason,
+              category: "authorization",
+              retryAdvice: "never",
             },
           };
         }

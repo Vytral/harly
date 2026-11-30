@@ -63,6 +63,10 @@ const TRIGGER_ROWS: Array<{ event: WorkflowEvent; tone: TriggerMeta["tone"] }> =
   { event: "application.status_changed", tone: "outcome" },
   { event: "application.hired", tone: "outcome" },
   { event: "application.rejected", tone: "outcome" },
+  { event: "application.withdrawn", tone: "outcome" },
+  { event: "offer.accepted", tone: "outcome" },
+  { event: "offer.declined", tone: "outcome" },
+  { event: "scorecard.submitted", tone: "interview" },
   { event: "candidate.created", tone: "candidate" },
   { event: "candidate.updated", tone: "candidate" },
   { event: "interview.scheduled", tone: "interview" },
@@ -185,6 +189,7 @@ export type ConfigField =
   | { key: string; label: string; kind: "textarea"; placeholder?: string; required?: boolean; maxLength?: number }
   | { key: string; label: string; kind: "select"; options: { value: string; label: string }[]; required?: boolean; placeholder?: string }
   | { key: string; label: string; kind: "stage"; required?: boolean }
+  | { key: string; label: string; kind: "toggle"; required?: boolean }
   | { key: string; label: string; kind: "owner"; }
   | { key: string; label: string; kind: "email-template"; placeholder?: string }
   | { key: string; label: string; kind: "document-template"; placeholder?: string; required?: boolean }
@@ -243,13 +248,30 @@ type ActionRow = {
   config: ConfigRow[];
 };
 
+const STAGE_KIND_OPTIONS: ConfigRow["options"] = [
+  "applied",
+  "screening",
+  "interview",
+  "offer",
+  "hired",
+  "rejected",
+  "withdrawn",
+  "custom",
+].map((value) => ({ value }));
+
 const ACTION_ROWS: ActionRow[] = [
   {
     type: "move_stage",
     group: "Pipeline",
     icon: GearSixIcon,
     available: true,
-    config: [{ key: "toStageName", kind: "stage", required: true }],
+    config: [
+      { key: "toStageKind", kind: "select", options: STAGE_KIND_OPTIONS },
+      { key: "toStageName", kind: "stage" },
+      { key: "rejectionReasonCode", kind: "text", maxLength: 64, placeholder: "other" },
+      { key: "rejectionNote", kind: "textarea", maxLength: 2000, placeholder: true },
+      { key: "sendEmail", kind: "toggle" },
+    ],
   },
   {
     type: "set_status",
@@ -263,6 +285,9 @@ const ACTION_ROWS: ActionRow[] = [
         required: true,
         options: [{ value: "active" }, { value: "hired" }, { value: "rejected" }, { value: "withdrawn" }],
       },
+      { key: "rejectionReasonCode", kind: "text", maxLength: 64, placeholder: "other" },
+      { key: "rejectionNote", kind: "textarea", maxLength: 2000, placeholder: true },
+      { key: "sendEmail", kind: "toggle" },
     ],
   },
   {

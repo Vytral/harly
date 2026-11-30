@@ -35,6 +35,7 @@ import { DAY_MS, linkLifetimeDays } from "./link-lifetime";
 import { ESIGN_CONSENT_VERSION } from "./consent";
 import { isNativeOfferAcceptanceAvailable } from "./fields";
 import { applyOfferDecision } from "@/features/offers/decision";
+import type { PersistedOfferEvent } from "@/features/offers/events";
 import {
   finishTransitionEffects,
   type TransitionEffects,
@@ -55,6 +56,8 @@ type FinalizedNativeSignature = {
   artifacts: Array<{ id: string; kind: string }>;
   /** What the offer acceptance (a hire) still has to publish after commit. */
   hireEffects: TransitionEffects | null;
+  /** `offer.accepted`, published after commit. */
+  offerEvent: PersistedOfferEvent | null;
   documentSignatureEvent: PersistedDomainEvent;
   documentTargetContext: Record<string, unknown>;
   complete: boolean;
@@ -306,6 +309,7 @@ export async function finalizeNativeSignature(input: {
         }
       | undefined;
     let hireEffects: TransitionEffects | null = null;
+    let offerEvent: PersistedOfferEvent | null = null;
 
     // Lock both business rows before any signed state is persisted. This is
     // the reservation: a concurrent withdraw/reject either waits and observes
@@ -532,6 +536,7 @@ export async function finalizeNativeSignature(input: {
         automationParentRunId: parentRunId ?? undefined,
       });
       hireEffects = decided.hire?.effects ?? null;
+      offerEvent = decided.offerEvent;
     }
       return {
         envelopeId: envelope.id,
@@ -540,6 +545,7 @@ export async function finalizeNativeSignature(input: {
         recipientId: recipient.id,
         artifacts,
         hireEffects,
+        offerEvent,
         documentSignatureEvent,
         documentTargetContext,
         complete,
@@ -580,6 +586,7 @@ export async function finalizeNativeSignature(input: {
     noticeOutboxIds: result.noticeOutboxIds,
     documentTargetContext: result.documentTargetContext,
     documentSignatureEvent: result.documentSignatureEvent,
+    offerEvent: result.offerEvent,
   });
 
   // The hire the signature made publishes like every other hire: its events and

@@ -9,10 +9,14 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/server/api/auth", () => ({
+  requireOperation: vi.fn(),
   authenticateApiKey: mocks.authenticate,
   hasApiScope: (scopes: string[], scope: string) => scopes.includes(scope),
   requireScope: vi.fn(),
   getRequestRateLimit: () => null,
+}));
+vi.mock("@/features/workspaces/actor-access", () => ({
+  actorCanAccess: vi.fn(async () => true),
 }));
 vi.mock("@/server/api/idempotency", () => ({
   reserveIdempotencyKey: vi.fn(async () => ({ kind: "not_requested" })),
@@ -35,6 +39,7 @@ vi.mock("@/features/applications/transition-actors", () => ({
   apiKeyTransitionActor: vi.fn(async () => mocks.actor),
 }));
 
+import { testApiAccess } from "@/test-support/api-access";
 import { POST as rejectPost } from "./reject/route";
 import { POST as movePost } from "./move/route";
 import { POST as hirePost } from "./hire/route";
@@ -62,6 +67,7 @@ describe("reject / move / hire routes", () => {
       type: "secret",
       environment: "test",
       scopes: ["applications:reject", "applications:hire", "applications:write"],
+      access: testApiAccess(),
       rateLimit: { limit: 1000, remaining: 999, resetAt: 0 },
     });
     for (const fn of [mocks.moveApplicationStageForApi, mocks.rejectApplicationForApi, mocks.hireApplicationForApi]) {

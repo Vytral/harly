@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { Interview } from "@harly/db";
+
 import {
   interviewCreateSchema,
   interviewUpdateSchema,
@@ -41,7 +43,7 @@ const interviewQuery = z.object({
   applicationId: z.string().uuid().optional(),
   jobId: z.string().uuid().optional(),
   interviewerId: z.string().uuid().optional(),
-  status: z.string().optional(),
+  status: z.enum(["scheduled", "completed", "canceled", "no_show"] as const satisfies readonly Interview["status"][]).optional(),
 });
 
 export const listInterviewsContract = defineContract({
@@ -51,6 +53,7 @@ export const listInterviewsContract = defineContract({
   summary: "List interviews",
   tags: ["Interviews"],
   auth: { scopes: ["interviews:read"] },
+  access: { records: "scoped" },
   parameters: { query: interviewQuery },
   responses: {
     200: successEnvelopeSchema(z.array(interviewSchema)),
@@ -66,6 +69,14 @@ export const createInterviewContract = defineContract({
   summary: "Create interview",
   tags: ["Interviews"],
   auth: { scopes: ["interviews:write"] },
+  operation: "interview.schedule",
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "body", field: "applicationId", resource: "application" },
+      { from: "body", field: "candidateId", resource: "candidate" },
+    ],
+  },
   idempotent: true,
   requestBody: interviewCreateSchema,
   responses: {
@@ -84,6 +95,12 @@ export const getInterviewContract = defineContract({
   summary: "Get interview",
   tags: ["Interviews"],
   auth: { scopes: ["interviews:read"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "interview" },
+    ],
+  },
   parameters: { path: interviewIdPath },
   responses: {
     200: successEnvelopeSchema(interviewSchema),
@@ -100,6 +117,12 @@ export const updateInterviewContract = defineContract({
   summary: "Update interview",
   tags: ["Interviews"],
   auth: { scopes: ["interviews:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "interview" },
+    ],
+  },
   parameters: { path: interviewIdPath },
   requestBody: interviewUpdateSchema,
   responses: {
@@ -118,6 +141,12 @@ export const cancelInterviewContract = defineContract({
   summary: "Cancel interview",
   tags: ["Interviews"],
   auth: { scopes: ["interviews:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "interview" },
+    ],
+  },
   idempotent: true,
   parameters: { path: interviewIdPath },
   responses: {
@@ -135,6 +164,12 @@ export const completeInterviewContract = defineContract({
   summary: "Complete interview",
   tags: ["Interviews"],
   auth: { scopes: ["interviews:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "interview" },
+    ],
+  },
   idempotent: true,
   parameters: { path: interviewIdPath },
   responses: {

@@ -43,6 +43,7 @@ import { hasPendingApproval } from "./approval-policy";
 import { deriveApproval, type DerivedApproval } from "./approval-state";
 import { OPEN_OFFER_STATUSES, type OfferDeclineReasonCode } from "./shared";
 import { discardOfferLetter } from "@/lib/esign/offer-cycle";
+import { jobInScopeSql, type ActorAccess } from "@/features/workspaces/actor-access";
 
 /** Workspace-scoped offer service for REST API. Never reads session state. */
 
@@ -61,33 +62,10 @@ export type OfferApiInput = {
   supersedesOfferId?: string | null;
 };
 
-export function serializeOffer(offer: Offer) {
-  return {
-    id: offer.id,
-    applicationId: offer.applicationId,
-    candidateId: offer.candidateId,
-    jobId: offer.jobId,
-    status: offer.status,
-    title: offer.title,
-    salaryAmount: offer.salaryAmount,
-    currency: offer.currency,
-    salaryPeriod: offer.salaryPeriod,
-    equity: offer.equity,
-    startDate: offer.startDate?.toISOString() ?? null,
-    expiresAt: offer.expiresAt?.toISOString() ?? null,
-    notes: offer.notes,
-    createdById: offer.createdById,
-    sentAt: offer.sentAt?.toISOString() ?? null,
-    decidedAt: offer.decidedAt?.toISOString() ?? null,
-    declineReasonCode: offer.declineReasonCode,
-    declineReason: offer.declineReason,
-    supersedesOfferId: offer.supersedesOfferId,
-    letterTemplateId: offer.letterTemplateId,
-    approvedAt: offer.approvedAt?.toISOString() ?? null,
-    createdAt: offer.createdAt.toISOString(),
-    updatedAt: offer.updatedAt.toISOString(),
-  };
-}
+import { persistOfferEvent, publishOfferEvents } from "./events";
+import { serializeOffer } from "./serialize";
+
+export { serializeOffer };
 
 /** Approval state derived for each offer from its latest approval round. */
 async function loadApprovalStates(rows: readonly Offer[]) {
@@ -214,6 +192,8 @@ function approvalApiError(error: OfferApprovalError): ApiError {
 
 export async function listOffersForApi(input: {
   workspaceId: string;
+  /** The member the key acts as; records outside their role scope are left out. */
+  viewer: ActorAccess;
   candidateId?: string;
   applicationId?: string;
   status?: Offer["status"];
@@ -226,6 +206,7 @@ export async function listOffersForApi(input: {
     .where(
       and(
         eq(offers.workspaceId, input.workspaceId),
+        jobInScopeSql(input.viewer, offers.jobId),
         exists(
           db
             .select({ id: candidates.id })
@@ -327,7 +308,7 @@ export async function createOfferForApi(input: {
           eq(offers.workflowEffectId, input.workflowEffectId),
         ))
         .limit(1);
-      if (existing) return existing;
+      if (existing) return { offer: existing, createdEvent: null };
     }
     const [application] = await tx
       .select({
@@ -434,10 +415,15 @@ export async function createOfferForApi(input: {
       type: "offer.created",
       metadata: { title: offer.title },
     });
-    return offer;
+    const createdEvent = await persistOfferEvent(tx, "offer.created", offer, {
+      actorUserId: input.actorUserId,
+    });
+    return { offer, createdEvent };
   });
 
-  return created;
+  // A replayed workflow effect returns the offer it already made, and its event.
+  if (created.createdEvent) await publishOfferEvents([created.createdEvent]);
+  return created.offer;
 }
 
 export async function updateOfferForApi(input: {

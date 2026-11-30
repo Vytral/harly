@@ -45,6 +45,7 @@ import { createOfferEnvelope } from "@/lib/esign/offer-signing";
 import { revokeProviderSubmission } from "@/lib/esign/offer-cycle";
 import { createLogger } from "@/lib/logger";
 import { hasPendingApproval, workspaceRequiresOfferApproval } from "./approval-policy";
+import { persistOfferEvent, publishOfferEvents } from "./events";
 import {
   applyOfferDecision,
   completeOfferDecision,
@@ -248,19 +249,20 @@ export async function sendOfferNow(input: {
 
   const emailSender = await getWorkspaceEmailSender(workspaceId, actorUserId);
   if (!emailSender) {
-    const [transitioned] = await database
-      .update(offers)
-      .set({ status: "sent", sentAt: new Date(), updatedAt: new Date() })
-      .where(
-        and(
-          eq(offers.workspaceId, workspaceId),
-          eq(offers.id, offer.id),
-          eq(offers.status, "draft"),
-        ),
-      )
-      .returning({ id: offers.id });
-    if (transitioned) {
-      await database.insert(activityEvents).values({
+    const sentEvent = await database.transaction(async (tx) => {
+      const [transitioned] = await tx
+        .update(offers)
+        .set({ status: "sent", sentAt: new Date(), updatedAt: new Date() })
+        .where(
+          and(
+            eq(offers.workspaceId, workspaceId),
+            eq(offers.id, offer.id),
+            eq(offers.status, "draft"),
+          ),
+        )
+        .returning();
+      if (!transitioned) return null;
+      await tx.insert(activityEvents).values({
         workspaceId,
         actorId: actorUserId,
         entityType: "application",
@@ -268,7 +270,13 @@ export async function sendOfferNow(input: {
         type: "offer.sent",
         metadata: { title: offer.title, delivery: "manual" },
       });
+      return persistOfferEvent(tx, "offer.sent", transitioned, { actorUserId });
+    });
+    if (sentEvent) {
       await notifyCandidateOfferSent(workspaceId, offer);
+      await publishOfferEvents([sentEvent]).catch((error) =>
+        log.error({ error, offerId: offer.id }, "offer.sent follow-up failed after commit"),
+      );
     }
     return { offer: await reload(workspaceId, offer.id, database), delivery: "manual" };
   }
@@ -508,8 +516,15 @@ export async function withdrawOfferNow(input: {
       type: "offer.withdrawn",
       metadata: { title: offer.title },
     });
-    return { withdrawn, cycle, previousStatus: locked.status };
+    const withdrawnEvent = await persistOfferEvent(tx, "offer.withdrawn", withdrawn, {
+      actorUserId,
+      extra: { reason: "manual" },
+    });
+    return { withdrawn, cycle, previousStatus: locked.status, withdrawnEvent };
   });
+  await publishOfferEvents([closed.withdrawnEvent]).catch((error) =>
+    log.error({ error, offerId: offer.id }, "offer.withdrawn follow-up failed after commit"),
+  );
 
   const providerRevoked = await revokeProviderSubmission({
     workspaceId,

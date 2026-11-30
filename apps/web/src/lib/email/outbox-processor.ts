@@ -91,6 +91,11 @@ import {
   snapshotOfferTerms,
   type OfferTermsSnapshot,
 } from "@/features/offers/core";
+import {
+  persistOfferEvent,
+  publishOfferEvents,
+  type PersistedOfferEvent,
+} from "@/features/offers/events";
 
 const log = createLogger("email-outbox");
 
@@ -1598,6 +1603,7 @@ async function deliverOffer(row: OutboxRow, database: typeof db = db): Promise<b
   }
 
   let offerTransitioned = false;
+  let sentEvent: PersistedOfferEvent | null = null;
   await db.transaction(async (tx) => {
     const [transitioned] = await tx
       .update(offers)
@@ -1646,8 +1652,13 @@ async function deliverOffer(row: OutboxRow, database: typeof db = db): Promise<b
           ),
         ),
       )
-      .returning({ id: offers.id });
+      .returning();
     offerTransitioned = Boolean(transitioned);
+    if (transitioned) {
+      sentEvent = await persistOfferEvent(tx, "offer.sent", transitioned, {
+        actorUserId: row.actorId,
+      });
+    }
     await tx
       .update(emailOutbox)
       .set({
@@ -1667,6 +1678,12 @@ async function deliverOffer(row: OutboxRow, database: typeof db = db): Promise<b
       "offer email delivered after offer/application became non-actionable",
     );
     return true;
+  }
+
+  if (sentEvent) {
+    await publishOfferEvents([sentEvent]).catch((error) =>
+      log.error(error, "offer.sent follow-up failed after commit"),
+    );
   }
 
   if (row.actorId) {

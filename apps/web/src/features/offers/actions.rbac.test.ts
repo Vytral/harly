@@ -14,6 +14,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@harly/db", () => ({}));
+vi.mock("@/features/offers/events", () => ({
+  persistOfferEvent: vi.fn(),
+  publishOfferEvents: vi.fn(),
+}));
 vi.mock("@/features/workspaces/permissions-server", () => ({
   requireOfferPermission: mocks.requireOfferPermission,
   requireApplicationPermission: mocks.requireApplicationPermission,

@@ -33,6 +33,7 @@ import {
 } from "./deadline-rules";
 import { notifyOfferFollowers } from "./notify";
 import { voidOfferSigningCycle } from "./signing-cycle";
+import { persistOfferEvent, publishOfferEvents } from "./events";
 
 const log = createLogger("offer-deadlines");
 
@@ -104,9 +105,15 @@ async function expireOffer(workspaceId: string, offerId: string, now: Date): Pro
       copy: { key: "offerExpired", values: { offerTitle: updated.title } },
       dedupeKey: `offer:${updated.id}:expired`,
     });
-    return { updated, cycle };
+    const expiredEvent = await persistOfferEvent(tx, "offer.expired", updated, {
+      extra: { reason: "expiry" },
+    });
+    return { updated, cycle, expiredEvent };
   });
   if (!result) return false;
+  await publishOfferEvents([result.expiredEvent]).catch((error) =>
+    log.error({ error, offerId }, "offer.expired follow-up failed after commit"),
+  );
   await revokeProviderSubmission({
     workspaceId,
     submissionId: result.cycle.providerSubmissionId,

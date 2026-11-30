@@ -1,5 +1,6 @@
 import "server-only";
 
+import { operationPermission } from "@/features/workspaces/operation-permissions";
 import type { Permission } from "@/features/workspaces/permissions";
 import type { AgentWriteTool } from "./write-tool-names";
 
@@ -100,22 +101,22 @@ export const AGENT_READ_TOOL_PERMISSIONS: Record<string, Permission | null> = {
  */
 export const AGENT_WRITE_TOOL_PERMISSIONS: Record<AgentWriteTool, Permission> = {
   undoAgentAction: "collab:write",
-  moveCandidateStage: "candidates:move",
-  rejectCandidate: "candidates:reject",
+  moveCandidateStage: operationPermission("application.move"),
+  rejectCandidate: operationPermission("application.reject"),
   createTask: "tasks:write",
   updateTask: "tasks:write",
   completeMyOpenTasks: "tasks:write",
-  createJob: "jobs:create",
+  createJob: operationPermission("job.create"),
   addCandidateNote: "collab:write",
   addCandidateTag: "candidates:edit",
-  createOffer: "offers:manage",
-  sendOffer: "offers:manage",
-  decideOffer: "offers:decide",
-  scheduleInterview: "interviews:manage",
+  createOffer: operationPermission("offer.create"),
+  sendOffer: operationPermission("offer.send"),
+  decideOffer: operationPermission("offer.decide"),
+  scheduleInterview: operationPermission("interview.schedule"),
   addToTalentPool: "candidates:edit",
   assignFromPoolToJob: "candidates:move",
-  createScorecard: "collab:write",
-  sendCandidateEmail: "collab:write",
+  createScorecard: operationPermission("scorecard.submit"),
+  sendCandidateEmail: operationPermission("email.send"),
   generateCandidateScore: "collab:write",
   bulkScoreJob: "collab:write",
   applyAutomationProposal: "automations:manage",

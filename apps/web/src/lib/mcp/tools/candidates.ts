@@ -79,6 +79,7 @@ import {
   storePreparedResume,
 } from "./candidates/resume-input";
 import { assignApplicationOwners } from "@/features/applications/ownership";
+import { operationPermission } from "@/features/workspaces/operation-permissions";
 
 // Candidate and pipeline tools. Each one calls the same server actions and data
 // loaders as the dashboard, so the signed-in user's role, permissions and scope
@@ -818,7 +819,7 @@ const candidatesCreate = defineMcpTool({
     "Add a candidate by hand. Requires first name, last name and a unique email (a candidate with that email must not exist yet; otherwise the error names the existing id). Optionally: phone, address, headline, profile links, tags, a resume (base64 or https URL; PDF/DOC/DOCX up to 10 MB, parsed automatically), and a jobId to apply them to that open job at its first stage. Returns the new candidate id, the application id when requested and what happened to the resume and tags. Use candidates_apply_to_job later to add them to a job, or candidates_pool_add to keep them for the future.",
   group: "candidates",
   scope: "candidates:write",
-  permission: "candidates:edit",
+  permission: operationPermission("candidate.create"),
   annotations: WRITE_ONCE,
   input: z.object({
     firstName: z.string().trim().min(1).max(100).describe("First name."),
@@ -1128,7 +1129,7 @@ const candidatesTrash = defineMcpTool({
     "Move a candidate to the trash. They disappear from lists, pipelines and search but their data is kept and the move can be undone with candidates_restore. This tool cannot delete permanently; permanent deletion and privacy erasure are done in Harly by a person. Confirm with the user before calling.",
   group: "candidates",
   scope: "candidates:write",
-  permission: "candidates:delete",
+  permission: operationPermission("candidate.delete"),
   annotations: DESTRUCTIVE_IDEMPOTENT,
   input: z.object({ candidateId: candidateIdField }),
   async run({ candidateId }) {
@@ -1478,7 +1479,7 @@ const applicationsMoveStage = defineMcpTool({
     "Move one application to another stage of the same job, by stageId or by exact stageName (see pipeline_list_stages or applications_get availableStages). Only for stages that keep the application open: a stage that hires or rejects is refused (use applications_set_status 'hired' or applications_reject). The candidate is emailed only on a forward move into a stage with candidate update emails enabled, never on a backward move. Moving to the stage it is already in changes nothing. Returns the old and new stage.",
   group: "pipeline",
   scope: "candidates:write",
-  permission: "candidates:move",
+  permission: operationPermission("application.move"),
   annotations: WRITE_EMAILING_IDEMPOTENT,
   input: z.object({
     applicationId: applicationIdField,
@@ -1565,7 +1566,7 @@ const applicationsReject = defineMcpTool({
     "Reject one or more applications (up to 100) with a reason from the workspace catalog (pipeline_list_rejection_reasons) and an optional internal note. sendEmail decides whether each candidate receives the rejection email: true sends it (immediately, or after emailDelayHours) with the chosen template (templateId), or the workspace's active rejection template, or Harly's built-in one; false rejects silently. This is a human hiring decision: only call it when the user explicitly asked to reject these people, never on an AI score alone, and confirm sendEmail with them. Hard to undo (reopen with applications_set_status 'active', but an email cannot be unsent).",
   group: "pipeline",
   scope: "candidates:write",
-  permission: "candidates:reject",
+  permission: operationPermission("application.reject"),
   annotations: DESTRUCTIVE_EMAILING,
   input: z.object({
     applicationIds: z.array(z.uuid()).min(1).max(100).describe("Application ids to reject."),
@@ -1616,7 +1617,7 @@ const applicationsSetStatus = defineMcpTool({
     "Change the outcome of up to 100 applications: 'hired' marks them hired (moves to the job's hired stage), 'withdrawn' records that the candidate dropped out, 'active' reopens a rejected, withdrawn or hired application in the pipeline and does NOT email the candidate unless sendEmail is true. Hiring withdraws the candidate's other active applications and closes the application's open offers; withdrawing closes its open offers. To reject, use applications_reject (it records a reason). Returns the new status for the ids.",
   group: "pipeline",
   scope: "candidates:write",
-  permission: "candidates:edit",
+  permission: operationPermission("application.hire"),
   annotations: DESTRUCTIVE_EMAILING,
   input: z.object({
     applicationIds: z.array(z.uuid()).min(1).max(100).describe("Application ids to change."),

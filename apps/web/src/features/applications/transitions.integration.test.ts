@@ -23,7 +23,13 @@ import {
 } from "@/test-support/pipeline-fixture";
 import { allowAllActor } from "@/test-support/transition-actor";
 
-const webhooks = vi.hoisted(() => ({ emitWebhookEvent: vi.fn(async () => undefined) }));
+const webhooks = vi.hoisted(() => ({
+  emitWebhookEvent: vi.fn(async () => undefined),
+  webhookOptionsAfterPersist: (persisted: { eventId: string }) => ({
+    skipDomainEvent: true,
+    eventId: persisted.eventId,
+  }),
+}));
 vi.mock("@/server/webhooks/emit", () => webhooks);
 const mail = vi.hoisted(() => ({
   sendPipelineEmails: vi.fn<
@@ -609,7 +615,12 @@ describe.skipIf(!runPipelineIntegration)("application transitions (database)", (
         .map((call) => call as unknown as [string, string, Record<string, Record<string, unknown>>])
         .filter((call) => call[2].application?.id === siblingRow!.id)
         .map((call) => call[1]);
-      expect(siblingEvents).toEqual(["application.stage_changed", "application.status_changed"]);
+      expect(siblingEvents).toEqual([
+        "application.stage_changed",
+        "application.status_changed",
+        "application.withdrawn",
+        "offer.withdrawn",
+      ]);
 
       const portal = await db
         .select({ type: candidatePortalNotifications.type })

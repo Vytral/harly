@@ -4,7 +4,11 @@ import type { ApiScope } from "@harly/api";
 import type { db } from "@harly/db";
 
 import { actorCanActOnApplication, actorHasPermission } from "@/features/automations/runtime/workflow-permissions";
-import { resolveWorkspaceActorUserId } from "@/server/api/actor";
+import {
+  actorCanAccess,
+  actorHoldsPermission,
+  type ActorAccess,
+} from "@/features/workspaces/actor-access";
 import { hasApiScope } from "@/server/api/auth";
 
 import {
@@ -35,28 +39,34 @@ function scopeForTransition(kind: TransitionKind): ApiScope {
 }
 
 /**
- * REST v1. The key's scopes are the permission model: moving into a hired or
- * rejected stage needs the same scope as `/hire` or `/reject`. Writes are
- * attributed to the key's creator while they are a member, else an owner.
+ * REST v1. A transition needs three things: the key's scope (moving into a
+ * hired or rejected stage needs the same scope as `/hire` or `/reject`), the
+ * permission the core derived held by the key's creator right now, and the
+ * application inside the creator's role scope. Writes are attributed to the
+ * creator.
  */
 export async function apiKeyTransitionActor(auth: {
-  workspaceId: string;
-  createdById: string | null;
   scopes: readonly ApiScope[];
+  access: ActorAccess;
 }): Promise<TransitionActor> {
-  const userId = await resolveWorkspaceActorUserId(
-    auth.workspaceId,
-    auth.createdById,
-  );
   return {
-    userId,
-    async authorize({ kind }) {
+    userId: auth.access.userId,
+    async authorize({ kind, permission, applicationId }) {
       const scope = scopeForTransition(kind);
       if (!hasApiScope(auth.scopes, scope)) {
         throw new TransitionError(
           "permissionDenied",
           `This key is missing the \`${scope}\` scope.`,
         );
+      }
+      if (!actorHoldsPermission(auth.access, permission)) {
+        throw new TransitionError(
+          "permissionDenied",
+          `The member who created this key no longer holds the \`${permission}\` permission.`,
+        );
+      }
+      if (!(await actorCanAccess(auth.access, "application", applicationId))) {
+        throw new TransitionError("notFound", "Application not found.");
       }
     },
   };

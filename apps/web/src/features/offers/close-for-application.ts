@@ -8,6 +8,7 @@ import { archiveProviderSubmission, revokeProviderSubmission } from "@/lib/esign
 import { OPEN_OFFER_STATUSES } from "./shared";
 import { voidOfferSigningCycle } from "./signing-cycle";
 import { createLogger } from "@/lib/logger";
+import { persistOfferEvent, publishOfferEvents, type PersistedOfferEvent } from "./events";
 
 const log = createLogger("offers-close");
 
@@ -30,6 +31,8 @@ export type ClosedOffer = {
   esignSubmissionId: string | null;
   /** The local envelope that was voided, flagged for retry if the archive fails. */
   esignEnvelopeId: string | null;
+  /** The `offer.withdrawn` event, published by `revokeClosedOfferSigning` after commit. */
+  event: PersistedOfferEvent;
 };
 
 /** The provider refused to archive a signing request, so the offer stays open. */
@@ -62,7 +65,8 @@ export class OfferSigningRevocationError extends Error {
  * link is never left behind a withdrawn offer. With `"deferred"` the caller
  * must call `revokeClosedOfferSigning` after its transaction commits; use it
  * where the outcome must not depend on a provider (a candidate already signed
- * elsewhere).
+ * elsewhere). Whatever the mode, call `revokeClosedOfferSigning` after commit:
+ * it also publishes the `offer.withdrawn` events persisted here.
  *
  * The candidate is not emailed: the rejection email, or the fact that they
  * were hired, already explains what happened to the offer.
@@ -96,12 +100,13 @@ export async function closeOffersForApplication(
 
   const now = new Date();
   const openIds = open.map((offer) => offer.id);
-  await tx
+  const withdrawnRows = await tx
     .update(offers)
     .set({ status: "withdrawn", decidedAt: now, updatedAt: now })
     .where(
       and(eq(offers.workspaceId, input.workspaceId), inArray(offers.id, openIds)),
-    );
+    )
+    .returning();
   await tx
     .update(offerApprovals)
     .set({ status: "cancelled", decidedAt: now, updatedAt: now })
@@ -136,6 +141,10 @@ export async function closeOffersForApplication(
       previousStatus: offer.status === "sent" ? "sent" : "draft",
       esignSubmissionId: cycle.providerSubmissionId,
       esignEnvelopeId: cycle.envelopeId,
+      event: await persistOfferEvent(tx, "offer.withdrawn", withdrawnRows.find((row) => row.id === offer.id)!, {
+        actorUserId: input.actorId,
+        extra: { reason: input.reason },
+      }),
     });
   }
 
@@ -168,6 +177,11 @@ export async function revokeClosedOfferSigning(input: {
   workspaceId: string;
   closedOffers: readonly ClosedOffer[];
 }): Promise<ClosedOffer[]> {
+  // The offers are withdrawn and committed: tell realtime, webhooks and
+  // automations before the (slower, fallible) provider call.
+  await publishOfferEvents(input.closedOffers.map((offer) => offer.event)).catch((error) =>
+    log.error({ error }, "offer.withdrawn follow-up failed after commit"),
+  );
   const failed: ClosedOffer[] = [];
   for (const offer of input.closedOffers) {
     if (!offer.esignSubmissionId) continue;

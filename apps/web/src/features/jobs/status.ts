@@ -23,6 +23,7 @@ import {
 } from "./lifecycle";
 import type { JobClosedReason } from "./lifecycle-constants";
 import type { JobStatus } from "./validation";
+import { operationPermission } from "@/features/workspaces/operation-permissions";
 
 /**
  * Permission-checked entry points to the job lifecycle for people (the
@@ -53,7 +54,13 @@ export async function changeJobStatusForActor(input: {
   source: JobLifecycleSource;
 }): Promise<ActorStatusResult> {
   const context = await requireJobPermission(
-    input.status === "open" ? "jobs:publish" : "jobs:edit",
+    operationPermission(
+      input.status === "open"
+        ? "job.publish"
+        : input.status === "closed"
+          ? "job.close"
+          : "job.update",
+    ),
     input.jobId,
   );
   const result = await changeJobStatus({
@@ -78,7 +85,7 @@ export async function trashJobForActor(
   jobId: string,
   source: JobLifecycleSource,
 ): Promise<TrashJobResult> {
-  const context = await requireJobPermission("jobs:delete", jobId);
+  const context = await requireJobPermission(operationPermission("job.delete"), jobId);
   const result = await trashJobSafely({
     workspaceId: context.organization.id,
     jobId,

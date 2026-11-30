@@ -11,6 +11,11 @@ import {
   type AppliedTransition,
 } from "@/features/applications/transitions";
 import { getOfferRecipient, offerHasExpired } from "./core";
+import {
+  persistOfferEvent,
+  publishOfferEvents,
+  type PersistedOfferEvent,
+} from "./events";
 import { notifyOfferFollowers } from "./notify";
 import type {
   OfferDecisionSource,
@@ -83,6 +88,8 @@ const SIGNATURE_SOURCES: readonly OfferDecisionSource[] = [
 
 export type OfferDecisionResult = {
   offer: Offer;
+  /** The `offer.accepted` / `offer.declined` event, published after commit. */
+  offerEvent: PersistedOfferEvent;
   /** The hire the acceptance made; null for a decline. Its effects publish after commit. */
   hire: AppliedTransition | null;
   /** Provider submission to archive after commit (manual decisions only). */
@@ -175,6 +182,17 @@ export async function applyOfferDecision(
     .returning();
   if (!updated) throw new OfferDecisionError("offerChanged");
 
+  const offerEvent = await persistOfferEvent(
+    tx,
+    decision === "accepted" ? "offer.accepted" : "offer.declined",
+    updated,
+    {
+      actorUserId,
+      automationParentRunId: input.automationParentRunId,
+      extra: { source },
+    },
+  );
+
   const signingCycle = SIGNATURE_SOURCES.includes(source)
     ? null
     : await voidOfferSigningCycle(tx, {
@@ -227,6 +245,7 @@ export async function applyOfferDecision(
 
   return {
     offer: updated,
+    offerEvent,
     hire,
     signingCycle,
     actorUserId,
@@ -278,6 +297,7 @@ export async function completeOfferDecision(input: {
   decided: OfferDecisionResult;
 }): Promise<void> {
   const { workspaceId, decided } = input;
+  await publishOfferEvents([decided.offerEvent]);
   if (!decided.hire) return;
   await finishTransitionEffects({
     workspaceId,

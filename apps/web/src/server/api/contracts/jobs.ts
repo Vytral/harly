@@ -90,6 +90,7 @@ export const listJobsContract = defineContract({
     "Retrieve a cursor-paginated list of jobs for the workspace. Publishable keys only see jobs that are public on the career page, with public fields only.",
   tags: ["Jobs"],
   auth: { scopes: ["jobs:read"] },
+  access: { records: "scoped" },
   parameters: { query: listQuery },
   responses: {
     200: successEnvelopeSchema(z.array(jobSchema)),
@@ -107,6 +108,8 @@ export const createJobContract = defineContract({
   description: "Create a new job posting in the workspace.",
   tags: ["Jobs"],
   auth: { scopes: ["jobs:write"] },
+  operation: "job.create",
+  access: { records: "scoped" },
   idempotent: true,
   requestBody: jobCreateSchema,
   responses: {
@@ -128,6 +131,12 @@ export const getJobContract = defineContract({
     "Retrieve details of a single job by its ID. Publishable keys only see jobs that are public on the career page, with public fields only.",
   tags: ["Jobs"],
   auth: { scopes: ["jobs:read"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "job" },
+    ],
+  },
   parameters: { path: idPath },
   responses: {
     200: successEnvelopeSchema(jobSchema),
@@ -145,6 +154,13 @@ export const updateJobContract = defineContract({
   description: "Update fields of an existing job.",
   tags: ["Jobs"],
   auth: { scopes: ["jobs:write"] },
+  operation: "job.update",
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "job" },
+    ],
+  },
   parameters: { path: idPath },
   requestBody: jobUpdateSchema,
   responses: {
@@ -166,6 +182,13 @@ export const deleteJobContract = defineContract({
     "Move a job to the trash: it is closed (reason `cancelled`) and leaves the career page. Refused with 409 while the job still has active applications, scheduled interviews or open offers: close the job and resolve them first. A trashed job can be restored from the dashboard as a draft.",
   tags: ["Jobs"],
   auth: { scopes: ["jobs:delete"] },
+  operation: "job.delete",
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "job" },
+    ],
+  },
   parameters: { path: idPath },
   responses: {
     200: successEnvelopeSchema(z.object({ success: z.boolean() })),
@@ -185,6 +208,13 @@ export const publishJobContract = defineContract({
     "Set job status to open. The original publishedAt is kept when a closed job is reopened. Refused (422) without readable content or with an apply-until date in the past, and (409) while an approval request is pending.",
   tags: ["Jobs"],
   auth: { scopes: ["jobs:publish"] },
+  operation: "job.publish",
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "job" },
+    ],
+  },
   idempotent: true,
   parameters: { path: idPath },
   responses: {
@@ -203,7 +233,14 @@ export const closeJobContract = defineContract({
   description:
     "Set job status to closed (reason `other`). The job leaves the career page and stops taking applications; existing applications stay in the pipeline.",
   tags: ["Jobs"],
-  auth: { scopes: ["jobs:publish"] },
+  auth: { scopes: ["jobs:write"] },
+  operation: "job.close",
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "job" },
+    ],
+  },
   idempotent: true,
   parameters: { path: idPath },
   responses: {
@@ -223,6 +260,12 @@ export const listJobStagesContract = defineContract({
     "List the ordered pipeline stages for a job. Archived stages are omitted unless `includeArchived=true`.",
   tags: ["Jobs", "Pipeline"],
   auth: { scopes: ["stages:read"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "job" },
+    ],
+  },
   parameters: { path: idPath, query: stageListQuery },
   responses: {
     200: successEnvelopeSchema(z.array(jobStageSchema)),
@@ -241,6 +284,12 @@ export const createJobStageContract = defineContract({
     "Add a stage to a job. Without `position` the stage is inserted before the first hired, rejected or withdrawn stage. Multiple stages may share a kind.",
   tags: ["Jobs", "Pipeline"],
   auth: { scopes: ["stages:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "job" },
+    ],
+  },
   idempotent: true,
   parameters: { path: idPath },
   requestBody: jobStageCreateSchema,
@@ -264,6 +313,12 @@ export const updateJobStageContract = defineContract({
     "Rename, recolor, change email settings, or change the kind of an active stage. A kind change that would move applications between outcomes is refused; merge them with archive instead.",
   tags: ["Jobs", "Pipeline"],
   auth: { scopes: ["stages:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "job" },
+    ],
+  },
   idempotent: true,
   parameters: { path: stagePath },
   requestBody: jobStageUpdateSchema,
@@ -287,6 +342,12 @@ export const reorderJobStagesContract = defineContract({
     "Set the order of a job's active stages. `stageIds` must list every active stage exactly once.",
   tags: ["Jobs", "Pipeline"],
   auth: { scopes: ["stages:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "job" },
+    ],
+  },
   idempotent: true,
   parameters: { path: idPath },
   requestBody: jobStageReorderSchema,
@@ -310,6 +371,12 @@ export const archiveJobStageContract = defineContract({
     "Retire a stage and keep its history. Applications in it are moved to `mergeIntoStageId`, which must be an active stage with the same outcome (active stages merge into active stages; hired, rejected or withdrawn stages only into a stage of the same kind).",
   tags: ["Jobs", "Pipeline"],
   auth: { scopes: ["stages:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "job" },
+    ],
+  },
   idempotent: true,
   parameters: { path: stagePath },
   // The body is optional: a stage with no applications can be archived without one.
@@ -334,6 +401,12 @@ export const deleteJobStageContract = defineContract({
     "Permanently delete a stage that has never held an application, appears in no history, scorecard, document requirement or automation. Otherwise archive it instead.",
   tags: ["Jobs", "Pipeline"],
   auth: { scopes: ["stages:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "job" },
+    ],
+  },
   parameters: { path: stagePath },
   responses: {
     200: successEnvelopeSchema(z.object({ success: z.boolean() })),

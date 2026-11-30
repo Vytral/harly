@@ -1,5 +1,6 @@
 import { decodeCursor, paginate, parseLimit } from "@harly/api";
 import { NextResponse } from "next/server";
+import type { z } from "zod";
 
 import {
   createApplicationForApi,
@@ -20,17 +21,13 @@ export const maxDuration = 60;
 
 export const GET = withApi(
   buildRouteHandler(listApplicationsContract, async ({ query, auth }) => {
-    const q = query as {
-      limit?: number;
-      cursor?: string;
-      jobId?: string;
-      status?: string;
-    };
+    const q = query as z.infer<typeof listApplicationsContract.parameters.query>;
     const limit = q.limit ?? parseLimit(null);
     const rows = await listApplicationsForApi({
       workspaceId: auth.workspaceId,
+      viewer: auth.access,
       jobId: q.jobId ?? undefined,
-      status: q.status as never,
+      status: q.status,
       cursor: decodeCursor(q.cursor ?? null),
       limit,
     });

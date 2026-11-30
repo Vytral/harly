@@ -164,6 +164,7 @@ describe.skipIf(!runPipelineIntegration)("a hire withdraws the candidate's other
     expect(calls.map((call) => call[1])).toEqual([
       "application.stage_changed",
       "application.status_changed",
+      "application.withdrawn",
     ]);
     for (const [, , data, options] of calls) {
       expect(data.application.id).toBe(siblingId);

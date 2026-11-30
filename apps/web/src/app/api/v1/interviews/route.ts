@@ -1,8 +1,8 @@
 import { ApiError, decodeCursor, paginate, parseLimit } from "@harly/api";
 import { NextResponse } from "next/server";
+import type { z } from "zod";
 
 import {
-  INTERVIEW_STATUSES,
   createInterviewForApi,
   listInterviewsForApi,
   presentInterview,
@@ -30,27 +30,16 @@ function actorUserId(createdById: string | null): string {
 
 export const GET = withApi(
   buildRouteHandler(listInterviewsContract, async ({ query, auth }) => {
-    const q = query as {
-      limit?: number;
-      cursor?: string;
-      candidateId?: string;
-      applicationId?: string;
-      jobId?: string;
-      interviewerId?: string;
-      status?: string;
-    };
-    const status = q.status;
-    if (status !== undefined && !INTERVIEW_STATUSES.includes(status as never)) {
-      throw ApiError.badRequest("Invalid interview status.");
-    }
+    const q = query as z.infer<typeof listInterviewsContract.parameters.query>;
     const limit = q.limit ?? parseLimit(null);
     const rows = await listInterviewsForApi({
       workspaceId: auth.workspaceId,
+      viewer: auth.access,
       candidateId: q.candidateId,
       applicationId: q.applicationId,
       jobId: q.jobId,
       interviewerId: q.interviewerId,
-      status: status as never,
+      status: q.status,
       cursor: decodeCursor(q.cursor ?? null),
       limit,
     });

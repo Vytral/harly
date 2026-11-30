@@ -23,6 +23,7 @@ export const GET = withApi(
     const limit = q.limit ?? parseLimit(null);
     const rows = await listCandidatesForApi({
       workspaceId: auth.workspaceId,
+      viewer: auth.access,
       cursor: decodeCursor(q.cursor ?? null),
       limit,
     });
@@ -50,6 +51,7 @@ export const POST = withApi(
       }
       const candidate = await createCandidateForApi({
         workspaceId: auth.workspaceId,
+        actorUserId: auth.access.userId,
         values,
       });
       const response = apiOk(serializeCandidate(candidate), { status: 201 });

@@ -1,5 +1,6 @@
 import { decodeCursor, paginate, parseLimit } from "@harly/api";
 import { NextResponse } from "next/server";
+import type { z } from "zod";
 
 import {
   createOfferForApi,
@@ -22,18 +23,13 @@ export const runtime = "nodejs";
 
 export const GET = withApi(
   buildRouteHandler(listOffersContract, async ({ query, auth }) => {
-    const q = query as {
-      limit?: number;
-      cursor?: string;
-      candidateId?: string;
-      applicationId?: string;
-      status?: string;
-    };
+    const q = query as z.infer<typeof listOffersContract.parameters.query>;
     const rows = await listOffersForApi({
       workspaceId: auth.workspaceId,
+      viewer: auth.access,
       candidateId: q.candidateId,
       applicationId: q.applicationId,
-      status: q.status as never,
+      status: q.status,
       cursor: decodeCursor(q.cursor ?? null),
       limit: q.limit ?? parseLimit(null),
     });
