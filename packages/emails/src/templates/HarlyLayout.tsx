@@ -7,7 +7,7 @@ import {
   Section,
   Tailwind,
   Text,
-} from "@react-email/components";
+} from "react-email";
 
 import { emailTranslator, resolveEmailLocale } from "../i18n";
 import { harlyTailwindConfig } from "./theme";

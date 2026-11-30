@@ -12,17 +12,17 @@
   },
   "dependencies": {
     "@harly/config": "workspace:*",
-    "@react-email/components": "^1.0.12",
-    "next-intl": "4.14.9",
-    "nodemailer": "^10.1.4",
+    "@react-email/render": "^2.3.1",
+    "next-intl": "4.16.2",
+    "nodemailer": "^10.6.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "resend": "^6.12.3"
+    "react-email": "6.11.17",
+    "resend": "^6.41.0"
   },
   "devDependencies": {
-    "@react-email/render": "^2.0.8",
     "@types/node": "^22",
-    "@types/nodemailer": "^7.0.2",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0"
   }

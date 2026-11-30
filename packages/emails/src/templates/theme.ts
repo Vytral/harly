@@ -1,4 +1,4 @@
-import { pixelBasedPreset, type TailwindConfig } from "@react-email/components";
+import { pixelBasedPreset, type TailwindConfig } from "react-email";
 
 // ---------------------------------------------------------------------------
 // Tailwind theme for all Harly email templates.

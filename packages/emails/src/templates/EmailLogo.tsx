@@ -1,4 +1,4 @@
-import { Img, Link, Text } from "@react-email/components";
+import { Img, Link, Text } from "react-email";
 import { emailTranslator } from "../i18n";
 
 // Harly full wordmark served from the product CDN (raster PNG — Gmail and
