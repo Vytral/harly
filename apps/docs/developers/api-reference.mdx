@@ -43,7 +43,7 @@ workspace.
 | Area | Common operations | Required scopes |
 | --- | --- | --- |
 | Jobs | List, read, publish, close | `jobs:read`, `jobs:write` |
-| Candidates | List, create, update, delete, notes, tags, files | `candidates:read`, `candidates:write`, `notes:read`, `notes:write`, `tags:read`, `tags:write`, `files:read` |
+| Candidates | List, create, update, delete, notes, tags, files | `candidates:read`, `candidates:write`, `candidates:delete`, `notes:read`, `notes:write`, `tags:read`, `tags:write`, `files:read` |
 | Applications | List, create, move, reject, hire, bulk create | `applications:read`, `applications:write` |
 | Interviews | List, create, update, cancel, complete | `interviews:read`, `interviews:write` |
 | Offers | Draft, send, decide, withdraw, request approval, extend the deadline. Offers carry `approvalStatus` (`pending`, `approved`, `rejected` or `null`) and `termsApproved`; an offer waiting for approval is still a `draft` | `offers:read`, `offers:write`, `offers:decide`, `offers:approve` |
@@ -241,7 +241,7 @@ Stage endpoints use the `stages:read` and `stages:write` scopes.
 
 ```text
 jobs:read          jobs:write
-candidates:read    candidates:write
+candidates:read    candidates:write    candidates:delete
 applications:read  applications:write
 interviews:read    interviews:write
 offers:read        offers:write       offers:approve

@@ -66,6 +66,12 @@ own scope:
 | Documents | Upload, request from candidates, generate from a template, send for signature |
 | Tasks, reports, automations, settings | Tasks, hiring reports, workflows and their runs, selected workspace settings |
 
+Moving an application into a stage that hires or rejects is a decision, not a
+plain move: `applications_move_stage` refuses it. Use `applications_set_status`
+to hire and `applications_reject` (with a reason and an explicit `sendEmail`)
+to reject. `sendEmail` on `applications_set_status` only applies when reopening
+an application (`active`): it emails the stage update, and defaults to false.
+
 Tools that change data or reach outside Harly (sending email, rejecting a
 candidate, sending an offer) are marked as such. Most clients ask you to
 confirm them before they run, which is the safest way to use an agent. If you

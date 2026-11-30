@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Harly API",
-    "version": "0.1.0-dev"
+    "version": "0.5.3"
   },
   "servers": [
     {
@@ -2982,7 +2982,7 @@
           }
         ],
         "x-harly-required-scopes": [
-          "jobs:publish"
+          "jobs:write"
         ]
       }
     },
@@ -7136,6 +7136,7 @@
       },
       "delete": {
         "summary": "Delete candidate",
+        "description": "Moves the candidate to the trash, like the dashboard. It needs the `candidates:delete` scope (`candidates:write` is not enough), refuses a candidate with a hired application with `409`, and can be undone from Settings. Permanent erasure is a dashboard operation.",
         "operationId": "deleteCandidate",
         "tags": [
           "Candidates"
@@ -7308,6 +7309,39 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         },
         "security": [
@@ -7316,7 +7350,7 @@
           }
         ],
         "x-harly-required-scopes": [
-          "candidates:write"
+          "candidates:delete"
         ]
       }
     },
@@ -8672,7 +8706,13 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "active",
+                "hired",
+                "rejected",
+                "withdrawn"
+              ]
             }
           }
         ],
@@ -13061,7 +13101,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "pending",
+                "processing",
+                "success",
+                "failed",
+                "dead_letter"
+              ]
             }
           }
         ],
@@ -13871,7 +13918,13 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "scheduled",
+                "completed",
+                "canceled",
+                "no_show"
+              ]
             }
           }
         ],
@@ -15929,7 +15982,15 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "draft",
+                "sent",
+                "accepted",
+                "declined",
+                "withdrawn",
+                "expired"
+              ]
             }
           }
         ],
@@ -24257,6 +24318,7 @@
       "jobs:delete",
       "candidates:read",
       "candidates:write",
+      "candidates:delete",
       "applications:read",
       "applications:write",
       "applications:reject",
