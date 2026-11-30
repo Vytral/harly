@@ -316,3 +316,27 @@ describe("conditions evaluator — trigger filter", () => {
     expect(matchesTriggerFilter({ jobId: "", toStageId: "stage-b" }, { toStageId: "stage-b" })).toBe(true);
   });
 });
+
+describe("regex condition ReDoS guards", () => {
+  const run = (input: string, pattern: string) =>
+    evaluateConditions([leaf("literal", input, "regex", pattern)], ctx()).matched;
+
+  it("still matches ordinary patterns", () => {
+    expect(run("Berlin", "^Ber")).toBe(true);
+  });
+
+  it("rejects nested-quantifier patterns instead of evaluating them", () => {
+    const start = Date.now();
+    expect(run("a".repeat(40) + "!", "^(a+)+$")).toBe(false);
+    expect(Date.now() - start).toBeLessThan(500);
+  });
+
+  it("rejects over-long patterns", () => {
+    expect(run("aaa", "a".repeat(201))).toBe(false);
+  });
+
+  it("treats over-long input as no match", () => {
+    expect(run("a".repeat(10_001), "a")).toBe(false);
+    expect(run("a".repeat(10_000), "a")).toBe(true);
+  });
+});
