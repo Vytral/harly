@@ -910,7 +910,19 @@
       "completed": "Completed",
       "canceled": "Canceled",
       "join": "Join",
-      "directions": "Directions"
+      "directions": "Directions",
+      "no_show": "Missed",
+      "confirm": "Confirm",
+      "confirmed": "You confirmed",
+      "requestReschedule": "Can't make it",
+      "rescheduleRequested": "New time requested",
+      "rescheduleTitle": "Ask for a new time",
+      "rescheduleDescription": "The team will get your request and write back with another time.",
+      "rescheduleNotePlaceholder": "Anything that helps, such as days that work for you (optional)",
+      "rescheduleSend": "Send request",
+      "cancel": "Cancel",
+      "actionFailed": "Something went wrong. Try again.",
+      "messageHeading": "A note from the team"
     },
     "profileCompletion": {
       "complete": "Your profile is complete.",
@@ -10239,7 +10251,8 @@
         "jobClosed": "Job closed",
         "mailReceived": "Mail received",
         "evaluationCompleted": "AI evaluation completed",
-        "webhookReceived": "Inbound webhook received"
+        "webhookReceived": "Inbound webhook received",
+        "interviewNoShow": "Candidate did not show up"
       }
     },
     "esign": {
@@ -11045,6 +11058,14 @@
       "documentDeclined": {
         "title": "Document needs another upload",
         "body": "Your upload for \"{title}\" was declined. Please upload it again."
+      },
+      "interviewFeedbackDue": {
+        "title": "Feedback needed: {candidateName}",
+        "body": "Your feedback on the {job} interview is overdue."
+      },
+      "interviewRescheduleRequested": {
+        "title": "{candidateName} asked to reschedule",
+        "body": "They can't make the {job} interview."
       }
     },
     "onboarding": {
@@ -12100,6 +12121,11 @@
         "notReady": "This offer is not ready for signing.",
         "candidateNotFound": "Candidate profile not found.",
         "signFailed": "Could not sign the offer."
+      },
+      "interviewActions": {
+        "invalid": "This request isn't valid.",
+        "sessionExpired": "Your session expired. Sign in again.",
+        "notAvailable": "This interview can't be changed any more."
       }
     },
     "applications": {
@@ -12215,17 +12241,11 @@
         "notesRequired": "Add some notes first.",
         "emailNotQueued": "The interview email couldn't be queued, so it won't be sent automatically.",
         "emailSlow": "The interview email is queued. Delivery is taking longer than usual and will continue in the background.",
-        "emailUnconfirmed": "The interview email is queued, but delivery couldn't be confirmed. It will be retried automatically. Check the delivery log if it doesn't arrive."
-      },
-      "apiSideEffects": {
-        "notifications": {
-          "scheduledTitle": "Interview scheduled",
-          "rescheduledTitle": "Interview rescheduled",
-          "canceledTitle": "Interview canceled",
-          "scheduledBody": "Your interview is scheduled for {when}.",
-          "rescheduledBody": "Your interview is now scheduled for {when}.",
-          "canceledBody": "Your interview has been canceled."
-        }
+        "emailUnconfirmed": "The interview email is queued, but delivery couldn't be confirmed. It will be retried automatically. Check the delivery log if it doesn't arrive.",
+        "canceledTitle": "Interview canceled",
+        "canceledBody": "Your interview has been canceled.",
+        "candidateOverlap": "This candidate already has another interview at an overlapping time.",
+        "applicationClosed": "This application is rejected, hired or withdrawn, so no interview can be scheduled."
       },
       "syncActions": {
         "retryFailed": "Couldn't retry this sync. Try again."

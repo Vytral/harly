@@ -1,6 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
 import { CalendarPlus as CalendarPlusIcon, Download as DownloadSimpleIcon } from "lucide-react";
@@ -12,6 +13,20 @@ import {
   VideoCameraIcon,
 } from "@/components/ui/icons/phosphor";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  confirmInterviewAttendanceAction,
+  requestInterviewRescheduleAction,
+} from "./interview-actions";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,6 +48,10 @@ export type PortalInterviewItemData = {
   meetingUrl: string | null;
   interviewerName: string | null;
   interviewerImage: string | null;
+  /** The team's note to the candidate. Never the internal interview notes. */
+  candidateMessage?: string | null;
+  candidateConfirmedAt?: Date | null;
+  rescheduleRequestedAt?: Date | null;
 };
 
 const noopSubscribe = () => () => {};
@@ -146,6 +165,90 @@ function AddToCalendar({ interview, orgName }: { interview: PortalInterviewItemD
   );
 }
 
+function CandidateReplyActions({ interview }: { interview: PortalInterviewItemData }) {
+  const t = useTranslations("portal.interview");
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  function run(action: () => Promise<{ ok: true } | { ok: false; error: string }>, done?: () => void) {
+    setError(null);
+    startTransition(async () => {
+      const result = await action();
+      if (!result.ok) {
+        setError(result.error || t("actionFailed"));
+        return;
+      }
+      done?.();
+      router.refresh();
+    });
+  }
+
+  if (interview.rescheduleRequestedAt) {
+    return <span className="text-[13px] font-medium text-soft-ink">{t("rescheduleRequested")}</span>;
+  }
+  return (
+    <>
+      {interview.candidateConfirmedAt ? (
+        <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-success-olive">
+          <CheckCircleIcon className="size-4" />
+          {t("confirmed")}
+        </span>
+      ) : (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={pending}
+          onClick={() => run(() => confirmInterviewAttendanceAction({ interviewId: interview.id }))}
+        >
+          {t("confirm")}
+        </Button>
+      )}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+          <Button size="sm" variant="ghost" disabled={pending}>
+            {t("requestReschedule")}
+          </Button>
+        </DialogTrigger>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("rescheduleTitle")}</DialogTitle>
+            <DialogDescription>{t("rescheduleDescription")}</DialogDescription>
+          </DialogHeader>
+          <Textarea
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            maxLength={1000}
+            placeholder={t("rescheduleNotePlaceholder")}
+          />
+          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)} disabled={pending}>
+              {t("cancel")}
+            </Button>
+            <Button
+              disabled={pending}
+              onClick={() =>
+                run(
+                  () => requestInterviewRescheduleAction({ interviewId: interview.id, note }),
+                  () => {
+                    setOpen(false);
+                    setNote("");
+                  },
+                )
+              }
+            >
+              {t("rescheduleSend")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
 export function PortalInterviewItem({
   interview,
   orgName,
@@ -199,6 +302,12 @@ export function PortalInterviewItem({
               </span>
             ) : null}
           </div>
+          {interview.candidateMessage ? (
+            <p className="mt-2 whitespace-pre-line rounded-lg bg-card-inset px-3 py-2 text-[13px] text-soft-ink">
+              <span className="sr-only">{t("messageHeading")}: </span>
+              {interview.candidateMessage}
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -213,7 +322,8 @@ export function PortalInterviewItem({
           {t(interview.status)}
         </span>
       ) : (
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {interview.status === "scheduled" ? <CandidateReplyActions interview={interview} /> : null}
           <AddToCalendar interview={interview} orgName={orgName} />
           {link ? (
             <Button size="sm" asChild>

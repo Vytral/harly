@@ -243,7 +243,7 @@ export const interviewTools = [
     name: "interviews_schedule",
     title: "Schedule interview",
     description:
-      "Schedule an interview for a candidate's application. Creates the interview, adds it to the candidate's portal, creates the meeting through the connected provider (Zoom, Teams, Google Meet or Jitsi per meetingProvider; 'auto' picks the first connected one) and calendar event, and emails the candidate the invite unless sendEmail is false. Fails if the interviewer already has an overlapping interview or the time is in the past. Returns interviewId, delivery status (meeting link, email, provider syncs) and warnings. Check interviews_find_availability or interviews_prepare_schedule first. Contacts the candidate: confirm details with the user before calling.",
+      "Schedule an interview for a candidate's application. Creates the interview, adds it to the candidate's portal, creates the meeting through the connected provider (Zoom, Teams, Google Meet or Jitsi per meetingProvider; 'auto' picks the first connected one) and a calendar event, emails the candidate the invite unless sendEmail is false, and always emails each interviewer the invitation with a calendar file. 'notes' stay internal and are never sent to the candidate; 'candidateMessage' is the text the candidate sees in the invite. Fails if an interviewer already has an overlapping interview, the time is in the past, or the application is rejected, hired or withdrawn. Returns interviewId, delivery status (meeting link, email, provider syncs) and warnings. Check interviews_find_availability or interviews_prepare_schedule first. Contacts the candidate: confirm details with the user before calling.",
     group: "interviews",
     scope: "interviews:write",
     permission: "interviews:manage",
@@ -256,10 +256,12 @@ export const interviewTools = [
       scheduledAt: scheduledAtField,
       timeZone: timeZoneOptional,
       durationMins: z.number().int().min(5).max(480).default(45).describe("Length in minutes."),
-      interviewerId: z.string().optional().describe("Interviewer user id (a workspace member)."),
+      interviewerId: z.string().optional().describe("Lead interviewer user id (a workspace member)."),
+      panelIds: z.array(z.string()).max(20).optional().describe("Additional interviewers for a panel. They share this one interview and one candidate invitation."),
       title: z.string().trim().max(120).optional().describe("Optional label, e.g. 'Technical deep dive'."),
       location: z.string().trim().max(500).optional().describe("Meeting URL, phone instructions or address. A URL is used as the video link for video mode."),
-      notes: z.string().trim().max(5000).optional().describe("Internal notes."),
+      notes: z.string().trim().max(5000).optional().describe("Internal notes for the hiring team. Never sent to the candidate."),
+      candidateMessage: z.string().trim().max(2000).optional().describe("Message the candidate sees in the invitation email and calendar event, e.g. what to prepare."),
       meetingProvider: z.enum(MEETING_PROVIDERS).default("auto").describe("Video provider to create the meeting with."),
       sendEmail: z.boolean().default(true).describe("Email the candidate the invitation."),
     }),
@@ -275,9 +277,11 @@ export const interviewTools = [
           timeZone: input.timeZone ?? null,
           durationMins: input.durationMins,
           interviewerId: input.interviewerId ?? "",
+          panelIds: input.panelIds,
           title: input.title ?? null,
           location: input.location ?? null,
           notes: input.notes ?? null,
+          candidateMessage: input.candidateMessage ?? null,
           meetingProvider: input.meetingProvider,
           sendEmail: input.sendEmail,
         }),
@@ -306,7 +310,7 @@ export const interviewTools = [
     name: "interviews_reschedule",
     title: "Reschedule interview",
     description:
-      "Move a scheduled interview to a new time (and optionally duration/location). Recreates the video meeting and calendar event with the provider, and emails the candidate a reschedule notice in the original invite's timezone. Fails for completed or canceled interviews, past times, or interviewer conflicts. Get interviewId from interviews_list.",
+      "Move a scheduled interview to a new time (and optionally duration/location). Duration and location stay as they are unless you pass them. Moves the video meeting and calendar event with the provider, and emails the candidate and the interviewers a reschedule notice in the original invite's timezone. Fails for completed or canceled interviews, past times, or interviewer conflicts. Get interviewId from interviews_list.",
     group: "interviews",
     scope: "interviews:write",
     permission: "interviews:manage",
@@ -315,7 +319,7 @@ export const interviewTools = [
       interviewId: idField("Interview id", "interviews_list"),
       scheduledAt: scheduledAtField,
       timeZone: timeZoneOptional,
-      durationMins: z.number().int().min(5).max(480).default(45).describe("New length in minutes."),
+      durationMins: z.number().int().min(5).max(480).optional().describe("New length in minutes; omit to keep the current one."),
       location: z.string().trim().max(500).optional().describe("New location/meeting URL; omit to keep the current one."),
     }),
     async run(input) {
@@ -325,7 +329,7 @@ export const interviewTools = [
           scheduledAt: input.scheduledAt,
           timeZone: input.timeZone ?? null,
           durationMins: input.durationMins,
-          location: input.location ?? null,
+          location: input.location,
         }),
         "Interview could not be rescheduled.",
       );
@@ -337,7 +341,7 @@ export const interviewTools = [
     name: "interviews_update",
     title: "Edit interview",
     description:
-      "Edit any combination of an interview's fields: type, mode, time, duration, interviewer, title, location, notes. Changing the time syncs the calendar/meeting and emails the candidate a reschedule notice. Only fields you pass change; pass null to clear title, location, notes or interviewer.",
+      "Edit any combination of an interview's fields: type, mode, time, duration, interviewers, title, location, notes, candidateMessage. Only a real change to the time, duration, mode, location or interviewers touches the calendar/video meeting and emails the candidate and interviewers an update; changing the title, type or notes alone does not. If the meeting link changes the candidate is always told. Only fields you pass change; pass null to clear title, location, notes, candidateMessage or the lead interviewer.",
     group: "interviews",
     scope: "interviews:write",
     permission: "interviews:manage",
@@ -349,10 +353,13 @@ export const interviewTools = [
       scheduledAt: scheduledAtField.optional().describe("New start time (ISO 8601 with offset, or local wall-clock with timeZone). Must be in the future."),
       timeZone: timeZoneOptional,
       durationMins: z.number().int().min(5).max(480).optional().describe("New length in minutes."),
-      interviewerId: z.string().nullable().optional().describe("New interviewer user id, or null to unassign."),
+      interviewerId: z.string().nullable().optional().describe("New lead interviewer user id, or null to unassign."),
+      panelIds: z.array(z.string()).max(20).optional().describe("The full list of additional panel interviewers; replaces the current panel."),
       title: z.string().trim().max(120).nullable().optional().describe("New title, or null to clear."),
       location: z.string().trim().max(500).nullable().optional().describe("New location/URL, or null to clear."),
-      notes: z.string().trim().max(5000).nullable().optional().describe("New internal notes, or null to clear."),
+      notes: z.string().trim().max(5000).nullable().optional().describe("New internal notes (never sent to the candidate), or null to clear."),
+      candidateMessage: z.string().trim().max(2000).nullable().optional().describe("New message shown to the candidate in the invite, or null to clear."),
+      sendEmail: z.boolean().default(true).describe("Tell the candidate about a change to time, place or format."),
     }),
     async run(input) {
       const res = assertSuccess(await updateInterview(input), "Interview could not be updated.");
@@ -381,17 +388,20 @@ export const interviewTools = [
 
   defineMcpTool({
     name: "interviews_complete",
-    title: "Mark interview completed",
+    title: "Close interview",
     description:
-      "Mark a scheduled interview as completed (it took place). Does not email the candidate. After this, collect feedback with scorecards_submit.",
+      "Close a scheduled interview. outcome 'completed' (default) means it took place: each interviewer then owes feedback, tracked and chased until submitted with scorecards_submit. outcome 'no_show' means the candidate did not come; no feedback is requested. Does not email the candidate.",
     group: "interviews",
     scope: "interviews:write",
     permission: "interviews:manage",
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-    input: z.object({ interviewId: idField("Interview id", "interviews_list") }),
+    input: z.object({
+      interviewId: idField("Interview id", "interviews_list"),
+      outcome: z.enum(["completed", "no_show"]).default("completed").describe("completed: it took place. no_show: the candidate did not come."),
+    }),
     async run(input) {
-      assertSuccess(await setInterviewStatus({ interviewId: input.interviewId, status: "completed" }), "Interview could not be updated.");
-      return { status: "completed" };
+      assertSuccess(await setInterviewStatus({ interviewId: input.interviewId, status: input.outcome }), "Interview could not be updated.");
+      return { status: input.outcome };
     },
   }),
 

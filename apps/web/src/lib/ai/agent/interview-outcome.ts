@@ -16,7 +16,7 @@ export type InterviewOutcome = {
   candidateId: string;
   applicationId: string;
   jobId: string;
-  status: "scheduled" | "completed" | "canceled";
+  status: "scheduled" | "completed" | "canceled" | "no_show";
   scheduledAt: string;
   durationMins: number;
   location: string | null;

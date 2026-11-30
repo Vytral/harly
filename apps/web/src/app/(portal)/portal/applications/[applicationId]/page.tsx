@@ -208,7 +208,10 @@ export default async function ApplicationDetailPage({
     (i) => i.status === "scheduled" && i.scheduledAt > now,
   );
   const pastInterviews = interviewsList.filter(
-    (i) => i.status === "completed" || (i.status === "scheduled" && i.scheduledAt <= now),
+    (i) =>
+      i.status === "completed" ||
+      i.status === "no_show" ||
+      (i.status === "scheduled" && i.scheduledAt <= now),
   );
 
   const details = [

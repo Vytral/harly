@@ -21,6 +21,8 @@ export async function findWorkspaceMember(
       and(
         eq(member.organizationId, workspaceId),
         eq(member.userId, userId),
+        // A suspended or deactivated member cannot be scheduled or act.
+        eq(member.status, "active"),
       ),
     )
     .limit(1);

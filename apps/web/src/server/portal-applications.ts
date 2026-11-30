@@ -16,7 +16,8 @@ import {
 /**
  * Select shape for the interviews a candidate sees in their portal application
  * detail. Deliberately excludes `interviews.notes` , those are internal
- * evaluator notes and must never be exposed to the candidate (F1-20).
+ * evaluator notes and must never be exposed to the candidate (F1-20). The
+ * candidate-facing `candidateMessage` is the one free-text field they do see.
  */
 export const portalInterviewSelect = {
   id: interviews.id,
@@ -28,6 +29,9 @@ export const portalInterviewSelect = {
   durationMins: interviews.durationMins,
   location: interviews.location,
   meetingUrl: interviews.meetLink,
+  candidateMessage: interviews.candidateMessage,
+  candidateConfirmedAt: interviews.candidateConfirmedAt,
+  rescheduleRequestedAt: interviews.rescheduleRequestedAt,
   interviewerName: user.name,
   interviewerImage: user.image,
 } as const;

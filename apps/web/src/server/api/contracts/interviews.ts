@@ -14,6 +14,8 @@ const interviewSchema = z.object({
   candidateId: z.string().uuid(),
   jobId: z.string().uuid(),
   interviewerId: z.string().nullable(),
+  /** Additional interviewers on a panel; the lead is `interviewerId`. */
+  panelIds: z.array(z.string()),
   title: z.string().nullable(),
   type: z.string(),
   mode: z.string(),
@@ -21,7 +23,10 @@ const interviewSchema = z.object({
   scheduledAt: z.string(),
   durationMins: z.number(),
   location: z.string().nullable(),
+  /** Internal notes for the hiring team. Never sent to the candidate. */
   notes: z.string().nullable(),
+  /** What the candidate sees in the invitation and the calendar event. */
+  candidateMessage: z.string().nullable(),
   source: z.string().nullable(),
   meetingUrl: z.string().nullable(),
   createdAt: z.string(),
