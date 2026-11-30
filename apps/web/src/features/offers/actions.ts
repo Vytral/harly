@@ -32,7 +32,7 @@ import {
   OfferApprovalError,
   requestOfferApproval,
 } from "./approval";
-import { workspaceRequiresOfferApproval } from "./approval-policy";
+import { hasPendingApproval, workspaceRequiresOfferApproval } from "./approval-policy";
 import {
   assertOfferTerms,
   getWorkspaceTimeZone,
@@ -383,7 +383,7 @@ export async function updateOffer(input: {
 
   const offer = await getOfferRecord(workspaceId, parsed.data.offerId);
   if (!offer) return { success: false, error: t("offerNotFound") };
-  if (offer.status === "pending_approval") {
+  if (await hasPendingApproval(workspaceId, offer.id)) {
     return { success: false, error: t("pendingApprovalEdit") };
   }
   if (offer.status !== "draft") {
@@ -685,7 +685,7 @@ export async function decideOffer(input: {
   return { success: true };
 }
 
-/** draft | pending_approval | sent -> withdrawn. */
+/** draft | sent -> withdrawn (a pending approval request is cancelled with it). */
 export async function withdrawOffer(input: {
   offerId: string;
 }): Promise<ActionResult> {
@@ -734,7 +734,7 @@ const approvalNoteSchema = z.object({
   note: z.string().trim().max(2000).nullable().optional(),
 });
 
-/** draft -> pending_approval. Needs `offers:manage`. */
+/** Ask for approval of a draft. Needs `offers:manage`. */
 export async function requestApproval(input: {
   offerId: string;
   note?: string | null;
@@ -804,7 +804,7 @@ export async function decideApproval(input: {
   return { success: true };
 }
 
-/** pending_approval -> draft. Needs `offers:manage`. */
+/** Take a pending approval request back. Needs `offers:manage`. */
 export async function cancelApprovalRequest(input: {
   offerId: string;
 }): Promise<ActionResult> {

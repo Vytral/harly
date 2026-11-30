@@ -128,7 +128,7 @@ async function loadOfferForTemplate(input: {
         eq(offers.applicationId, input.applicationId),
         input.offerId
           ? eq(offers.id, input.offerId)
-          : inArray(offers.status, ["draft", "pending_approval", "sent", "accepted"]),
+          : inArray(offers.status, ["draft", "sent", "accepted"]),
       ),
     )
     .orderBy(desc(offers.createdAt))

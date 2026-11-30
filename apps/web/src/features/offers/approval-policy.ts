@@ -1,8 +1,8 @@
 import "server-only";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
-import { db, member, workspaceSettings } from "@harly/db";
+import { db, member, offerApprovals, workspaceSettings } from "@harly/db";
 
 import { getRolePermissions } from "@/features/workspaces/permissions-server";
 
@@ -43,4 +43,28 @@ export async function listOfferApproverIds(
     if (allowed) approvers.push(row.userId);
   }
   return approvers;
+}
+
+/**
+ * Whether an approval request for this offer is waiting for an approver. An
+ * offer in that state is still a `draft`; it can be neither edited nor sent
+ * until the request is decided or taken back.
+ */
+export async function hasPendingApproval(
+  workspaceId: string,
+  offerId: string,
+  database: Pick<Database, "select"> = db,
+): Promise<boolean> {
+  const [row] = await database
+    .select({ id: offerApprovals.id })
+    .from(offerApprovals)
+    .where(
+      and(
+        eq(offerApprovals.workspaceId, workspaceId),
+        eq(offerApprovals.offerId, offerId),
+        eq(offerApprovals.status, "pending"),
+      ),
+    )
+    .limit(1);
+  return Boolean(row);
 }

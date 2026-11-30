@@ -44,7 +44,7 @@ import {
 import { createOfferEnvelope } from "@/lib/esign/offer-signing";
 import { revokeProviderSubmission } from "@/lib/esign/offer-cycle";
 import { createLogger } from "@/lib/logger";
-import { workspaceRequiresOfferApproval } from "./approval-policy";
+import { hasPendingApproval, workspaceRequiresOfferApproval } from "./approval-policy";
 import {
   applyOfferDecision,
   completeOfferDecision,
@@ -58,7 +58,11 @@ import {
   serializeOfferTermsSnapshot,
   snapshotOfferTerms,
 } from "./core";
-import type { OfferDeclineReasonCode, OfferDecisionSource } from "./shared";
+import {
+  OPEN_OFFER_STATUSES,
+  type OfferDeclineReasonCode,
+  type OfferDecisionSource,
+} from "./shared";
 import { voidOfferSigningCycle } from "./signing-cycle";
 
 const log = createLogger("offers");
@@ -211,10 +215,10 @@ export async function sendOfferNow(input: {
   const { workspaceId, actorUserId } = input;
   const offer = await getOfferRecord(workspaceId, input.offerId, database);
   if (!offer) throw new OfferLifecycleError("offerNotFound");
-  if (offer.status === "pending_approval") {
+  if (offer.status !== "draft") throw new OfferLifecycleError("notDraft");
+  if (await hasPendingApproval(workspaceId, offer.id, database)) {
     throw new OfferLifecycleError("approvalPending");
   }
-  if (offer.status !== "draft") throw new OfferLifecycleError("notDraft");
   if (offerHasExpired(offer.expiresAt)) throw new OfferLifecycleError("expired");
 
   const [application] = await database
@@ -440,7 +444,7 @@ export type WithdrawOfferResult = {
 };
 
 /**
- * draft | pending_approval | sent -> withdrawn, in two phases: the database
+ * draft | sent -> withdrawn, in two phases: the database
  * change (offer, approval, envelope, activity) commits first, then the
  * provider is told, outside any transaction. A provider outage therefore
  * cannot fail or roll back the withdrawal; the cron retries the archive and a
@@ -464,7 +468,7 @@ export async function withdrawOfferNow(input: {
       .limit(1);
     if (
       !locked ||
-      !["draft", "pending_approval", "sent"].includes(locked.status)
+      !["draft", "sent"].includes(locked.status)
     ) {
       throw new OfferLifecycleError("cannotWithdraw");
     }
@@ -476,7 +480,7 @@ export async function withdrawOfferNow(input: {
         and(
           eq(offers.workspaceId, workspaceId),
           eq(offers.id, offer.id),
-          inArray(offers.status, ["draft", "pending_approval", "sent"]),
+          inArray(offers.status, [...OPEN_OFFER_STATUSES]),
         ),
       )
       .returning();

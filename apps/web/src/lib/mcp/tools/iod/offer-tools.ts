@@ -18,6 +18,7 @@ import {
   updateOffer,
   withdrawOffer,
 } from "@/features/offers/actions";
+import { getOfferApprovalState } from "@/features/offers/service";
 import { OFFER_DECLINE_REASON_CODES } from "@/features/offers/shared";
 import { getWorkspaceEsignStatus } from "@/lib/esign/config";
 import { getOrCreateNativeOfferDocument } from "@/lib/esign/native/offer-signing";
@@ -95,13 +96,13 @@ export const offerTools = [
     name: "offers_list",
     title: "List offers",
     description:
-      "List job offers (only jobs the user can access), newest first. Filter by status (draft, pending_approval, sent, accepted, declined, expired, withdrawn), candidate, job or application. Returns terms, status, candidate, job and a deep link. Use offers_get for e-signature progress.",
+      "List job offers (only jobs the user can access), newest first. Filter by status (draft, sent, accepted, declined, expired, withdrawn), candidate, job or application. Returns terms, status, candidate, job and a deep link. Use offers_get for e-signature progress.",
     group: "offers",
     scope: "offers:read",
     permission: "offers:manage",
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     input: z.object({
-      status: z.enum(["draft", "pending_approval", "sent", "accepted", "declined", "expired", "withdrawn"]).optional().describe("Only offers in this status."),
+      status: z.enum(["draft", "sent", "accepted", "declined", "expired", "withdrawn"]).optional().describe("Only offers in this status."),
       candidateId: z.string().optional().describe("Only this candidate's offers (candidates_search)."),
       jobId: z.string().optional().describe("Only offers for this job (jobs_list)."),
       applicationId: z.string().optional().describe("Only offers for this application."),
@@ -120,7 +121,7 @@ export const offerTools = [
     name: "offers_get",
     title: "Get offer",
     description:
-      "One offer with its terms, status and, when it was sent for e-signature, the signature envelope status and per-signer progress. Also reports the workspace's offer signature channel (email, esign = DocuSeal, native). Get offerId from offers_list.",
+      "One offer with its terms, status, approval state (approvalStatus: pending, approved, rejected or null; termsApproved) and, when it was sent for e-signature, the signature envelope status and per-signer progress. Also reports the workspace's offer signature channel (email, esign = DocuSeal, native). Get offerId from offers_list.",
     group: "offers",
     scope: "offers:read",
     permission: "offers:manage",
@@ -134,6 +135,7 @@ export const offerTools = [
       ]);
       return {
         ...serializeOfferRow(offer, ctx.appOrigin),
+        ...(await getOfferApprovalState(ctx.workspaceId, offer.id)),
         signatureChannel: esign.offerSignatureChannel,
         signature,
       };
@@ -276,7 +278,7 @@ export const offerTools = [
     name: "offers_request_approval",
     title: "Request offer approval",
     description:
-      "Ask the approvers (people with offers:approve) to review a DRAFT offer's current terms. Only when the workspace requires offer approval. The offer moves to pending_approval and cannot be sent or edited until it is approved, rejected or the request is taken back (offers_cancel_approval). Any later change to the terms needs a new approval.",
+      "Ask the approvers (people with offers:approve) to review a DRAFT offer's current terms. Only when the workspace requires offer approval. The offer stays a draft with approvalStatus pending (see offers_get) and cannot be sent or edited until the request is approved, rejected or taken back (offers_cancel_approval). Any later change to the terms needs a new approval.",
     group: "offers",
     scope: "offers:write",
     permission: "offers:manage",
@@ -288,7 +290,7 @@ export const offerTools = [
     async run(input) {
       await requireOfferVisible(input.offerId);
       assertSuccess(await requestApproval(input), "Approval could not be requested.");
-      return { offerId: input.offerId, status: "pending_approval" };
+      return { offerId: input.offerId, status: "draft", approvalStatus: "pending" };
     },
   }),
 
@@ -296,20 +298,20 @@ export const offerTools = [
     name: "offers_decide_approval",
     title: "Approve or reject an offer",
     description:
-      "Approve or reject an offer that is pending_approval. Requires the offers:approve permission, and you cannot decide a request you made yourself. Approving returns the offer to draft, ready to send; rejecting returns it to draft and needs a comment saying what to change.",
+      "Approve or reject an offer whose approvalStatus (offers_get) is pending. Requires the offers:approve permission, and you cannot decide a request you made yourself. Approving returns the offer to draft, ready to send; rejecting returns it to draft and needs a comment saying what to change.",
     group: "offers",
     scope: "offers:write",
     permission: "offers:approve",
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     input: z.object({
-      offerId: z.string().uuid().describe("Offer id from offers_list (status pending_approval)."),
+      offerId: z.string().uuid().describe("Offer id from offers_list (approvalStatus pending)."),
       decision: z.enum(["approve", "reject"]).describe("The approval decision."),
       comment: z.string().trim().max(2000).nullable().optional().describe("Required when rejecting."),
     }),
     async run(input) {
       await requireOfferVisible(input.offerId);
       assertSuccess(await decideApproval(input), "Approval decision could not be recorded.");
-      return { offerId: input.offerId, status: "draft", decision: input.decision };
+      return { offerId: input.offerId, status: "draft", approvalStatus: input.decision === "approve" ? "approved" : "rejected" };
     },
   }),
 
@@ -321,7 +323,7 @@ export const offerTools = [
     scope: "offers:write",
     permission: "offers:manage",
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    input: z.object({ offerId: z.string().uuid().describe("Offer id from offers_list (status pending_approval).") }),
+    input: z.object({ offerId: z.string().uuid().describe("Offer id from offers_list (approvalStatus pending).") }),
     async run(input) {
       await requireOfferVisible(input.offerId);
       assertSuccess(await cancelApprovalRequest(input), "The approval request could not be taken back.");
