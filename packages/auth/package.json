@@ -17,7 +17,7 @@
     "@harly/db": "workspace:*",
     "@harly/emails": "workspace:*",
     "better-auth": "^1.7.29",
-    "drizzle-orm": "0.45.2",
+    "drizzle-orm": "0.45.4",
     "fast-xml-parser": "5.12.1",
     "resend": "^6.12.3"
   },
