@@ -1755,6 +1755,10 @@ async function deliverOfferReminder(row: OutboxRow, database: typeof db = db): P
     return false;
   }
   if (isSampleEmailAddress(recipient.email)) return skipAsSampleRecipient(row, database);
+  // The recipient is the candidate's address at delivery time, so a bounce or
+  // complaint recorded since the offer went out must stop the reminders too.
+  const blocked = await findBlockingSuppression(row.workspaceId, [recipient.email], "transactional");
+  if (blocked) return failSuppressed(row, blocked.reason, database);
 
   const locale = resolveEmailLocale(payload.recipientLocale);
   const branding = await getWorkspaceEmailBranding(row.workspaceId);

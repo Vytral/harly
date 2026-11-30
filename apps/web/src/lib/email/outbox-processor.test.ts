@@ -502,6 +502,23 @@ describe("candidate locale snapshots on outbox delivery", () => {
     expect(mocks.updateCalls.some((call) => call.set.status === "cancelled")).toBe(true);
   });
 
+  it("does not send an offer reminder to an address on the suppression list", async () => {
+    mocks.findBlockingSuppression.mockResolvedValue({ email: "c@example.com", reason: "complaint", detail: null });
+    const row = {
+      ...PENDING,
+      kind: "offer.reminder",
+      actorId: "user-1",
+      payload: { offerId: "offer-1", variant: "reminder" },
+    };
+    mocks.selectQueue.push([row], [LOCKED], [OFFER_SENT], [RECIPIENT]);
+
+    const result = await processEmailOutbox({ workerId: WORKER });
+
+    expect(result).toMatchObject({ sent: 0, failed: 1 });
+    expect(mocks.sendWorkspaceEmail).not.toHaveBeenCalled();
+    expect(mocks.findBlockingSuppression).toHaveBeenCalledWith("ws-1", ["c@example.com"], "transactional");
+  });
+
   it("uses the queued locale for offer withdrawal subject and template", async () => {
     const row = {
       ...PENDING,
