@@ -25,7 +25,13 @@ import { parseCandidateNavigation } from "@/features/candidates/origin";
 import { getCandidatePageNavigation } from "@/features/candidates/queue-neighbors";
 import { CandidateQueueNavigationProvider } from "@/features/candidates/queue-navigation-context";
 import { resolveSearchActor } from "@/features/search/workspace-search";
-import { getNextStage } from "@/features/pipeline/data";
+import { listActiveStagesForJobs } from "@/features/pipeline/data";
+import {
+  focusFirst,
+  FOCUS_PARAM,
+  pickFocusedApplication,
+  type ProfileApplicationOption,
+} from "@/features/candidates/application-focus";
 import { listCandidateInterviews } from "@/features/interviews/data";
 import { listEmailTemplates } from "@/features/email-templates/data";
 import { listOffersForCandidate } from "@/features/offers/data";
@@ -33,7 +39,6 @@ import { listDocumentsForCandidate } from "@/features/documents/data";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import {
   can,
-  requireApplicationPermission,
   requireCandidatePermission,
 } from "@/features/workspaces/permissions-server";
 import { listWorkspaceMembers } from "@/features/jobs/hiring-team-data";
@@ -107,26 +112,22 @@ export default async function CandidateDetailPage({
     privacyRequests,
     referrals,
   } = profile;
-  const visibleApplications = (
-    await Promise.all(
-      candidateApplications.map(async (application) => {
-        try {
-          await requireApplicationPermission("candidates:view", application.id);
-          return application;
-        } catch {
-          return null;
-        }
-      }),
-    )
-  ).filter((application): application is (typeof candidateApplications)[number] => Boolean(application));
-  // The application the origin row stood for (queue / pipeline) leads, so the
-  // header and the decision bar act on it.
+  // getCandidateProfile already limits the applications to the viewer's role
+  // scope; the ones on a trashed job are not offered for decisions.
+  const applications = candidateApplications.filter((application) => !application.jobTrashed);
+  // The application in focus drives the whole page: the URL (?application=)
+  // wins, then the row the recruiter came from (queue / pipeline), then the
+  // most recent ACTIVE application.
+  const requestedApplicationId =
+    typeof rawSearchParams[FOCUS_PARAM] === "string" ? rawSearchParams[FOCUS_PARAM] : null;
   const originApplication = navigationContext.applicationId
-    ? visibleApplications.find((application) => application.id === navigationContext.applicationId) ?? null
+    ? applications.find((application) => application.id === navigationContext.applicationId) ?? null
     : null;
-  const applications = originApplication
-    ? [originApplication, ...visibleApplications.filter((application) => application !== originApplication)]
-    : visibleApplications;
+  const focusedApplication = pickFocusedApplication(applications, [
+    requestedApplicationId,
+    originApplication?.id,
+  ]);
+  const focusedApplicationId = focusedApplication?.id ?? null;
 
   const visibleApplicationIds = new Set(
     applications.map((application) => application.id),
@@ -173,13 +174,12 @@ export default async function CandidateDetailPage({
   const currentUserName = workspaceContext.user.name;
   const fullName = `${candidate.firstName} ${candidate.lastName}`;
   const latestResume = files[0] ?? null;
-  const latestApplication = applications[0] ?? null;
   const gravatarEnabled = await getWorkspaceGravatarEnabled(workspaceId);
   const avatarFallbackSrcs = candidateAvatarFallbackSrcs(candidate.email, candidate.githubUrl, {
     gravatarEnabled,
   });
 
-  const [suspectCandidates, moveTargets] = await Promise.all([
+  const [suspectCandidates, stagesByJob] = await Promise.all([
     // Fuzzy duplicate check (heuristic only, no AI at load time)
     findSuspectDuplicates(
       candidate.id,
@@ -187,25 +187,26 @@ export default async function CandidateDetailPage({
       candidate.lastName,
       workspaceId,
     ),
-    Promise.all(
-      applications.map(async (application) => ({
-        applicationId: application.id,
-        fromStageId: application.currentStageId,
-        workspaceId: application.workspaceId,
-        nextStage: await getNextStage(
-          application.jobId,
-          application.currentStageId,
-        ),
-      })),
-    ),
+    // One query for the pipelines of every job the candidate applied to.
+    listActiveStagesForJobs(applications.map((application) => application.jobId)),
   ]);
 
-  const scheduleApplications = applications.map((application) => ({
+  const applicationOptions: ProfileApplicationOption[] = applications.map((application) => ({
     applicationId: application.id,
+    workspaceId: application.workspaceId,
+    jobId: application.jobId,
     jobTitle: application.jobTitle,
+    currentStageId: application.currentStageId,
     currentStageName: application.currentStageName,
+    stageKind: application.currentStageKind,
     status: application.status,
   }));
+  // Pickers that default to their first entry default to the application in focus.
+  const scheduleApplications = focusFirst(
+    applicationOptions,
+    focusedApplicationId,
+    (application) => application.applicationId,
+  );
   const actionCandidate = {
     id: candidate.id,
     workspaceId,
@@ -231,12 +232,11 @@ export default async function CandidateDetailPage({
     candidate_first_name: candidate.firstName,
     candidate_last_name: candidate.lastName,
     candidate_full_name: fullName,
-    job_title: latestApplication?.jobTitle ?? "",
-    stage_name: latestApplication?.currentStageName ?? "",
+    job_title: focusedApplication?.jobTitle ?? "",
+    stage_name: focusedApplication?.currentStageName ?? "",
     company_name: workspaceName,
     sender_name: currentUserName,
   };
-  const moveTarget = moveTargets[0] ?? null;
   const serializedActivity = activity.map((event) => ({
     ...event,
     createdAt: event.createdAt.toISOString(),
@@ -261,11 +261,11 @@ export default async function CandidateDetailPage({
             <h1 className="font-display text-[26px] leading-tight tracking-[-0.01em] text-near-ink [overflow-wrap:anywhere]">
               <Redact>{fullName}</Redact>
             </h1>
-            {latestApplication ? (
-              <ApplicationStatusBadge status={latestApplication.status} />
+            {focusedApplication ? (
+              <ApplicationStatusBadge status={focusedApplication.status} />
             ) : null}
-            {latestApplication?.rejection ? (
-              <RejectionReasonTag rejection={latestApplication.rejection} showStatus={false} />
+            {focusedApplication?.rejection ? (
+              <RejectionReasonTag rejection={focusedApplication.rejection} showStatus={false} />
             ) : null}
           </div>
           {candidate.headline || candidate.location ? (
@@ -329,12 +329,18 @@ export default async function CandidateDetailPage({
     resumeUrl: latestResume?.fileUrl ?? null,
     resumeFileName: latestResume?.fileName ?? null,
     resumeFileType: latestResume?.fileType ?? null,
-    stageName: latestApplication?.currentStageName ?? null,
     applications: scheduleApplications,
+    focusedApplicationId,
+    stagesByJob,
+    offers: offers.map((offer) => ({
+      applicationId: offer.applicationId,
+      status: offer.status,
+    })),
+    offerAccess: { canManage: canManageOffers, canDecide: canDecideOffers },
+    offerDocuments: relatedDocuments,
     members,
+    currentUserId: workspaceContext.user.id,
     cal: actionCal,
-    move: moveTarget,
-    moveTargets,
     emailTemplates,
     emailTemplateValues: actionTemplateValues,
     inPool,
@@ -377,7 +383,8 @@ export default async function CandidateDetailPage({
           name={fullName}
           avatarUrl={candidate.avatarUrl ?? null}
           fallbackSrcs={avatarFallbackSrcs}
-          stageName={latestApplication?.currentStageName ?? null}
+          stageName={focusedApplication?.currentStageName ?? null}
+          jobTitle={focusedApplication?.jobTitle ?? null}
           phone={candidate.phone}
           actions={<CandidateActionBar {...actionBarProps} variant="compact" />}
         >
@@ -411,7 +418,7 @@ export default async function CandidateDetailPage({
               candidateSummary={candidate.summary}
               candidateEducationEntries={candidate.educationEntries ?? []}
               candidateExperienceEntries={candidate.experienceEntries ?? []}
-              stageName={latestApplication?.currentStageName ?? null}
+              focusedApplicationId={focusedApplicationId}
               applications={applications.map((application) => ({
                 ...application,
                 appliedAt: application.appliedAt.toISOString(),
@@ -437,6 +444,9 @@ export default async function CandidateDetailPage({
                 bookingUrl: calStatus.bookingUrl,
               }}
               currentUserId={workspaceContext.user.id}
+              canModerateNotes={
+                workspaceContext.roleKey === "owner" || workspaceContext.roleKey === "admin"
+              }
               aiConfigured={aiConfigured}
               offers={offers}
               offerAccess={{ canManage: canManageOffers, canDecide: canDecideOffers }}
@@ -452,14 +462,14 @@ export default async function CandidateDetailPage({
 
           <div className="min-w-0 space-y-5">
             <CandidateSummaryCard
-              jobTitle={latestApplication?.jobTitle ?? null}
-              stageName={latestApplication?.currentStageName ?? null}
-              source={latestApplication?.source ?? null}
-              appliedAt={latestApplication?.appliedAt.toISOString() ?? null}
+              jobTitle={focusedApplication?.jobTitle ?? null}
+              stageName={focusedApplication?.currentStageName ?? null}
+              source={focusedApplication?.source ?? null}
+              appliedAt={focusedApplication?.appliedAt.toISOString() ?? null}
               createdAt={candidate.createdAt.toISOString()}
               tags={tags}
               applicationCount={applications.length}
-              rejection={latestApplication?.rejection ?? null}
+              rejection={focusedApplication?.rejection ?? null}
             />
             <CandidateActivityRail activity={serializedActivity} />
           </div>

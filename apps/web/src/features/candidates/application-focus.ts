@@ -48,10 +48,10 @@ export function pickFocusedApplication<T extends FocusableApplication>(
 }
 
 /** Same list with the focused application first, for consumers that default to the first one. */
-export function focusFirst<T extends { id: string }>(
+export function focusFirst<T>(
   items: readonly T[],
   focusedId: string | null,
-  idOf: (item: T) => string = (item) => item.id,
+  idOf: (item: T) => string,
 ): T[] {
   if (!focusedId) return [...items];
   const focused = items.find((item) => idOf(item) === focusedId);

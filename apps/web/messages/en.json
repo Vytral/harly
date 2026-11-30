@@ -2143,7 +2143,11 @@
       "hired": "Hired",
       "edit": "Edit",
       "download": "Download",
-      "resumePreviewFor": "Resume preview for {name}"
+      "resumePreviewFor": "Resume preview for {name}",
+      "createOffer": "Create offer",
+      "reviewOffer": "Review offer",
+      "hire": "Hire",
+      "addFollowUp": "Add follow-up"
     },
     "editInterview": {
       "title": "Edit interview",
@@ -4307,7 +4311,19 @@
         "you": "You",
         "saveError": "Unable to save note.",
         "emptyTitle": "No notes on this candidate",
-        "emptyDescription": "Write what you noticed above. Mention a teammate with @ and they get notified."
+        "emptyDescription": "Write what you noticed above. Mention a teammate with @ and they get notified.",
+        "noteActions": "Note actions",
+        "edit": "Edit",
+        "delete": "Delete",
+        "save": "Save",
+        "cancel": "Cancel",
+        "edited": "edited",
+        "editLabel": "Edit note",
+        "updateError": "Unable to update note.",
+        "deleteError": "Unable to delete note.",
+        "noteDeleted": "Note deleted.",
+        "confirmDeleteTitle": "Delete this note?",
+        "confirmDeleteDescription": "The note is removed for everyone. This cannot be undone."
       },
       "pdfViewer": {
         "loading": "Loading résumé…",
@@ -4784,6 +4800,20 @@
         "label": "Application in focus",
         "option": "{job} · {stage}",
         "hint": "Every action on this page applies to this application."
+      },
+      "followUp": {
+        "title": "Add follow-up",
+        "description": "A task linked to {name}{job, select, none {} other { and {job}}}, so it shows up on their profile and in your tasks.",
+        "taskTitleLabel": "What needs doing",
+        "defaultTitle": "Follow up with {name}",
+        "dueLabel": "Due date",
+        "assigneeLabel": "Assigned to",
+        "me": "{name} (you)",
+        "create": "Add follow-up",
+        "creating": "Adding…",
+        "cancel": "Cancel",
+        "created": "Follow-up added.",
+        "error": "Could not add the follow-up."
       }
     },
     "careerPage": {
@@ -11874,7 +11904,11 @@
         "noJobForCandidate": "No job found for this candidate.",
         "suggestionFailed": "Suggestion failed. Check your AI settings.",
         "invalidInput": "Invalid input.",
-        "exportTooLarge": "This export contains {total, number} rows. Narrow the filters to {max, number} or fewer candidates."
+        "exportTooLarge": "This export contains {total, number} rows. Narrow the filters to {max, number} or fewer candidates.",
+        "noteNotFound": "This note no longer exists.",
+        "noteNotYours": "Only the author or a workspace admin can change this note.",
+        "unableToUpdateNote": "Unable to update the note.",
+        "unableToDeleteNote": "Unable to delete the note."
       },
       "validation": {
         "noteBodyRequired": "Note body is required.",
@@ -11933,7 +11967,8 @@
         "eraseStorageFailed": "Could not erase every stored candidate file. Please retry.",
         "signatureProviderUnreachable": "Could not reach the external signature provider. Please retry.",
         "cancelSignatureFailed": "Could not cancel every external signature request. Please retry.",
-        "cancelInterviewFailed": "Could not cancel every external interview resource. Please retry."
+        "cancelInterviewFailed": "Could not cancel every external interview resource. Please retry.",
+        "candidateHired": "A hired candidate cannot be moved to the trash."
       },
       "import": {
         "importDisabledInDemo": "Importing from other ATS providers is disabled in the demo.",

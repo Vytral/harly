@@ -8,6 +8,7 @@ import {
   eq,
   inArray,
   isNotNull,
+  notExists,
   isNull,
   or,
   sql,
@@ -15,7 +16,7 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 
 import { getTranslations } from "@/i18n/server";
-import { db } from "@harly/db";
+import { db, effectiveStageKind } from "@harly/db";
 import {
   activityEvents,
   aiEvaluations,
@@ -227,6 +228,9 @@ export type CandidateNoteItem = {
   id: string;
   body: string;
   createdAt: string;
+  /** Moves past `createdAt` when the note is edited. */
+  updatedAt: string;
+  authorId: string;
   authorName: string;
   authorEmail: string;
   mentions: NoteMention[];
@@ -969,8 +973,10 @@ export async function getCandidateProfile(candidateId: string) {
       workspaceId: applications.workspaceId,
       jobId: applications.jobId,
       jobTitle: jobs.title,
+      jobDeletedAt: jobs.deletedAt,
       currentStageId: applications.currentStageId,
       currentStageName: jobStages.name,
+      storedStageKind: jobStages.kind,
       status: applications.status,
       appliedAt: applications.appliedAt,
       source: applications.source,
@@ -1076,6 +1082,8 @@ export async function getCandidateProfile(candidateId: string) {
       id: candidateNotes.id,
       body: candidateNotes.body,
       createdAt: candidateNotes.createdAt,
+      updatedAt: candidateNotes.updatedAt,
+      authorId: candidateNotes.authorId,
       authorName: authUsers.name,
       authorEmail: authUsers.email,
       mentions: candidateNotes.mentions,
@@ -1719,8 +1727,21 @@ export async function getCandidateProfile(candidateId: string) {
     inPool,
     referrals,
     applications: candidateApplications.map(
-      ({ rejectionReasonCode, rejectionNote, rejectedAt, ...application }) => ({
+      ({
+        rejectionReasonCode,
+        rejectionNote,
+        rejectedAt,
+        storedStageKind,
+        jobDeletedAt,
+        ...application
+      }) => ({
         ...application,
+        /** The job is in the trash: its applications are not offered for decisions. */
+        jobTrashed: jobDeletedAt !== null,
+        /** What the current stage means; decisions follow it, never the name. */
+        currentStageKind: application.currentStageName
+          ? effectiveStageKind({ kind: storedStageKind, name: application.currentStageName })
+          : null,
         rejection:
           application.status === "rejected"
             ? {
@@ -1736,6 +1757,8 @@ export async function getCandidateProfile(candidateId: string) {
       id: note.id,
       body: note.body,
       createdAt: note.createdAt.toISOString(),
+      updatedAt: note.updatedAt.toISOString(),
+      authorId: note.authorId,
       authorName: note.authorName,
       authorEmail: note.authorEmail,
       mentions: Array.isArray(note.mentions)
@@ -1878,7 +1901,30 @@ export async function listTrashedCandidates(): Promise<TrashedCandidateItem[]> {
  * `bypassRoleScope` is for system flows that act on a request rather than on a
  * person's scope (DSAR erasure, the deletion worker).
  */
-export type CandidateLifecycleOptions = { bypassRoleScope?: boolean };
+export type CandidateLifecycleOptions = {
+  bypassRoleScope?: boolean;
+  /**
+   * Trashing refuses a candidate who has a hired application: a hire is part of
+   * the company's record. Only a legal erasure (DSAR) may override that.
+   */
+  allowHired?: boolean;
+};
+
+/** SQL: the candidate has no hired application. Applied to every trash path. */
+function hasNoHiredApplication(workspaceId: string) {
+  return notExists(
+    db
+      .select({ id: applications.id })
+      .from(applications)
+      .where(
+        and(
+          eq(applications.workspaceId, workspaceId),
+          eq(applications.candidateId, candidates.id),
+          eq(applications.status, "hired"),
+        ),
+      ),
+  );
+}
 
 async function lifecycleScopeSql(
   options: CandidateLifecycleOptions | undefined,
@@ -1905,13 +1951,31 @@ export async function trashCandidate(
         eq(candidates.workspaceId, workspace.id),
         isNull(candidates.deletedAt),
         scope,
+        options?.allowHired ? undefined : hasNoHiredApplication(workspace.id),
       ),
     )
     .returning({ id: candidates.id });
+  if (candidate) return { ok: true } as const;
 
-  return candidate
-    ? ({ ok: true } as const)
-    : ({ ok: false, error: t("candidateNotFound") } as const);
+  // Nothing changed: say why when it was the hire that blocked it.
+  const [hired] = await db
+    .select({ id: applications.id })
+    .from(applications)
+    .innerJoin(candidates, eq(candidates.id, applications.candidateId))
+    .where(
+      and(
+        eq(applications.workspaceId, workspace.id),
+        eq(applications.candidateId, candidateId),
+        eq(applications.status, "hired"),
+        isNull(candidates.deletedAt),
+        scope,
+      ),
+    )
+    .limit(1);
+  return {
+    ok: false,
+    error: hired && !options?.allowHired ? t("candidateHired") : t("candidateNotFound"),
+  } as const;
 }
 
 /** Move multiple candidates to the trash (soft delete) , reversible. */
@@ -1930,11 +1994,12 @@ export async function trashCandidates(candidateIds: string[]) {
         eq(candidates.workspaceId, workspace.id),
         isNull(candidates.deletedAt),
         candidateScopeSql(actor, candidates.id),
+        hasNoHiredApplication(workspace.id),
       ),
     )
     .returning({ id: candidates.id });
 
-  return { ok: true, count: rows.length } as const;
+  return { ok: true, count: rows.length, ids: rows.map((row) => row.id) } as const;
 }
 
 /** Restore a candidate out of the trash. */

@@ -17,9 +17,6 @@ import { terminalOutcomeOfStage } from "@/features/pipeline/terminal-stage";
 import { useStageLabel } from "@/features/pipeline/use-labels";
 import { cn } from "@/lib/utils";
 
-/** Marks the control the "move" shortcut opens. */
-export const MOVE_MENU_ATTRIBUTE = "data-move-menu";
-
 /**
  * Moves the application in focus. A split button: the main part advances to the
  * next open stage (when there is one), the chevron lists EVERY active stage of
@@ -33,6 +30,8 @@ export function MoveStageMenu({
   nextStage,
   pending,
   onSelect,
+  open,
+  onOpenChange,
   size = "sm",
   className,
 }: {
@@ -42,13 +41,16 @@ export function MoveStageMenu({
   nextStage: JobStageOption | null;
   pending: boolean;
   onSelect: (stage: JobStageOption) => void;
+  /** Controlled open state, so the "move" shortcut can open the menu. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   size?: "sm" | "default";
   className?: string;
 }) {
   const t = useTranslations("features.candidates.moveStageMenu");
   const stageLabel = useStageLabel();
   const ordered = [...stages].sort((a, b) => a.order - b.order);
-  const open = ordered.filter((stage) => !terminalOutcomeOfStage(stage));
+  const openStages = ordered.filter((stage) => !terminalOutcomeOfStage(stage));
   const closing = ordered.filter((stage) => terminalOutcomeOfStage(stage));
   if (ordered.length === 0) return null;
 
@@ -88,7 +90,7 @@ export function MoveStageMenu({
           </span>
         </Button>
       ) : null}
-      <DropdownMenu>
+      <DropdownMenu open={open} onOpenChange={onOpenChange}>
         <DropdownMenuTrigger asChild>
           <Button
             size={size}
@@ -96,7 +98,6 @@ export function MoveStageMenu({
             disabled={pending}
             aria-label={t("chooseStage")}
             aria-keyshortcuts={ariaKeys("candidate.move")}
-            {...{ [MOVE_MENU_ATTRIBUTE]: "" }}
             className={cn(
               "gap-1.5",
               nextStage && "rounded-l-none border-l border-primary-foreground/25 px-2",
@@ -108,8 +109,8 @@ export function MoveStageMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-52">
-          {open.map(item)}
-          {open.length > 0 && closing.length > 0 ? <DropdownMenuSeparator /> : null}
+          {openStages.map(item)}
+          {openStages.length > 0 && closing.length > 0 ? <DropdownMenuSeparator /> : null}
           {closing.map(item)}
         </DropdownMenuContent>
       </DropdownMenu>

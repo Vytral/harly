@@ -39,6 +39,7 @@ import {
 import { EducationList } from "@/features/candidates/EducationList";
 import { ExperienceTimeline } from "@/features/candidates/ExperienceTimeline";
 import { ApplicationStatusBadge } from "@/components/ui/StatusBadge";
+import { useStageLabel } from "@/features/pipeline/use-labels";
 import {
   RejectionReasonTag,
   type ApplicationRejectionSummary,
@@ -156,6 +157,7 @@ function ApplicationDisclosure({
   application: Application;
 }) {
   const t = useTranslations("candidates.detailsPanel");
+  const stageLabel = useStageLabel();
   const [open, setOpen] = useState(false);
   const hasAnswers = application.answers.length > 0;
   const SourceIcon = application.source ? APPLICATION_SOURCE_ICON[application.source] : null;
@@ -193,7 +195,7 @@ function ApplicationDisclosure({
       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 pl-[2.4rem]">
         {application.currentStageName ? (
           <ApplicationMetaItem icon={Layers}>
-            {application.currentStageName}
+            {stageLabel(application.currentStageName)}
           </ApplicationMetaItem>
         ) : null}
         <ApplicationMetaItem icon={Calendar}>

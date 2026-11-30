@@ -1,17 +1,17 @@
 "use client";
 
-import { ConfirmDialog, useConfirm } from "@/components/ui/confirm-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ComponentType, ReactNode, RefObject } from "react";
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
-  Briefcase,
+  BadgeDollarSign,
   CalendarClock,
   CheckCircle2,
-  ChevronDown,
   ClipboardCheck,
+  ClipboardPlus,
   Download,
   FileText,
   Mail,
@@ -24,6 +24,22 @@ import {
 import { toast } from "@/lib/notification-island/toast";
 
 import { Badge } from "@/components/ui/badge";
+import { ApplicationFocusSelector } from "@/features/candidates/ApplicationFocusSelector";
+import {
+  focusFirst,
+  type JobStageOption,
+  type ProfileApplicationOption,
+} from "@/features/candidates/application-focus";
+import {
+  FollowUpDialog,
+  type FollowUpMember,
+} from "@/features/candidates/FollowUpDialog";
+import { MoveStageMenu } from "@/features/candidates/MoveStageMenu";
+import { resolvePrimaryAction } from "@/features/candidates/primary-action";
+import { openProfileTab } from "@/features/candidates/profile-tab";
+import { useApplicationDecisions } from "@/features/candidates/use-application-decisions";
+import { OfferDrawer } from "@/features/offers/OfferDrawer";
+import type { OfferStatus } from "@/features/offers/shared";
 import {
   EditCandidateDrawer,
   type EditableCandidate,
@@ -34,23 +50,15 @@ import {
 } from "@/features/candidates/EmailDrawer";
 import type { TemplateValues } from "@/features/email-templates/interpolate";
 import { EvaluationDrawer } from "@/features/candidates/EvaluationDrawer";
-import {
-  MoveStageButton,
-  type MoveStageTarget,
-} from "@/features/candidates/MoveStageButton";
 import { PdfViewer } from "@/features/candidates/PdfViewer";
 import { CandidateStageStepper } from "@/features/candidates/CandidateStageStepper";
 import { BookmarkSimpleIcon, ProhibitIcon } from "@/components/ui/icons/phosphor";
 import {
   ScheduleDrawer,
-  type ScheduleApplicationOption,
   type ScheduleCalConfig,
   type ScheduleMemberOption,
 } from "@/features/candidates/ScheduleDrawer";
-import {
-  bulkUpdateCandidateStatusAction,
-  trashCandidateAction,
-} from "@/features/candidates/actions";
+import { trashCandidateAction } from "@/features/candidates/actions";
 import { useCandidatePool } from "@/features/pool/CandidatePoolButton";
 import { RejectDialog } from "@/features/rejection-reasons/RejectDialog";
 import { Button } from "@/components/ui/button";
@@ -83,202 +91,6 @@ function isPdfResume(
     fileType === "application/pdf" ||
     (fileName ?? url).toLowerCase().endsWith(".pdf")
   );
-}
-
-type CandidateStatus = "active" | "hired" | "rejected" | "withdrawn";
-
-// Reject / withdraw live in their own prominent RejectButton; this menu covers
-// the remaining lifecycle transitions.
-const STATUS_ACTIONS: Array<{
-  status: CandidateStatus;
-  labelKey: "markHired" | "reactivate";
-  icon: ComponentType<{ className?: string }>;
-  confirmKey: "confirmHire" | "confirmReactivate";
-  destructive?: boolean;
-}> = [
-  {
-    status: "hired",
-    labelKey: "markHired",
-    icon: CheckCircle2,
-    confirmKey: "confirmHire",
-  },
-  {
-    status: "active",
-    labelKey: "reactivate",
-    icon: RotateCcw,
-    confirmKey: "confirmReactivate",
-  },
-];
-
-export function decisionApplicationIds(
-  applications: ScheduleApplicationOption[],
-  selectedApplicationId: string | null,
-) {
-  const selected =
-    applications.find(
-      (application) => application.applicationId === selectedApplicationId,
-    ) ?? applications[0];
-  return selected ? [selected.applicationId] : [];
-}
-
-function decisionApplication(
-  applications: ScheduleApplicationOption[],
-  selectedApplicationId: string | null,
-) {
-  const selected =
-    applications.find(
-      (application) => application.applicationId === selectedApplicationId,
-    ) ?? applications[0];
-  return selected ?? null;
-}
-
-/**
- * "Decide for" job context pill. A native select is laid transparently over
- * the pill so keyboard, screen-reader and mobile pickers keep working for
- * free; with a single application it is a static pill without the chevron.
- */
-function DecisionApplicationSelector({
-  applications,
-  selectedApplicationId,
-  onChange,
-  className,
-}: {
-  applications: ScheduleApplicationOption[];
-  selectedApplicationId: string | null;
-  onChange: (applicationId: string) => void;
-  className?: string;
-}) {
-  const t = useTranslations("candidates.actionBar");
-  const selected = decisionApplication(applications, selectedApplicationId);
-  if (!selected) return null;
-
-  const pillClass =
-    "inline-flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full border border-hairline bg-card px-3 text-[13px] font-medium text-near-ink";
-
-  if (applications.length < 2) {
-    return (
-      <span className={cn(pillClass, className)} title={t("jobTitle", { job: selected.jobTitle })}>
-        <Briefcase className="size-3.5 shrink-0 text-soft-ink" strokeWidth={1.8} />
-        <span className="truncate">{selected.jobTitle}</span>
-      </span>
-    );
-  }
-
-  return (
-    <label
-      title={t("decideFor")}
-      className={cn(
-        pillClass,
-        "relative cursor-pointer transition-colors duration-150 hover:bg-card-inset focus-within:ring-[3px] focus-within:ring-ring/50",
-        className,
-      )}
-    >
-      <Briefcase className="size-3.5 shrink-0 text-soft-ink" strokeWidth={1.8} />
-      <span className="truncate">{selected.jobTitle}</span>
-      <ChevronDown className="size-3.5 shrink-0 text-soft-ink" strokeWidth={1.8} />
-      <select
-        aria-label={t("applicationToUpdate")}
-        className="absolute inset-0 size-full cursor-pointer opacity-0"
-        value={selected.applicationId}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {applications.map((application) => (
-          <option key={application.applicationId} value={application.applicationId}>
-            {application.jobTitle}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-/**
- * Status mutations for one application (withdraw / hire / reactivate).
- * Hoisted so the decision bar and the ⋯ menu share one pending state and the
- * same confirm + toast behavior. Rejecting goes through RejectDialog.
- */
-function useApplicationStatus(
-  name: string,
-  application: ScheduleApplicationOption | null,
-) {
-  const t = useTranslations("candidates.actionBar");
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const confirm = useConfirm();
-
-  async function withdraw() {
-    if (!application) {
-      toast.error(t("noApplicationToUpdate"));
-      return;
-    }
-    if (
-      !(await confirm({
-        tone: "warning",
-        title: t("confirmWithdrawTitle", { name }),
-        description: t("confirmWithdrawDescription", { job: application.jobTitle }),
-        confirmLabel: t("markWithdrawn"),
-      }))
-    ) {
-      return;
-    }
-    startTransition(async () => {
-      const result = await bulkUpdateCandidateStatusAction({
-        applicationIds: [application.applicationId],
-        status: "withdrawn",
-      });
-      if (result.success) {
-        if (result.emailWarning) {
-          toast.warning(t("withdrawnWarning", { name, warning: result.emailWarning }));
-        } else {
-          toast.success(t("withdrawnSuccess", { name }));
-        }
-        (router as { refresh?: () => void }).refresh?.();
-      } else {
-        toast.error(result.error ?? t("updateCandidateError"));
-      }
-    });
-  }
-
-  async function change(
-    status: CandidateStatus,
-    label: string,
-    confirmMessage: string,
-  ) {
-    if (!application) {
-      toast.error(t("noApplicationToUpdate"));
-      return;
-    }
-    if (
-      !(await confirm({
-        title: confirmMessage
-          .replace("{name}", name)
-          .replace("{job}", application.jobTitle),
-        description: t("statusChangeDescription"),
-        confirmLabel: label,
-      }))
-    ) {
-      return;
-    }
-
-    startTransition(async () => {
-      const result = await bulkUpdateCandidateStatusAction({
-        applicationIds: [application.applicationId],
-        status,
-      });
-      if (result.success) {
-        if (result.emailWarning) {
-          toast.warning(t("statusUpdateWarning", { name, status: label.toLowerCase(), warning: result.emailWarning }));
-        } else {
-          toast.success(t("statusUpdateSuccess", { name, status: label.toLowerCase() }));
-        }
-        (router as { refresh?: () => void }).refresh?.();
-      } else {
-        toast.error(result.error ?? t("updateStatusError"));
-      }
-    });
-  }
-
-  return { isPending, withdraw, change };
 }
 
 /** Reject: outline with rust text. Withdraw lives in the ⋯ menu. */
@@ -358,12 +170,15 @@ export function CandidateActionBar({
   resumeUrl,
   resumeFileName = null,
   resumeFileType = null,
-  stageName,
   applications,
+  focusedApplicationId,
+  stagesByJob = {},
+  offers = [],
+  offerAccess = { canManage: false, canDecide: false },
+  offerDocuments = [],
   members,
+  currentUserId,
   cal,
-  move,
-  moveTargets = [],
   emailTemplates = [],
   emailTemplateValues = {},
   inPool = false,
@@ -377,12 +192,17 @@ export function CandidateActionBar({
   resumeUrl: string | null;
   resumeFileName?: string | null;
   resumeFileType?: string | null;
-  stageName: string | null;
-  applications: ScheduleApplicationOption[];
+  /** Every application the viewer can see; the focused one is what the bar acts on. */
+  applications: ProfileApplicationOption[];
+  focusedApplicationId: string | null;
+  /** Active stages per job, for the stage menu and the stepper. */
+  stagesByJob?: Record<string, JobStageOption[]>;
+  offers?: ReadonlyArray<{ applicationId: string; status: OfferStatus }>;
+  offerAccess?: { canManage: boolean; canDecide: boolean };
+  offerDocuments?: Array<{ id: string; name: string; mimeType: string }>;
   members: ScheduleMemberOption[];
+  currentUserId: string;
   cal: ScheduleCalConfig;
-  move: MoveStageTarget | null;
-  moveTargets?: MoveStageTarget[];
   emailTemplates?: EmailTemplateOption[];
   emailTemplateValues?: TemplateValues;
   inPool?: boolean;
@@ -394,33 +214,49 @@ export function CandidateActionBar({
   identity?: ReactNode;
 }) {
   const t = useTranslations("candidates.actionBar");
+  const tMove = useTranslations("features.candidates.moveStageMenu");
   const tFeature = useTranslations("features.candidates.CandidateActionBar");
-  const [selectedApplicationId, setSelectedApplicationId] = useState(
-    applications[0]?.applicationId ?? null,
-  );
-  const selectedDecisionIds = decisionApplicationIds(
-    applications,
-    selectedApplicationId,
-  );
-  const selectedApplication =
-    applications.find(
-      (application) => application.applicationId === selectedDecisionIds[0],
-    ) ?? null;
-  const selectedMoveTarget =
-    moveTargets.find(
-      (target) => target.applicationId === selectedApplication?.applicationId,
-    ) ?? move;
 
-  const status = useApplicationStatus(name, selectedApplication);
+  // ONE application in focus for the whole page (the URL says which); both
+  // bars, the tabs and the summary card read the same one.
+  const focused =
+    applications.find((application) => application.applicationId === focusedApplicationId) ??
+    applications[0] ??
+    null;
+  const stages = focused ? (stagesByJob[focused.jobId] ?? []) : [];
+  const focusedOffers = offers.filter(
+    (offer) => offer.applicationId === focused?.applicationId,
+  );
+  const primary = focused
+    ? resolvePrimaryAction({
+        status: focused.status,
+        stageKind: focused.stageKind,
+        offers: focusedOffers,
+        canManageOffers: offerAccess.canManage,
+        stages,
+        currentStageId: focused.currentStageId,
+      })
+    : ({ kind: "none" } as const);
+  const isActive = focused?.status === "active";
+  const isHired = focused?.status === "hired";
+  const candidateIsHired = applications.some((application) => application.status === "hired");
+
   const pool = useCandidatePool(candidate.id, inPool);
   const [resumeOpen, setResumeOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [offerOpen, setOfferOpen] = useState(false);
+  const [followUpOpen, setFollowUpOpen] = useState(false);
+  const [moveMenuOpen, setMoveMenuOpen] = useState(false);
+  const decisions = useApplicationDecisions({
+    name,
+    application: focused,
+    onRequestReject: () => setRejectOpen(true),
+  });
   const scheduleRef = useRef<HTMLSpanElement>(null);
   const editRef = useRef<HTMLSpanElement>(null);
   const emailRef = useRef<HTMLSpanElement>(null);
   const evaluateRef = useRef<HTMLSpanElement>(null);
-  const moveRef = useRef<HTMLSpanElement>(null);
   // Menu selections run after the menu has closed and returned focus, so a
   // drawer or dialog they open is not immediately stolen back by the trigger.
   const afterMenuClose = useRef<(() => void) | null>(null);
@@ -431,32 +267,34 @@ export function CandidateActionBar({
     ref.current?.querySelector("button")?.click();
 
   const applicationSelector = (
-    <DecisionApplicationSelector
+    <ApplicationFocusSelector
       applications={applications}
-      selectedApplicationId={selectedApplicationId}
-      onChange={setSelectedApplicationId}
+      focusedApplicationId={focused?.applicationId ?? null}
     />
   );
-
-  const isHired = selectedApplication?.status === "hired";
-  const moveTarget = isHired ? null : selectedMoveTarget;
+  // Drawers that default to the first application default to the focused one.
+  const focusedApplications = focusFirst(
+    applications,
+    focused?.applicationId ?? null,
+    (application) => application.applicationId,
+  );
 
   /**
-   * Which verb this stage is actually about (DESIGN.md , "Primary action
-   * changes with stage"). Advancing is always available via MoveStageButton.
+   * Which verb this stage is about (DESIGN.md , "Primary action changes with
+   * stage"), from the stage KIND, never its name.
    *
    *   Applied / Screening → Evaluate  (is this person any good?)
    *   Interview           → Schedule  (get them in a room)
    *   Offer / Hired       → Email     (talk terms)
    */
-  const stage = (stageName ?? "").toLowerCase();
-  const stageActionKey: StageActionKey = stage.includes("interview")
-    ? "schedule"
-    : stage.includes("offer") || stage.includes("hire")
-      ? "email"
-      : selectedApplication
-        ? "evaluate"
-        : "email";
+  const stageActionKey: StageActionKey =
+    focused?.stageKind === "interview"
+      ? "schedule"
+      : focused?.stageKind === "offer" || focused?.stageKind === "hired"
+        ? "email"
+        : focused
+          ? "evaluate"
+          : "email";
 
   const triggerButton = (
     key: StageActionKey,
@@ -516,7 +354,7 @@ export function CandidateActionBar({
       workspaceId={candidate.workspaceId}
       candidateName={name}
       candidateEmail={candidate.email}
-      applications={applications}
+      applications={focusedApplications}
       members={members}
       cal={cal}
       trigger={
@@ -527,12 +365,12 @@ export function CandidateActionBar({
     />
   );
 
-  const evaluate = selectedApplication ? (
+  const evaluate = focused ? (
     <EvaluationDrawer
       candidateId={candidate.id}
       workspaceId={candidate.workspaceId}
-      applicationId={selectedApplication.applicationId}
-      stageName={selectedApplication.currentStageName ?? stageName}
+      applicationId={focused.applicationId}
+      stageName={focused.currentStageName}
       trigger={
         variant === "compact"
           ? compactTrigger(ClipboardCheck, t("evaluate"), "candidate.evaluate")
@@ -541,36 +379,42 @@ export function CandidateActionBar({
     />
   ) : null;
 
-  const rejectDialog = selectedApplication ? (
+  const rejectDialog = focused ? (
     <RejectDialog
       open={rejectOpen}
       onOpenChange={setRejectOpen}
       targets={[
         {
-          applicationId: selectedApplication.applicationId,
+          applicationId: focused.applicationId,
           candidateName: name,
-          jobTitle: selectedApplication.jobTitle,
+          jobTitle: focused.jobTitle,
         },
       ]}
     />
   ) : null;
 
+  const offerDrawer =
+    focused && offerAccess.canManage ? (
+      <OfferDrawer
+        open={offerOpen}
+        onOpenChange={setOfferOpen}
+        applications={[{ id: focused.applicationId, jobTitle: focused.jobTitle }]}
+        documents={offerDocuments}
+        offer={null}
+      />
+    ) : null;
+
   const mayReject = access?.canReject !== false;
   const mayDelete = access?.canDelete !== false;
-  const reject = isHired || !mayReject ? null : (
-    <RejectButton
-      compact={variant === "compact"}
-      pending={status.isPending}
-      onReject={() => {
-        if (!selectedApplication) {
-          toast.error(t("noApplicationToUpdate"));
-          return;
-        }
-        setRejectOpen(true);
-      }}
-      className={variant === "compact" ? undefined : "max-sm:flex-1"}
-    />
-  );
+  const reject =
+    !isActive || !mayReject ? null : (
+      <RejectButton
+        compact={variant === "compact"}
+        pending={decisions.isPending}
+        onReject={() => setRejectOpen(true)}
+        className={variant === "compact" ? undefined : "max-sm:flex-1"}
+      />
+    );
 
   /*
    * Keyboard shortcuts and ⌘K actions. Only the full bar owns them (the sticky
@@ -579,10 +423,10 @@ export function CandidateActionBar({
    * so disabled and pending states apply exactly as for a mouse click.
    */
   const owner = variant === "full";
-  const canMove = Boolean(moveTarget?.nextStage);
-  const canReject = !isHired && Boolean(selectedApplication) && !status.isPending;
-  const canEvaluate = Boolean(selectedApplication);
-  const openMove = () => clickTrigger(moveRef);
+  const canMove = isActive && stages.length > 0;
+  const canReject = isActive && !decisions.isPending;
+  const canEvaluate = Boolean(focused);
+  const openMove = () => setMoveMenuOpen(true);
   const openReject = () => setRejectOpen(true);
   const openEvaluate = () => clickTrigger(evaluateRef);
   const openSchedule = () => clickTrigger(scheduleRef);
@@ -595,9 +439,7 @@ export function CandidateActionBar({
 
   usePublishCandidateActions(
     {
-      ...(canMove && moveTarget?.nextStage
-        ? { move: { label: t("moveToStage", { stage: moveTarget.nextStage.name }), run: openMove } }
-        : {}),
+      ...(canMove ? { move: { label: tMove("moveToStage"), run: openMove } } : {}),
       ...(canReject && mayReject ? { reject: { label: t("rejectEllipsis"), run: openReject } } : {}),
       ...(canEvaluate ? { evaluate: { label: t("evaluate"), run: openEvaluate } } : {}),
       schedule: { label: t("scheduleInterview"), run: openSchedule },
@@ -606,21 +448,96 @@ export function CandidateActionBar({
     owner,
   );
 
+  // The primary step for this application: the stage menu (advance), or the
+  // one thing the stage is about (create the offer, hire, reactivate).
+  const stageMenu =
+    focused && isActive && stages.length > 0 ? (
+      <MoveStageMenu
+        stages={stages}
+        currentStageId={focused.currentStageId}
+        nextStage={primary.kind === "advance" ? primary.stage : null}
+        pending={decisions.isPending}
+        onSelect={decisions.requestStage}
+        open={moveMenuOpen}
+        onOpenChange={setMoveMenuOpen}
+        className={variant === "compact" ? undefined : "max-sm:flex-1"}
+      />
+    ) : null;
+  const primaryButton = (() => {
+    const className = variant === "compact" ? undefined : "max-sm:flex-1";
+    switch (primary.kind) {
+      case "createOffer":
+        return (
+          <Button size="sm" className={className} onClick={() => setOfferOpen(true)}>
+            <BadgeDollarSign className="size-4" />
+            {t("createOffer")}
+          </Button>
+        );
+      case "reviewOffer":
+        return (
+          <Button size="sm" className={className} onClick={() => openProfileTab("offers")}>
+            <BadgeDollarSign className="size-4" />
+            {t("reviewOffer")}
+          </Button>
+        );
+      case "hire":
+        return (
+          <Button
+            size="sm"
+            className={className}
+            disabled={decisions.isPending}
+            onClick={() => void decisions.hire()}
+          >
+            <CheckCircle2 className="size-4" />
+            {t("hire")}
+          </Button>
+        );
+      case "reactivate":
+        return (
+          <Button
+            size="sm"
+            className={className}
+            disabled={decisions.isPending}
+            onClick={() => void decisions.reactivate()}
+          >
+            <RotateCcw className="size-4" />
+            {t("reactivate")}
+          </Button>
+        );
+      default:
+        return null;
+    }
+  })();
+
+  const followUpDialog = focused ? (
+    <FollowUpDialog
+      open={followUpOpen}
+      onOpenChange={setFollowUpOpen}
+      name={name}
+      target={{
+        candidateId: candidate.id,
+        applicationId: focused.applicationId,
+        jobId: focused.jobId,
+        jobTitle: focused.jobTitle,
+      }}
+      members={members as FollowUpMember[]}
+      currentUserId={currentUserId}
+    />
+  ) : null;
+
   // ── Compact (sticky bar): fast-path actions only ──
   if (variant === "compact") {
     return (
       <div className="flex items-center gap-1.5">
-        {applicationSelector ? (
-          <span className="hidden min-w-0 max-w-48 md:block">
-            {applicationSelector}
-          </span>
-        ) : null}
+        <span className="hidden min-w-0 max-w-48 md:block">{applicationSelector}</span>
         {email}
         {schedule}
         {evaluate}
         {reject}
-        <MoveStageButton target={moveTarget} />
+        {stageMenu}
+        {primaryButton}
         {rejectDialog}
+        {offerDrawer}
       </div>
     );
   }
@@ -629,25 +546,10 @@ export function CandidateActionBar({
    * ── Full: header row 1 (identity · contact actions · ⋯) + decision bar ──
    *
    * Row 1 right: Email, Schedule (≥sm) and the ⋯ menu that collects the rare
-   * actions (status, withdraw, pool, edit, resume, delete). Row 2 is the
-   * decision bar: job context pill, stage stepper, then Reject · the stage's
-   * contextual action · the primary "Move to <next stage>".
+   * actions (hire, withdraw, follow-up, pool, edit, resume, delete). Row 2 is
+   * the decision bar: the application in focus, its stage stepper, then
+   * Reject · the stage's contextual action · the primary step.
    */
-  const menuStatusItems = STATUS_ACTIONS.map(
-    ({ status: next, labelKey, confirmKey, icon: Icon }) => {
-      const label = t(labelKey);
-      return (
-      <DropdownMenuItem
-        key={next}
-        onSelect={() => queueAfterMenu(() => status.change(next, label, t(confirmKey, { name, job: selectedApplication?.jobTitle ?? "" })))}
-      >
-        <Icon className="size-4" />
-        {label}
-      </DropdownMenuItem>
-    );
-    },
-  );
-
   const resumeIsPdf = resumeUrl
     ? isPdfResume(resumeUrl, resumeFileType, resumeFileName)
     : false;
@@ -660,7 +562,6 @@ export function CandidateActionBar({
         {evaluate}
       </span>
     ) : null;
-  const stepperStage = selectedApplication?.currentStageName ?? stageName;
 
   return (
     <div className="space-y-4">
@@ -703,7 +604,7 @@ export function CandidateActionBar({
                 <CalendarClock className="size-4" />
                 {t("schedule")}
               </DropdownMenuItem>
-              {stageActionKey !== "evaluate" && selectedApplication ? (
+              {stageActionKey !== "evaluate" && focused ? (
                 <DropdownMenuItem
                   onSelect={() => queueAfterMenu(() => clickTrigger(evaluateRef))}
                 >
@@ -712,14 +613,27 @@ export function CandidateActionBar({
                   <DropdownMenuShortcut aria-hidden>E</DropdownMenuShortcut>
                 </DropdownMenuItem>
               ) : null}
-              {menuStatusItems}
-              {!isHired ? (
-                <DropdownMenuItem
-                  onSelect={() => queueAfterMenu(() => status.withdraw())}
-                >
-                  <UserMinus className="size-4" />
-                  {t("markWithdrawn")}
+              {focused ? (
+                <DropdownMenuItem onSelect={() => queueAfterMenu(() => setFollowUpOpen(true))}>
+                  <ClipboardPlus className="size-4" />
+                  {t("addFollowUp")}
                 </DropdownMenuItem>
+              ) : null}
+              {isActive ? (
+                <>
+                  <DropdownMenuItem
+                    onSelect={() => queueAfterMenu(() => void decisions.hire())}
+                  >
+                    <CheckCircle2 className="size-4" />
+                    {t("markHired")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onSelect={() => queueAfterMenu(() => void decisions.withdraw())}
+                  >
+                    <UserMinus className="size-4" />
+                    {t("markWithdrawn")}
+                  </DropdownMenuItem>
+                </>
               ) : null}
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -758,7 +672,7 @@ export function CandidateActionBar({
                   </DropdownMenuItem>
                 </>
               ) : null}
-              {!isHired && mayDelete ? (
+              {!candidateIsHired && mayDelete ? (
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
@@ -780,7 +694,11 @@ export function CandidateActionBar({
         <div className="flex min-w-0 items-center gap-3 max-sm:w-full">
           <span className="sr-only">{t("decideFor")}</span>
           {applicationSelector}
-          <CandidateStageStepper stageName={stepperStage} className="hidden md:flex" />
+          <CandidateStageStepper
+            stages={stages}
+            currentStageId={focused?.currentStageId ?? null}
+            className="hidden md:flex"
+          />
         </div>
 
         {isHired ? (
@@ -791,14 +709,15 @@ export function CandidateActionBar({
           <div className="ml-auto flex items-center gap-2 max-sm:w-full">
             {reject}
             {contextual}
-            <span ref={moveRef} className="contents">
-              <MoveStageButton target={moveTarget} className="max-sm:flex-1" />
-            </span>
+            {stageMenu}
+            {primaryButton}
           </div>
         )}
       </div>
 
       {rejectDialog}
+      {offerDrawer}
+      {followUpDialog}
 
       {/* Hidden triggers driven from the ⋯ menu and the E shortcut */}
       {stageActionKey !== "evaluate" ? (

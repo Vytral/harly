@@ -36,7 +36,7 @@ describe("pickFocusedApplication", () => {
 
 describe("focusFirst", () => {
   it("moves the focused item to the front and keeps the rest in order", () => {
-    expect(focusFirst(applications, "active-old").map((item) => item.id)).toEqual([
+    expect(focusFirst(applications, "active-old", (item) => item.id).map((item) => item.id)).toEqual([
       "active-old",
       "rejected-new",
       "active-new",
@@ -45,7 +45,7 @@ describe("focusFirst", () => {
   });
 
   it("leaves the order alone for an unknown focus", () => {
-    expect(focusFirst(applications, "nope").map((item) => item.id)).toEqual(
+    expect(focusFirst(applications, "nope", (item) => item.id).map((item) => item.id)).toEqual(
       applications.map((item) => item.id),
     );
   });
