@@ -22,7 +22,8 @@ import {
 import {
   findUnknownVariables,
   interpolateTemplate,
-  TEMPLATE_VARIABLES,
+  valuesForType,
+  variablesForType,
 } from "@/features/email-templates/interpolate";
 import {
   CaretRightIcon,
@@ -83,14 +84,16 @@ function typeDescriptionKey(type: TemplateType): "typeDescriptionAutomatic" | "t
   return isAutomaticTemplateType(type) ? "typeDescriptionAutomatic" : "typeDescriptionManual";
 }
 
-// Groups for the variable pill picker
-const VARIABLE_GROUPS = Array.from(
-  TEMPLATE_VARIABLES.reduce((map, v) => {
-    if (!map.has(v.group)) map.set(v.group, []);
-    map.get(v.group)!.push(v);
-    return map;
-  }, new Map<string, typeof TEMPLATE_VARIABLES[number][]>()),
-);
+// Groups for the variable pill picker: only the variables this type of email can fill.
+function variableGroups(type: TemplateType) {
+  return Array.from(
+    variablesForType(type).reduce((map, v) => {
+      if (!map.has(v.group)) map.set(v.group, []);
+      map.get(v.group)!.push(v);
+      return map;
+    }, new Map<string, ReturnType<typeof variablesForType>>()),
+  );
+}
 
 // Starter templates shown when the workspace has no templates yet
 // Starter bodies live in the catalog (`starters.<key>.body`), keyed by starter id.
@@ -581,7 +584,7 @@ export function TemplatesManager({
 
                   {/* Variable pills grouped */}
                   <div className="space-y-2 pt-1">
-                    {VARIABLE_GROUPS.map(([group, vars]) => (
+                    {variableGroups(type).map(([group, vars]) => (
                       <div key={group}>
                         <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{tLabels(`groups.${group}`)}</p>
                         <div className="flex flex-wrap gap-1.5">
@@ -612,7 +615,7 @@ export function TemplatesManager({
                 <div className="rounded-[var(--radius-card)] bg-pure-snow p-5 shadow-[var(--shadow-card)]">
                   {subject.trim() && (
                     <p className="mb-4 border-b border-border/50 pb-3 text-[13px] font-semibold text-foreground">
-                      {interpolateTemplate(subject, previewValues)}
+                      {interpolateTemplate(subject, valuesForType(type, previewValues))}
                     </p>
                   )}
                   {body ? (
@@ -620,7 +623,7 @@ export function TemplatesManager({
                       className="prose prose-sm max-w-none text-[13px] leading-relaxed text-foreground/90 prose-p:my-2 prose-ul:my-2 prose-ol:my-2"
                       dangerouslySetInnerHTML={{
                         __html: DOMPurify.sanitize(
-                          interpolateTemplate(body, previewValues),
+                          interpolateTemplate(body, valuesForType(type, previewValues)),
                           { ALLOWED_TAGS: ["p","br","strong","em","s","ul","ol","li","h1","h2","blockquote","a"], ALLOWED_ATTR: ["href"] },
                         ),
                       }}
