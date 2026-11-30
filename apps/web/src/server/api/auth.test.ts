@@ -211,7 +211,7 @@ describe("requireScope webhook legacy compatibility", () => {
       scopes: ["webhooks:manage"] as ["webhooks:manage"],
       access: {
         ...recruiterAccess,
-        permissions: ["integrations:manage"],
+        permissions: ["integrations:manage"] as ActorAccess["permissions"],
       },
       rateLimit: { limit: 1000, remaining: 999, resetAt: 0 },
     };
