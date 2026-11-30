@@ -23,7 +23,7 @@ import {
   Mail,
   PencilLine,
   Phone,
-  Sparkles,
+  Tag,
   UserRound,
   XCircle,
 } from "lucide-react";
@@ -959,7 +959,7 @@ export function AccountSettingsPanel({
               <div className="space-y-2">
                 <Label htmlFor="acc-specialties">{t("specialties")}</Label>
                 <IconInput
-                  icon={Sparkles}
+                  icon={Tag}
                   id="acc-specialties"
                   value={specialtiesText}
                   onChange={(e) => {

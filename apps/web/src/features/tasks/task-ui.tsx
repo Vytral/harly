@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
@@ -139,6 +140,50 @@ export function RelativeDate({ iso }: { iso: string | null }) {
       <span aria-hidden className={cn("size-1.5 rounded-full", view.dot)} />
       {view.label}
     </span>
+  );
+}
+
+/**
+ * What a task is about, as one quiet line of links: "Priya Nair · Senior
+ * Frontend Engineer · Interview". No per-row icons, and no "Application" chip:
+ * every candidate task is about an application, so it carried no information.
+ */
+export function TaskContextLine({ task, className }: { task: TaskItem; className?: string }) {
+  const t = useTranslations("features.tasks.taskRow");
+  const parts: React.ReactNode[] = [];
+  if (task.candidateName) {
+    parts.push(
+      task.candidateId ? (
+        <Link key="candidate" href={`/dashboard/candidates/${task.candidateId}`} className="hover:text-near-ink hover:underline">
+          {task.candidateName}
+        </Link>
+      ) : (
+        <span key="candidate">{task.candidateName}</span>
+      ),
+    );
+  }
+  if (task.jobTitle) {
+    parts.push(
+      task.jobId ? (
+        <Link key="job" href={`/dashboard/jobs/${task.jobId}`} className="min-w-0 truncate hover:text-near-ink hover:underline">
+          {task.jobTitle}
+        </Link>
+      ) : (
+        <span key="job" className="min-w-0 truncate">{task.jobTitle}</span>
+      ),
+    );
+  }
+  if (task.interviewId) parts.push(<span key="interview">{t("interview")}</span>);
+  if (parts.length === 0) return null;
+  return (
+    <p className={cn("flex min-w-0 flex-wrap items-center gap-x-1.5 text-caption text-soft-ink", className)}>
+      {parts.map((part, index) => (
+        <span key={index} className="inline-flex min-w-0 items-center gap-x-1.5">
+          {index > 0 ? <span aria-hidden className="text-faint-ink">·</span> : null}
+          {part}
+        </span>
+      ))}
+    </p>
   );
 }
 

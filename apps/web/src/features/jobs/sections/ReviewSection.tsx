@@ -1,4 +1,4 @@
-import { CheckCircle2, Rocket } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Job } from "@harly/db";
 
@@ -84,9 +84,6 @@ export function ReviewSection({
             />
           ) : null}
         <div className="flex flex-col items-center gap-2 rounded-[var(--radius-card)] bg-card p-8 text-center shadow-[var(--shadow-card)]">
-          <span className="flex size-10 items-center justify-center rounded-full bg-card-inset text-soft-ink">
-            <Rocket className="size-5" />
-          </span>
           <p className="text-sm font-medium">{t("unlocksAfterPublish")}</p>
           <p className="max-w-sm text-sm text-soft-ink">
             {t("publishFirst")}

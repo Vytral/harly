@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { ArrowRight, Check, ChevronDown, Copy, EyeOff, Rocket, Sparkles } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Copy, EyeOff } from "lucide-react";
 
 import { cn, copyText } from "@/lib/utils";
 import { tileClass } from "@/components/dashboard/widgets/primitives";
@@ -107,11 +107,8 @@ export function SetupChecklistCard({ checklist }: { checklist: SetupChecklist })
         )}
       >
         <div className="flex items-center gap-3">
-          <span className="flex size-9 items-center justify-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
-            <Rocket className="size-[18px]" strokeWidth={1.8} />
-          </span>
           <div>
-            <h2 className="font-display text-[15px] font-semibold tracking-[-0.01em] text-near-ink">
+            <h2 className="text-title font-semibold text-near-ink">
               {t("title")}
             </h2>
             <p className="text-xs text-soft-ink">
@@ -185,7 +182,6 @@ export function SetupChecklistCard({ checklist }: { checklist: SetupChecklist })
                 onClick={() => run(() => loadSampleDataAction())}
                 className="w-full shrink-0 sm:w-auto"
               >
-                <Sparkles className="size-3.5" />
                 {t("loadSample")}
               </Button>
             </div>

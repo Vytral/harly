@@ -61,7 +61,7 @@ import type {
   ConversationListItem,
   StoredUIMessage,
 } from "@/features/ai-chat/data";
-import { jobTone, offerTone, TONE_DOT_CLASS, TONE_TEXT_CLASS } from "@/lib/status-tone";
+import { jobTone, offerTone, TONE_CHIP_CLASS, TONE_DOT_CLASS, TONE_TEXT_CLASS } from "@/lib/status-tone";
 
 // ─── Phosphor icons ────────────────────────────────────────────────────────────
 
@@ -348,10 +348,10 @@ const STAGE_BAR_COLORS = [
 ];
 
 const REC_TONE: Record<string, string> = {
-  strong_yes: "text-success-olive",
-  yes: "text-success-olive",
-  maybe: "text-warning-clay",
-  no: "text-danger-rust",
+  strong_yes: TONE_TEXT_CLASS.success,
+  yes: TONE_TEXT_CLASS.success,
+  maybe: TONE_TEXT_CLASS.warning,
+  no: TONE_TEXT_CLASS.danger,
 };
 
 // ── Card primitives ──────────────────────────────────────────────────────────
@@ -387,7 +387,7 @@ function CardAvatar({
   return (
     <div
       className={cn(
-        "flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-muted to-muted/60 text-[10px] font-semibold text-muted-foreground",
+        "flex size-7 shrink-0 items-center justify-center rounded-full bg-soft-kraft text-micro font-semibold text-soft-ink",
         className,
       )}
     >
@@ -505,9 +505,9 @@ function ToolResultCard({
             const success = action.success;
             const tone =
               success === true
-                ? "text-emerald-600 dark:text-emerald-400"
+                ? TONE_TEXT_CLASS.success
                 : success === false
-                  ? "text-rose-600 dark:text-rose-400"
+                  ? TONE_TEXT_CLASS.danger
                   : "text-muted-foreground";
             const stateLabel =
               action.status === "processing"
@@ -612,18 +612,13 @@ function ToolResultCard({
       : [];
     const gaps = Array.isArray(o.gaps) ? (o.gaps as string[]) : [];
     const band = scoreBand(score);
-    const tone =
-      band === "strong" || band === "good"
-        ? "from-emerald-500/15 to-emerald-500/5 text-emerald-600 dark:text-emerald-400"
-        : band === "mixed"
-          ? "from-amber-500/15 to-amber-500/5 text-amber-600 dark:text-amber-400"
-          : "from-rose-500/15 to-rose-500/5 text-rose-600 dark:text-rose-400";
+    const tone = TONE_CHIP_CLASS[band === "strong" || band === "good" ? "success" : band === "mixed" ? "warning" : "danger"];
     return (
       <Card className="gap-2.5 overflow-hidden border-border/70 p-3 shadow-none">
         <div className="flex items-center gap-3">
           <div
             className={cn(
-              "flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-[17px] font-bold tabular-nums",
+              "flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] text-heading font-semibold tabular-nums",
               tone,
             )}
           >
@@ -655,7 +650,7 @@ function ToolResultCard({
                 key={`st-${i}`}
                 className="flex items-start gap-1.5 text-[11px]"
               >
-                <PhCheck className="mt-0.5 shrink-0 text-emerald-500" />
+                <PhCheck className="mt-0.5 shrink-0 text-success-olive" />
                 <span className="text-foreground/80">{s}</span>
               </div>
             ))}
@@ -664,7 +659,7 @@ function ToolResultCard({
                 key={`gp-${i}`}
                 className="flex items-start gap-1.5 text-[11px]"
               >
-                <PhWarning className="mt-0.5 shrink-0 text-amber-500" />
+                <PhWarning className="mt-0.5 shrink-0 text-warning-clay" />
                 <span className="text-foreground/80">{g}</span>
               </div>
             ))}
@@ -706,8 +701,8 @@ function ToolResultCard({
                 className={cn(
                   "text-[10px] font-medium tabular-nums",
                   m.positive
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : "text-rose-600 dark:text-rose-400",
+                    ? TONE_TEXT_CLASS.success
+                    : TONE_TEXT_CLASS.danger,
                 )}
               >
                 {m.deltaPct > 0 ? "+" : ""}
@@ -748,7 +743,7 @@ function ToolResultCard({
               className={cn(
                 "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium tabular-nums",
                 c.waitingDays >= 6
-                  ? "bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                  ? TONE_CHIP_CLASS.danger
                   : "bg-muted text-muted-foreground",
               )}
             >
@@ -926,7 +921,7 @@ function ToolResultCard({
             <div className="flex shrink-0 items-center gap-2 text-[11px] tabular-nums text-muted-foreground">
               <span>{t("activeCount", { count: j.activeApplicants })}</span>
               {j.newThisWeek > 0 && (
-                <span className="rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-emerald-600 dark:text-emerald-400">
+                <span className="rounded-full bg-sage-wash px-1.5 py-0.5 text-success-olive">
                   +{j.newThisWeek}
                 </span>
               )}
@@ -995,9 +990,9 @@ function ToolResultCard({
     }>;
     if (list.length === 0) return null;
     const PRIORITY_TONE: Record<string, string> = {
-      urgent: "bg-rose-500",
-      high: "bg-amber-500",
-      medium: "bg-blue-500",
+      urgent: TONE_DOT_CLASS.danger,
+      high: TONE_DOT_CLASS.warning,
+      medium: TONE_DOT_CLASS.info,
       low: "bg-muted-foreground/40",
     };
     return (
@@ -1070,10 +1065,10 @@ function ToolResultCard({
                 className={cn(
                   "size-2 shrink-0 rounded-full",
                   due === "overdue"
-                    ? "bg-rose-500"
+                    ? TONE_DOT_CLASS.danger
                     : due === "today"
-                      ? "bg-amber-500"
-                      : "bg-blue-500",
+                      ? TONE_DOT_CLASS.warning
+                      : TONE_DOT_CLASS.info,
                 )}
               />
               <div className="flex min-w-0 flex-1 flex-col">
@@ -1107,9 +1102,9 @@ function ToolResultCard({
     }>;
     if (list.length === 0) return null;
     const RATING_TONE: Record<string, string> = {
-      strong: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-      mixed: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
-      weak: "bg-rose-500/10 text-rose-600 dark:text-rose-400",
+      strong: TONE_CHIP_CLASS.success,
+      mixed: TONE_CHIP_CLASS.warning,
+      weak: TONE_CHIP_CLASS.danger,
     };
     return (
       <Card className="gap-1.5 border-border/70 p-2.5 shadow-none">
@@ -1296,10 +1291,10 @@ function ToolResultCard({
     const tone = (score: number) => {
       const band = scoreBand(score);
       return band === "strong" || band === "good"
-        ? "text-emerald-600 dark:text-emerald-400"
+        ? TONE_TEXT_CLASS.success
         : band === "mixed"
-          ? "text-amber-600 dark:text-amber-400"
-          : "text-rose-600 dark:text-rose-400";
+          ? TONE_TEXT_CLASS.warning
+          : TONE_TEXT_CLASS.danger;
     };
     return (
       <Card className="gap-2 border-border/70 p-3 shadow-none">
@@ -1370,7 +1365,7 @@ function ToolResultCard({
     if (list.length === 0) {
       return (
         <Card className="border-border/70 p-3 shadow-none">
-          <span className="flex items-center gap-1.5 text-[12px] text-emerald-600 dark:text-emerald-400">
+          <span className="flex items-center gap-1.5 text-caption text-success-olive">
             <PhCheck className="shrink-0" /> {t("noDuplicates")}
           </span>
         </Card>
@@ -1383,7 +1378,7 @@ function ToolResultCard({
             <span
               className={cn(
                 "size-2 shrink-0 rounded-full",
-                m.confidence === "high" ? "bg-rose-500" : "bg-amber-500",
+                m.confidence === "high" ? TONE_DOT_CLASS.danger : TONE_DOT_CLASS.warning,
               )}
             />
             <div className="flex min-w-0 flex-1 flex-col">
@@ -1408,14 +1403,14 @@ function ToolResultCard({
     return (
       <Card className="flex-row flex-wrap gap-3 border-border/70 p-3 shadow-none">
         <div className="flex items-baseline gap-1.5">
-          <span className="text-[15px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+          <span className="text-title font-semibold tabular-nums text-success-olive">
             {String(o.succeeded ?? 0)}
           </span>
           <span className="text-[11px] text-muted-foreground">{t("scored")}</span>
         </div>
         {Number(o.failed ?? 0) > 0 && (
           <div className="flex items-baseline gap-1.5">
-            <span className="text-[15px] font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+            <span className="text-title font-semibold tabular-nums text-danger-ink">
               {String(o.failed)}
             </span>
             <span className="text-[11px] text-muted-foreground">{t("failed")}</span>
@@ -1972,13 +1967,13 @@ function AutomationProposalCard({ preview }: { preview: AgentWritePreview }) {
 // executed → delivered, with uncertain for anything needing human review.
 function AutomationLifecycleChip({ stage, reason }: { stage: string; reason: string }) {
   const tones: Record<string, string> = {
-    suggested: "bg-muted/60 text-muted-foreground",
-    validated: "bg-sky-500/10 text-sky-700 dark:text-sky-300",
-    simulated: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-    queued: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
-    executed: "bg-muted text-foreground",
-    delivered: "bg-emerald-600/15 text-emerald-800 dark:text-emerald-200",
-    uncertain: "bg-destructive/10 text-destructive",
+    suggested: TONE_CHIP_CLASS.neutral,
+    validated: TONE_CHIP_CLASS.info,
+    simulated: TONE_CHIP_CLASS.info,
+    queued: TONE_CHIP_CLASS.info,
+    executed: TONE_CHIP_CLASS.success,
+    delivered: TONE_CHIP_CLASS.success,
+    uncertain: TONE_CHIP_CLASS.warning,
   };
   const label = stage
     .split("_")
@@ -3171,7 +3166,7 @@ function HistoryDrawer({
                 <button
                   type="button"
                   onClick={() => onDelete(c.id)}
-                  className="shrink-0 text-muted-foreground/0 transition-colors group-hover:text-muted-foreground hover:!text-rose-500"
+                  className="shrink-0 text-muted-foreground/0 transition-colors group-hover:text-muted-foreground hover:!text-danger-rust"
                   aria-label={t("deleteConversation")}
                 >
                   <Trash2 className="size-3.5" />

@@ -19,7 +19,6 @@ import {
   MessageSquareText,
   MousePointerClick,
   Phone,
-  Sparkles,
   Upload,
   UserPlus,
   Users,
@@ -128,8 +127,7 @@ function ExperienceHeadline({ years }: { years: number | null }) {
   const t = useTranslations("candidates.detailsPanel");
   if (years === null) return null;
   return (
-    <p className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground/90">
-      <Sparkles className="size-3.5 text-muted-foreground" strokeWidth={1.8} />
+    <p className="text-body font-medium text-near-ink">
       {t("yearsExperience", { count: years })}
     </p>
   );

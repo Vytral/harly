@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, Check, Loader2, Sparkles } from "lucide-react";
+import { AlertTriangle, Check, Loader2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { TextMorph } from "torph/react";
 
@@ -116,8 +116,8 @@ export function NotificationIsland({
             transition={contentTransition}
             className="flex h-10 max-w-[min(92vw,460px)] items-center gap-2.5 rounded-full bg-near-ink px-4 text-pure-snow shadow-[var(--shadow-float)]"
           >
-            <Sparkles className="size-4 shrink-0 text-chartreuse-signal" strokeWidth={2} />
-            <span className="truncate text-[13px] font-medium">{t("demoNotice")}</span>
+            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-chartreuse-signal" />
+            <span className="truncate text-small font-medium">{t("demoNotice")}</span>
           </motion.div>
         ) : null}
       </AnimatePresence>
