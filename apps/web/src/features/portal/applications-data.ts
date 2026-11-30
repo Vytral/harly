@@ -2,7 +2,15 @@ import "server-only";
 
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 
-import { applications, candidates, db, effectiveStageKind, jobStages, jobs } from "@harly/db";
+import {
+  applications,
+  candidateFacingStageName,
+  candidates,
+  db,
+  effectiveStageKind,
+  jobStages,
+  jobs,
+} from "@harly/db";
 import type { PortalApplicationStatus, PortalStage } from "./application-progress";
 
 export type PortalApplicationSummary = {
@@ -79,6 +87,7 @@ export async function listPortalJobStages(jobIds: string[]): Promise<Map<string,
     .select({
       id: jobStages.id,
       name: jobStages.name,
+      publicName: jobStages.publicName,
       order: jobStages.order,
       kind: jobStages.kind,
       jobId: jobStages.jobId,
@@ -86,11 +95,12 @@ export async function listPortalJobStages(jobIds: string[]): Promise<Map<string,
     .from(jobStages)
     .where(and(inArray(jobStages.jobId, jobIds), isNull(jobStages.archivedAt)))
     .orderBy(asc(jobStages.order));
-  for (const { jobId, kind, ...stage } of stageRows) {
+  for (const { jobId, kind, publicName, ...stage } of stageRows) {
     const effective = effectiveStageKind({ kind, name: stage.name });
     if (effective === "rejected" || effective === "withdrawn") continue;
     const list = stagesByJob.get(jobId) ?? [];
-    list.push(stage);
+    // Internal working names never reach a candidate: only the public name does.
+    list.push({ ...stage, name: candidateFacingStageName({ name: stage.name, publicName }) });
     stagesByJob.set(jobId, list);
   }
   return stagesByJob;

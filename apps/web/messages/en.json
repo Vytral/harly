@@ -7073,7 +7073,9 @@
         "deleteStage": "Delete stage",
         "kindOf": "Kind of {name}",
         "emailToggleLabel": "Email candidates when they reach {name}",
-        "emailCandidates": "Email candidates"
+        "emailCandidates": "Email candidates",
+        "publicNameLabel": "Shown to candidates as",
+        "publicNameHelp": "Candidates see this name in the portal and in emails. Leave it empty to show the stage name."
       },
       "PipelineSummaryCard": {
         "active": "active",
@@ -11148,6 +11150,55 @@
       "imageType": "Upload a PNG, JPG, SVG, or WEBP image.",
       "imageTooLarge": "Image must be 5MB or smaller.",
       "imageRequired": "Image is required."
+    },
+    "portalNotifications": {
+      "applicationReceived": {
+        "title": "We received your application for {jobTitle}",
+        "body": "We will let you know when there is an update."
+      },
+      "applicationRejected": {
+        "title": "Application for {jobTitle} not selected",
+        "body": "We appreciate your interest and encourage you to apply for other roles."
+      },
+      "applicationHired": {
+        "title": "Congratulations! You've been hired for {jobTitle}",
+        "body": "We're excited to have you on the team!"
+      },
+      "stageChanged": {
+        "title": "Your application for {jobTitle} moved to {stageName}"
+      },
+      "interviewScheduled": {
+        "title": "Interview scheduled",
+        "body": "Your interview is scheduled for {when}."
+      },
+      "interviewRescheduled": {
+        "title": "Interview rescheduled",
+        "body": "Your interview is now scheduled for {when}."
+      },
+      "interviewCanceled": {
+        "title": "Interview canceled",
+        "body": "Your interview has been canceled."
+      },
+      "offerSent": {
+        "title": "You have a new offer",
+        "body": "{offerTitle}"
+      },
+      "documentRequested": {
+        "title": "{count, plural, one {A document was requested} other {# documents were requested}}",
+        "body": "{count, plural, one {Please upload: {title}.} other {Please upload the requested documents.}}"
+      },
+      "documentAccepted": {
+        "title": "Document accepted",
+        "body": "Your upload for \"{title}\" was accepted."
+      },
+      "documentDeclined": {
+        "title": "Document needs another upload",
+        "body": "Your upload for \"{title}\" was declined. Please upload it again."
+      },
+      "documentExpired": {
+        "title": "Document request expired",
+        "body": "A document request passed its deadline. Contact the recruiting team if you need more time."
+      }
     }
   },
   "server": {

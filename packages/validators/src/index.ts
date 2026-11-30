@@ -351,6 +351,10 @@ export const jobStageCreateSchema = z.object({
 /** Position is not patchable: moving a stage goes through the reorder endpoint. */
 export const jobStageUpdateSchema = jobStageCreateSchema
   .omit({ position: true })
+  .extend({
+    /** What candidates see instead of the internal name. Null or blank clears it. */
+    publicName: z.string().trim().max(120).nullish(),
+  })
   .partial();
 export const jobStageReorderSchema = z.object({
   stageIds: z.array(z.uuid()).min(1).max(100),

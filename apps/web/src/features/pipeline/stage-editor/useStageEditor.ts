@@ -169,6 +169,15 @@ export function useStageEditor({
     [jobId, runOperation],
   );
 
+  const setPublicName = useCallback(
+    (stageId: string, publicName: string | null) =>
+      runOperation({
+        pending: { kind: "save", stageId },
+        work: () => updateJobStageAction({ jobId, stageId, publicName }),
+      }),
+    [jobId, runOperation],
+  );
+
   const recolor = useCallback(
     (stageId: string, color: string | null) =>
       runOperation({
@@ -239,6 +248,7 @@ export function useStageEditor({
     announce,
     reorder,
     rename,
+    setPublicName,
     recolor,
     changeKind,
     setEmailEnabled,
