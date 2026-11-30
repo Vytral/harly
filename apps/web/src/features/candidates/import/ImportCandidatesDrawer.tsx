@@ -47,14 +47,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Sheet, SheetClose, SheetTrigger } from "@/components/ui/sheet";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { dataTd, dataTh } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 
 export type ImportJobOption = { id: string; title: string };
@@ -756,27 +749,29 @@ export function ImportCandidatesDrawer({
                 <div className="space-y-2">
                   <Label>{t("preview")}</Label>
                   <div className="max-h-64 overflow-auto rounded-lg border">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
+                    <table className="w-full border-collapse text-left text-small">
+                      <thead>
+                        <tr>
                           {IMPORT_FIELDS.filter(
                             (field) => field.key !== "fullName",
                           ).map((field) => (
-                            <TableHead key={field.key}>{tField(field.key)}</TableHead>
+                            <th key={field.key} scope="col" className={dataTh}>
+                              {tField(field.key)}
+                            </th>
                           ))}
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
+                        </tr>
+                      </thead>
+                      <tbody>
                         {rowsToImport
                           .slice(0, PREVIEW_ROWS)
                           .map((row, index) => (
-                            <TableRow key={index}>
+                            <tr key={index} className="border-t border-hairline">
                               {IMPORT_FIELDS.filter(
                                 (field) => field.key !== "fullName",
                               ).map((field) => (
-                                <TableCell
+                                <td
                                   key={field.key}
-                                  className="text-muted-foreground"
+                                  className={`${dataTd} h-10 whitespace-nowrap text-soft-ink`}
                                 >
                                   {row.values[
                                     field.key as Exclude<
@@ -784,12 +779,12 @@ export function ImportCandidatesDrawer({
                                       "fullName"
                                     >
                                   ] || t("notProvided")}
-                                </TableCell>
+                                </td>
                               ))}
-                            </TableRow>
+                            </tr>
                           ))}
-                      </TableBody>
-                    </Table>
+                      </tbody>
+                    </table>
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {rowsToImport.length > PREVIEW_ROWS

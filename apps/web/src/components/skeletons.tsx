@@ -365,7 +365,7 @@ export function TableSkeleton({
 /* ── Page chrome ─────────────────────────────────────────────────────────── */
 
 /**
- * Mirrors PageTitleRow / the title rows on the list pages: a 36px title line
+ * Mirrors PageHeader on the list pages: a 36px title line
  * (28px type), optional 20px description, and right-aligned action buttons
  * (36px high). The shell draws the title for routes listed in nav-items with
  * `shellTitle`, so those pages must not use this for the title.
@@ -404,7 +404,7 @@ export function PageTitleRowSkeleton({
   );
 }
 
-/** Mirrors DirectoryTabs: underline tabs (14px labels, 12px below) on a hairline. */
+/** Mirrors LinkTabs: underline tabs (14px labels, 12px below) on a hairline. */
 export function DirectoryTabsSkeleton({
   widths = ["w-16", "w-20"],
 }: {
@@ -441,7 +441,7 @@ const hideClass = {
 } as const;
 
 /**
- * Table body mirroring the People directory (`dirTable`: 44px header on a card
+ * Table body mirroring the People directory (`dataTable`: 44px header on a card
  * inset, 60px rows with a hairline) or the HumanTable (no row borders, 60px
  * rows, rounded). `identity` is the 48px avatar or the 36px rounded chip.
  */
@@ -515,7 +515,7 @@ export function DirectoryTableSkeleton({
 
 /**
  * The white directory card (filter bar, total line, table). Mirrors
- * DirectoryCard / FilterBar / TotalLine in features/candidates/directory-chrome
+ * DataTableCard / FilterBar / TotalLine in components/ui/data-table
  * and the JobsTable card (`variant="human"`).
  */
 export function DirectoryCardSkeleton({

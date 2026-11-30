@@ -37,7 +37,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { DropOverlay } from "@/components/ui/drop-zone";
-import { FilterPill } from "@/components/ui/FilterPill";
+import { FilterChip } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -692,7 +692,7 @@ export function DocumentsHub({
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <FilterPill
+            <FilterChip
               label={t("filters.category")}
               value={category}
               onChange={(value) => {
@@ -703,7 +703,7 @@ export function DocumentsHub({
               labelMap={{ all: t("filters.all"), ...Object.fromEntries(data.categories.map((item) => [item.id, item.name])) }}
               allValue="all"
             />
-            <FilterPill
+            <FilterChip
               label={t("filters.signature")}
               value={signature}
               onChange={(value) => {
@@ -714,7 +714,7 @@ export function DocumentsHub({
               labelMap={{ all: t("filters.all"), ...Object.fromEntries(SIGNATURE_STATUSES.map((key) => [key, tLabels(`signatureStatus.${key}`)])) }}
               allValue="all"
             />
-            <FilterPill
+            <FilterChip
               label={t("filters.owner")}
               value={mine ? "mine" : "all"}
               onChange={(value) => {
@@ -733,7 +733,7 @@ export function DocumentsHub({
                 update("linked", next);
               }}
             />
-            <FilterPill
+            <FilterChip
               label={t("filters.sort")}
               value={`${sort.key}:${sort.dir}`}
               onChange={(value) => {

@@ -1,8 +1,11 @@
-import { Briefcase, MapPin } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 
+/**
+ * Job title + "Department · Location" line for list rows. No row icon: the
+ * same briefcase on every row carried no information (DESIGN.md, Icons).
+ */
 export function JobIdentity({
   title,
   department,
@@ -18,34 +21,19 @@ export function JobIdentity({
 }) {
   const t = useTranslations("jobs.identity");
   const format = useFormatter();
+  const place = [department, location].filter(Boolean).join(" · ");
   return (
-    <span className="flex items-center gap-3">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-[var(--radius-inner)] bg-card-inset text-soft-ink">
-        <Briefcase className="size-4" />
+    <span className="block min-w-0">
+      <span
+        className={cn(
+          "block truncate text-body font-medium",
+          muted ? "text-soft-ink" : "text-near-ink group-hover:underline group-hover:underline-offset-4",
+        )}
+      >
+        {title}
       </span>
-      <span className="min-w-0">
-        <span
-          className={cn(
-            "block truncate text-[14.5px] font-medium",
-            muted
-              ? "text-soft-ink"
-              : "text-near-ink group-hover:underline group-hover:underline-offset-4",
-          )}
-        >
-          {title}
-        </span>
-        <span className="mt-0.5 flex items-center gap-1 truncate text-xs text-soft-ink">
-          {deletedAt ? (
-            <>{t("deleted", { time: format.relativeTime(deletedAt) })}</>
-          ) : location ? (
-            <>
-              <MapPin className="size-3 shrink-0" />
-              {[department, location].filter(Boolean).join(" · ")}
-            </>
-          ) : (
-            (department ?? t("noLocation"))
-          )}
-        </span>
+      <span className="mt-0.5 block truncate text-caption text-soft-ink">
+        {deletedAt ? t("deleted", { time: format.relativeTime(deletedAt) }) : place || t("noLocation")}
       </span>
     </span>
   );

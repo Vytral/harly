@@ -1446,8 +1446,6 @@
       "mostApplicants": "Most applicants",
       "titleAZ": "Title A–Z",
       "clear": "Clear",
-      "total": "Total",
-      "items": "{count, plural, one {# item} other {# items}}",
       "jobTitle": "Job title",
       "created": "Created",
       "pendingCandidates": "Pending applications",
@@ -1463,7 +1461,9 @@
       "draft": "Draft",
       "open": "Open",
       "closed": "Closed",
-      "hired": "{hired}/{openings} hired"
+      "hired": "{hired}/{openings} hired",
+      "jobSingular": "job",
+      "jobPlural": "jobs"
     },
     "list": {
       "title": "Jobs",
@@ -2087,18 +2087,6 @@
       "trashEmptyDescription": "Candidates you delete show up here and can be restored.",
       "emptyTitle": "No candidates yet",
       "emptyDescription": "Share your public job board or import candidates from another ATS."
-    },
-    "directoryChrome": {
-      "filters": "Filters",
-      "total": "Total",
-      "noActiveFilters": "No active filters",
-      "clearActiveFilters": "{count, plural, one {Clear # active filter} other {Clear # active filters}}",
-      "clearFilters": "Clear filters",
-      "all": "All",
-      "bulkActions": "Bulk actions",
-      "selectedCount": "{count, plural, one {# selected} other {# selected}}",
-      "clearSelection": "Clear selection",
-      "clear": "Clear"
     },
     "summaryCard": {
       "details": "Details",
@@ -3083,9 +3071,6 @@
       "dropToUpload": "Drop to upload",
       "dragAndDropOrBrowse": "Drag & drop or browse"
     },
-    "filterPill": {
-      "all": "All"
-    },
     "phoneInput": {
       "selectCountry": "Select country",
       "searchPlaceholder": "Search country or code",
@@ -3277,6 +3262,17 @@
     "confirmDialog": {
       "confirm": "Confirm",
       "cancel": "Cancel"
+    },
+    "dataTable": {
+      "filters": "Filters",
+      "all": "All",
+      "noActiveFilters": "No active filters",
+      "clearActiveFilters": "{count, plural, one {Clear # active filter} other {Clear # active filters}}",
+      "clearFilters": "Clear filters",
+      "bulkActions": "Bulk actions",
+      "selectedCount": "{count, plural, one {# selected} other {# selected}}",
+      "clearSelection": "Clear selection",
+      "clear": "Clear"
     }
   },
   "features": {

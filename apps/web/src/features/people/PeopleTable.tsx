@@ -8,20 +8,20 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { FILTER_ALL } from "@/components/ui/FilterPill";
+import { FILTER_ALL } from "@/components/ui/data-table";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
-  DirectoryCard,
+  DataTableCard,
   FilterBar,
   FilterChip,
   FilterCountButton,
   SearchPill,
   TotalLine,
-  dirTable,
-  dirTd,
-  dirTh,
-  dirTr,
-} from "@/features/candidates/directory-chrome";
+  dataTable,
+  dataTd,
+  dataTh,
+  dataTr,
+} from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 
@@ -75,7 +75,7 @@ export function PeopleTable({ rows }: { rows: PersonListRow[] }) {
   };
 
   return (
-    <DirectoryCard>
+    <DataTableCard>
       <FilterBar>
         <SearchPill
           value={query}
@@ -115,13 +115,13 @@ export function PeopleTable({ rows }: { rows: PersonListRow[] }) {
         />
       ) : (
         <div className="relative overflow-x-auto">
-          <table className={dirTable}>
+          <table className={dataTable}>
             <thead>
               <tr>
-                <th scope="col" className={dirTh}>{t("columnPerson")}</th>
-                <th scope="col" className={cn(dirTh, "hidden sm:table-cell")}>{t("role")}</th>
-                <th scope="col" className={cn(dirTh, "hidden md:table-cell")}>{t("columnSpecialties")}</th>
-                <th scope="col" className={cn(dirTh, "hidden sm:table-cell")}>{t("columnTimezone")}</th>
+                <th scope="col" className={dataTh}>{t("columnPerson")}</th>
+                <th scope="col" className={cn(dataTh, "hidden sm:table-cell")}>{t("role")}</th>
+                <th scope="col" className={cn(dataTh, "hidden md:table-cell")}>{t("columnSpecialties")}</th>
+                <th scope="col" className={cn(dataTh, "hidden sm:table-cell")}>{t("columnTimezone")}</th>
               </tr>
             </thead>
             <tbody>
@@ -132,7 +132,7 @@ export function PeopleTable({ rows }: { rows: PersonListRow[] }) {
           </table>
         </div>
       )}
-    </DirectoryCard>
+    </DataTableCard>
   );
 }
 
@@ -161,8 +161,8 @@ function PersonRow({ person }: { person: PersonListRow }) {
   );
 
   return (
-    <tr className={dirTr}>
-      <td className={cn(dirTd, "py-2")}>
+    <tr className={dataTr}>
+      <td className={cn(dataTd, "py-2")}>
         {href ? (
           <Link
             href={href}
@@ -174,12 +174,12 @@ function PersonRow({ person }: { person: PersonListRow }) {
           content
         )}
       </td>
-      <td className={cn(dirTd, "hidden sm:table-cell")}>
+      <td className={cn(dataTd, "hidden sm:table-cell")}>
         <StatusPill tone="neutral" dot={false} className="capitalize">
           {person.role}
         </StatusPill>
       </td>
-      <td className={cn(dirTd, "hidden max-w-[260px] md:table-cell")}>
+      <td className={cn(dataTd, "hidden max-w-[260px] md:table-cell")}>
         {person.specialties.length > 0 ? (
           <span className="flex flex-wrap gap-1">
             {person.specialties.slice(0, 3).map((item) => (
@@ -198,7 +198,7 @@ function PersonRow({ person }: { person: PersonListRow }) {
           <span className="text-quiet-mist">{t("none")}</span>
         )}
       </td>
-      <td className={cn(dirTd, "hidden whitespace-nowrap text-[13px] text-soft-ink sm:table-cell")}>
+      <td className={cn(dataTd, "hidden whitespace-nowrap text-[13px] text-soft-ink sm:table-cell")}>
         {person.timezone ?? <span className="text-quiet-mist">{t("none")}</span>}
       </td>
     </tr>

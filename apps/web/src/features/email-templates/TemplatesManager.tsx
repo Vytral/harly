@@ -39,7 +39,7 @@ import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
-import { FilterPill } from "@/components/ui/FilterPill";
+import { FilterChip } from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -307,7 +307,7 @@ export function TemplatesManager({
                   className="rounded-full pl-9"
                 />
               </div>
-              <FilterPill
+              <FilterChip
                 label={t("typeFilter")}
                 value={filterType}
                 onChange={(v) => setFilterType(v as TemplateType | "all")}

@@ -21,7 +21,7 @@ import {
   PhoneIcon,
   VideoCameraIcon,
 } from "@/components/ui/icons/phosphor";
-import { FilterPill } from "@/components/ui/FilterPill";
+import { FilterChip } from "@/components/ui/data-table";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { UserAvatar } from "@/components/ui/UserAvatar";
@@ -236,7 +236,7 @@ export function CalendarBoard({
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <FilterPill
+          <FilterChip
             label={t("filters.job")}
             value={jobFilter}
             onChange={setJobFilter}
@@ -244,7 +244,7 @@ export function CalendarBoard({
             labelMap={{ all: t("filters.all"), ...Object.fromEntries(jobOptions.map((o) => [o.value, o.label])) }}
             allValue="all"
           />
-          <FilterPill
+          <FilterChip
             label={t("filters.interviewer")}
             value={interviewerFilter}
             onChange={setInterviewerFilter}
@@ -252,7 +252,7 @@ export function CalendarBoard({
             labelMap={{ all: t("filters.all"), ...Object.fromEntries(interviewerOptions.map((o) => [o.value, o.label])) }}
             allValue="all"
           />
-          <FilterPill
+          <FilterChip
             label={t("filters.type")}
             value={typeFilter}
             onChange={setTypeFilter}

@@ -1,55 +1,119 @@
 import * as React from "react";
 
+import { StatusPill } from "@/components/ui/status-pill";
 import { ValueSwap } from "@/components/ui/value-swap";
+import type { StatusTone } from "@/lib/status-tone";
 import { cn } from "@/lib/utils";
 
 /**
- * KPI tile: one big tabular number with a quiet label. Sits inside a card on
- * the inset fill; `selected` lifts it to white with an ink outline (the tile
- * that is driving the view below it).
+ * The one KPI tile (DESIGN.md, Components). No icons.
+ *
+ * - `kind="metric"` (default): a quiet label, the number, an optional hint.
+ * - `kind="status"`: the label is a status chip in `tone`; with `onSelect` the
+ *   tile is a filter button (`selected` = it drives the view below). A tile
+ *   whose value is zero is muted and not clickable.
+ *
+ * Tiles are white and sit directly on the canvas (`StatTileRow`), never inside
+ * a wrapper card.
  */
 export function StatTile({
+  kind = "metric",
   label,
   value,
   hint,
-  icon,
+  tone = "neutral",
   selected,
   muted,
+  onSelect,
   className,
-  ...props
 }: {
+  kind?: "metric" | "status";
   label: React.ReactNode;
   value: React.ReactNode;
   hint?: React.ReactNode;
-  icon?: React.ReactNode;
+  /** Status tone for `kind="status"`. */
+  tone?: StatusTone;
   selected?: boolean;
   /** Zero / inactive values read lighter so live numbers stand out. */
   muted?: boolean;
-} & Omit<React.ComponentProps<"div">, "children">) {
-  return (
-    <div
-      data-slot="stat-tile"
-      data-selected={selected || undefined}
-      className={cn(
-        "flex min-w-0 flex-col gap-1 rounded-[var(--radius-inner)] bg-card-inset px-4 py-3.5 transition-[background-color,box-shadow] duration-150",
-        selected && "bg-pure-snow shadow-[inset_0_0_0_1.5px_var(--near-ink)]",
-        className,
-      )}
-      {...props}
-    >
-      <div className="flex items-center justify-between gap-2 text-[12.5px] font-medium text-soft-ink">
-        <span className="truncate">{label}</span>
-        {icon}
+  /** Makes the tile a toggle that filters the view. Ignored while muted. */
+  onSelect?: () => void;
+  className?: string;
+}) {
+  const interactive = Boolean(onSelect) && !muted;
+  const body = (
+    <>
+      <div className="flex min-h-5 items-center text-caption font-medium text-soft-ink">
+        {kind === "status" ? (
+          <StatusPill tone={tone} size="sm">
+            {label}
+          </StatusPill>
+        ) : (
+          <span className="truncate">{label}</span>
+        )}
       </div>
       <div
         className={cn(
-          "font-display text-[28px] leading-none tabular-nums",
-          muted ? "text-quiet-mist" : "text-near-ink",
+          "font-display text-page tabular-nums",
+          muted ? "text-faint-ink" : "text-near-ink",
         )}
       >
         <ValueSwap value={value} />
       </div>
-      {hint ? <div className="text-[12px] text-soft-ink">{hint}</div> : null}
+      {hint ? <div className="truncate text-caption text-soft-ink">{hint}</div> : null}
+    </>
+  );
+  const classes = cn(
+    "flex min-w-0 flex-col gap-1 rounded-[var(--radius-card)] bg-card px-4 py-3.5 text-left shadow-[var(--shadow-card)] transition-[background-color,box-shadow] duration-150",
+    selected && "shadow-[inset_0_0_0_1.5px_var(--near-ink)]",
+    interactive && "cursor-pointer hover:bg-row-wash/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
+    className,
+  );
+
+  if (onSelect) {
+    return (
+      <button
+        type="button"
+        data-slot="stat-tile"
+        data-selected={selected || undefined}
+        aria-pressed={selected ?? false}
+        disabled={!interactive}
+        onClick={onSelect}
+        className={classes}
+      >
+        {body}
+      </button>
+    );
+  }
+  return (
+    <div data-slot="stat-tile" data-selected={selected || undefined} className={classes}>
+      {body}
     </div>
+  );
+}
+
+/** A row of 2–5 tiles on the canvas: two columns on phones, all in one row from lg. */
+export function StatTileRow({
+  label,
+  className,
+  children,
+}: {
+  /** Accessible name for the group ("Overview"). */
+  label: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const count = React.Children.toArray(children).filter(Boolean).length;
+  return (
+    <section
+      aria-label={label}
+      className={cn(
+        "grid grid-cols-2 gap-3",
+        count >= 5 ? "lg:grid-cols-5" : count === 4 ? "lg:grid-cols-4" : count === 3 ? "lg:grid-cols-3" : "lg:grid-cols-2",
+        className,
+      )}
+    >
+      {children}
+    </section>
   );
 }

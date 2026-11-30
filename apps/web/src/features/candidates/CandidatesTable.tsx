@@ -65,21 +65,21 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { StatusPill } from "@/components/ui/status-pill";
-import { FILTER_ALL } from "@/components/ui/FilterPill";
+import { FILTER_ALL } from "@/components/ui/data-table";
 import {
   BulkAction,
   BulkActionBar,
-  DirectoryCard,
+  DataTableCard,
   FilterBar,
   FilterChip,
   FilterCountButton,
   SearchPill,
   TotalLine,
-  dirTable,
-  dirTd,
-  dirTh,
-  dirTr,
-} from "@/features/candidates/directory-chrome";
+  dataTable,
+  dataTd,
+  dataTh,
+  dataTr,
+} from "@/components/ui/data-table";
 import { BookmarkSimpleIcon } from "@/components/ui/icons/phosphor";
 import { cn } from "@/lib/utils";
 
@@ -611,7 +611,7 @@ export function CandidatesTable({
 
   return (
     <>
-      <DirectoryCard>
+      <DataTableCard>
         <FilterBar>
           <SearchPill
             value={query}
@@ -691,7 +691,6 @@ export function CandidatesTable({
           </button>
           <FilterChip
             label={t("sort")}
-            showValue
             value={sortKey}
             onChange={(v) => { setSortKey(v as SortKey); navigateWithFilter("sort", v); }}
             options={["recent", "oldest", "modified", "name"]}
@@ -745,23 +744,23 @@ export function CandidatesTable({
 
         {filtered.length > 0 ? (
           <div className="relative overflow-x-auto">
-            <table className={dirTable}>
+            <table className={dataTable}>
               <thead>
                 <tr>
-                  <th scope="col" className={cn(dirTh, "w-12")}>
+                  <th scope="col" className={cn(dataTh, "w-12")}>
                     <Checkbox
                       checked={allVisibleSelected}
                       onCheckedChange={toggleAll}
                       aria-label={t("selectAll")}
                     />
                   </th>
-                  <th scope="col" className={dirTh}>{t("candidate")}</th>
-                  <th scope="col" className={cn(dirTh, "hidden md:table-cell")}>{t("department")}</th>
-                  <th scope="col" className={cn(dirTh, "hidden md:table-cell")}>{t("stage")}</th>
-                  <th scope="col" className={cn(dirTh, "hidden xl:table-cell")}>{tOwner("ownerColumn")}</th>
-                  <th scope="col" className={cn(dirTh, "hidden lg:table-cell")}>{t("applied")}</th>
-                  <th scope="col" className={dirTh}>{t("status")}</th>
-                  <th scope="col" className={cn(dirTh, "w-14")}>
+                  <th scope="col" className={dataTh}>{t("candidate")}</th>
+                  <th scope="col" className={cn(dataTh, "hidden md:table-cell")}>{t("department")}</th>
+                  <th scope="col" className={cn(dataTh, "hidden md:table-cell")}>{t("stage")}</th>
+                  <th scope="col" className={cn(dataTh, "hidden xl:table-cell")}>{tOwner("ownerColumn")}</th>
+                  <th scope="col" className={cn(dataTh, "hidden lg:table-cell")}>{t("applied")}</th>
+                  <th scope="col" className={dataTh}>{t("status")}</th>
+                  <th scope="col" className={cn(dataTh, "w-14")}>
                     <span className="sr-only">{t("actions")}</span>
                   </th>
                 </tr>
@@ -773,9 +772,9 @@ export function CandidatesTable({
                     <tr
                       key={row.id}
                       data-state={isSelected ? "selected" : undefined}
-                      className={dirTr}
+                      className={dataTr}
                     >
-                      <td className={dirTd}>
+                      <td className={dataTd}>
                         <Checkbox
                           checked={isSelected}
                           onCheckedChange={() => toggleOne(row.id)}
@@ -783,7 +782,7 @@ export function CandidatesTable({
                         />
                       </td>
 
-                      <td className={cn(dirTd, "max-w-[360px] py-2")}>
+                      <td className={cn(dataTd, "max-w-[360px] py-2")}>
                         <Link
                           href={profileHref(row) as Route}
                           className="flex min-w-0 items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
@@ -840,11 +839,11 @@ export function CandidatesTable({
                         </Link>
                       </td>
 
-                      <td className={cn(dirTd, "hidden text-near-ink md:table-cell")}>
+                      <td className={cn(dataTd, "hidden text-near-ink md:table-cell")}>
                         {row.department ?? <span className="text-quiet-mist">{t("none")}</span>}
                       </td>
 
-                      <td className={cn(dirTd, "hidden md:table-cell")}>
+                      <td className={cn(dataTd, "hidden md:table-cell")}>
                         {row.stage ? (
                           <>
                             <p className="text-[13px] font-medium text-near-ink">
@@ -867,15 +866,15 @@ export function CandidatesTable({
                         ) : null}
                       </td>
 
-                      <td className={cn(dirTd, "hidden text-[13px] text-near-ink xl:table-cell")}>
+                      <td className={cn(dataTd, "hidden text-[13px] text-near-ink xl:table-cell")}>
                         {row.ownerName ?? <span className="text-quiet-mist">{tOwner("noOwner")}</span>}
                       </td>
 
-                      <td className={cn(dirTd, "hidden whitespace-nowrap text-[13px] text-soft-ink lg:table-cell")}>
+                      <td className={cn(dataTd, "hidden whitespace-nowrap text-[13px] text-soft-ink lg:table-cell")}>
                         {row.appliedLabel ?? <span className="text-quiet-mist">{t("none")}</span>}
                       </td>
 
-                      <td className={dirTd}>
+                      <td className={dataTd}>
                         {row.status ? (
                           <ApplicationStatusBadge status={row.status} />
                         ) : (
@@ -883,7 +882,7 @@ export function CandidatesTable({
                         )}
                       </td>
 
-                      <td className={dirTd}>
+                      <td className={dataTd}>
                         <RowActions
                           row={row}
                           disabled={isPending}
@@ -921,7 +920,7 @@ export function CandidatesTable({
             className="rounded-none border-0 bg-transparent"
           />
         )}
-      </DirectoryCard>
+      </DataTableCard>
 
       <BulkActionBar count={selectedCount} onClear={() => setSelected(new Set())}>
         <BulkAction disabled={isPending} onClick={() => setBulkEmailOpen(true)}>

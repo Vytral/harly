@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import type { Route } from "next";
 import { useTranslations } from "next-intl";
 
-import { FilterPill, FILTER_ALL } from "@/components/ui/FilterPill";
+import { FilterChip, FILTER_ALL } from "@/components/ui/data-table";
 
 /** Job and owner filters of the offers inbox. They live in the URL, next to the status view. */
 export function OffersInboxFilters({
@@ -33,14 +33,14 @@ export function OffersInboxFilters({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <FilterPill
+      <FilterChip
         label={t("job")}
         value={jobId ?? FILTER_ALL}
         onChange={(value) => set("job", value)}
         options={[FILTER_ALL, ...jobs.map((job) => job.id)]}
         labelMap={Object.fromEntries(jobs.map((job) => [job.id, job.title]))}
       />
-      <FilterPill
+      <FilterChip
         label={t("owner")}
         value={ownerId ?? FILTER_ALL}
         onChange={(value) => set("owner", value)}

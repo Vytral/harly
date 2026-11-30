@@ -8,21 +8,27 @@ import type { Route } from "next";
 import { Search } from "lucide-react";
 
 import { JobStatusBadge } from "@/components/ui/StatusBadge";
+import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
 import {
   JobActionsMenu,
   type JobActionsPermissions,
 } from "@/features/jobs/JobActionsMenu";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { FilterPill, FILTER_ALL } from "@/components/ui/FilterPill";
 import {
-  HumanTable,
-  HumanTableHead,
-  Td,
-  Th,
-  Tr,
-} from "@/components/ui/human-table";
+  columnPriority,
+  DataTableCard,
+  DataTableRow,
+  dataTable,
+  dataTd,
+  dataTh,
+  FILTER_ALL,
+  FilterBar,
+  FilterChip,
+  SearchPill,
+  TotalLine,
+} from "@/components/ui/data-table";
+import { EmptyState } from "@/components/ui/empty-state";
+import { jobTone } from "@/lib/status-tone";
 import { ShortDate } from "@/lib/date-hydration";
 import { JobIdentity } from "@/features/jobs/JobIdentity";
 import { canonicalDepartments, departmentKey } from "@/features/jobs/department";
@@ -50,12 +56,12 @@ export type JobRow = {
 
 type SortKey = "recent" | "oldest" | "applicants" | "title";
 
-
-const STATUS_OPTIONS = ["draft", "open", "closed"];
+const STATUS_OPTIONS = ["draft", "open", "closed"] as const;
 const EMPLOYMENT_OPTIONS = ["full_time", "part_time", "contract", "internship"];
 const WORKPLACE_OPTIONS = ["remote", "hybrid", "onsite"];
 
 const SORT_OPTIONS = ["recent", "oldest", "applicants", "title"];
+
 export function JobsTable({
   jobs,
   workspaceSlug,
@@ -66,11 +72,13 @@ export function JobsTable({
   permissions: JobActionsPermissions;
 }) {
   const t = useTranslations("jobs.table");
+  const tList = useTranslations("jobs.list");
   const router = useRouter();
   const statusLabels = { draft: t("draft"), open: t("open"), closed: t("closed") };
+  const statusHints = { draft: tList("notPublished"), open: tList("acceptingApplicants"), closed: tList("noLongerHiring") };
   const sortLabels = { recent: t("mostRecent"), oldest: t("oldest"), applicants: t("mostApplicants"), title: t("titleAZ") };
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState(FILTER_ALL);
+  const [status, setStatus] = useState<string>(FILTER_ALL);
   const [dept, setDept] = useState(FILTER_ALL);
   const [employment, setEmployment] = useState(FILTER_ALL);
   const [workplace, setWorkplace] = useState(FILTER_ALL);
@@ -81,6 +89,13 @@ export function JobsTable({
     () => canonicalDepartments(jobs.map((j) => j.department)),
     [jobs],
   );
+
+  const statusCounts = useMemo(
+    () => Object.fromEntries(STATUS_OPTIONS.map((key) => [key, jobs.filter((j) => j.status === key).length])) as Record<JobRow["status"], number>,
+    [jobs],
+  );
+  const totalApplicants = jobs.reduce((sum, j) => sum + j.applicants, 0);
+  const newApplicants = jobs.reduce((sum, j) => sum + j.newApplicants, 0);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -125,168 +140,178 @@ export function JobsTable({
   }
 
   return (
-    <Card className="gap-0 py-0">
-      {/* Filter bar: search + pill filters */}
-      <div className="flex flex-wrap items-center gap-2 px-4 py-4 sm:px-5">
-        <div className="relative w-full sm:w-64">
-          <Search aria-hidden className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-soft-ink" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-    placeholder={t("search")}
-            aria-label={t("search")}
-            className="h-9 rounded-full border-transparent bg-card-inset pl-9 shadow-none"
+    <div className="space-y-5">
+      {/* Status tiles double as the status filter (DESIGN.md, KPI rows). */}
+      <StatTileRow label={tList("overview")}>
+        {STATUS_OPTIONS.map((key) => (
+          <StatTile
+            key={key}
+            kind="status"
+            tone={jobTone(key)}
+            label={statusLabels[key]}
+            value={statusCounts[key]}
+            hint={statusHints[key]}
+            muted={statusCounts[key] === 0}
+            selected={status === key}
+            onSelect={() => setStatus(status === key ? FILTER_ALL : key)}
           />
-        </div>
-        <FilterPill
-          label={t("status")}
-          value={status}
-          onChange={setStatus}
-          options={STATUS_OPTIONS}
-          labelMap={statusLabels}
+        ))}
+        <StatTile
+          label={tList("applications")}
+          value={totalApplicants}
+          muted={totalApplicants === 0}
+          hint={newApplicants > 0 ? tList("newThisWeek", { count: newApplicants }) : tList("acrossAllRoles")}
         />
-        <FilterPill
-          label={t("department")}
-          value={dept}
-          onChange={setDept}
-          options={departments}
-        />
-        <FilterPill
-          label={t("type")}
-          value={employment}
-          onChange={setEmployment}
-          options={EMPLOYMENT_OPTIONS}
-          labelMap={Object.fromEntries(
-            EMPLOYMENT_OPTIONS.map((o) => [o, formatEmploymentType(o)]),
-          )}
-        />
-        <FilterPill
-          label={t("workplace")}
-          value={workplace}
-          onChange={setWorkplace}
-          options={WORKPLACE_OPTIONS}
-          labelMap={Object.fromEntries(
-            WORKPLACE_OPTIONS.map((o) => [o, formatWorkplaceType(o)]),
-          )}
-        />
-        <FilterPill
-          label={t("sort")}
-          value={sortKey}
-          onChange={(v) => setSortKey(v as SortKey)}
-          options={SORT_OPTIONS}
-          labelMap={sortLabels}
-          allValue="recent"
-        />
-        {filtersActive ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={clearFilters}
-            className="rounded-full text-soft-ink"
-          >
-            {t("clear")}
-          </Button>
-        ) : null}
-      </div>
+      </StatTileRow>
 
-      <p className="border-t border-hairline px-4 py-3 text-[13px] text-soft-ink sm:px-5" aria-live="polite">
-        {t("total")} {" "}
-        <span className="font-semibold tabular-nums text-near-ink">{filtered.length}</span>{" "}
-        {t("items", { count: filtered.length })}
-      </p>
-
-      {filtered.length > 0 ? (
-        <HumanTable className="px-2 pb-3">
-          <HumanTableHead>
-            <Th>{t("jobTitle")}</Th>
-            <Th className="hidden md:table-cell">{t("created")}</Th>
-            <Th className="hidden sm:table-cell">{t("type")}</Th>
-            <Th>{t("pendingCandidates")}</Th>
-            <Th className="hidden lg:table-cell">{t("candidates")}</Th>
-            <Th>{t("status")}</Th>
-            <Th srOnly>{t("actions")}</Th>
-          </HumanTableHead>
-          <tbody>
-            {filtered.map((job) => (
-              <Tr key={job.id} onActivate={() => router.push(`/dashboard/jobs/${job.id}` as Route)}>
-                <Td className="min-w-56">
-                  <Link
-                    href={`/dashboard/jobs/${job.id}` as Route}
-                    className="group block rounded-[var(--radius-btn)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
-                  >
-                    <JobIdentity
-                      title={job.title}
-                      department={job.department}
-                      location={job.location}
-                    />
-                  </Link>
-                </Td>
-                <Td className="hidden whitespace-nowrap text-[13.5px] text-near-ink md:table-cell">
-                  <ShortDate value={job.createdAt} />
-                </Td>
-                <Td className="hidden whitespace-nowrap text-[13px] text-soft-ink sm:table-cell">
-                  {formatEmploymentType(job.employmentType)}
-                  <span className="mx-1 text-quiet-mist" aria-hidden="true">·</span>
-                  {formatWorkplaceType(job.workplaceType)}
-                </Td>
-                <Td className="whitespace-nowrap">
-                  {job.activeApplicants > 0 ? (
-                    <Link
-                      href={`/dashboard/pipeline?jobId=${job.id}` as Route}
-                      className="text-[13.5px] font-medium text-near-ink underline decoration-hairline decoration-2 underline-offset-4 hover:decoration-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
-                    >
-                      {t("active", { count: job.activeApplicants })}
-                    </Link>
-                  ) : (
-                    <span className="text-[13.5px] text-quiet-mist">{t("nonePending")}</span>
-                  )}
-                  {job.newApplicants > 0 ? (
-                    <span className="ml-2 text-[11.5px] font-medium text-success-olive">
-                      {t("newCandidates", { count: job.newApplicants })}
-                    </span>
-                  ) : null}
-                </Td>
-                <Td className="hidden lg:table-cell">
-                  <span
-                    className="inline-flex items-center rounded-full bg-card-inset px-2.5 py-1 text-[12px] font-medium tabular-nums text-near-ink"
-                    title={t("candidateCounts", { total: job.applicants, active: job.activeApplicants })}
-                  >
-                    {job.activeApplicants}/{job.applicants}
-                    <span className="sr-only">{t("candidatesActive")}</span>
-                  </span>
-                  <span className="ml-2 text-[12px] tabular-nums text-soft-ink">
-                    {t("hired", { hired: job.hiredApplicants, openings: job.openings })}
-                  </span>
-                </Td>
-                <Td>
-                  <JobStatusBadge status={job.status} />
-                </Td>
-                <Td className="w-12 text-right">
-                  <JobActionsMenu
-                    jobId={job.id}
-                    slug={job.slug}
-                    jobTitle={job.title}
-                    status={job.status}
-                    workspaceSlug={workspaceSlug}
-                    activeApplications={job.activeApplicants}
-                    permissions={permissions}
-                  />
-                </Td>
-              </Tr>
-            ))}
-          </tbody>
-        </HumanTable>
-      ) : (
-        <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
-          <Search className="size-5 text-quiet-mist" />
-          <p className="text-sm text-soft-ink">{t("noMatches")}</p>
+      <DataTableCard>
+        <FilterBar>
+          <SearchPill value={query} onChange={setQuery} placeholder={t("search")} label={t("search")} />
+          <FilterChip
+            label={t("status")}
+            value={status}
+            onChange={setStatus}
+            options={[...STATUS_OPTIONS]}
+            labelMap={statusLabels}
+          />
+          <FilterChip
+            label={t("department")}
+            value={dept}
+            onChange={setDept}
+            options={departments}
+          />
+          <FilterChip
+            label={t("type")}
+            value={employment}
+            onChange={setEmployment}
+            options={EMPLOYMENT_OPTIONS}
+            labelMap={Object.fromEntries(
+              EMPLOYMENT_OPTIONS.map((o) => [o, formatEmploymentType(o)]),
+            )}
+          />
+          <FilterChip
+            label={t("workplace")}
+            value={workplace}
+            onChange={setWorkplace}
+            options={WORKPLACE_OPTIONS}
+            labelMap={Object.fromEntries(
+              WORKPLACE_OPTIONS.map((o) => [o, formatWorkplaceType(o)]),
+            )}
+          />
           {filtersActive ? (
-            <Button variant="outline" size="sm" onClick={clearFilters}>
-              {t("clearFilters")}
+            <Button variant="ghost" size="sm" onClick={clearFilters} className="rounded-full text-soft-ink">
+              {t("clear")}
             </Button>
           ) : null}
-        </div>
-      )}
-    </Card>
+          <FilterChip
+            className="sm:ml-auto"
+            label={t("sort")}
+            value={sortKey}
+            onChange={(v) => setSortKey(v as SortKey)}
+            options={SORT_OPTIONS}
+            labelMap={sortLabels}
+            allValue="recent"
+          />
+        </FilterBar>
+
+        <TotalLine total={filtered.length} noun={t("jobSingular")} pluralNoun={t("jobPlural")} />
+
+        {filtered.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className={dataTable}>
+              <thead>
+                <tr>
+                  <th scope="col" className={dataTh}>{t("jobTitle")}</th>
+                  <th scope="col" className={`${dataTh} ${columnPriority.xl}`}>{t("created")}</th>
+                  <th scope="col" className={`${dataTh} ${columnPriority.xl}`}>{t("type")}</th>
+                  <th scope="col" className={dataTh}>{t("pendingCandidates")}</th>
+                  <th scope="col" className={`${dataTh} ${columnPriority.lg}`}>{t("candidates")}</th>
+                  <th scope="col" className={dataTh}>{t("status")}</th>
+                  <th scope="col" className={dataTh}><span className="sr-only">{t("actions")}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((job) => (
+                  <DataTableRow key={job.id} onActivate={() => router.push(`/dashboard/jobs/${job.id}` as Route)}>
+                    <td className={`${dataTd} min-w-56`}>
+                      <Link
+                        href={`/dashboard/jobs/${job.id}` as Route}
+                        className="group block rounded-[var(--radius-btn)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+                      >
+                        <JobIdentity title={job.title} department={job.department} location={job.location} />
+                      </Link>
+                    </td>
+                    <td className={`${dataTd} ${columnPriority.xl} whitespace-nowrap text-small text-near-ink`}>
+                      <ShortDate value={job.createdAt} />
+                    </td>
+                    <td className={`${dataTd} ${columnPriority.xl} whitespace-nowrap text-small text-soft-ink`}>
+                      {formatEmploymentType(job.employmentType)}
+                      <span className="mx-1 text-faint-ink" aria-hidden="true">·</span>
+                      {formatWorkplaceType(job.workplaceType)}
+                    </td>
+                    <td className={`${dataTd} whitespace-nowrap`}>
+                      {job.activeApplicants > 0 ? (
+                        <Link
+                          href={`/dashboard/pipeline?jobId=${job.id}` as Route}
+                          className="text-small font-medium text-near-ink underline decoration-hairline decoration-2 underline-offset-4 hover:decoration-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+                        >
+                          {t("active", { count: job.activeApplicants })}
+                        </Link>
+                      ) : (
+                        <span className="text-small text-faint-ink">{t("nonePending")}</span>
+                      )}
+                      {job.newApplicants > 0 ? (
+                        <span className="ml-2 text-caption font-medium text-success-olive">
+                          {t("newCandidates", { count: job.newApplicants })}
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className={`${dataTd} ${columnPriority.lg} whitespace-nowrap text-small tabular-nums`}>
+                      <span
+                        className="text-near-ink"
+                        title={t("candidateCounts", { total: job.applicants, active: job.activeApplicants })}
+                      >
+                        {job.activeApplicants}/{job.applicants}
+                        <span className="sr-only">{t("candidatesActive")}</span>
+                      </span>
+                      <span className="ml-2 text-soft-ink">
+                        {t("hired", { hired: job.hiredApplicants, openings: job.openings })}
+                      </span>
+                    </td>
+                    <td className={dataTd}>
+                      <JobStatusBadge status={job.status} />
+                    </td>
+                    <td className={`${dataTd} w-12 text-right`}>
+                      <JobActionsMenu
+                        jobId={job.id}
+                        slug={job.slug}
+                        jobTitle={job.title}
+                        status={job.status}
+                        workspaceSlug={workspaceSlug}
+                        activeApplications={job.activeApplicants}
+                        permissions={permissions}
+                      />
+                    </td>
+                  </DataTableRow>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <EmptyState
+            variant="filtered"
+            icon={Search}
+            title={t("noMatches")}
+            action={
+              filtersActive ? (
+                <Button variant="outline" size="sm" onClick={clearFilters}>
+                  {t("clearFilters")}
+                </Button>
+              ) : undefined
+            }
+          />
+        )}
+      </DataTableCard>
+    </div>
   );
 }

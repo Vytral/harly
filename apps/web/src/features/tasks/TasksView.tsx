@@ -10,7 +10,7 @@ import { toast } from "@/lib/notification-island/toast";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FilterPill } from "@/components/ui/FilterPill";
+import { FilterChip } from "@/components/ui/data-table";
 import { PageTitle } from "@/components/dashboard/PageTitleContext";
 import { deleteTask, updateTask } from "./actions";
 import { CreateTaskDialog } from "./CreateTaskDialog";
@@ -255,7 +255,7 @@ export function TasksView({
           />
         </div>
 
-        <FilterPill
+        <FilterChip
           label={t("assignee")}
           value={assignee}
           onChange={(v) => setFilter("assignee", v)}
@@ -263,7 +263,7 @@ export function TasksView({
           labelMap={{ all: t("all"), ...Object.fromEntries(members.map((m) => [m.id, m.name])) }}
           allValue="all"
         />
-        <FilterPill
+        <FilterChip
           label={t("priority")}
           value={priority}
           onChange={(v) => setFilter("priority", v)}
@@ -271,7 +271,7 @@ export function TasksView({
           labelMap={{ all: t("all"), ...priorityLabels }}
           allValue="all"
         />
-        <FilterPill
+        <FilterChip
           label={t("status")}
           value={status}
           onChange={(v) => setFilter("status", v)}
@@ -279,7 +279,7 @@ export function TasksView({
           labelMap={{ all: t("all"), [OPEN_STATUSES]: t("open"), ...statusLabels }}
           allValue="all"
         />
-        <FilterPill
+        <FilterChip
           label={t("due")}
           value={due}
           onChange={(v) => setFilter("due", v)}
