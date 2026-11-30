@@ -167,8 +167,8 @@ export function AppHeader({
         {/* Equal 1fr side columns put the pills on the true centre line; with
             `auto` sides they drifted left because the action cluster is wider
             than the logo. */}
-        <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 px-3 md:h-16 md:gap-x-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:px-5">
-          <div className="flex h-14 items-center md:h-16">
+        <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 px-3 md:gap-x-4 lg:h-16 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:px-5">
+          <div className="flex h-14 items-center lg:h-16">
             <WorkspaceSwitcher
               workspace={workspace}
               workspaceOptions={workspaceOptions}
@@ -178,14 +178,16 @@ export function AppHeader({
             />
           </div>
 
-          {/* Mobile: its own scrollable row under the logo/actions row.
-              Desktop: centred between the switcher and the actions. */}
+          {/* Below lg: its own scrollable row under the logo/actions row (the six
+              pills do not fit beside the actions at tablet widths and used to
+              run under the create button). lg and up: centred between the
+              switcher and the actions. */}
           <nav
             aria-label={t("main")}
-            className="scrollbar-hide col-span-3 row-start-2 -mx-3 overflow-x-auto px-3 pb-2 md:col-span-1 md:col-start-2 md:row-start-1 md:mx-0 md:px-1 md:py-1 md:pb-1"
+            className="scrollbar-hide col-span-3 row-start-2 -mx-3 overflow-x-auto px-3 pb-2 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:px-1 lg:py-1 lg:pb-1"
           >
             <LayoutGroup id="header-pills">
-              <ul className="flex w-max items-center gap-1 md:mx-auto">
+              <ul className="flex w-max items-center gap-1 lg:mx-auto">
                 {groups.map((group) => (
                   <li key={group.item.messageKey}>
                     <NavPill
@@ -208,7 +210,7 @@ export function AppHeader({
             </LayoutGroup>
           </nav>
 
-          <div className="col-start-3 row-start-1 flex h-14 items-center justify-end gap-1.5 md:h-16 md:gap-2">
+          <div className="col-start-3 row-start-1 flex h-14 items-center justify-end gap-1.5 md:gap-2 lg:h-16">
             <QuickCreateButton
               userPermissions={userPermissions}
               onInvite={canInvite ? () => setInviteOpen(true) : undefined}
