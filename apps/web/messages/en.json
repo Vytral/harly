@@ -8745,7 +8745,8 @@
         "csvEmpty": "The CSV file is empty.",
         "noValidCsvEmails": "No valid emails found in the CSV file.",
         "csvImported": "Imported {count} from CSV",
-        "addValidEmail": "Add at least one valid email."
+        "addValidEmail": "Add at least one valid email.",
+        "emailNotSent": "{count, plural, one {The email to # person could not be sent. Resend it from the pending invitations once email works.} other {The emails to # people could not be sent. Resend them from the pending invitations once email works.}}"
       },
       "jitsiConnectPanel": {
         "addInstanceUrlFirst": "Add an instance URL first.",
@@ -11436,7 +11437,9 @@
         "roleNoLongerExists": "That role no longer exists.",
         "ownersCannotBeCreatedHere": "Owner accounts can't be created here.",
         "userAlreadyExists": "A user with that email already exists. Invite them instead.",
-        "unableToCreateMember": "Unable to create member."
+        "unableToCreateMember": "Unable to create member.",
+        "addedBackSubject": "You've been added back to {workspace}",
+        "invitationEmailNotSent": "The invitation was created, but its email could not be sent. Check Settings, Email, then resend it from the pending invitations."
       },
       "permissions": {
         "noPermission": "You do not have permission to perform this action.",

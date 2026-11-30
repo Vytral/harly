@@ -202,3 +202,50 @@ describe("joinViaInviteLinkAction", () => {
     expect(mocks.update).not.toHaveBeenCalled();
   });
 });
+
+describe("invitation emails", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.selectQueue.length = 0;
+    mocks.requirePermission.mockResolvedValue({
+      organization: { id: "ws-1", name: "Example" },
+      user: { id: "user-admin", name: "Admin", email: "admin@example.test" },
+      membership: { id: "m-admin" },
+    });
+  });
+
+  function bulk(email: string) {
+    const form = new FormData();
+    form.set("invites", JSON.stringify([{ email, role: "viewer" }]));
+    return form;
+  }
+
+  it("reports an invitation whose email could not be sent instead of claiming it went out", async () => {
+    mocks.selectQueue.push([], []); // no existing user, no pending invitation
+    mocks.sendWorkspaceEmail.mockResolvedValue(false);
+
+    const result = await inviteWorkspaceMembersAction({ success: false }, bulk("new@example.test"));
+
+    expect(result).toMatchObject({ success: true, sent: 1, emailFailed: ["new@example.test"] });
+  });
+
+  it("does not flag an invitation whose email was sent", async () => {
+    mocks.selectQueue.push([], []);
+    mocks.sendWorkspaceEmail.mockResolvedValue({ messageId: "m-1" });
+
+    const result = await inviteWorkspaceMembersAction({ success: false }, bulk("new@example.test"));
+
+    expect(result).toMatchObject({ success: true, sent: 1, emailFailed: [] });
+    expect(mocks.sendWorkspaceEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("warns on a single invitation whose email could not be sent", async () => {
+    mocks.selectQueue.push([], []);
+    mocks.sendWorkspaceEmail.mockResolvedValue(false);
+
+    const result = await inviteWorkspaceMemberAction({ success: false }, inviteForm("new@example.test", "viewer"));
+
+    expect(result.success).toBe(true);
+    expect(result.warning).toMatch(/email could not be sent/i);
+  });
+});

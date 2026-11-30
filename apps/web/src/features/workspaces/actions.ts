@@ -56,6 +56,8 @@ type ServerTranslator = Awaited<ReturnType<typeof getTranslations>>;
 type ActionResult = {
   success: boolean;
   error?: string;
+  /** The action worked, but something the person should know about did not (an email that could not be sent). */
+  warning?: string;
   organizationId?: string;
 };
 
@@ -376,8 +378,27 @@ type InviteContext = {
 };
 
 type InviteOneResult =
-  | { ok: true; outcome: "added" | "invited" }
+  | {
+      ok: true;
+      outcome: "added" | "invited";
+      /** False when the invitation or welcome email could not be sent. The invitation itself exists and can be resent. */
+      emailSent: boolean;
+    }
   | { ok: false; reason: string };
+
+/**
+ * Send a workspace email and say whether it left. `sendWorkspaceEmail` reports
+ * a failed send as `false` instead of throwing, so a caller that ignores the
+ * result tells the admin an invitation went out when it did not.
+ */
+async function deliverWorkspaceEmail(
+  workspaceId: string,
+  options: Parameters<typeof sendWorkspaceEmail>[1],
+): Promise<boolean> {
+  const delivered = await sendWorkspaceEmail(workspaceId, options);
+  if (!delivered) log.warn({ workspaceId }, "workspace invitation email was not sent");
+  return Boolean(delivered);
+}
 
 /**
  * Core invite logic for a single (email, role). Caller must have already
@@ -454,9 +475,9 @@ async function inviteOneMember(
       );
 
     const branding = await getWorkspaceEmailBranding(context.organization.id);
-    void sendWorkspaceEmail(context.organization.id, {
+    const welcomeSent = await deliverWorkspaceEmail(context.organization.id, {
       to: email,
-      subject: `You've been added back to ${context.organization.name}`,
+      subject: t("addedBackSubject", { workspace: context.organization.name }),
       react: createElement(WelcomeEmail, {
         userName: authUser.name,
         workspaceName: context.organization.name,
@@ -473,7 +494,7 @@ async function inviteOneMember(
       severity: "info",
       metadata: { email, role },
     });
-    return { ok: true, outcome: "added" };
+    return { ok: true, outcome: "added", emailSent: welcomeSent };
   }
 
   const [existingInvitation] = await db
@@ -506,7 +527,7 @@ async function inviteOneMember(
   const acceptUrl = `${appUrl}/invite/${invitationId}`;
   const branding = await getWorkspaceEmailBranding(context.organization.id);
 
-  void sendWorkspaceEmail(context.organization.id, {
+  const invitationSent = await deliverWorkspaceEmail(context.organization.id, {
     to: email,
     subject: workspaceInvitationSubject({
       inviterName: context.user.name,
@@ -530,7 +551,7 @@ async function inviteOneMember(
     severity: "info",
     metadata: { email, role },
   });
-  return { ok: true, outcome: "invited" };
+  return { ok: true, outcome: "invited", emailSent: invitationSent };
 }
 
 export async function inviteWorkspaceMemberAction(
@@ -579,7 +600,9 @@ export async function inviteWorkspaceMemberAction(
       return { success: false, error: result.reason };
     }
     revalidatePath("/settings");
-    return { success: true };
+    return result.emailSent
+      ? { success: true }
+      : { success: true, warning: t("invitationEmailNotSent") };
   } catch (error) {
     log.error(error, "inviteWorkspaceMemberAction failed");
     return {
@@ -612,6 +635,8 @@ export type BulkInviteResult = {
   sent?: number;
   added?: number;
   skipped?: { email: string; reason: string }[];
+  /** Invited or added, but the email could not be sent. The invitation exists and can be resent from the pending list. */
+  emailFailed?: string[];
 };
 
 export async function inviteWorkspaceMembersAction(
@@ -646,6 +671,7 @@ export async function inviteWorkspaceMembersAction(
     }
 
     const skipped: { email: string; reason: string }[] = [];
+    const emailFailed: string[] = [];
     let sent = 0;
     let added = 0;
 
@@ -666,15 +692,15 @@ export async function inviteWorkspaceMembersAction(
       const result = await inviteOneMember(context, email, role, t);
       if (!result.ok) {
         skipped.push({ email, reason: result.reason });
-      } else if (result.outcome === "added") {
-        added += 1;
       } else {
-        sent += 1;
+        if (result.outcome === "added") added += 1;
+        else sent += 1;
+        if (!result.emailSent) emailFailed.push(email);
       }
     }
 
     revalidatePath("/settings");
-    return { success: true, sent, added, skipped };
+    return { success: true, sent, added, skipped, emailFailed };
   } catch (error) {
     log.error(error, "inviteWorkspaceMembersAction failed");
     return { success: false, error: t("unableToSendInvites") };
@@ -1046,7 +1072,7 @@ export async function resendWorkspaceInvitationAction(
     const acceptUrl = `${appUrl}/invite/${invite.id}`;
     const branding = await getWorkspaceEmailBranding(context.organization.id);
 
-    void sendWorkspaceEmail(context.organization.id, {
+    const resent = await deliverWorkspaceEmail(context.organization.id, {
       to: invite.email,
       subject: workspaceInvitationSubject({
         inviterName: context.user.name,
@@ -1061,6 +1087,10 @@ export async function resendWorkspaceInvitationAction(
         branding,
       }),
     });
+
+    if (!resent) {
+      return { success: false, error: t("invitationEmailNotSent") };
+    }
 
     await logAuditEvent({
       workspaceId: context.organization.id,
