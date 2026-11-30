@@ -13156,6 +13156,7 @@
         "applicationNotFound": "We couldn't find that application.",
         "applicationNotActive": "Only active applications can receive an offer.",
         "activeOfferExists": "This application already has an active offer.",
+        "offerStageRequired": "Offers can be created once the application is at the Offer stage. Move it to Offer first.",
         "offerNotDraft": "This offer is no longer a draft.",
         "documentsNotAccessible": "One or more selected documents aren't accessible.",
         "invalidOffer": "This offer isn't valid.",
