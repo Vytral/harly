@@ -1381,6 +1381,7 @@ S3_SECRET_ACCESS_KEY=
 S3_ENDPOINT=
 S3_PUBLIC_URL=
 HARLY_ALLOW_PRIVATE_WEBHOOKS=false
+HARLY_ALLOW_PRIVATE_MAIL_HOSTS=false
 
 # Email (Resend). Without a key, outgoing email is skipped.
 RESEND_API_KEY=

@@ -12,6 +12,7 @@ import { candidateScopeSql, jobScopeSql } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { requireCandidatePermission, requirePermission } from "@/features/workspaces/permissions-server";
 import { getMailboxConfig } from "@/lib/mailbox/config";
+import { pinMailHost } from "@/lib/mailbox/host-policy";
 import { createLogger } from "@/lib/logger";
 import { syncMailbox } from "@/lib/mailbox/sync";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
@@ -377,7 +378,8 @@ export async function replyMailboxThreadAction(input: {
     if (delivery.kind === "in_progress") return conflictResult("delivery_in_progress", t);
     try {
       const { default: nodemailer } = await import("nodemailer");
-      const transport = nodemailer.createTransport({ host: mailboxConfig.smtp.host, port: mailboxConfig.smtp.port, secure: mailboxConfig.smtp.tls, auth: { user: mailboxConfig.smtp.user, pass: mailboxConfig.smtp.password } });
+      const smtpTarget = await pinMailHost(mailboxConfig.smtp.host);
+      const transport = nodemailer.createTransport({ host: smtpTarget.host, tls: { servername: smtpTarget.servername }, port: mailboxConfig.smtp.port, secure: mailboxConfig.smtp.tls, auth: { user: mailboxConfig.smtp.user, pass: mailboxConfig.smtp.password } });
       const info = await transport.sendMail({
         from: mailboxConfig.address,
         to: thread.participantEmail,
@@ -394,9 +396,12 @@ export async function replyMailboxThreadAction(input: {
       let sentCopySaved = true;
       if (mailboxConfig.smtp.sentFolder) {
         const { ImapFlow } = await import("imapflow");
-        const client = new ImapFlow({ host: mailboxConfig.imap.host, port: mailboxConfig.imap.port, secure: mailboxConfig.imap.tls, auth: { user: mailboxConfig.imap.user, pass: mailboxConfig.imap.password }, logger: false });
         const raw = Buffer.from([`From: ${mailboxConfig.address}`, `To: ${thread.participantEmail}`, `Subject: ${subject}`, `Message-ID: ${info.messageId || delivery.messageId}`, lastMessage?.messageId ? `In-Reply-To: ${lastMessage.messageId}` : "", "Content-Type: text/plain; charset=utf-8", "", parsed.data.body].filter(Boolean).join("\r\n"));
-        try { await client.connect(); await client.append(mailboxConfig.smtp.sentFolder, raw); } catch { sentCopySaved = false; } finally { await client.logout().catch(() => undefined); }
+        try {
+          const imapTarget = await pinMailHost(mailboxConfig.imap.host);
+          const client = new ImapFlow({ host: imapTarget.host, servername: imapTarget.servername, port: mailboxConfig.imap.port, secure: mailboxConfig.imap.tls, auth: { user: mailboxConfig.imap.user, pass: mailboxConfig.imap.password }, logger: false });
+          try { await client.connect(); await client.append(mailboxConfig.smtp.sentFolder, raw); } finally { await client.logout().catch(() => undefined); }
+        } catch { sentCopySaved = false; }
       }
       await db.update(mailThreads).set({ lastMessageAt: now }).where(and(eq(mailThreads.id, thread.id), eq(mailThreads.workspaceId, organization.id)));
       await logAuditEvent({

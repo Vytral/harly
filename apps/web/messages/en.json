@@ -12388,6 +12388,7 @@
         "localPartRequired": "Enter a local-part.",
         "localPartTooLong": "Keep it under 64 characters.",
         "localPartFormat": "Only lowercase letters, digits, and dots.",
+        "invalidDisplayName": "The display name cannot contain < > \" @ or line breaks, and must be under 100 characters.",
         "invalidLocalPart": "Invalid local-part.",
         "memberNotFound": "Member not found.",
         "localPartTaken": "That local-part is already in use.",

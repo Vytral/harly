@@ -9,6 +9,7 @@ import { db, mailboxes } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
+import { pinMailHost } from "@/lib/mailbox/host-policy";
 import { syncMailbox } from "@/lib/mailbox/sync";
 
 const schema = z.object({
@@ -47,6 +48,15 @@ export async function saveMailboxSettingsAction(
       error: parsed.error.issues[0]?.message ?? t("invalidSettings"),
     };
   const value = parsed.data;
+  try {
+    await pinMailHost(value.imapHost);
+    await pinMailHost(value.smtpHost);
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : t("invalidSettings"),
+    };
+  }
   const [existing] = await db
     .select()
     .from(mailboxes)
@@ -115,11 +125,10 @@ export async function testMailboxConnectionAction(): Promise<MailboxActionResult
     await syncMailbox(context.organization.id);
     revalidatePath("/settings/email");
     return { ok: true };
-  } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : t("connectionTestFailed"),
-    };
+  } catch {
+    // Raw socket / protocol errors can reveal what is listening on an internal
+    // address, so the caller only learns that the test failed.
+    return { ok: false, error: t("connectionTestFailed") };
   }
 }
 
