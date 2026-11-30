@@ -3173,7 +3173,7 @@
       "apply": "Apply",
       "remove": "Remove",
       "cancel": "Cancel",
-      "embedHelp": "Paste raw HTML, iframe, image, video, or any markup. Inserted at cursor.",
+      "embedHelp": "Paste an image, a video, or an iframe from YouTube, Vimeo or Loom. Other iframes and scripts are removed when the page is shown. Inserted at cursor.",
       "insert": "Insert"
     },
     "breadcrumb": {

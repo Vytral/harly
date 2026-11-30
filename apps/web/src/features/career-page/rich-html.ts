@@ -28,6 +28,15 @@ const TAGS = [
   "sup",
 ];
 
+/** Embeds are limited to these video hosts; any other iframe is dropped. */
+const ALLOWED_IFRAME_HOSTNAMES = [
+  "youtube.com",
+  "www.youtube.com",
+  "www.youtube-nocookie.com",
+  "player.vimeo.com",
+  "www.loom.com",
+];
+
 const STYLE_VALUE = /^[#\w\s%.,()-]+$/;
 
 /**
@@ -50,12 +59,14 @@ export function sanitizeRichHtml(
     allowedAttributes: {
       a: ["href", "title", "target", "rel"],
       img: ["src", "alt", "title", "width", "height", "loading"],
-      iframe: ["src", "title", "width", "height", "allow", "allowfullscreen", "frameborder", "loading"],
+      iframe: ["src", "title", "width", "height", "allow", "allowfullscreen", "frameborder", "loading", "sandbox"],
       video: ["src", "controls", "autoplay", "muted", "loop", "playsinline", "width", "height", "poster"],
       source: ["src", "type"],
       th: ["colspan", "rowspan"],
       td: ["colspan", "rowspan"],
-      "*": ["class", "style"],
+      // No `class`: recruiter HTML must not reach the app's utility classes
+      // (fixed/inset overlays could spoof UI on a public page).
+      "*": ["style"],
     },
     allowedStyles: {
       "*": {
@@ -70,7 +81,18 @@ export function sanitizeRichHtml(
     allowedSchemes: ["http", "https", "mailto", "tel"],
     allowedSchemesAppliedToAttributes: ["href", "src", "poster"],
     allowProtocolRelative: false,
+    allowedIframeHostnames: ALLOWED_IFRAME_HOSTNAMES,
+    allowIframeRelativeUrls: false,
+    // A disallowed host strips `src` but leaves an empty iframe; drop it.
+    exclusiveFilter: (frame) => frame.tag === "iframe" && !frame.attribs.src,
     transformTags: {
+      iframe: (tagName, attribs) => ({
+        tagName,
+        attribs: {
+          ...attribs,
+          sandbox: "allow-scripts allow-same-origin allow-presentation",
+        },
+      }),
       a: (tagName, attribs) => {
         const next = { ...attribs };
         if (next.target === "_blank") next.rel = "noopener noreferrer";

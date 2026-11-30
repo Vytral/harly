@@ -13,6 +13,7 @@ import { resolvePublicWorkspace } from "@/server/api/public";
 import { readJsonBody } from "@/server/api/body";
 import { clientIp, enforceRateLimit } from "@/server/api/ratelimit";
 import { verifyCaptchaToken } from "@/lib/captcha";
+import { enforceApplyThrottles } from "@/features/applications/throttle";
 import { HONEYPOT_FIELD, isHoneypotTripped } from "@/lib/honeypot";
 import { negotiateLocale } from "@/i18n/negotiate";
 import { apiOk, corsPreflight, withApi } from "@/server/api/respond";
@@ -135,6 +136,15 @@ export const POST = withApi(
         "Verification failed. Complete the challenge and try again.",
       );
     }
+
+    // After the challenge, so only a verified caller spends the per-address and
+    // per-job budgets: the confirmation email must not be sprayable at
+    // arbitrary addresses, and one posting cannot be flooded.
+    await enforceApplyThrottles(
+      workspace.workspaceId,
+      slug,
+      parsed.data.email,
+    );
 
     // The candidate's language for their first email: an explicit `locale`, else
     // the browser's Accept-Language.

@@ -32,6 +32,7 @@ import {
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { parseResumeWithAI } from "@/lib/ai/surfaces/parse-resume";
 import { getServerLogger } from "@/lib/logger";
+import { enforceApplyThrottles } from "@/features/applications/throttle";
 
 const aiParseLogger = getServerLogger().child({ component: "public-ai-parse" });
 import {
@@ -41,6 +42,12 @@ import {
 
 const PARSE_LIMIT = 5;
 const PARSE_WINDOW_MS = 60_000;
+/**
+ * Anonymous AI parses are paid for by the employer. Cap them per workspace per
+ * day; beyond the cap the free heuristic parser is used instead.
+ */
+const PUBLIC_AI_PARSE_DAILY_CAP = 300;
+const PUBLIC_AI_PARSE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export type ParseResumeResult =
   | { ok: true; fields: ResumeAutofillFields }
@@ -118,6 +125,18 @@ export async function parseResumeAction(input: {
     // Public demo: this path is anonymous (no demo session, no Turnstile), so
     // keep it on the heuristic parser rather than the platform demo key.
     aiConfig = isDemoMode() ? null : await getWorkspaceAiConfig(jobContext.workspaceId);
+
+    if (aiConfig) {
+      try {
+        await enforceRateLimit(
+          `public:resume-parse-ai:${jobContext.workspaceId}`,
+          { limit: PUBLIC_AI_PARSE_DAILY_CAP, windowMs: PUBLIC_AI_PARSE_WINDOW_MS },
+        );
+      } catch {
+        // Over the daily budget: degrade to the heuristic parser, not an error.
+        aiConfig = null;
+      }
+    }
 
     if (aiConfig) {
       const startedAt = Date.now();
@@ -393,6 +412,19 @@ export async function submitApplicationAction(
       status: "error",
       message: t("botVerificationFailed"),
     };
+  }
+
+  // After the challenge, so only a verified caller spends the per-address and
+  // per-job budgets: the confirmation email must not be sprayable at arbitrary
+  // addresses, and one posting cannot be flooded.
+  try {
+    await enforceApplyThrottles(
+      jobContext.workspaceId,
+      input.jobSlug,
+      parsed.data.email,
+    );
+  } catch {
+    return { status: "error", message: t("tooManyAttempts") };
   }
 
   try {
