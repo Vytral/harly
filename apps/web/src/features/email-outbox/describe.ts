@@ -19,6 +19,7 @@ const KIND_KEYS: Record<string, string> = {
   "interview.rescheduled": "interviewRescheduled",
   "interview.canceled": "interviewCanceled",
   "offer.extended": "offerExtended",
+  "offer.reminder": "offerReminder",
   "offer.withdrawn": "offerWithdrawn",
   "application.received.candidate": "applicationReceivedCandidate",
   "application.received.recruiter": "applicationReceivedRecruiter",
@@ -72,6 +73,7 @@ export function summaryOf(
       return when ? t("summary.interviewWithTime", { job: jobName, when }) : jobName;
     }
     case "offer.extended":
+    case "offer.reminder":
       return t("summary.offerFor", { job: job ?? t("summary.roleFallback") });
     case "offer.withdrawn":
       return t("summary.offerWithdrawn", { job: job ?? t("summary.roleFallback") });

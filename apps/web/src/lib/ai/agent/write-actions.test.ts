@@ -118,7 +118,7 @@ describe("Harly AI task updates", () => {
       "jobs:create", "jobs:view", "jobs:edit", "jobs:delete", "jobs:publish", "jobs:approve",
       "hiring_team:manage", "candidates:view", "candidates:edit", "candidates:reject", "candidates:delete", "candidates:move",
       "dsar:manage", "collab:write", "interviews:manage", "interviews:feedback", "tasks:read", "tasks:write",
-      "offers:manage", "offers:approve", "templates:manage", "reports:read", "members:read", "members:invite",
+      "offers:manage", "offers:approve", "offers:decide", "templates:manage", "reports:read", "members:read", "members:invite",
       "members:edit", "members:remove", "invite_links:manage", "settings:edit", "integrations:manage",
       "roles:manage", "security:manage", "documents:read", "documents:manage", "documents:share", "automations:manage",
     ]);
@@ -754,7 +754,7 @@ describe("AI write results name the records they changed", () => {
     mocks.getActorPermissions.mockResolvedValue([
       "jobs:create", "jobs:view", "candidates:view", "candidates:edit", "candidates:reject", "candidates:move",
       "candidates:delete", "collab:write", "interviews:manage", "interviews:feedback", "tasks:read",
-      "tasks:write", "offers:manage", "offers:approve", "automations:manage", "reports:read",
+      "tasks:write", "offers:manage", "offers:approve", "offers:decide", "automations:manage", "reports:read",
     ]);
     mocks.getApplicationForApi.mockResolvedValue({ currentStageId: STAGE_ID });
     mocks.moveApplicationStage.mockResolvedValue({ success: true });

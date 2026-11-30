@@ -24,6 +24,7 @@ export const API_SCOPE_PERMISSION: Record<ApiScope, Permission> = {
   "offers:read": "offers:manage",
   "offers:write": "offers:manage",
   "offers:decide": "offers:decide",
+  "offers:approve": "offers:approve",
   "scorecards:read": "candidates:view",
   "scorecards:write": "collab:write",
   "tasks:read": "tasks:read",

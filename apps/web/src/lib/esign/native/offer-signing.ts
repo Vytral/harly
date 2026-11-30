@@ -2,7 +2,7 @@ import "server-only";
 
 import { createHash, randomUUID } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 
 import {
   db,
@@ -11,22 +11,19 @@ import {
   documents,
   offers,
   signatureEnvelopes,
+  signatureFields,
   signatureRecipients,
   type Offer,
 } from "@harly/db";
 
-import { buildOfferPdf } from "./offer-pdf";
-import { getOfferRecipient } from "@/features/offers/core";
-import { formatOfferComp } from "@/features/offers/shared";
+import { getOfferRecipient, hashOfferTerms } from "@/features/offers/core";
 import { storage } from "@/lib/storage";
 import { createLogger } from "@/lib/logger";
-import { isSignableNativeFieldsSnapshot } from "./fields";
+import { buildOfferLetter } from "@/lib/esign/offer-letter";
+import { discardOfferLetter, OFFER_LETTER_TARGET_TYPE } from "@/lib/esign/offer-cycle";
+import { isSignableNativeFieldsSnapshot, type NativeSnapshotField } from "./fields";
 
 const log = createLogger("native-offer-signing");
-
-/** Target type used on documentAssociations for the offer letter itself
- *  (distinct from `"offer"`, which is attached supporting documents). */
-const OFFER_LETTER_TARGET_TYPE = "offer_letter";
 
 /** `esignSubmissionId` doubles as the provider-neutral correlation flag; native
  *  offers store this sentinel instead of a real DocuSeal submission id. */
@@ -40,22 +37,28 @@ function sha256(bytes: Buffer) {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-function fmtDate(value: Date | string | null): string | null {
-  if (!value) return null;
-  const d = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(d.getTime())) return null;
-  return new Intl.DateTimeFormat("en-US", { dateStyle: "long" }).format(d);
-}
-
 /**
  * Find (or create, idempotently) the native offer-letter document backing an
- * offer. Mirrors `createOfferEnvelope`'s DocuSeal path, but bakes an actual PDF
- * up front since native signing can only edit existing PDF bytes.
+ * offer. The letter is a PDF baked from the offer's CURRENT terms: when the
+ * terms changed since it was generated, the old letter (and any signature
+ * request built on it) is discarded and a new one is produced, so what the
+ * candidate signs always matches the offer.
+ *
+ * `carryFields` keeps the recruiter's field layout on the new letter (used when
+ * only the respond-by date changed on an offer that is already out).
  */
 export async function getOrCreateNativeOfferDocument(input: {
   workspaceId: string;
   offer: Offer;
+  carryFields?: NativeSnapshotField[] | null;
+  /**
+   * Replace a stale letter even though the offer is not a draft. Only the
+   * deadline extension sets this; otherwise a letter that is already out is
+   * never touched.
+   */
+  regenerate?: boolean;
 }): Promise<{ documentId: string; fieldsSnapshot: unknown } | null> {
+  const termsHash = hashOfferTerms(input.offer);
   const [existing] = await db
     .select({
       documentId: documentAssociations.documentId,
@@ -72,79 +75,122 @@ export async function getOrCreateNativeOfferDocument(input: {
     )
     .limit(1);
   if (existing) {
-    return {
-      documentId: existing.documentId,
-      fieldsSnapshot: existing.fieldsSnapshot,
-    };
+    const mayReplace = input.offer.status === "draft" || input.regenerate === true;
+    if (!mayReplace || input.offer.letterTermsHash === termsHash) {
+      return {
+        documentId: existing.documentId,
+        fieldsSnapshot: existing.fieldsSnapshot,
+      };
+    }
+    await discardOfferLetter({
+      workspaceId: input.workspaceId,
+      offerId: input.offer.id,
+      reason: "terms_changed",
+    });
   }
 
-  const recipient = await getOfferRecipient(input.workspaceId, input.offer.candidateId);
-  if (!recipient?.email) {
+  const letter = await buildOfferLetter({ workspaceId: input.workspaceId, offer: input.offer });
+  if (!letter) {
     log.warn({ offerId: input.offer.id }, "getOrCreateNativeOfferDocument: candidate has no email");
     return null;
   }
-  const candidateName = [recipient.firstName, recipient.lastName].filter(Boolean).join(" ") || recipient.email;
-
-  const salary = formatOfferComp({
-    salaryAmount: input.offer.salaryAmount,
-    currency: input.offer.currency,
-    salaryPeriod: input.offer.salaryPeriod,
-  });
-
-  const pdfBytes = await buildOfferPdf({
-    candidateName,
-    companyName: recipient.companyName ?? "the team",
-    jobTitle: input.offer.title,
-    salary,
-    equity: input.offer.equity,
-    startDate: fmtDate(input.offer.startDate),
-    expiresAt: fmtDate(input.offer.expiresAt),
-    notes: input.offer.notes,
-  });
+  const pdfBytes = letter.pdf;
   const checksum = sha256(pdfBytes);
   const name = `Offer — ${input.offer.title}.pdf`;
   const storageKey = `workspaces/${input.workspaceId}/offers/${randomUUID()}.pdf`;
   await storage.put(storageKey, pdfBytes, "application/pdf");
 
-  return db.transaction(async (tx) => {
-    const [document] = await tx
-      .insert(documents)
-      .values({
+  try {
+    return await db.transaction(async (tx) => {
+      const [document] = await tx
+        .insert(documents)
+        .values({
+          workspaceId: input.workspaceId,
+          name,
+          originalName: name,
+          mimeType: "application/pdf",
+          sizeBytes: pdfBytes.byteLength,
+          checksum,
+          storageKey,
+          status: "active",
+          signatureStatus: "unsigned",
+          createdById: input.offer.createdById,
+        })
+        .returning({ id: documents.id });
+      if (!document) throw new Error("Offer letter document could not be created.");
+      await tx.insert(documentVersions).values({
         workspaceId: input.workspaceId,
-        name,
-        originalName: name,
-        mimeType: "application/pdf",
+        documentId: document.id,
+        versionNumber: 1,
+        storageKey,
         sizeBytes: pdfBytes.byteLength,
         checksum,
-        storageKey,
-        status: "active",
-        signatureStatus: "unsigned",
-        createdById: input.offer.createdById,
-      })
-      .returning({ id: documents.id });
-    if (!document) throw new Error("Offer letter document could not be created.");
-    await tx.insert(documentVersions).values({
-      workspaceId: input.workspaceId,
-      documentId: document.id,
-      versionNumber: 1,
-      storageKey,
-      sizeBytes: pdfBytes.byteLength,
-      checksum,
-      uploadedById: input.offer.createdById,
-      isCurrent: true,
+        uploadedById: input.offer.createdById,
+        isCurrent: true,
+      });
+      await tx.insert(documentAssociations).values({
+        workspaceId: input.workspaceId,
+        documentId: document.id,
+        targetType: OFFER_LETTER_TARGET_TYPE,
+        targetId: input.offer.id,
+      });
+
+      let fieldsSnapshot: NativeSnapshotField[] | null = null;
+      if (input.carryFields && isSignableNativeFieldsSnapshot(input.carryFields)) {
+        const inserted = await tx
+          .insert(signatureFields)
+          .values(
+            input.carryFields.map((field) => ({
+              workspaceId: input.workspaceId,
+              documentId: document.id,
+              type: field.type,
+              page: field.page,
+              x: field.x,
+              y: field.y,
+              w: field.w,
+              h: field.h,
+              label: field.label ?? null,
+              required: field.required ?? true,
+              order: field.order ?? 0,
+              createdById: input.offer.createdById,
+            })),
+          )
+          .returning();
+        fieldsSnapshot = inserted.map((field, index) => ({
+          id: field.id,
+          type: field.type as NativeSnapshotField["type"],
+          page: field.page,
+          x: field.x,
+          y: field.y,
+          w: field.w,
+          h: field.h,
+          label: field.label,
+          required: field.required,
+          order: field.order,
+          ...(input.carryFields![index]?.recipientIndex !== undefined
+            ? { recipientIndex: input.carryFields![index]!.recipientIndex }
+            : {}),
+        }));
+        await tx
+          .update(documents)
+          .set({ fieldsSnapshot })
+          .where(eq(documents.id, document.id));
+      }
+
+      await tx
+        .update(offers)
+        .set({
+          esignSubmissionId: `${NATIVE_SUBMISSION_PREFIX}${document.id}`,
+          letterTermsHash: termsHash,
+          updatedAt: new Date(),
+        })
+        .where(and(eq(offers.id, input.offer.id), eq(offers.workspaceId, input.workspaceId)));
+      return { documentId: document.id, fieldsSnapshot };
     });
-    await tx.insert(documentAssociations).values({
-      workspaceId: input.workspaceId,
-      documentId: document.id,
-      targetType: OFFER_LETTER_TARGET_TYPE,
-      targetId: input.offer.id,
-    });
-    await tx
-      .update(offers)
-      .set({ esignSubmissionId: `${NATIVE_SUBMISSION_PREFIX}${document.id}` })
-      .where(and(eq(offers.id, input.offer.id), eq(offers.workspaceId, input.workspaceId)));
-    return { documentId: document.id, fieldsSnapshot: null };
-  });
+  } catch (error) {
+    await storage.delete(storageKey).catch(() => undefined);
+    throw error;
+  }
 }
 
 /**
@@ -171,6 +217,7 @@ export async function ensureNativeOfferEnvelope(input: {
         eq(signatureEnvelopes.workspaceId, input.workspaceId),
         eq(signatureEnvelopes.provider, "native"),
         eq(signatureEnvelopes.offerId, input.offer.id),
+        ne(signatureEnvelopes.status, "voided"),
       ),
     )
     .limit(1);
@@ -220,6 +267,7 @@ export async function ensureNativeOfferEnvelope(input: {
           eq(signatureEnvelopes.workspaceId, input.workspaceId),
           eq(signatureEnvelopes.provider, "native"),
           eq(signatureEnvelopes.offerId, input.offer.id),
+          ne(signatureEnvelopes.status, "voided"),
         ),
       )
       .for("update")

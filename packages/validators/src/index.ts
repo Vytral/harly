@@ -308,11 +308,40 @@ const offerFieldsSchema = z.object({
   startDate: nullableIsoDateTime,
   expiresAt: nullableIsoDateTime,
   notes: z.string().trim().max(5_000).nullable(),
+  /** Workspace document template the offer letter is rendered from; null uses the standard letter. */
+  letterTemplateId: z.uuid().nullable().optional(),
 });
-export const offerCreateSchema = offerFieldsSchema.extend({ applicationId: z.uuid() });
+export const offerCreateSchema = offerFieldsSchema.extend({
+  applicationId: z.uuid(),
+  /** A declined, expired or withdrawn offer of the same application that this one replaces. */
+  supersedesOfferId: z.uuid().nullable().optional(),
+});
 export const offerUpdateSchema = offerFieldsSchema.partial();
+export const OFFER_DECLINE_REASON_CODES = [
+  "compensation",
+  "other_offer",
+  "role_or_scope",
+  "location_or_remote",
+  "timing",
+  "personal",
+  "other",
+] as const;
 export const offerDecisionSchema = z.object({
   decision: z.enum(["accepted", "declined"]),
+  /** When declining: why, as a category and optional free text. */
+  declineReasonCode: z.enum(OFFER_DECLINE_REASON_CODES).nullable().optional(),
+  declineReason: z.string().trim().max(2_000).nullable().optional(),
+});
+export const offerApprovalRequestSchema = z.object({
+  note: z.string().trim().max(2_000).nullable().optional(),
+});
+export const offerApprovalDecisionSchema = z.object({
+  decision: z.enum(["approve", "reject"]),
+  /** Required when rejecting. */
+  comment: z.string().trim().max(2_000).nullable().optional(),
+});
+export const offerDeadlineSchema = z.object({
+  expiresAt: z.iso.datetime(),
 });
 
 export const scorecardCreateSchema = z.object({

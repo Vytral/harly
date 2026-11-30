@@ -114,6 +114,12 @@
     "start": "Start date",
     "expires": "Respond by",
     "button": "Review offer",
+    "reminderSubject": "Reminder: your offer from {company} — {job}",
+    "reminderHeading": "Your offer is waiting",
+    "reminderBody": "Your offer to join {company} as <strong>{job}</strong> is still open. Here's a reminder of what we're offering:",
+    "extendedSubject": "More time to respond: your offer from {company} — {job}",
+    "extendedHeading": "We extended your deadline",
+    "extendedBody": "We gave you more time to respond to your offer to join {company} as <strong>{job}</strong>. The updated terms are below:",
     "outro": "Review the offer using the link above, or reply to this email with any questions. We're excited to hear from you."
   },
   "offerWithdrawn": {

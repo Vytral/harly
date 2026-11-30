@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, exists, getTableColumns, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
 
@@ -10,15 +10,11 @@ import {
   applications,
   db,
   documentAssociations,
-  documents,
-  candidates,
-  emailOutbox,
   jobs,
-  jobHiringTeam,
-  notifications,
   offers,
   signatureFields,
-  signatureEnvelopes,
+  documents,
+  workflowDocumentTemplates,
 } from "@harly/db";
 
 import {
@@ -27,40 +23,37 @@ import {
 } from "@/features/workspaces/permissions-server";
 import { resolveDocumentAccessInScope } from "@/features/documents/scope-access";
 import { createLogger } from "@/lib/logger";
-import { emitWebhookEvent } from "@/server/webhooks/emit";
-import {
-  publishPersistedDomainEvents,
-} from "@/server/events/emit";
-import {
-  enqueueEmailOutbox,
-  processEmailOutbox,
-} from "@/lib/email/outbox-processor";
-import { offerSendOutcomeMessage } from "@/lib/email/delivery-warning";
-import { createCandidatePortalNotification } from "@/features/portal/notify";
-import { withNotificationCopy, type NotificationCopy } from "@/features/notifications/copy";
-import { getWorkspaceEmailSender } from "@/lib/email";
-import { offerEmailDedupeKey, offerExtendedEmailDedupeKey } from "@/lib/email/dedupe-keys";
-import {
-  revokeOfferSigning,
-  createOfferEnvelope,
-} from "@/lib/esign/offer-signing";
-import {
-  ensureNativeOfferEnvelope,
-  getOrCreateNativeOfferDocument,
-} from "@/lib/esign/native/offer-signing";
-import { isSignableNativeFieldsSnapshot } from "@/lib/esign/native/fields";
 import { getWorkspaceEsignStatus } from "@/lib/esign/config";
+import { getOrCreateNativeOfferDocument } from "@/lib/esign/native/offer-signing";
+import { discardOfferLetter } from "@/lib/esign/offer-cycle";
 import {
-  publishSiblingWithdrawals,
-} from "./withdraw-siblings";
-import { applyOfferDecision, OfferDecisionError } from "./decision";
+  cancelOfferApproval,
+  decideOfferApproval,
+  OfferApprovalError,
+  requestOfferApproval,
+} from "./approval";
+import { workspaceRequiresOfferApproval } from "./approval-policy";
 import {
   assertOfferTerms,
-  getOfferRecipient,
-  offerHasExpired,
-  serializeOfferTermsSnapshot,
-  snapshotOfferTerms,
+  getWorkspaceTimeZone,
+  hashOfferTerms,
+  normalizeCurrencyCode,
 } from "./core";
+import {
+  extendOfferDeadline,
+  OfferDeadlineError,
+} from "./deadlines";
+import {
+  decideOfferNow,
+  getOfferRecord,
+  hasSendInFlight,
+  OfferLifecycleError,
+  sendOfferNow,
+  withdrawOfferNow,
+} from "./lifecycle";
+import { OfferDecisionError } from "./decision";
+import { calendarDayInTimeZone } from "./dates";
+import { OFFER_DECLINE_REASON_CODES, OPEN_OFFER_STATUSES } from "./shared";
 
 const log = createLogger("offers");
 
@@ -83,6 +76,7 @@ function offerFieldsSchema(t: Translate) {
     startDate: z.iso.datetime().nullable(),
     expiresAt: z.iso.datetime().nullable(),
     notes: z.string().trim().max(5000).nullable(),
+    letterTemplateId: z.uuid().nullable().optional(),
   });
 }
 
@@ -90,6 +84,8 @@ function buildCreateOfferSchema(t: Translate) {
   return offerFieldsSchema(t).extend({
     applicationId: z.uuid(),
     documentIds: z.array(z.uuid()).max(20).optional().default([]),
+    /** The closed offer this one replaces when an offer is re-issued. */
+    supersedesOfferId: z.uuid().nullable().optional(),
   });
 }
 
@@ -102,120 +98,58 @@ function buildUpdateOfferSchema(t: Translate) {
 type ActionResult = { success: boolean; error?: string; warning?: string };
 type CreateOfferResult = ActionResult & { offerId?: string };
 
-/** Load an offer's application context, workspace-scoped. */
-async function getOfferRow(workspaceId: string, offerId: string) {
+type OfferFieldsInput = {
+  title: string;
+  salaryAmount: number | null;
+  currency: string | null;
+  salaryPeriod: "annual" | "monthly" | null;
+  equity: string | null;
+  startDate: string | null;
+  expiresAt: string | null;
+  notes: string | null;
+  letterTemplateId?: string | null;
+};
+
+/** Validate the terms and return the normalised values, or the error copy. */
+async function checkTerms(
+  workspaceId: string,
+  t: Translate,
+  data: OfferFieldsInput,
+): Promise<{ ok: true; currency: string | null } | { ok: false; error: string }> {
+  const currency = normalizeCurrencyCode(data.currency);
+  const terms = assertOfferTerms(
+    {
+      salaryAmount: data.salaryAmount,
+      currency,
+      salaryPeriod: data.salaryPeriod,
+      startDate: data.startDate ? new Date(data.startDate) : null,
+      expiresAt: data.expiresAt ? new Date(data.expiresAt) : null,
+    },
+    { timeZone: await getWorkspaceTimeZone(workspaceId) },
+  );
+  if (!terms.ok) return { ok: false, error: t(`terms.${terms.code}`) };
+  return { ok: true, currency };
+}
+
+/** The template must be an active one of this workspace. */
+async function templateIsUsable(workspaceId: string, templateId: string): Promise<boolean> {
   const [row] = await db
-    .select({
-      ...getTableColumns(offers),
-      updatedAtVersion: sql<string>`${offers.updatedAt}::text`,
-    })
-    .from(offers)
+    .select({ id: workflowDocumentTemplates.id })
+    .from(workflowDocumentTemplates)
     .where(
       and(
-        eq(offers.workspaceId, workspaceId),
-        eq(offers.id, offerId),
-        // Keep the denormalized offer links coherent before any mutation.
-        exists(
-          db
-            .select({ id: applications.id })
-            .from(applications)
-            .where(
-              and(
-                eq(applications.workspaceId, workspaceId),
-                eq(applications.id, offers.applicationId),
-                eq(applications.candidateId, offers.candidateId),
-                eq(applications.jobId, offers.jobId),
-              ),
-            ),
-        ),
-        exists(
-          db
-            .select({ id: candidates.id })
-            .from(candidates)
-            .where(
-              and(
-                eq(candidates.workspaceId, workspaceId),
-                eq(candidates.id, offers.candidateId),
-                isNull(candidates.deletedAt),
-              ),
-            ),
-        ),
-        exists(
-          db
-            .select({ id: jobs.id })
-            .from(jobs)
-            .where(
-              and(
-                eq(jobs.workspaceId, workspaceId),
-                eq(jobs.id, offers.jobId),
-                isNull(jobs.deletedAt),
-              ),
-            ),
-        ),
+        eq(workflowDocumentTemplates.workspaceId, workspaceId),
+        eq(workflowDocumentTemplates.id, templateId),
+        isNull(workflowDocumentTemplates.archivedAt),
       ),
     )
     .limit(1);
-  return row ?? null;
+  return Boolean(row);
 }
 
-async function logOfferActivity(
-  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
-  input: {
-    workspaceId: string;
-    actorId: string;
-    applicationId: string;
-    type: string;
-    metadata: Record<string, unknown>;
-  },
-) {
-  await tx.insert(activityEvents).values({
-    workspaceId: input.workspaceId,
-    actorId: input.actorId,
-    entityType: "application",
-    entityId: input.applicationId,
-    type: input.type,
-    metadata: input.metadata,
-  });
-}
-
-/** Notify the job's hiring team (minus the actor) about an offer event. */
-async function notifyHiringTeam(input: {
-  workspaceId: string;
-  actorId: string;
-  actorName: string;
-  jobId: string;
-  candidateId: string;
-  candidateName: string;
-  type: string;
-  title: string;
-  copy: NotificationCopy;
-}) {
-  const team = await db
-    .select({ userId: jobHiringTeam.userId })
-    .from(jobHiringTeam)
-    .where(
-      and(
-        eq(jobHiringTeam.workspaceId, input.workspaceId),
-        eq(jobHiringTeam.jobId, input.jobId),
-      ),
-    );
-
-  const recipients = [...new Set(team.map((m) => m.userId))].filter(
-    (id) => id !== input.actorId,
-  );
-  if (recipients.length === 0) return;
-
-  await db.insert(notifications).values(
-    recipients.map((userId) => ({
-      workspaceId: input.workspaceId,
-      userId,
-      actorId: input.actorId,
-      type: input.type,
-      title: input.title,
-      href: `/dashboard/candidates/${input.candidateId}`,
-      metadata: withNotificationCopy(undefined, input.copy),
-    })),
-  );
+function lifecycleMessage(t: Translate, error: OfferLifecycleError): string {
+  if (error.code === "deliveryFailed" && error.detail) return error.detail;
+  return t(`lifecycle.${error.code}`);
 }
 
 export async function createOffer(input: {
@@ -228,6 +162,8 @@ export async function createOffer(input: {
   startDate: string | null;
   expiresAt: string | null;
   notes: string | null;
+  letterTemplateId?: string | null;
+  supersedesOfferId?: string | null;
   documentIds?: string[];
 }): Promise<CreateOfferResult> {
   const t = await getTranslations("server.offers.actions");
@@ -239,17 +175,6 @@ export async function createOffer(input: {
     };
   }
 
-  const terms = assertOfferTerms({
-    salaryAmount: parsed.data.salaryAmount,
-    currency: parsed.data.currency,
-    salaryPeriod: parsed.data.salaryPeriod,
-    startDate: parsed.data.startDate ? new Date(parsed.data.startDate) : null,
-    expiresAt: parsed.data.expiresAt ? new Date(parsed.data.expiresAt) : null,
-  });
-  if (!terms.ok) {
-    return { success: false, error: t(`terms.${terms.code}`) };
-  }
-
   let context;
   try {
     context = await requireApplicationPermission(
@@ -258,12 +183,12 @@ export async function createOffer(input: {
     );
   } catch (error) {
     log.error(error, "createOffer failed");
-    return {
-      success: false,
-      error: t("noPermission"),
-    };
+    return { success: false, error: t("noPermission") };
   }
   const workspaceId = context.organization.id;
+
+  const checked = await checkTerms(workspaceId, t, parsed.data);
+  if (!checked.ok) return { success: false, error: checked.error };
 
   const [application] = await db
     .select({
@@ -285,10 +210,27 @@ export async function createOffer(input: {
     return { success: false, error: t("applicationNotFound") };
   }
   if (application.status !== "active") {
-    return {
-      success: false,
-      error: t("applicationNotActive"),
-    };
+    return { success: false, error: t("applicationNotActive") };
+  }
+
+  if (parsed.data.letterTemplateId && !(await templateIsUsable(workspaceId, parsed.data.letterTemplateId))) {
+    return { success: false, error: t("templateNotFound") };
+  }
+
+  if (parsed.data.supersedesOfferId) {
+    const [previous] = await db
+      .select({ id: offers.id })
+      .from(offers)
+      .where(
+        and(
+          eq(offers.workspaceId, workspaceId),
+          eq(offers.id, parsed.data.supersedesOfferId),
+          eq(offers.applicationId, application.id),
+          inArray(offers.status, ["declined", "expired", "withdrawn"]),
+        ),
+      )
+      .limit(1);
+    if (!previous) return { success: false, error: t("supersedesInvalid") };
   }
 
   if (parsed.data.documentIds.length > 0) {
@@ -303,98 +245,102 @@ export async function createOffer(input: {
       ),
     );
     if (accessible.some((document) => !document)) {
-      return {
-        success: false,
-        error: t("documentsNotAccessible"),
-      };
+      return { success: false, error: t("documentsNotAccessible") };
     }
   }
 
   let newOfferId: string | undefined;
-  const transactionError = await db.transaction(async (tx) => {
-    const [lockedApplication] = await tx
-      .select({
-        id: applications.id,
-        candidateId: applications.candidateId,
-        jobId: applications.jobId,
-        status: applications.status,
-      })
-      .from(applications)
-      .where(
-        and(
-          eq(applications.workspaceId, workspaceId),
-          eq(applications.id, application.id),
-        ),
-      )
-      .for("update")
-      .limit(1);
-    if (!lockedApplication || lockedApplication.status !== "active") {
-      throw new OfferRuleError("applicationNotActive");
-    }
+  const transactionError = await db
+    .transaction(async (tx) => {
+      const [lockedApplication] = await tx
+        .select({
+          id: applications.id,
+          candidateId: applications.candidateId,
+          jobId: applications.jobId,
+          status: applications.status,
+        })
+        .from(applications)
+        .where(
+          and(
+            eq(applications.workspaceId, workspaceId),
+            eq(applications.id, application.id),
+          ),
+        )
+        .for("update")
+        .limit(1);
+      if (!lockedApplication || lockedApplication.status !== "active") {
+        throw new OfferRuleError("applicationNotActive");
+      }
 
-    const [existingActiveOffer] = await tx
-      .select({ id: offers.id, status: offers.status })
-      .from(offers)
-      .where(
-        and(
-          eq(offers.workspaceId, workspaceId),
-          eq(offers.applicationId, application.id),
-          or(eq(offers.status, "draft"), eq(offers.status, "sent")),
-        ),
-      )
-      .limit(1);
-    if (existingActiveOffer) {
-      throw new OfferRuleError("activeOfferExists");
-    }
+      const [existingActiveOffer] = await tx
+        .select({ id: offers.id })
+        .from(offers)
+        .where(
+          and(
+            eq(offers.workspaceId, workspaceId),
+            eq(offers.applicationId, application.id),
+            inArray(offers.status, [...OPEN_OFFER_STATUSES]),
+          ),
+        )
+        .limit(1);
+      if (existingActiveOffer) {
+        throw new OfferRuleError("activeOfferExists");
+      }
 
-    const [createdOffer] = await tx
-      .insert(offers)
-      .values({
-        workspaceId,
-        applicationId: application.id,
-        candidateId: lockedApplication.candidateId,
-        jobId: lockedApplication.jobId,
-        status: "draft",
-        title: parsed.data.title,
-        salaryAmount: parsed.data.salaryAmount,
-        currency: parsed.data.currency,
-        salaryPeriod: parsed.data.salaryPeriod,
-        equity: parsed.data.equity,
-        startDate: parsed.data.startDate
-          ? new Date(parsed.data.startDate)
-          : null,
-        expiresAt: parsed.data.expiresAt
-          ? new Date(parsed.data.expiresAt)
-          : null,
-        notes: parsed.data.notes,
-        createdById: context.user.id,
-      })
-      .returning({ id: offers.id });
-    newOfferId = createdOffer?.id;
-    if (createdOffer && parsed.data.documentIds.length > 0) {
-      await tx.insert(documentAssociations).values(
-        parsed.data.documentIds.map((documentId) => ({
+      const [createdOffer] = await tx
+        .insert(offers)
+        .values({
           workspaceId,
-          documentId,
-          targetType: "offer",
-          targetId: createdOffer.id,
+          applicationId: application.id,
+          candidateId: lockedApplication.candidateId,
+          jobId: lockedApplication.jobId,
+          status: "draft",
+          title: parsed.data.title,
+          salaryAmount: parsed.data.salaryAmount,
+          currency: checked.currency,
+          salaryPeriod: parsed.data.salaryPeriod,
+          equity: parsed.data.equity,
+          startDate: parsed.data.startDate ? new Date(parsed.data.startDate) : null,
+          expiresAt: parsed.data.expiresAt ? new Date(parsed.data.expiresAt) : null,
+          notes: parsed.data.notes,
+          letterTemplateId: parsed.data.letterTemplateId ?? null,
+          supersedesOfferId: parsed.data.supersedesOfferId ?? null,
           createdById: context.user.id,
-        })),
-      );
-    }
+        })
+        .returning({ id: offers.id });
+      newOfferId = createdOffer?.id;
+      if (createdOffer && parsed.data.documentIds.length > 0) {
+        await tx.insert(documentAssociations).values(
+          parsed.data.documentIds.map((documentId) => ({
+            workspaceId,
+            documentId,
+            targetType: "offer",
+            targetId: createdOffer.id,
+            createdById: context.user.id,
+          })),
+        );
+      }
 
-    await logOfferActivity(tx, {
-      workspaceId,
-      actorId: context.user.id,
-      applicationId: lockedApplication.id,
-      type: "offer.created",
-      metadata: { title: parsed.data.title },
-    });
-  })
+      await tx.insert(activityEvents).values({
+        workspaceId,
+        actorId: context.user.id,
+        entityType: "application",
+        entityId: lockedApplication.id,
+        type: "offer.created",
+        metadata: {
+          title: parsed.data.title,
+          ...(parsed.data.supersedesOfferId
+            ? { supersedesOfferId: parsed.data.supersedesOfferId }
+            : {}),
+        },
+      });
+    })
     .then(() => null)
-    .catch((error: unknown) =>
-      error instanceof OfferRuleError ? t(error.key) : t("unableToCreate"),
-    );
+    .catch((error: unknown) => {
+      if (error instanceof OfferRuleError) return t(error.key);
+      log.error(error, "createOffer transaction failed");
+      return t("unableToCreate");
+    });
   if (transactionError) return { success: false, error: transactionError };
 
   revalidatePath(`/dashboard/candidates/${application.candidateId}`);
@@ -412,6 +358,7 @@ export async function updateOffer(input: {
   startDate: string | null;
   expiresAt: string | null;
   notes: string | null;
+  letterTemplateId?: string | null;
 }): Promise<ActionResult> {
   const t = await getTranslations("server.offers.actions");
   const parsed = buildUpdateOfferSchema(t).safeParse(input);
@@ -422,75 +369,57 @@ export async function updateOffer(input: {
     };
   }
 
-  const terms = assertOfferTerms({
-    salaryAmount: parsed.data.salaryAmount,
-    currency: parsed.data.currency,
-    salaryPeriod: parsed.data.salaryPeriod,
-    startDate: parsed.data.startDate ? new Date(parsed.data.startDate) : null,
-    expiresAt: parsed.data.expiresAt ? new Date(parsed.data.expiresAt) : null,
-  });
-  if (!terms.ok) {
-    return { success: false, error: t(`terms.${terms.code}`) };
-  }
-
   let context;
   try {
-    context = await requireOfferPermission(
-      "offers:manage",
-      parsed.data.offerId,
-    );
+    context = await requireOfferPermission("offers:manage", parsed.data.offerId);
   } catch (error) {
     log.error(error, "updateOffer failed");
-    return {
-      success: false,
-      error: t("noPermission"),
-    };
+    return { success: false, error: t("noPermission") };
   }
   const workspaceId = context.organization.id;
 
-  const offer = await getOfferRow(workspaceId, parsed.data.offerId);
+  const checked = await checkTerms(workspaceId, t, parsed.data);
+  if (!checked.ok) return { success: false, error: checked.error };
+
+  const offer = await getOfferRecord(workspaceId, parsed.data.offerId);
   if (!offer) return { success: false, error: t("offerNotFound") };
+  if (offer.status === "pending_approval") {
+    return { success: false, error: t("pendingApprovalEdit") };
+  }
   if (offer.status !== "draft") {
     return { success: false, error: t("onlyDraftEdit") };
   }
-
-  const [inFlightSend] = await db
-    .select({ id: emailOutbox.id })
-    .from(emailOutbox)
-    .where(
-      and(
-        eq(emailOutbox.workspaceId, workspaceId),
-        eq(emailOutbox.kind, "offer.extended"),
-        or(eq(emailOutbox.status, "pending"), eq(emailOutbox.status, "processing")),
-        sql`${emailOutbox.payload}->>'offerId' = ${offer.id}`,
-      ),
-    )
-    .limit(1);
-  if (inFlightSend) {
-    return {
-      success: false,
-      error: t("beingSent"),
-    };
+  if (await hasSendInFlight(workspaceId, offer.id)) {
+    return { success: false, error: t("beingSent") };
   }
+  if (parsed.data.letterTemplateId && !(await templateIsUsable(workspaceId, parsed.data.letterTemplateId))) {
+    return { success: false, error: t("templateNotFound") };
+  }
+
+  const next = {
+    title: parsed.data.title,
+    salaryAmount: parsed.data.salaryAmount,
+    currency: checked.currency,
+    salaryPeriod: parsed.data.salaryPeriod,
+    equity: parsed.data.equity,
+    startDate: parsed.data.startDate ? new Date(parsed.data.startDate) : null,
+    expiresAt: parsed.data.expiresAt ? new Date(parsed.data.expiresAt) : null,
+    notes: parsed.data.notes,
+    letterTemplateId:
+      parsed.data.letterTemplateId === undefined
+        ? offer.letterTemplateId
+        : parsed.data.letterTemplateId,
+  };
 
   const [updated] = await db
     .update(offers)
-    .set({
-      title: parsed.data.title,
-      salaryAmount: parsed.data.salaryAmount,
-      currency: parsed.data.currency,
-      salaryPeriod: parsed.data.salaryPeriod,
-      equity: parsed.data.equity,
-      startDate: parsed.data.startDate ? new Date(parsed.data.startDate) : null,
-      expiresAt: parsed.data.expiresAt ? new Date(parsed.data.expiresAt) : null,
-      notes: parsed.data.notes,
-      updatedAt: new Date(),
-    })
+    .set({ ...next, updatedAt: new Date() })
     .where(
       and(
         eq(offers.workspaceId, workspaceId),
         eq(offers.id, offer.id),
         eq(offers.status, "draft"),
+        // Optimistic lock on the version the editor loaded.
         sql`${offers.updatedAt} = ${offer.updatedAtVersion}::timestamptz`,
       ),
     )
@@ -499,13 +428,23 @@ export async function updateOffer(input: {
     return { success: false, error: t("changedWhileEditing") };
   }
 
+  // A letter or signature request built from the old terms must not outlive
+  // the edit: the next send regenerates it.
+  if (offer.letterTermsHash && offer.letterTermsHash !== hashOfferTerms({ ...offer, ...next })) {
+    await discardOfferLetter({
+      workspaceId,
+      offerId: offer.id,
+      reason: "terms_changed",
+    }).catch((error: unknown) => log.error({ error, offerId: offer.id }, "updateOffer: letter cleanup failed"));
+  }
+
   revalidatePath(`/dashboard/candidates/${offer.candidateId}`);
   return { success: true };
 }
 
 const transitionSchema = z.object({ offerId: z.uuid() });
 
-/** draft → sent. */
+/** draft -> sent. */
 export async function sendOffer(input: {
   offerId: string;
 }): Promise<ActionResult> {
@@ -515,220 +454,30 @@ export async function sendOffer(input: {
 
   let context;
   try {
-    context = await requireOfferPermission(
-      "offers:manage",
-      parsed.data.offerId,
-    );
+    context = await requireOfferPermission("offers:manage", parsed.data.offerId);
   } catch (error) {
     log.error(error, "sendOffer failed");
-    return {
-      success: false,
-      error: t("noPermission"),
-    };
-  }
-  const workspaceId = context.organization.id;
-
-  const offer = await getOfferRow(workspaceId, parsed.data.offerId);
-  if (!offer) return { success: false, error: t("offerNotFound") };
-  if (offer.status !== "draft") {
-    return { success: false, error: t("onlyDraftSend") };
-  }
-  if (offerHasExpired(offer.expiresAt)) {
-    return {
-      success: false,
-      error: t("expiredSend"),
-    };
+    return { success: false, error: t("noPermission") };
   }
 
-  const [application] = await db
-    .select({ status: applications.status })
-    .from(applications)
-    .where(
-      and(
-        eq(applications.workspaceId, workspaceId),
-        eq(applications.id, offer.applicationId),
-      ),
-    )
-    .limit(1);
-  if (!application || application.status !== "active") {
-    return {
-      success: false,
-      error: t("applicationNotActive"),
-    };
-  }
-
-  const recipient = await getOfferRecipient(workspaceId, offer.candidateId);
-  if (!recipient?.email) {
-    return {
-      success: false,
-      error: t("candidateNoEmail"),
-    };
-  }
-
-  // Offer signing channel: when the workspace opted into e-signature (DocuSeal
-  // or native), prepare the signature envelope/document BEFORE the email. The
-  // email still notifies the candidate (and points them to the portal to
-  // sign); the envelope is the primary correlation key for flipping status.
-  const esignStatus = await getWorkspaceEsignStatus(workspaceId);
-  if (esignStatus.offerSignatureChannel === "esign") {
-    try {
-      await createOfferEnvelope({ workspaceId, offer });
-    } catch (error) {
-      log.error(
-        { error, offerId: offer.id },
-        "sendOffer: DocuSeal submission creation failed",
-      );
-      return {
-        success: false,
-        error:
-          t("docusealFailed"),
-      };
-    }
-  } else if (esignStatus.offerSignatureChannel === "native") {
-    try {
-      const prepared = await getOrCreateNativeOfferDocument({ workspaceId, offer });
-      if (!prepared) {
-        return {
-          success: false,
-          error: t("prepareLetterFailed"),
-        };
-      }
-      if (!isSignableNativeFieldsSnapshot(prepared.fieldsSnapshot)) {
-        return {
-          success: false,
-          error: t("signatureFieldRequired"),
-        };
-      }
-      await ensureNativeOfferEnvelope({
-        workspaceId,
-        offer,
-        documentId: prepared.documentId,
-        fieldsSnapshot: prepared.fieldsSnapshot,
-      });
-    } catch (error) {
-      log.error(
-        { error, offerId: offer.id },
-        "sendOffer: native offer letter creation failed",
-      );
-      return {
-        success: false,
-        error: t("prepareLetterFailed"),
-      };
-    }
-  }
-
-  // No email provider at all (fresh instance, no SMTP/Resend): the offer must
-  // still be usable. Mark it sent directly; the candidate sees it in the portal
-  // and the recruiter shares the link manually. Nothing is queued, so a retry
-  // loop never leaves the offer stuck in draft.
-  const emailSender = await getWorkspaceEmailSender(workspaceId, context.user.id);
-  if (!emailSender) {
-    const [transitioned] = await db
-      .update(offers)
-      .set({ status: "sent", updatedAt: new Date() })
-      .where(
-        and(
-          eq(offers.workspaceId, workspaceId),
-          eq(offers.id, offer.id),
-          eq(offers.status, "draft"),
-        ),
-      )
-      .returning({ id: offers.id });
-    if (transitioned) {
-      await db.insert(activityEvents).values({
-        workspaceId,
-        actorId: context.user.id,
-        entityType: "application",
-        entityId: offer.applicationId,
-        type: "offer.sent",
-        metadata: { title: offer.title, delivery: "manual" },
-      });
-      await notifyCandidateOfferSent({
-        workspaceId,
-        candidateId: offer.candidateId,
-        applicationId: offer.applicationId,
-        title: offer.title,
-      });
-    }
-    revalidatePath(`/dashboard/candidates/${offer.candidateId}`);
-    return {
-      success: true,
-      warning:
-        t("emailNotConfigured"),
-    };
-  }
-
-  // A durable outbox row is the single source of truth: the worker sends the
-  // email and only then flips the offer to `sent`, so a crash mid-flight can
-  // never leave the offer as `sent` without a delivered email (or resend it).
-  // The key is the offer and its terms, so a double send (double-click, retry,
-  // AI agent) reuses the same row instead of creating duplicates and
-  // double-counting deliveries / offer.sent events. An explicit send after a
-  // terminal failure starts a fresh attempt on that same row.
-  const terms = serializeOfferTermsSnapshot(snapshotOfferTerms(offer));
-  const outboxId = await enqueueEmailOutbox(
-    workspaceId,
-    "offer.extended",
-    {
-      offerId: offer.id,
-      terms,
-    },
-    offerExtendedEmailDedupeKey({ offerId: offer.id, terms }),
-    context.user.id,
-    db,
-    { resetTerminal: true },
-  );
-
-  await processEmailOutbox({ ids: [outboxId] });
-
-  const [updated] = await db
-    .select({ status: emailOutbox.status })
-    .from(emailOutbox)
-    .where(eq(emailOutbox.id, outboxId))
-    .limit(1);
-
-  if (updated?.status !== "sent") {
-    return {
-      success: false,
-      error: offerSendOutcomeMessage(updated?.status ?? "missing", await getTranslations("server.emailDelivery")),
-    };
-  }
-
-  await notifyCandidateOfferSent({
-    workspaceId,
-    candidateId: offer.candidateId,
-    applicationId: offer.applicationId,
-    title: offer.title,
-  });
-  revalidatePath(`/dashboard/candidates/${offer.candidateId}`);
-  return { success: true };
-}
-
-/**
- * In-app copy of "you have an offer", so the candidate sees it in the portal
- * even when email is off or fails. Never lets a notification error fail the
- * send: the offer is already marked as sent at this point.
- */
-async function notifyCandidateOfferSent(input: {
-  workspaceId: string;
-  candidateId: string;
-  applicationId: string;
-  title: string;
-}): Promise<void> {
-  const t = await getTranslations("server.offers.actions");
+  let sent;
   try {
-    await createCandidatePortalNotification({
-      workspaceId: input.workspaceId,
-      candidateId: input.candidateId,
-      type: "offer.sent",
-      title: t("candidateOfferTitle"),
-      body: input.title,
-      href: `/portal/applications/${input.applicationId}`,
-      metadata: { applicationId: input.applicationId },
+    sent = await sendOfferNow({
+      workspaceId: context.organization.id,
+      actorUserId: context.user.id,
+      offerId: parsed.data.offerId,
     });
   } catch (error) {
-    log.error(error, "sendOffer: portal notification failed");
+    if (error instanceof OfferLifecycleError) {
+      return { success: false, error: lifecycleMessage(t, error) };
+    }
+    throw error;
   }
+
+  revalidatePath(`/dashboard/candidates/${sent.offer.candidateId}`);
+  return sent.delivery === "manual"
+    ? { success: true, warning: t("emailNotConfigured") }
+    : { success: true };
 }
 
 const draftFieldSchema = z.object({
@@ -752,16 +501,14 @@ const saveFieldsAndSendSchema = z.object({
  * Recruiter-facing "place fields, then send" — the native e-signature
  * counterpart to a plain `sendOffer`. One atomic step: replace the draft
  * `signatureFields` for the offer letter document, freeze them into
- * `documents.fieldsSnapshot`, THEN call the existing `sendOffer` (which does
- * its own outbox-backed, idempotent delivery). Never split "save fields" and
- * "send" into two separate client-driven calls — that leaves real partial
- * states (fields saved but nothing sent, a double-click duplicating rows).
+ * `documents.fieldsSnapshot`, THEN call `sendOffer` (which does its own
+ * outbox-backed, idempotent delivery). Never split "save fields" and "send"
+ * into two client-driven calls: that leaves real partial states.
  *
- * Guarded the same way `sendOffer` already is (`status === "draft"`), plus a
- * `SELECT ... FOR UPDATE` recheck inside the transaction so a concurrent
- * double-click/retry blocks on the lock and then no-ops once it sees the
- * offer already left `draft` — same pattern as the signature-fields backfill
- * script's concurrency fix.
+ * The letter is generated from the CURRENT terms (a stale one is replaced), so
+ * the fields are always placed on the page the candidate will sign. A
+ * `SELECT ... FOR UPDATE` recheck inside the transaction makes a concurrent
+ * double-click block and then no-op once the offer left `draft`.
  */
 export async function saveOfferSignatureFieldsAndSend(
   input: unknown,
@@ -777,39 +524,33 @@ export async function saveOfferSignatureFieldsAndSend(
     context = await requireOfferPermission("offers:manage", parsed.data.offerId);
   } catch (error) {
     log.error(error, "saveOfferSignatureFieldsAndSend failed");
-    return {
-      success: false,
-      error: t("noPermission"),
-    };
+    return { success: false, error: t("noPermission") };
   }
   const workspaceId = context.organization.id;
 
-  const offer = await getOfferRow(workspaceId, parsed.data.offerId);
+  const offer = await getOfferRecord(workspaceId, parsed.data.offerId);
   if (!offer) return { success: false, error: t("offerNotFound") };
   if (offer.status !== "draft") {
     return { success: false, error: t("onlyDraftSend") };
   }
-  if (offerHasExpired(offer.expiresAt)) {
-    return {
-      success: false,
-      error: t("expiredSend"),
-    };
+  if (offer.expiresAt && offer.expiresAt.getTime() < Date.now()) {
+    return { success: false, error: t("lifecycle.expired") };
   }
 
   const esignStatus = await getWorkspaceEsignStatus(workspaceId);
   if (esignStatus.offerSignatureChannel !== "native") {
-    return {
-      success: false,
-      error: t("fieldPlacementNative"),
-    };
+    return { success: false, error: t("fieldPlacementNative") };
   }
 
-  const prepared = await getOrCreateNativeOfferDocument({ workspaceId, offer });
+  let prepared;
+  try {
+    prepared = await getOrCreateNativeOfferDocument({ workspaceId, offer });
+  } catch (error) {
+    log.error({ error, offerId: offer.id }, "saveOfferSignatureFieldsAndSend: letter failed");
+    return { success: false, error: t("prepareLetterFailed") };
+  }
   if (!prepared) {
-    return {
-      success: false,
-      error: t("prepareLetterFailed"),
-    };
+    return { success: false, error: t("prepareLetterFailed") };
   }
 
   try {
@@ -872,81 +613,64 @@ export async function saveOfferSignatureFieldsAndSend(
         );
     });
   } catch (error) {
-    log.error(
-      { error, offerId: offer.id },
-      "saveOfferSignatureFieldsAndSend: failed to save fields",
-    );
+    log.error({ error, offerId: offer.id }, "saveOfferSignatureFieldsAndSend: failed to save fields");
     return {
       success: false,
-      error:
-        error instanceof OfferRuleError
-          ? t(error.key)
-          : t("fieldsSaveFailed"),
+      error: error instanceof OfferRuleError ? t(error.key) : t("fieldsSaveFailed"),
     };
   }
 
   return sendOffer({ offerId: offer.id });
 }
 
+const decisionSchema = transitionSchema.extend({
+  decision: z.enum(["accepted", "declined"]),
+  declineReasonCode: z.enum(OFFER_DECLINE_REASON_CODES).nullable().optional(),
+  declineReason: z.string().trim().max(2000).nullable().optional(),
+});
+
 /**
- * sent → accepted | declined. Accepting also moves the application to the
- * job's Hired stage (when present) and marks it hired , in one transaction.
+ * sent -> accepted | declined, recorded by a recruiter. Accepting also moves the
+ * application to the job's Hired stage and hires it, in one transaction. A
+ * decline can carry the reason the candidate gave.
  */
 export async function decideOffer(input: {
   offerId: string;
   decision: "accepted" | "declined";
+  declineReasonCode?: string | null;
+  declineReason?: string | null;
 }): Promise<ActionResult> {
   const t = await getTranslations("server.offers.actions");
-  const parsed = transitionSchema
-    .extend({ decision: z.enum(["accepted", "declined"]) })
-    .safeParse(input);
+  const parsed = decisionSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: t("invalidOffer") };
 
   let context;
   try {
-    context = await requireOfferPermission(
-      "offers:decide",
-      parsed.data.offerId,
-    );
+    context = await requireOfferPermission("offers:decide", parsed.data.offerId);
   } catch (error) {
     log.error(error, "decideOffer failed");
-    return {
-      success: false,
-      error: t("noPermission"),
-    };
-  }
-  const workspaceId = context.organization.id;
-
-  const offer = await getOfferRow(workspaceId, parsed.data.offerId);
-  if (!offer) return { success: false, error: t("offerNotFound") };
-  if (offer.status !== "sent") {
-    return { success: false, error: t("onlySentDecide") };
-  }
-  if (offerHasExpired(offer.expiresAt)) {
-    return {
-      success: false,
-      error: t("expiredDecide"),
-    };
+    return { success: false, error: t("noPermission") };
   }
 
-  const decision = parsed.data.decision;
-
-  // The shared transition (./decision) locks the application, applies the hire
-  // guard and writes everything atomically; see its header comment.
   let decided;
   try {
-    decided = await db.transaction((tx) =>
-      applyOfferDecision(tx, {
-        workspaceId,
-        actorUserId: context.user.id,
-        offer,
-        decision,
-      }),
-    );
+    decided = await decideOfferNow({
+      workspaceId: context.organization.id,
+      actorUserId: context.user.id,
+      offerId: parsed.data.offerId,
+      decision: parsed.data.decision,
+      source: "dashboard",
+      declineReasonCode: parsed.data.declineReasonCode ?? null,
+      declineReason: parsed.data.declineReason ?? null,
+    });
   } catch (error) {
+    if (error instanceof OfferLifecycleError) {
+      return { success: false, error: lifecycleMessage(t, error) };
+    }
     if (error instanceof OfferDecisionError) {
       const key = {
         offerChanged: "offerChanged",
+        offerExpired: "expiredDecide",
         applicationNotFound: "applicationNotFound",
         applicationNotActive: "applicationNoLongerActive",
         applicationChanged: "applicationNoLongerActive",
@@ -955,52 +679,13 @@ export async function decideOffer(input: {
     }
     throw error;
   }
-  const hiredEvent = { current: decided.hiredEvent };
-  const siblingWithdrawals = { current: decided.siblingWithdrawals };
 
-  await publishSiblingWithdrawals({
-    workspaceId,
-    actorUserId: context.user.id,
-    withdrawals: siblingWithdrawals.current,
-  });
-  if (hiredEvent.current) {
-    await publishPersistedDomainEvents([hiredEvent.current]);
-    await emitWebhookEvent(workspaceId, "application.hired", {
-      application: { id: offer.applicationId, jobId: offer.jobId },
-      candidate: { id: offer.candidateId },
-      offer: { id: offer.id, title: offer.title },
-      eventId: hiredEvent.current.eventId,
-    }, { actorId: context.user.id, skipDomainEvent: true, eventId: hiredEvent.current.eventId });
-  }
-
-  const decisionRecipient = await getOfferRecipient(
-    workspaceId,
-    offer.candidateId,
-  );
-  await notifyHiringTeam({
-    workspaceId,
-    actorId: context.user.id,
-    actorName: context.user.name,
-    jobId: offer.jobId,
-    candidateId: offer.candidateId,
-    candidateName: decisionRecipient?.firstName ?? t("candidateFallback"),
-    type: decision === "accepted" ? "offer.accepted" : "offer.declined",
-    title: t("hiringTeamTitle", {
-      decision: t(`decisions.${decision}`),
-      title: offer.title,
-    }),
-    copy: {
-      key: decision === "accepted" ? "offerAccepted" : "offerDeclined",
-      values: { offerTitle: offer.title },
-    },
-  });
-
-  revalidatePath(`/dashboard/candidates/${offer.candidateId}`);
+  revalidatePath(`/dashboard/candidates/${decided.offer.candidateId}`);
   revalidatePath("/dashboard/pipeline");
   return { success: true };
 }
 
-/** draft|sent → withdrawn. */
+/** draft | pending_approval | sent -> withdrawn. */
 export async function withdrawOffer(input: {
   offerId: string;
 }): Promise<ActionResult> {
@@ -1010,120 +695,285 @@ export async function withdrawOffer(input: {
 
   let context;
   try {
-    context = await requireOfferPermission(
-      "offers:decide",
-      parsed.data.offerId,
-    );
+    context = await requireOfferPermission("offers:decide", parsed.data.offerId);
   } catch (error) {
     log.error(error, "withdrawOffer failed");
-    return {
-      success: false,
-      error: t("noPermission"),
-    };
+    return { success: false, error: t("noPermission") };
+  }
+
+  let withdrawn;
+  try {
+    withdrawn = await withdrawOfferNow({
+      workspaceId: context.organization.id,
+      actorUserId: context.user.id,
+      offerId: parsed.data.offerId,
+    });
+  } catch (error) {
+    if (error instanceof OfferLifecycleError) {
+      return { success: false, error: lifecycleMessage(t, error) };
+    }
+    throw error;
+  }
+
+  revalidatePath(`/dashboard/candidates/${withdrawn.offer.candidateId}`);
+  return withdrawn.providerRevoked
+    ? { success: true }
+    : { success: true, warning: t("providerNotRevoked") };
+}
+
+// ---------------------------------------------------------------------------
+// Approval
+// ---------------------------------------------------------------------------
+
+function approvalMessage(t: Translate, error: OfferApprovalError): string {
+  return t(`approval.${error.code}`);
+}
+
+const approvalNoteSchema = z.object({
+  offerId: z.uuid(),
+  note: z.string().trim().max(2000).nullable().optional(),
+});
+
+/** draft -> pending_approval. Needs `offers:manage`. */
+export async function requestApproval(input: {
+  offerId: string;
+  note?: string | null;
+}): Promise<ActionResult> {
+  const t = await getTranslations("server.offers.actions");
+  const parsed = approvalNoteSchema.safeParse(input);
+  if (!parsed.success) return { success: false, error: t("invalidOffer") };
+  let context;
+  try {
+    context = await requireOfferPermission("offers:manage", parsed.data.offerId);
+  } catch {
+    return { success: false, error: t("noPermission") };
+  }
+  try {
+    await requestOfferApproval({
+      workspaceId: context.organization.id,
+      actorUserId: context.user.id,
+      offerId: parsed.data.offerId,
+      note: parsed.data.note,
+    });
+  } catch (error) {
+    if (error instanceof OfferApprovalError) {
+      return { success: false, error: approvalMessage(t, error) };
+    }
+    throw error;
+  }
+  revalidatePath("/dashboard/candidates", "layout");
+  return { success: true };
+}
+
+/** Approve or reject a pending offer. Needs `offers:approve`. */
+export async function decideApproval(input: {
+  offerId: string;
+  decision: "approve" | "reject";
+  comment?: string | null;
+}): Promise<ActionResult> {
+  const t = await getTranslations("server.offers.actions");
+  const parsed = z
+    .object({
+      offerId: z.uuid(),
+      decision: z.enum(["approve", "reject"]),
+      comment: z.string().trim().max(2000).nullable().optional(),
+    })
+    .safeParse(input);
+  if (!parsed.success) return { success: false, error: t("invalidOffer") };
+  let context;
+  try {
+    context = await requireOfferPermission("offers:approve", parsed.data.offerId);
+  } catch {
+    return { success: false, error: t("noPermission") };
+  }
+  try {
+    await decideOfferApproval({
+      workspaceId: context.organization.id,
+      actorUserId: context.user.id,
+      offerId: parsed.data.offerId,
+      decision: parsed.data.decision,
+      comment: parsed.data.comment,
+    });
+  } catch (error) {
+    if (error instanceof OfferApprovalError) {
+      return { success: false, error: approvalMessage(t, error) };
+    }
+    throw error;
+  }
+  revalidatePath("/dashboard/candidates", "layout");
+  return { success: true };
+}
+
+/** pending_approval -> draft. Needs `offers:manage`. */
+export async function cancelApprovalRequest(input: {
+  offerId: string;
+}): Promise<ActionResult> {
+  const t = await getTranslations("server.offers.actions");
+  const parsed = transitionSchema.safeParse(input);
+  if (!parsed.success) return { success: false, error: t("invalidOffer") };
+  let context;
+  try {
+    context = await requireOfferPermission("offers:manage", parsed.data.offerId);
+  } catch {
+    return { success: false, error: t("noPermission") };
+  }
+  try {
+    await cancelOfferApproval({
+      workspaceId: context.organization.id,
+      actorUserId: context.user.id,
+      offerId: parsed.data.offerId,
+    });
+  } catch (error) {
+    if (error instanceof OfferApprovalError) {
+      return { success: false, error: approvalMessage(t, error) };
+    }
+    throw error;
+  }
+  revalidatePath("/dashboard/candidates", "layout");
+  return { success: true };
+}
+
+// ---------------------------------------------------------------------------
+// Deadline
+// ---------------------------------------------------------------------------
+
+/** Give the candidate more time to answer a sent (or just expired) offer. */
+export async function extendDeadline(input: {
+  offerId: string;
+  expiresAt: string;
+}): Promise<ActionResult> {
+  const t = await getTranslations("server.offers.actions");
+  const parsed = z
+    .object({ offerId: z.uuid(), expiresAt: z.iso.datetime() })
+    .safeParse(input);
+  if (!parsed.success) return { success: false, error: t("invalidOffer") };
+  let context;
+  try {
+    context = await requireOfferPermission("offers:manage", parsed.data.offerId);
+  } catch {
+    return { success: false, error: t("noPermission") };
+  }
+  try {
+    const extended = await extendOfferDeadline({
+      workspaceId: context.organization.id,
+      actorUserId: context.user.id,
+      offerId: parsed.data.offerId,
+      expiresAt: new Date(parsed.data.expiresAt),
+    });
+    revalidatePath(`/dashboard/candidates/${extended.candidateId}`);
+  } catch (error) {
+    if (error instanceof OfferDeadlineError) {
+      return { success: false, error: t(`terms.${error.code}`) };
+    }
+    if (error instanceof OfferLifecycleError) {
+      return { success: false, error: lifecycleMessage(t, error) };
+    }
+    throw error;
+  }
+  return { success: true };
+}
+
+// ---------------------------------------------------------------------------
+// Form defaults
+// ---------------------------------------------------------------------------
+
+export type OfferFormDefaults = {
+  title: string;
+  salaryAmount: number | null;
+  currency: string | null;
+  salaryPeriod: "annual" | "monthly" | null;
+  /** The job's compensation range, shown next to the salary field. */
+  salaryRange: { min: number | null; max: number | null } | null;
+  /** IANA timezone the respond-by date is read in. */
+  timeZone: string;
+  /** Today (`yyyy-mm-dd`) in that timezone, the earliest respond-by day. */
+  today: string;
+  requiresApproval: boolean;
+  templates: Array<{ id: string; name: string }>;
+  /** Closed offers of this application a new offer can replace. */
+  supersedable: Array<{ id: string; title: string; status: string }>;
+};
+
+/** Everything the offer form needs for one application, in one round trip. */
+export async function getOfferFormDefaults(
+  applicationId: string,
+): Promise<OfferFormDefaults | null> {
+  const parsed = z.uuid().safeParse(applicationId);
+  if (!parsed.success) return null;
+  let context;
+  try {
+    context = await requireApplicationPermission("offers:manage", parsed.data);
+  } catch {
+    return null;
   }
   const workspaceId = context.organization.id;
 
-  const offer = await getOfferRow(workspaceId, parsed.data.offerId);
-  if (!offer) return { success: false, error: t("offerNotFound") };
-  if (offer.status !== "draft" && offer.status !== "sent") {
-    return { success: false, error: t("cannotWithdraw") };
-  }
+  const [job] = await db
+    .select({
+      title: jobs.title,
+      salaryMin: jobs.salaryMin,
+      salaryMax: jobs.salaryMax,
+      currency: jobs.currency,
+      salaryPeriod: jobs.salaryPeriod,
+    })
+    .from(applications)
+    .innerJoin(jobs, eq(jobs.id, applications.jobId))
+    .where(
+      and(eq(applications.workspaceId, workspaceId), eq(applications.id, parsed.data)),
+    )
+    .limit(1);
+  if (!job) return null;
 
-  await db.transaction(async (tx) => {
-    const [lockedOffer] = await tx
-      .select({
-        status: offers.status,
-        esignSubmissionId: offers.esignSubmissionId,
-        signatureEnvelopeRefId: offers.signatureEnvelopeRefId,
-      })
+  const [templates, closed, timeZone, requiresApproval] = await Promise.all([
+    db
+      .select({ id: workflowDocumentTemplates.id, name: workflowDocumentTemplates.name })
+      .from(workflowDocumentTemplates)
+      .where(
+        and(
+          eq(workflowDocumentTemplates.workspaceId, workspaceId),
+          isNull(workflowDocumentTemplates.archivedAt),
+        ),
+      )
+      .orderBy(workflowDocumentTemplates.name),
+    db
+      .select({ id: offers.id, title: offers.title, status: offers.status })
       .from(offers)
       .where(
         and(
           eq(offers.workspaceId, workspaceId),
-          eq(offers.id, offer.id),
-        ),
-      )
-      .for("update")
-      .limit(1);
-    if (!lockedOffer || (lockedOffer.status !== "draft" && lockedOffer.status !== "sent")) {
-      throw new Error(t("cannotWithdraw"));
-    }
-
-    if (lockedOffer.status === "sent") {
-      const archived = await revokeOfferSigning({
-        workspaceId,
-        esignSubmissionId: lockedOffer.esignSubmissionId,
-      });
-      if (!archived) {
-        throw new Error(
-          "The signature request could not be revoked. The offer remains active.",
-        );
-      }
-    }
-
-    const [updatedOffer] = await tx
-      .update(offers)
-      .set({ status: "withdrawn", decidedAt: new Date() })
-      .where(
-        and(
-          eq(offers.workspaceId, workspaceId),
-          eq(offers.id, offer.id),
-          or(eq(offers.status, "draft"), eq(offers.status, "sent")),
-        ),
-      )
-      .returning({ id: offers.id });
-
-    if (!updatedOffer) {
-      throw new Error(
-        "Offer changed by another recruiter. Refresh and try again.",
-      );
-    }
-
-    if (lockedOffer.signatureEnvelopeRefId) {
-      await tx
-        .update(signatureEnvelopes)
-        .set({
-          status: "voided",
-          voidedAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(signatureEnvelopes.workspaceId, workspaceId),
-            eq(signatureEnvelopes.id, lockedOffer.signatureEnvelopeRefId),
+          eq(offers.applicationId, parsed.data),
+          or(
+            eq(offers.status, "declined"),
+            eq(offers.status, "expired"),
+            eq(offers.status, "withdrawn"),
           ),
-        );
-    }
+        ),
+      )
+      .orderBy(desc(offers.createdAt)),
+    getWorkspaceTimeZone(workspaceId),
+    workspaceRequiresOfferApproval(workspaceId),
+  ]);
 
-    await logOfferActivity(tx, {
-      workspaceId,
-      actorId: context.user.id,
-      applicationId: offer.applicationId,
-      type: "offer.withdrawn",
-      metadata: { title: offer.title },
-    });
-  });
-
-  // Only notify the candidate if they had actually received the offer.
-  if (offer.status === "sent") {
-    const recipient = await getOfferRecipient(workspaceId, offer.candidateId);
-    if (recipient?.email) {
-      const outboxId = await enqueueEmailOutbox(
-        workspaceId,
-        "offer.withdrawn",
-        {
-          candidateEmail: recipient.email,
-          candidateName: recipient.firstName,
-          companyName: recipient.companyName,
-          jobTitle: offer.title,
-        },
-        offerEmailDedupeKey({ offerId: offer.id, kind: "withdrawn" }),
-        context.user.id,
-      );
-      await processEmailOutbox({ ids: [outboxId], workspaceId });
-    }
-  }
-
-  revalidatePath(`/dashboard/candidates/${offer.candidateId}`);
-  return { success: true };
+  const hasRange = job.salaryMin !== null || job.salaryMax !== null;
+  const midpoint =
+    job.salaryMin !== null && job.salaryMax !== null
+      ? Math.round((job.salaryMin + job.salaryMax) / 2)
+      : (job.salaryMax ?? job.salaryMin);
+  return {
+    title: job.title,
+    salaryAmount: midpoint,
+    currency: midpoint !== null ? job.currency : null,
+    salaryPeriod:
+      midpoint !== null && (job.salaryPeriod === "annual" || job.salaryPeriod === "monthly")
+        ? job.salaryPeriod
+        : midpoint !== null
+          ? "annual"
+          : null,
+    salaryRange: hasRange ? { min: job.salaryMin, max: job.salaryMax } : null,
+    timeZone,
+    today: calendarDayInTimeZone(new Date(), timeZone),
+    requiresApproval,
+    templates,
+    supersedable: closed,
+  };
 }

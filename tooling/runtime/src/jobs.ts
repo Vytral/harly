@@ -60,6 +60,11 @@ export const baseJobs: Job[] = [
   },
   { name: "mailbox-sync", path: "/api/cron/mailbox-sync", intervalMs: 120_000 },
   {
+    name: "offer-deadlines",
+    path: "/api/cron/offer-deadlines",
+    intervalMs: 5 * 60_000,
+  },
+  {
     name: "document-expiry",
     path: "/api/cron/document-expiry",
     intervalMs: 60_000,

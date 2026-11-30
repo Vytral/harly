@@ -1,6 +1,7 @@
 import { relations, sql } from "drizzle-orm";
 import { supportedEmailLocales, type EmailLocale } from "@harly/config/email-locale";
 import {
+  type AnyPgColumn,
   boolean,
   bigint,
   check,
@@ -180,6 +181,10 @@ export const offerStatusEnum = pgEnum("offer_status", [
   "accepted",
   "declined",
   "withdrawn",
+  // Added after the first release: a draft waiting for an approver, and an
+  // offer whose respond-by date passed without a decision.
+  "pending_approval",
+  "expired",
 ]);
 
 export const poolEntrySourceEnum = pgEnum("pool_entry_source", [
@@ -1013,6 +1018,11 @@ export const workspaceSettings = pgTable("workspace_settings", {
   // embedded signing inside the candidate portal, email notifies instead).
   offerSignatureChannel: text("offer_signature_channel")
     .default("email")
+    .notNull(),
+  // When true an offer must be approved by someone holding `offers:approve`
+  // before it can be sent.
+  offersRequireApproval: boolean("offers_require_approval")
+    .default(false)
     .notNull(),
   ...timestamps(),
 });
@@ -2449,6 +2459,8 @@ export const documentRequests = pgTable(
     }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     reviewNote: text("review_note"),
+    // Last due-date reminder sent to the candidate (one per day at most).
+    lastReminderAt: timestamp("last_reminder_at", { withTimezone: true }),
     ...timestamps(),
   },
   (table) => [
@@ -2597,6 +2609,40 @@ export const offers = pgTable(
     /** Stable idempotency identity for a create_offer workflow effect. */
     workflowEffectId: text("workflow_effect_id"),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
+    // When the offer reached the candidate (draft -> sent).
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    // Where the decision came from: dashboard, api, portal, docuseal,
+    // native_signature, reconciliation.
+    decisionSource: text("decision_source"),
+    // Decline reason: a short category code plus optional free text.
+    declineReasonCode: text("decline_reason_code"),
+    declineReason: text("decline_reason"),
+    // The earlier offer this one replaces when an offer is re-issued.
+    supersedesOfferId: uuid("supersedes_offer_id").references(
+      (): AnyPgColumn => offers.id,
+      { onDelete: "set null" },
+    ),
+    // Workspace document template the offer letter is rendered from. Null uses
+    // the built-in letter.
+    letterTemplateId: uuid("letter_template_id").references(
+      () => workflowDocumentTemplates.id,
+      { onDelete: "set null" },
+    ),
+    // Hash of the terms the current offer letter / signature request was
+    // generated from. A letter whose hash differs from the live terms is stale.
+    letterTermsHash: text("letter_terms_hash"),
+    // Approval: who approved and which terms version they approved.
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    approvedById: text("approved_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    approvedTermsHash: text("approved_terms_hash"),
+    // Candidate reminders and the recruiter's pre-expiry warning.
+    lastReminderAt: timestamp("last_reminder_at", { withTimezone: true }),
+    reminderCount: integer("reminder_count").default(0).notNull(),
+    expiryWarningSentAt: timestamp("expiry_warning_sent_at", {
+      withTimezone: true,
+    }),
     // DocuSeal submission id (provider-neutral e-signature). Correlates the
     // inbound submission webhook back to the offer. Null for email-only offers.
     esignSubmissionId: text("esign_submission_id"),
@@ -2624,7 +2670,8 @@ export const offers = pgTable(
     }).onDelete("cascade"),
     uniqueIndex("offers_application_active_uidx")
       .on(table.applicationId)
-      .where(sql`${table.status} in ('draft', 'sent')`),
+      .where(sql`${table.status} in ('draft', 'pending_approval', 'sent')`),
+    index("offers_supersedes_idx").on(table.supersedesOfferId),
     index("offers_workspace_created_at_idx").on(
       table.workspaceId,
       table.createdAt,
@@ -2643,7 +2690,54 @@ export const offers = pgTable(
   ],
 );
 
+/**
+ * One approval round for an offer. A row is created when someone asks for the
+ * offer to be approved and is resolved by an approver (approved or rejected) or
+ * cancelled by the requester. The rows are the approval history.
+ */
+export const offerApprovals = pgTable(
+  "offer_approvals",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    offerId: uuid("offer_id")
+      .notNull()
+      .references(() => offers.id, { onDelete: "cascade" }),
+    // pending | approved | rejected | cancelled
+    status: text("status").default("pending").notNull(),
+    requestedById: text("requested_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    requestNote: text("request_note"),
+    decidedById: text("decided_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    decisionComment: text("decision_comment"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    // Hash of the offer terms that were put up for approval.
+    termsHash: text("terms_hash").notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    index("offer_approvals_offer_idx").on(table.offerId, table.createdAt),
+    index("offer_approvals_workspace_status_idx").on(
+      table.workspaceId,
+      table.status,
+    ),
+    uniqueIndex("offer_approvals_offer_pending_uidx")
+      .on(table.offerId)
+      .where(sql`${table.status} = 'pending'`),
+    check(
+      "offer_approvals_status_check",
+      sql`${table.status} in ('pending', 'approved', 'rejected', 'cancelled')`,
+    ),
+  ],
+);
+
 export type Offer = typeof offers.$inferSelect;
+export type OfferApproval = typeof offerApprovals.$inferSelect;
 export type NewOffer = typeof offers.$inferInsert;
 
 // Provider-independent signing domain. The provider's identifiers are stored

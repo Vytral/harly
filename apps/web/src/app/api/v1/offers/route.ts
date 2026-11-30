@@ -80,6 +80,8 @@ export const POST = withApi(
         startDate: values.startDate ? new Date(values.startDate) : null,
         expiresAt: values.expiresAt ? new Date(values.expiresAt) : null,
         notes: values.notes,
+        letterTemplateId: values.letterTemplateId ?? null,
+        supersedesOfferId: values.supersedesOfferId ?? null,
       },
     });
     const response = apiOk(serializeOffer(offer), { status: 201 });

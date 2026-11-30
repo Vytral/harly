@@ -1,6 +1,6 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { and, eq, isNull } from "drizzle-orm";
 import { getTranslations } from "@/i18n/server";
@@ -16,7 +16,11 @@ import {
 } from "@harly/db";
 
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
+import { hashOfferTerms } from "@/features/offers/core";
+import { OfferDecisionError } from "@/features/offers/decision";
+import { ESIGN_CONSENT_VERSION } from "@/lib/esign/native/consent";
 import { finalizeNativeSignature } from "@/lib/esign/native/finalize";
+import { resolveClientIp } from "@/server/security/client-ip";
 import {
   ensureNativeOfferEnvelope,
   isNativeOfferSubmission,
@@ -37,6 +41,8 @@ const inputSchema = z.object({
   offerId: z.uuid(),
   signatureVectorBase64: z.string().min(1).max(MAX_VECTOR_COMPRESSED_CHARS),
   textValues: z.record(z.string(), z.string().max(200)).optional(),
+  /** The candidate ticked the e-sign disclosure. The timestamp is stamped by the server. */
+  consent: z.literal(true),
 });
 
 export type PortalNativeSignResult = { ok: true } | { ok: false; error: string };
@@ -53,7 +59,11 @@ export async function signOfferNatively(input: unknown): Promise<PortalNativeSig
   const session = await getCandidatePortalSession();
   if (!session) return { ok: false, error: t("sessionExpired") };
   const parsed = inputSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: t("invalidSignature") };
+  if (!parsed.success) {
+    // The disclosure is part of the signature: refuse to sign without it.
+    const missingConsent = parsed.error.issues.some((issue) => issue.path[0] === "consent");
+    return { ok: false, error: missingConsent ? t("consentRequired") : t("invalidSignature") };
+  }
 
   const [offer] = await db
     .select({
@@ -68,6 +78,7 @@ export async function signOfferNatively(input: unknown): Promise<PortalNativeSig
       title: offers.title,
       expiresAt: offers.expiresAt,
       applicationStatus: applications.status,
+      terms: offers,
     })
     .from(offers)
     .innerJoin(
@@ -108,6 +119,11 @@ export async function signOfferNatively(input: unknown): Promise<PortalNativeSig
     return { ok: false, error: t("offerUnavailable") };
   }
 
+  // The letter on screen must be the one the offer's current terms produce.
+  if (offer.terms.letterTermsHash !== hashOfferTerms(offer.terms)) {
+    return { ok: false, error: t("offerUnavailable") };
+  }
+
   const [association] = await db
     .select({
       documentId: documentAssociations.documentId,
@@ -136,6 +152,12 @@ export async function signOfferNatively(input: unknown): Promise<PortalNativeSig
   if (!candidate) return { ok: false, error: t("candidateNotFound") };
   const signerName = [candidate.firstName, candidate.lastName].filter(Boolean).join(" ") || candidate.email || "Candidate";
 
+  // What the signature evidence records about who signed and from where, the
+  // same as the emailed signing link does.
+  const requestHeaders = await headers();
+  const ipAddress = resolveClientIp(requestHeaders) ?? null;
+  const userAgent = requestHeaders.get("user-agent")?.slice(0, 300) ?? null;
+
   try {
     const envelope = await ensureNativeOfferEnvelope({
       workspaceId: session.workspaceId,
@@ -162,13 +184,21 @@ export async function signOfferNatively(input: unknown): Promise<PortalNativeSig
       signatureVector: checked.vectorData,
       textValues: parsed.data.textValues,
       verification: "self_sign",
+      consentAt: new Date(),
+      consentVersion: ESIGN_CONSENT_VERSION,
+      ipAddress,
+      userAgent,
       existingEnvelopeId: envelope.envelopeId,
       existingRecipientId: envelope.recipientId,
       offerId: offer.id,
     });
   } catch (error) {
     log.error({ error, offerId: offer.id }, "native offer signature failed");
-    return { ok: false, error: error instanceof Error ? error.message : t("signFailed") };
+    // Internal messages are English and technical: show catalog copy instead.
+    return {
+      ok: false,
+      error: error instanceof OfferDecisionError ? t("offerUnavailable") : t("signFailed"),
+    };
   }
 
   revalidatePath(`/portal/applications/${offer.applicationId}`);

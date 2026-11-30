@@ -1103,10 +1103,12 @@ async function documentPackageState(
           eq(documentRequests.applicationId, resourceId),
         ),
       );
-    if (requests.length > 0) {
-      if (requests.some((request) => request.status === "declined"))
+    // Cancelled requests are history only: they never block completion.
+    const live = requests.filter((request) => request.status !== "cancelled");
+    if (live.length > 0) {
+      if (live.some((request) => request.status === "declined"))
         return "declined";
-      return requests.every(
+      return live.every(
         (request) =>
           request.status === "accepted" || request.status === "waived",
       )

@@ -12,7 +12,7 @@ import {
 
 import { createLogger } from "@/lib/logger";
 import { recordIntegrationSuccess } from "@/features/integrations/health/repository";
-import { decideOfferForApi } from "@/features/offers/service";
+import { applyOfferSignatureOutcome } from "@/features/offers/signature-decision";
 import { freshEsignContext, getSubmission } from "@/lib/esign/client";
 import { syncDocumentsForEnvelope } from "@/lib/esign/webhook-sync";
 import {
@@ -221,12 +221,27 @@ export async function POST(request: NextRequest) {
     }
     if (offer.status === "sent") {
       log.info({ submissionId, offerId: offer.id, decision }, "docuseal webhook: applying decision");
-      await decideOfferForApi({
+      // Expiry is judged when the candidate signed, not when this delivery
+      // happens to arrive. An outcome the offer cannot take is recorded and the
+      // recruiter is told; the event is still marked processed so DocuSeal does
+      // not retry it forever.
+      const outcome = await applyOfferSignatureOutcome({
         workspaceId,
-        actorUserId: offer.createdById,
         offerId: offer.id,
         decision,
+        source: "docuseal",
+        signedAt:
+          toDateOrNull(event.data?.completed_at ?? event.data?.declined_at ?? undefined) ??
+          toDateOrNull(event.timestamp),
+        declineReason: declineReasonOf(event),
       });
+      if (!outcome.applied) {
+        await db
+          .update(signatureEvents)
+          .set({ processedAt: new Date(), processingError: `Not applied: ${outcome.reason}` })
+          .where(eq(signatureEvents.id, recorded.id));
+        return NextResponse.json({ ok: true, skipped: outcome.reason });
+      }
     } else {
       await markProcessed(recorded.id);
       return NextResponse.json({ ok: true, skipped: "offer no longer actionable" });
@@ -243,6 +258,14 @@ export async function POST(request: NextRequest) {
     log.error({ err, submissionId, eventType }, "docuseal webhook processing failed");
     return NextResponse.json({ error: "Could not process DocuSeal event." }, { status: 500 });
   }
+}
+
+/** The reason the signer gave for declining, from either event shape. */
+function declineReasonOf(event: DocusealWebhookEvent): string | null {
+  const reason =
+    event.data?.decline_reason ??
+    event.data?.submitters?.find((submitter) => submitter.decline_reason)?.decline_reason;
+  return reason?.trim() || null;
 }
 
 function toDateOrNull(value: string | undefined) {

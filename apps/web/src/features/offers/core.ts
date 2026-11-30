@@ -1,13 +1,20 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
+
 import { and, eq, isNull } from "drizzle-orm";
 
-import { candidates, db, organization } from "@harly/db";
+import { candidates, db, organization, workspaceSettings } from "@harly/db";
+
+import {
+  calendarDayInTimeZone,
+  resolveOfferTimeZone,
+  startDayOf,
+} from "./dates";
 
 /** Offer terms shared by the server-action and REST API layers. Keeping the
  *  validation here prevents the two layers from drifting (they had already
- *  diverged — the API checked `expiresAt < startDate` and salary/currency
- *  consistency, the server action checked neither). */
+ *  diverged). `expiresAt` is the respond-by deadline the candidate sees. */
 export type OfferTerms = {
   salaryAmount: number | null;
   currency: string | null;
@@ -117,8 +124,9 @@ export function offerMatchesTerms(
 }
 
 export type TermsViolationCode =
-  | "expiryBeforeStart"
-  | "expiryInPast"
+  | "respondByAfterStart"
+  | "respondByInPast"
+  | "currencyInvalid"
   | "currencyNeedsSalary";
 
 export type TermsViolation = {
@@ -131,37 +139,65 @@ export type TermsViolation = {
 export type TermsOk = { ok: true };
 export type TermsResult = TermsOk | TermsViolation;
 
+let isoCurrencies: Set<string> | null = null;
+
+/** Whether `code` is an ISO 4217 currency code known to the runtime. */
+export function isIsoCurrencyCode(code: string): boolean {
+  if (!/^[A-Z]{3}$/.test(code)) return false;
+  isoCurrencies ??= new Set(Intl.supportedValuesOf("currency"));
+  return isoCurrencies.has(code);
+}
+
+/** Trim and upper-case a currency code; null for blank input. */
+export function normalizeCurrencyCode(value: string | null): string | null {
+  const trimmed = value?.trim().toUpperCase() ?? "";
+  return trimmed ? trimmed : null;
+}
+
 /**
  * Validate offer compensation + date terms. Returns a neutral result so both
  * the server-action layer (string errors) and the REST layer (ApiError) can
  * map it to their own error shape.
  *
  * Rules:
- *  - `expiresAt` must not be before `startDate` (when both are set).
- *  - `expiresAt`, when set, must be in the future. A draft whose expiry already
- *    passed can neither be sent nor accepted, so reject it at write time.
- *  - `currency`/`salaryPeriod` require a `salaryAmount`.
+ *  - `expiresAt` is the respond-by deadline. It must fall on or before the
+ *    start date (compared as calendar days; the deadline is read in the
+ *    workspace timezone) when both are set.
+ *  - `expiresAt`, when set, must be in the future. A draft whose deadline
+ *    already passed can neither be sent nor accepted.
+ *  - `currency` must be an ISO 4217 code; it and `salaryPeriod` require a
+ *    `salaryAmount`.
  */
-export function assertOfferTerms(values: OfferTerms): TermsResult {
-  if (
-    values.expiresAt &&
-    values.startDate &&
-    values.expiresAt.getTime() < values.startDate.getTime()
-  ) {
+export function assertOfferTerms(
+  values: OfferTerms,
+  options: { timeZone?: string | null; now?: Date } = {},
+): TermsResult {
+  const now = options.now ?? new Date();
+  if (values.expiresAt && values.expiresAt.getTime() < now.getTime()) {
     return {
       ok: false,
-      code: "expiryBeforeStart",
-      message: "Offer expiry cannot be before its start date.",
+      code: "respondByInPast",
+      message: "The respond-by date cannot be in the past.",
     };
   }
-  if (
-    values.expiresAt &&
-    values.expiresAt.getTime() < Date.now()
-  ) {
+  if (values.expiresAt && values.startDate) {
+    const respondByDay = calendarDayInTimeZone(
+      values.expiresAt,
+      resolveOfferTimeZone(options.timeZone),
+    );
+    if (respondByDay > startDayOf(values.startDate)) {
+      return {
+        ok: false,
+        code: "respondByAfterStart",
+        message: "The respond-by date must be on or before the start date.",
+      };
+    }
+  }
+  if (values.currency !== null && !isIsoCurrencyCode(values.currency)) {
     return {
       ok: false,
-      code: "expiryInPast",
-      message: "Offer expiry cannot be in the past.",
+      code: "currencyInvalid",
+      message: "Currency must be a valid ISO 4217 code such as USD or EUR.",
     };
   }
   if (values.salaryAmount === null) {
@@ -176,9 +212,50 @@ export function assertOfferTerms(values: OfferTerms): TermsResult {
   return { ok: true };
 }
 
-/** Whether an offer's expiry has already passed. */
-export function offerHasExpired(expiresAt: Date | null): boolean {
-  return !!expiresAt && expiresAt.getTime() < Date.now();
+/** Workspace timezone (IANA) used to read and set offer deadlines. */
+export async function getWorkspaceTimeZone(workspaceId: string): Promise<string> {
+  const [row] = await db
+    .select({ timezone: workspaceSettings.timezone })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, workspaceId))
+    .limit(1);
+  return resolveOfferTimeZone(row?.timezone);
+}
+
+/** Stable hash of the terms a letter or approval refers to. */
+export function hashOfferTerms(
+  terms: Pick<
+    OfferTermsSnapshot,
+    | "title"
+    | "salaryAmount"
+    | "currency"
+    | "salaryPeriod"
+    | "equity"
+    | "startDate"
+    | "expiresAt"
+    | "notes"
+  > & { letterTemplateId?: string | null },
+): string {
+  const canonical = JSON.stringify([
+    terms.title,
+    terms.salaryAmount,
+    terms.currency,
+    terms.salaryPeriod,
+    terms.equity,
+    terms.startDate?.toISOString() ?? null,
+    terms.expiresAt?.toISOString() ?? null,
+    terms.notes,
+    terms.letterTemplateId ?? null,
+  ]);
+  return createHash("sha256").update(canonical).digest("hex");
+}
+
+/** Whether an offer's respond-by deadline has passed (at `at`, default now). */
+export function offerHasExpired(
+  expiresAt: Date | null,
+  at: Date = new Date(),
+): boolean {
+  return !!expiresAt && expiresAt.getTime() < at.getTime();
 }
 
 /** Draft letters are only exposed to the authenticated field-placement flow. */
@@ -186,7 +263,9 @@ export function canDownloadOfferLetter(
   status: string,
   purpose: string | null,
 ): boolean {
-  return status !== "withdrawn" && (status !== "draft" || purpose === "placement");
+  if (status === "withdrawn") return false;
+  const isUnsent = status === "draft" || status === "pending_approval";
+  return !isUnsent || purpose === "placement";
 }
 
 export type OfferRecipient = {
@@ -194,6 +273,8 @@ export type OfferRecipient = {
   firstName: string | null;
   lastName: string | null;
   companyName: string | null;
+  /** The candidate's preferred language for messages and documents. */
+  preferredEmailLocale: string | null;
 };
 
 /** Candidate contact + company name for offer emails, workspace-scoped. Shared
@@ -209,6 +290,7 @@ export async function getOfferRecipient(
       firstName: candidates.firstName,
       lastName: candidates.lastName,
       companyName: organization.name,
+      preferredEmailLocale: candidates.preferredEmailLocale,
     })
     .from(candidates)
     .innerJoin(organization, eq(organization.id, candidates.workspaceId))

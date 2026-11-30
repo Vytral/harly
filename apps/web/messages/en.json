@@ -865,7 +865,9 @@
       "reviewOffer": "Review offer",
       "documentsTitle": "{count, plural, one {# document requested} other {# documents requested}}",
       "documentsBody": "{orgName} needs a few files for {jobTitle}. Upload them to keep things moving.",
-      "uploadDocuments": "Upload documents"
+      "uploadDocuments": "Upload documents",
+      "reviewOfferTitle": "Review your offer: {title}",
+      "offerReviewBody": "{orgName} sent you an offer for {jobTitle}. Read the terms and let the team know your decision."
     },
     "nav": {
       "home": "Home",
@@ -944,7 +946,35 @@
       "respondBy": "Respond by {date}.",
       "preparing": "Preparing…",
       "reviewSign": "Review & sign",
-      "verifying": "Signature submitted. Verifying with DocuSeal. This page will update shortly."
+      "verifying": "Signature submitted. Verifying with DocuSeal. This page will update shortly.",
+      "reviewTitle": "You have an offer to review",
+      "reviewBody": "Review the terms of your offer for <strong>{title}</strong>.",
+      "acceptByContact": "To accept, reply to the hiring team. They will confirm your offer on their side.",
+      "termCompensation": "Compensation",
+      "termEquity": "Equity",
+      "termStart": "Start date",
+      "termRespondBy": "Respond by",
+      "downloadLetter": "Download the offer letter",
+      "downloadSigned": "Download the signed copy",
+      "declineOffer": "Decline offer",
+      "declineTitle": "Decline this offer",
+      "declineDescription": "You are about to decline the offer for <strong>{title}</strong>. The hiring team will be told.",
+      "declineReasonLabel": "Main reason",
+      "declineNoteLabel": "Anything you'd like to add (optional)",
+      "declineNotePlaceholder": "Share more context with the hiring team",
+      "declineCancel": "Keep the offer",
+      "declineConfirm": "Decline offer",
+      "declining": "Declining…",
+      "declineDone": "Offer declined",
+      "reasons": {
+        "compensation": "Compensation",
+        "other_offer": "I accepted another offer",
+        "role_or_scope": "The role or its scope",
+        "location_or_remote": "Location or remote policy",
+        "timing": "Timing or start date",
+        "personal": "Personal reasons",
+        "other": "Something else"
+      }
     },
     "activity": {
       "justNow": "Just now"
@@ -6822,6 +6852,22 @@
       }
     },
     "offers": {
+      "letter": {
+        "title": "Offer of employment",
+        "greeting": "Dear {name},",
+        "intro": "We are delighted to offer you the position of {job} at {company}. Below are the terms of your offer.",
+        "role": "Role",
+        "compensation": "Compensation",
+        "equity": "Equity",
+        "startDate": "Start date",
+        "respondBy": "Respond by",
+        "acceptance": "To accept this offer, please sign below. We are excited to have you join the team.",
+        "signature": "Signature",
+        "pageFooter": "Page {page} of {total}",
+        "perYear": "/year",
+        "perMonth": "/month",
+        "fallbackCompany": "the team"
+      },
       "offerDrawer": {
         "roleTitleRequired": "Give the offer a role title.",
         "salaryInvalid": "Salary must be a positive whole number.",
@@ -6854,9 +6900,17 @@
         "equity": "Equity (optional)",
         "equityPlaceholder": "0.1% over 4 years",
         "startDate": "Start date",
-        "offerExpires": "Offer expires",
+        "offerExpires": "Respond by",
         "notes": "Notes (optional)",
-        "notesPlaceholder": "Benefits, signing bonus, conditions…"
+        "notesPlaceholder": "Benefits, signing bonus, conditions…",
+        "respondByHelp": "The candidate has until the end of this day ({timeZone}) to answer.",
+        "letterTemplate": "Offer letter",
+        "defaultLetter": "Standard letter",
+        "letterTemplateHelp": "Use one of your document templates, with the offer details filled in.",
+        "supersedes": "Replaces",
+        "supersedesNone": "A new offer",
+        "supersedesOption": "{title} ({status})",
+        "salaryRangeHint": "Job range: {range}"
       },
       "offersPanel": {
         "countSummary": "{count, plural, =0 {No offers yet.} one {# offer.} other {# offers.}}",
@@ -6875,17 +6929,38 @@
         "withdrawn": "Offer withdrawn",
         "equity": "Equity: {value}",
         "starts": "Starts <date></date>",
-        "expires": "Expires <date></date>",
         "someone": "Someone",
         "createdBy": "{name} · <time></time>",
         "decidedBy": "{name} · <time></time> · decided <decidedTime></decidedTime>",
         "statusLabel": {
           "draft": "Draft",
+          "pending_approval": "Waiting for approval",
           "sent": "Sent",
           "accepted": "Accepted",
           "declined": "Declined",
+          "expired": "Expired",
           "withdrawn": "Withdrawn"
-        }
+        },
+        "respondBy": "Respond by <date></date>",
+        "approved": "Approved",
+        "requestApproval": "Request approval",
+        "approve": "Approve",
+        "reject": "Reject",
+        "cancelRequest": "Take request back",
+        "extendDeadline": "Extend deadline",
+        "reissue": "Re-issue",
+        "approvalNeeded": "This workspace needs an approval for these terms before the offer can be sent.",
+        "approvedBy": "Approved by {name}.",
+        "rejectedBy": "Rejected by {name}: {comment}",
+        "waitingFor": "Approval requested by {name}.",
+        "declineReasonLine": "Reason for declining: {reason}",
+        "supersedesNote": "Replaces an earlier offer.",
+        "approvalRequested": "Approval requested",
+        "approvalApproved": "Offer approved",
+        "approvalRejected": "Offer rejected",
+        "approvalCancelled": "Approval request taken back",
+        "deadlineExtended": "Deadline extended and the candidate was told",
+        "declineNoteLine": "\"{note}\""
       },
       "offerFieldPlacementDialog": {
         "signerLabel": "Candidate",
@@ -6893,6 +6968,26 @@
         "pending": "Sending…",
         "sendFailed": "Couldn't send the offer.",
         "sent": "Offer sent"
+      },
+      "dialogs": {
+        "cancel": "Cancel",
+        "requestTitle": "Request approval",
+        "requestDescription": "An approver will review these terms. The offer can't be sent until it's approved.",
+        "requestConfirm": "Request approval",
+        "noteLabel": "Note for the approver (optional)",
+        "rejectTitle": "Reject this offer",
+        "rejectDescription": "The offer goes back to draft. Say what needs to change.",
+        "rejectConfirm": "Reject offer",
+        "commentLabel": "What needs to change",
+        "declineTitle": "Record that the candidate declined",
+        "declineDescription": "The reason helps the team understand why offers are turned down.",
+        "declineReasonLabel": "Main reason",
+        "declineNoteLabel": "Details (optional)",
+        "declineConfirm": "Mark as declined",
+        "extendTitle": "Extend the deadline",
+        "extendDescription": "Pick the new respond-by day. It ends at midnight in {timeZone}. The candidate gets the updated offer.",
+        "extendLabel": "New respond-by date",
+        "extendConfirm": "Extend deadline"
       }
     },
     "people": {
@@ -8741,7 +8836,13 @@
         "email": "Email",
         "native": "Native (built-in)",
         "docusealNotConnected": "DocuSeal (not connected)",
-        "connectDocuSealFirst": "Connect DocuSeal first"
+        "connectDocuSealFirst": "Connect DocuSeal first",
+        "approvalTitle": "Offer approval",
+        "approvalDescription": "When on, an offer must be approved by someone who can approve offers before it can be sent. Any change to the terms needs a new approval.",
+        "approvalOff": "Not required",
+        "approvalOn": "Required before sending",
+        "approvalEnabled": "Offers now need approval before they are sent",
+        "approvalDisabled": "Offers can be sent without approval"
       },
       "integrationMarketplace": {
         "comingSoon": "Coming soon",
@@ -10375,7 +10476,8 @@
         "submitted": "In review",
         "accepted": "Accepted",
         "declined": "Declined",
-        "waived": "Waived"
+        "waived": "Waived",
+        "cancelled": "Cancelled"
       }
     },
     "candidates": {
@@ -10429,7 +10531,13 @@
         "documentExpired": "Document expired",
         "documentActivity": "Document activity",
         "labelWithDetail": "{label}, {detail}",
-        "anonymized": "Candidate data anonymized (retention policy)"
+        "anonymized": "Candidate data anonymized (retention policy)",
+        "offerExpired": "Offer expired",
+        "offerDeadlineExtended": "Offer deadline extended",
+        "offerApprovalRequested": "Offer approval requested",
+        "offerApprovalApproved": "Offer approved",
+        "offerApprovalRejected": "Offer rejected",
+        "offerApprovalCancelled": "Offer approval request taken back"
       },
       "origin": {
         "review": "Review queue",
@@ -10722,6 +10830,7 @@
         "interviewRescheduled": "Interview rescheduled",
         "interviewCanceled": "Interview canceled",
         "offerExtended": "Offer",
+        "offerReminder": "Offer reminder",
         "offerWithdrawn": "Offer withdrawn",
         "applicationReceivedCandidate": "Application confirmation",
         "applicationReceivedRecruiter": "Recruiter notification",
@@ -10761,8 +10870,11 @@
         "interviewLocation": "Interview location or link",
         "interviewDuration": "Interview duration",
         "interviewerName": "Interviewer name",
+        "offerTitle": "Offer role title",
         "offerSalary": "Offer salary",
-        "offerExpiry": "Offer expiry date",
+        "offerEquity": "Offer equity",
+        "offerNotes": "Offer notes",
+        "offerExpiry": "Offer respond-by date",
         "offerStartDate": "Offer start date",
         "offerUrl": "Offer review link",
         "companyName": "Company name",
@@ -11147,6 +11259,43 @@
       "taskOverdue": {
         "title": "Task overdue: {title}",
         "body": "This task was due on {dueDate}."
+      },
+      "documentCancelled": {
+        "title": "Document request withdrawn",
+        "body": "\"{title}\" is no longer needed."
+      },
+      "documentRequestDueSoon": {
+        "title": "Document due soon",
+        "body": "Please upload \"{title}\" before the deadline."
+      },
+      "documentRequestOverdue": {
+        "title": "Document is overdue",
+        "body": "\"{title}\" is past its deadline. Please upload it as soon as you can."
+      },
+      "documentRequestOverdueStaff": {
+        "title": "Document request overdue",
+        "body": "{candidateName} has not uploaded \"{documentTitle}\" and it is past its due date."
+      },
+      "offerExpiringSoon": {
+        "title": "Offer expires within 48 hours, {offerTitle}"
+      },
+      "offerExpired": {
+        "title": "Offer expired, {offerTitle}"
+      },
+      "offerApprovalRequested": {
+        "title": "Approval requested: {offerTitle}",
+        "body": "{comment}"
+      },
+      "offerApprovalApproved": {
+        "title": "Offer approved: {offerTitle}",
+        "body": "{comment}"
+      },
+      "offerApprovalRejected": {
+        "title": "Offer rejected: {offerTitle}",
+        "body": "{comment}"
+      },
+      "offerSignatureNotApplied": {
+        "title": "Signed offer couldn't be applied, {offerTitle}"
       }
     },
     "onboarding": {
@@ -11757,7 +11906,8 @@
         "applicationNotFound": "Application not found.",
         "requestNotFound": "Document request not found.",
         "reviewOnlySubmitted": "Only a submitted document can be reviewed.",
-        "alreadySubmitted": "This document was already submitted. Decline or accept it instead."
+        "cannotWaive": "This request is already accepted, waived or cancelled, so it cannot be waived.",
+        "cannotCancel": "Only a request the candidate has not acted on yet can be cancelled. Review or waive it instead."
       },
       "savedSignatureActions": {
         "invalidImage": "Invalid signature image.",
@@ -12206,7 +12356,15 @@
         "letterNotFound": "The offer letter could not be found.",
         "notReady": "This offer is not ready for signing.",
         "candidateNotFound": "Candidate profile not found.",
-        "signFailed": "Could not sign the offer."
+        "signFailed": "Could not sign the offer. Refresh the page and try again.",
+        "consentRequired": "Confirm the electronic signing disclosure to sign."
+      },
+      "offerActions": {
+        "sessionExpired": "Your session has expired. Please sign in again.",
+        "invalidDecline": "Choose a reason to decline this offer.",
+        "offerNotFound": "Offer not found.",
+        "offerNotWaiting": "This offer is no longer waiting for your answer.",
+        "declineFailed": "Could not decline the offer. Try again."
       }
     },
     "applications": {
@@ -12365,22 +12523,16 @@
         "beingSent": "This offer is being sent. Wait for delivery before editing its terms.",
         "changedWhileEditing": "This offer changed while you were editing it. Refresh and try again.",
         "onlyDraftSend": "Only draft offers can be sent.",
-        "expiredSend": "This offer has expired and can no longer be sent.",
-        "candidateNoEmail": "The candidate doesn't have an email address.",
-        "docusealFailed": "Couldn't create the signature request. Check the DocuSeal connection and try again.",
         "prepareLetterFailed": "Couldn't prepare the offer letter for signing.",
-        "signatureFieldRequired": "Place at least one required signature field before sending the offer.",
         "emailNotConfigured": "Email isn't set up, so the candidate wasn't notified. The offer is marked as sent. Share the portal link with them directly.",
         "candidateOfferTitle": "You have a new offer",
         "invalidFieldPlacement": "This field placement isn't valid.",
         "fieldPlacementNative": "Field placement is only available for native e-signature offers.",
         "fieldsSaveFailed": "Couldn't save the field placement.",
         "unableToCreate": "Couldn't create the offer. Try again.",
-        "onlySentDecide": "Only sent offers can be decided.",
         "expiredDecide": "This offer has expired and can no longer be decided.",
         "applicationNoLongerActive": "This application is no longer active. Refresh and try again.",
         "offerChanged": "This offer was changed by another recruiter. Refresh and try again.",
-        "cannotWithdraw": "This offer can no longer be withdrawn.",
         "candidateFallback": "Candidate",
         "hiringTeamTitle": "Offer {decision}, {title}",
         "decisions": {
@@ -12388,10 +12540,67 @@
           "declined": "declined"
         },
         "terms": {
-          "expiryBeforeStart": "The offer expiry can't be before its start date.",
-          "expiryInPast": "The offer expiry can't be in the past.",
-          "currencyNeedsSalary": "Currency and salary period need a salary amount."
-        }
+          "respondByAfterStart": "The respond-by date must be on or before the start date.",
+          "respondByInPast": "The respond-by date can't be in the past.",
+          "currencyInvalid": "Use a valid currency code such as USD or EUR.",
+          "currencyNeedsSalary": "Currency and salary period need a salary amount.",
+          "notLater": "The new respond-by date must be later than the current one."
+        },
+        "lifecycle": {
+          "offerNotFound": "We couldn't find that offer.",
+          "notDraft": "Only draft offers can be sent.",
+          "notSent": "Only sent offers can be decided or extended.",
+          "expired": "The respond-by date has passed. Give the offer a new date first.",
+          "applicationNotActive": "Only active applications can receive an offer.",
+          "applicationNotFound": "We couldn't find that application.",
+          "candidateNoEmail": "The candidate doesn't have an email address.",
+          "signingSetupFailed": "Couldn't create the signature request. Check the DocuSeal connection and try again.",
+          "letterFailed": "Couldn't prepare the offer letter for signing.",
+          "signatureFieldRequired": "Place at least one required signature field before sending the offer.",
+          "approvalRequired": "This workspace needs an approval for the current terms before the offer can be sent.",
+          "approvalPending": "This offer is waiting for approval.",
+          "cannotWithdraw": "This offer can no longer be withdrawn.",
+          "offerChanged": "This offer was changed by another recruiter. Refresh and try again.",
+          "deliveryFailed": "The offer email couldn't be delivered."
+        },
+        "approval": {
+          "offerNotFound": "We couldn't find that offer.",
+          "notDraft": "Only draft offers can be sent for approval.",
+          "notPending": "This offer has no pending approval request.",
+          "selfApproval": "You can't approve or reject your own request.",
+          "commentRequired": "Add a comment to reject the offer.",
+          "notRequired": "This workspace doesn't require offer approval.",
+          "notRequester": "Only the person who asked can take the request back.",
+          "expired": "The respond-by date has passed. Give the offer a new date first.",
+          "offerChanged": "This offer was changed by another recruiter. Refresh and try again.",
+          "notApprover": "You don't have permission to approve offers."
+        },
+        "approvalNotice": {
+          "offerApprovalRequested": "Approval requested: {title}",
+          "offerApprovalApproved": "Offer approved: {title}",
+          "offerApprovalRejected": "Offer rejected: {title}"
+        },
+        "expiryNotice": {
+          "expiring": "Offer expires within 48 hours: {title}",
+          "expired": "Offer expired: {title}"
+        },
+        "signatureNotApplied": {
+          "title": "Signed offer couldn't be applied: {title}",
+          "reasons": {
+            "offer_not_waiting": "The candidate's signature arrived, but the offer was no longer waiting for an answer (for example it was withdrawn or already decided).",
+            "offer_expired_before_signing": "The candidate signed after the respond-by date, so the offer was not accepted. Extend the deadline or contact them.",
+            "application_not_active": "The candidate signed, but the application is no longer active (rejected, withdrawn or hired elsewhere).",
+            "application_missing": "The candidate signed, but the application no longer exists.",
+            "application_changed": "The candidate signed, but the application changed at the same moment. Check it and record the answer manually.",
+            "offerNotFound": "The candidate signed, but the offer can no longer be found."
+          }
+        },
+        "candidateOfferReminderTitle": "Your offer is waiting for an answer",
+        "candidateOfferExtendedTitle": "Your offer deadline was extended",
+        "pendingApprovalEdit": "This offer is waiting for approval. Take the request back before editing it.",
+        "templateNotFound": "That offer letter template isn't available.",
+        "supersedesInvalid": "Pick a declined, expired or withdrawn offer of this application to replace.",
+        "providerNotRevoked": "The offer was withdrawn, but the signing request at DocuSeal couldn't be cancelled yet. We'll keep retrying; a late signature will be ignored."
       }
     },
     "pool": {

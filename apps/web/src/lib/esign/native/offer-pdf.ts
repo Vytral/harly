@@ -1,86 +1,150 @@
 import "server-only";
 
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, rgb } from "pdf-lib";
 
-/**
- * Plain PDF rendering of the same content `buildOfferHtml` sends to DocuSeal —
- * native signing bakes into existing PDF bytes (no HTML renderer dependency),
- * so the offer letter has to exist as a PDF up front.
- */
-export async function buildOfferPdf(input: {
-  candidateName: string;
+import { embedNativeUnicodeFont } from "./bake";
+
+/** Localised content of the built-in offer letter. */
+export type OfferLetterContent = {
+  title: string;
   companyName: string;
-  jobTitle: string;
-  salary: string | null;
-  equity: string | null;
-  startDate: string | null;
-  expiresAt: string | null;
+  greeting: string;
+  intro: string;
+  rows: Array<{ label: string; value: string }>;
   notes: string | null;
-}): Promise<Buffer> {
-  const doc = await PDFDocument.create();
-  const page = doc.addPage([612, 792]); // US Letter, points
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
-  const margin = 56;
-  const width = page.getWidth() - margin * 2;
-  let y = page.getHeight() - margin;
+  acceptance: string;
+  signatureLabel: string;
+  /** Footer for each page, e.g. "Page 1 of 2". */
+  pageFooter: (page: number, total: number) => string;
+};
 
-  function text(value: string, opts: { size?: number; font?: typeof font; gap?: number; color?: [number, number, number] } = {}) {
-    const size = opts.size ?? 11;
-    const f = opts.font ?? font;
-    const lines = wrap(value, f, size, width);
-    for (const line of lines) {
-      page.drawText(line, { x: margin, y, size, font: f, color: rgb(...(opts.color ?? [0.09, 0.09, 0.09])) });
-      y -= size * 1.45;
+const PAGE_WIDTH = 612;
+const PAGE_HEIGHT = 792;
+const MARGIN = 56;
+const LABEL_WIDTH = 150;
+const SIGNATURE_BLOCK_HEIGHT = 72;
+
+type PdfFont = Awaited<ReturnType<typeof embedNativeUnicodeFont>>;
+
+/** Wrap on spaces; a single word wider than the line is split by characters. */
+function wrapText(value: string, font: PdfFont, size: number, maxWidth: number): string[] {
+  const lines: string[] = [];
+  for (const paragraph of value.split(/\r?\n/)) {
+    const words = paragraph.split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      lines.push("");
+      continue;
     }
-    y -= opts.gap ?? 6;
-  }
-
-  function wrap(value: string, f: typeof font, size: number, maxWidth: number): string[] {
-    const words = value.split(/\s+/);
-    const lines: string[] = [];
     let current = "";
+    const push = () => {
+      if (current) lines.push(current);
+      current = "";
+    };
     for (const word of words) {
-      const candidate = current ? `${current} ${word}` : word;
-      if (f.widthOfTextAtSize(candidate, size) > maxWidth && current) {
-        lines.push(current);
-        current = word;
+      let remaining = word;
+      while (font.widthOfTextAtSize(remaining, size) > maxWidth) {
+        let end = remaining.length;
+        while (end > 1 && font.widthOfTextAtSize(remaining.slice(0, end), size) > maxWidth) end -= 1;
+        push();
+        lines.push(remaining.slice(0, end));
+        remaining = remaining.slice(end);
+      }
+      const candidate = current ? `${current} ${remaining}` : remaining;
+      if (current && font.widthOfTextAtSize(candidate, size) > maxWidth) {
+        push();
+        current = remaining;
       } else {
         current = candidate;
       }
     }
-    if (current) lines.push(current);
-    return lines;
+    push();
+  }
+  return lines;
+}
+
+/**
+ * Render the built-in offer letter. Text is drawn with the bundled Unicode font
+ * so names and terms in any script render, and flows onto as many pages as the
+ * content needs. The signature line always sits at the end of the last page.
+ */
+export async function buildOfferPdf(content: OfferLetterContent): Promise<Buffer> {
+  const doc = await PDFDocument.create();
+  const font = await embedNativeUnicodeFont(doc);
+  const textWidth = PAGE_WIDTH - MARGIN * 2;
+  let page = doc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+  let y = PAGE_HEIGHT - MARGIN;
+
+  const ensureSpace = (height: number) => {
+    if (y - height < MARGIN) {
+      page = doc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+      y = PAGE_HEIGHT - MARGIN;
+    }
+  };
+
+  function paragraph(
+    value: string,
+    options: { size?: number; bold?: boolean; gap?: number; color?: [number, number, number] } = {},
+  ) {
+    const size = options.size ?? 11;
+    const color = rgb(...(options.color ?? [0.09, 0.09, 0.09]));
+    for (const line of wrapText(value, font, size, textWidth)) {
+      ensureSpace(size * 1.45);
+      if (line) {
+        page.drawText(line, { x: MARGIN, y, size, font, color });
+        // The bundled font is a single weight; a tiny offset gives a bold face.
+        if (options.bold) page.drawText(line, { x: MARGIN + 0.4, y, size, font, color });
+      }
+      y -= size * 1.45;
+    }
+    y -= options.gap ?? 6;
   }
 
-  text("Offer of employment", { size: 22, font: bold, gap: 4 });
-  text(input.companyName, { size: 11, color: [0.35, 0.35, 0.38], gap: 18 });
-  text(`Dear ${input.candidateName},`, { gap: 10 });
-  text(
-    `We are delighted to offer you the position of ${input.jobTitle} at ${input.companyName}. Below are the terms of your offer.`,
-    { gap: 18 },
-  );
+  paragraph(content.title, { size: 22, bold: true, gap: 4 });
+  paragraph(content.companyName, { color: [0.35, 0.35, 0.38], gap: 18 });
+  paragraph(content.greeting, { gap: 10 });
+  paragraph(content.intro, { gap: 18 });
 
-  const rows: Array<[string, string]> = [
-    ["Role", input.jobTitle],
-    ...(input.salary ? [["Compensation", input.salary] as [string, string]] : []),
-    ...(input.equity ? [["Equity", input.equity] as [string, string]] : []),
-    ...(input.startDate ? [["Start date", input.startDate] as [string, string]] : []),
-    ...(input.expiresAt ? [["Respond by", input.expiresAt] as [string, string]] : []),
-  ];
-  for (const [label, value] of rows) {
-    page.drawText(label, { x: margin, y, size: 10, font, color: rgb(0.4, 0.4, 0.42) });
-    page.drawText(value, { x: margin + 160, y, size: 10, font: bold });
-    y -= 20;
+  for (const row of content.rows) {
+    const valueLines = wrapText(row.value, font, 10, textWidth - LABEL_WIDTH);
+    ensureSpace(valueLines.length * 14 + 6);
+    page.drawText(row.label, { x: MARGIN, y, size: 10, font, color: rgb(0.4, 0.4, 0.42) });
+    for (const line of valueLines) {
+      page.drawText(line, { x: MARGIN + LABEL_WIDTH, y, size: 10, font, color: rgb(0.09, 0.09, 0.09) });
+      page.drawText(line, { x: MARGIN + LABEL_WIDTH + 0.35, y, size: 10, font, color: rgb(0.09, 0.09, 0.09) });
+      y -= 14;
+    }
+    y -= 6;
   }
   y -= 14;
 
-  if (input.notes) text(input.notes, { gap: 18 });
-  text("To accept this offer, please sign below. We are excited to have you join the team.", { gap: 48 });
+  if (content.notes) paragraph(content.notes, { gap: 18 });
+  paragraph(content.acceptance, { gap: 36 });
 
-  page.drawLine({ start: { x: margin, y: y - 4 }, end: { x: margin + 260, y: y - 4 }, thickness: 1, color: rgb(0.75, 0.75, 0.75) });
-  page.drawText("Signature", { x: margin, y: y - 18, size: 9, font, color: rgb(0.45, 0.45, 0.48) });
+  ensureSpace(SIGNATURE_BLOCK_HEIGHT);
+  page.drawLine({
+    start: { x: MARGIN, y: y - 4 },
+    end: { x: MARGIN + 260, y: y - 4 },
+    thickness: 1,
+    color: rgb(0.75, 0.75, 0.75),
+  });
+  page.drawText(content.signatureLabel, {
+    x: MARGIN,
+    y: y - 18,
+    size: 9,
+    font,
+    color: rgb(0.45, 0.45, 0.48),
+  });
 
-  const bytes = await doc.save();
-  return Buffer.from(bytes);
+  const pages = doc.getPages();
+  pages.forEach((current, index) => {
+    current.drawText(content.pageFooter(index + 1, pages.length), {
+      x: MARGIN,
+      y: 28,
+      size: 8,
+      font,
+      color: rgb(0.45, 0.45, 0.48),
+    });
+  });
+
+  return Buffer.from(await doc.save());
 }

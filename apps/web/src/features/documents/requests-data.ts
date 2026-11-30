@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, ne } from "drizzle-orm";
 
 import {
   applications,
@@ -152,6 +152,8 @@ export async function listDocumentRequestsForPortal(input: {
         eq(documentRequests.workspaceId, input.workspaceId),
         eq(documentRequests.applicationId, input.applicationId),
         eq(documentRequests.candidateId, input.candidateId),
+        // Cancelled requests are kept for the recruiters' history only.
+        ne(documentRequests.status, "cancelled"),
       ),
     )
     .orderBy(desc(documentRequests.createdAt));

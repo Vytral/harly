@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, exists, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, isNull } from "drizzle-orm";
 import {
   applications,
   candidates,
@@ -113,12 +113,18 @@ export async function getPortalOrganizationName(workspaceId: string) {
   return row?.name;
 }
 
+/** How the candidate answers the offer: by signing it, or not at all in the portal. */
+export type PortalOfferSigning = "none" | "native" | "docuseal";
+
 /**
- * The e-signature offer the candidate can sign from the portal, if any. Scoped
- * to the candidate's application in the workspace and limited to e-signature
- * offers (esignSubmissionId set) that are still awaiting or just received a
- * decision. `sent` = actionable (show the "Review & sign" CTA); `accepted`/
- * `declined` = terminal confirmation surfaced after the signing ceremony.
+ * The offer for one of the candidate's applications, whatever the delivery
+ * channel. `sent` is actionable; accepted, declined and expired are surfaced
+ * as the outcome. Drafts, offers waiting for approval and withdrawn offers are
+ * never shown. Scoped to the candidate's own application in the workspace.
+ *
+ * `signing` says what the candidate can do: `native`/`docuseal` offers are
+ * accepted by signing; `none` offers (plain email channel) can be read and
+ * declined, and the team records the acceptance.
  */
 export async function getPortalApplicationOffer(input: {
   applicationId: string;
@@ -130,6 +136,12 @@ export async function getPortalApplicationOffer(input: {
       id: offers.id,
       status: offers.status,
       title: offers.title,
+      salaryAmount: offers.salaryAmount,
+      currency: offers.currency,
+      salaryPeriod: offers.salaryPeriod,
+      equity: offers.equity,
+      startDate: offers.startDate,
+      notes: offers.notes,
       esignSubmissionId: offers.esignSubmissionId,
       expiresAt: offers.expiresAt,
       decidedAt: offers.decidedAt,
@@ -169,14 +181,16 @@ export async function getPortalApplicationOffer(input: {
               ),
             ),
         ),
-        // E-signature offers only: submission id must be present.
-        isNotNull(offers.esignSubmissionId),
-        // Actionable (sent) or just-decided (the webhook flips these after the
-        // signing ceremony). Draft/withdrawn offers are never surfaced here.
-        inArray(offers.status, ["sent", "accepted", "declined"]),
+        inArray(offers.status, ["sent", "accepted", "declined", "expired"]),
       ),
     )
     .orderBy(desc(offers.createdAt))
     .limit(1);
-  return offer;
+  if (!offer) return offer;
+  const signing: PortalOfferSigning = !offer.esignSubmissionId
+    ? "none"
+    : offer.esignSubmissionId.startsWith("native:")
+      ? "native"
+      : "docuseal";
+  return { ...offer, signing };
 }

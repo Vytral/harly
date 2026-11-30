@@ -183,9 +183,9 @@ export default async function ApplicationDetailPage({
   }, tProgress);
   const activities = synthesizeActivities(t, appRow, interviewsList);
 
-  // E-signature offer, if the recruiter sent one via the e-signature channel.
-  // `?signed=pending` is set as the DocuSeal completed_redirect_url after the
-  // signing ceremony — the webhook flips the offer status async.
+  // The offer, whatever channel it was sent through. For DocuSeal offers
+  // `?signed=pending` is set as the completed_redirect_url after the signing
+  // ceremony — the webhook flips the offer status async.
   const esignOffer = await getPortalApplicationOffer({
     applicationId: appRow.id,
     candidateId: session.candidateId,
@@ -279,12 +279,19 @@ export default async function ApplicationDetailPage({
                 applicationId={appRow.id}
                 offer={{
                   id: esignOffer.id,
-                  // The query filters status to sent/accepted/declined (inArray);
-                  // drizzle still infers the full enum, so narrow here.
-                  status: esignOffer.status as "sent" | "accepted" | "declined",
+                  // The query filters status to sent/accepted/declined/expired
+                  // (inArray); drizzle still infers the full enum, so narrow here.
+                  status: esignOffer.status as "sent" | "accepted" | "declined" | "expired",
                   title: esignOffer.title,
+                  signing: esignOffer.signing,
                   esignSubmissionId: esignOffer.esignSubmissionId,
                   expiresAt: esignOffer.expiresAt,
+                  salaryAmount: esignOffer.salaryAmount,
+                  currency: esignOffer.currency,
+                  salaryPeriod: esignOffer.salaryPeriod,
+                  equity: esignOffer.equity,
+                  startDate: esignOffer.startDate,
+                  notes: esignOffer.notes,
                 }}
                 isExpired={Boolean(esignOffer.expiresAt && esignOffer.expiresAt <= new Date())}
                 signedPending={signedPending}
