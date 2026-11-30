@@ -205,13 +205,25 @@ describe("processInboundEmail", () => {
     );
   });
 
+  it("does not link by sender when the provider reported no passing authentication", async () => {
+    // No sender lookup may run: a forged From header proves nothing.
+    await processInboundEmail({ ...email, to: ["hiring@updates.example.com"] }, "workspace-1");
+
+    expect(mocks.values).toHaveBeenCalledWith(
+      expect.objectContaining({ candidateId: null, applicationId: null, direction: "inbound" }),
+    );
+    expect(mocks.notifyInboundEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ candidateId: null, jobId: null }),
+    );
+  });
+
   it("links a message without a token to the one candidate who sent it", async () => {
     mocks.selectResults.push(
       [{ id: "candidate-1", firstName: "Ava", lastName: "Thompson" }],
       [{ id: "application-1", jobId: "job-1" }],
     );
 
-    await processInboundEmail({ ...email, to: ["hiring@updates.example.com"] }, "workspace-1");
+    await processInboundEmail({ ...email, to: ["hiring@updates.example.com"], senderAuthenticated: true }, "workspace-1");
 
     expect(mocks.values).toHaveBeenCalledWith(
       expect.objectContaining({ candidateId: "candidate-1", applicationId: "application-1", direction: "inbound" }),
@@ -230,7 +242,7 @@ describe("processInboundEmail", () => {
       ],
     );
 
-    await processInboundEmail({ ...email, to: ["hiring@updates.example.com"] }, "workspace-1");
+    await processInboundEmail({ ...email, to: ["hiring@updates.example.com"], senderAuthenticated: true }, "workspace-1");
 
     expect(mocks.values).toHaveBeenCalledWith(
       expect.objectContaining({ candidateId: "candidate-1", applicationId: null, direction: "inbound" }),
@@ -243,7 +255,7 @@ describe("processInboundEmail", () => {
       { id: "candidate-2", firstName: "Ava", lastName: "Thomson" },
     ]);
 
-    await processInboundEmail({ ...email, to: ["hiring@updates.example.com"] }, "workspace-1");
+    await processInboundEmail({ ...email, to: ["hiring@updates.example.com"], senderAuthenticated: true }, "workspace-1");
 
     expect(mocks.values).toHaveBeenCalledWith(
       expect.objectContaining({ candidateId: null, applicationId: null, direction: "inbound" }),
@@ -257,7 +269,7 @@ describe("processInboundEmail", () => {
       [],
     );
 
-    await processInboundEmail(email, "workspace-1");
+    await processInboundEmail({ ...email, senderAuthenticated: true }, "workspace-1");
 
     expect(mocks.values).toHaveBeenCalledWith(
       expect.objectContaining({ candidateId: "candidate-1", applicationId: null, direction: "inbound" }),
