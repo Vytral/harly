@@ -26,7 +26,8 @@ export type InterviewRescheduledProps = {
   interviewId?: string;
   /** Revision counter for the calendar entry (must not decrease). */
   sequence?: number;
-  notes?: string;
+  /** What the team chose to tell the candidate. Never the internal interview notes. */
+  candidateMessage?: string;
 };
 
 export function interviewRescheduledSubject({
@@ -55,7 +56,7 @@ export function InterviewRescheduled({
   durationMins,
   interviewId,
   sequence,
-  notes,
+  candidateMessage,
 }: InterviewRescheduledProps) {
   const t = emailTranslator(locale);
   const rows = [
@@ -71,7 +72,7 @@ export function InterviewRescheduled({
       summary: `${interviewType} — ${jobTitle}`,
       start: new Date(startIso),
       durationMins,
-      description: notes,
+      description: candidateMessage,
       location,
       uid: interviewIcsUid(interviewId ?? `${jobTitle}-${startIso}`),
       sequence,
@@ -130,10 +131,10 @@ export function InterviewRescheduled({
         </Section>
       ) : null}
 
-      {notes ? (
+      {candidateMessage ? (
         <>
           <Hr className="border-stroke border-t my-7" />
-          <Text className="text-[14px] leading-[1.5] font-inter text-fg-3 m-0 mb-4">{notes}</Text>
+          <Text className="text-[14px] leading-[1.5] font-inter text-fg-3 m-0 mb-4">{candidateMessage}</Text>
         </>
       ) : null}
 

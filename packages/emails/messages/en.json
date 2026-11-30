@@ -173,5 +173,52 @@
   },
   "customTemplate": {
     "preview": "An update from {company}."
+  },
+  "interviewReminder": {
+    "subject": "Reminder: your interview for {job} at {company}",
+    "preview": "Your {type} is coming up on {when}.",
+    "heading": "Your interview is coming up",
+    "body": "Hi {name}, a reminder about your <strong>{type}</strong> for <strong>{job}</strong> at {company}.",
+    "time": "When",
+    "outro": "Need to change the time? Reply to this email or use your candidate portal."
+  },
+  "interviewTeamNotice": {
+    "candidate": "Candidate",
+    "role": "Role",
+    "when": "When",
+    "panel": "Panel",
+    "internalNotes": "Internal notes",
+    "openCandidate": "Open candidate",
+    "giveFeedback": "Give feedback",
+    "scheduled": {
+      "subject": "Interview: {candidate} for {job}",
+      "preview": "You are interviewing {candidate} on {when}.",
+      "heading": "You have an interview",
+      "body": "Hi {name}, you are on the <strong>{type}</strong> with <strong>{candidate}</strong> for <strong>{job}</strong>. The calendar file is attached."
+    },
+    "rescheduled": {
+      "subject": "Interview updated: {candidate} for {job}",
+      "preview": "The interview with {candidate} changed.",
+      "heading": "Interview updated",
+      "body": "Hi {name}, the <strong>{type}</strong> with <strong>{candidate}</strong> for <strong>{job}</strong> changed. The updated calendar file is attached."
+    },
+    "canceled": {
+      "subject": "Interview canceled: {candidate} for {job}",
+      "preview": "The interview with {candidate} was canceled.",
+      "heading": "Interview canceled",
+      "body": "Hi {name}, the <strong>{type}</strong> with <strong>{candidate}</strong> for <strong>{job}</strong> on {when} was canceled."
+    },
+    "reminder": {
+      "subject": "Reminder: interview with {candidate}",
+      "preview": "You are interviewing {candidate} on {when}.",
+      "heading": "Interview coming up",
+      "body": "Hi {name}, a reminder that you are interviewing <strong>{candidate}</strong> for <strong>{job}</strong>."
+    },
+    "feedback_due": {
+      "subject": "Feedback needed: {candidate} for {job}",
+      "preview": "Your feedback on {candidate} is due.",
+      "heading": "Your feedback is due",
+      "body": "Hi {name}, please share how the <strong>{type}</strong> with <strong>{candidate}</strong> for <strong>{job}</strong> went. The team is waiting on it."
+    }
   }
 }

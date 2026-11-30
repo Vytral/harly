@@ -10687,7 +10687,8 @@
         "companyName": "Company name",
         "portalLink": "Candidate portal link",
         "bookingLink": "Candidate booking link",
-        "senderName": "Your name"
+        "senderName": "Your name",
+        "meetingLink": "Meeting link"
       },
       "groups": {
         "candidate": "Candidate",

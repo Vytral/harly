@@ -24,6 +24,7 @@ export const TEMPLATE_VARIABLES = [
   { key: "interview_time", labelKey: "interviewTime", group: "interview" },
   { key: "interview_location", labelKey: "interviewLocation", group: "interview" },
   { key: "interview_duration", labelKey: "interviewDuration", group: "interview" },
+  { key: "meeting_link", labelKey: "meetingLink", group: "interview" },
   { key: "interviewer_name", labelKey: "interviewerName", group: "interview" },
   { key: "offer_salary", labelKey: "offerSalary", group: "offer" },
   { key: "offer_expiry", labelKey: "offerExpiry", group: "offer" },
