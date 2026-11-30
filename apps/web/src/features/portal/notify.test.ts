@@ -10,7 +10,9 @@ vi.mock("@harly/db", () => ({
 
 import { createLocalizedPortalNotification } from "./notify";
 
-beforeEach(() => mocks.values.mockClear());
+beforeEach(() => {
+  mocks.values.mockClear();
+});
 
 describe("createLocalizedPortalNotification", () => {
   it("stores the type, the params and an English fallback", async () => {
