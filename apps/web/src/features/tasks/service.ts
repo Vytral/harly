@@ -240,6 +240,9 @@ export async function assertWorkspaceMember(input: {
       and(
         eq(member.organizationId, input.workspaceId),
         eq(member.userId, input.userId),
+        // A suspended or deprovisioned member keeps a row; they are not an
+        // eligible actor or task owner.
+        eq(member.status, "active"),
       ),
     )
     .limit(1);

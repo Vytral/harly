@@ -20,13 +20,20 @@ import {
 } from "@harly/emails";
 import { decryptSecret, isEncryptionConfigured } from "./crypto-adapter";
 import { loadHarlyConfig } from "@harly/config";
-import { INVITE_LINK_HEADER, authorizeUserCreation, setupClaimCookieName } from "./setup";
+import {
+  INVITATION_ID_HEADER,
+  INVITE_LINK_HEADER,
+  authorizeUserCreation,
+  setupClaimCookieName,
+} from "./setup";
 import {
   buildResetPasswordAuthMessage,
   buildStaffMagicLinkAuthMessage,
   resolveAuthRecipientEmailLocale,
 } from "./auth-logic";
-import { demoGuardMiddleware } from "./demo-guard";
+import { createAuthMiddleware } from "better-auth/api";
+import { demoGuardHandler } from "./demo-guard";
+import { assertLoginNotLocked, trackLoginOutcome } from "./login-throttle";
 
 const config = loadHarlyConfig(
   process.env.NEXT_PHASE === "phase-production-build"
@@ -380,14 +387,29 @@ export const auth = betterAuth({
   // shared demo account before they run. No-op unless DEMO_MODE=true, so normal
   // installs are unaffected. See ./demo-guard for the blocked path list.
   hooks: {
-    before: demoGuardMiddleware,
+    before: createAuthMiddleware(async (ctx) => {
+      await demoGuardHandler(ctx);
+      await assertLoginNotLocked({ path: ctx.path, body: ctx.body });
+    }),
+    // Per-account failed-login counter (see ./login-throttle).
+    after: createAuthMiddleware(async (ctx) => {
+      await trackLoginOutcome({
+        path: ctx.path,
+        body: ctx.body,
+        returned: ctx.context.returned,
+      });
+    }),
   },
   databaseHooks: {
     user: {
       create: {
         before: async (newUser, context) => {
-          await authorizeUserCreation({
+          const outcome = await authorizeUserCreation({
             email: newUser.email,
+            emailVerified: newUser.emailVerified === true,
+            invitationId:
+              context?.headers?.get(INVITATION_ID_HEADER) ??
+              context?.request?.headers.get(INVITATION_ID_HEADER),
             claimId: context?.getCookie(setupClaimCookieName(appUrl)),
             inviteLinkToken:
               context?.headers?.get(INVITE_LINK_HEADER) ??
@@ -397,7 +419,12 @@ export const auth = betterAuth({
               context?.path?.startsWith("/sso/callback/") === true ||
               context?.path?.startsWith("/sso/saml2/") === true,
           });
-          return { data: newUser };
+          // The emailed invitation id proves mailbox control.
+          return {
+            data: outcome?.verifiedByInvitation
+              ? { ...newUser, emailVerified: true }
+              : newUser,
+          };
         },
       },
     },

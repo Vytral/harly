@@ -9,6 +9,10 @@ const mocks = vi.hoisted(() => {
     updateInterview: vi.fn(),
     closeInterview: vi.fn(),
     update: vi.fn(),
+    getSecret: vi.fn(),
+    claim: vi.fn(),
+    release: vi.fn(),
+    isStale: vi.fn(),
   };
 });
 
@@ -39,10 +43,21 @@ vi.mock("@harly/db", () => {
     jobs: {},
     member: {},
     user: {},
-    workspaceSettings: { organizationId: "settingsWorkspaceId", calWebhookSecret: "secret" },
   };
 });
 
+vi.mock("@/lib/cal/config", () => ({ getWorkspaceCalWebhookSecret: mocks.getSecret }));
+vi.mock("@/lib/cal/replay", () => ({
+  calDeliveryKey: (...parts: string[]) => parts.join(":"),
+  claimCalDelivery: mocks.claim,
+  releaseCalDelivery: mocks.release,
+  isStaleCalEvent: mocks.isStale,
+}));
+vi.mock("@/server/api/ratelimit", () => ({
+  clientIp: () => "203.0.113.9",
+  enforceRateLimit: vi.fn().mockResolvedValue({ limit: 1, remaining: 1, resetAt: 0 }),
+  rateLimitResultFromError: () => null,
+}));
 vi.mock("@/lib/cal/client", () => ({ verifyCalSignature: mocks.verifyCalSignature }));
 vi.mock("@/features/interviews/lifecycle", () => ({
   createInterview: mocks.createInterview,
@@ -57,16 +72,28 @@ import { InterviewServiceError } from "@/features/interviews/errors";
 
 import { POST } from "./route";
 
-function request(triggerEvent: string, payload: Record<string, unknown> = {}) {
-  const body = JSON.stringify({
-    triggerEvent,
-    payload: { uid: "booking-1", startTime: "2030-01-01T10:00:00.000Z", endTime: "2030-01-01T10:30:00.000Z", ...payload },
+function rawRequest(body: string) {
+  const url = "http://localhost/api/webhooks/cal?ws=ws-1";
+  const req = new Request(url, {
+    method: "POST",
+    headers: { "x-cal-signature-256": "valid" },
+    body,
   });
-  return {
-    nextUrl: { searchParams: new URLSearchParams("ws=ws-1") },
-    headers: new Headers({ "x-cal-signature-256": "valid" }),
-    text: async () => body,
-  } as never;
+  return Object.assign(req, { nextUrl: new URL(url) }) as never;
+}
+
+function request(
+  triggerEvent: string,
+  payload: Record<string, unknown> = {},
+  extra: Record<string, unknown> = {},
+) {
+  return rawRequest(
+    JSON.stringify({
+      triggerEvent,
+      ...extra,
+      payload: { uid: "booking-1", startTime: "2030-01-01T10:00:00.000Z", endTime: "2030-01-01T10:30:00.000Z", ...payload },
+    }),
+  );
 }
 
 const interview = (over: Record<string, unknown> = {}) => ({
@@ -83,12 +110,14 @@ describe("POST /api/webhooks/cal", () => {
     vi.clearAllMocks();
     mocks.selectQueue.length = 0;
     mocks.verifyCalSignature.mockReturnValue(true);
+    mocks.getSecret.mockResolvedValue("cal-secret");
+    mocks.claim.mockResolvedValue(true);
+    mocks.release.mockResolvedValue(undefined);
+    mocks.isStale.mockReturnValue(false);
     mocks.createInterview.mockResolvedValue({ interview: interview(), applied: true });
     mocks.updateInterview.mockResolvedValue({ interview: interview(), applied: true });
     mocks.closeInterview.mockResolvedValue({ interview: interview({ status: "canceled" }), applied: true });
     mocks.update.mockReturnValue({ set: () => ({ where: async () => undefined }) });
-    // The signing secret is always the first lookup.
-    mocks.selectQueue.push([{ secret: "cal-secret" }]);
   });
 
   it("rejects an unsigned webhook", async () => {
@@ -193,8 +222,63 @@ describe("POST /api/webhooks/cal", () => {
   it("does nothing for the cancellation of an interview that is already closed or unknown", async () => {
     mocks.selectQueue.push([interview({ status: "completed" })]);
     await POST(request("BOOKING_CANCELLED"));
-    mocks.selectQueue.push([{ secret: "cal-secret" }], []);
+    mocks.selectQueue.push([]);
     await POST(request("BOOKING_CANCELLED"));
     expect(mocks.closeInterview).not.toHaveBeenCalled();
+  });
+
+  it("answers identically for an unknown workspace and a bad signature", async () => {
+    mocks.getSecret.mockResolvedValueOnce(null);
+    const unknown = await POST(request("BOOKING_CREATED"));
+    mocks.verifyCalSignature.mockReturnValueOnce(false);
+    const badSignature = await POST(request("BOOKING_CREATED"));
+
+    expect(unknown.status).toBe(401);
+    expect(badSignature.status).toBe(401);
+    expect(await unknown.json()).toEqual(await badSignature.json());
+  });
+
+  it("rejects an oversized body before touching the database", async () => {
+    const response = await POST(rawRequest("x".repeat(1024 * 1024 + 1)));
+
+    expect(response.status).toBe(413);
+    expect(mocks.getSecret).not.toHaveBeenCalled();
+  });
+
+  it("acknowledges but ignores a replayed delivery", async () => {
+    mocks.claim.mockResolvedValueOnce(false);
+    const response = await POST(
+      request("BOOKING_RESCHEDULED", {}, { createdAt: "2030-01-01T09:00:00.000Z" }),
+    );
+
+    await expect(response.json()).resolves.toMatchObject({ ok: true, skipped: "replayed delivery" });
+    expect(mocks.updateInterview).not.toHaveBeenCalled();
+  });
+
+  it("releases the delivery claim when processing fails so the retry is applied", async () => {
+    mocks.selectQueue.push([], [APPLICATION], []);
+    mocks.createInterview.mockRejectedValue(new Error("database unavailable"));
+
+    await expect(
+      POST(
+        request(
+          "BOOKING_CREATED",
+          { metadata: { applicationId: "app-1" } },
+          { createdAt: "2030-01-01T09:00:00.000Z" },
+        ),
+      ),
+    ).rejects.toThrow("database unavailable");
+    expect(mocks.release).toHaveBeenCalledTimes(1);
+  });
+
+  it("ignores a reschedule older than the stored interview state", async () => {
+    mocks.selectQueue.push([interview()]);
+    mocks.isStale.mockReturnValue(true);
+    const response = await POST(
+      request("BOOKING_RESCHEDULED", {}, { createdAt: "2020-01-01T09:00:00.000Z" }),
+    );
+
+    await expect(response.json()).resolves.toMatchObject({ ok: true, skipped: "stale event" });
+    expect(mocks.updateInterview).not.toHaveBeenCalled();
   });
 });

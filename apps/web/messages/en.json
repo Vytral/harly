@@ -1270,7 +1270,8 @@
       "returns": "Returns to {host}",
       "allow": "Allow {client} to use {workspace}?",
       "signed_in": "Signed in as {email}. The app acts as you and can only do what your role in Harly allows.",
-      "unverified_warning": "Harly doesn't recognize this app. Only continue if you started this connection yourself and trust {host} with your hiring data."
+      "unverified_warning": "Harly doesn't recognize this app. Only continue if you started this connection yourself and trust {host} with your hiring data.",
+      "unverified_write_warning": "This unverified app is asking for permission to change data (the write access listed below). Anyone can register an app with any name, so approve only if you know and control this app. It will be able to act as you."
     },
     "scope": {
       "read": "Read",
@@ -3172,7 +3173,7 @@
       "apply": "Apply",
       "remove": "Remove",
       "cancel": "Cancel",
-      "embedHelp": "Paste raw HTML, iframe, image, video, or any markup. Inserted at cursor.",
+      "embedHelp": "Paste an image, a video, or an iframe from YouTube, Vimeo or Loom. Other iframes and scripts are removed when the page is shown. Inserted at cursor.",
       "insert": "Insert"
     },
     "breadcrumb": {
@@ -12313,6 +12314,7 @@
         "invalidSettings": "Invalid settings.",
         "resendKeyRequired": "Add a Resend API key before enabling.",
         "webhookSecretRequired": "Add a webhook secret before enabling.",
+        "webhookSecretTooShort": "The webhook secret must be at least {min} characters long.",
         "invalidReplyDomain": "Enter a valid reply domain, for example replies.example.com.",
         "enterApiKeyToTest": "Enter an API key to test.",
         "enterSmtpHostAndPortToTest": "Enter an SMTP host and port to test.",
@@ -12386,6 +12388,7 @@
         "localPartRequired": "Enter a local-part.",
         "localPartTooLong": "Keep it under 64 characters.",
         "localPartFormat": "Only lowercase letters, digits, and dots.",
+        "invalidDisplayName": "The display name cannot contain < > \" @ or line breaks, and must be under 100 characters.",
         "invalidLocalPart": "Invalid local-part.",
         "memberNotFound": "Member not found.",
         "localPartTaken": "That local-part is already in use.",
@@ -12661,6 +12664,8 @@
         "reminderPending": "A reminder is already being sent.",
         "otpNotRequired": "OTP is not required for this signing link.",
         "codeRecentlySent": "A code was just sent. Wait a moment before asking for another.",
+        "tooManyCodes": "Too many codes were requested. Try again in an hour.",
+        "tooManyAttempts": "Too many verification attempts. Try again in an hour.",
         "challengeFailed": "Could not create a verification challenge.",
         "invalidCode": "Invalid verification code.",
         "invalidOrExpired": "Invalid or expired verification code."

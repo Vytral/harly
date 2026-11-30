@@ -296,8 +296,15 @@ export async function proxy(request: NextRequest) {
           return NextResponse.redirect(publicRedirectUrl(request, "/setup-2fa"));
         }
       }
-    } catch {
-      // DB query failure , allow through, server-side enforces as fallback.
+    } catch (error) {
+      // Fail closed: when the policy lookup errors we cannot tell whether an
+      // IP allowlist, domain restriction, forced 2FA or password change
+      // applies, so serving the page would silently bypass those policies.
+      console.error("[proxy] workspace security policy lookup failed", error);
+      return new NextResponse("Service temporarily unavailable. Please retry shortly.", {
+        status: 503,
+        headers: { "retry-after": "5" },
+      });
     }
   }
 

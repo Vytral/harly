@@ -1,6 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 
-import { InboundPayloadError, type CanonicalInboundEmail, type InboundEmailAdapter } from "./types";
+import {
+  InboundPayloadError,
+  senderAuthenticationPassed,
+  type CanonicalInboundEmail,
+  type InboundEmailAdapter,
+} from "./types";
 
 type PostmarkHeader = { Name: string; Value: string };
 
@@ -86,6 +91,10 @@ async function parse(rawBody: string): Promise<CanonicalInboundEmail> {
       content: Buffer.from(a.Content, "base64"),
     })),
     receivedAt: payload.Date ? new Date(payload.Date) : new Date(),
+    senderAuthenticated: senderAuthenticationPassed({
+      authenticationResults: findHeader(payload.Headers, "Authentication-Results"),
+      receivedSpf: findHeader(payload.Headers, "Received-SPF"),
+    }),
   };
 }
 

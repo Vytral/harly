@@ -721,6 +721,11 @@ export const workspaceSettings = pgTable("workspace_settings", {
   calApiKeyTag: text("cal_api_key_tag"),
   // Shared secret used to verify inbound Cal.com webhook signatures.
   calWebhookSecret: text("cal_webhook_secret"),
+  // Encrypted form of the secret above (AES-256-GCM, same helper as the API
+  // key). New writes go here and null the plaintext column; reads prefer these.
+  calWebhookSecretCiphertext: text("cal_webhook_secret_ciphertext"),
+  calWebhookSecretIv: text("cal_webhook_secret_iv"),
+  calWebhookSecretTag: text("cal_webhook_secret_tag"),
   // Outbound email config (bring-your-own Resend key or SMTP). Same
   // AES-256-GCM encryption as the AI/Cal.com keys above. When disabled, the
   // platform falls back to the RESEND_API_KEY/EMAIL_FROM env vars.
@@ -753,6 +758,10 @@ export const workspaceSettings = pgTable("workspace_settings", {
   // straight into resend.webhooks.verify as the svix secret). Plaintext —
   // same class as calWebhookSecret, not a bearer credential.
   emailInboundWebhookSecret: text("email_inbound_webhook_secret"),
+  // Encrypted form of the secret above; new writes go here, reads prefer it.
+  emailInboundWebhookSecretCiphertext: text("email_inbound_webhook_secret_ciphertext"),
+  emailInboundWebhookSecretIv: text("email_inbound_webhook_secret_iv"),
+  emailInboundWebhookSecretTag: text("email_inbound_webhook_secret_tag"),
   // Resend-only: API key for the follow-up emails.receiving.get() call.
   // Separate from the outbound emailApiKey* triple on purpose — inbound and
   // outbound providers are independent, so a workspace on SMTP-outbound +
@@ -993,6 +1002,10 @@ export const workspaceSettings = pgTable("workspace_settings", {
   docusealApiTokenIv: text("docuseal_api_token_iv"),
   docusealApiTokenTag: text("docuseal_api_token_tag"),
   docusealWebhookSecret: text("docuseal_webhook_secret"),
+  // Encrypted form of the secret above; new writes go here, reads prefer it.
+  docusealWebhookSecretCiphertext: text("docuseal_webhook_secret_ciphertext"),
+  docusealWebhookSecretIv: text("docuseal_webhook_secret_iv"),
+  docusealWebhookSecretTag: text("docuseal_webhook_secret_tag"),
   // Native signing rollout and workspace policy. Native is deliberately off
   // by default so each workspace can be enabled progressively.
   nativeSignEnabled: boolean("native_sign_enabled").default(true).notNull(),

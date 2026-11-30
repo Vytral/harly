@@ -2,6 +2,7 @@ import { Resend } from "resend";
 
 import {
   InboundPayloadError,
+  senderAuthenticationPassed,
   type CanonicalInboundEmail,
   type InboundEmailAdapter,
   type InboundParseContext,
@@ -164,6 +165,10 @@ async function parse(
     htmlBody: email.html ?? undefined,
     attachments: attachments.filter((a): a is NonNullable<typeof a> => a !== null),
     receivedAt: new Date(email.created_at),
+    senderAuthenticated: senderAuthenticationPassed({
+      authenticationResults: email.headers?.["authentication-results"],
+      receivedSpf: email.headers?.["received-spf"],
+    }),
   };
 }
 

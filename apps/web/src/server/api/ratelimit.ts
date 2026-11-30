@@ -77,8 +77,33 @@ export function rateLimitResultFromError(
   return rateLimit as RateLimitResult;
 }
 
+/** Hard ceiling on live buckets so a key-spraying caller cannot grow memory. */
+const MEMORY_STORE_MAX_BUCKETS = 10_000;
+/** Expired buckets are swept at most this often. */
+const MEMORY_STORE_SWEEP_INTERVAL_MS = 60_000;
+
 export class MemoryStore implements RateLimitStore {
   private buckets = new Map<string, Bucket>();
+  private lastSweepAt = 0;
+
+  /** Number of buckets currently held (test/diagnostic aid). */
+  get size(): number {
+    return this.buckets.size;
+  }
+
+  /** Drop expired buckets; if still over the cap, drop the oldest-inserted
+  // down to 90% of the cap so the full scan is amortised. */
+  private sweep(now: number) {
+    this.lastSweepAt = now;
+    for (const [key, bucket] of this.buckets) {
+      if (bucket.resetAt <= now) this.buckets.delete(key);
+    }
+    // Maps iterate in insertion order, so the first keys are the oldest.
+    for (const key of this.buckets.keys()) {
+      if (this.buckets.size < MEMORY_STORE_MAX_BUCKETS * 0.9) break;
+      this.buckets.delete(key);
+    }
+  }
 
   async consume(
     key: string,
@@ -86,6 +111,12 @@ export class MemoryStore implements RateLimitStore {
     windowMs: number,
   ): Promise<RateLimitResult> {
     const now = Date.now();
+    if (
+      now - this.lastSweepAt >= MEMORY_STORE_SWEEP_INTERVAL_MS ||
+      this.buckets.size >= MEMORY_STORE_MAX_BUCKETS
+    ) {
+      this.sweep(now);
+    }
     const existing = this.buckets.get(key);
 
     if (!existing || existing.resetAt <= now) {

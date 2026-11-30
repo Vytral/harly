@@ -5,6 +5,24 @@ import { eq } from "drizzle-orm";
 import { db, workspaceSettings } from "@harly/db";
 
 import { decryptSecret, isEncryptionConfigured } from "@/lib/crypto";
+import {
+  hasStoredWebhookSecret,
+  resolveWebhookSecret,
+} from "@/lib/webhook-secrets";
+
+function docusealStoredSecret(row: {
+  docusealWebhookSecret: string | null;
+  docusealWebhookSecretCiphertext: string | null;
+  docusealWebhookSecretIv: string | null;
+  docusealWebhookSecretTag: string | null;
+}) {
+  return {
+    plaintext: row.docusealWebhookSecret,
+    ciphertext: row.docusealWebhookSecretCiphertext,
+    iv: row.docusealWebhookSecretIv,
+    tag: row.docusealWebhookSecretTag,
+  };
+}
 
 /**
  * DocuSeal (self-hosted e-signature) per-workspace config. Unlike DocuSign there
@@ -82,6 +100,9 @@ export async function getWorkspaceEsignStatus(
       docusealUrl: workspaceSettings.docusealUrl,
       docusealApiTokenCiphertext: workspaceSettings.docusealApiTokenCiphertext,
       docusealWebhookSecret: workspaceSettings.docusealWebhookSecret,
+      docusealWebhookSecretCiphertext: workspaceSettings.docusealWebhookSecretCiphertext,
+      docusealWebhookSecretIv: workspaceSettings.docusealWebhookSecretIv,
+      docusealWebhookSecretTag: workspaceSettings.docusealWebhookSecretTag,
       offerSignatureChannel: workspaceSettings.offerSignatureChannel,
       offersRequireApproval: workspaceSettings.offersRequireApproval,
     })
@@ -98,8 +119,8 @@ export async function getWorkspaceEsignStatus(
     url,
     configuredUrl,
     hasToken: Boolean(row?.docusealApiTokenCiphertext) || Boolean(envToken()),
-    hasWebhookSecret: Boolean(row?.docusealWebhookSecret),
-    webhookSecret: row?.docusealWebhookSecret ?? null,
+    hasWebhookSecret: row ? hasStoredWebhookSecret(docusealStoredSecret(row)) : false,
+    webhookSecret: row ? resolveWebhookSecret(docusealStoredSecret(row)) : null,
     offerSignatureChannel: channel,
     offersRequireApproval: Boolean(row?.offersRequireApproval),
     encryptionReady: isEncryptionConfigured(),
@@ -121,6 +142,9 @@ export async function getWorkspaceEsignConfig(
       docusealApiTokenIv: workspaceSettings.docusealApiTokenIv,
       docusealApiTokenTag: workspaceSettings.docusealApiTokenTag,
       docusealWebhookSecret: workspaceSettings.docusealWebhookSecret,
+      docusealWebhookSecretCiphertext: workspaceSettings.docusealWebhookSecretCiphertext,
+      docusealWebhookSecretIv: workspaceSettings.docusealWebhookSecretIv,
+      docusealWebhookSecretTag: workspaceSettings.docusealWebhookSecretTag,
       offerSignatureChannel: workspaceSettings.offerSignatureChannel,
     })
     .from(workspaceSettings)
@@ -159,7 +183,25 @@ export async function getWorkspaceEsignConfig(
     baseUrl,
     apiUrl: `${baseUrl}/api`,
     apiToken,
-    webhookSecret: row.docusealWebhookSecret ?? null,
+    webhookSecret: resolveWebhookSecret(docusealStoredSecret(row)),
     offerSignatureChannel: channel,
   };
+}
+
+
+/** The workspace's DocuSeal webhook secret (encrypted-first, legacy fallback). */
+export async function getWorkspaceDocusealWebhookSecret(
+  workspaceId: string,
+): Promise<string | null> {
+  const [row] = await db
+    .select({
+      docusealWebhookSecret: workspaceSettings.docusealWebhookSecret,
+      docusealWebhookSecretCiphertext: workspaceSettings.docusealWebhookSecretCiphertext,
+      docusealWebhookSecretIv: workspaceSettings.docusealWebhookSecretIv,
+      docusealWebhookSecretTag: workspaceSettings.docusealWebhookSecretTag,
+    })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, workspaceId))
+    .limit(1);
+  return row ? resolveWebhookSecret(docusealStoredSecret(row)) : null;
 }

@@ -2,6 +2,8 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { deriveSubkey } from "@/lib/derive-subkey";
+
 export type StorageUploadIntent = {
   workspaceId: string;
   key: string;
@@ -11,13 +13,16 @@ export type StorageUploadIntent = {
 };
 
 function signingKey(): string {
-  const key = process.env.STORAGE_UPLOAD_SECRET ?? process.env.AI_ENCRYPTION_KEY;
-  if (!key) {
+  const dedicated = process.env.STORAGE_UPLOAD_SECRET;
+  if (dedicated) return dedicated;
+  const master = process.env.AI_ENCRYPTION_KEY;
+  if (!master) {
     throw new Error(
       "STORAGE_UPLOAD_SECRET (or AI_ENCRYPTION_KEY) is required for storage uploads.",
     );
   }
-  return key;
+  // Fallback: never sign with the encryption key itself.
+  return deriveSubkey(master, "storage-upload-intent");
 }
 
 function sign(payload: string) {

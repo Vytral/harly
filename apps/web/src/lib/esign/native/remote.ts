@@ -22,6 +22,8 @@ import {
 
 import { enqueueEmailOutbox, processEmailOutbox } from "@/lib/email/outbox-processor";
 import { encryptSecret } from "@/lib/crypto";
+import { deriveSubkey } from "@/lib/derive-subkey";
+import { enforcePersistentRateLimit, rateLimitResultFromError } from "@/server/api/ratelimit";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { purgeExpiredSignatureData } from "@/lib/esign/maintenance";
 import { nextOtpAttempt } from "@/lib/esign/otp-policy";
@@ -40,6 +42,22 @@ const tokenSchema = z.string().regex(/^[A-Za-z0-9_-]{32,128}$/);
 const OTP_TTL_MS = 10 * 60_000;
 const OTP_RESEND_COOLDOWN_MS = 30_000;
 const MAX_OTP_ATTEMPTS = 5;
+const OTP_HOUR_MS = 60 * 60_000;
+/** Codes a single recipient may request per hour, across all challenges. */
+const MAX_OTP_CHALLENGES_PER_HOUR = 5;
+/** Code submissions per recipient per hour; bounds failures across challenges. */
+const MAX_OTP_VERIFICATIONS_PER_HOUR = 15;
+
+/** Persistent (database-backed) hourly budget; true when the budget is spent. */
+async function otpBudgetExhausted(key: string, limit: number) {
+  try {
+    await enforcePersistentRateLimit(key, { limit, windowMs: OTP_HOUR_MS });
+    return false;
+  } catch (error) {
+    if (rateLimitResultFromError(error)) return true;
+    throw error;
+  }
+}
 const verificationCookie = "harly_native_sign_verified";
 
 function hash(value: string) {
@@ -47,9 +65,12 @@ function hash(value: string) {
 }
 
 function secret() {
-  const value = process.env.NATIVE_SIGN_SESSION_SECRET ?? process.env.AI_ENCRYPTION_KEY;
-  if (!value) throw new Error("NATIVE_SIGN_SESSION_SECRET is required for native signing.");
-  return value;
+  const dedicated = process.env.NATIVE_SIGN_SESSION_SECRET;
+  if (dedicated) return dedicated;
+  const master = process.env.AI_ENCRYPTION_KEY;
+  if (!master) throw new Error("NATIVE_SIGN_SESSION_SECRET is required for native signing.");
+  // Fallback: never sign with the encryption key itself.
+  return deriveSubkey(master, "native-sign-session");
 }
 
 function signedVerification(recipientId: string, challengeId: string) {
@@ -698,6 +719,11 @@ export async function requestNativeOtp(target: NativeSigningTarget) {
   await purgeExpiredSignatureData({ workspaceId: target.workspaceId });
   const [recent] = await db.select({ createdAt: nativeSignatureOtpChallenges.createdAt }).from(nativeSignatureOtpChallenges).where(and(eq(nativeSignatureOtpChallenges.recipientId, target.recipientId), gt(nativeSignatureOtpChallenges.createdAt, new Date(Date.now() - OTP_RESEND_COOLDOWN_MS)))).limit(1);
   if (recent) return { ok: false as const, error: t("codeRecentlySent"), retryAfterSeconds: OTP_RESEND_COOLDOWN_MS / 1000 };
+  // The per-challenge attempt cap resets with every new code, so also cap how
+  // many codes one recipient can mint per hour (email bombing, guessing runs).
+  if (await otpBudgetExhausted(`native-otp:issue:${target.recipientId}`, MAX_OTP_CHALLENGES_PER_HOUR)) {
+    return { ok: false as const, error: t("tooManyCodes") };
+  }
   const code = String(randomInt(100000, 1_000_000));
   // Protect the code before creating a challenge. A missing encryption key
   // must not leave an unverifiable challenge in the database.
@@ -713,6 +739,9 @@ export async function verifyNativeOtp(target: NativeSigningTarget, challengeId: 
   const t = await getTranslations("server.esign.remote");
   const parsed = z.object({ challengeId: z.uuid(), code: z.string().regex(/^\d{6}$/) }).safeParse({ challengeId, code });
   if (!parsed.success) return { ok: false as const, error: t("invalidCode") };
+  if (await otpBudgetExhausted(`native-otp:verify:${target.recipientId}`, MAX_OTP_VERIFICATIONS_PER_HOUR)) {
+    return { ok: false as const, error: t("tooManyAttempts") };
+  }
   return db.transaction(async (tx) => {
     const [challenge] = await tx
       .select()

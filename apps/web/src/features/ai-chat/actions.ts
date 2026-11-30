@@ -6,7 +6,10 @@ import { getTranslations } from "@/i18n/server";
 import { aiConversations, candidates, db } from "@harly/db";
 
 import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
-import { getCurrentPermissions } from "@/features/workspaces/permissions-server";
+import {
+  getCurrentPermissions,
+  requireCandidatePermission,
+} from "@/features/workspaces/permissions-server";
 import { searchWorkspace } from "@/features/search/data";
 import {
   getConversationMessages,
@@ -43,6 +46,13 @@ export async function getCandidateContextAction(candidateId: string): Promise<{
   const context = await getWorkspaceContextOrNull();
   if (!context) return null;
   if (!(await canViewCandidates())) return null;
+  // Role scope: a restricted member only resolves candidates they can open.
+  // Out-of-scope and unknown ids both return null.
+  try {
+    await requireCandidatePermission("candidates:view", candidateId);
+  } catch {
+    return null;
+  }
 
   const [candidate] = await db
     .select({

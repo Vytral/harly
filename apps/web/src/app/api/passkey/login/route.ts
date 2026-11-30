@@ -176,7 +176,14 @@ export async function POST(req: NextRequest) {
 
   // Create a session using better-auth's internal adapter.
   const ctx = await auth.$context;
-  const session = await ctx.internalAdapter.createSession(storedPasskey.userId);
+  const session = await ctx.internalAdapter.createSession(
+    storedPasskey.userId,
+    false,
+    {
+      ipAddress: clientIp(req),
+      userAgent: req.headers.get("user-agent")?.slice(0, 300) ?? undefined,
+    },
+  );
 
   if (!session) {
     return NextResponse.json(

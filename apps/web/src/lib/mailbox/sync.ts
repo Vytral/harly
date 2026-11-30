@@ -8,6 +8,7 @@ import { and, desc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
 import { getLocalUploadPath } from "@harly/storage";
+import { pinMailHost } from "@/lib/mailbox/host-policy";
 
 import { applications, candidates, db, mailAttachments, mailMessages, mailThreads, mailboxes, advisoryLockSql } from "@harly/db";
 
@@ -174,7 +175,8 @@ async function notifyTeamOfSyncedMessage(input: {
 async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number; skipped: number }> {
   const config = await getMailboxConfig(workspaceId);
   if (!config) return { imported: 0, skipped: 0 };
-  const client = new ImapFlow({ host: config.imap.host, port: config.imap.port, secure: config.imap.tls, auth: { user: config.imap.user, pass: config.imap.password }, logger: false });
+  const imapTarget = await pinMailHost(config.imap.host);
+  const client = new ImapFlow({ host: imapTarget.host, servername: imapTarget.servername, port: config.imap.port, secure: config.imap.tls, auth: { user: config.imap.user, pass: config.imap.password }, logger: false });
   let imported = 0; let skipped = 0;
   let nonFatalError: string | null = null;
   try {

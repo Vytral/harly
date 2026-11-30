@@ -29,6 +29,7 @@ export async function resolveWorkspaceActorUserId(
         and(
           eq(member.organizationId, workspaceId),
           eq(member.userId, preferredUserId),
+          eq(member.status, "active"),
         ),
       )
       .limit(1);
@@ -39,7 +40,11 @@ export async function resolveWorkspaceActorUserId(
     .select({ userId: member.userId })
     .from(member)
     .where(
-      and(eq(member.organizationId, workspaceId), eq(member.role, "owner")),
+      and(
+        eq(member.organizationId, workspaceId),
+        eq(member.role, "owner"),
+        eq(member.status, "active"),
+      ),
     )
     .limit(1);
 

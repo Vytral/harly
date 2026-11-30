@@ -10,8 +10,11 @@ import { getWorkspaceContext } from "@/features/workspaces/context";
 import { mailThreadScopeSql } from "@/features/mailbox/data";
 import { candidateScopeSql, jobScopeSql } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
-import { requirePermission } from "@/features/workspaces/permissions-server";
+import { requireCandidatePermission, requirePermission } from "@/features/workspaces/permissions-server";
 import { getMailboxConfig } from "@/lib/mailbox/config";
+import { pinMailHost } from "@/lib/mailbox/host-policy";
+import { findBlockingSuppression } from "@/lib/email/suppression";
+import { sanitizeComposerHtml } from "@/features/email-templates/template-html.server";
 import { createLogger } from "@/lib/logger";
 import { syncMailbox } from "@/lib/mailbox/sync";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
@@ -34,6 +37,7 @@ import {
   canonicalSendFailureMessage,
   conflictResult,
   isMailDeliveryConflictError,
+  SuppressedRecipientError,
   type MailDeliveryConflictCode,
 } from "@/lib/mail/delivery-state";
 
@@ -364,10 +368,17 @@ export async function replyMailboxThreadAction(input: {
   const mailboxConfig = thread.source === "imap" ? await getMailboxConfig(organization.id) : null;
 
   if (mailboxConfig) {
+    // Same gates as the canonical sender: a suppressed address is not emailed,
+    // and composer HTML is sanitized before it leaves.
+    const blocked = await findBlockingSuppression(organization.id, [thread.participantEmail], "transactional");
+    if (blocked) {
+      return { ok: false, error: canonicalSendFailureMessage(new SuppressedRecipientError(blocked.reason), t) };
+    }
+    const safeHtml = parsed.data.html?.trim() ? sanitizeComposerHtml(parsed.data.html).trim() : "";
     const delivery = await reserveLegacyMailDelivery({
       workspaceId: organization.id,
       idempotencyKey: parsed.data.idempotencyKey,
-      payload: { threadId: thread.id, body: parsed.data.body, html: parsed.data.html ?? null, subject, attachments: parsed.data.attachments },
+      payload: { threadId: thread.id, body: parsed.data.body, html: safeHtml || null, subject, attachments: parsed.data.attachments },
       candidateId: thread.candidateId,
       applicationId,
       threadId: thread.id,
@@ -377,13 +388,14 @@ export async function replyMailboxThreadAction(input: {
     if (delivery.kind === "in_progress") return conflictResult("delivery_in_progress", t);
     try {
       const { default: nodemailer } = await import("nodemailer");
-      const transport = nodemailer.createTransport({ host: mailboxConfig.smtp.host, port: mailboxConfig.smtp.port, secure: mailboxConfig.smtp.tls, auth: { user: mailboxConfig.smtp.user, pass: mailboxConfig.smtp.password } });
+      const smtpTarget = await pinMailHost(mailboxConfig.smtp.host);
+      const transport = nodemailer.createTransport({ host: smtpTarget.host, tls: { servername: smtpTarget.servername }, port: mailboxConfig.smtp.port, secure: mailboxConfig.smtp.tls, auth: { user: mailboxConfig.smtp.user, pass: mailboxConfig.smtp.password } });
       const info = await transport.sendMail({
         from: mailboxConfig.address,
         to: thread.participantEmail,
         subject,
         text: parsed.data.body,
-        html: parsed.data.html?.trim() || undefined,
+        html: safeHtml || undefined,
         attachments: attachments?.map((file) => ({ filename: file.filename, content: file.content, contentType: file.contentType })),
         inReplyTo: lastMessage?.messageId ?? undefined,
         references: lastMessage?.messageId ?? undefined,
@@ -394,9 +406,12 @@ export async function replyMailboxThreadAction(input: {
       let sentCopySaved = true;
       if (mailboxConfig.smtp.sentFolder) {
         const { ImapFlow } = await import("imapflow");
-        const client = new ImapFlow({ host: mailboxConfig.imap.host, port: mailboxConfig.imap.port, secure: mailboxConfig.imap.tls, auth: { user: mailboxConfig.imap.user, pass: mailboxConfig.imap.password }, logger: false });
         const raw = Buffer.from([`From: ${mailboxConfig.address}`, `To: ${thread.participantEmail}`, `Subject: ${subject}`, `Message-ID: ${info.messageId || delivery.messageId}`, lastMessage?.messageId ? `In-Reply-To: ${lastMessage.messageId}` : "", "Content-Type: text/plain; charset=utf-8", "", parsed.data.body].filter(Boolean).join("\r\n"));
-        try { await client.connect(); await client.append(mailboxConfig.smtp.sentFolder, raw); } catch { sentCopySaved = false; } finally { await client.logout().catch(() => undefined); }
+        try {
+          const imapTarget = await pinMailHost(mailboxConfig.imap.host);
+          const client = new ImapFlow({ host: imapTarget.host, servername: imapTarget.servername, port: mailboxConfig.imap.port, secure: mailboxConfig.imap.tls, auth: { user: mailboxConfig.imap.user, pass: mailboxConfig.imap.password }, logger: false });
+          try { await client.connect(); await client.append(mailboxConfig.smtp.sentFolder, raw); } finally { await client.logout().catch(() => undefined); }
+        } catch { sentCopySaved = false; }
       }
       await db.update(mailThreads).set({ lastMessageAt: now }).where(and(eq(mailThreads.id, thread.id), eq(mailThreads.workspaceId, organization.id)));
       await logAuditEvent({
@@ -468,6 +483,14 @@ export async function createMailboxThreadAction(input: {
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? t("actions.enterSubjectAndMessage") };
 
   await requirePermission("collab:write");
+  if (parsed.data.candidateId) {
+    // Role scope: out-of-scope and unknown candidates answer the same way.
+    try {
+      await requireCandidatePermission("collab:write", parsed.data.candidateId);
+    } catch {
+      return { ok: false, error: t("actions.candidateNotFound") };
+    }
+  }
   const { organization, user } = await getWorkspaceContext();
   const [candidate] = parsed.data.candidateId
     ? await db

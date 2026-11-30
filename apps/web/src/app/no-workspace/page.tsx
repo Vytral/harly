@@ -22,14 +22,19 @@ export default async function NoWorkspacePage() {
   if (context) redirect("/dashboard");
   if (!(await organizationExists())) redirect("/onboarding");
 
-  // Check if user has a pending invitation , if so, redirect to accept it.
-  const pendingInvitation = await getPendingInvitationForEmail(
-    session.user.email,
-  );
-  if (pendingInvitation) {
-    // Accept straight away: the recipient may never have opened the
-    // invitation email and simply signed in (with Google, for example).
-    redirect(`/invite/${pendingInvitation.id}?accept=1`);
+  // A pending invitation is only offered to an address the identity provider
+  // has verified (Google sign-in, for example). The invitation id is the proof
+  // of mailbox control, so redirecting by email to an unverified password
+  // account would hand it to anyone who registered with someone else's address.
+  if (session.user.emailVerified) {
+    const pendingInvitation = await getPendingInvitationForEmail(
+      session.user.email,
+    );
+    if (pendingInvitation) {
+      // Accept straight away: the recipient may never have opened the
+      // invitation email and simply signed in (with Google, for example).
+      redirect(`/invite/${pendingInvitation.id}?accept=1`);
+    }
   }
 
   return (

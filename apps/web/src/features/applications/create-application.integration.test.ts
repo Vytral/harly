@@ -8,6 +8,7 @@ import {
   applicationAnswers,
   applicationQuestions,
   applications,
+  candidateDeletionJobs,
   candidates,
   consentRecords,
   db,
@@ -247,7 +248,7 @@ describe.skipIf(!runPipelineIntegration)("createApplication (database)", () => {
     expect(second.ok).toBe(true);
   });
 
-  it("brings a trashed profile back for a public application, but never for portal or API", async () => {
+  it("starts a fresh profile for a public application and never revives a trashed one", async () => {
     const jobId = await openJob();
     const [trashed] = await db
       .insert(candidates)
@@ -271,9 +272,47 @@ describe.skipIf(!runPipelineIntegration)("createApplication (database)", () => {
 
     const outcome = await submit(jobId, email("trashed"));
     expect(outcome.ok).toBe(true);
+    if (!outcome.ok) return;
+    expect(outcome.candidate.id).not.toBe(trashed!.id);
+    expect(outcome.candidate.firstName).toBe("Ada");
     const [after] = await db.select().from(candidates).where(eq(candidates.id, trashed!.id));
-    expect(after?.deletedAt).toBeNull();
-    expect(after?.firstName).toBe("Ada");
+    expect(after?.deletedAt).not.toBeNull();
+    expect(after?.firstName).toBe("Old");
+  });
+
+  it("refuses a recruiter-side profile application that matches a trashed email", async () => {
+    const jobId = await openJob();
+    await db.insert(candidates).values({
+      workspaceId: fx.workspaceId,
+      firstName: "Old",
+      lastName: "Name",
+      email: email("trashed-manual"),
+      deletedAt: new Date(),
+    });
+
+    await expect(
+      createApplication({
+        workspaceId: fx.workspaceId,
+        jobId,
+        channel: "manual",
+        candidate: { kind: "profile", values: profile(email("trashed-manual")) },
+      }),
+    ).resolves.toEqual({ ok: false, code: "candidateNotFound" });
+  });
+
+  it("gives no new data to a profile that has an erasure request", async () => {
+    const jobId = await openJob();
+    const [live] = await db
+      .insert(candidates)
+      .values({ workspaceId: fx.workspaceId, firstName: "Gone", lastName: "Soon", email: email("erasing") })
+      .returning();
+    await db.insert(candidateDeletionJobs).values({
+      workspaceId: fx.workspaceId,
+      candidateId: live!.id,
+      dedupeKey: `test:${live!.id}`,
+    });
+
+    await expect(submit(jobId, email("erasing"))).resolves.toEqual({ ok: false, code: "candidateNotFound" });
   });
 
   describe("screening answers", () => {

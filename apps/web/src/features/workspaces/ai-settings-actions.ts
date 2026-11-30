@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { Output, generateText } from "ai";
+import { redactTestError } from "@/lib/ai/test-error";
 import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
 
@@ -251,18 +252,6 @@ export async function testAiConnectionAction(input: {
 }
 
 const connectionTestSchema = z.object({ reply: z.string() });
-
-/**
- * Redact any API-key material (e.g. "Incorrect API key provided: sk-***AB")
- * before surfacing the provider's error to the client (IA-13).
- */
-function redactTestError(error: unknown, apiKey: string, fallback: string): string {
-  const raw = error instanceof Error ? error.message : fallback;
-  return raw
-    .replace(/(sk-)[A-Za-z0-9_-]{4,}/g, "$1***REDACTED***")
-    .split(apiKey)
-    .join("***REDACTED***");
-}
 
 export async function saveAiAutoScoreAction(
   autoScore: boolean,

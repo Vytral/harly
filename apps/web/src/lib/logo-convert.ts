@@ -3,9 +3,24 @@ import { eq } from "drizzle-orm";
 
 import { db, organization as organizationTable } from "@harly/db";
 import { safeFetchImage } from "@/lib/ssrf";
+import { isWorkspaceStorageKey } from "@/lib/storage-validation";
 
 export type ImageFormat = "png" | "jpeg" | "webp";
 const MAX_LOGO_DOWNLOAD_BYTES = 5 * 1024 * 1024;
+const MAX_INPUT_PIXELS = 25_000_000;
+
+function openImage(input: Buffer) {
+  return sharp(input, { limitInputPixels: MAX_INPUT_PIXELS });
+}
+
+/** Local-storage logo keys a workspace may convert: its own images or logos only. */
+export function isOwnLogoStorageKey(organizationId: string, key: string): boolean {
+  if (key.includes("..") || key.includes("\\")) return false;
+  return (
+    isWorkspaceStorageKey(organizationId, key, "images") ||
+    key.startsWith(`logos/${organizationId}/`)
+  );
+}
 
 const EXTENSION_MIME_TYPES: Record<string, string> = {
   svg: "image/svg+xml",
@@ -75,7 +90,7 @@ export async function convertLogoForEmail(
   // untrimmed buffer if the image is a single flat colour (sharp throws).
   let trimmed = inputBuffer;
   try {
-    trimmed = await sharp(inputBuffer).trim().toBuffer();
+    trimmed = await openImage(inputBuffer).trim().toBuffer();
   } catch {
     // Nothing to trim (e.g. solid-colour image) — keep original.
   }
@@ -85,7 +100,7 @@ export async function convertLogoForEmail(
     inputMimeType === `image/${format}` &&
     !inputMimeType.includes("svg")
   ) {
-    const optimized = await sharp(trimmed)
+    const optimized = await openImage(trimmed)
       .resize(width, height, { fit: "inside", withoutEnlargement: true })
       .toFormat(format, { quality })
       .toBuffer();
@@ -97,7 +112,7 @@ export async function convertLogoForEmail(
   }
 
   // Convert SVG or other formats to target format
-  let pipeline = sharp(trimmed).resize(width, height, {
+  let pipeline = openImage(trimmed).resize(width, height, {
     fit: "inside",
     withoutEnlargement: true,
   });
@@ -151,7 +166,11 @@ export async function convertAndStoreLogo(input: {
   let buffer: Buffer;
   let contentType: string;
   if (logoUrl.startsWith("/uploads/")) {
-    buffer = await storage.read(logoUrl.slice("/uploads/".length));
+    const key = logoUrl.slice("/uploads/".length);
+    if (!isOwnLogoStorageKey(organizationId, key)) {
+      throw new Error("Logo must be one of this workspace's uploaded images.");
+    }
+    buffer = await storage.read(key);
     contentType = guessMimeTypeFromExtension(logoUrl);
   } else {
     const response = await safeFetchImage(logoUrl);

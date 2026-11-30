@@ -110,10 +110,12 @@ export function shouldBlockAuthPath(
  * (no internal detail) for blocked identity/security mutations while the
  * instance runs as a demo. Off entirely on normal installs.
  */
-export const demoGuardMiddleware = createAuthMiddleware(async (ctx) => {
+export async function demoGuardHandler(ctx: { path?: string }): Promise<void> {
   if (shouldBlockAuthPath(ctx.path)) {
     throw new APIError("FORBIDDEN", {
       message: "This action is disabled in the demo.",
     });
   }
-});
+}
+
+export const demoGuardMiddleware = createAuthMiddleware(demoGuardHandler);

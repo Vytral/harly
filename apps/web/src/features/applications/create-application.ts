@@ -9,6 +9,7 @@ import {
   applicationQuestions,
   applications,
   applicationStageHistory,
+  candidateDeletionJobs,
   candidateFiles,
   candidates,
   consentRecords,
@@ -83,8 +84,14 @@ type ChannelPolicy = {
    * their consent to the privacy notice is recorded.
    */
   selfServe: boolean;
-  /** A trashed profile with the same email is brought back (candidate applied again). */
-  restoreTrashedProfile: boolean;
+  /**
+   * What a trashed profile with the same email means. An anonymous applicant
+   * must never revive or overwrite it (it may be waiting for an erasure job, and
+   * knowing an email is not proof of owning the profile), so self-service
+   * channels start a fresh profile. Recruiter-side channels refuse instead of
+   * silently creating a duplicate.
+   */
+  trashedProfile: "refuse" | "start_fresh";
   /**
    * Parse the resume, look for duplicates and auto-score once stored. Off for
    * bulk imports, which would otherwise start one scoring job per row.
@@ -93,14 +100,14 @@ type ChannelPolicy = {
 };
 
 export const APPLICATION_CHANNELS: Record<ApplicationChannel, ChannelPolicy> = {
-  public_form: { source: "public_form", selfServe: true, restoreTrashedProfile: true, followUps: true },
-  public_api: { source: "public_form", selfServe: true, restoreTrashedProfile: true, followUps: true },
-  portal: { source: "portal", selfServe: true, restoreTrashedProfile: false, followUps: true },
-  api: { source: "api", selfServe: false, restoreTrashedProfile: false, followUps: true },
-  mcp: { source: "sourced", selfServe: false, restoreTrashedProfile: false, followUps: true },
-  pool: { source: "sourced", selfServe: false, restoreTrashedProfile: false, followUps: true },
-  csv_import: { source: "csv_import", selfServe: false, restoreTrashedProfile: false, followUps: false },
-  manual: { source: "manual", selfServe: false, restoreTrashedProfile: false, followUps: true },
+  public_form: { source: "public_form", selfServe: true, trashedProfile: "start_fresh", followUps: true },
+  public_api: { source: "public_form", selfServe: true, trashedProfile: "start_fresh", followUps: true },
+  portal: { source: "portal", selfServe: true, trashedProfile: "refuse", followUps: true },
+  api: { source: "api", selfServe: false, trashedProfile: "refuse", followUps: true },
+  mcp: { source: "sourced", selfServe: false, trashedProfile: "refuse", followUps: true },
+  pool: { source: "sourced", selfServe: false, trashedProfile: "refuse", followUps: true },
+  csv_import: { source: "csv_import", selfServe: false, trashedProfile: "refuse", followUps: false },
+  manual: { source: "manual", selfServe: false, trashedProfile: "refuse", followUps: true },
 };
 
 export type CreateApplicationFailureCode =
@@ -390,7 +397,7 @@ export async function createApplicationInTx(
     return { ok: false, code: "consentRequired" };
   }
 
-  const resolved = await resolveCandidate(tx, input, policy, now);
+  const resolved = await resolveCandidate(tx, input, policy);
   if (!resolved.ok) return resolved;
   const { candidate } = resolved;
 
@@ -648,7 +655,6 @@ async function resolveCandidate(
   tx: Tx,
   input: CreateApplicationInput,
   policy: ChannelPolicy,
-  now: Date,
 ): Promise<
   | { ok: true; candidate: Candidate }
   | { ok: false; code: "candidateNotFound" | "alreadyApplied" | "candidateBeingCreated" }
@@ -673,7 +679,7 @@ async function resolveCandidate(
   }
 
   const values = input.candidate.values;
-  const [existing] = await tx
+  const [found] = await tx
     .select()
     .from(candidates)
     .where(
@@ -682,15 +688,35 @@ async function resolveCandidate(
         sql`lower(${candidates.email}) = ${values.email.toLowerCase()}`,
       ),
     )
+    // A live profile wins over a trashed one with the same email.
+    .orderBy(sql`${candidates.deletedAt} is not null`, asc(candidates.createdAt))
     .limit(1);
+
+  if (found?.deletedAt && policy.trashedProfile === "refuse") {
+    return { ok: false, code: "candidateNotFound" };
+  }
+  // A trashed profile is never revived or updated from a self-service form.
+  const existing = found && !found.deletedAt ? found : undefined;
 
   const submittedAddress = values.address ?? values.location ?? null;
   const educationEntries = normalizeEducationEntries(values.educationEntries);
   const experienceEntries = normalizeExperienceEntries(values.experienceEntries);
 
   if (existing) {
-    // A live application blocks before anything is restored or updated, so a
-    // retry never undeletes a trashed profile just because it is not accepted.
+    // A profile with an erasure request, in any state, gets no new data: the
+    // purge job would delete it together with the application.
+    const [deletionJob] = await tx
+      .select({ id: candidateDeletionJobs.id })
+      .from(candidateDeletionJobs)
+      .where(
+        and(
+          eq(candidateDeletionJobs.workspaceId, workspaceId),
+          eq(candidateDeletionJobs.candidateId, existing.id),
+        ),
+      )
+      .limit(1);
+    if (deletionJob) return { ok: false, code: "candidateNotFound" };
+
     const [live] = await tx
       .select({ id: applications.id })
       .from(applications)
@@ -705,39 +731,7 @@ async function resolveCandidate(
       .limit(1);
     if (live) return { ok: false, code: "alreadyApplied" };
 
-    if (!existing.deletedAt) {
-      return { ok: true, candidate: await fillLocale(tx, existing, locale) };
-    }
-    if (!policy.restoreTrashedProfile) {
-      return { ok: false, code: "candidateNotFound" };
-    }
-    const [restored] = await tx
-      .update(candidates)
-      .set({
-        deletedAt: null,
-        firstName: values.firstName,
-        lastName: values.lastName,
-        phone: values.phone ?? existing.phone,
-        address: submittedAddress ?? existing.address,
-        linkedinUrl: values.linkedinUrl ?? existing.linkedinUrl,
-        githubUrl: values.githubUrl ?? existing.githubUrl,
-        websiteUrl: values.websiteUrl ?? existing.websiteUrl,
-        avatarUrl: values.photoUrl ?? existing.avatarUrl,
-        headline: values.headline ?? existing.headline,
-        educationEntries:
-          educationEntries.length > 0 ? educationEntries : existing.educationEntries,
-        experienceEntries:
-          experienceEntries.length > 0 ? experienceEntries : existing.experienceEntries,
-        skills: values.skills && values.skills.length > 0 ? values.skills : existing.skills,
-        experienceYears: values.experienceYears ?? existing.experienceYears,
-        preferredEmailLocale: existing.preferredEmailLocale ?? locale,
-        updatedAt: now,
-      })
-      .where(
-        and(eq(candidates.id, existing.id), eq(candidates.workspaceId, workspaceId)),
-      )
-      .returning();
-    return { ok: true, candidate: restored ?? existing };
+    return { ok: true, candidate: await fillLocale(tx, existing, locale) };
   }
 
   const [created] = await tx

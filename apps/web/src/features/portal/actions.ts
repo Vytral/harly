@@ -1,8 +1,9 @@
 "use server";
 
 import { cookies, headers } from "next/headers";
+import { after } from "next/server";
 import { createElement } from "react";
-import { and, eq, asc, count, desc, gt } from "drizzle-orm";
+import { and, eq, asc, desc } from "drizzle-orm";
 import { z } from "zod";
 import { getLocale, getTranslations } from "@/i18n/server";
 
@@ -12,7 +13,6 @@ import {
   jobs,
   offers,
   signatureRecipients,
-  candidatePortalMagicLinks,
 } from "@harly/db";
 import {
   PortalMagicLinkEmail,
@@ -26,6 +26,7 @@ import {
   resolvePortalSession,
 } from "@/lib/portal-auth";
 import { getWorkspaceEmailSender } from "@/lib/email";
+import { passesPortalRateLimit, pseudonymize } from "@/lib/portal-rate-limit";
 import { getPortalAuthMethods } from "@/lib/portal-auth-methods";
 import { findActiveCandidateByEmail } from "@/lib/portal-credentials";
 import { createLogger } from "@/lib/logger";
@@ -115,61 +116,32 @@ export async function sendPortalMagicLinkAction(
     return { ok: true };
   }
 
-  // Limit delivery per recipient as well as token creation. Replacing an
-  // unconsumed token alone does not stop an unauthenticated caller from
-  // repeatedly sending branded mail.
-  const [recent] = await db
-    .select({ count: count() })
-    .from(candidatePortalMagicLinks)
-    .where(
-      and(
-        eq(candidatePortalMagicLinks.workspaceId, workspaceId),
-        eq(candidatePortalMagicLinks.email, parsed.data),
-        gt(
-          candidatePortalMagicLinks.createdAt,
-          new Date(Date.now() - 15 * 60_000),
-        ),
-      ),
+  // Limit delivery per recipient as well as token creation. createMagicLinkToken
+  // deletes the recipient's earlier rows, so counting table rows can never
+  // reach the limit; use a persistent rate-limit bucket keyed by the
+  // pseudonymized address instead.
+  try {
+    const withinLimit = await passesPortalRateLimit(
+      `magicmail:${workspaceId}:${pseudonymize(`email:${parsed.data.toLowerCase()}`)}`,
+      [{ limit: 3, windowMs: 15 * 60_000 }],
     );
-  if ((recent?.count ?? 0) >= 3) {
-    return { ok: true };
+    if (!withinLimit) return { ok: true };
+  } catch {
+    return { ok: false, error: t("sendLinkFailed") };
   }
 
   try {
-    // Only an existing candidate gets a link. An address nobody applied with
-    // answers exactly like one that did, so the form cannot be used to find out
-    // who has applied; a candidate record is created when someone applies.
-    const candidate = await findActiveCandidateByEmail(workspaceId, parsed.data);
-    if (!candidate) return { ok: true };
-    const token = await createMagicLinkToken(workspaceId, parsed.data);
-    const appUrl = getHarlyPublicOrigin();
-    const url = `${appUrl}/portal/magic?token=${token}`;
-
-    // Development only: print the link instead of mailing it when no sender
-    // is configured or the address is on a reserved test domain (RFC 2606),
-    // so demo candidates can sign in locally without real mail going out.
-    // magicLinkDelivery() never returns "log" in production.
+    // Whether a link can be delivered at all depends on the installation, not on
+    // the address, so it can be reported before looking anyone up.
     const sender = await getWorkspaceEmailSender(workspaceId);
     const delivery = magicLinkDelivery({
       nodeEnv: process.env.NODE_ENV,
       hasSender: Boolean(sender),
       email: parsed.data,
     });
-    if (delivery === "send" && sender) {
-      await sender.send({
-        to: parsed.data,
-        subject: portalMagicLinkSubject(candidate?.preferredEmailLocale),
-        react: createElement(PortalMagicLinkEmail, {
-          candidateName: candidate?.firstName,
-          loginUrl: url,
-          locale: candidate?.preferredEmailLocale,
-        }),
-      });
-    } else if (delivery === "log") {
-      console.info(`[portal] Magic link for ${parsed.data}: ${url}`);
-    } else {
-      // Production without a working sender: nothing was delivered, so do not
-      // claim it was.
+    if (delivery === "drop") {
+      // Production without a working sender: nothing would be delivered, so do
+      // not claim it was.
       log.error(
         { workspaceId },
         "Portal magic link not delivered: no email sender is configured",
@@ -177,6 +149,40 @@ export async function sendPortalMagicLinkAction(
       return { ok: false, error: t("sendLinkFailed") };
     }
 
+    // The lookup, the token and the email all happen after the response, so the
+    // time this action takes is the same whether or not the address applied.
+    const email = parsed.data;
+    after(async () => {
+      try {
+        // Only an existing candidate gets a link. An address nobody applied with
+        // answers exactly like one that did, so the form cannot be used to find
+        // out who has applied; a candidate record is created when someone applies.
+        const candidate = await findActiveCandidateByEmail(workspaceId, email);
+        if (!candidate) return;
+        const token = await createMagicLinkToken(workspaceId, email);
+        const url = `${getHarlyPublicOrigin()}/portal/magic?token=${token}`;
+
+        // Development only: print the link instead of mailing it when no sender
+        // is configured or the address is on a reserved test domain (RFC 2606),
+        // so demo candidates can sign in locally without real mail going out.
+        // magicLinkDelivery() never returns "log" in production.
+        if (delivery === "send" && sender) {
+          await sender.send({
+            to: email,
+            subject: portalMagicLinkSubject(candidate.preferredEmailLocale),
+            react: createElement(PortalMagicLinkEmail, {
+              candidateName: candidate.firstName,
+              loginUrl: url,
+              locale: candidate.preferredEmailLocale,
+            }),
+          });
+        } else {
+          console.info(`[portal] Magic link for ${email}: ${url}`);
+        }
+      } catch (err) {
+        log.error(err, "sendPortalMagicLinkAction failed");
+      }
+    });
     return { ok: true };
   } catch (err) {
     log.error(err, "sendPortalMagicLinkAction failed");

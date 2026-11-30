@@ -30,6 +30,7 @@ import {
   decodeComposerAttachments,
 } from "@/features/mailbox/compose-shared";
 import { getWorkspaceContext } from "@/features/workspaces/context";
+import { candidateMentionRecipients } from "@/features/candidates/mention-visibility";
 import { logAuditEvent } from "@/lib/audit-log";
 import { getWorkspaceEmailSender } from "@/lib/email";
 import { withDeliveryBudget } from "@/lib/email/delivery-budget";
@@ -447,8 +448,16 @@ export async function createCandidateNote(input: {
         },
       });
 
-      // One "mentioned you" event per teammate , skips self-mentions.
-      const notifiable = mentions.filter((m) => m.userId !== user.id);
+      // One "mentioned you" event per teammate , skips self-mentions and
+      // anyone whose role cannot open this candidate.
+      const visibleToMentioned = await candidateMentionRecipients(tx, {
+        workspaceId: input.workspaceId,
+        candidateId: input.candidateId,
+        userIds: mentions.map((m) => m.userId),
+      });
+      const notifiable = mentions.filter(
+        (m) => m.userId !== user.id && visibleToMentioned.has(m.userId),
+      );
       if (notifiable.length > 0) {
         await tx.insert(activityEvents).values(
           notifiable.map((m) => ({
