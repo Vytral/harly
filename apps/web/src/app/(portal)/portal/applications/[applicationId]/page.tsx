@@ -28,7 +28,7 @@ import {
   ChevronLeftIcon,
 } from "lucide-react";
 import { formatShort } from "@/lib/date";
-import { formatEnumLabel } from "@/lib/format";
+import { interviewTypeTitle } from "@/features/interviews/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +41,7 @@ type PortalT = Awaited<ReturnType<typeof getTranslations>>;
 
 function synthesizeActivities(
   t: PortalT,
+  typeTitle: (type: string) => string,
   app: { id: string; status: string; appliedAt: Date; updatedAt: Date },
   interviews: Awaited<ReturnType<typeof getPortalApplicationInterviews>>,
 ): ActivityItem[] {
@@ -56,14 +57,14 @@ function synthesizeActivities(
       items.push({
         id: `${iv.id}-done`,
         type: "interview_completed",
-        label: t("activityInterviewCompleted", { title: iv.title ?? formatEnumLabel(iv.type) }),
+        label: t("activityInterviewCompleted", { title: iv.title ?? typeTitle(iv.type) }),
         timestamp: new Date(iv.scheduledAt.getTime() + iv.durationMins * 60_000),
       });
     } else if (iv.status === "scheduled") {
       items.push({
         id: `${iv.id}-sched`,
         type: "interview_scheduled",
-        label: t("activityInterviewScheduled", { title: iv.title ?? formatEnumLabel(iv.type) }),
+        label: t("activityInterviewScheduled", { title: iv.title ?? typeTitle(iv.type) }),
         timestamp: iv.scheduledAt,
       });
     }
@@ -93,6 +94,7 @@ export default async function ApplicationDetailPage({
 }: PageProps) {
   const t = await getTranslations("pages.portalApplicationDetail.page");
   const labels = enumLabels(await getTranslations("labels.enums"));
+  const tInterviews = await getTranslations("labels.interviews");
   const locale = await getLocale();
   const { applicationId } = await params;
   const searchParamsMap = await searchParams;
@@ -162,7 +164,7 @@ export default async function ApplicationDetailPage({
     showStages: showStatus,
     orgName,
   }, tProgress);
-  const activities = synthesizeActivities(t, appRow, interviewsList);
+  const activities = synthesizeActivities(t, (type) => interviewTypeTitle(tInterviews, type), appRow, interviewsList);
 
   // The offer, whatever channel it was sent through. For DocuSeal offers
   // `?signed=pending` is set as the completed_redirect_url after the signing
@@ -208,7 +210,7 @@ export default async function ApplicationDetailPage({
     },
   ].filter((detail): detail is { label: string; value: string } => Boolean(detail.value));
   const meta = details.map((detail) => detail.value);
-  const toItem = (iv: (typeof interviewsList)[number]) => ({ ...iv, title: iv.title ?? formatEnumLabel(iv.type) });
+  const toItem = (iv: (typeof interviewsList)[number]) => ({ ...iv, title: iv.title ?? interviewTypeTitle(tInterviews, iv.type) });
   const company = orgName ?? t("companyFallback");
 
   return (
