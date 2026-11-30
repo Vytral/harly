@@ -99,18 +99,79 @@ function SheetOverlay({
   )
 }
 
+type SheetSize = "default" | "wide"
+
+/** Side-sheet widths from DESIGN.md: 480 for forms, 560 for two-column rows. */
+const sheetSizeClasses: Record<SheetSize, string> = {
+  default: "sm:max-w-[480px]",
+  wide: "sm:max-w-[560px]",
+}
+
+type SheetContentProps = Omit<
+  React.ComponentProps<typeof SheetPrimitive.Content>,
+  "title"
+> & {
+  side?: "top" | "right" | "bottom" | "left"
+  showCloseButton?: boolean
+  /**
+   * Width of a left or right sheet: `default` 480, `wide` 560. Defaults to
+   * `default` when `title` is set; otherwise the legacy narrow width applies
+   * unless a size is given.
+   */
+  size?: SheetSize
+  /**
+   * Renders the standard form layout: a header with this title (and
+   * `description`), a scrollable body holding `children` and, when `footer`
+   * is set, a sticky footer (Cancel, then the primary on the right).
+   */
+  title?: React.ReactNode
+  description?: React.ReactNode
+  footer?: React.ReactNode
+}
+
 function SheetContent({
   className,
   children,
   side = "right",
   showCloseButton = true,
+  size,
+  title,
+  description,
+  footer,
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Content> & {
-  side?: "top" | "right" | "bottom" | "left"
-  showCloseButton?: boolean
-}) {
+}: SheetContentProps) {
   const t = useTranslations("ui.sheet")
   const { useMobileDrawer } = React.useContext(SheetContext)
+  const structured = title !== undefined
+  const resolvedSize = size ?? (structured ? "default" : undefined)
+  const ClosePrimitive = useMobileDrawer ? DrawerPrimitive.Close : SheetPrimitive.Close
+  const closeButton = showCloseButton ? (
+    <ClosePrimitive data-slot="sheet-close" className={sheetCloseClasses}>
+      <XIcon className="size-4" />
+      <span className="sr-only">{t("close")}</span>
+    </ClosePrimitive>
+  ) : null
+
+  const body = structured ? (
+    <>
+      <SheetHeader className="relative shrink-0 border-b border-hairline px-5 py-4 pr-14">
+        <SheetTitle>{title}</SheetTitle>
+        {description ? <SheetDescription>{description}</SheetDescription> : null}
+        {closeButton}
+      </SheetHeader>
+      <SheetBody>{children}</SheetBody>
+      {footer ? (
+        <SheetFooter className="shrink-0 flex-row justify-end px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          {footer}
+        </SheetFooter>
+      ) : null}
+    </>
+  ) : (
+    <>
+      {children}
+      {closeButton}
+    </>
+  )
 
   if (useMobileDrawer) {
     return (
@@ -124,14 +185,8 @@ function SheetContent({
           )}
           {...props}
         >
-          <DrawerPrimitive.Handle className="mx-auto mt-3 h-1.5 w-10 rounded-full bg-muted-foreground/30" />
-          {children}
-          {showCloseButton && (
-            <DrawerPrimitive.Close className={sheetCloseClasses}>
-              <XIcon className="size-4" />
-              <span className="sr-only">{t("close")}</span>
-            </DrawerPrimitive.Close>
-          )}
+          <DrawerPrimitive.Handle className="mx-auto mt-3 h-1.5 w-10 shrink-0 rounded-full bg-muted-foreground/30" />
+          {body}
         </DrawerPrimitive.Content>
       </DrawerPrimitive.Portal>
     )
@@ -142,6 +197,7 @@ function SheetContent({
       <SheetOverlay />
       <SheetPrimitive.Content
         data-slot="sheet-content"
+        data-size={resolvedSize}
         className={cn(
           "fixed z-50 flex flex-col gap-4 overflow-y-auto bg-pure-snow text-near-ink shadow-[var(--shadow-float)] outline-none ease-out data-[state=closed]:animate-out data-[state=closed]:duration-[160ms] data-[state=open]:animate-in data-[state=open]:duration-[220ms] motion-reduce:animate-none",
           // Floating drawer: 8px inset from the viewport, 16px radius all round.
@@ -153,19 +209,26 @@ function SheetContent({
             "inset-x-2 top-2 h-auto rounded-[var(--radius-card)] data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top",
           side === "bottom" &&
             "inset-x-2 bottom-2 h-auto rounded-[var(--radius-card)] data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom",
+          resolvedSize && (side === "right" || side === "left") && sheetSizeClasses[resolvedSize],
+          structured && "gap-0 overflow-hidden p-0",
           className
         )}
         {...props}
       >
-        {children}
-        {showCloseButton && (
-          <SheetPrimitive.Close className={sheetCloseClasses}>
-            <XIcon className="size-4" />
-            <span className="sr-only">{t("close")}</span>
-          </SheetPrimitive.Close>
-        )}
+        {body}
       </SheetPrimitive.Content>
     </SheetPortal>
+  )
+}
+
+/** Scrollable middle of a sheet between a fixed header and footer. */
+function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sheet-body"
+      className={cn("min-h-0 flex-1 overflow-y-auto px-5 py-5", className)}
+      {...props}
+    />
   )
 }
 
@@ -199,13 +262,13 @@ function SheetTitle({
   const { useMobileDrawer } = React.useContext(SheetContext)
 
   if (useMobileDrawer) {
-    return <DrawerPrimitive.Title data-slot="sheet-title" className={cn("text-[18px] leading-snug font-semibold tracking-tight text-near-ink", className)} {...props} />
+    return <DrawerPrimitive.Title data-slot="sheet-title" className={cn("text-heading font-semibold text-near-ink", className)} {...props} />
   }
 
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn("text-[18px] leading-snug font-semibold tracking-tight text-near-ink", className)}
+      className={cn("text-heading font-semibold text-near-ink", className)}
       {...props}
     />
   )
@@ -218,13 +281,13 @@ function SheetDescription({
   const { useMobileDrawer } = React.useContext(SheetContext)
 
   if (useMobileDrawer) {
-    return <DrawerPrimitive.Description data-slot="sheet-description" className={cn("text-sm leading-6 text-soft-ink", className)} {...props} />
+    return <DrawerPrimitive.Description data-slot="sheet-description" className={cn("text-body text-soft-ink", className)} {...props} />
   }
 
   return (
     <SheetPrimitive.Description
       data-slot="sheet-description"
-      className={cn("text-sm leading-6 text-soft-ink", className)}
+      className={cn("text-body text-soft-ink", className)}
       {...props}
     />
   )
@@ -245,12 +308,15 @@ function useMediaQuery(query: string) {
   return matches
 }
 
+export type { SheetSize }
+
 export {
   Sheet,
   SheetTrigger,
   SheetClose,
   SheetContent,
   SheetHeader,
+  SheetBody,
   SheetFooter,
   SheetTitle,
   SheetDescription,

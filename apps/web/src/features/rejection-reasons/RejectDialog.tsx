@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SettingRow } from "@/components/ui/setting-row";
+import { SubjectRow } from "@/components/ui/subject-row";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { rejectApplicationsAction } from "@/features/candidates/actions";
@@ -247,6 +248,8 @@ function RejectDialogBody({
           {t("description")}
         </DialogDescription>
       </DialogHeader>
+
+      {bulk ? null : <SubjectRow name={first.candidateName} jobTitle={first.jobTitle} />}
 
       {loadError ? <Callout tone="danger">{loadError}</Callout> : null}
 

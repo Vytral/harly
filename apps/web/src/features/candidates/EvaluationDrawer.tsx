@@ -14,7 +14,7 @@ import {
 } from "@/features/candidates/actions";
 import { useAdvanceAfterDecision } from "@/features/candidates/queue-navigation-context";
 import { Button } from "@/components/ui/button";
-import { SidePanel } from "@/components/ui/side-panel";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import {
   MagicWandDuotoneIcon,
@@ -156,33 +156,36 @@ export function EvaluationDrawer({
   }
 
   return (
-    <SidePanel
+    <Sheet
       open={open}
       onOpenChange={setOpen}
-      trigger={trigger}
-      title={
-        interviewLabel
-          ? t("titleWithInterview", { interview: interviewLabel })
-          : stageName
-            ? t("titleWithStage", { stage: stageLabel(stageName, tStages) })
-            : t("title")
-      }
-      description={t("description")}
-      footer={
-        <>
-          <Button
-            variant="outline"
-            disabled={isPending}
-            onClick={() => setOpen(false)}
-          >
-            {t("cancel")}
-          </Button>
-          <Button onClick={submit} disabled={isPending}>
-            {isPending ? t("saving") : t("save")}
-          </Button>
-        </>
-      }
+      mobilePresentation="bottom-on-mobile"
     >
+      {trigger ? <SheetTrigger asChild>{trigger}</SheetTrigger> : null}
+      <SheetContent
+        title={
+          interviewLabel
+            ? t("titleWithInterview", { interview: interviewLabel })
+            : stageName
+              ? t("titleWithStage", { stage: stageLabel(stageName, tStages) })
+              : t("title")
+        }
+        description={t("description")}
+        footer={
+          <>
+            <Button
+              variant="outline"
+              disabled={isPending}
+              onClick={() => setOpen(false)}
+            >
+              {t("cancel")}
+            </Button>
+            <Button onClick={submit} disabled={isPending}>
+              {isPending ? t("saving") : t("save")}
+            </Button>
+          </>
+        }
+      >
       <div className="space-y-5">
         <div className="space-y-2">
           <p className="text-[13px] font-medium tracking-tight text-foreground/90">
@@ -300,6 +303,7 @@ export function EvaluationDrawer({
 ) : null}
         </div>
       </div>
-    </SidePanel>
+      </SheetContent>
+    </Sheet>
   );
 }

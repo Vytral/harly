@@ -30,7 +30,8 @@ import {
   type ScheduleCalConfig,
   type ScheduleMemberOption,
 } from "./schedule-types";
-import { SidePanel } from "@/components/ui/side-panel";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { SubjectRow } from "@/components/ui/subject-row";
 import { Textarea } from "@/components/ui/textarea";
 import {
   getBrowserTimeZone,
@@ -110,6 +111,9 @@ export function ScheduleDrawer({
   const [checkingAvailability, setCheckingAvailability] = useState(false);
 
   const hasApplication = applications.length > 0;
+  const selectedApplication = applications.find(
+    (application) => application.applicationId === applicationId,
+  );
   const hasCandidateEmail = Boolean(candidateEmail.trim());
   const memberOptions = useMemo(
     () => members.map((m: ScheduleMemberOption) => ({ ...m, image: m.image ?? null })),
@@ -259,10 +263,13 @@ export function ScheduleDrawer({
   }
 
   return (
-    <SidePanel
+    <Sheet
       open={open}
       onOpenChange={setOpen}
-      trigger={trigger}
+      mobilePresentation="bottom-on-mobile"
+    >
+      {trigger ? <SheetTrigger asChild>{trigger}</SheetTrigger> : null}
+      <SheetContent
         title={t("title")}
         description={t("description")}
         footer={
@@ -280,6 +287,12 @@ export function ScheduleDrawer({
           </>
         }
       >
+        <SubjectRow
+          name={candidateName}
+          jobTitle={selectedApplication?.jobTitle}
+          stageName={selectedApplication?.currentStageName}
+          className="mb-5"
+        />
         {!hasApplication ? (
           <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
             {t("noApplicationsDescription")}
@@ -529,7 +542,8 @@ export function ScheduleDrawer({
             </label>
           </div>
         )}
-    </SidePanel>
+      </SheetContent>
+    </Sheet>
   );
 }
 

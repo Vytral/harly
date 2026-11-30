@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SidePanel } from "@/components/ui/side-panel";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 
 const BULK_VARIABLES = variablesForType("general");
@@ -126,9 +126,12 @@ export function BulkEmailDrawer({
   }
 
   return (
-    <SidePanel
-        open={open}
-        onOpenChange={onOpenChange}
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      mobilePresentation="bottom-on-mobile"
+    >
+      <SheetContent
         title={t("title", { count: candidateIds.length })}
         description={t("variablesHint", { example: "{{candidate_first_name}}" })}
         footer={
@@ -266,6 +269,7 @@ export function BulkEmailDrawer({
             </section>
           ) : null}
         </div>
-      </SidePanel>
+      </SheetContent>
+    </Sheet>
   );
 }

@@ -8,6 +8,7 @@ import Link from "next/link";
 
 import { sendCandidateMessage, generateEmailDraftAction } from "@/features/candidates/actions";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
+import { SubjectRow } from "@/components/ui/subject-row";
 import { EMAIL_DRAFT_TYPES, type EmailDraftType } from "@/features/candidates/email-draft-types";
 import {
   interpolateTemplate,
@@ -69,6 +70,7 @@ export function EmailDrawer({
         description={t("description")}
       >
         <div className="space-y-4">
+          <SubjectRow name={name} />
           {aiConfigured ? (
             <div className="space-y-2 rounded-xl border bg-muted/30 p-3.5">
               <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">{t("draftWithAi")}</p>
