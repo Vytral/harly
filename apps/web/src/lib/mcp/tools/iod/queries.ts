@@ -35,7 +35,7 @@ export type InterviewListFilters = {
   jobId?: string;
   applicationId?: string;
   interviewerId?: string;
-  status?: "scheduled" | "completed" | "canceled";
+  status?: "scheduled" | "completed" | "canceled" | "no_show";
   limit: number;
   offset: number;
 };

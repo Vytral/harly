@@ -230,9 +230,9 @@ async function portalText(input: {
   when: Date;
   requestedTimeZone?: string | null;
   actorId: string | null;
-  database: Database;
 }) {
-  const [candidate] = await input.database
+  // Reads only: the candidate's language and zone need no part of the transaction.
+  const [candidate] = await db
     .select({
       locale: candidates.preferredEmailLocale,
       timezone: candidates.timezone,
@@ -252,7 +252,6 @@ async function portalText(input: {
     requested: input.requestedTimeZone ?? null,
     candidateTimeZone: candidate?.timezone,
     actorId: input.actorId,
-    database: input.database,
   });
   const t = translatorFor(locale, "server.interviews.actions");
   const when = formatInterviewWhen(input.when, zone, locale);
@@ -441,7 +440,6 @@ export async function createInterview(
         when: interview.scheduledAt,
         requestedTimeZone: options.timeZone,
         actorId: ctx.actorUserId,
-        database: tx as unknown as Database,
       })),
       href: `/portal/applications/${application.id}`,
       metadata: { interviewId: interview.id, applicationId: application.id },
@@ -709,7 +707,6 @@ export async function updateInterview(
           when: row.scheduledAt,
           requestedTimeZone: options.timeZone,
           actorId: ctx.actorUserId,
-          database: tx as unknown as Database,
         })),
         href: `/portal/applications/${row.applicationId}`,
         metadata: { interviewId, applicationId: row.applicationId },
@@ -846,7 +843,6 @@ export async function closeInterview(
           action: "canceled",
           when: row.scheduledAt,
           actorId: ctx.actorUserId,
-          database: tx as unknown as Database,
         })),
         href: `/portal/applications/${row.applicationId}`,
         metadata: { interviewId, applicationId: row.applicationId },

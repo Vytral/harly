@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, inArray, notInArray } from "drizzle-orm";
+import { and, asc, eq, notInArray } from "drizzle-orm";
 
 import {
   db,
@@ -100,11 +100,6 @@ export async function loadInterviewAttendeeEmails(input: {
   return [...new Set(emails)];
 }
 
-/** Ids of the people who owe feedback: the lead and panelists, not observers. */
-export function interviewersOwingFeedback(people: readonly InterviewPerson[]): string[] {
-  return people.filter((p) => p.role !== "observer").map((p) => p.userId);
-}
-
 /**
  * Make the participant rows match the requested people. `leadId` also lives on
  * `interviews.interviewerId`; it is mirrored here as role `lead` so every
@@ -154,25 +149,4 @@ export async function replaceInterviewParticipants(
         set: { role },
       });
   }
-}
-
-/** Interview ids on which the user is lead or panelist (`mine`). */
-export async function interviewIdsForUser(
-  workspaceId: string,
-  userId: string,
-  candidateInterviewIds: readonly string[],
-  database: Executor = db,
-): Promise<Set<string>> {
-  if (candidateInterviewIds.length === 0) return new Set();
-  const rows = await database
-    .select({ id: interviewParticipants.interviewId })
-    .from(interviewParticipants)
-    .where(
-      and(
-        eq(interviewParticipants.workspaceId, workspaceId),
-        eq(interviewParticipants.userId, userId),
-        inArray(interviewParticipants.interviewId, [...candidateInterviewIds]),
-      ),
-    );
-  return new Set(rows.map((row) => row.id));
 }

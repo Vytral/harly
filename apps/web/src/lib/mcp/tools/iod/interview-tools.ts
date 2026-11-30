@@ -94,7 +94,7 @@ export const interviewTools = [
       jobId: z.string().optional().describe("Only interviews for this job (jobs_list)."),
       applicationId: z.string().optional().describe("Only interviews for this application."),
       interviewerId: z.string().optional().describe("Only interviews run by this user id."),
-      status: z.enum(["scheduled", "completed", "canceled"]).optional().describe("Filter by status."),
+      status: z.enum(["scheduled", "completed", "canceled", "no_show"]).optional().describe("Filter by status. no_show: the candidate did not attend."),
       ...paginationInput,
     }),
     async run(input, ctx) {

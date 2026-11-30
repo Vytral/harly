@@ -42,6 +42,11 @@ cannot create the external event.
     on-site interview. When several providers are connected, Harly prefers Zoom,
     then Teams, then Meet, then Jitsi.
   </Step>
+  <Step title="Add the right text in the right box">
+    **Message for the candidate** appears in the invitation email and the
+    calendar event. **Internal notes** are for your team only and are never sent
+    to the candidate or written to a calendar event the candidate is on.
+  </Step>
   <Step title="Confirm">
     Save the interview. Harly writes the calendar event, invites attendees, and
     adds the video link. The interview appears under **Calendars** and on the
@@ -49,12 +54,58 @@ cannot create the external event.
   </Step>
 </Steps>
 
+Only applications that are still active can take an interview: Harly refuses to
+schedule on a rejected, hired, or withdrawn application.
+
+### Panels
+
+Add more than one interviewer and they share one interview, one candidate
+invitation, and one calendar event. Every interviewer gets their own email with
+a calendar file, whichever video tool or calendar you use, and every interviewer
+owes their own feedback. Harly warns you when the candidate already has another
+interview at an overlapping time and refuses an interviewer double booking.
+
+<Note>
+  The availability check reads the one Google Calendar connected to the
+  workspace, not each person's own calendar, plus every interviewer's and the
+  candidate's interviews in Harly. A connected workspace calendar cannot tell
+  Harly what is on an individual's agenda.
+</Note>
+
+### Reminders
+
+About 24 hours before an interview Harly emails a reminder once to the candidate
+and to each interviewer. Moving the interview resets the reminder. Candidates can
+also confirm they will attend, or ask for a new time, from their
+[portal](/product/candidate-portal); a request reaches the interviewers and the
+job's recruiters as a notification, and the interview is not moved until someone
+edits it.
+
 ## Reschedule and cancel
 
 Editing or canceling an interview updates the calendar event and the video
-meeting. If the provider is unavailable, Harly keeps the local change and shows
-a sync warning you can retry — do not create a second event to work around a
-warning.
+meeting. Harly saves the change first and then updates the providers. If the
+provider is unavailable, Harly keeps the local change and shows a sync warning
+you can retry — do not create a second event to work around a warning. Retries
+stop on their own after ten failed attempts, when the interview is canceled or
+already past, or when you disconnect the provider or switch its calendar.
+
+Only a real change reaches the providers and the candidate: a new time, length,
+format, place, or meeting link sends the candidate an update; changing the
+title, type, or internal notes does not. If the meeting link changes, the
+candidate is always told.
+
+Interviews booked through Cal.com are created, moved, and
+canceled the same way. Canceling or moving one in Harly cancels or moves the
+booking in Cal.com; Cal.com already confirms its own bookings to the candidate,
+so Harly emails only the interviewers.
+
+## Close an interview
+
+Once the time has passed, mark the interview **Completed**, or **No-show** if the
+candidate did not attend. Interviews that ended without being closed are listed
+on the dashboard so a coordinator can close them. Completing an interview, or
+simply letting its time pass, asks each interviewer for feedback.
 
 <Warning>
   If a calendar shows `invalid_grant`, the refresh token was revoked or expired.
@@ -68,9 +119,24 @@ A scorecard turns interview feedback into comparable, structured input. Assign a
 scorecard to an interviewer, and they submit ratings and notes against defined
 criteria instead of free-form impressions.
 
-- Request a scorecard when the interview is completed.
+- Feedback belongs to an interview: each interviewer has one scorecard per
+  interview, and giving feedback again edits it.
+- Each interviewer sees what they owe in their review queue, with a deadline of
+  48 hours after the interview ended. Overdue feedback is nudged in the app and
+  by email, once a day, up to three times.
+- Only the interviewers of an interview, the job's hiring team, and roles that
+  manage the hiring team can submit feedback, and the role needs the
+  **Submit interview feedback** permission.
 - Compare scorecards side by side before a stage decision.
 - Treat scores as one signal; a human owns the hiring decision.
+
+### Blind feedback
+
+By default an interviewer sees other people's scorecards on an application only
+after submitting their own, so one opinion does not sway the next. Owners,
+admins, and roles that can edit jobs (recruiters and hiring managers) always
+see everything. Turn it off in **Settings → Company**. API keys are issued by an
+admin and are not filtered.
 
 See [tasks and scorecards](/product/tasks-and-scorecards) for the feedback
 workflow.

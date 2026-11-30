@@ -56,6 +56,18 @@ workspace.
 | API keys | List, create, rotate, delete | `api_keys:read`, `api_keys:write` |
 | Automations | Withdrawn (HTTP 410) | Dashboard only until automations v2 |
 
+Interviews carry two text fields: `notes` are internal and never sent to the
+candidate, and `candidateMessage` is shown in the invitation email and the
+calendar event. `panelIds` adds interviewers to the lead in `interviewerId`, and
+`notifyCandidate: false` changes an interview without emailing the candidate.
+An update that omits `durationMins` keeps the interview's own duration, and only
+a change to the time, duration, mode, location, or interviewers reaches the
+calendar and the candidate. Scorecards accept an `interviewId`: there is one
+scorecard per author and interview, and a scorecard without a stage is filed
+under the application's current stage. The author must be an interviewer of the
+application, a member of the job's hiring team, or hold `hiring_team:manage`,
+and needs the `interviews:feedback` permission.
+
 The legacy `webhooks:manage` scope is still accepted on existing keys and covers
 every webhook operation. `GET /api/v1/me` needs no scope and introspects the
 presented key. Every `/automations` path returns `410 Gone`, even when
