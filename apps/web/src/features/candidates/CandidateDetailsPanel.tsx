@@ -9,10 +9,7 @@ import {
   ChevronDown,
   ChevronUp,
   ExternalLink,
-  Globe,
-  Mail,
   MessageSquareText,
-  Phone,
   Sparkles,
 } from "lucide-react";
 
@@ -112,9 +109,12 @@ function ExperienceHeadline({ years }: { years: number | null }) {
   );
 }
 
+/** One fact in an application's meta line; facts after the first get a dot separator. */
 function ApplicationMetaItem({ children }: { children: React.ReactNode }) {
   return (
-    <span className="text-xs text-muted-foreground">{children}</span>
+    <span className="text-xs text-muted-foreground [&:not(:first-child)]:before:mr-1.5 [&:not(:first-child)]:before:content-['·']">
+      {children}
+    </span>
   );
 }
 
@@ -157,7 +157,7 @@ function ApplicationDisclosure({
         </Button>
       </div>
 
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
         {application.currentStageName ? (
           <ApplicationMetaItem>
             {stageLabel(application.currentStageName)}
@@ -348,9 +348,8 @@ export function CandidateDetailsPanel({
                 value={
                   <a
                     href={`mailto:${email}`}
-                    className="inline-flex items-center gap-2 text-near-ink transition-colors hover:underline"
+                    className="text-near-ink transition-colors hover:underline"
                   >
-                    <Mail className="size-3.5 shrink-0 text-soft-ink" />
                     {email}
                   </a>
                 }
@@ -361,9 +360,8 @@ export function CandidateDetailsPanel({
                   value={
                     <a
                       href={`tel:${phone}`}
-                      className="inline-flex items-center gap-2 text-near-ink transition-colors hover:underline"
+                      className="text-near-ink transition-colors hover:underline"
                     >
-                      <Phone className="size-3.5 shrink-0 text-soft-ink" />
                       {phone}
                     </a>
                   }
@@ -377,9 +375,8 @@ export function CandidateDetailsPanel({
                       href={`https://maps.google.com/?q=${encodeURIComponent(address)}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 text-near-ink transition-colors hover:underline"
+                      className="text-near-ink transition-colors hover:underline"
                     >
-                      <Globe className="size-3.5 shrink-0 text-soft-ink" />
                       {address}
                     </a>
                   }
@@ -393,7 +390,7 @@ export function CandidateDetailsPanel({
                       href={linkedinUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 text-near-ink transition-colors hover:underline"
+                      className="text-near-ink transition-colors hover:underline"
                     >
                       <ExternalLink className="size-3.5 shrink-0 text-soft-ink" />
                       {linkedinUrl}
@@ -409,7 +406,7 @@ export function CandidateDetailsPanel({
                       href={githubUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 text-near-ink transition-colors hover:underline"
+                      className="text-near-ink transition-colors hover:underline"
                     >
                       <ExternalLink className="size-3.5 shrink-0 text-soft-ink" />
                       {githubUrl}
@@ -425,7 +422,7 @@ export function CandidateDetailsPanel({
                       href={websiteUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 text-near-ink transition-colors hover:underline"
+                      className="text-near-ink transition-colors hover:underline"
                     >
                       <ExternalLink className="size-3.5 shrink-0 text-soft-ink" />
                       {websiteUrl}
