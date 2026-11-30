@@ -28,9 +28,15 @@ type Question = {
 export function JobApplyForm({
   jobId,
   questions,
+  legalConfigured,
+  consentText,
 }: {
   jobId: string;
   questions: Question[];
+  /** With legal pages configured the candidate ticks a box; otherwise they see a notice. */
+  legalConfigured: boolean;
+  /** The workspace's consent text (or the default notice), same as the hosted form. */
+  consentText: string;
 }) {
   const router = useRouter();
   const t = useTranslations("features.portal.JobApplyForm");
@@ -332,15 +338,19 @@ export function JobApplyForm({
         </div>
       )}
 
-      <label className="flex items-start gap-2 text-sm text-muted-foreground">
-        <input
-          type="checkbox"
-          checked={consentGiven}
-          onChange={(event) => setConsentGiven(event.target.checked)}
-          className="mt-0.5"
-        />
-        <span>{t("consent")}</span>
-      </label>
+      {legalConfigured ? (
+        <label className="flex items-start gap-2 text-sm text-muted-foreground">
+          <input
+            type="checkbox"
+            checked={consentGiven}
+            onChange={(event) => setConsentGiven(event.target.checked)}
+            className="mt-0.5"
+          />
+          <span>{consentText}</span>
+        </label>
+      ) : (
+        <p className="text-xs text-muted-foreground">{t("consentNotice")}</p>
+      )}
 
       <div className="flex justify-end">
         <button

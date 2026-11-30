@@ -20,18 +20,25 @@ import type { CaptchaProvider } from "@/lib/captcha";
 export function CaptchaWidget({
   provider,
   siteKey,
+  resetKey = 0,
 }: {
   provider: CaptchaProvider | null;
   siteKey: string | null;
+  /**
+   * Change this to start a fresh challenge. A token works once, so a form that
+   * is refused (a typo, a server error) must reset the widget before the
+   * candidate can submit again.
+   */
+  resetKey?: number;
 }) {
   if (!provider || !siteKey) return null;
 
   switch (provider) {
     case "turnstile":
-      return <Turnstile siteKey={siteKey} />;
+      return <Turnstile key={resetKey} siteKey={siteKey} />;
     case "recaptcha":
-      return <ReCAPTCHA sitekey={siteKey} />;
+      return <ReCAPTCHA key={resetKey} sitekey={siteKey} />;
     case "hcaptcha":
-      return <HCaptcha sitekey={siteKey} />;
+      return <HCaptcha key={resetKey} sitekey={siteKey} />;
   }
 }
