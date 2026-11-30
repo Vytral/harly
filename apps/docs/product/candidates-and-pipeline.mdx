@@ -22,8 +22,29 @@ this before you change a stage — the timeline shows who did what and when.
 
 - **Tags** group candidates across jobs (for example `referral` or `senior`).
 - **Notes** record a decision and the next owner. Prefer a note over a chat
-  message so the reasoning stays on the record.
+  message so the reasoning stays on the record. A note's author, and workspace
+  owners and admins, can edit or delete it. An edited note shows **edited**, and
+  both changes are written to the audit log.
+- **Follow-ups** are tasks created from the profile (**More actions** > **Add
+  follow-up**). They are linked to the candidate and the application you are
+  working on, assigned to you unless you pick someone else, and appear in
+  [Tasks](/product/tasks-and-scorecards).
 - **Activity** is append-only and feeds the audit trail.
+
+### Work one application at a time
+
+A candidate can apply to several jobs, and every decision is about one
+application. The profile always acts on a single **application in focus**: the
+job shown in the decision bar. Switch it with the job picker; the choice is kept
+in the page address (`?application=`), so the header, the stage stepper, the
+details card, evaluations, offers and scheduling all follow it, and a shared
+link opens on the same application. Without a choice, the profile opens on the
+most recent active application.
+
+The primary action follows the stage kind. In an offer stage it is **Create
+offer**, then **Review offer**, then **Hire** once the offer is accepted. In
+other stages it is a stage menu: the main button moves to the next open stage,
+and the menu lists every stage of the job.
 
 <Warning>
   Candidate records are personal data. Do not export or forward resumes to
@@ -36,6 +57,12 @@ this before you change a stage — the timeline shows who did what and when.
 From the pipeline, drag an application to the next stage, or open it and choose
 a stage. Each move is recorded on the timeline and can trigger an
 [automation](/developers/automations) such as a notification or a task.
+
+Hired, rejected and withdrawn stages are decisions, not moves. Choosing one from
+the stage menu, the bulk **Move to stage** menu or by dragging a card opens the
+reject dialog (with a required reason) or asks you to confirm the hire or
+withdrawal. Reactivating an application is confirmed the same way on every
+screen.
 
 Archiving a stage merges its applications into another stage with the same
 outcome, and its past moves stay in each candidate's timeline. No candidate's
@@ -105,7 +132,10 @@ In the dialog, you:
    email individually to each candidate. When it's off, Harly doesn't email the
    candidate about the decision.
 
-The reason appears on the application and in the activity timeline.
+The reason appears on the application and in the activity timeline. Right
+after a rejection, **Undo** reactivates the application without emailing the
+candidate. In the review queue, rejecting, hiring or withdrawing moves on to the
+next candidate, like moving a stage does.
 
 ### Rejection reasons
 
@@ -145,6 +175,15 @@ before you mark a hire final.
 Select multiple applications to move or tag them together. Global search finds
 candidates by name, email, role, or location. Bulk moves still record one
 timeline entry per application, so history stays complete.
+
+On **Candidates**, the job, stage, status and source filters match a candidate
+when **any** of their applications does, so someone rejected for one role is
+still found under that status while active for another. Each row then stands for
+the matching application. Searching accepts first and last name in any order.
+When a row or a bulk action reaches a candidate with several matching
+applications, Harly asks which application it applies to. Hired candidates can't
+be moved to the trash, and the pipeline board leaves out candidates in the
+trash.
 
 <Frame caption="Global candidate search and navigation across the recruiting workspace.">
   <img
