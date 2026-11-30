@@ -1,3 +1,5 @@
+import { applicationHireSchema } from "@harly/validators";
+
 import {
   hireApplicationForApi,
   serializeApplication,
@@ -14,7 +16,7 @@ export const runtime = "nodejs";
 export const POST = withApi(
   buildRouteHandler(
     hireApplicationContract,
-    async ({ params, auth, request }) => {
+    async ({ params, body, auth, request }) => {
       const reservation = await reserveIdempotencyKey(request, auth, {
         path: hireApplicationContract.path,
       });
@@ -24,9 +26,11 @@ export const POST = withApi(
           headers: { "Idempotent-Replayed": "true" },
         });
       }
+      const { withoutOfferReason } = applicationHireSchema.parse(body);
       const application = await hireApplicationForApi({
         workspaceId: auth.workspaceId,
         applicationId: params.id,
+        withoutOfferReason,
         actor: await apiKeyTransitionActor(auth),
       });
       const response = apiOk(serializeApplication(application));

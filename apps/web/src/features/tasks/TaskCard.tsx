@@ -186,7 +186,10 @@ export function TaskCardView({
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-xs">
             <span aria-hidden className={cn("size-1.5 rounded-full", prio.dot)} />
-            <RelativeDate iso={task.dueDate} />
+            <RelativeDate
+            iso={task.dueDate}
+            closed={task.status === "completed" || task.status === "canceled"}
+          />
           </span>
           <OwnerAvatar name={task.ownerName} image={task.ownerImage} username={task.ownerUsername} />
         </div>

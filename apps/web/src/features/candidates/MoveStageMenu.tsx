@@ -34,6 +34,7 @@ export function MoveStageMenu({
   onOpenChange,
   size = "sm",
   className,
+  extraActions,
 }: {
   stages: readonly JobStageOption[];
   currentStageId: string | null;
@@ -46,6 +47,8 @@ export function MoveStageMenu({
   onOpenChange?: (open: boolean) => void;
   size?: "sm" | "default";
   className?: string;
+  /** Combined steps listed above the stages (e.g. "Move to Offer and draft offer"). */
+  extraActions?: ReadonlyArray<{ key: string; label: string; onSelect: () => void }>;
 }) {
   const t = useTranslations("features.candidates.moveStageMenu");
   const stageLabel = useStageLabel();
@@ -109,6 +112,12 @@ export function MoveStageMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-52">
+          {extraActions?.map((action) => (
+            <DropdownMenuItem key={action.key} disabled={pending} onSelect={action.onSelect}>
+              {action.label}
+            </DropdownMenuItem>
+          ))}
+          {extraActions?.length ? <DropdownMenuSeparator /> : null}
           {openStages.map(item)}
           {openStages.length > 0 && closing.length > 0 ? <DropdownMenuSeparator /> : null}
           {closing.map(item)}

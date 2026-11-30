@@ -57,6 +57,12 @@ type UpdateApplicationStatusInput = {
    * rejection quietly.
    */
   reactivation?: { sendEmail: boolean };
+  /**
+   * Only read when `status` is "hired". Hiring needs an accepted offer on each
+   * application; without one it fails with `offerRequired` unless this reason
+   * says why the candidate is hired anyway (recorded in the history).
+   */
+  hire?: { withoutOfferReason?: string };
 };
 
 type UpdateStageEmailSettingsInput = {
@@ -78,6 +84,7 @@ export type PipelineActionErrorCode =
   | "notFound"
   | "invalid"
   | "offerSigningRevocationFailed"
+  | "offerRequired"
   | "failed";
 
 export type PipelineActionResult = {
@@ -106,7 +113,8 @@ type PipelineActionFailureKey =
   | "permissionDenied"
   | "decisionRequiredRejected"
   | "decisionRequiredHired"
-  | "offerSigningRevocationFailed";
+  | "offerSigningRevocationFailed"
+  | "hireNeedsAcceptedOffer";
 
 /** Failed result with its message translated for the recruiter's locale. */
 async function failure(
@@ -147,6 +155,8 @@ async function transitionFailure(
       case "chooseRejectionReason":
       case "emailTemplateUnavailable":
         return failure(error.code, { code: "invalid" });
+      case "offerRequired":
+        return failure("hireNeedsAcceptedOffer", { code: "offerRequired" });
       case "offerSigningRevocationFailed":
         return failure("offerSigningRevocationFailed", {
           code: "offerSigningRevocationFailed",
@@ -271,7 +281,12 @@ export async function updateApplicationStatus(
       transition = { kind: "reject", rejection: input.rejection };
       break;
     case "hired":
-      transition = { kind: "hire" };
+      transition = {
+        kind: "hire",
+        ...(input.hire?.withoutOfferReason
+          ? { withoutOfferReason: input.hire.withoutOfferReason }
+          : {}),
+      };
       break;
     case "withdrawn":
       transition = { kind: "withdraw" };

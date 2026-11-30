@@ -41,7 +41,8 @@ import {
 } from "./lifecycle";
 import { hasPendingApproval } from "./approval-policy";
 import { deriveApproval, type DerivedApproval } from "./approval-state";
-import { OPEN_OFFER_STATUSES, type OfferDeclineReasonCode } from "./shared";
+import { type OfferDeclineReasonCode } from "./shared";
+import { offerCreationBlockInTx, OFFER_STAGE_REQUIRED_MESSAGE } from "./creation-gate";
 import { discardOfferLetter } from "@/lib/esign/offer-cycle";
 import { jobInScopeSql, type ActorAccess } from "@/features/workspaces/actor-access";
 
@@ -315,6 +316,7 @@ export async function createOfferForApi(input: {
         id: applications.id,
         candidateId: applications.candidateId,
         jobId: applications.jobId,
+        currentStageId: applications.currentStageId,
         status: applications.status,
       })
       .from(applications)
@@ -351,25 +353,27 @@ export async function createOfferForApi(input: {
       .for("update")
       .limit(1);
     if (!application) throw ApiError.notFound("Application not found.");
-    if (application.status !== "active") {
-      throw ApiError.conflict("Only active applications can receive an offer.");
+
+    // Active, at the Offer step, and no draft or sent offer yet.
+    const gate = await offerCreationBlockInTx(tx, {
+      workspaceId: input.workspaceId,
+      application,
+    });
+    if (gate.block === "applicationClosed") {
+      throw new ApiError("conflict", "Only active applications can receive an offer.", {
+        code: "application_not_active",
+      });
     }
-
-    const [existingActiveOffer] = await tx
-      .select({ id: offers.id, status: offers.status })
-      .from(offers)
-      .where(
-        and(
-          eq(offers.workspaceId, input.workspaceId),
-          eq(offers.applicationId, application.id),
-          inArray(offers.status, [...OPEN_OFFER_STATUSES]),
-        ),
-      )
-      .limit(1);
-
-    if (existingActiveOffer) {
-      throw ApiError.conflict(
-        `An active offer (${existingActiveOffer.status}) already exists for this application.`,
+    if (gate.block === "beforeOfferStage") {
+      throw new ApiError("conflict", OFFER_STAGE_REQUIRED_MESSAGE, {
+        code: "offer_stage_required",
+      });
+    }
+    if (gate.block === "openOfferExists") {
+      throw new ApiError(
+        "conflict",
+        `An active offer (${gate.openOfferStatus}) already exists for this application.`,
+        { code: "offer_already_open" },
       );
     }
 

@@ -10,6 +10,7 @@ import {
   defaultStageRows,
   jobStages,
   jobs,
+  offers,
   organization,
   user,
   type JobStage,
@@ -38,6 +39,11 @@ export type PipelineFixture = {
   }) => Promise<{ applicationId: string; candidateId: string }>;
   /** Create another job in the same workspace with the default pipeline. */
   addJob: () => Promise<{ jobId: string; stages: Partial<Record<StageKind, JobStage>> }>;
+  /**
+   * Record an accepted offer on the application, so it may be hired (hiring
+   * needs an accepted offer, or an explicit reason to hire without one).
+   */
+  addAcceptedOffer: (applicationId: string) => Promise<{ offerId: string }>;
   cleanup: () => Promise<void>;
 };
 
@@ -125,6 +131,29 @@ export async function createPipelineFixture(): Promise<PipelineFixture> {
         movedById: userId,
       });
       return { applicationId: application.id, candidateId: candidate.id };
+    },
+    async addAcceptedOffer(applicationId) {
+      const [application] = await db
+        .select({ candidateId: applications.candidateId, jobId: applications.jobId })
+        .from(applications)
+        .where(eq(applications.id, applicationId))
+        .limit(1);
+      if (!application) throw new Error(`Fixture application ${applicationId} not found.`);
+      const [offer] = await db
+        .insert(offers)
+        .values({
+          workspaceId,
+          applicationId,
+          candidateId: application.candidateId,
+          jobId: application.jobId,
+          status: "accepted",
+          title: "Fixture offer",
+          decidedAt: new Date(),
+          decisionSource: "dashboard",
+          createdById: userId,
+        })
+        .returning({ id: offers.id });
+      return { offerId: offer!.id };
     },
     async cleanup() {
       await db.delete(organization).where(eq(organization.id, workspaceId));

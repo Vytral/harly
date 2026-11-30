@@ -56,9 +56,11 @@ vi.mock("@/features/candidates/use-application-decisions", () => ({
     hire: vi.fn(),
     withdraw: vi.fn(),
     reactivate: vi.fn(),
+    moveToStage: vi.fn(),
   }),
 }));
 vi.mock("@/features/offers/OfferDrawer", () => ({ OfferDrawer: () => null }));
+vi.mock("@/features/applications/HireWithoutOfferDialog", () => ({ HireWithoutOfferDialog: () => null }));
 vi.mock("@/features/candidates/PdfViewer", () => ({ PdfViewer: () => null }));
 vi.mock("@/features/candidates/ScheduleDrawer", () => ({ ScheduleDrawer: () => null }));
 vi.mock("@/features/candidates/actions", () => ({
@@ -154,6 +156,7 @@ function render(variant: "full" | "compact", focusedApplicationId: string | null
       members: [],
       currentUserId: "user-1",
       cal: { enabled: false, bookingUrl: null },
+      now: "2026-06-10T12:00:00.000Z",
       variant,
     }),
   );

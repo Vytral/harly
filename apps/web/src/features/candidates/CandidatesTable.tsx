@@ -81,6 +81,12 @@ import {
   dirTh,
   dirTr,
 } from "@/features/candidates/directory-chrome";
+import { bulkHireBlock } from "@/features/applications/next-steps";
+import { WithGateReason } from "@/features/applications/gate-ui";
+import {
+  HireWithoutOfferDialog,
+  type HireWithoutOfferTarget,
+} from "@/features/applications/HireWithoutOfferDialog";
 import { cn } from "@/lib/utils";
 
 export type CandidateRow = {
@@ -117,6 +123,8 @@ export type CandidateRow = {
     jobTitle: string;
     stageName: string | null;
     status: "active" | "hired" | "rejected" | "withdrawn";
+    /** An offer on it was accepted: it may be hired. */
+    hasAcceptedOffer: boolean;
   }>;
   /** Epoch millis of last candidate update. */
   updatedAt: number;
@@ -164,6 +172,22 @@ function downloadCsv(filename: string, rows: string[][]) {
   link.click();
   URL.revokeObjectURL(url);
 }
+
+type RowApplication = CandidateRow["applications"][number];
+type RowAction = "hired" | "hiredWithoutOffer" | "rejected" | "active";
+
+/**
+ * Which of a row's applications each action applies to, from the step gates
+ * (features/applications/next-steps): hire needs an accepted offer, the
+ * explicit path covers active ones without it, reject needs an open
+ * application, reactivate a rejected or withdrawn one.
+ */
+const ROW_ACTION_ELIGIBLE: Record<RowAction, (application: RowApplication) => boolean> = {
+  hired: (application) => bulkHireBlock([application]) === null,
+  hiredWithoutOffer: (application) => bulkHireBlock([application]) === "needsAcceptedOffer",
+  rejected: (application) => application.status === "active",
+  active: (application) => application.status === "rejected" || application.status === "withdrawn",
+};
 
 export function CandidatesTable({
   rows,
@@ -242,6 +266,8 @@ export function CandidatesTable({
   const [rejectTargets, setRejectTargets] = useState<RejectTarget[]>([]);
   const [rejectFromBulk, setRejectFromBulk] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [hireWithoutOffer, setHireWithoutOffer] = useState<HireWithoutOfferTarget | null>(null);
+  const tGate = useTranslations("features.applications.gating");
   // Rows whose application has to be chosen before an action can run.
   const [choice, setChoice] = useState<{
     rows: ApplicationChoiceRow[];
@@ -374,8 +400,13 @@ export function CandidatesTable({
    * application (or whose filters leave one) resolves by itself; otherwise the
    * recruiter chooses, preselecting the application the row shows.
    */
-  async function resolveTargets(targetRows: CandidateRow[]): Promise<RejectTarget[] | null> {
-    const ambiguous = targetRows.filter((row) => row.applications.length > 1);
+  async function resolveTargets(
+    targetRows: CandidateRow[],
+    /** Only applications this action applies to (the step gate); rows keep their order. */
+    eligible: (application: RowApplication) => boolean = () => true,
+  ): Promise<RejectTarget[] | null> {
+    const eligibleOf = (row: CandidateRow) => row.applications.filter(eligible);
+    const ambiguous = targetRows.filter((row) => eligibleOf(row).length > 1);
     let chosen = new Map<string, string>();
     if (ambiguous.length > 0) {
       const answer = await new Promise<Map<string, string> | null>((resolve) =>
@@ -384,8 +415,10 @@ export function CandidatesTable({
           rows: ambiguous.map((row) => ({
             key: row.id,
             name: row.fullName,
-            defaultId: row.applicationId as string,
-            options: row.applications.map((application) => ({
+            defaultId:
+              eligibleOf(row).find((application) => application.applicationId === row.applicationId)
+                ?.applicationId ?? eligibleOf(row)[0]!.applicationId,
+            options: eligibleOf(row).map((application) => ({
               id: application.applicationId,
               label: tChoice("option", {
                 job: application.jobTitle,
@@ -400,9 +433,14 @@ export function CandidatesTable({
       if (!answer) return null;
       chosen = answer;
     }
-    return targetRows.map((row) => {
-      const applicationId = chosen.get(row.id) ?? (row.applicationId as string);
-      const option = row.applications.find((item) => item.applicationId === applicationId);
+    return targetRows.flatMap((row) => {
+      const options = eligibleOf(row);
+      if (options.length === 0) return [];
+      const applicationId =
+        chosen.get(row.id) ??
+        (options.find((item) => item.applicationId === row.applicationId) ?? options[0]!)
+          .applicationId;
+      const option = options.find((item) => item.applicationId === applicationId);
       return {
         applicationId,
         candidateName: row.fullName,
@@ -416,14 +454,30 @@ export function CandidatesTable({
    * both pick the application explicitly, confirm the same way, and send
    * rejections through the reason + email dialog.
    */
-  async function decide(targetRows: CandidateRow[], next: "hired" | "rejected" | "active") {
+  async function decide(
+    targetRows: CandidateRow[],
+    next: "hired" | "rejected" | "active" | "hiredWithoutOffer",
+  ) {
     const withApplication = targetRows.filter((row) => row.applicationId);
     if (withApplication.length === 0) {
       toast.error(targetRows.length > 1 ? tx("noApplicationSelected") : tx("noApplicationForCandidate"));
       return;
     }
-    const targets = await resolveTargets(withApplication);
-    if (!targets) return;
+    // Each action targets only the applications its step gate allows.
+    const targets = await resolveTargets(withApplication, ROW_ACTION_ELIGIBLE[next]);
+    if (!targets || targets.length === 0) return;
+
+    if (next === "hiredWithoutOffer") {
+      const [target] = targets;
+      if (target) {
+        setHireWithoutOffer({
+          applicationId: target.applicationId,
+          candidateName: target.candidateName,
+          jobTitle: target.jobTitle,
+        });
+      }
+      return;
+    }
 
     // Every reject, one candidate or many, asks for a reason and an email
     // decision in RejectDialog.
@@ -470,8 +524,12 @@ export function CandidatesTable({
 
   const runBulk = (next: "hired" | "rejected" | "active") =>
     decide(filtered.filter((r) => selected.has(r.id)), next);
-  const runRowStatus = (row: CandidateRow, next: "hired" | "rejected" | "active") =>
-    decide([row], next);
+  const runRowStatus = (row: CandidateRow, next: RowAction) => decide([row], next);
+  // Bulk actions run only when every selected row has an application they apply to.
+  const selectedRows = filtered.filter((row) => selected.has(row.id));
+  const bulkAllow = (action: RowAction) =>
+    selectedRows.length > 0 &&
+    selectedRows.every((row) => row.applications.some(ROW_ACTION_ELIGIBLE[action]));
 
   async function runDelete(row: CandidateRow) {
     if (
@@ -934,20 +992,35 @@ export function CandidatesTable({
             {tOwner("bulkAction")}
           </BulkAction>
         ) : null}
-        <BulkAction disabled={isPending} onClick={() => runBulk("hired")}>
-          <CheckCircle2 />
-          {t("markHired")}
-        </BulkAction>
+        <WithGateReason
+          reason={bulkAllow("hired") ? null : "needsAcceptedOffer"}
+          message={tGate("bulkHireNeedsOffers")}
+        >
+          <BulkAction disabled={isPending || !bulkAllow("hired")} onClick={() => runBulk("hired")}>
+            <CheckCircle2 />
+            {t("markHired")}
+          </BulkAction>
+        </WithGateReason>
         {canReject ? (
-          <BulkAction disabled={isPending} onClick={() => runBulk("rejected")}>
-            <XCircle />
-            {t("reject")}
+          <WithGateReason
+            reason={bulkAllow("rejected") ? null : "applicationClosed"}
+            message={tGate("bulkSomeClosed")}
+          >
+            <BulkAction
+              disabled={isPending || !bulkAllow("rejected")}
+              onClick={() => runBulk("rejected")}
+            >
+              <XCircle />
+              {t("reject")}
+            </BulkAction>
+          </WithGateReason>
+        ) : null}
+        {bulkAllow("active") ? (
+          <BulkAction disabled={isPending} onClick={() => runBulk("active")}>
+            <RotateCcw />
+            {t("reactivate")}
           </BulkAction>
         ) : null}
-        <BulkAction disabled={isPending} onClick={() => runBulk("active")}>
-          <RotateCcw />
-          {t("reactivate")}
-        </BulkAction>
         {canDelete ? (
           <BulkAction danger disabled={isPending} onClick={runBulkDelete}>
             <Trash2 />
@@ -998,6 +1071,15 @@ export function CandidatesTable({
           if (rejectFromBulk) setSelected(new Set());
         }}
       />
+
+      <HireWithoutOfferDialog
+        open={hireWithoutOffer !== null}
+        onOpenChange={(open) => {
+          if (!open) setHireWithoutOffer(null);
+        }}
+        target={hireWithoutOffer}
+        onHired={() => router.refresh()}
+      />
     </>
   );
 }
@@ -1017,11 +1099,17 @@ function RowActions({
   row: CandidateRow;
   disabled: boolean;
   onView: () => void;
-  onStatus: (next: "hired" | "rejected" | "active") => void;
+  onStatus: (next: RowAction) => void;
   onDelete: () => void;
   onTogglePool: () => void;
 }) {
   const t = useTranslations("candidates.table");
+  const tGate = useTranslations("features.applications.gating");
+  // Only what the row's applications allow now (hired rows: no reject or reopen).
+  const allows = (action: RowAction) => row.applications.some(ROW_ACTION_ELIGIBLE[action]);
+  const decisions = (["hired", "hiredWithoutOffer", "rejected", "active"] as const).filter(
+    (action) => allows(action) && (action !== "rejected" || canReject),
+  );
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -1040,24 +1128,34 @@ function RowActions({
           <User className="size-4" />
           {t("viewProfile")}
         </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={row.applications.length <= 1 && row.status === "hired"} onSelect={() => onStatus("hired")}>
-          <CheckCircle2 className="size-4 text-primary" />
-          {t("markHired")}
-        </DropdownMenuItem>
-        {canReject ? (
+        {decisions.length > 0 ? <DropdownMenuSeparator /> : null}
+        {allows("hired") ? (
+          <DropdownMenuItem onSelect={() => onStatus("hired")}>
+            <CheckCircle2 className="size-4 text-primary" />
+            {t("markHired")}
+          </DropdownMenuItem>
+        ) : null}
+        {allows("hiredWithoutOffer") ? (
+          <DropdownMenuItem onSelect={() => onStatus("hiredWithoutOffer")}>
+            <CheckCircle2 className="size-4 text-primary" />
+            {tGate("hireWithoutOffer")}
+          </DropdownMenuItem>
+        ) : null}
+        {canReject && allows("rejected") ? (
           <DropdownMenuItem
             variant="destructive"
             onSelect={() => onStatus("rejected")}
           >
             <XCircle className="size-4" />
-          {t("reject")}
+            {t("reject")}
           </DropdownMenuItem>
         ) : null}
-        <DropdownMenuItem disabled={row.applications.length <= 1 && row.status === "active"} onSelect={() => onStatus("active")}>
-          <RotateCcw className="size-4" />
-          {t("reactivate")}
-        </DropdownMenuItem>
+        {allows("active") ? (
+          <DropdownMenuItem onSelect={() => onStatus("active")}>
+            <RotateCcw className="size-4" />
+            {t("reactivate")}
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onTogglePool}>
           <BookmarkIcon

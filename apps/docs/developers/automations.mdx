@@ -224,6 +224,12 @@ uses `rejectionReasonCode` (default `other`), `rejectionNote`, and `sendEmail`
 candidate unless `sendEmail` is true. Hiring withdraws the candidate's other
 active applications and closes open offers.
 
+Hiring (`hired`, or a move into a `hired` stage) needs an accepted offer on the
+application. Without one the step fails, unless it sets `withoutOfferReason`:
+the hire then goes ahead and the reason is recorded in the application's
+history. **Create offer** only works for an application at an Offer stage with
+no draft or sent offer, so put a **Move stage** to `offer` before it.
+
 Both actions emit `application.stage_changed` and `application.status_changed`
 (plus `application.hired` or `application.rejected`) with the same payload as a
 change made in the app: `application` (id, jobId, candidateId, status,

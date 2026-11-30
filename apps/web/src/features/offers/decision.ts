@@ -156,7 +156,13 @@ export async function applyOfferDecision(
   if (!current || current.status !== "sent") {
     throw new OfferDecisionError("offerChanged");
   }
-  if (decision === "accepted" && offerHasExpired(current.expiresAt, decidedAt)) {
+  // Past its respond-by date an offer takes no answer from the candidate
+  // (accept or decline in the portal). A recruiter may still record a decline
+  // that came in late; an acceptance always needs a live offer.
+  if (
+    (decision === "accepted" || source === "portal") &&
+    offerHasExpired(current.expiresAt, decidedAt)
+  ) {
     throw new OfferDecisionError("offerExpired");
   }
 

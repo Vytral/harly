@@ -2303,7 +2303,6 @@
       "confirmHire": "Mark {name}’s application for {job} as hired?",
       "confirmReactivate": "Reactivate {name}’s application for {job}?",
       "markHired": "Mark as hired",
-      "reactivate": "Reactivate",
       "email": "Email",
       "schedule": "Schedule",
       "evaluate": "Evaluate",
@@ -2321,9 +2320,6 @@
       "edit": "Edit",
       "download": "Download",
       "resumePreviewFor": "Resume preview for {name}",
-      "createOffer": "Create offer",
-      "reviewOffer": "Review offer",
-      "hire": "Hire",
       "addFollowUp": "Add follow-up"
     },
     "editInterview": {
@@ -3460,6 +3456,48 @@
           "uploading": "Uploading…",
           "submitting": "Submitting…",
           "submit": "Submit application"
+        }
+      },
+      "gating": {
+        "reasons": {
+          "applicationClosed": "This application is closed.",
+          "beforeOfferStage": "Offers start at the Offer stage.",
+          "openOfferExists": "This application already has an offer in progress.",
+          "needsAcceptedOffer": "Needs an accepted offer.",
+          "awaitingApproval": "Waiting for an approver.",
+          "afterInterviewEnds": "Available after the interview ends.",
+          "interviewNotHeld": "The interview didn't take place.",
+          "noReviewers": "Nobody else on this job can give feedback.",
+          "noPermission": "You don't have permission to do this."
+        },
+        "nextStep": {
+          "recordOutcome": "Record outcome",
+          "createOffer": "Create offer",
+          "createNewOffer": "Create new offer",
+          "sendOffer": "Send offer",
+          "requestApproval": "Request approval",
+          "awaitingApproval": "Awaiting approval",
+          "recordDecision": "Record decision",
+          "hire": "Mark as hired",
+          "schedule": "Schedule interview",
+          "reactivate": "Reactivate"
+        },
+        "hireWithoutOffer": "Hire without an offer…",
+        "moveToOfferAndDraft": "Move to Offer and draft offer",
+        "bulkHireNeedsOffers": "Only applications with an accepted offer can be hired together.",
+        "bulkSomeClosed": "Some selected applications are already closed.",
+        "hireDialog": {
+          "title": "Hire {name} without an offer?",
+          "description": "{job} has no accepted offer for this candidate. The hire is recorded in the application history with your reason.",
+          "descriptionNoJob": "This application has no accepted offer. The hire is recorded in the application history with your reason.",
+          "reasonLabel": "Reason",
+          "reasonHelp": "For example: signed a paper contract, or an internal transfer.",
+          "reasonRequired": "Give a reason to hire without an offer.",
+          "confirm": "Hire without an offer",
+          "hiring": "Hiring…",
+          "cancel": "Cancel",
+          "hired": "{name} was hired.",
+          "failed": "Could not hire the candidate."
         }
       }
     },
@@ -6051,6 +6089,7 @@
         "download": "Download",
         "downloadSigned": "Download signed copy",
         "signMyself": "Sign myself",
+        "setUpSigning": "Set up signing",
         "sendForSignature": "Send for signature",
         "sendAgain": "Send again",
         "sendWithDocuSeal": "Send with DocuSeal",
@@ -7290,6 +7329,7 @@
         },
         "respondBy": "Respond by",
         "noDeadline": "No deadline",
+        "notSent": "Not sent",
         "pageOf": "Page {page} of {pages}",
         "previous": "Previous",
         "next": "Next",
@@ -10113,7 +10153,8 @@
               "toStageName": "Target stage name",
               "rejectionReasonCode": "Rejection reason code",
               "rejectionNote": "Rejection note (internal)",
-              "sendEmail": "Email the candidate the rejection"
+              "sendEmail": "Email the candidate the rejection",
+              "withoutOfferReason": "Reason to hire without an accepted offer"
             },
             "options": {
               "toStageKind": {
@@ -10128,7 +10169,8 @@
               }
             },
             "placeholders": {
-              "rejectionNote": "Why the candidate was rejected"
+              "rejectionNote": "Why the candidate was rejected",
+              "withoutOfferReason": "Only needed when the application has no accepted offer"
             }
           },
           "setStatus": {
@@ -10138,7 +10180,8 @@
               "status": "Status",
               "rejectionReasonCode": "Rejection reason code",
               "rejectionNote": "Rejection note (internal)",
-              "sendEmail": "Email the candidate"
+              "sendEmail": "Email the candidate",
+              "withoutOfferReason": "Reason to hire without an accepted offer"
             },
             "options": {
               "status": {
@@ -10149,7 +10192,8 @@
               }
             },
             "placeholders": {
-              "rejectionNote": "Why the candidate was rejected"
+              "rejectionNote": "Why the candidate was rejected",
+              "withoutOfferReason": "Only needed when the application has no accepted offer"
             }
           },
           "addNote": {
@@ -12637,6 +12681,8 @@
         "applicationNotFound": "Application not found.",
         "stageUnavailable": "Stage is archived or does not belong to this application.",
         "unableToSaveEvaluation": "Unable to save evaluation.",
+        "interviewFeedbackNotYet": "Feedback for this interview opens once it has ended.",
+        "interviewFeedbackNotHeld": "This interview was canceled or the candidate didn't show up, so it takes no feedback.",
         "unableToAddTag": "Unable to add tag.",
         "unableToRemoveTag": "Unable to remove tag.",
         "noMatchingCandidates": "No matching candidates.",
@@ -12954,6 +13000,7 @@
         "invalidDecline": "Choose a reason to decline this offer.",
         "offerNotFound": "Offer not found.",
         "offerNotWaiting": "This offer is no longer waiting for your answer.",
+        "offerExpired": "This offer's respond-by date has passed. Contact the team if you still want to answer.",
         "declineFailed": "Could not decline the offer. Try again."
       },
       "interviewActions": {
@@ -13106,6 +13153,7 @@
         "applicationNotFound": "We couldn't find that application.",
         "applicationNotActive": "Only active applications can receive an offer.",
         "activeOfferExists": "This application already has an active offer.",
+        "offerStageRequired": "Offers can be created once the application is at the Offer stage. Move it to Offer first.",
         "offerNotDraft": "This offer is no longer a draft.",
         "documentsNotAccessible": "One or more selected documents aren't accessible.",
         "invalidOffer": "This offer isn't valid.",
@@ -13264,7 +13312,8 @@
         "permissionDenied": "You don't have permission to make this change.",
         "decisionRequiredRejected": "That stage rejects candidates. Reject the application and choose a reason instead of moving it.",
         "decisionRequiredHired": "That stage hires candidates. Confirm the hire instead of moving the application.",
-        "offerSigningRevocationFailed": "An open offer's signature request couldn't be revoked, so nothing was changed. Try again, or withdraw the offer first."
+        "offerSigningRevocationFailed": "An open offer's signature request couldn't be revoked, so nothing was changed. Try again, or withdraw the offer first.",
+        "hireNeedsAcceptedOffer": "Hiring needs an accepted offer. Record the candidate's acceptance first, or use Hire without an offer and give a reason."
       },
       "emails": {
         "notQueued": "The candidate email could not be queued, so it won't be sent automatically. Send it manually, or check Settings → Email → Delivery log.",

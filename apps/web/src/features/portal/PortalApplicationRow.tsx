@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { formatShort } from "@/lib/date";
 import type { PortalProgressTone } from "./application-progress";
-import { portalApplicationProgress } from "./application-progress";
+import { candidateVisibleStageId, portalApplicationProgress } from "./application-progress";
 import type { PortalApplicationSummary } from "./applications-data";
 import { PortalStageProgress } from "./PortalStageProgress";
 
@@ -31,9 +31,16 @@ export async function PortalApplicationRow({
 }) {
   const t = await getTranslations("features.portal.PortalApplicationRow");
   const tProgress = await getTranslations("labels.portal.applicationProgress");
-  const progress = portalApplicationProgress({
+  // The offer step stays hidden until an offer reaches the candidate.
+  const visibleStageId = candidateVisibleStageId({
     stages: application.stages,
     currentStageId: application.currentStageId,
+    status: application.status,
+    offerShown: application.offerShown,
+  });
+  const progress = portalApplicationProgress({
+    stages: application.stages,
+    currentStageId: visibleStageId,
     status: application.status,
     showStages,
     orgName,
@@ -64,7 +71,7 @@ export async function PortalApplicationRow({
             <div className="mt-3 flex items-center gap-3">
               <PortalStageProgress
                 stages={application.stages}
-                currentStageId={application.currentStageId}
+                currentStageId={visibleStageId}
                 status={application.status}
                 variant="compact"
                 className="max-w-56"

@@ -69,6 +69,7 @@ export function OffersPanel({
   /** What the viewer may do. Omitted means everything (the server still checks). */
   access?: { canManage: boolean; canDecide: boolean };
   offers: CandidateOfferItem[];
+  /** Applications an offer may be created for now (the step gate); may be empty. */
   applications: Array<{ id: string; jobTitle: string }>;
   documents: Array<{ id: string; name: string; mimeType: string }>;
   offerSignatureChannel: "email" | "esign" | "native";
@@ -155,7 +156,8 @@ export function OffersPanel({
             const canReissue =
               canManage &&
               ["declined", "expired", "withdrawn"].includes(offer.status) &&
-              !hasOpenOffer(offer.applicationId);
+              !hasOpenOffer(offer.applicationId) &&
+              applications.some((application) => application.id === offer.applicationId);
             return (
               <div
                 key={offer.id}

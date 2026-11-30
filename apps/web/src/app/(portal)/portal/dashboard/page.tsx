@@ -22,7 +22,7 @@ import { PortalEmptyState } from "@/features/portal/PortalEmptyState";
 import { PortalProfileCompletionCard } from "@/features/portal/PortalProfileCompletionCard";
 import { getPortalProfileCompletion } from "@/features/portal/profile-completion";
 import { listPortalApplications } from "@/features/portal/applications-data";
-import { portalApplicationProgress } from "@/features/portal/application-progress";
+import { candidateVisibleStageId, portalApplicationProgress } from "@/features/portal/application-progress";
 import { PortalApplicationRow } from "@/features/portal/PortalApplicationRow";
 import { PortalNextStep, type PortalNextStepData } from "@/features/portal/PortalNextStep";
 import { interviewTypeTitle } from "@/features/interviews/shared";
@@ -123,7 +123,12 @@ export default async function PortalDashboardPage() {
     ? (() => {
         const progress = portalApplicationProgress({
           stages: primary.stages,
-          currentStageId: primary.currentStageId,
+          currentStageId: candidateVisibleStageId({
+            stages: primary.stages,
+            currentStageId: primary.currentStageId,
+            status: primary.status,
+            offerShown: primary.offerShown,
+          }),
           status: primary.status,
           showStages,
           orgName,

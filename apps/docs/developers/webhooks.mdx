@@ -107,7 +107,7 @@ app.post(
 | `application.created` | An application was created, from any channel (career page, public API, candidate portal, REST API, MCP, talent pool, import or **Add candidate**). The payload always has `application` (with `source`), `candidate` (`id`, `email`, `name`), `job` (`id`, `title`) and `source`. |
 | `application.stage_changed` | Application moved to a different stage |
 | `application.status_changed` | Application status changed (`fromStatus`, `toStatus`) |
-| `application.hired` | Application marked as hired |
+| `application.hired` | Application marked as hired. When it was hired without an accepted offer, the payload carries `hiredWithoutOffer.reason` |
 | `application.rejected` | Application rejected, with the `rejection.reasonCode` |
 | `application.withdrawn` | Application withdrawn, by the candidate, a recruiter or because the candidate was hired for another role |
 | `candidate.created` | Candidate record created |

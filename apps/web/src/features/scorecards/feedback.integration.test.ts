@@ -219,4 +219,57 @@ describe.skipIf(!runPipelineIntegration)("interview feedback (database)", () => 
       expect((await visibleTo(third, ["interviews:feedback"])).length).toBeGreaterThan(2);
     });
   });
+
+  describe("interview feedback gate", () => {
+    const refusal = (promise: Promise<unknown>) => promise.catch((error: unknown) => error);
+
+    it("refuses feedback before a scheduled interview has ended", async () => {
+      const upcoming = await interview({
+        status: "scheduled",
+        scheduledAt: new Date(Date.now() + 86_400_000),
+        durationMins: 45,
+      });
+      // Started ten minutes ago and still running.
+      const running = await interview({
+        status: "scheduled",
+        scheduledAt: new Date(Date.now() - 10 * 60_000),
+        durationMins: 60,
+      });
+      for (const interviewId of [upcoming, running]) {
+        expect(await refusal(give(lead, { interviewId }))).toMatchObject({
+          code: "conflict",
+          details: { code: "interview_not_ended" },
+        });
+      }
+      const stored = await db
+        .select({ id: scorecards.id })
+        .from(scorecards)
+        .where(eq(scorecards.interviewId, upcoming));
+      expect(stored).toEqual([]);
+    });
+
+    it("accepts feedback once a scheduled interview's end time has passed", async () => {
+      const ended = await interview({
+        status: "scheduled",
+        scheduledAt: new Date(Date.now() - 2 * 3_600_000),
+        durationMins: 60,
+      });
+      const card = await give(lead, { interviewId: ended });
+      expect(card.interviewId).toBe(ended);
+    });
+
+    it("refuses feedback for a canceled interview or a no-show", async () => {
+      for (const status of ["canceled", "no_show"] as const) {
+        const closed = await interview({ status });
+        expect(await refusal(give(lead, { interviewId: closed }))).toMatchObject({
+          details: { code: "interview_not_held" },
+        });
+      }
+    });
+
+    it("keeps stage-level feedback available without an interview", async () => {
+      const card = await give(recruiterOnTeam, { rating: "mixed" });
+      expect(card.interviewId).toBeNull();
+    });
+  });
 });

@@ -17,7 +17,11 @@ import { PortalShell } from "@/features/portal/PortalShellServer";
 import { PortalStageProgress } from "@/features/portal/PortalStageProgress";
 import { PortalInterviewItem } from "@/features/portal/PortalInterviewItem";
 import { listPortalJobStages } from "@/features/portal/applications-data";
-import { portalApplicationProgress, type PortalApplicationStatus } from "@/features/portal/application-progress";
+import {
+  candidateVisibleStageId,
+  portalApplicationProgress,
+  type PortalApplicationStatus,
+} from "@/features/portal/application-progress";
 import { PROGRESS_PILL_TONE } from "@/features/portal/PortalApplicationRow";
 import { StatusPill } from "@/components/ui/status-pill";
 import { PortalOfferSignCard } from "@/features/portal/PortalOfferSignCard";
@@ -156,16 +160,6 @@ export default async function ApplicationDetailPage({
   ]);
   const stages = stagesByJob.get(appRow.jobId) ?? [];
   const status = appRow.status as PortalApplicationStatus;
-  const tProgress = await getTranslations("labels.portal.applicationProgress");
-  const progress = portalApplicationProgress({
-    stages,
-    currentStageId: appRow.currentStageId,
-    status,
-    showStages: showStatus,
-    orgName,
-  }, tProgress);
-  const activities = synthesizeActivities(t, (type) => interviewTypeTitle(tInterviews, type), appRow, interviewsList);
-
   // The offer, whatever channel it was sent through. For DocuSeal offers
   // `?signed=pending` is set as the completed_redirect_url after the signing
   // ceremony — the webhook flips the offer status async.
@@ -174,6 +168,23 @@ export default async function ApplicationDetailPage({
     candidateId: session.candidateId,
     workspaceId: session.workspaceId,
   });
+  // The offer step stays hidden until an offer reaches the candidate.
+  const visibleStageId = candidateVisibleStageId({
+    stages,
+    currentStageId: appRow.currentStageId,
+    status,
+    offerShown: Boolean(esignOffer),
+  });
+  const tProgress = await getTranslations("labels.portal.applicationProgress");
+  const progress = portalApplicationProgress({
+    stages,
+    currentStageId: visibleStageId,
+    status,
+    showStages: showStatus,
+    orgName,
+  }, tProgress);
+  const activities = synthesizeActivities(t, (type) => interviewTypeTitle(tInterviews, type), appRow, interviewsList);
+
   const signedParam = searchParamsMap["signed"];
   const signedPending =
     (Array.isArray(signedParam) ? signedParam[0] : signedParam) === "pending" &&
@@ -251,7 +262,7 @@ export default async function ApplicationDetailPage({
           {stages.length > 0 ? (
             <PortalStageProgress
               stages={stages}
-              currentStageId={appRow.currentStageId}
+              currentStageId={visibleStageId}
               status={status}
               className="mt-5"
             />

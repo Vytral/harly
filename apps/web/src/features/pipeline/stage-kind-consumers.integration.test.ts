@@ -469,6 +469,7 @@ describe.skipIf(!runPipelineIntegration)("stage kind consumers", () => {
         stageId: other.stages.interview!.id,
         jobId: other.jobId,
       });
+      await fx.addAcceptedOffer(applicationId);
       const handler = getActionHandler("set_status");
       expect(handler).toBeDefined();
 
@@ -488,6 +489,7 @@ describe.skipIf(!runPipelineIntegration)("stage kind consumers", () => {
         stageId: other.stages.applied!.id,
         jobId: other.jobId,
       });
+      await fx.addAcceptedOffer(applicationId);
       const handler = getActionHandler("move_stage");
       expect(handler).toBeDefined();
 

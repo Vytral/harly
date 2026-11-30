@@ -147,13 +147,13 @@ export const offerTools = [
     name: "offers_create",
     title: "Create offer draft",
     description:
-      "Create a draft offer for an active application. Nothing is sent to the candidate; use offers_send afterwards. Only one draft or sent offer can exist per application. salaryAmount needs currency and salaryPeriod. documentIds attaches existing Documents-hub files (documents_list). Returns the new offerId. When the workspace requires approval, ask for it with offers_request_approval before sending; recording the candidate's answer needs offers:decide (offers_record_decision). Pass supersedesOfferId to re-issue a declined, expired or withdrawn offer of the same application.",
+      "Create a draft offer for an active application that is at an Offer stage (move it there first with applications_move_stage). Nothing is sent to the candidate; use offers_send afterwards. Only one draft or sent offer can exist per application. salaryAmount needs currency and salaryPeriod. documentIds attaches existing Documents-hub files (documents_list). Returns the new offerId. When the workspace requires approval, ask for it with offers_request_approval before sending; recording the candidate's answer needs offers:decide (offers_record_decision). Pass supersedesOfferId to re-issue a declined, expired or withdrawn offer of the same application.",
     group: "offers",
     scope: "offers:write",
     permission: operationPermission("offer.create"),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     input: z.object({
-      applicationId: z.string().min(1).describe("Application to make the offer on (candidates_get). Must be active."),
+      applicationId: z.string().min(1).describe("Application to make the offer on (candidates_get). Must be active and at an Offer stage."),
       ...termsShape,
       documentIds: z.array(z.string().uuid()).max(20).default([]).describe("Documents-hub document ids to attach."),
       letterTemplateId: z.string().uuid().nullable().optional().describe("Document template (documents_list_templates) to render the offer letter from; omit for the standard letter."),

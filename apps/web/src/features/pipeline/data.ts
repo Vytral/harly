@@ -10,6 +10,7 @@ import {
   isNull,
   max,
   notInArray,
+  sql,
 } from "drizzle-orm";
 
 import { db } from "@harly/db";
@@ -24,6 +25,7 @@ import {
   jobHiringTeam,
   jobs,
   jobStages,
+  offers,
   user as authUsers,
   type StageKind,
 } from "@harly/db";
@@ -86,6 +88,8 @@ export type PipelineApplication = {
   aiSummary: string | null;
   aiUsedResume: boolean | null;
   isFeaturedReferral: boolean;
+  /** An offer on this application was accepted: it may be hired (step gate). */
+  hasAcceptedOffer: boolean;
 };
 
 export type PipelineData =
@@ -404,6 +408,12 @@ export async function getPipelineData(
         aiRecommendation: aiEvaluations.recommendation,
         aiSummary: aiEvaluations.summary,
         aiUsedResume: aiEvaluations.usedResume,
+        hasAcceptedOffer: sql<boolean>`exists (
+          select 1 from ${offers}
+          where ${offers.workspaceId} = ${workspace.id}
+            and ${offers.applicationId} = ${applications.id}
+            and ${offers.status} = 'accepted'
+        )`,
       })
       .from(applications)
       .innerJoin(

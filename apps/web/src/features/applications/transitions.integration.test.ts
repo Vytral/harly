@@ -365,6 +365,7 @@ describe.skipIf(!runPipelineIntegration)("application transitions (database)", (
 
     it("routes a hired destination through hire, which needs the edit permission", async () => {
       const { applicationId } = await newApplication(fx.stages.offer!.id);
+      await fx.addAcceptedOffer(applicationId);
       const authorize = vi.fn(async () => undefined);
       await transitionApplications({
         workspaceId: fx.workspaceId,
@@ -585,11 +586,13 @@ describe.skipIf(!runPipelineIntegration)("application transitions (database)", (
         })
         .returning({ id: offers.id });
 
+      // The open draft is closed by the hire, so this one goes through the
+      // explicit path: no accepted offer, a recorded reason.
       await transitionApplications({
         workspaceId: fx.workspaceId,
         actor,
         applicationIds: [hired.applicationId],
-        transition: { kind: "hire" },
+        transition: { kind: "hire", withoutOfferReason: "Accepted verbally, paperwork follows" },
       });
 
       expect(await app(hired.applicationId)).toMatchObject({
@@ -744,11 +747,126 @@ describe.skipIf(!runPipelineIntegration)("application transitions (database)", (
     });
   });
 
+  describe("hire gate", () => {
+    const hiredEventPayload = () =>
+      webhooks.emitWebhookEvent.mock.calls
+        .map((call) => call as unknown as [string, string, Record<string, unknown>])
+        .find((call) => call[1] === "application.hired")?.[2];
+
+    it("refuses to hire without an accepted offer and changes nothing", async () => {
+      const { applicationId } = await newApplication(fx.stages.offer!.id);
+      // Open and closed offers do not count: only an accepted one does.
+      await db.insert(offers).values({
+        workspaceId: fx.workspaceId,
+        applicationId,
+        candidateId: (await app(applicationId)).candidateId,
+        jobId: fx.jobId,
+        status: "declined",
+        title: "Declined offer",
+        createdById: fx.userId,
+      });
+      await expect(
+        transitionApplications({
+          workspaceId: fx.workspaceId,
+          actor,
+          applicationIds: [applicationId],
+          transition: { kind: "hire" },
+        }),
+      ).rejects.toMatchObject({ name: "TransitionError", code: "offerRequired" });
+      expect(await app(applicationId)).toMatchObject({ status: "active", currentStageId: fx.stages.offer!.id });
+      expect(webhookNames()).toEqual([]);
+    });
+
+    it("refuses a blank reason, and a routed move into the hired stage without one", async () => {
+      const { applicationId } = await newApplication(fx.stages.applied!.id);
+      await expect(
+        transitionApplications({
+          workspaceId: fx.workspaceId,
+          actor,
+          applicationIds: [applicationId],
+          transition: { kind: "hire", withoutOfferReason: "   " },
+        }),
+      ).rejects.toMatchObject({ code: "offerRequired" });
+      await expect(
+        transitionApplications({
+          workspaceId: fx.workspaceId,
+          actor,
+          applicationIds: [applicationId],
+          transition: { kind: "move", toStageId: fx.stages.hired!.id, terminalDestination: "route" },
+        }),
+      ).rejects.toMatchObject({ code: "offerRequired" });
+      expect((await app(applicationId)).status).toBe("active");
+    });
+
+    it("hires with an accepted offer and records no override", async () => {
+      const { applicationId } = await newApplication(fx.stages.offer!.id);
+      await fx.addAcceptedOffer(applicationId);
+      await transitionApplications({
+        workspaceId: fx.workspaceId,
+        actor,
+        applicationIds: [applicationId],
+        transition: { kind: "hire", withoutOfferReason: "ignored when an offer was accepted" },
+      });
+      expect((await app(applicationId)).status).toBe("hired");
+      const [activity] = await db
+        .select({ metadata: activityEvents.metadata })
+        .from(activityEvents)
+        .where(and(eq(activityEvents.entityId, applicationId), eq(activityEvents.type, "application.hired")));
+      expect(activity!.metadata).not.toHaveProperty("withoutOffer");
+      expect(hiredEventPayload()).not.toHaveProperty("hiredWithoutOffer");
+    });
+
+    it("hires without an offer when a reason is given, and records it in history and the event", async () => {
+      const { applicationId } = await newApplication(fx.stages.interview!.id);
+      await transitionApplications({
+        workspaceId: fx.workspaceId,
+        actor,
+        applicationIds: [applicationId],
+        transition: {
+          kind: "move",
+          toStageId: fx.stages.hired!.id,
+          terminalDestination: "route",
+          withoutOfferReason: "  Internal transfer, no offer letter  ",
+        },
+      });
+      expect((await app(applicationId)).status).toBe("hired");
+      const [activity] = await db
+        .select({ actorId: activityEvents.actorId, metadata: activityEvents.metadata })
+        .from(activityEvents)
+        .where(and(eq(activityEvents.entityId, applicationId), eq(activityEvents.type, "application.hired")));
+      expect(activity).toMatchObject({
+        actorId: fx.userId,
+        metadata: { status: "hired", withoutOffer: { reason: "Internal transfer, no offer letter" } },
+      });
+      expect(hiredEventPayload()).toMatchObject({
+        hiredWithoutOffer: { reason: "Internal transfer, no offer letter" },
+      });
+    });
+
+    it("hires a bulk selection only when every application qualifies", async () => {
+      const qualified = await newApplication(fx.stages.offer!.id);
+      await fx.addAcceptedOffer(qualified.applicationId);
+      const unqualified = await newApplication(fx.stages.offer!.id);
+      await expect(
+        transitionApplications({
+          workspaceId: fx.workspaceId,
+          actor,
+          applicationIds: [qualified.applicationId, unqualified.applicationId],
+          transition: { kind: "hire" },
+        }),
+      ).rejects.toMatchObject({ code: "offerRequired" });
+      // All-or-nothing: the qualified one was not hired either.
+      expect((await app(qualified.applicationId)).status).toBe("active");
+      expect((await app(unqualified.applicationId)).status).toBe("active");
+    });
+  });
+
   describe("job auto-close", () => {
     it("closes the job in the same transaction when a hire fills its last opening", async () => {
       const job = await fx.addJob();
       await db.update(jobs).set({ status: "open", openings: 1 }).where(eq(jobs.id, job.jobId));
-      const { applicationId } = await fx.addApplication({ stageId: job.stages.interview!.id, jobId: job.jobId });
+      const { applicationId } = await fx.addApplication({ stageId: job.stages.offer!.id, jobId: job.jobId });
+      await fx.addAcceptedOffer(applicationId);
       await transitionApplications({
         workspaceId: fx.workspaceId,
         actor,

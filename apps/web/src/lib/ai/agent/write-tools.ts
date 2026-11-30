@@ -222,7 +222,7 @@ export function buildWriteTools(permissions?: readonly Permission[]) {
     createOffer: tool({
       strict: true,
       description:
-        "Propose drafting an offer for a candidate's application. WRITE action , requires user confirmation. Creates a DRAFT (does not send). Resolve applicationId first; read salary context from the job if helpful.",
+        "Propose drafting an offer for a candidate's application. WRITE action , requires user confirmation. Creates a DRAFT (does not send). Only for an active application at an Offer stage (move it there first) without a draft or sent offer. Resolve applicationId first; read salary context from the job if helpful.",
       inputSchema: z.object({
         summary,
         applicationId: z

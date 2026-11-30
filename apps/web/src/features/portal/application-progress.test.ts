@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { makeT } from "@/test-support/translator";
 
-import { portalApplicationProgress } from "./application-progress";
+import { candidateVisibleStageId, portalApplicationProgress } from "./application-progress";
 import { buildInterviewIcs, googleCalendarUrl, icsFileName } from "./interview-calendar";
 
 const t = makeT("labels.portal.applicationProgress");
@@ -44,6 +44,32 @@ describe("portalApplicationProgress", () => {
     expect(progress({ stages, currentStageId: "s2", status: "hired", showStages: true })).toMatchObject({ tone: "success", step: 3, label: "Hired" });
     expect(progress({ stages, currentStageId: "s2", status: "rejected", showStages: true })).toMatchObject({ tone: "danger", step: 2, label: "Not selected" });
     expect(progress({ stages, currentStageId: null, status: "withdrawn", showStages: true })).toMatchObject({ tone: "neutral", label: "Withdrawn" });
+  });
+});
+
+describe("candidateVisibleStageId", () => {
+  const typed = [
+    { id: "a", name: "Applied", order: 0, kind: "applied" as const },
+    { id: "i", name: "Interviews", order: 1, kind: "interview" as const },
+    { id: "o", name: "Offer", order: 2, kind: "offer" as const },
+    { id: "r", name: "References", order: 3, kind: "custom" as const },
+    { id: "h", name: "Hired", order: 4, kind: "hired" as const },
+  ];
+  const visible = (currentStageId: string, offerShown: boolean, status = "active" as const) =>
+    candidateVisibleStageId({ stages: typed, currentStageId, status, offerShown });
+
+  it("keeps the offer step hidden until an offer reaches the candidate", () => {
+    expect(visible("o", false)).toBe("i");
+    // A custom stage after Offer is part of the offer step.
+    expect(visible("r", false)).toBe("i");
+    expect(visible("o", true)).toBe("o");
+    expect(visible("r", true)).toBe("r");
+  });
+
+  it("leaves earlier steps, closed applications and untyped stages alone", () => {
+    expect(visible("i", false)).toBe("i");
+    expect(candidateVisibleStageId({ stages: typed, currentStageId: "o", status: "rejected", offerShown: false })).toBe("o");
+    expect(candidateVisibleStageId({ stages, currentStageId: "s3", status: "active", offerShown: false })).toBe("s3");
   });
 });
 

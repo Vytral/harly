@@ -274,6 +274,7 @@ const ACTION_ROWS: ActionRow[] = [
       { key: "rejectionReasonCode", kind: "text", maxLength: 64, placeholder: "other" },
       { key: "rejectionNote", kind: "textarea", maxLength: 2000, placeholder: true },
       { key: "sendEmail", kind: "toggle" },
+      { key: "withoutOfferReason", kind: "textarea", maxLength: 500, placeholder: true },
     ],
   },
   {
@@ -291,6 +292,7 @@ const ACTION_ROWS: ActionRow[] = [
       { key: "rejectionReasonCode", kind: "text", maxLength: 64, placeholder: "other" },
       { key: "rejectionNote", kind: "textarea", maxLength: 2000, placeholder: true },
       { key: "sendEmail", kind: "toggle" },
+      { key: "withoutOfferReason", kind: "textarea", maxLength: 500, placeholder: true },
     ],
   },
   {
