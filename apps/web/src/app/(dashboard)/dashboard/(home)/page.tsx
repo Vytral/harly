@@ -122,7 +122,7 @@ export default async function DashboardPage({
   const hasRightColumn = access.todayInterviews || showApprovals || performance;
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] pb-6">
+    <div className="w-full pb-6">
       <HomeGreeting
         name={firstName}
         hour={new Date().getHours()}

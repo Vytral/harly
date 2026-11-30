@@ -40,7 +40,6 @@ import {
 } from "@/features/offers/shared";
 import { StatusPill } from "@/components/ui/status-pill";
 import { offerApprovalTone, offerTone, TONE_DOT_CLASS } from "@/lib/status-tone";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ShortDate, RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";

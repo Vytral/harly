@@ -832,7 +832,7 @@ export function SettingsSkeleton({
  */
 export function DashboardSkeleton() {
   return (
-    <SkeletonRegion className="mx-auto w-full max-w-[1200px] pb-6">
+    <SkeletonRegion className="w-full pb-6">
       <header className="px-4 pb-2 pt-6 text-center sm:pt-8">
         <div className="mx-auto flex h-[2.2rem] items-center justify-center sm:h-11">
           <Skeleton className="h-7 w-72 max-w-full sm:h-9" />

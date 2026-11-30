@@ -24,7 +24,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { SpotEmpty } from "@/components/ui/spot-illustrations";
+import { EmptyState } from "@/components/ui/empty-state";
+import { TabBar } from "@/components/ui/tabs";
 import {
   Popover,
   PopoverContent,
@@ -32,10 +33,8 @@ import {
 } from "@/components/ui/popover";
 import { RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
-import {
-  headerCornerBadge,
-  headerRoundButton,
-} from "@/components/dashboard/header-styles";
+import { CountBadge } from "@/components/dashboard/CountBadge";
+import { headerRoundButton } from "@/components/dashboard/header-styles";
 import { useRealtimeEvent } from "@/components/dashboard/RealtimeProvider";
 
 type Filter = "all" | "unread";
@@ -215,11 +214,7 @@ export function NotificationsBell({
             <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
             <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
           </svg>
-          {unread > 0 ? (
-            <span aria-hidden="true" className={headerCornerBadge}>
-              {unread > 9 ? "9+" : unread}
-            </span>
-          ) : null}
+          <CountBadge count={unread} placement="corner" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" sideOffset={8} className="w-[400px] max-w-[calc(100vw-1.5rem)] p-0">
@@ -228,11 +223,7 @@ export function NotificationsBell({
             <p className="text-[15px] font-semibold tracking-[-0.01em] text-near-ink">
               {t("title")}
             </p>
-            {unread > 0 ? (
-              <span className="rounded-full bg-chartreuse-signal px-1.5 text-[11px] font-medium leading-[18px] text-chartreuse-ink tabular-nums">
-                {unread > 99 ? "99+" : unread}
-              </span>
-            ) : null}
+            <CountBadge count={unread} />
           </div>
           <div className="flex items-center gap-1">
             {unread > 0 ? (
@@ -274,25 +265,16 @@ export function NotificationsBell({
           </div>
         </div>
 
-        <div role="tablist" aria-label={t("filter")} className="flex gap-1 border-b border-hairline px-4">
-          {(["all", "unread"] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={filter === value}
-              onClick={() => setFilter(value)}
-              className={cn(
-                "-mb-px border-b-2 px-1.5 pb-2 text-[13px] font-medium transition-colors duration-150",
-                filter === value
-                  ? "border-near-ink text-near-ink"
-                  : "border-transparent text-soft-ink hover:text-near-ink",
-              )}
-            >
-              {value === "all" ? t("all") : unread > 0 ? t("unreadCount", { count: unread }) : t("unread")}
-            </button>
-          ))}
-        </div>
+        <TabBar
+          aria-label={t("filter")}
+          className="px-4"
+          value={filter}
+          onValueChange={setFilter}
+          items={[
+            { value: "all", label: t("all") },
+            { value: "unread", label: t("unread"), count: unread > 0 ? unread : undefined },
+          ]}
+        />
 
         {error ? (
           <p role="alert" className="border-b border-hairline px-4 py-2 text-[12.5px] text-danger-rust">
@@ -301,15 +283,11 @@ export function NotificationsBell({
         ) : null}
 
         {groups.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
-            <SpotEmpty size={72} />
-            <p className="text-[14px] font-medium text-near-ink">
-              {filter === "unread" ? t("noUnread") : t("caughtUp")}
-            </p>
-            <p className="text-[12.5px] text-soft-ink">
-              {t("emptyDescription")}
-            </p>
-          </div>
+          <EmptyState
+            variant="inline"
+            className="px-4 py-6"
+            title={filter === "unread" ? t("noUnread") : t("caughtUp")}
+          />
         ) : (
           <div className="max-h-[420px] overflow-y-auto overscroll-contain p-1.5">
             {groups.map((group) => (

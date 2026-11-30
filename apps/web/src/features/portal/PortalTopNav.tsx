@@ -16,7 +16,8 @@ import {
   BriefcaseIcon,
   FileTextIcon,
 } from "@/components/ui/icons/phosphor";
-import { headerCornerBadge, headerRoundButton } from "@/components/dashboard/header-styles";
+import { CountBadge } from "@/components/dashboard/CountBadge";
+import { headerRoundButton } from "@/components/dashboard/header-styles";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -189,10 +190,10 @@ export function PortalTopNav({
             <Link
               href={"/portal/notifications" as Route}
               aria-label={unread > 0 ? t("unreadNotifications", { count: unread }) : t("notifications")}
-              className={cn(headerRoundButton, "max-md:hidden", isActive(pathname, "/portal/notifications") && "bg-pure-snow text-near-ink")}
+              className={cn(headerRoundButton, "max-md:hidden", isActive(pathname, "/portal/notifications") && "bg-row-wash")}
             >
               <BellIcon className="size-[18px]" />
-              {unread > 0 ? <span className={headerCornerBadge}>{unread > 99 ? "99+" : unread}</span> : null}
+              <CountBadge count={unread} placement="corner" />
             </Link>
 
             <DropdownMenu>

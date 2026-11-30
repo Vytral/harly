@@ -32,6 +32,8 @@ import { getMyTasksDueCount } from "@/features/tasks/data";
 import { getOwnProfileAction } from "@/features/people/actions";
 import { RealtimeProvider } from "@/components/dashboard/RealtimeProvider";
 import { RealtimePageSync } from "@/components/dashboard/RealtimePageSync";
+import { pageContainer } from "@/components/dashboard/header-styles";
+import { cn } from "@/lib/utils";
 
 /** Running version, read per request so it tracks the deployed image. */
 function runningVersion(): string | null {
@@ -145,7 +147,7 @@ export default async function DashboardLayout({
               <main
                 id="main-content"
                 tabIndex={-1}
-                className="mx-auto w-full max-w-[1280px] px-4 pb-12 pt-6 outline-none md:px-6"
+                className={cn(pageContainer, "pb-12 pt-6 outline-none")}
               >
                 <ShellPageHeading />
                 {children}

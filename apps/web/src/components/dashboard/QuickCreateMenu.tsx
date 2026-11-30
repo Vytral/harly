@@ -77,23 +77,27 @@ const WORK: CreateAction[] = [
   },
 ];
 
+/** Row recipe: plain 16 px icon, label + one-line hint, 40 px tall. */
+const itemClass = "min-h-10 items-start gap-2.5 rounded-[var(--radius-md)] px-2 py-1";
+
+function ItemContent({ icon: Icon, label, hint }: { icon: CreateAction["icon"]; label: string; hint: string }) {
+  return (
+    <>
+      <Icon className="mt-0.5 size-4 shrink-0 text-soft-ink" strokeWidth={1.8} />
+      <span className="min-w-0">
+        <span className="block text-small font-medium text-near-ink">{label}</span>
+        <span className="block truncate text-caption text-soft-ink">{hint}</span>
+      </span>
+    </>
+  );
+}
+
 function ActionItem({ action }: { action: CreateAction }) {
   const t = useTranslations("shell.quickCreate");
-  const Icon = action.icon;
   return (
-    <DropdownMenuItem asChild className="gap-3 rounded-[var(--radius-btn)] px-2 py-2">
+    <DropdownMenuItem asChild className={itemClass}>
       <Link href={action.href}>
-        <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
-          <Icon className="size-4" strokeWidth={1.8} />
-        </span>
-        <span className="min-w-0">
-          <span className="block text-[13.5px] font-medium leading-tight text-near-ink">
-            {t(action.label)}
-          </span>
-          <span className="block truncate text-[12px] leading-tight text-soft-ink">
-            {t(action.hint)}
-          </span>
-        </span>
+        <ItemContent icon={action.icon} label={t(action.label)} hint={t(action.hint)} />
       </Link>
     </DropdownMenuItem>
   );
@@ -169,21 +173,8 @@ export function QuickCreateButton({
         {onInvite ? (
           <>
             <DropdownMenuSeparator className="my-1.5" />
-            <DropdownMenuItem
-              onSelect={onInvite}
-              className="gap-3 rounded-[var(--radius-btn)] px-2 py-2"
-            >
-              <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
-                <UsersRound className="size-4" strokeWidth={1.8} />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[13.5px] font-medium leading-tight text-near-ink">
-                  {t("invite")}
-                </span>
-                <span className="block truncate text-[12px] leading-tight text-soft-ink">
-                  {t("inviteHint")}
-                </span>
-              </span>
+            <DropdownMenuItem onSelect={onInvite} className={itemClass}>
+              <ItemContent icon={UsersRound} label={t("invite")} hint={t("inviteHint")} />
             </DropdownMenuItem>
           </>
         ) : null}

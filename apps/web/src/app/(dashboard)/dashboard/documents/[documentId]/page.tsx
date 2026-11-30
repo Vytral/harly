@@ -30,8 +30,6 @@ export default async function DocumentDetailPage({
     : null;
 
   return (
-    <div className="mx-auto max-w-[1400px]">
-      <DocumentDetailView bundle={bundle} signatureTimeline={signatureTimeline} />
-    </div>
+    <DocumentDetailView bundle={bundle} signatureTimeline={signatureTimeline} />
   );
 }
