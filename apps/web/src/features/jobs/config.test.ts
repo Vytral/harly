@@ -4,6 +4,7 @@ import {
   defaultJobApplicationConfig,
   normalizeJobApplicationConfig,
   parseJobApplicationQuestions,
+  parseJobApplicationQuestionsStrict,
 } from "./config";
 
 describe("normalizeJobApplicationConfig", () => {
@@ -177,3 +178,48 @@ describe("parseJobApplicationQuestions", () => {
     ).toEqual([]);
   });
 });
+
+describe("parseJobApplicationQuestionsStrict", () => {
+  it("treats an absent payload as not provided, so stored questions are kept", () => {
+    expect(parseJobApplicationQuestionsStrict(null)).toEqual({
+      provided: false,
+      questions: [],
+      issues: [],
+    });
+    expect(parseJobApplicationQuestionsStrict(undefined).provided).toBe(false);
+  });
+
+  it("treats an empty payload as an explicit empty list", () => {
+    expect(parseJobApplicationQuestionsStrict("[]")).toEqual({
+      provided: true,
+      questions: [],
+      issues: [],
+    });
+  });
+
+  it("names each problem with the position of the bad question", () => {
+    const result = parseJobApplicationQuestionsStrict(
+      JSON.stringify([
+        { label: "Fine", type: "text" },
+        { label: "No options", type: "select" },
+        { label: "Fine", type: "text" },
+      ]),
+    );
+
+    expect(result.questions.map((question) => question.label)).toEqual(["Fine"]);
+    expect(result.issues).toEqual([
+      expect.objectContaining({ index: 1, code: "invalidQuestion" }),
+      expect.objectContaining({ index: 2, code: "duplicateQuestion" }),
+    ]);
+  });
+
+  it("reports invalid JSON, a non-array and too many questions", () => {
+    expect(parseJobApplicationQuestionsStrict("nope").issues[0]?.code).toBe("invalidJson");
+    expect(parseJobApplicationQuestionsStrict("{}").issues[0]?.code).toBe("notAnArray");
+    const many = Array.from({ length: 12 }, (_, index) => ({ label: `Q${index}`, type: "text" }));
+    const result = parseJobApplicationQuestionsStrict(JSON.stringify(many));
+    expect(result.issues[0]?.code).toBe("tooMany");
+    expect(result.questions).toHaveLength(10);
+  });
+});
+

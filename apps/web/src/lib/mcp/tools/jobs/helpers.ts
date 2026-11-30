@@ -78,7 +78,8 @@ export const jobFieldsShape = {
     .max(100)
     .optional()
     .describe("ISO alpha-2 countries remote candidates may apply from. Replaces the list."),
-  validThrough: z.iso.datetime({ offset: true }).nullable().optional().describe("ISO date-time after which the public posting expires. null clears."),
+  validThrough: z.iso.datetime({ offset: true }).nullable().optional().describe("Apply-until date. A time of exactly 00:00:00Z is read as that calendar day, and the job stays open through the end of the day in the workspace time zone. Must not be in the past when publishing. null clears."),
+  openings: z.number().int().min(1).max(500).optional().describe("How many hires fill the job (default 1). The job closes itself, reason 'filled', when that many are hired."),
 } as const;
 
 export const jobFieldsObject = z.object(jobFieldsShape);
@@ -208,6 +209,7 @@ export function mergeJobValues(base: JobFormValues, patch: JobFieldsPatch): JobF
   const next: Record<string, unknown> = { ...base };
 
   if (patch.title !== undefined) next.title = patch.title.trim();
+  if (patch.openings !== undefined) next.openings = patch.openings;
   if (patch.slug !== undefined) next.slug = patch.slug.trim() || undefined;
   if (patch.employmentType !== undefined) next.employmentType = patch.employmentType;
   if (patch.workplaceType !== undefined) next.workplaceType = patch.workplaceType;

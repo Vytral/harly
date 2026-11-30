@@ -9,6 +9,7 @@ import { getWorkspaceAiStatus } from "@/lib/ai/config";
 import { isAiUsable } from "@/lib/ai/availability-shared";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
+import { listWorkspaceMembers } from "@/features/jobs/hiring-team-data";
 import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
@@ -16,15 +17,17 @@ export const dynamic = "force-dynamic";
 export default async function NewJobPage() {
   await requirePagePermission("jobs:create");
   const t = await getTranslations("jobs.form");
-  const { organization: workspace } = await getWorkspaceContext();
-  const [departments, careerPageData, aiStatus, canPublish, workspaceTimeZone] =
+  const { organization: workspace, user } = await getWorkspaceContext();
+  const [departments, careerPageData, aiStatus, canPublish, workspaceTimeZone, canManageTeam] =
     await Promise.all([
       listWorkspaceDepartments(),
       getCareerPageData(workspace.slug),
       getWorkspaceAiStatus(workspace.id),
       can("jobs:publish"),
       getWorkspaceTimeZoneForJobs(workspace.id),
+      can("hiring_team:manage"),
     ]);
+  const members = canManageTeam ? await listWorkspaceMembers() : [];
 
   return (
     <JobForm
@@ -36,6 +39,7 @@ export default async function NewJobPage() {
       aiConfigured={isAiUsable(aiStatus)}
       previewWorkspace={careerPageData?.workspace ?? null}
       previewConfig={careerPageData?.config ?? null}
+      newJobTeam={canManageTeam ? { members, currentUserId: user.id } : undefined}
     />
   );
 }

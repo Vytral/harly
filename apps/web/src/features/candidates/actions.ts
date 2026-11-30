@@ -93,6 +93,7 @@ import {
 } from "./resume-details";
 import { resumeKeyFromUrl } from "@/lib/resume/storage-key";
 import { isCandidateEmailConflict } from "./create-candidate-errors";
+import { createApplicationInTx } from "@/features/applications/create-application";
 import { isWorkspaceStorageKey } from "@/lib/storage-validation";
 import { withNotificationCopy } from "@/features/notifications/copy";
 import { createLogger } from "@/lib/logger";
@@ -520,6 +521,10 @@ const createCandidateSchema = z.object({
   githubUrl: optionalHttpUrl,
   websiteUrl: optionalHttpUrl,
   referral: createReferralInputSchema,
+  /** Add the new candidate to this open job, at its first stage. */
+  applyToJobId: z.string().uuid().optional(),
+  /** Bring back a trashed candidate with the same email instead of refusing. */
+  restoreExisting: z.boolean().optional(),
 });
 
 /**
@@ -545,7 +550,19 @@ export async function createCandidate(input: {
     note?: string;
     featured?: boolean;
   };
-}): Promise<{ success: boolean; error?: string; candidateId?: string }> {
+  applyToJobId?: string;
+  restoreExisting?: boolean;
+}): Promise<{
+  success: boolean;
+  error?: string;
+  /** Stable reason for a refusal the form can act on. */
+  code?: "candidateEmailExists" | "candidateInTrash" | "jobNotOpen" | "alreadyApplied";
+  /** The trashed candidate that already has this email, so the form can offer to restore it. */
+  existingCandidateId?: string;
+  candidateId?: string;
+  applicationId?: string;
+  restored?: boolean;
+}> {
   const t = await getTranslations("server.candidates.actions");
   try {
     const parsed = createCandidateSchema.safeParse(input);
@@ -566,6 +583,10 @@ export async function createCandidate(input: {
     const referral = parsed.data.referral;
     if (referral?.jobId) {
       await requireJobPermission("candidates:edit", referral.jobId);
+    }
+    const applyToJobId = parsed.data.applyToJobId;
+    if (applyToJobId) {
+      await requireJobPermission("candidates:edit", applyToJobId);
     }
 
     const referredById = referral?.referredById ?? user.id;
@@ -593,7 +614,7 @@ export async function createCandidate(input: {
 
     const result = await db.transaction(async (tx) => {
       const [existing] = await tx
-        .select({ id: candidates.id })
+        .select({ id: candidates.id, deletedAt: candidates.deletedAt })
         .from(candidates)
         .where(
           and(
@@ -602,29 +623,48 @@ export async function createCandidate(input: {
           ),
         )
         .limit(1);
-      if (existing) {
-        return { error: t("candidateEmailExists") } as const;
+      // A candidate in the trash is not a duplicate: it can be brought back.
+      if (existing && !existing.deletedAt) {
+        return { error: t("candidateEmailExists"), code: "candidateEmailExists" } as const;
+      }
+      if (existing && !parsed.data.restoreExisting) {
+        return {
+          error: t("candidateInTrash"),
+          code: "candidateInTrash",
+          existingCandidateId: existing.id,
+        } as const;
       }
 
-      const [created] = await tx
-        .insert(candidates)
-        .values({
-          workspaceId: workspace.id,
-          firstName: parsed.data.firstName,
-          lastName: parsed.data.lastName,
-          email,
-          phone: parsed.data.phone,
-          address: parsed.data.address,
-          headline: parsed.data.headline,
-          linkedinUrl: parsed.data.linkedinUrl,
-          githubUrl: parsed.data.githubUrl,
-          websiteUrl: parsed.data.websiteUrl,
-        })
-        .returning();
+      const [created] = existing
+        ? await tx
+            .update(candidates)
+            .set({ deletedAt: null, updatedAt: new Date() })
+            .where(
+              and(
+                eq(candidates.id, existing.id),
+                eq(candidates.workspaceId, workspace.id),
+              ),
+            )
+            .returning()
+        : await tx
+            .insert(candidates)
+            .values({
+              workspaceId: workspace.id,
+              firstName: parsed.data.firstName,
+              lastName: parsed.data.lastName,
+              email,
+              phone: parsed.data.phone,
+              address: parsed.data.address,
+              headline: parsed.data.headline,
+              linkedinUrl: parsed.data.linkedinUrl,
+              githubUrl: parsed.data.githubUrl,
+              websiteUrl: parsed.data.websiteUrl,
+            })
+            .returning();
       if (!created) throw new Error("Candidate could not be created.");
 
       const candidateEvent = await persistDomainEvent(tx, {
-        name: "candidate.created",
+        name: existing ? "candidate.updated" : "candidate.created",
         workspaceId: workspace.id,
         actorId: user.id,
         aggregateType: "candidate",
@@ -647,19 +687,47 @@ export async function createCandidate(input: {
         });
       }
 
-      return { candidate: created, candidateEvent, referralResult } as const;
+      // Adding to a job is part of adding the person: both happen or neither,
+      // so a closed job never leaves a half-added candidate behind.
+      let application: Awaited<ReturnType<typeof createApplicationInTx>> | undefined;
+      if (applyToJobId) {
+        application = await createApplicationInTx(tx, {
+          workspaceId: workspace.id,
+          jobId: applyToJobId,
+          channel: "manual",
+          candidate: { kind: "existing", candidateId: created.id },
+          actorUserId: user.id,
+        });
+        if (!application.ok) throw new ManualApplicationRefused(application.code);
+      }
+
+      return {
+        candidate: created,
+        candidateEvent,
+        referralResult,
+        application,
+        restored: Boolean(existing),
+      } as const;
     });
 
     if ("error" in result) {
-      return { success: false, error: result.error };
+      return {
+        success: false,
+        error: result.error,
+        code: result.code,
+        ...("existingCandidateId" in result
+          ? { existingCandidateId: result.existingCandidateId }
+          : {}),
+      };
     }
 
-    const { candidate, candidateEvent, referralResult } = result;
+    const { candidate, candidateEvent, referralResult, application, restored } = result;
+    if (application?.ok) await application.effects.run();
 
     await publishPersistedDomainEvents([candidateEvent]);
     await emitWebhookEvent(
       workspace.id,
-      "candidate.created",
+      restored ? "candidate.updated" : "candidate.created",
       { candidate: serializeCandidate(candidate), eventId: candidateEvent.eventId },
       { skipDomainEvent: true, actorId: user.id, eventId: candidateEvent.eventId },
     );
@@ -667,11 +735,11 @@ export async function createCandidate(input: {
       workspaceId: workspace.id,
       actorId: user.id,
       actorEmail: user.email,
-      action: "candidate.created",
+      action: restored ? "candidate.restored" : "candidate.created",
       resourceType: "candidate",
       resourceId: candidate.id,
       severity: "info",
-      metadata: { via: "dashboard" },
+      metadata: { via: "dashboard", applyToJobId: applyToJobId ?? null },
     });
 
     if (referralResult && "referral" in referralResult) {
@@ -695,16 +763,37 @@ export async function createCandidate(input: {
     }
 
     revalidatePath("/dashboard/candidates");
-    return { success: true, candidateId: candidate.id };
+    if (applyToJobId) revalidatePath("/dashboard/pipeline");
+    return {
+      success: true,
+      candidateId: candidate.id,
+      applicationId: application?.ok ? application.application.id : undefined,
+      restored,
+    };
   } catch (error) {
+    if (error instanceof ManualApplicationRefused) {
+      return {
+        success: false,
+        code: error.code === "alreadyApplied" ? "alreadyApplied" : "jobNotOpen",
+        error: error.code === "alreadyApplied" ? t("alreadyApplied") : t("jobNotOpen"),
+      };
+    }
     if (isCandidateEmailConflict(error)) {
       return {
         success: false,
         error: t("candidateEmailExists"),
+        code: "candidateEmailExists",
       };
     }
     console.error("Failed to create candidate", error);
     return { success: false, error: t("unableToCreateCandidate") };
+  }
+}
+
+/** Thrown inside the add-candidate transaction so a refused application rolls it all back. */
+class ManualApplicationRefused extends Error {
+  constructor(readonly code: string) {
+    super(code);
   }
 }
 

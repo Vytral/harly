@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import {
   aiEvaluations,
@@ -81,8 +81,8 @@ export async function buildCandidateDataExport(input: {
     ? await db
         .select({
           applicationId: applicationAnswers.applicationId,
-          label: applicationQuestions.label,
-          type: applicationQuestions.type,
+          label: sql<string>`coalesce(${applicationAnswers.questionLabel}, ${applicationQuestions.label})`,
+          type: sql<string>`coalesce(${applicationAnswers.questionType}, ${applicationQuestions.type})`,
           answer: applicationAnswers.answer,
         })
         .from(applicationAnswers)

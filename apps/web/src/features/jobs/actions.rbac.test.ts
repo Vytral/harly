@@ -242,6 +242,7 @@ describe("creating a job", () => {
     expect(mocks.createJob).toHaveBeenCalledWith(expect.anything(), {
       publish: true,
       source: "dashboard",
+      team: [],
     });
     expect(result).toMatchObject({ success: true, jobId: JOB_ID, published: true });
   });
@@ -254,6 +255,7 @@ describe("creating a job", () => {
     expect(mocks.createJob).toHaveBeenCalledWith(expect.anything(), {
       publish: false,
       source: "dashboard",
+      team: [],
     });
     expect(result).toMatchObject({
       success: true,
@@ -269,4 +271,21 @@ describe("creating a job", () => {
     expect(result).toMatchObject({ success: true, published: false });
     expect(result.draftReason).toBeUndefined();
   });
+
+  it("passes the hiring team chosen on the form, and refuses it without the permission", async () => {
+    const team = [{ userId: "user-2", role: "hiring_manager" }];
+    mocks.can.mockImplementation(async (permission: string) => permission === "hiring_team:manage");
+
+    await createJobAction(jobForm({ intent: "draft", hiringTeamJson: JSON.stringify(team) }));
+    expect(mocks.createJob).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ team }));
+
+    mocks.createJob.mockClear();
+    mocks.can.mockResolvedValue(false);
+    const refused = await createJobAction(
+      jobForm({ intent: "draft", hiringTeamJson: JSON.stringify(team) }),
+    );
+    expect(refused).toMatchObject({ success: false, code: "notPermitted" });
+    expect(mocks.createJob).not.toHaveBeenCalled();
+  });
 });
+

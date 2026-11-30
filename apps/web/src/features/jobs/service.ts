@@ -47,6 +47,7 @@ export type JobApiInput = {
   salaryMax?: number | null;
   currency?: string | null;
   salaryPeriod?: string | null;
+  openings?: number;
 };
 
 export {
@@ -157,6 +158,7 @@ export async function createJobForApi(input: {
         salaryMax: values.salaryMax ?? null,
         currency: values.currency ?? null,
         salaryPeriod: values.salaryPeriod ?? null,
+        openings: values.openings ?? 1,
         status: "draft",
         createdById: actorUserId,
       })
@@ -250,6 +252,7 @@ export async function updateJobForApi(input: {
           salaryMax: fields.salaryMax === undefined ? existing.salaryMax : fields.salaryMax,
           currency: fields.currency === undefined ? existing.currency : fields.currency,
           salaryPeriod: fields.salaryPeriod === undefined ? existing.salaryPeriod : fields.salaryPeriod,
+          openings: fields.openings ?? existing.openings,
           updatedAt: new Date(),
         })
         .where(

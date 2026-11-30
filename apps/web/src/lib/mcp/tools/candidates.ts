@@ -888,6 +888,8 @@ const candidatesCreate = defineMcpTool({
           jobId: input.jobId,
           candidateId,
           source: input.source,
+          channel: "mcp",
+          actorUserId: ctx.userId,
         });
         application = { applicationId: createdApplication.id };
       } catch (error) {
@@ -1027,6 +1029,8 @@ const candidatesApplyToJob = defineMcpTool({
         jobId: input.jobId,
         candidateId: input.candidateId,
         source: input.source,
+        channel: "mcp",
+        actorUserId: ctx.userId,
       }),
     );
     return {

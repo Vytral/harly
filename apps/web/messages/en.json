@@ -1839,7 +1839,9 @@
       "genericError": "Something went wrong.",
       "recruiter": "Recruiter",
       "hiringManager": "Hiring manager",
-      "interviewer": "Interviewer"
+      "interviewer": "Interviewer",
+      "newJobDescription": "You are the first recruiter. Add the people who should help hire for this role; they join when the job is created.",
+      "creatorIsRecruiter": "You are added as the recruiter automatically."
     },
     "errors": {
       "jobNotFound": "Job not found.",
@@ -1871,7 +1873,8 @@
       "approvalNotAllowed": "Only the person who asked, or an admin, can change this request.",
       "commentRequired": "Say what needs to change when you reject a job.",
       "invalidInput": "That request was not valid. Refresh the page and try again.",
-      "notPermitted": "You do not have permission to do that."
+      "notPermitted": "You do not have permission to do that.",
+      "lastRecruiter": "A job needs at least one recruiter. Add another recruiter before removing or changing this one."
     },
     "lifecycle": {
       "reasons": {
@@ -2052,7 +2055,16 @@
       "noSpecificJob": "No specific job",
       "noteOptional": "Note (optional)",
       "fitNotePlaceholder": "Why are they a good fit?",
-      "featuredReferral": "Featured referral"
+      "featuredReferral": "Featured referral",
+      "resume": "Resume (optional)",
+      "resumeHint": "PDF, DOC or DOCX, up to 10 MB. It is parsed automatically.",
+      "addToJob": "Add to a job (optional)",
+      "noJob": "Don't add to a job",
+      "addToJobHint": "Creates an application in the job's first stage. Only open jobs are listed.",
+      "inTrash": "A candidate with this email is in the trash. Restore them to add them again.",
+      "restoreAndContinue": "Restore and continue",
+      "restoredAndAdded": "Candidate restored and added.",
+      "resumeNotSaved": "The candidate was added, but the resume could not be saved. Upload it from their profile."
     },
     "editCandidate": {
       "title": "Edit candidate",
@@ -11179,6 +11191,9 @@
       "jobExpired": {
         "title": "{jobTitle} closed: apply-until date passed",
         "body": "Extend the date and reopen the job if you are still hiring."
+      },
+      "jobTeamAdded": {
+        "title": "You joined the hiring team: {jobTitle}"
       }
     },
     "onboarding": {
@@ -11956,7 +11971,10 @@
         "noJobForCandidate": "No job found for this candidate.",
         "suggestionFailed": "Suggestion failed. Check your AI settings.",
         "invalidInput": "Invalid input.",
-        "exportTooLarge": "This export contains {total, number} rows. Narrow the filters to {max, number} or fewer candidates."
+        "exportTooLarge": "This export contains {total, number} rows. Narrow the filters to {max, number} or fewer candidates.",
+        "candidateInTrash": "A candidate with this email is in the trash.",
+        "jobNotOpen": "That job is not open for applications. Publish it first, or add the candidate without a job.",
+        "alreadyApplied": "This candidate already has an active application to that job."
       },
       "validation": {
         "noteBodyRequired": "Note body is required.",
@@ -12033,7 +12051,9 @@
         "jobNotFound": "Job not found.",
         "noOpenPipelineStage": "This job has no open pipeline stage to receive applications.",
         "importRowFailed": "Could not import this row.",
-        "invalidRow": "Invalid row."
+        "invalidRow": "Invalid row.",
+        "jobNotOpen": "This job is not open for applications. Publish it before importing candidates.",
+        "candidateInTrash": "This candidate is in the trash. Restore them first."
       },
       "referrals": {
         "workspaceAccessDenied": "Workspace access denied.",

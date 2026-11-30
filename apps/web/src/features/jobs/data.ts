@@ -5,6 +5,7 @@ import {
   asc,
   desc,
   eq,
+  inArray,
   isNotNull,
   isNull,
   sql,
@@ -20,9 +21,11 @@ import {
   jobHiringTeam,
   jobStages,
   jobs,
+  member,
   organization,
   workspaceSettings,
 } from "@harly/db";
+import { createNotification } from "@/server/notify/inbox";
 import { publishPersistedDomainEvents } from "@/server/events/emit";
 import { emitWebhookEvent } from "@/server/webhooks/emit";
 import { logAuditEvent } from "@/lib/audit-log";
@@ -442,6 +445,8 @@ export type CreateJobOptions = {
    */
   publish?: boolean;
   source?: JobLifecycleSource;
+  /** Extra hiring-team members (the creator is always the first recruiter). */
+  team?: ReadonlyArray<{ userId: string; role: "recruiter" | "hiring_manager" | "interviewer" }>;
 };
 
 export async function createJob(
@@ -458,6 +463,7 @@ export async function createJob(
     values.slug ?? values.title,
   );
 
+  const addedToTeam: string[] = [];
   const { job, effects } = await db.transaction(async (tx) => {
     const [createdJob] = await tx
       .insert(jobs)
@@ -507,6 +513,34 @@ export async function createJob(
       role: "recruiter",
     });
 
+    // Chosen team members join with the job, but only active workspace members.
+    const requested = (options.team ?? []).filter((entry) => entry.userId !== user.id);
+    if (requested.length > 0) {
+      const active = await tx
+        .select({ userId: member.userId })
+        .from(member)
+        .where(
+          and(
+            eq(member.organizationId, workspace.id),
+            eq(member.status, "active"),
+            inArray(member.userId, requested.map((entry) => entry.userId)),
+          ),
+        );
+      const activeIds = new Set(active.map((row) => row.userId));
+      const joining = requested.filter((entry) => activeIds.has(entry.userId));
+      if (joining.length > 0) {
+        await tx.insert(jobHiringTeam).values(
+          joining.map((entry) => ({
+            workspaceId: workspace.id,
+            jobId: createdJob.id,
+            userId: entry.userId,
+            role: entry.role,
+          })),
+        );
+        addedToTeam.push(...joining.map((entry) => entry.userId));
+      }
+    }
+
     await syncJobApplicationQuestions(tx, {
       workspaceId: workspace.id,
       jobId: createdJob.id,
@@ -528,6 +562,19 @@ export async function createJob(
   });
 
   if (effects) await effects.publish();
+  if (addedToTeam.length > 0) {
+    await createNotification({
+      workspaceId: workspace.id,
+      recipientIds: addedToTeam,
+      actorId: user.id,
+      type: "job.team_added",
+      title: `You joined the hiring team: ${job.title}`,
+      href: `/dashboard/jobs/${job.id}`,
+      metadata: { jobId: job.id },
+      copy: { key: "jobTeamAdded", values: { jobTitle: job.title } },
+      dedupeKey: `job-team:${job.id}:created`,
+    });
+  }
   return job;
 }
 

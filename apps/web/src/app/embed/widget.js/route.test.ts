@@ -68,4 +68,44 @@ describe("GET /embed/widget.js", () => {
     expect(script).not.toMatch(/\bworkspace\b\s*&&|!workspace/);
     expect(() => new Function(script)).not.toThrow();
   });
+
+  describe("application form", () => {
+    async function widget() {
+      const response = await GET(new Request("https://harly.example/embed/widget.js"));
+      const script = await response.text();
+      expect(() => new Function(script)).not.toThrow();
+      return script;
+    }
+
+    it("renders select, consent and info questions as their own controls, not text boxes", async () => {
+      const script = await widget();
+
+      expect(script).toContain('qn.type === "select"');
+      expect(script).toContain('qn.type === "consent"');
+      expect(script).toContain('qn.type === "info"');
+      // A consent question is answered "agree" when ticked.
+      expect(script).toContain('box.checked ? "agree" : ""');
+    });
+
+    it("falls back to the hosted form for details it cannot collect", async () => {
+      const script = await widget();
+
+      expect(script).toContain("needs(pr.education) || needs(pr.experience) || needs(p.photo)");
+      expect(script).toContain("fallBackToHostedForm");
+    });
+
+    it("shows the API's field errors under the field and restarts the challenge", async () => {
+      const script = await widget();
+
+      expect(script).toContain("showErrors(form, registry, err.details)");
+      expect(script).toContain("resetCaptcha");
+    });
+
+    it("applies inline only when asked to, otherwise links to the hosted page", async () => {
+      const script = await widget();
+
+      expect(script).toContain('data-apply');
+      expect(script).toContain("if (inlineApply)");
+    });
+  });
 });

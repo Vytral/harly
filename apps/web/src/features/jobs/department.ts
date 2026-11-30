@@ -16,9 +16,15 @@ export function cleanDepartment(
   return cleaned.length > 0 ? cleaned : undefined;
 }
 
+function startsCapitalised(value: string): boolean {
+  const first = value.charAt(0);
+  return first !== first.toLowerCase() && first === first.toUpperCase();
+}
+
 /**
- * One entry per case-insensitive department. The most used spelling wins, ties
- * go to the one that sorts first, so the suggestion is stable.
+ * One entry per case-insensitive department. The most used spelling wins; on a
+ * tie the capitalised one, then the one that sorts first, so the suggestion is
+ * stable.
  */
 export function canonicalDepartments(
   values: ReadonlyArray<string | null | undefined>,
@@ -35,7 +41,10 @@ export function canonicalDepartments(
   const result: string[] = [];
   for (const spellings of counts.values()) {
     const [best] = [...spellings.entries()].sort(
-      (a, b) => b[1] - a[1] || a[0].localeCompare(b[0]),
+      (a, b) =>
+        b[1] - a[1] ||
+        Number(startsCapitalised(b[0])) - Number(startsCapitalised(a[0])) ||
+        a[0].localeCompare(b[0]),
     );
     if (best) result.push(best[0]);
   }

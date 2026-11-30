@@ -22,6 +22,8 @@ const jobSchema = z.object({
   employmentType: z.string(),
   workplaceType: z.string(),
   description: z.string(),
+  /** Recruiter-written sections, sanitised HTML. */
+  contentSections: z.array(z.object({ id: z.string(), title: z.string(), body: z.string() })),
   requirements: z.string().nullable(),
   benefits: z.string().nullable(),
   /** Omitted for publishable keys. */
@@ -29,7 +31,16 @@ const jobSchema = z.object({
   salaryMin: z.number().nullable(),
   salaryMax: z.number().nullable(),
   currency: z.string().nullable(),
+  /** annual, monthly or hourly. */
   salaryPeriod: z.string().nullable(),
+  /** Last moment the posting accepts applications. */
+  validThrough: z.string().nullable(),
+  /** Omitted for publishable keys. */
+  openings: z.number().int().optional(),
+  /** Omitted for publishable keys. */
+  closedAt: z.string().nullable().optional(),
+  /** Omitted for publishable keys: filled, cancelled, on_hold, expired or other. */
+  closedReason: z.string().nullable().optional(),
   publishedAt: z.string().nullable(),
   /** Omitted for publishable keys. */
   createdAt: z.string().optional(),
@@ -150,7 +161,8 @@ export const deleteJobContract = defineContract({
   path: "/api/v1/jobs/{id}",
   operationId: "deleteJob",
   summary: "Delete job",
-  description: "Soft-delete a job. Reverts its status to closed.",
+  description:
+    "Move a job to the trash: it is closed (reason `cancelled`) and leaves the career page. Refused with 409 while the job still has active applications, scheduled interviews or open offers: close the job and resolve them first. A trashed job can be restored from the dashboard as a draft.",
   tags: ["Jobs"],
   auth: { scopes: ["jobs:delete"] },
   parameters: { path: idPath },
@@ -159,6 +171,7 @@ export const deleteJobContract = defineContract({
     401: errorEnvelopeSchema,
     403: errorEnvelopeSchema,
     404: errorEnvelopeSchema,
+    409: errorEnvelopeSchema,
     429: errorEnvelopeSchema,
   },
 });
@@ -167,7 +180,8 @@ export const publishJobContract = defineContract({
   path: "/api/v1/jobs/{id}/publish",
   operationId: "publishJob",
   summary: "Publish job",
-  description: "Set job status to open and set publishedAt timestamp.",
+  description:
+    "Set job status to open. The original publishedAt is kept when a closed job is reopened. Refused (422) without readable content or with an apply-until date in the past, and (409) while an approval request is pending.",
   tags: ["Jobs"],
   auth: { scopes: ["jobs:publish"] },
   idempotent: true,
@@ -185,7 +199,8 @@ export const closeJobContract = defineContract({
   path: "/api/v1/jobs/{id}/close",
   operationId: "closeJob",
   summary: "Close job",
-  description: "Set job status to closed.",
+  description:
+    "Set job status to closed (reason `other`). The job leaves the career page and stops taking applications; existing applications stay in the pipeline.",
   tags: ["Jobs"],
   auth: { scopes: ["jobs:publish"] },
   idempotent: true,

@@ -108,7 +108,7 @@ type JobSalaryValues = {
   salaryMin?: number | null;
   salaryMax?: number | null;
   currency?: string | null;
-  salaryPeriod?: "annual" | "monthly" | string | null;
+  salaryPeriod?: "annual" | "monthly" | "hourly" | string | null;
 };
 
 /**
@@ -168,7 +168,9 @@ const jobFields = z.object({
   salaryMin: z.number().int().nonnegative().nullish(),
   salaryMax: z.number().int().nonnegative().nullish(),
   currency: z.string().trim().max(8).nullish(),
-  salaryPeriod: z.enum(["annual", "monthly"]).nullish(),
+  salaryPeriod: z.enum(["annual", "monthly", "hourly"]).nullish(),
+  /** How many hires fill the job; it closes itself when that many are hired. */
+  openings: z.number().int().min(1).max(500).optional(),
 });
 
 export function jobReadableText(html?: string | null): string {

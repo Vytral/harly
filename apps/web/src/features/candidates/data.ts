@@ -1067,8 +1067,9 @@ export async function getCandidateProfile(candidateId: string) {
           .select({
             id: applicationAnswers.id,
             applicationId: applicationAnswers.applicationId,
-            label: applicationQuestions.label,
-            type: applicationQuestions.type,
+            // What the candidate was asked then, not the question's current wording.
+            label: sql<string>`coalesce(${applicationAnswers.questionLabel}, ${applicationQuestions.label})`,
+            type: sql<string>`coalesce(${applicationAnswers.questionType}, ${applicationQuestions.type})`,
             answer: applicationAnswers.answer,
             order: applicationQuestions.order,
           })

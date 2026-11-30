@@ -135,6 +135,29 @@ export type SaveJobResult = JobActionState & {
   draftReason?: "noPublishPermission";
 };
 
+const hiringTeamSchema = z.array(
+  z.object({
+    userId: z.string().min(1),
+    role: z.enum(["recruiter", "hiring_manager", "interviewer"]),
+  }),
+).max(50);
+
+/** The team picked on the new-job form. Setting a team needs `hiring_team:manage`. */
+async function parseHiringTeam(formData: FormData) {
+  const raw = formData.get("hiringTeamJson");
+  if (typeof raw !== "string" || raw.trim() === "" || raw.trim() === "[]") return [];
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    return "invalid" as const;
+  }
+  const parsed = hiringTeamSchema.safeParse(json);
+  if (!parsed.success) return "invalid" as const;
+  if (!(await can("hiring_team:manage"))) return "forbidden" as const;
+  return parsed.data;
+}
+
 export async function createJobAction(formData: FormData): Promise<SaveJobResult> {
   const context = await requirePermission("jobs:create");
   const form = await readJobForm(formData);
@@ -151,9 +174,13 @@ export async function createJobAction(formData: FormData): Promise<SaveJobResult
   const wantsPublish = formData.get("intent") !== "draft";
   const canPublish = wantsPublish && (await can("jobs:publish"));
 
+  const team = await parseHiringTeam(formData);
+  if (team === "forbidden") return failure("notPermitted");
+  if (team === "invalid") return failure("invalidHiringTeamRole");
+
   let job;
   try {
-    job = await createJob(values, { publish: canPublish, source: "dashboard" });
+    job = await createJob(values, { publish: canPublish, source: "dashboard", team });
   } catch (error) {
     if (error instanceof JobCreatePublishError) return failure(error.code);
     throw error;

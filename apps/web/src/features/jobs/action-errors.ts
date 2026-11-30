@@ -34,6 +34,7 @@ export const JOB_ACTION_ERROR_CODES = [
   "commentRequired",
   "invalidInput",
   "notPermitted",
+  "lastRecruiter",
 ] as const;
 
 export type JobActionErrorKey = (typeof JOB_ACTION_ERROR_CODES)[number];

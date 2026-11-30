@@ -4,6 +4,7 @@ import type { Job } from "@harly/db";
 
 import type { HiringTeamMember, WorkspaceMemberOption } from "../hiring-team-data";
 import { JobHiringTeam } from "../JobHiringTeam";
+import { NewJobTeamPicker } from "../NewJobTeamPicker";
 import { PublicJobPreview } from "../PublicJobPreview";
 import { SemanticMatchPanel } from "@/features/matching/SemanticMatchPanel";
 
@@ -17,6 +18,7 @@ export function ReviewSection({
   workspaceMembers,
   aiConfigured,
   candidatePoolCount,
+  newJobTeam,
 }: {
   job?: Job;
   title: string;
@@ -27,6 +29,8 @@ export function ReviewSection({
   workspaceMembers?: WorkspaceMemberOption[];
   aiConfigured?: boolean;
   candidatePoolCount?: number;
+  /** Who can be added to a job that is being created; undefined hides the picker. */
+  newJobTeam?: { members: WorkspaceMemberOption[]; currentUserId: string };
 }) {
   const t = useTranslations("jobs.review");
   const workplaceLabels: Record<string, string> = {
@@ -68,6 +72,13 @@ export function ReviewSection({
           ) : null}
         </>
       ) : (
+        <>
+          {newJobTeam ? (
+            <NewJobTeamPicker
+              members={newJobTeam.members}
+              currentUserId={newJobTeam.currentUserId}
+            />
+          ) : null}
         <div className="flex flex-col items-center gap-2 rounded-[var(--radius-card)] bg-card p-8 text-center shadow-[var(--shadow-card)]">
           <span className="flex size-10 items-center justify-center rounded-full bg-card-inset text-soft-ink">
             <Rocket className="size-5" />
@@ -77,6 +88,7 @@ export function ReviewSection({
             {t("publishFirst")}
           </p>
         </div>
+        </>
       )}
     </div>
   );

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, notInArray } from "drizzle-orm";
+import { and, eq, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
 import { aiEngineVersion, sourceScopedEvaluationFields } from "@/features/evaluations/source-fields";
@@ -145,7 +145,7 @@ export async function generateAiEvaluationAction(input: {
     loadResumeDocument({ workspaceId, candidateId: row.candidateId }),
     db
       .select({
-        question: applicationQuestions.label,
+        question: sql<string>`coalesce(${applicationAnswers.questionLabel}, ${applicationQuestions.label})`,
         answer: applicationAnswers.answer,
       })
       .from(applicationAnswers)

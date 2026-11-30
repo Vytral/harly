@@ -84,17 +84,22 @@ type ChannelPolicy = {
   selfServe: boolean;
   /** A trashed profile with the same email is brought back (candidate applied again). */
   restoreTrashedProfile: boolean;
+  /**
+   * Parse the resume, look for duplicates and auto-score once stored. Off for
+   * bulk imports, which would otherwise start one scoring job per row.
+   */
+  followUps: boolean;
 };
 
 export const APPLICATION_CHANNELS: Record<ApplicationChannel, ChannelPolicy> = {
-  public_form: { source: "public_form", selfServe: true, restoreTrashedProfile: true },
-  public_api: { source: "public_form", selfServe: true, restoreTrashedProfile: true },
-  portal: { source: "portal", selfServe: true, restoreTrashedProfile: false },
-  api: { source: "api", selfServe: false, restoreTrashedProfile: false },
-  mcp: { source: "sourced", selfServe: false, restoreTrashedProfile: false },
-  pool: { source: "sourced", selfServe: false, restoreTrashedProfile: false },
-  csv_import: { source: "csv_import", selfServe: false, restoreTrashedProfile: false },
-  manual: { source: "manual", selfServe: false, restoreTrashedProfile: false },
+  public_form: { source: "public_form", selfServe: true, restoreTrashedProfile: true, followUps: true },
+  public_api: { source: "public_form", selfServe: true, restoreTrashedProfile: true, followUps: true },
+  portal: { source: "portal", selfServe: true, restoreTrashedProfile: false, followUps: true },
+  api: { source: "api", selfServe: false, restoreTrashedProfile: false, followUps: true },
+  mcp: { source: "sourced", selfServe: false, restoreTrashedProfile: false, followUps: true },
+  pool: { source: "sourced", selfServe: false, restoreTrashedProfile: false, followUps: true },
+  csv_import: { source: "csv_import", selfServe: false, restoreTrashedProfile: false, followUps: false },
+  manual: { source: "manual", selfServe: false, restoreTrashedProfile: false, followUps: true },
 };
 
 export type CreateApplicationFailureCode =
@@ -588,6 +593,7 @@ export async function createApplicationInTx(
           domainEvent,
           payload,
           selfServe: policy.selfServe,
+          followUps: policy.followUps,
           email,
           actorUserId: input.actorUserId ?? null,
         }),
@@ -599,6 +605,7 @@ async function deliverApplicationCreated(input: {
   domainEvent: PersistedDomainEvent;
   payload: Record<string, unknown>;
   selfServe: boolean;
+  followUps: boolean;
   email: ApplicationReceivedEmail;
   actorUserId: string | null;
 }) {
@@ -618,6 +625,7 @@ async function deliverApplicationCreated(input: {
   // runtimes cannot finish the response before the emails are queued.
   if (input.selfServe) await sendApplicationReceivedEmails(email);
 
+  if (!input.followUps) return;
   const candidateId = (input.payload.candidate as { id: string }).id;
   runAfterResponse(() =>
     runApplicationIntakeJobs({

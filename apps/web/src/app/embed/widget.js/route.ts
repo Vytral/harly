@@ -25,6 +25,10 @@ export const runtime = "nodejs";
  *   data-accent     #rrggbb accent colour (overrides the workspace brand colour)
  *   data-department preselect a department in the board filter
  *   data-limit      show at most N roles in the board (1-100)
+ *   data-apply      "inline" to apply inside the widget instead of linking to
+ *                   the hosted job page (jobs that ask for details the widget
+ *                   cannot collect, such as education history, fall back to the
+ *                   hosted form)
  *
  * Theming: every color is a CSS custom property scoped to `.oh-root`, so the
  * host can override any of them from its own stylesheet:
@@ -48,6 +52,7 @@ const WIDGET = String.raw`(function () {
   var departmentPref = script.getAttribute("data-department") || "";
   var limitAttr = parseInt(script.getAttribute("data-limit") || "", 10);
   var maxRoles = limitAttr > 0 ? Math.min(limitAttr, 100) : 0;
+  var inlineApply = (script.getAttribute("data-apply") || "").toLowerCase() === "inline";
 
   function api(path) {
     var url = origin + path;
@@ -106,6 +111,9 @@ const WIDGET = String.raw`(function () {
       ".oh-consent input{margin-top:3px;accent-color:var(--oh-accent)}" +
       ".oh-field label{font-size:.85em;font-weight:600}" +
       ".oh-req{color:var(--oh-accent);margin-left:2px}" +
+      ".oh-fielderr{font-size:.82em;color:#b91c1c}" +
+      ".oh-info{font-size:.9em;color:var(--oh-muted);margin:0 0 12px;white-space:pre-line}" +
+      ".oh-hint{font-size:.82em;color:var(--oh-muted)}" +
       ".oh-empty,.oh-error{padding:16px;color:var(--oh-muted)}" +
       ".oh-back{background:none;border:0;cursor:pointer;font:inherit;color:var(--oh-accent);padding:0;margin-bottom:12px}" +
       ".oh-note{font-size:.85em;color:var(--oh-muted);margin-top:8px}" +
@@ -194,10 +202,17 @@ const WIDGET = String.raw`(function () {
         if (job.location) bits.push(job.location);
         if (job.workplaceType) bits.push(job.workplaceType);
         info.appendChild(el("div", "oh-meta", bits.join(" · ")));
-        var btn = el("a", "oh-btn", "View job");
-        btn.href = job.hostedJobUrl || job.hostedApplyUrl || "#";
-        btn.target = "_blank";
-        btn.rel = "noopener noreferrer";
+        var btn;
+        if (inlineApply) {
+          btn = el("button", "oh-btn", "Apply");
+          btn.type = "button";
+          btn.onclick = function () { openApply(container, job, board, jobs); };
+        } else {
+          btn = el("a", "oh-btn", "View job");
+          btn.href = job.hostedJobUrl || job.hostedApplyUrl || "#";
+          btn.target = "_blank";
+          btn.rel = "noopener noreferrer";
+        }
         card.appendChild(info);
         card.appendChild(btn);
         list.appendChild(card);
@@ -214,7 +229,38 @@ const WIDGET = String.raw`(function () {
     if (required) label.appendChild(el("span", "oh-req", "*"));
     wrap.appendChild(label);
     wrap.appendChild(input);
+    var err = el("div", "oh-fielderr");
+    err.setAttribute("role", "alert");
+    err.hidden = true;
+    wrap.appendChild(err);
+    wrap.setAttribute("data-err", "1");
     return wrap;
+  }
+
+  // Details of a refused submission, shown under the field they belong to.
+  // The API answers 422 with { error: { details: { fieldOrQuestionId: [msg] } } }.
+  function showErrors(form, registry, details) {
+    var first = null;
+    Object.keys(registry).forEach(function (key) {
+      var wrap = registry[key];
+      var err = wrap.querySelector(".oh-fielderr");
+      if (err) { err.hidden = true; err.textContent = ""; }
+    });
+    if (!details || typeof details !== "object") return false;
+    var shown = false;
+    Object.keys(details).forEach(function (key) {
+      var wrap = registry[key];
+      var messages = details[key];
+      if (!wrap || !messages) return;
+      var err = wrap.querySelector(".oh-fielderr");
+      if (!err) return;
+      err.textContent = Array.isArray(messages) ? messages.join(" ") : String(messages);
+      err.hidden = false;
+      shown = true;
+      if (!first) first = wrap;
+    });
+    if (first && first.scrollIntoView) first.scrollIntoView({ block: "center", behavior: "smooth" });
+    return shown;
   }
 
   // Load the active provider's CAPTCHA script once and resolve with the vendor
@@ -267,12 +313,15 @@ const WIDGET = String.raw`(function () {
     root.appendChild(el("h3", null, "Apply — " + job.title));
 
     var form = el("form");
-    var first = el("input", "oh-input"); first.required = true;
-    var last = el("input", "oh-input"); last.required = true;
-    var email = el("input", "oh-input"); email.type = "email"; email.required = true;
-    form.appendChild(field("First name", first, true));
-    form.appendChild(field("Last name", last, true));
-    form.appendChild(field("Email", email, true));
+    // Field wrappers by the key the API reports errors under.
+    var registry = {};
+    var first = el("input", "oh-input"); first.required = true; first.autocomplete = "given-name";
+    var last = el("input", "oh-input"); last.required = true; last.autocomplete = "family-name";
+    var email = el("input", "oh-input"); email.type = "email"; email.required = true; email.autocomplete = "email";
+    function register(key, wrap) { registry[key] = wrap; return wrap; }
+    form.appendChild(register("firstName", field("First name", first, true)));
+    form.appendChild(register("lastName", field("Last name", last, true)));
+    form.appendChild(register("email", field("Email", email, true)));
 
     // Honeypot: hidden from people, filled by naive bots; the API rejects it.
     var hpWrap = el("div");
@@ -289,6 +338,8 @@ const WIDGET = String.raw`(function () {
     var resume = null;
     var questionInputs = [];
     var captchaToken = null;
+    var captchaApi = null;
+    var captchaWidgetId = null;
     var consentInput = null;
 
     var submitWrap = el("div");
@@ -298,6 +349,7 @@ const WIDGET = String.raw`(function () {
     var hosted = el("a", "oh-btn secondary", "Open hosted form");
     hosted.href = job.hostedApplyUrl;
     hosted.target = "_blank";
+    hosted.rel = "noopener noreferrer";
     hosted.style.marginLeft = "8px";
     submitWrap.appendChild(hosted);
 
@@ -306,6 +358,7 @@ const WIDGET = String.raw`(function () {
     form.appendChild(submitWrap);
 
     var status = el("div", "oh-note");
+    status.setAttribute("role", "status");
     form.appendChild(status);
 
     // Build config-aware fields from the job detail, inserted before submit.
@@ -320,19 +373,86 @@ const WIDGET = String.raw`(function () {
       var input = textInput(type);
       if (required) input.required = true;
       extra[key] = input;
-      form.insertBefore(field(labelText, input, required), captchaBox);
+      form.insertBefore(register(key, field(labelText, input, required)), captchaBox);
     }
 
-    function addConsent(text) {
+    // Consent: a box to tick when the workspace has legal pages, otherwise the
+    // minimal notice that applying implies. Same text as the hosted form.
+    function addConsent(text, needsBox) {
       var wrap = el("div", "oh-field oh-consent");
-      var label = el("label");
-      consentInput = el("input");
-      consentInput.type = "checkbox";
-      consentInput.required = true;
-      label.appendChild(consentInput);
-      label.appendChild(document.createTextNode(text));
-      wrap.appendChild(label);
+      if (needsBox) {
+        var label = el("label");
+        consentInput = el("input");
+        consentInput.type = "checkbox";
+        consentInput.required = true;
+        label.appendChild(consentInput);
+        label.appendChild(document.createTextNode(text));
+        wrap.appendChild(label);
+      } else {
+        wrap.appendChild(el("div", "oh-hint", text));
+      }
       form.insertBefore(wrap, captchaBox);
+    }
+
+    // The widget collects the basics. A role that REQUIRES something it cannot
+    // collect (education history, work experience, a photo) is applied to on the
+    // hosted form, so the candidate is never stuck on a form that cannot pass.
+    function fallBackToHostedForm() {
+      form.innerHTML = "";
+      form.appendChild(el("p", "oh-note", "This role asks for more details than this form can collect. Apply on the hosted form instead."));
+      var link = el("a", "oh-btn", "Open hosted form");
+      link.href = job.hostedApplyUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      form.appendChild(link);
+    }
+
+    // A question as the right control for its type.
+    function addQuestion(qn) {
+      if (qn.type === "info") {
+        var note = el("div", "oh-info", qn.description || qn.label);
+        if (qn.description && qn.label) {
+          var title = el("strong", null, qn.label);
+          note.insertBefore(title, note.firstChild);
+          title.after(document.createElement("br"));
+        }
+        form.insertBefore(note, captchaBox);
+        return;
+      }
+      if (qn.type === "select") {
+        var select = el("select", "oh-select");
+        select.appendChild(new Option("Select…", ""));
+        (qn.options || []).forEach(function (option) { select.appendChild(new Option(option, option)); });
+        if (qn.required) select.required = true;
+        questionInputs.push({ id: qn.id, read: function () { return select.value; } });
+        form.insertBefore(register(qn.id, field(qn.label, select, qn.required)), captchaBox);
+        return;
+      }
+      if (qn.type === "consent") {
+        var box = el("input");
+        box.type = "checkbox";
+        if (qn.required) box.required = true;
+        var line = el("label");
+        line.appendChild(box);
+        line.appendChild(document.createTextNode(qn.description || qn.label));
+        var wrap = el("div", "oh-field oh-consent");
+        if (qn.description && qn.label) wrap.appendChild(el("div", null, qn.label));
+        wrap.appendChild(line);
+        var err = el("div", "oh-fielderr");
+        err.setAttribute("role", "alert");
+        err.hidden = true;
+        wrap.appendChild(err);
+        register(qn.id, wrap);
+        questionInputs.push({ id: qn.id, read: function () { return box.checked ? "agree" : ""; } });
+        form.insertBefore(wrap, captchaBox);
+        return;
+      }
+      var input = textInput(qn.type === "textarea" ? "textarea" : (qn.type === "url" ? "url" : "text"));
+      if (qn.required) input.required = true;
+      if (qn.placeholder) input.placeholder = qn.placeholder;
+      if (qn.minLength) input.minLength = qn.minLength;
+      questionInputs.push({ id: qn.id, read: function () { return input.value; } });
+      form.insertBefore(register(qn.id, field(qn.label, input, qn.required)), captchaBox);
     }
 
     fetch(api("/api/public/v1/jobs/" + encodeURIComponent(job.slug)))
@@ -344,6 +464,11 @@ const WIDGET = String.raw`(function () {
           var p = cfg.sections.personal || {};
           var pr = cfg.sections.profile || {};
           var d = cfg.sections.details || {};
+          var needs = function (c) { return c && c.visibility === "required"; };
+          if (needs(pr.education) || needs(pr.experience) || needs(p.photo)) {
+            fallBackToHostedForm();
+            return;
+          }
           addField("phone", "Phone", p.phone, "text");
           addField("headline", "Headline", p.headline, "text");
           addField("address", "Location", p.address, "text");
@@ -352,7 +477,8 @@ const WIDGET = String.raw`(function () {
             resume = el("input", "oh-input");
             resume.type = "file";
             resume.accept = ".pdf,.doc,.docx";
-            form.insertBefore(field("Resume", resume, pr.resume.visibility === "required"), captchaBox);
+            if (pr.resume.visibility === "required") resume.required = true;
+            form.insertBefore(register("resumeKey", field("Resume", resume, pr.resume.visibility === "required")), captchaBox);
           }
           addField("linkedinUrl", "LinkedIn", pr.linkedinUrl, "url");
           addField("githubUrl", "GitHub", pr.githubUrl, "url");
@@ -363,21 +489,18 @@ const WIDGET = String.raw`(function () {
           resume = el("input", "oh-input");
           resume.type = "file";
           resume.accept = ".pdf,.doc,.docx";
-          form.insertBefore(field("Resume", resume, false), captchaBox);
+          form.insertBefore(register("resumeKey", field("Resume", resume, false)), captchaBox);
         }
 
-        var questions = (cfg && cfg.questions) || [];
-        questions.forEach(function (qn) {
-          var input = textInput(qn.type === "textarea" ? "textarea" : (qn.type === "url" ? "url" : "text"));
-          if (qn.required) input.required = true;
-          questionInputs.push({ id: qn.id, input: input });
-          form.insertBefore(field(qn.label, input, qn.required), captchaBox);
-        });
+        ((cfg && cfg.questions) || []).forEach(addQuestion);
 
         // Keep the embed aligned with the hosted form. The public job endpoint
         // exposes this non-sensitive policy configuration inside applicationConfig.
-        if (cfg && cfg.legalConfigured === true) {
-          addConsent(cfg.consentText || "I agree to the privacy policy and consent to the processing of my personal data.");
+        if (cfg) {
+          addConsent(
+            cfg.consentText || "By applying you agree that this company will process your application data to evaluate you for this role.",
+            cfg.legalConfigured === true
+          );
         }
 
         // Render the active CAPTCHA provider if the workspace requires it.
@@ -388,7 +511,8 @@ const WIDGET = String.raw`(function () {
           submit.disabled = true;
           loadCaptcha(captchaProvider).then(function (cap) {
             if (!cap) { submit.disabled = false; return; }
-            cap.render(captchaBox, {
+            captchaApi = cap;
+            captchaWidgetId = cap.render(captchaBox, {
               sitekey: captchaSiteKey,
               callback: function (token) { captchaToken = token; submit.disabled = false; },
               "expired-callback": function () { captchaToken = null; submit.disabled = true; },
@@ -397,18 +521,30 @@ const WIDGET = String.raw`(function () {
           });
         }
       })
-      .catch(function () {});
+      .catch(function () {
+        status.textContent = "Could not load the form. Use the hosted form instead.";
+      });
+
+    // A challenge token works once, so every refused submission starts a new one.
+    function resetCaptcha() {
+      if (!captchaApi) return;
+      captchaToken = null;
+      submit.disabled = true;
+      try { captchaApi.reset(captchaWidgetId); } catch (e) { submit.disabled = false; }
+    }
 
     form.onsubmit = function (e) {
       e.preventDefault();
       submit.disabled = true;
       status.textContent = "Submitting…";
+      showErrors(form, registry, null);
       var answers = {};
-      questionInputs.forEach(function (q) { answers[q.id] = q.input.value; });
+      questionInputs.forEach(function (q) { answers[q.id] = q.read(); });
       var payload = {
         firstName: first.value, lastName: last.value, email: email.value,
         questionAnswers: answers,
-        consentGiven: Boolean(consentInput && consentInput.checked)
+        consentGiven: Boolean(consentInput && consentInput.checked),
+        locale: navigator.language || ""
       };
       Object.keys(extra).forEach(function (k) {
         if (extra[k] && extra[k].value) payload[k] = extra[k].value;
@@ -434,12 +570,18 @@ const WIDGET = String.raw`(function () {
           done.appendChild(el("p", null, "Thanks for applying to " + job.title + "."));
           container.appendChild(done);
         } else {
-          submit.disabled = false;
-          status.textContent = (res.body && res.body.error && res.body.error.message) || "Could not submit. Try the hosted form.";
+          var err = (res.body && res.body.error) || {};
+          var placed = showErrors(form, registry, err.details);
+          status.textContent = placed
+            ? "Check the highlighted fields and try again."
+            : (err.message || "Could not submit. Try the hosted form.");
+          if (captchaApi) resetCaptcha(); else submit.disabled = false;
         }
-      }).catch(function () {
-        submit.disabled = false;
-        status.textContent = "Network error. Try the hosted form.";
+      }).catch(function (error) {
+        status.textContent = error && error.message === "Unsupported file type"
+          ? "Upload a PDF, DOC or DOCX resume."
+          : "Network error. Try the hosted form.";
+        if (captchaApi) resetCaptcha(); else submit.disabled = false;
       });
     };
 
@@ -487,7 +629,9 @@ const WIDGET = String.raw`(function () {
           if (!job) throw new Error("not found");
           var href = job.hostedJobUrl || job.hostedApplyUrl;
           container.innerHTML = "";
-          if (href) {
+          if (inlineApply) {
+            openApply(container, job, null, null);
+          } else if (href) {
             var root = el("div", "oh-root");
             root.appendChild(el("h3", null, job.title || "Open role"));
             var link = el("a", "oh-btn", "View job details");

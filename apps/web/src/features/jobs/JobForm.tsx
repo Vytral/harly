@@ -87,6 +87,8 @@ type JobFormProps = {
   railActions?: ReactNode;
   previewWorkspace?: (WorkspaceBoardBranding & { id: string }) | null;
   previewConfig?: CareerPageConfig | null;
+  /** New jobs only: lets the creator pick the hiring team up front. */
+  newJobTeam?: { members: WorkspaceMemberOption[]; currentUserId: string };
 };
 
 function initialSectionsFor(
@@ -220,6 +222,7 @@ export function JobForm({
   railActions,
   previewWorkspace,
   previewConfig,
+  newJobTeam,
 }: JobFormProps) {
   const t = useTranslations("jobs.form");
   const tValidation = useTranslations("jobs.validation");
@@ -819,6 +822,7 @@ export function JobForm({
                         workspaceMembers={workspaceMembers}
                         aiConfigured={aiConfigured}
                         candidatePoolCount={candidatePoolCount}
+                        newJobTeam={newJobTeam}
                       />
                     </div>
                   ) : null}

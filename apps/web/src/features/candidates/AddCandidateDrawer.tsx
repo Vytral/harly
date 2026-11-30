@@ -7,7 +7,10 @@ import { useOpenFromQuery } from "@/components/dashboard/use-open-from-query";
 import { UserPlus } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 
-import { createCandidate } from "@/features/candidates/actions";
+import { attachCandidateFile, createCandidate } from "@/features/candidates/actions";
+import { uploadCandidateResume } from "@/features/candidates/resume-upload-client";
+import { getResumeFileValidationError } from "@/lib/storage-validation";
+import { Callout } from "@/components/ui/callout";
 import type { ImportJobOption } from "@/features/candidates/import/ImportCandidatesDrawer";
 import type { WorkspaceMemberOption } from "@/features/jobs/hiring-team-data";
 import { Button } from "@/components/ui/button";
@@ -34,11 +37,12 @@ export function AddCandidateDrawer({
   currentUserId,
 }: {
   workspaceId: string;
-  jobs: ImportJobOption[];
+  jobs: Array<ImportJobOption & { status?: string }>;
   members: WorkspaceMemberOption[];
   currentUserId: string;
 }) {
   const t = useTranslations("candidates.addCandidate");
+  const tStorage = useTranslations("labels.storageValidation");
   const router = useRouter();
   // `?new=1` (header "+" menu) opens the drawer on arrival.
   const [open, setOpen] = useOpenFromQuery("new");
@@ -47,15 +51,33 @@ export function AddCandidateDrawer({
   const [jobId, setJobId] = useState(NO_JOB);
   const [referredById, setReferredById] = useState(currentUserId);
   const [featured, setFeatured] = useState(false);
+  const [applyJobId, setApplyJobId] = useState(NO_JOB);
+  const [resume, setResume] = useState<File | null>(null);
+  const [resumeError, setResumeError] = useState<string | null>(null);
+  // Set when the email belongs to a candidate in the trash: offer to restore.
+  const [trashedMatch, setTrashedMatch] = useState<string | null>(null);
+  const openJobs = jobs.filter((job) => !("status" in job) || job.status === "open");
 
   function reset() {
     setReferring(false);
     setJobId(NO_JOB);
     setReferredById(currentUserId);
     setFeatured(false);
+    setApplyJobId(NO_JOB);
+    setResume(null);
+    setResumeError(null);
+    setTrashedMatch(null);
   }
 
-  function submit(formData: FormData) {
+  function submit(formData: FormData, restoreExisting = false) {
+    if (resume) {
+      const invalid = getResumeFileValidationError(resume, tStorage);
+      if (invalid) {
+        setResumeError(invalid);
+        return;
+      }
+    }
+    setResumeError(null);
     startTransition(async () => {
       const result = await createCandidate({
         workspaceId,
@@ -76,16 +98,39 @@ export function AddCandidateDrawer({
               featured,
             }
           : undefined,
+        applyToJobId: applyJobId === NO_JOB ? undefined : applyJobId,
+        restoreExisting,
       });
       if (!result.success) {
+        if (result.code === "candidateInTrash" && result.existingCandidateId) {
+          setTrashedMatch(result.existingCandidateId);
+          return;
+        }
         toast.error(result.error ?? t("createError"));
         return;
       }
-      toast.success(t("added"));
+      toast.success(result.restored ? t("restoredAndAdded") : t("added"));
+      if (resume && result.candidateId) {
+        try {
+          const uploaded = await uploadCandidateResume(resume);
+          const attached = await attachCandidateFile({
+            candidateId: result.candidateId,
+            workspaceId,
+            ...uploaded,
+          });
+          if (!attached.success) toast.warning(t("resumeNotSaved"));
+        } catch {
+          toast.warning(t("resumeNotSaved"));
+        }
+      }
       setOpen(false);
       reset();
       router.refresh();
     });
+  }
+
+  function restoreAndRetry(form: HTMLFormElement) {
+    submit(new FormData(form), true);
   }
 
   return (
@@ -119,7 +164,30 @@ export function AddCandidateDrawer({
           </>
         }
       >
-        <form id="add-candidate-form" className="space-y-4" action={submit}>
+        <form
+          id="add-candidate-form"
+          className="space-y-4"
+          action={(formData) => submit(formData)}
+          onChange={() => setTrashedMatch(null)}
+        >
+          {trashedMatch ? (
+            <Callout tone="warning">
+              <span className="block">{t("inTrash")}</span>
+              <span className="mt-2 flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isPending}
+                  onClick={(event) => {
+                    const form = event.currentTarget.closest("form");
+                    if (form) restoreAndRetry(form);
+                  }}
+                >
+                  {t("restoreAndContinue")}
+                </Button>
+              </span>
+            </Callout>
+          ) : null}
           <div className="grid grid-cols-2 gap-3">
             <Field name="firstName" label={t("firstName")} required />
             <Field name="lastName" label={t("lastName")} required />
@@ -133,6 +201,45 @@ export function AddCandidateDrawer({
           <Field name="linkedinUrl" label="LinkedIn" type="url" placeholder="https://linkedin.com/in/…" />
           <Field name="githubUrl" label="GitHub" type="url" placeholder="https://github.com/…" />
           <Field name="websiteUrl" label={t("website")} type="url" placeholder="https://yoursite.com" />
+
+          <div className="space-y-1.5">
+            <Label htmlFor="add-candidate-resume">{t("resume")}</Label>
+            <Input
+              id="add-candidate-resume"
+              type="file"
+              accept=".pdf,.doc,.docx"
+              onChange={(event) => {
+                setResume(event.target.files?.[0] ?? null);
+                setResumeError(null);
+              }}
+            />
+            <p className="text-[12.5px] text-muted-foreground">{t("resumeHint")}</p>
+            {resumeError ? (
+              <p className="text-[12.5px] text-destructive" role="alert">
+                {resumeError}
+              </p>
+            ) : null}
+          </div>
+
+          {openJobs.length > 0 ? (
+            <div className="space-y-1.5">
+              <Label htmlFor="add-candidate-apply-job">{t("addToJob")}</Label>
+              <Select value={applyJobId} onValueChange={setApplyJobId}>
+                <SelectTrigger id="add-candidate-apply-job" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_JOB}>{t("noJob")}</SelectItem>
+                  {openJobs.map((job) => (
+                    <SelectItem key={job.id} value={job.id}>
+                      {job.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-[12.5px] text-muted-foreground">{t("addToJobHint")}</p>
+            </div>
+          ) : null}
 
           <div className="rounded-lg border bg-muted/20 p-4">
             <label className="flex items-center gap-2 text-sm font-medium">

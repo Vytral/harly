@@ -138,13 +138,11 @@ export const POST = withApi(
 
     // The candidate's language for their first email: an explicit `locale`, else
     // the browser's Accept-Language.
-    const acceptLanguage = request.headers.get("accept-language");
-    const locale =
-      typeof body.locale === "string"
+    const requestedLanguage =
+      typeof body.locale === "string" && body.locale.trim()
         ? body.locale
-        : acceptLanguage
-          ? negotiateLocale(acceptLanguage)
-          : null;
+        : request.headers.get("accept-language");
+    const locale = requestedLanguage ? negotiateLocale(requestedLanguage) : null;
 
     const result = await createPublicApplication(
       { jobSlug: slug, workspaceSlug: workspace.slug },
