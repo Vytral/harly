@@ -20,7 +20,11 @@ import {
 } from "@/components/ui/tooltip";
 import type { PipelineApplication } from "@/features/pipeline/data";
 import { STALE_AFTER_DAYS } from "@/features/pipeline/stale";
-import { candidateHref, pipelineOrigin } from "@/features/candidates/origin";
+import {
+  candidateHref,
+  pipelineOrigin,
+  type PipelineOrigin,
+} from "@/features/candidates/origin";
 import { useDaysSince } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 import { scoreBand, type ScoreBand } from "@/lib/evaluation/score-band";
@@ -31,6 +35,8 @@ type CandidateCardProps = {
   /** A write for this candidate is waiting or in flight. Only this card is busy. */
   pending?: boolean;
   onSelect: (applicationId: string, selected: boolean) => void;
+  /** Where the profile opened from this card walks back to (the board with its filters). */
+  origin?: PipelineOrigin;
 };
 
 type CandidateCardOverlayProps = {
@@ -119,6 +125,7 @@ export function CandidateCard({
   selected,
   pending = false,
   onSelect,
+  origin,
 }: CandidateCardProps) {
   const router = useRouter();
   const t = useTranslations("features.pipeline.CandidateCard");
@@ -139,7 +146,7 @@ export function CandidateCard({
   // Opened from the board: the candidate's pager walks the board column by column.
   const href = candidateHref(
     application.candidateId,
-    pipelineOrigin({ jobId: application.jobId, view: "board" }),
+    origin ?? pipelineOrigin({ jobId: application.jobId, view: "board" }),
     application.id,
   ) as Route;
 

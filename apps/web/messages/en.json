@@ -7003,7 +7003,8 @@
         "showMoreHidden": "Show {count} more of {remaining} hidden candidates in {name}",
         "showMore": "Show {count} more",
         "dropToMove": "Drop to move here",
-        "empty": "Empty"
+        "empty": "Empty",
+        "selectColumn": "Select all in this column"
       },
       "AddStageForm": {
         "heading": "Add a stage",
@@ -7036,7 +7037,15 @@
         "unknownStage": "Unknown stage",
         "applied": "Applied <date></date>",
         "emailVia": "{email} · via {source}",
-        "noCandidates": "No candidates in this view."
+        "noCandidates": "No candidates in this view.",
+        "actionsFor": "Actions for {name}",
+        "viewProfile": "View profile",
+        "sendEmail": "Send email",
+        "moveToStageItem": "Move to stage",
+        "hireItem": "Mark as hired",
+        "rejectItem": "Reject",
+        "reactivateItem": "Reactivate",
+        "withdrawItem": "Mark withdrawn"
       },
       "PipelineBoard": {
         "showMoreAria": "Show {count} more candidates in {stage}",
@@ -7063,7 +7072,8 @@
         "reject": "Reject",
         "clear": "Clear",
         "selectStage": "Select stage",
-        "noCandidatesInStage": "No candidates in this stage"
+        "noCandidatesInStage": "No candidates in this stage",
+        "reactivate": "Reactivate"
       },
       "StageDialogs": {
         "stageFallback": "stage",

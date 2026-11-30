@@ -162,6 +162,7 @@ function rankedPipeline(
     isNull(candidates.deletedAt),
   ];
   if (origin.stage) predicates.push(eq(applications.currentStageId, origin.stage));
+  if (origin.status) predicates.push(eq(applications.status, origin.status));
   const query = normalizeSearchQuery(origin.q, { minLength: 1 });
   if (query) {
     predicates.push(

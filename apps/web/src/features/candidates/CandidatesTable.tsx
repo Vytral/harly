@@ -295,6 +295,14 @@ export function CandidatesTable({
     });
   }, [rows, query, dept, role, stage, status, source, tag, sortKey]);
 
+  // With a job, stage, status or source filter a row stands for the matching
+  // application, so its profile opens on that one.
+  const applicationFilterActive = [dept, role, stage, status, source].some(
+    (value) => value !== FILTER_ALL,
+  );
+  const profileHref = (row: CandidateRow) =>
+    candidateHref(row.id, origin, applicationFilterActive ? row.applicationId : null);
+
   const filtersActive =
     dept !== FILTER_ALL ||
     role !== FILTER_ALL ||
@@ -728,7 +736,7 @@ export function CandidatesTable({
 
                       <td className={cn(dirTd, "max-w-[360px] py-2")}>
                         <Link
-                          href={candidateHref(row.id, origin) as Route}
+                          href={profileHref(row) as Route}
                           className="flex min-w-0 items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
                         >
                           <UserAvatar
@@ -821,9 +829,7 @@ export function CandidatesTable({
                         <RowActions
                           row={row}
                           disabled={isPending}
-                          onView={() =>
-                            router.push(candidateHref(row.id, origin) as Route)
-                          }
+                          onView={() => router.push(profileHref(row) as Route)}
                           onStatus={(next) => runRowStatus(row, next)}
                           onDelete={() => runDelete(row)}
                           canReject={canReject}
@@ -959,7 +965,7 @@ function RowActions({
           {t("viewProfile")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={row.status === "hired"} onSelect={() => onStatus("hired")}>
+        <DropdownMenuItem disabled={row.applications.length <= 1 && row.status === "hired"} onSelect={() => onStatus("hired")}>
           <CheckCircle2 className="size-4 text-primary" />
           {t("markHired")}
         </DropdownMenuItem>
@@ -972,7 +978,7 @@ function RowActions({
           {t("reject")}
           </DropdownMenuItem>
         ) : null}
-        <DropdownMenuItem disabled={row.status === "active"} onSelect={() => onStatus("active")}>
+        <DropdownMenuItem disabled={row.applications.length <= 1 && row.status === "active"} onSelect={() => onStatus("active")}>
           <RotateCcw className="size-4" />
           {t("reactivate")}
         </DropdownMenuItem>
