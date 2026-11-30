@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { and, desc, eq, inArray, isNull, lt, lte, or } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, lte, or } from "drizzle-orm";
 
 import { db, offers, signatureEnvelopes, signatureEvents } from "@harly/db";
 
@@ -11,7 +11,9 @@ import {
   signatureReconcileDelayMs,
 } from "@/lib/esign/signature-state";
 import { syncDocumentsForEnvelope } from "@/lib/esign/webhook-sync";
-import { decideOfferForApi } from "@/features/offers/service";
+import { applyOfferSignatureOutcome } from "@/features/offers/signature-decision";
+import { revokeProviderSubmission } from "@/lib/esign/offer-cycle";
+import { failureRetryDelayMs } from "@/lib/esign/reconcile-backoff";
 import { createLogger } from "@/lib/logger";
 import { authorizeCron } from "@/server/cron-auth";
 import { startCronRun } from "@/server/cron-runs";
@@ -22,7 +24,6 @@ export const dynamic = "force-dynamic";
 const CRON_KEY = "esign-reconciliation";
 const BATCH_SIZE = 50;
 const LOCK_MS = 2 * 60 * 1000;
-const FAILURE_RETRY_MS = 60 * 1000;
 
 const log = createLogger("cron-esign-reconciliation");
 
@@ -168,7 +169,7 @@ async function reconcileEnvelope(envelope: typeof signatureEnvelopes.$inferSelec
 
       if (nextStatus === "completed" || nextStatus === "declined") {
         const [offer] = await db
-          .select({ id: offers.id, status: offers.status, createdById: offers.createdById })
+          .select({ id: offers.id, status: offers.status })
           .from(offers)
           .where(
             and(
@@ -181,14 +182,33 @@ async function reconcileEnvelope(envelope: typeof signatureEnvelopes.$inferSelec
           )
           .limit(1);
         if (offer?.status === "sent") {
-          await decideOfferForApi({
+          const submitterDeclineReason = remote.submitters.find((s) => s.decline_reason)?.decline_reason ?? null;
+          // The signing moment decides expiry; a signature the offer cannot
+          // take is recorded and the recruiter notified, not retried forever.
+          const outcome = await applyOfferSignatureOutcome({
             workspaceId: envelope.workspaceId,
-            actorUserId: offer.createdById,
             offerId: offer.id,
             decision: nextStatus === "completed" ? "accepted" : "declined",
+            source: "reconciliation",
+            signedAt: nextStatus === "completed" ? toDateOrNull(remote.completed_at) : toDateOrNull(remote.submitters.find((s) => s.declined_at)?.declined_at),
+            declineReason: submitterDeclineReason,
           });
+          if (!outcome.applied && reconciliationEventId) {
+            await db
+              .update(signatureEvents)
+              .set({ processingError: `Not applied: ${outcome.reason}` })
+              .where(eq(signatureEvents.id, reconciliationEventId));
+          }
         }
       }
+    } else if (envelope.status === "voided" && !["archived", "expired"].includes(remote.status ?? "") && !remote.archived_at) {
+      // Withdrawn or expired locally but the provider request is still open:
+      // finish the revocation the withdraw/expiry step could not complete.
+      await revokeProviderSubmission({
+        workspaceId: envelope.workspaceId,
+        submissionId: envelope.providerEnvelopeId,
+        envelopeId: envelope.id,
+      });
     }
 
     if (reconciliationEventId) {
@@ -210,7 +230,7 @@ async function reconcileEnvelope(envelope: typeof signatureEnvelopes.$inferSelec
       envelopeId: envelope.id,
       attempts,
       now,
-      nextAt: new Date(now.getTime() + FAILURE_RETRY_MS),
+      nextAt: new Date(now.getTime() + failureRetryDelayMs(attempts)),
       error: message,
     });
     log.error({ error, submissionId: envelope.providerEnvelopeId }, "DocuSeal reconciliation failed");
@@ -228,7 +248,7 @@ export async function POST(request: NextRequest) {
       .select()
       .from(signatureEnvelopes)
       .where(dueEnvelopeCondition(now))
-      .orderBy(desc(signatureEnvelopes.nextReconcileAt))
+      .orderBy(asc(signatureEnvelopes.nextReconcileAt))
       .limit(BATCH_SIZE);
     const claimed = [] as typeof candidates;
     for (const envelope of candidates) {

@@ -20,14 +20,26 @@ export type OfferExtendedProps = {
   expiresAt?: string;
   equity?: string;
   offerUrl: string;
+  /**
+   * `reminder`: the offer is still waiting for an answer. `deadlineExtended`:
+   * the respond-by date moved. Omitted for the first email about an offer.
+   */
+  variant?: "reminder" | "deadlineExtended";
 };
+
+const VARIANT_KEYS = {
+  reminder: { subject: "offer.reminderSubject", heading: "offer.reminderHeading", body: "offer.reminderBody" },
+  deadlineExtended: { subject: "offer.extendedSubject", heading: "offer.extendedHeading", body: "offer.extendedBody" },
+} as const;
 
 export function offerExtendedSubject({
   companyName,
   jobTitle,
   locale,
-}: Pick<OfferExtendedProps, "companyName" | "jobTitle" | "locale">) {
-  return emailTranslator(locale)("offer.subject", { company: companyName, job: jobTitle });
+  variant,
+}: Pick<OfferExtendedProps, "companyName" | "jobTitle" | "locale" | "variant">) {
+  const key = variant ? VARIANT_KEYS[variant].subject : "offer.subject";
+  return emailTranslator(locale)(key, { company: companyName, job: jobTitle });
 }
 
 export function OfferExtended({
@@ -44,8 +56,12 @@ export function OfferExtended({
   expiresAt,
   equity,
   offerUrl,
+  variant,
 }: OfferExtendedProps) {
   const t = emailTranslator(locale);
+  const keys = variant
+    ? VARIANT_KEYS[variant]
+    : ({ heading: "offer.heading", body: "offer.body" } as const);
   const rows = [
     { label: t("offer.role"), value: jobTitle },
     ...(salary ? [{ label: t("offer.compensation"), value: salary }] : []),
@@ -65,11 +81,11 @@ export function OfferExtended({
       hideBranding={hideBranding}
     >
       <Text className="text-[40px] leading-[1.05] tracking-[-1px] font-inter text-fg m-0 mb-3.5 font-medium">
-        {t("offer.heading")}
+        {t(keys.heading)}
       </Text>
       <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">{t("common.greeting", { name: candidateName })}</Text>
       <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">
-        {t.rich("offer.body", { company: companyName, job: jobTitle, strong: (chunks) => <span className="text-fg font-semibold">{chunks}</span> })}
+        {t.rich(keys.body, { company: companyName, job: jobTitle, strong: (chunks) => <span className="text-fg font-semibold">{chunks}</span> })}
       </Text>
       <DetailTable rows={rows} />
       <Section className="mt-3">

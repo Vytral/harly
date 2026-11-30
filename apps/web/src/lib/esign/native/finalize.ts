@@ -7,7 +7,6 @@ import { and, desc, eq } from "drizzle-orm";
 import {
   activityEvents,
   applications,
-  applicationStageHistory,
   db,
   documentVersions,
   documents,
@@ -35,10 +34,9 @@ import { buildInvitationPayload, insertNativeNotice, loadEnvelopeSender } from "
 import { DAY_MS, linkLifetimeDays } from "./link-lifetime";
 import { ESIGN_CONSENT_VERSION } from "./consent";
 import { isNativeOfferAcceptanceAvailable } from "./fields";
-import { ensureStageOfKind } from "@/features/pipeline/stage-resolver";
+import { applyOfferDecision } from "@/features/offers/decision";
 import {
   publishSiblingWithdrawals,
-  withdrawSiblingApplicationsForHire,
   type SiblingWithdrawal,
 } from "@/features/offers/withdraw-siblings";
 import { documentAutomationContext } from "@/lib/esign/document-automation-context";
@@ -310,6 +308,7 @@ export async function finalizeNativeSignature(input: {
       | undefined;
     let applicationHiredEvent: PersistedDomainEvent | null = null;
     let siblingWithdrawals: SiblingWithdrawal[] = [];
+    let hiredActorId = input.actorId ?? "";
 
     // Lock both business rows before any signed state is persisted. This is
     // the reservation: a concurrent withdraw/reject either waits and observes
@@ -480,7 +479,7 @@ export async function finalizeNativeSignature(input: {
       const [createdVersion] = await tx.insert(documentVersions).values({ workspaceId: input.workspaceId, documentId: input.documentId, versionNumber, storageKey: signedKey, sizeBytes: signedBytes.byteLength, checksum: signedDocumentSha256, uploadedById: input.actorId }).returning({ id: documentVersions.id });
       if (!createdVersion) throw new Error("Signed document version could not be saved.");
       version = createdVersion;
-      await tx.update(documents).set({ storageKey: signedKey, sizeBytes: signedBytes.byteLength, checksum: signedDocumentSha256, signatureStatus: "signed", signatureProvider: "native", signatureEnvelopeId: providerEnvelopeId, signatureEnvelopeRefId: envelope.id, signatureUrl: null, updatedAt: signedAt }).where(and(eq(documents.id, input.documentId), eq(documents.workspaceId, input.workspaceId)));
+      await tx.update(documents).set({ storageKey: signedKey, sizeBytes: signedBytes.byteLength, checksum: signedDocumentSha256, signatureStatus: "signed", signatureProvider: "native", signatureEnvelopeId: providerEnvelopeId, signatureEnvelopeRefId: envelope.id, signatureUrl: null, expiresAt: null, updatedAt: signedAt }).where(and(eq(documents.id, input.documentId), eq(documents.workspaceId, input.workspaceId)));
       if (previousWorking) {
         supersededWorkingKey = previousWorking.storageKey;
         await tx.delete(signatureArtifacts).where(eq(signatureArtifacts.id, previousWorking.id));
@@ -522,91 +521,22 @@ export async function finalizeNativeSignature(input: {
       automationParentRunId: parentRunId ?? undefined,
     });
     if (nativeOffer && nativeApplication && complete) {
-      // The hire is recorded as a stage move. The hired stage is found by kind
-      // and created when missing, so the history row below is always written.
-      const hiredStage = await ensureStageOfKind(tx, {
+      // Accepting through the signature goes through the same decision as every
+      // other path: the hire, sibling withdrawals, activity, events and the
+      // hiring-team notification are written there. The candidate is the actor
+      // (no user); the signing moment decides whether the offer had expired.
+      const decided = await applyOfferDecision(tx, {
         workspaceId: input.workspaceId,
-        jobId: nativeOffer.jobId,
-        kind: "hired",
-      });
-      const [hired] = await tx
-        .update(applications)
-        .set({
-          status: "hired",
-          currentStageId: hiredStage.id,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(applications.workspaceId, input.workspaceId),
-            eq(applications.id, nativeApplication.id),
-            eq(applications.status, "active"),
-          ),
-        )
-        .returning({ id: applications.id });
-      if (!hired) {
-        throw new Error("The application changed while the offer was being signed.");
-      }
-
-      const [accepted] = await tx
-        .update(offers)
-        .set({ status: "accepted", decidedAt: signedAt, updatedAt: signedAt })
-        .where(
-          and(
-            eq(offers.workspaceId, input.workspaceId),
-            eq(offers.id, nativeOffer.id),
-            eq(offers.status, "sent"),
-          ),
-        )
-        .returning({ id: offers.id });
-      if (!accepted) {
-        throw new Error("The offer changed while the offer was being signed.");
-      }
-
-      if (hiredStage.id !== nativeApplication.currentStageId) {
-        await tx.insert(applicationStageHistory).values({
-          workspaceId: input.workspaceId,
-          applicationId: nativeApplication.id,
-          fromStageId: nativeApplication.currentStageId,
-          toStageId: hiredStage.id,
-          movedById: input.actorId ?? nativeOffer.createdById,
-        });
-      }
-      await tx.insert(activityEvents).values({
-        workspaceId: input.workspaceId,
-        actorId: input.actorId ?? nativeOffer.createdById,
-        entityType: "application",
-        entityId: nativeApplication.id,
-        type: "application.hired",
-        metadata: { via: "native_offer_signature", offerId: nativeOffer.id },
-      });
-      await tx.insert(activityEvents).values({
-        workspaceId: input.workspaceId,
-        actorId: input.actorId ?? nativeOffer.createdById,
-        entityType: "application",
-        entityId: nativeApplication.id,
-        type: "offer.accepted",
-        metadata: { title: nativeOffer.title, via: "native_signature" },
-      });
-      siblingWithdrawals = await withdrawSiblingApplicationsForHire(tx, {
-        workspaceId: input.workspaceId,
-        candidateId: nativeOffer.candidateId,
-        hiredApplicationId: nativeApplication.id,
-        actorUserId: input.actorId ?? nativeOffer.createdById,
-      });
-      applicationHiredEvent = await persistDomainEvent(tx, {
-        name: "application.hired",
-        workspaceId: input.workspaceId,
-        actorId: input.actorId ?? nativeOffer.createdById,
-        aggregateType: "application",
-        aggregateId: nativeApplication.id,
+        actorUserId: input.actorId,
+        offer: nativeOffer,
+        decision: "accepted",
+        source: "native_signature",
+        decidedAt: signedAt,
         automationParentRunId: parentRunId ?? undefined,
-        payload: {
-          application: { id: nativeApplication.id, jobId: nativeOffer.jobId },
-          candidate: { id: nativeOffer.candidateId },
-          offer: { id: nativeOffer.id, title: nativeOffer.title },
-        },
       });
+      applicationHiredEvent = decided.hiredEvent;
+      siblingWithdrawals = decided.siblingWithdrawals;
+      hiredActorId = decided.siblingActorUserId;
     }
       return {
         envelopeId: envelope.id,
@@ -616,7 +546,7 @@ export async function finalizeNativeSignature(input: {
         artifacts,
         applicationHiredEvent,
         siblingWithdrawals,
-        hiredActorId: input.actorId ?? nativeOffer?.createdById ?? "",
+        hiredActorId,
         documentSignatureEvent,
         documentTargetContext,
         complete,

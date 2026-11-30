@@ -568,6 +568,8 @@ async function deliverRowOnce(
         return await deliverInterviewEmail(row, database);
       case "offer.withdrawn":
         return await deliverOfferWithdrawn(row, database);
+      case "offer.reminder":
+        return await deliverOfferReminder(row, database);
       case "native.signature.invitation":
         return await deliverNativeSignatureInvitation(row, database);
       case "native.signature.notice":
@@ -908,13 +910,14 @@ async function snapshotRecipientLocale(
   const candidateFacingKind =
     kind === "application.received.candidate" ||
     kind === "offer.extended" ||
+    kind === "offer.reminder" ||
     kind === "offer.withdrawn" ||
     kind.startsWith("pipeline.") ||
     kind.startsWith("interview.");
   if (!candidateFacingKind) return payload;
 
   let preferredEmailLocale: string | null | undefined;
-  if (kind === "offer.extended" && offerId) {
+  if ((kind === "offer.extended" || kind === "offer.reminder") && offerId) {
     const [recipient] = await database
       .select({ preferredEmailLocale: candidates.preferredEmailLocale })
       .from(offers)
@@ -1270,7 +1273,7 @@ async function deliverOffer(row: OutboxRow, database: typeof db = db): Promise<b
   await db.transaction(async (tx) => {
     const [transitioned] = await tx
       .update(offers)
-      .set({ status: "sent", updatedAt: new Date() })
+      .set({ status: "sent", sentAt: new Date(), updatedAt: new Date() })
       .where(
         and(
           eq(offers.workspaceId, row.workspaceId),
@@ -1356,9 +1359,113 @@ async function deliverOffer(row: OutboxRow, database: typeof db = db): Promise<b
     outboxRowId: row.id,
     candidateId: offer.candidateId,
     applicationId: offer.applicationId,
-    textBody: `Offer extended for ${frozenTerms.title} at ${recipient.companyName}.${startDate ? `\nStart date: ${startDate}.` : ""}${expiresAt ? `\nExpires: ${expiresAt}.` : ""}${salary ? `\nSalary: ${salary}.` : ""}\nReview and sign: ${offerUrl}`,
+    textBody: `Offer extended for ${frozenTerms.title} at ${recipient.companyName}.${startDate ? `\nStart date: ${startDate}.` : ""}${expiresAt ? `\nExpires: ${expiresAt}.` : ""}${salary ? `\nSalary: ${salary}.` : ""}\nReview the offer: ${offerUrl}`,
   });
 
+  return true;
+}
+
+/**
+ * "Your offer is still waiting" and "we extended your deadline" emails. They
+ * only make sense while the offer is out, so a row whose offer was decided,
+ * withdrawn or expired in the meantime is dropped instead of sent.
+ */
+async function deliverOfferReminder(row: OutboxRow, database: typeof db = db): Promise<boolean | "skipped"> {
+  const payload = row.payload as {
+    offerId?: string;
+    variant?: "reminder" | "deadlineExtended";
+    recipientLocale?: string | null;
+  } | null;
+  if (!payload?.offerId) {
+    await markFailed(row.id, "Missing offerId in payload.", database);
+    return false;
+  }
+  const [offer] = await database
+    .select()
+    .from(offers)
+    .where(and(eq(offers.workspaceId, row.workspaceId), eq(offers.id, payload.offerId)))
+    .limit(1);
+  if (!offer || offer.status !== "sent") {
+    await markStale(row.id, "The offer is no longer waiting for an answer.", database);
+    return false;
+  }
+  const [recipient] = await database
+    .select({
+      email: candidates.email,
+      firstName: candidates.firstName,
+      companyName: organization.name,
+    })
+    .from(candidates)
+    .innerJoin(organization, eq(organization.id, candidates.workspaceId))
+    .where(
+      and(
+        eq(candidates.id, offer.candidateId),
+        eq(candidates.workspaceId, row.workspaceId),
+        isNull(candidates.deletedAt),
+      ),
+    )
+    .limit(1);
+  if (!recipient?.email) {
+    await markFailed(row.id, "The candidate does not have an email address.", database);
+    return false;
+  }
+  if (isSampleEmailAddress(recipient.email)) return skipAsSampleRecipient(row, database);
+
+  const locale = resolveEmailLocale(payload.recipientLocale);
+  const branding = await getWorkspaceEmailBranding(row.workspaceId);
+  const terms = snapshotOfferTerms(offer);
+  const variant = payload.variant ?? "reminder";
+  let delivered: Awaited<ReturnType<typeof sendWorkspaceEmail>> = false;
+  try {
+    delivered = await sendRecorded(
+      row,
+      database,
+      {
+        to: recipient.email,
+        subject: offerExtendedSubject({
+          companyName: recipient.companyName,
+          jobTitle: terms.title,
+          locale,
+          variant,
+        }),
+        react: createElement(OfferExtended, {
+          candidateName: recipient.firstName,
+          companyName: recipient.companyName,
+          companyLogoUrl: branding.logoUrl ?? undefined,
+          hideBranding: branding.hideBranding,
+          accentColor: branding.primaryColor ?? undefined,
+          socialLinks: branding.socialLinks,
+          jobTitle: terms.title,
+          salary: formatOfferSalary(terms.salaryAmount, terms.currency, terms.salaryPeriod, locale),
+          startDate: formatOfferDate(terms.startDate, locale),
+          expiresAt: formatOfferDate(terms.expiresAt, locale),
+          equity: terms.equity ?? undefined,
+          offerUrl: `${appBaseUrl().replace(/\/$/, "")}/portal/applications/${encodeURIComponent(offer.applicationId)}`,
+          locale,
+          variant,
+        }),
+        ...deliveryOptions(row),
+      },
+      row.actorId,
+    );
+  } catch (error) {
+    log.error(error, "offer reminder render/send failed");
+  }
+  if (!delivered) {
+    await markFailed(row.id, "Email provider did not accept the offer reminder.", database);
+    return false;
+  }
+  await database
+    .update(emailOutbox)
+    .set({
+      status: "sent",
+      sentAt: new Date(),
+      nextRetryAt: null,
+      lockedAt: null,
+      lockedBy: null,
+      providerMessageId: delivered.messageId ?? outboxMessageId(row.id),
+    })
+    .where(eq(emailOutbox.id, row.id));
   return true;
 }
 

@@ -2622,6 +2622,12 @@ export const offers = pgTable(
       (): AnyPgColumn => offers.id,
       { onDelete: "set null" },
     ),
+    // Workspace document template the offer letter is rendered from. Null uses
+    // the built-in letter.
+    letterTemplateId: uuid("letter_template_id").references(
+      () => workflowDocumentTemplates.id,
+      { onDelete: "set null" },
+    ),
     // Hash of the terms the current offer letter / signature request was
     // generated from. A letter whose hash differs from the live terms is stale.
     letterTermsHash: text("letter_terms_hash"),

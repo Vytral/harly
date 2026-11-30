@@ -6749,6 +6749,22 @@
       }
     },
     "offers": {
+      "letter": {
+        "title": "Offer of employment",
+        "greeting": "Dear {name},",
+        "intro": "We are delighted to offer you the position of {job} at {company}. Below are the terms of your offer.",
+        "role": "Role",
+        "compensation": "Compensation",
+        "equity": "Equity",
+        "startDate": "Start date",
+        "respondBy": "Respond by",
+        "acceptance": "To accept this offer, please sign below. We are excited to have you join the team.",
+        "signature": "Signature",
+        "pageFooter": "Page {page} of {total}",
+        "perYear": "/year",
+        "perMonth": "/month",
+        "fallbackCompany": "the team"
+      },
       "offerDrawer": {
         "roleTitleRequired": "Give the offer a role title.",
         "salaryInvalid": "Salary must be a positive whole number.",
@@ -10627,6 +10643,7 @@
         "interviewRescheduled": "Interview rescheduled",
         "interviewCanceled": "Interview canceled",
         "offerExtended": "Offer",
+        "offerReminder": "Offer reminder",
         "offerWithdrawn": "Offer withdrawn",
         "applicationReceivedCandidate": "Application confirmation",
         "applicationReceivedRecruiter": "Recruiter notification",
@@ -10666,8 +10683,11 @@
         "interviewLocation": "Interview location or link",
         "interviewDuration": "Interview duration",
         "interviewerName": "Interviewer name",
+        "offerTitle": "Offer role title",
         "offerSalary": "Offer salary",
-        "offerExpiry": "Offer expiry date",
+        "offerEquity": "Offer equity",
+        "offerNotes": "Offer notes",
+        "offerExpiry": "Offer respond-by date",
         "offerStartDate": "Offer start date",
         "offerUrl": "Offer review link",
         "companyName": "Company name",

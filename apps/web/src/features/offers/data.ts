@@ -1,20 +1,50 @@
 import "server-only";
 
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
-import { candidates, db, jobs, offers, user as authUsers } from "@harly/db";
+import {
+  candidates,
+  db,
+  jobs,
+  offerApprovals,
+  offers,
+  user as authUsers,
+} from "@harly/db";
 
 import { jobScopeSql } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { getWorkspaceContext } from "@/features/workspaces/context";
-import type { CandidateOfferItem } from "./shared";
+import { can } from "@/features/workspaces/permissions-server";
+import { workspaceRequiresOfferApproval } from "./approval-policy";
+import { hashOfferTerms } from "./core";
+import type {
+  CandidateOfferItem,
+  OfferApprovalItem,
+  OfferApprovalStatus,
+  OfferDeclineReasonCode,
+  OfferStatus,
+} from "./shared";
 
-/** All offers across a candidate's applications, newest first. */
+/**
+ * All offers across a candidate's applications, newest first. Needs one of
+ * `offers:manage`, `offers:decide` or `offers:approve`: offer terms are
+ * compensation data, so the check lives here and not only in the callers.
+ */
 export async function listOffersForCandidate(
   candidateId: string,
 ): Promise<CandidateOfferItem[]> {
-  const { organization: workspace } = await getWorkspaceContext();
+  const { organization: workspace, user } = await getWorkspaceContext();
+  const [canManage, canDecide, canApprove] = await Promise.all([
+    can("offers:manage"),
+    can("offers:decide"),
+    can("offers:approve"),
+  ]);
+  if (!canManage && !canDecide && !canApprove) {
+    throw new Error("You don't have permission to view offers.");
+  }
   const actor = await resolveSearchActor();
+  const requiresApproval = await workspaceRequiresOfferApproval(workspace.id);
 
   const rows = await db
     .select({
@@ -33,6 +63,12 @@ export async function listOffersForCandidate(
       createdByName: authUsers.name,
       decidedAt: offers.decidedAt,
       createdAt: offers.createdAt,
+      sentAt: offers.sentAt,
+      declineReasonCode: offers.declineReasonCode,
+      declineReason: offers.declineReason,
+      supersedesOfferId: offers.supersedesOfferId,
+      approvedTermsHash: offers.approvedTermsHash,
+      letterTemplateId: offers.letterTemplateId,
     })
     .from(offers)
     .innerJoin(
@@ -64,11 +100,93 @@ export async function listOffersForCandidate(
     )
     .orderBy(desc(offers.createdAt));
 
-  return rows.map((row) => ({
-    ...row,
-    startDate: row.startDate?.toISOString() ?? null,
-    expiresAt: row.expiresAt?.toISOString() ?? null,
-    decidedAt: row.decidedAt?.toISOString() ?? null,
-    createdAt: row.createdAt.toISOString(),
-  }));
+  const approvals = rows.length
+    ? await loadApprovals(workspace.id, rows.map((row) => row.id))
+    : new Map<string, ApprovalRow[]>();
+
+  return rows.map(({ approvedTermsHash, letterTemplateId, ...row }) => {
+    const hash = hashOfferTerms({
+      title: row.title,
+      salaryAmount: row.salaryAmount,
+      currency: row.currency,
+      salaryPeriod: row.salaryPeriod,
+      equity: row.equity,
+      startDate: row.startDate,
+      expiresAt: row.expiresAt,
+      notes: row.notes,
+      letterTemplateId,
+    });
+    const rounds = approvals.get(row.id) ?? [];
+    return {
+      ...row,
+      status: row.status as OfferStatus,
+      declineReasonCode: row.declineReasonCode as OfferDeclineReasonCode | null,
+      startDate: row.startDate?.toISOString() ?? null,
+      expiresAt: row.expiresAt?.toISOString() ?? null,
+      decidedAt: row.decidedAt?.toISOString() ?? null,
+      createdAt: row.createdAt.toISOString(),
+      sentAt: row.sentAt?.toISOString() ?? null,
+      requiresApproval,
+      readyToSend: !requiresApproval || approvedTermsHash === hash,
+      viewerCanApprove:
+        canApprove &&
+        row.status === "pending_approval" &&
+        rounds[0]?.status === "pending" &&
+        rounds[0].requestedById !== user.id,
+      approvals: rounds.map((round) => ({
+        id: round.id,
+        status: round.status,
+        requestedByName: round.requestedByName,
+        requestNote: round.requestNote,
+        decidedByName: round.decidedByName,
+        decisionComment: round.decisionComment,
+        decidedAt: round.decidedAt,
+        createdAt: round.createdAt,
+      })),
+    };
+  });
+}
+
+type ApprovalRow = OfferApprovalItem & { requestedById: string | null };
+
+async function loadApprovals(
+  workspaceId: string,
+  offerIds: string[],
+): Promise<Map<string, ApprovalRow[]>> {
+  const decider = alias(authUsers, "offer_approval_decider");
+  const rows = await db
+    .select({
+      offerId: offerApprovals.offerId,
+      id: offerApprovals.id,
+      status: offerApprovals.status,
+      requestedById: offerApprovals.requestedById,
+      requestedByName: authUsers.name,
+      requestNote: offerApprovals.requestNote,
+      decidedByName: decider.name,
+      decisionComment: offerApprovals.decisionComment,
+      decidedAt: offerApprovals.decidedAt,
+      createdAt: offerApprovals.createdAt,
+    })
+    .from(offerApprovals)
+    .leftJoin(authUsers, eq(authUsers.id, offerApprovals.requestedById))
+    .leftJoin(decider, eq(decider.id, offerApprovals.decidedById))
+    .where(
+      and(
+        eq(offerApprovals.workspaceId, workspaceId),
+        inArray(offerApprovals.offerId, offerIds),
+      ),
+    )
+    .orderBy(desc(offerApprovals.createdAt));
+  const byOffer = new Map<string, ApprovalRow[]>();
+  for (const { offerId, ...row } of rows) {
+    const list = byOffer.get(offerId) ?? [];
+    list.push({
+      ...row,
+      status: row.status as OfferApprovalStatus,
+      decidedAt: row.decidedAt?.toISOString() ?? null,
+      createdAt: row.createdAt.toISOString(),
+    });
+    byOffer.set(offerId, list);
+  }
+  return byOffer;
 }
