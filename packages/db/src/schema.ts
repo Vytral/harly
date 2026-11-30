@@ -1269,6 +1269,9 @@ export const mailMessages = pgTable(
       .defaultNow()
       .notNull(),
     readAt: timestamp("read_at", { withTimezone: true }),
+    /** Outbound only: `bounced` or `complained`, set by provider delivery events. */
+    deliveryStatus: text("delivery_status"),
+    deliveryDetail: text("delivery_detail"),
     ...timestamps(),
   },
   (table) => [
@@ -1480,6 +1483,11 @@ export const jobStages = pgTable(
       .notNull()
       .references(() => jobs.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    /**
+     * What candidates see in the portal and in emails. Null shows `name`.
+     * Internal stage names ("Phone screen - weak") must never leak out.
+     */
+    publicName: text("public_name"),
     color: text("color"),
     order: integer("order").notNull(),
     kind: jobStageKindEnum("kind"),
@@ -2995,6 +3003,11 @@ export const emailOutbox = pgTable(
       .notNull(),
     providerMessageId: text("provider_message_id"),
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    /**
+     * Earliest time the row may be sent. Null sends as soon as a worker claims
+     * it. A deferred row stays `pending` and cancellable until this time.
+     */
+    sendAt: timestamp("send_at", { withTimezone: true }),
     actorId: text("actor_id").references(() => user.id, {
       onDelete: "set null",
     }),
@@ -3301,6 +3314,106 @@ export const emailTemplates = pgTable(
 
 export type EmailTemplate = typeof emailTemplates.$inferSelect;
 export type NewEmailTemplate = typeof emailTemplates.$inferInsert;
+
+/**
+ * Other-language versions of a template. The template row itself is the
+ * workspace default; a candidate whose email language has a variant receives
+ * it instead.
+ */
+export const emailTemplateVariants = pgTable(
+  "email_template_variants",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    templateId: uuid("template_id")
+      .notNull()
+      .references(() => emailTemplates.id, { onDelete: "cascade" }),
+    locale: text("locale").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    uniqueIndex("email_template_variants_template_locale_idx").on(
+      table.templateId,
+      table.locale,
+    ),
+    index("email_template_variants_workspace_idx").on(table.workspaceId),
+  ],
+);
+
+export type EmailTemplateVariant = typeof emailTemplateVariants.$inferSelect;
+
+/** Previous content of a template (or one of its variants), kept for restore. */
+export const emailTemplateVersions = pgTable(
+  "email_template_versions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    templateId: uuid("template_id")
+      .notNull()
+      .references(() => emailTemplates.id, { onDelete: "cascade" }),
+    /** Null for the template's default content, a locale code for a variant. */
+    locale: text("locale"),
+    name: text("name").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    savedById: text("saved_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("email_template_versions_template_created_idx").on(
+      table.templateId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export type EmailTemplateVersion = typeof emailTemplateVersions.$inferSelect;
+
+/**
+ * Addresses a workspace must not email. `bounce` and `complaint` entries block
+ * every send; `unsubscribe` entries block bulk and automated mail only, so a
+ * candidate who opted out of mass mail still receives their interview invite.
+ */
+export const emailSuppressions = pgTable(
+  "email_suppressions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    /** Lowercased address. */
+    email: text("email").notNull(),
+    reason: text("reason", {
+      enum: ["bounce", "complaint", "unsubscribe", "manual"],
+    }).notNull(),
+    detail: text("detail"),
+    outboxId: uuid("outbox_id"),
+    createdById: text("created_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("email_suppressions_workspace_email_idx").on(
+      table.workspaceId,
+      table.email,
+    ),
+  ],
+);
+
+export type EmailSuppression = typeof emailSuppressions.$inferSelect;
 
 // Reusable document templates for Automations v2. The body is sanitized by
 // the document-template service before it is stored; the runtime snapshots
@@ -4789,9 +4902,12 @@ export const candidatePortalNotifications = pgTable(
       .notNull()
       .references(() => candidates.id, { onDelete: "cascade" }),
     type: text("type").notNull(),
+    /** English fallback. Rows with `params` are translated when rendered. */
     title: text("title").notNull(),
     body: text("body"),
     href: text("href"),
+    /** Values for the translated copy of `type`; null on rows written before localization. */
+    params: jsonb("params"),
     metadata: jsonb("metadata")
       .default(sql`'{}'::jsonb`)
       .notNull(),
