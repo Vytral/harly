@@ -23,7 +23,9 @@ import { PortalOfferSignCard } from "@/features/portal/PortalOfferSignCard";
 import { PortalDocumentRequestsCard } from "@/features/portal/PortalDocumentRequestsCard";
 import { listDocumentRequestsForPortal } from "@/features/documents/requests-data";
 import { PortalActivityTimeline, type ActivityItem } from "@/features/portal/PortalActivityTimeline";
-import { CaretLeftIcon } from "@/components/ui/icons/phosphor";
+import {
+  ChevronLeftIcon,
+} from "lucide-react";
 import { formatShort } from "@/lib/date";
 import { formatEnumLabel } from "@/lib/format";
 
@@ -237,7 +239,7 @@ export default async function ApplicationDetailPage({
           href={"/portal/applications" as Route}
           className="inline-flex items-center gap-1 rounded-md text-[13px] font-medium text-soft-ink transition-colors hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
         >
-          <CaretLeftIcon className="size-3.5" />
+          <ChevronLeftIcon className="size-3.5" />
           {t("backToApplications")}
         </Link>
 

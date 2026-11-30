@@ -21,6 +21,8 @@ vi.mock("next-intl", () => ({
 }));
 vi.mock("lucide-react", () => ({
   BadgeDollarSign: () => null,
+  BanIcon: () => null,
+  BookmarkIcon: () => null,
   ClipboardPlus: () => null,
   Briefcase: () => null,
   Check: () => null,
@@ -92,10 +94,6 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenuSeparator: () => null,
   DropdownMenuShortcut: () => null,
   DropdownMenuTrigger: () => null,
-}));
-vi.mock("@/components/ui/icons/phosphor", () => ({
-  BookmarkSimpleIcon: () => null,
-  ProhibitIcon: () => null,
 }));
 
 import { CandidateActionBar } from "./CandidateActionBar";

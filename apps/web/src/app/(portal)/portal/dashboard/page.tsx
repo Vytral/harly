@@ -13,7 +13,12 @@ import {
   getPortalApplicationOffer,
 } from "@/server/portal-applications";
 import { listDocumentRequestsForPortal } from "@/features/documents/requests-data";
-import { BriefcaseIcon, GlobeIcon, ArrowUpRightIcon, CaretRightIcon } from "@/components/ui/icons/phosphor";
+import {
+  ArrowUpRightIcon,
+  BriefcaseIcon,
+  ChevronRightIcon,
+  GlobeIcon,
+} from "lucide-react";
 import { PortalEmptyState } from "@/features/portal/PortalEmptyState";
 import { PortalProfileCompletionCard } from "@/features/portal/PortalProfileCompletionCard";
 import { getPortalProfileCompletion } from "@/features/portal/profile-completion";
@@ -167,7 +172,7 @@ export default async function PortalDashboardPage() {
                   className="inline-flex items-center gap-1 text-[13px] font-medium text-soft-ink hover:text-near-ink"
                 >
                   {t("viewAll", { count: applications.length })}
-                  <CaretRightIcon className="size-3.5" />
+                  <ChevronRightIcon className="size-3.5" />
                 </Link>
               ) : null}
             </div>
@@ -216,7 +221,7 @@ export default async function PortalDashboardPage() {
               <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-[13px] font-medium">
                 <Link href={"/portal/jobs" as Route} className="inline-flex items-center gap-1 text-near-ink hover:underline underline-offset-2">
                   {t("openRoles")}
-                  <CaretRightIcon className="size-3.5" />
+                  <ChevronRightIcon className="size-3.5" />
                 </Link>
                 {settings?.websiteUrl ? (
                   <a

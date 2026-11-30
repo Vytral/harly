@@ -13,12 +13,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import {
-  CaretRightIcon,
+  ChevronRightIcon,
   PlusIcon,
-  TrashIcon,
-  LightningIcon,
-  MagicWandDuotoneIcon,
-} from "@/components/ui/icons/phosphor";
+  Trash2Icon,
+  WandSparklesIcon,
+  ZapIcon,
+} from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 import {
@@ -189,7 +189,7 @@ function Header({ count, onCreate }: { count: number; onCreate: () => void }) {
           </Link>
         </Button>
         <Button type="button" onClick={onCreate}>
-          <MagicWandDuotoneIcon className="size-4" /> {t("templates")}
+          <WandSparklesIcon className="size-4" /> {t("templates")}
         </Button>
       </div>
     </div>
@@ -251,7 +251,7 @@ function WorkflowCard({
               : "border-hairline bg-pure-snow text-soft-ink",
           )}
         >
-          <LightningIcon className="size-4" />
+          <ZapIcon className="size-4" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
@@ -288,7 +288,7 @@ function WorkflowCard({
         aria-label={t("deleteLabel", { name: workflow.name })}
         className="inline-flex size-8 items-center justify-center rounded-full text-soft-ink transition-colors hover:bg-soft-kraft hover:text-danger-rust focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink disabled:opacity-50"
       >
-        <TrashIcon className="size-4" />
+        <Trash2Icon className="size-4" />
       </button>
       <Switch
         checked={workflow.enabled}
@@ -296,7 +296,7 @@ function WorkflowCard({
         disabled={disabled || !canToggle}
         aria-label={workflow.enabled ? t("disableLabel") : t("enableLabel")}
       />
-      <CaretRightIcon aria-hidden className="size-4 shrink-0 text-quiet-mist" />
+      <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-quiet-mist" />
     </div>
   );
 }
@@ -309,7 +309,7 @@ function EmptyState({ onShowTemplates }: { onShowTemplates: () => void }) {
     <div className="mx-auto w-full max-w-2xl space-y-4 py-6">
       <div className="flex items-start gap-4 rounded-[var(--radius-card)] bg-lime-wash p-5">
         <span className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-btn)] bg-pure-snow text-near-ink">
-          <MagicWandDuotoneIcon className="size-5" />
+          <WandSparklesIcon className="size-5" />
         </span>
         <div>
           <h1 className="font-display text-xl text-near-ink">
@@ -326,13 +326,13 @@ function EmptyState({ onShowTemplates }: { onShowTemplates: () => void }) {
       </div>
       <button type="button" onClick={onShowTemplates} className={choice}>
         <span className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
-          <MagicWandDuotoneIcon className="size-5" />
+          <WandSparklesIcon className="size-5" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-near-ink">{t("chooseTemplate")}</span>
           <span className="mt-0.5 block text-[13px] text-soft-ink">{t("chooseTemplateHint")}</span>
         </span>
-        <CaretRightIcon aria-hidden className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
+        <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
       </button>
       <Link href={"/dashboard/automations/new" as Route} className={choice}>
         <span className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
@@ -342,7 +342,7 @@ function EmptyState({ onShowTemplates }: { onShowTemplates: () => void }) {
           <span className="block text-sm font-semibold text-near-ink">{t("startFromScratch")}</span>
           <span className="mt-0.5 block text-[13px] text-soft-ink">{t("buildOwnHint")}</span>
         </span>
-        <CaretRightIcon aria-hidden className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
+        <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
       </Link>
     </div>
   );
@@ -386,7 +386,7 @@ function TemplateGallery({
             className="group flex items-center gap-3 rounded-[var(--radius-inner)] p-3 text-left transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink disabled:opacity-60"
           >
             <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
-              <LightningIcon className="size-4" />
+              <ZapIcon className="size-4" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[11px] font-medium uppercase tracking-wider text-quiet-mist">
@@ -397,7 +397,7 @@ function TemplateGallery({
                 {copy.description}
               </span>
             </span>
-            <CaretRightIcon aria-hidden className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
+            <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
           </button>
           );
         })}

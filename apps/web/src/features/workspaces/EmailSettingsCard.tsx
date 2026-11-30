@@ -21,12 +21,12 @@ import {
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { ResendLogo } from "@/components/ui/icons/brands";
 import {
-  KeyDuotoneIcon,
-  PaperPlaneDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
-import { EnvelopeIcon } from "@/components/ui/icons/settings";
+  CircleAlertIcon,
+  KeyRoundIcon,
+  LoaderCircleIcon,
+  MailIcon,
+  SendIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -98,7 +98,7 @@ export function EmailSettingsCard({
       <Card className="gap-0 overflow-hidden p-0">
         <div className="p-6">
           <SectionHeader
-            icon={EnvelopeIcon}
+            icon={MailIcon}
             title={t("title")}
             badge={badge}
             description={t("description")}
@@ -108,13 +108,13 @@ export function EmailSettingsCard({
                   {status.encryptionReady ? (
                     <Button asChild variant={isConfigured ? "outline" : "default"}>
                       <Link href={"/settings/email/configure" as Route}>
-                        <KeyDuotoneIcon className="size-4" />
+                        <KeyRoundIcon className="size-4" />
                         {isConfigured ? t("manage") : t("connect")}
                       </Link>
                     </Button>
                   ) : (
                     <Button variant="default" disabled>
-                      <KeyDuotoneIcon className="size-4" />
+                      <KeyRoundIcon className="size-4" />
                       {t("connect")}
                     </Button>
                   )}
@@ -142,7 +142,7 @@ export function EmailSettingsCard({
             {status.provider === "resend" ? (
               <ResendLogo className="size-3.5" />
             ) : (
-              <EnvelopeIcon className="size-4 text-muted-foreground" />
+              <MailIcon className="size-4 text-muted-foreground" />
             )}
             {PROVIDER_LABEL[status.provider!]}
           </StatCell>
@@ -161,7 +161,7 @@ function EncryptionWarning() {
   const t = useTranslations("features.workspaces.emailSettingsCard");
   return (
     <div className="flex items-start gap-2 rounded-2xl border border-clay/30 bg-clay/5 px-4 py-3 text-sm text-clay">
-      <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+      <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
       <p>
         {t.rich("encryptionWarning", {
           code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
@@ -246,7 +246,7 @@ export function EmailSettingsForm({ status }: {
       surface="page"
       footer={
         <Button onClick={save} disabled={saving || !from.trim()}>
-          {saving ? <SpinnerIcon className="size-4" /> : null}
+          {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
           {t("saveChanges")}
         </Button>
       }
@@ -374,9 +374,9 @@ export function EmailSettingsForm({ status }: {
           disabled={testing || !canTest}
         >
           {testing ? (
-            <SpinnerIcon className="size-4" />
+            <LoaderCircleIcon className="size-4 animate-spin" />
           ) : (
-            <PaperPlaneDuotoneIcon className="size-4" />
+            <SendIcon className="size-4" />
           )}
           {provider === "smtp" ? t("testConnection") : t("sendTestEmail")}
         </Button>

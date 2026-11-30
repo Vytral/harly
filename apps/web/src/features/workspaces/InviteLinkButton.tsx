@@ -15,7 +15,10 @@ import type {
   AssignableRole,
   InviteLinkState,
 } from "@/features/workspaces/InviteTeammatesSheet";
-import { CheckIcon, CopyIcon } from "@/components/ui/icons/phosphor";
+import {
+  CheckIcon,
+  CopyIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

@@ -1,7 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Paperclip, X } from "lucide-react";
+import {
+  Paperclip,
+  SendIcon,
+  SparklesIcon,
+  X,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -14,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SparkleFillIcon, PaperPlaneDuotoneIcon } from "@/components/ui/icons/phosphor";
 import { resolveUnknownMailDeliveryAction } from "@/features/mailbox/actions";
 import { cn, randomId } from "@/lib/utils";
 
@@ -370,7 +374,7 @@ export function MailComposer({
         </Button>
         {aiConfigured && onDraftAI ? (
           <Button type="button" variant="outline" size="sm" onClick={draftWithAI} disabled={drafting || sending}>
-            <SparkleFillIcon className="size-4 text-primary" />
+            <SparklesIcon className="size-4 text-primary" />
             {drafting ? t("drafting") : aiDraftText}
           </Button>
         ) : null}
@@ -381,7 +385,7 @@ export function MailComposer({
             <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={sending}>{t("cancel")}</Button>
           ) : null}
           <Button type="button" onClick={handleSend} disabled={!canSend} className="active:scale-[0.97] motion-reduce:active:scale-100">
-            <PaperPlaneDuotoneIcon className="size-4" />
+            <SendIcon className="size-4" />
             {sending ? t("sending") : sendText}
           </Button>
         </div>

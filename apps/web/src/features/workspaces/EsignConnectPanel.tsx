@@ -22,11 +22,11 @@ import { StatCell } from "@/features/workspaces/settings-ui";
 import { DocuSealLogo } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  GearSixIcon,
-  KeyDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  CircleAlertIcon,
+  KeyRoundIcon,
+  LoaderCircleIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -91,7 +91,7 @@ export function EsignConnectPanel({
               onClick={() => setOpen((value) => !value)}
               aria-expanded={open}
             >
-              {connected ? <GearSixIcon className="size-4" /> : <KeyDuotoneIcon className="size-4" />}
+              {connected ? <SettingsIcon className="size-4" /> : <KeyRoundIcon className="size-4" />}
               {connected ? (open ? t("hideSettings") : t("manage")) : t("connect")}
             </Button>
           ) : null
@@ -101,7 +101,7 @@ export function EsignConnectPanel({
 
       {!status.encryptionReady && !connected ? (
         <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionWarning", {
               code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
@@ -119,7 +119,7 @@ export function EsignConnectPanel({
             </StatCell>
             <StatCell label={t("status")}>
               <button type="button" onClick={testConnection} disabled={testing} className="flex items-center gap-1.5 text-sm font-medium text-pine hover:underline disabled:opacity-50">
-                {testing ? <SpinnerIcon className="size-3.5" /> : null}
+                {testing ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
                 {testing ? t("testing") : t("testConnection")}
               </button>
             </StatCell>
@@ -277,7 +277,7 @@ function ConnectForm({
 
       <div className="mt-6 flex justify-end">
         <Button onClick={save} disabled={saving || !url.trim() || (!apiToken.trim() && !status.hasToken)}>
-          {saving ? <SpinnerIcon className="size-4" /> : null}
+          {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
           {t("save")}
         </Button>
       </div>

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { Route } from "next";
 import {
+  BookmarkIcon,
   CheckCircle2,
   Download,
   Mail,
@@ -80,7 +81,6 @@ import {
   dirTh,
   dirTr,
 } from "@/features/candidates/directory-chrome";
-import { BookmarkSimpleIcon } from "@/components/ui/icons/phosphor";
 import { cn } from "@/lib/utils";
 
 export type CandidateRow = {
@@ -800,7 +800,7 @@ export function CandidatesTable({
                                 {row.fullName}
                               </p>
                               {row.inPool ? (
-                                <StatusPill tone="warning" size="sm" icon={BookmarkSimpleIcon}>
+                                <StatusPill tone="warning" size="sm" icon={BookmarkIcon}>
                                   {t("inPool")}
                                 </StatusPill>
                               ) : null}
@@ -1060,7 +1060,7 @@ function RowActions({
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onTogglePool}>
-          <BookmarkSimpleIcon
+          <BookmarkIcon
             className={cn("size-4", row.inPool && "fill-current")}
           />
           {row.inPool ? t("removeFromPool") : t("addToPool")}

@@ -6,10 +6,12 @@ import Link from "next/link";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useRouter } from "next/navigation";
-import { Star } from "lucide-react";
+import {
+  GripVerticalIcon,
+  Star,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { DotsSixVerticalIcon } from "@/components/ui/icons/phosphor";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { ApplicationStatusBadge } from "@/components/ui/StatusBadge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -286,7 +288,7 @@ export function CandidateCard({
           className="shrink-0 touch-none cursor-grab rounded-md p-1 text-quiet-mist opacity-0 transition hover:text-near-ink group-hover:opacity-100 active:cursor-grabbing"
           aria-label={t("dragCandidate", { name: fullName })}
         >
-          <DotsSixVerticalIcon className="size-3.5" />
+          <GripVerticalIcon className="size-3.5" />
         </button>
       </div>
     </article>

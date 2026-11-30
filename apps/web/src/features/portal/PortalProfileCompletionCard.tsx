@@ -5,11 +5,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import {
-  CaretRightIcon,
-  CheckCircleIcon,
-  UserCircleIcon,
+  ChevronRightIcon,
+  CircleCheckIcon,
+  CircleUserIcon,
   XIcon,
-} from "@/components/ui/icons/phosphor";
+} from "lucide-react";
 import type { PortalProfileCompletion } from "./profile-completion";
 
 const DISMISS_KEY = "portal:profile-complete-dismissed";
@@ -36,7 +36,7 @@ export function PortalProfileCompletionCard({
 
     return (
       <div className="flex items-center gap-3 rounded-2xl border border-hairline bg-sage-wash px-4 py-3">
-        <CheckCircleIcon className="size-5 shrink-0 text-success-olive" />
+        <CircleCheckIcon className="size-5 shrink-0 text-success-olive" />
         <p className="text-sm text-success-olive">
           {t("complete")}
         </p>
@@ -65,7 +65,7 @@ export function PortalProfileCompletionCard({
     <section className="rounded-2xl border border-hairline bg-card p-5">
       <div className="flex items-start gap-3">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-lime-wash text-near-ink">
-          <UserCircleIcon className="size-5" />
+          <CircleUserIcon className="size-5" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -100,7 +100,7 @@ export function PortalProfileCompletionCard({
             className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-foreground underline-offset-2 hover:underline"
           >
             {t("action")}
-            <CaretRightIcon className="size-4" />
+            <ChevronRightIcon className="size-4" />
           </Link>
         </div>
       </div>

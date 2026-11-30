@@ -10,10 +10,10 @@ import {
 
 import { Button } from "@/components/ui/button";
 import {
-  CaretRightIcon,
   CheckIcon,
-  SpinnerIcon,
-} from "@/components/ui/icons/phosphor";
+  ChevronRightIcon,
+  LoaderCircleIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
@@ -199,13 +199,13 @@ export function OnboardingShell({
                   className="transition-transform active:scale-[0.98] motion-reduce:active:scale-100"
                 >
                   {pending ? (
-                    <SpinnerIcon className="size-4" />
+                    <LoaderCircleIcon className="size-4 animate-spin" />
                   ) : isLast ? (
                     nextLabel
                   ) : (
                     <>
                       {nextLabel}
-                      <CaretRightIcon className="size-4" />
+                      <ChevronRightIcon className="size-4" />
                     </>
                   )}
                 </Button>

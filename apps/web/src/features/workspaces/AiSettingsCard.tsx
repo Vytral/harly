@@ -41,15 +41,20 @@ import {
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CopyCheck, EyeOff, Gauge, RefreshCw, ScanText, Wand2 } from "lucide-react";
 import {
+  BotIcon,
   CheckIcon,
+  CopyCheck,
+  EyeOff,
+  Gauge,
   GlobeIcon,
-  KeyDuotoneIcon,
-  LightningIcon,
-  RobotDuotoneIcon,
-  SpinnerIcon,
-} from "@/components/ui/icons/phosphor";
+  KeyRoundIcon,
+  LoaderCircleIcon,
+  RefreshCw,
+  ScanText,
+  Wand2,
+  ZapIcon,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -108,7 +113,7 @@ export function AiSettingsCard({
       <Card className="gap-0 overflow-hidden p-0">
         <div className="p-6">
           <SectionHeader
-            icon={RobotDuotoneIcon}
+            icon={BotIcon}
             title={t("title")}
             badge={
               status.hasApiKey ? (
@@ -129,13 +134,13 @@ export function AiSettingsCard({
                       variant={status.hasApiKey ? "outline" : "default"}
                     >
                       <Link href={"/settings/ai/configure" as Route}>
-                        <KeyDuotoneIcon className="size-4" />
+                        <KeyRoundIcon className="size-4" />
                         {status.hasApiKey ? t("manage") : t("configureAi")}
                       </Link>
                     </Button>
                   ) : (
                     <Button variant="default" disabled>
-                      <KeyDuotoneIcon className="size-4" />
+                      <KeyRoundIcon className="size-4" />
                       {t("configureAi")}
                     </Button>
                   )}
@@ -778,7 +783,7 @@ export function AiSettingsForm({
             onClick={runTest}
             disabled={testing || !modelId.trim()}
           >
-            {testing ? <SpinnerIcon className="size-4" /> : <LightningIcon className="size-4" />}
+            {testing ? <LoaderCircleIcon className="size-4 animate-spin" /> : <ZapIcon className="size-4" />}
             {t("testConnection")}
           </Button>
           {testResult?.state === "ok" ? (
@@ -814,7 +819,7 @@ export function AiSettingsForm({
             <Link href={"/settings/ai" as Route}>{t("cancel")}</Link>
           </Button>
           <Button type="button" onClick={save} disabled={saving || !modelId.trim()}>
-            {saving ? <SpinnerIcon className="size-4" /> : null}
+            {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
             {t("saveChanges")}
           </Button>
         </div>

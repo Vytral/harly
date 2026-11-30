@@ -5,7 +5,10 @@ import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { SecretField } from "@/components/ui/secret-field";
-import { CheckIcon, CopyIcon } from "@/components/ui/icons/phosphor";
+import {
+  CheckIcon,
+  CopyIcon,
+} from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 import { cn, copyText } from "@/lib/utils";
 

@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   BadgeDollarSign,
+  BanIcon,
+  BookmarkIcon,
   CalendarClock,
   CheckCircle2,
   ClipboardCheck,
@@ -53,7 +55,6 @@ import type { TemplateValues } from "@/features/email-templates/interpolate";
 import { EvaluationDrawer } from "@/features/candidates/EvaluationDrawer";
 import { PdfViewer } from "@/features/candidates/PdfViewer";
 import { CandidateStageStepper } from "@/features/candidates/CandidateStageStepper";
-import { BookmarkSimpleIcon, ProhibitIcon } from "@/components/ui/icons/phosphor";
 import {
   ScheduleDrawer,
   type ScheduleCalConfig,
@@ -120,7 +121,7 @@ function RejectButton({
       title={withHint(t("rejectCandidate"), "candidate.reject")}
       aria-keyshortcuts={ariaKeys("candidate.reject")}
     >
-      <ProhibitIcon className="size-4" />
+      <BanIcon className="size-4" />
       {compact ? <span className="sr-only">{t("reject")}</span> : t("reject")}
     </Button>
   );
@@ -664,7 +665,7 @@ export function CandidateActionBar({
                 disabled={pool.isPending}
                 onSelect={() => pool.toggle()}
               >
-                <BookmarkSimpleIcon
+                <BookmarkIcon
                   className={cn("size-4", pool.inPool && "fill-current")}
                 />
                 {pool.inPool ? t("removeFromPool") : t("addToPool")}

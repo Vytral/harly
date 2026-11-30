@@ -10,11 +10,11 @@ import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShell } from "@/features/portal/PortalShellServer";
 import {
-  MapPinIcon,
-  CurrencyDollarIcon,
-  CaretRightIcon,
   BriefcaseIcon,
-} from "@/components/ui/icons/phosphor";
+  ChevronRightIcon,
+  DollarSignIcon,
+  MapPinIcon,
+} from "lucide-react";
 import { StatusPill } from "@/components/ui/status-pill";
 import { PortalEmptyState } from "@/features/portal/PortalEmptyState";
 
@@ -191,13 +191,13 @@ export default async function PortalJobsPage() {
                               {job.employmentType ? <span>{employmentLabel(t, job.employmentType)}</span> : null}
                               {salary ? (
                                 <span className="inline-flex items-center gap-1">
-                                  <CurrencyDollarIcon className="size-3.5" />
+                                  <DollarSignIcon className="size-3.5" />
                                   {salary}
                                 </span>
                               ) : null}
                             </div>
                           </div>
-                          <CaretRightIcon className="size-4 shrink-0 text-soft-ink transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-near-ink" />
+                          <ChevronRightIcon className="size-4 shrink-0 text-soft-ink transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-near-ink" />
                         </Link>
                       </li>
                     );

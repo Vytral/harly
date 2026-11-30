@@ -1,4 +1,8 @@
-import { FileSpreadsheet } from "lucide-react";
+import {
+  FileSpreadsheet,
+  PencilIcon,
+  PlugIcon,
+} from "lucide-react";
 import type { ComponentType } from "react";
 import { getTranslations } from "next-intl/server";
 
@@ -14,8 +18,6 @@ import {
   WorkableLogo,
 } from "@/components/ui/icons/brands";
 import { OAuthFeedback } from "@/components/OAuthFeedback";
-import { PlugIcon } from "@/components/ui/icons/settings";
-import { PencilIcon } from "@/components/ui/icons/phosphor";
 import {
   IntegrationMarketplace,
   type MarketplaceGroup,

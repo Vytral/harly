@@ -10,10 +10,10 @@ import { PortalOfferDeclineDialog } from "@/features/portal/PortalOfferDeclineDi
 import { PortalOfferSignDialog } from "@/features/portal/PortalOfferSignDialog";
 import { formatOfferComp } from "@/features/offers/shared";
 import {
-  CheckCircleIcon,
+  CircleCheckIcon,
+  CircleXIcon,
   FileTextIcon,
-  XCircleIcon,
-} from "@/components/ui/icons/phosphor";
+} from "lucide-react";
 
 type PortalOffer = {
   id: string;
@@ -110,7 +110,7 @@ export function PortalOfferSignCard({
     return (
       <div className="rounded-2xl border border-pine/30 bg-pine/5 p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="flex items-start gap-3">
-          <CheckCircleIcon className="size-6 shrink-0 text-pine" />
+          <CircleCheckIcon className="size-6 shrink-0 text-pine" />
           <div>
             <h2 className="text-lg font-semibold text-foreground">{t("accepted")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -135,7 +135,7 @@ export function PortalOfferSignCard({
     return (
       <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="flex items-start gap-3">
-          <XCircleIcon className="size-6 shrink-0 text-destructive" />
+          <CircleXIcon className="size-6 shrink-0 text-destructive" />
           <div>
             <h2 className="text-lg font-semibold text-foreground">{t("declined")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -151,7 +151,7 @@ export function PortalOfferSignCard({
     return (
       <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="flex items-start gap-3">
-          <XCircleIcon className="size-6 shrink-0 text-muted-foreground" />
+          <CircleXIcon className="size-6 shrink-0 text-muted-foreground" />
           <div>
             <h2 className="text-lg font-semibold text-foreground">{t("expired")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">

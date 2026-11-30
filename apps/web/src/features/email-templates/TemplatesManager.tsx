@@ -26,14 +26,13 @@ import {
   variablesForType,
 } from "@/features/email-templates/interpolate";
 import {
-  CaretRightIcon,
+  ChevronRightIcon,
   FileTextIcon,
   PlusIcon,
   SearchIcon,
-  StarFillIcon,
   StarIcon,
-  TrashIcon,
-} from "@/components/ui/icons/phosphor";
+  Trash2Icon,
+} from "lucide-react";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { Button } from "@/components/ui/button";
@@ -285,7 +284,7 @@ export function TemplatesManager({
           </span>
           <span className="mt-0.5 block truncate text-[13px] text-soft-ink">{t(`starters.${starter.key}.subject`)}</span>
         </span>
-        <CaretRightIcon className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
+        <ChevronRightIcon className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
       </button>
     );
   }
@@ -431,11 +430,9 @@ export function TemplatesManager({
                     disabled={isPending}
                     onClick={() => toggleActive(template)}
                   >
-                    {template.isActive ? (
-                      <StarFillIcon className="size-4" />
-                    ) : (
-                      <StarIcon className="size-4" />
-                    )}
+                    <StarIcon
+                      className={cn("size-4", template.isActive && "fill-current")}
+                    />
                   </Button>
                 ) : null}
                 <Button
@@ -446,9 +443,9 @@ export function TemplatesManager({
                   disabled={isPending}
                   onClick={() => remove(template)}
                 >
-                  <TrashIcon className="size-4" />
+                  <Trash2Icon className="size-4" />
                 </Button>
-                <CaretRightIcon aria-hidden className="size-4 text-quiet-mist" />
+                <ChevronRightIcon aria-hidden className="size-4 text-quiet-mist" />
               </div>
             </div>
           ))}

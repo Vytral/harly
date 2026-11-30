@@ -17,11 +17,11 @@ import {
   type DocumentRequestItem,
 } from "@/features/documents/requests-shared";
 import {
-  CheckCircleIcon,
-  FileArrowUpIcon,
+  CircleCheckIcon,
   FileTextIcon,
-  SpinnerIcon,
-} from "@/components/ui/icons/phosphor";
+  FileUpIcon,
+  LoaderCircleIcon,
+} from "lucide-react";
 
 const ACCEPT = ".pdf,.doc,.docx,.png,.jpg,.jpeg,.gif,.webp";
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -182,7 +182,7 @@ function RequestRow({ request }: { request: DocumentRequestItem }) {
             request.status === "accepted" ? "bg-sage-wash text-success-olive" : "bg-card text-quiet-mist",
           )}
         >
-          <CheckCircleIcon className="size-4" />
+          <CircleCheckIcon className="size-4" />
         </div>
         <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
           {request.title}
@@ -246,7 +246,7 @@ function RequestRow({ request }: { request: DocumentRequestItem }) {
                 "disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
               )}
             >
-              {isPending ? <SpinnerIcon className="size-4 animate-spin" /> : <FileArrowUpIcon className="size-4" />}
+              {isPending ? <LoaderCircleIcon className="size-4 animate-spin" /> : <FileUpIcon className="size-4" />}
               {isPending ? t("uploading") : request.status === "declined" ? t("reupload") : t("upload")}
             </button>
           </>
@@ -265,7 +265,7 @@ function RequestRow({ request }: { request: DocumentRequestItem }) {
           </button>
         ) : request.status === "submitted" ? (
           <span className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground">
-            <SpinnerIcon className="size-3.5 animate-spin" />
+            <LoaderCircleIcon className="size-3.5 animate-spin" />
             {t("inReview")}
           </span>
         ) : null}

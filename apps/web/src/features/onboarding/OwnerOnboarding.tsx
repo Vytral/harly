@@ -18,19 +18,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FileDropzone } from "@/components/ui/FileDropzone";
-import { BuildingsIcon } from "@/components/ui/icons/settings";
 import {
-  CaretRightIcon,
+  BadgeCheckIcon,
+  BotIcon,
+  Building2Icon,
   CheckIcon,
-  DownloadDuotoneIcon,
-  MagicWandDuotoneIcon,
-  MegaphoneDuotoneIcon,
-  PaletteDuotoneIcon,
-  RobotDuotoneIcon,
-  SealCheckDuotoneIcon,
-  UserCircleIcon,
-  UsersThreeDuotoneIcon,
-} from "@/components/ui/icons/phosphor";
+  ChevronRightIcon,
+  CircleUserIcon,
+  DownloadIcon,
+  MegaphoneIcon,
+  PaletteIcon,
+  UsersIcon,
+  WandSparklesIcon,
+} from "lucide-react";
 import { cn, slugify } from "@/lib/utils";
 import {
   OnboardingShell,
@@ -84,9 +84,9 @@ export function OwnerOnboarding({
   const t = useTranslations("accessOwnerOnboarding");
   const router = useRouter();
   const steps: OnboardingStepMeta[] = [
-    ...(!initialOrg && !suggestedCompanyName ? [{key: "workspace", label: t("company"), desc: t("companyDesc"), icon: BuildingsIcon}] : []),
-    {key: "branding", label: t("branding"), desc: t("brandingDesc"), icon: MagicWandDuotoneIcon},
-    {key: "profile", label: t("you"), desc: t("youDesc"), icon: UserCircleIcon},
+    ...(!initialOrg && !suggestedCompanyName ? [{key: "workspace", label: t("company"), desc: t("companyDesc"), icon: Building2Icon}] : []),
+    {key: "branding", label: t("branding"), desc: t("brandingDesc"), icon: WandSparklesIcon},
+    {key: "profile", label: t("you"), desc: t("youDesc"), icon: CircleUserIcon},
   ];
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(false);
@@ -331,7 +331,7 @@ function StepBranding({ logoUrl, onLogo, tagline, onTagline, color, onColor }: {
               className="pointer-events-none size-4 rounded-full border border-black/10"
               style={{ backgroundColor: color }}
             />
-            <PaletteDuotoneIcon className="pointer-events-none size-3.5 text-muted-foreground" />
+            <PaletteIcon className="pointer-events-none size-3.5 text-muted-foreground" />
             <span className="pointer-events-none">{t("custom")}</span>
           </label>
         </div>
@@ -398,13 +398,13 @@ function Launchpad({
   // The first hour starts with a job. AI is offered last, only when it is not
   // configured, and is plainly optional.
   const nextSteps = useMemo(() => {
-    const list: { icon: typeof MegaphoneDuotoneIcon; label: string; hint: string; href: Route; primary: boolean }[] = [
-      { icon: MegaphoneDuotoneIcon, label: t("createJob"), hint: t("createJobHelp"), href: "/dashboard/jobs/new" as Route, primary: true },
-      { icon: UsersThreeDuotoneIcon, label: t("invite"), hint: t("inviteHelp"), href: "/settings/members" as Route, primary: false },
-      { icon: DownloadDuotoneIcon, label: t("import"), hint: t("importHelp"), href: "/dashboard/candidates" as Route, primary: false },
+    const list: { icon: typeof MegaphoneIcon; label: string; hint: string; href: Route; primary: boolean }[] = [
+      { icon: MegaphoneIcon, label: t("createJob"), hint: t("createJobHelp"), href: "/dashboard/jobs/new" as Route, primary: true },
+      { icon: UsersIcon, label: t("invite"), hint: t("inviteHelp"), href: "/settings/members" as Route, primary: false },
+      { icon: DownloadIcon, label: t("import"), hint: t("importHelp"), href: "/dashboard/candidates" as Route, primary: false },
     ];
     if (!aiConfigured) {
-      list.push({ icon: RobotDuotoneIcon, label: t("connectAi"), hint: t("connectAiHelp"), href: "/settings/ai" as Route, primary: false });
+      list.push({ icon: BotIcon, label: t("connectAi"), hint: t("connectAiHelp"), href: "/settings/ai" as Route, primary: false });
     }
     return list;
   }, [aiConfigured, t]);
@@ -422,7 +422,7 @@ function Launchpad({
         transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 18 }}
         className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-sage text-pine ring-1 ring-pine/10"
       >
-        <SealCheckDuotoneIcon className="size-8" />
+        <BadgeCheckIcon className="size-8" />
       </motion.span>
       <h2 className="mt-5 font-display text-2xl tracking-tight text-foreground">
         {t("ready", {workspace: workspaceName || t("workspace")})}
@@ -447,7 +447,7 @@ function Launchpad({
                 <span className="block text-sm font-medium text-foreground">{s.label}</span>
                 <span className="block text-xs text-muted-foreground">{s.hint}</span>
               </span>
-              <CaretRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+              <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
             </Link>
           );
         })}

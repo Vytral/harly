@@ -25,11 +25,11 @@ import { StatCell } from "@/features/workspaces/settings-ui";
 import { MicrosoftOutlookLogo } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  GearSixIcon,
-  PaperPlaneDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  CircleAlertIcon,
+  LoaderCircleIcon,
+  SendIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -129,7 +129,7 @@ export function OutlookConnectPanel({
                   onClick={() => setOpen((v) => !v)}
                   aria-expanded={open}
                 >
-                  <GearSixIcon className="size-4" />
+                  <SettingsIcon className="size-4" />
                   {open ? t("hideSettings") : t("manage")}
                 </Button>
                 <label className="flex h-9 items-center gap-2 rounded-[var(--radius-btn)] border border-mist-border bg-pure-snow px-3 text-sm">
@@ -168,7 +168,7 @@ export function OutlookConnectPanel({
 
       {!status.encryptionReady && !isConnected ? (
         <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionKeyNotice", {
               code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
@@ -324,7 +324,7 @@ function OutlookCredentialsForm({ onSaved }: { onSaved: () => void }) {
           onClick={save}
           disabled={saving || !clientId.trim() || !clientSecret.trim()}
         >
-          {saving ? <SpinnerIcon className="size-4" /> : null}
+          {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
           {t("credentials.saveCredentials")}
         </Button>
       </div>
@@ -427,7 +427,7 @@ function OutlookConfigForm({
               onClick={loadCalendars}
               disabled={loadingCalendars}
             >
-              {loadingCalendars ? <SpinnerIcon className="size-4" /> : null}
+              {loadingCalendars ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
               {t("config.loadCalendars")}
             </Button>
           ) : (
@@ -496,7 +496,7 @@ function OutlookConfigForm({
           onClick={onDisconnect}
           disabled={disconnecting}
         >
-          {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
+          {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
           {t("config.disconnect")}
         </Button>
         <div className="flex items-center gap-2">
@@ -507,14 +507,14 @@ function OutlookConfigForm({
             disabled={testing || !calendarId}
           >
             {testing ? (
-              <SpinnerIcon className="size-4" />
+              <LoaderCircleIcon className="size-4 animate-spin" />
             ) : (
-              <PaperPlaneDuotoneIcon className="size-4" />
+              <SendIcon className="size-4" />
             )}
             {t("config.sendTest")}
           </Button>
           <Button onClick={save} disabled={saving || !calendarId}>
-            {saving ? <SpinnerIcon className="size-4" /> : null}
+            {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
             {t("save")}
           </Button>
         </div>

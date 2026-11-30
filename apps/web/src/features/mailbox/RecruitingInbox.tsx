@@ -9,15 +9,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { EnvelopeIcon } from "@/components/ui/icons/settings";
 import {
-  ArrowsClockwiseIcon,
-  CaretDownIcon,
-  CheckCircleIcon,
+  ChevronDownIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  MailIcon,
   PlusIcon,
+  RefreshCwIcon,
   SearchIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+} from "lucide-react";
 import { Kbd, useShortcut } from "@/components/dashboard/shortcuts";
 import { isOverlayOpen } from "@/components/dashboard/shortcuts/useShortcut";
 import { shouldHandleKeyEvent } from "@/components/dashboard/shortcuts/matcher";
@@ -79,7 +79,7 @@ function ConnectionStrip({ status, onRetry, retrying }: { status: InboxMailboxSt
       role={conflict || syncFailed ? "alert" : "status"}
       className="mx-3 mt-3 flex shrink-0 items-center gap-2.5 rounded-[var(--radius-inner)] bg-warning/10 px-4 py-2.5 text-xs"
     >
-      <WarningCircleIcon className="size-4 shrink-0 text-warning" />
+      <CircleAlertIcon className="size-4 shrink-0 text-warning" />
       <p className="min-w-0 flex-1 sm:truncate">
         <span className="font-semibold text-foreground">{title}</span>{" "}
         <span className="text-muted-foreground">{description}</span>
@@ -159,7 +159,7 @@ function FilterTabs({
         <PopoverTrigger asChild>
           <button type="button" className={cn(pillBase, "gap-1", moreActive ? pillOn : pillOff)} aria-label={t("moreFilters")}>
             {moreActive ? inboxFilterLabel(filter, tRoot) : t("more")}
-            <CaretDownIcon className="size-3" />
+            <ChevronDownIcon className="size-3" />
           </button>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-48 p-1">
@@ -188,7 +188,7 @@ function InboxEmptyState({ status, demoMode = false }: { status: InboxMailboxSta
       <div className="flex min-h-0 flex-1 items-center justify-center px-6 py-12">
         <div className="max-w-lg text-center">
           <span className="mx-auto flex size-11 items-center justify-center rounded-[var(--radius-inner)] bg-warning/10 text-warning">
-            <EnvelopeIcon className="size-5" />
+            <MailIcon className="size-5" />
           </span>
           <h2 className="mt-4 text-base font-semibold">{t("connectTitle")}</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">{t("connectDescription")}</p>
@@ -205,7 +205,7 @@ function InboxEmptyState({ status, demoMode = false }: { status: InboxMailboxSta
       <div className="w-full max-w-xl">
         <div className="text-center">
           <span className="mx-auto flex size-11 items-center justify-center rounded-[var(--radius-inner)] bg-lime-wash text-success-olive">
-            <CheckCircleIcon className="size-5" />
+            <CircleCheckIcon className="size-5" />
           </span>
           <h2 className="mt-4 text-lg font-semibold tracking-[-0.02em]">{t("readyTitle")}</h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">{t("readyDescription")}</p>
@@ -233,7 +233,7 @@ function ReaderPlaceholder() {
   return (
     <div className="flex h-full flex-col items-center justify-center px-6 text-center">
       <span className="flex size-12 items-center justify-center rounded-[var(--radius-inner)] bg-card-inset text-soft-ink">
-        <EnvelopeIcon className="size-5" />
+        <MailIcon className="size-5" />
       </span>
       <h2 className="mt-4 text-sm font-semibold">{t("title")}</h2>
       <p className="mt-1.5 max-w-xs text-xs leading-5 text-soft-ink">{t("description")}</p>
@@ -613,7 +613,7 @@ export function RecruitingInbox({
                     aria-label={t("checkForMessages")}
                     title={lastSyncedLabel ? t("checkForMessagesSynced", { time: lastSyncedLabel }) : t("checkForMessages")}
                   >
-                    <ArrowsClockwiseIcon className={cn("size-4", syncing && "animate-spin motion-reduce:animate-none")} />
+                    <RefreshCwIcon className={cn("size-4", syncing && "animate-spin motion-reduce:animate-none")} />
                   </Button>
                   {candidates.length && mailboxStatus.canReply ? (
                     <Button type="button" size="icon-sm" className="shrink-0 active:scale-[0.97] motion-reduce:active:scale-100" onClick={() => setNewThread("pick")} aria-label={t("newEmail")} title={t("newEmail")}>

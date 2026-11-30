@@ -2,7 +2,14 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, Link2 } from "lucide-react";
+import {
+  Check,
+  CodeIcon,
+  CopyIcon,
+  Link2,
+  LinkIcon,
+  MailIcon,
+} from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 
 import { Button } from "@/components/ui/button";
@@ -11,12 +18,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  CodeDuotoneIcon,
-  CopyIcon,
-  EnvelopeSimpleDuotoneIcon,
-  LinkIcon,
-} from "@/components/ui/icons/phosphor";
 import { LinkedinLogo } from "@/components/ui/icons/brands";
 import { cn, copyText } from "@/lib/utils";
 
@@ -126,7 +127,7 @@ export function JobShareButton({
             />
             <ShareChannel
               href={email}
-              icon={<EnvelopeSimpleDuotoneIcon className="size-4" />}
+              icon={<MailIcon className="size-4" />}
               label={t("email")}
               external={false}
             />
@@ -139,7 +140,7 @@ export function JobShareButton({
               className="mt-3 flex w-full items-center gap-2 rounded-lg border p-2.5 text-left transition-colors hover:border-foreground/20 active:scale-[0.99]"
             >
               <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
-                <CodeDuotoneIcon className="size-4" />
+                <CodeIcon className="size-4" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium">{t("embedTitle")}</span>

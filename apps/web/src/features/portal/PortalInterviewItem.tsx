@@ -4,14 +4,15 @@ import { useEffect, useState, useSyncExternalStore, useTransition } from "react"
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
-import { CalendarPlus as CalendarPlusIcon, Download as DownloadSimpleIcon } from "lucide-react";
-
 import {
-  CheckCircleIcon,
+  CalendarPlus as CalendarPlusIcon,
+  CircleCheckIcon,
+  Download as DownloadSimpleIcon,
   MapPinIcon,
   PhoneIcon,
-  VideoCameraIcon,
-} from "@/components/ui/icons/phosphor";
+  VideoIcon,
+} from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -197,7 +198,7 @@ function CandidateReplyActions({ interview }: { interview: PortalInterviewItemDa
     <>
       {interview.candidateConfirmedAt ? (
         <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-success-olive">
-          <CheckCircleIcon className="size-4" />
+          <CircleCheckIcon className="size-4" />
           {t("confirmed")}
         </span>
       ) : (
@@ -281,7 +282,7 @@ export function PortalInterviewItem({
   }, []);
   const link = meetingLink(interview);
   const place = address(interview);
-  const ModeIcon = interview.mode === "phone" ? PhoneIcon : interview.mode === "onsite" ? MapPinIcon : VideoCameraIcon;
+  const ModeIcon = interview.mode === "phone" ? PhoneIcon : interview.mode === "onsite" ? MapPinIcon : VideoIcon;
 
   return (
     <article
@@ -332,7 +333,7 @@ export function PortalInterviewItem({
             interview.status === "completed" ? "text-success-olive" : "text-soft-ink",
           )}
         >
-          {interview.status === "completed" ? <CheckCircleIcon className="size-4" /> : null}
+          {interview.status === "completed" ? <CircleCheckIcon className="size-4" /> : null}
           {t(interview.status)}
         </span>
       ) : (
@@ -342,7 +343,7 @@ export function PortalInterviewItem({
           {link ? (
             <Button size="sm" asChild>
               <a href={link} target="_blank" rel="noopener noreferrer">
-                <VideoCameraIcon />
+                <VideoIcon className="size-4" />
                 {t("join")}
               </a>
             </Button>
@@ -353,7 +354,7 @@ export function PortalInterviewItem({
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                <MapPinIcon />
+                <MapPinIcon className="size-4" />
                 {t("directions")}
               </a>
             </Button>

@@ -23,11 +23,11 @@ import {
 import { StatCell } from "@/features/workspaces/settings-ui";
 import { GoogleCalendarLogo } from "@/components/ui/icons/brands";
 import {
-  GearSixIcon,
-  SealCheckDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  BadgeCheckIcon,
+  CircleAlertIcon,
+  LoaderCircleIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
@@ -107,7 +107,7 @@ export function GCalConnectPanel({
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
               >
-                <GearSixIcon className="size-4" />
+                <SettingsIcon className="size-4" />
                 {open ? t("hideSettings") : t("manage")}
               </Button>
             ) : status.hasCredentials ? (
@@ -130,7 +130,7 @@ export function GCalConnectPanel({
 
       {!status.hasCredentials && !isConnected ? (
         <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("credentialsHelp", {
               code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
@@ -159,9 +159,9 @@ export function GCalConnectPanel({
                 className="flex items-center gap-1.5 text-sm font-medium text-pine hover:underline disabled:opacity-50"
               >
                 {testing ? (
-                  <SpinnerIcon className="size-3.5" />
+                  <LoaderCircleIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <SealCheckDuotoneIcon className="size-3.5" />
+                  <BadgeCheckIcon className="size-3.5" />
                 )}
                 {testing ? t("testing") : t("testConnection")}
               </button>
@@ -244,7 +244,7 @@ function GCalConfigForm({
             onClick={loadCalendars}
             disabled={loading}
           >
-            {loading ? <SpinnerIcon className="size-3.5" /> : null}
+            {loading ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
             {loading ? t("loadingCalendars") : t("loadCalendars")}
           </Button>
         ) : (
@@ -271,11 +271,11 @@ function GCalConfigForm({
           onClick={onDisconnect}
           disabled={disconnecting}
         >
-          {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
+          {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
           {t("disconnect")}
         </Button>
         <Button onClick={save} disabled={saving}>
-          {saving ? <SpinnerIcon className="size-3.5" /> : null}
+          {saving ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
           {t("save")}
         </Button>
       </div>

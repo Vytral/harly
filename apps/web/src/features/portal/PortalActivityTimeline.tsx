@@ -5,12 +5,12 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 import {
-  CheckCircleIcon,
-  ArrowLineRightIcon,
+  ArrowRightToLineIcon,
   CalendarIcon,
-  StarFillIcon,
-  XCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  CircleCheckIcon,
+  CircleXIcon,
+  StarIcon,
+} from "lucide-react";
 
 export type ActivityItem = {
   id: string;
@@ -26,12 +26,12 @@ type PortalActivityTimelineProps = {
 };
 
 const ICON_MAP: Record<ActivityItem["type"], React.ComponentType<{ className?: string }>> = {
-  applied: CheckCircleIcon,
-  stage_change: ArrowLineRightIcon,
+  applied: CircleCheckIcon,
+  stage_change: ArrowRightToLineIcon,
   interview_scheduled: CalendarIcon,
-  interview_completed: CheckCircleIcon,
-  offer: StarFillIcon,
-  rejected: XCircleIcon,
+  interview_completed: CircleCheckIcon,
+  offer: StarIcon,
+  rejected: CircleXIcon,
 };
 
 const DOT_STYLES: Record<ActivityItem["type"], string> = {

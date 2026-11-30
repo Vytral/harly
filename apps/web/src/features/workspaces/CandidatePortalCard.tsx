@@ -31,10 +31,10 @@ import type {
 } from "@/lib/portal-auth-methods-core";
 import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
 import {
-  IdentificationCardDuotoneIcon,
-  SpinnerIcon,
   CheckIcon,
-} from "@/components/ui/icons/phosphor";
+  IdCardIcon,
+  LoaderCircleIcon,
+} from "lucide-react";
 
 // Inline SVG logos , no external deps
 function GoogleLogo({ className }: { className?: string }) {
@@ -177,7 +177,7 @@ function OAuthProviderSection({
                       disabled={saving || disconnecting}
                     >
                       {disconnecting ? (
-                        <SpinnerIcon className="size-4" />
+                        <LoaderCircleIcon className="size-4 animate-spin" />
                       ) : null}
                       {t("disconnect")}
                     </Button>
@@ -194,7 +194,7 @@ function OAuthProviderSection({
                     onClick={save}
                     disabled={saving || disconnecting || !clientId.trim()}
                   >
-                    {saving ? <SpinnerIcon className="size-4" /> : null}
+                    {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
                     {t("save")}
                   </Button>
                 </>
@@ -350,7 +350,7 @@ export function CandidatePortalCard({
       <Card className="gap-0 overflow-hidden p-0">
         <div className="p-6">
           <SectionHeader
-            icon={IdentificationCardDuotoneIcon}
+            icon={IdCardIcon}
             title={t("portalTitle")}
             badge={
               <StatusPill tone={optimisticEnabled ? "on" : "off"}>

@@ -19,12 +19,12 @@ import {
 } from "@/features/workspaces/permissions";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import {
-  LockDuotoneIcon,
+  LoaderCircleIcon,
+  LockIcon,
   PencilIcon,
-  ShieldCheckDuotoneIcon,
-  SpinnerIcon,
-  TrashIcon,
-} from "@/components/ui/icons/phosphor";
+  ShieldCheckIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -82,9 +82,9 @@ export function RolesManager({ roles }: { roles: RoleSummary[] }) {
               <div className="flex items-start gap-3">
                 <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sage text-pine ring-1 ring-pine/10">
                   {role.isOwner ? (
-                    <LockDuotoneIcon className="size-5" />
+                    <LockIcon className="size-5" />
                   ) : (
-                    <ShieldCheckDuotoneIcon className="size-5" />
+                    <ShieldCheckIcon className="size-5" />
                   )}
                 </span>
                 <div>
@@ -301,9 +301,9 @@ export function RoleEditor({
                 onClick={remove}
               >
                 {deleting ? (
-                  <SpinnerIcon className="size-4" />
+                  <LoaderCircleIcon className="size-4 animate-spin" />
                 ) : (
-                  <TrashIcon className="size-4" />
+                  <Trash2Icon className="size-4" />
                 )}
                 {t("delete")}
               </Button>
@@ -314,7 +314,7 @@ export function RoleEditor({
               </Button>
             </SheetClose>
             <Button onClick={save} disabled={saving || name.trim().length < 2}>
-              {saving ? <SpinnerIcon className="size-4" /> : null}
+              {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
               {t("save")}
             </Button>
           </>

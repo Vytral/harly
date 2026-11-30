@@ -17,20 +17,20 @@ import {
 import { RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 import {
-  CheckCircleIcon,
   CalendarIcon,
-  TrashIcon,
-  XCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  CircleCheckIcon,
+  CircleXIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 
 const ICON_MAP = {
   interview_scheduled: CalendarIcon,
   interview_rescheduled: CalendarIcon,
-  interview_completed: CheckCircleIcon,
-  application_rejected: XCircleIcon,
-  application_hired: CheckCircleIcon,
+  interview_completed: CircleCheckIcon,
+  application_rejected: CircleXIcon,
+  application_hired: CircleCheckIcon,
 } as const;
 
 const ICON_COLOR_MAP = {
@@ -182,7 +182,7 @@ export function PortalNotificationsList({
               onClick={() => deleteOne(notification.id)}
               disabled={isPending}
             >
-              <TrashIcon className="size-4" />
+              <Trash2Icon className="size-4" />
             </Button>
           </div>
         </li>

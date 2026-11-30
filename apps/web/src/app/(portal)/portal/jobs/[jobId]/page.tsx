@@ -20,9 +20,9 @@ import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import { resolveApplicationConsentText } from "@/features/applications/consent";
 import { RichBody } from "@/features/career-page/RichBody";
 import {
+  DollarSignIcon,
   MapPinIcon,
-  CurrencyDollarIcon,
-} from "@/components/ui/icons/phosphor";
+} from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -200,7 +200,7 @@ export default async function JobDetailPage({ params }: PageProps) {
             )}
             {salary && (
               <span className="flex items-center gap-1">
-                <CurrencyDollarIcon className="size-3.5" />
+                <DollarSignIcon className="size-3.5" />
                 {salary}
               </span>
             )}

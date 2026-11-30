@@ -3,7 +3,14 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { stageLabel } from "@/features/pipeline/stage-label";
-import { Minus, ThumbsDown, ThumbsUp } from "lucide-react";
+import {
+  LoaderCircleIcon,
+  Minus,
+  SparklesIcon,
+  ThumbsDown,
+  ThumbsUp,
+  WandSparklesIcon,
+} from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -16,11 +23,6 @@ import { useAdvanceAfterDecision } from "@/features/candidates/queue-navigation-
 import { Button } from "@/components/ui/button";
 import { SidePanel } from "@/components/ui/side-panel";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  MagicWandDuotoneIcon,
-  SparkleFillIcon,
-  SpinnerIcon,
-} from "@/components/ui/icons/phosphor";
 import { useAiEnabled } from "@/components/ai/AiAvailability";
 import { cn } from "@/lib/utils";
 
@@ -232,9 +234,9 @@ export function EvaluationDrawer({
               )}
             >
               {suggesting ? (
-                <SpinnerIcon className="size-3.5 animate-spin" />
+                <LoaderCircleIcon className="size-3.5 animate-spin" />
               ) : (
-                <SparkleFillIcon className="size-3.5" />
+                <SparklesIcon className="size-3.5" />
               )}
               {suggesting ? t("thinking") : t("suggestAttributes")}
             </button>
@@ -285,9 +287,9 @@ export function EvaluationDrawer({
               )}
             >
               {refining ? (
-                <SpinnerIcon className="size-3.5 animate-spin" />
+                <LoaderCircleIcon className="size-3.5 animate-spin" />
               ) : (
-                <MagicWandDuotoneIcon className="size-3.5" />
+                <WandSparklesIcon className="size-3.5" />
               )}
               {refining ? t("refining") : t("refineWithAi")}
             </button>
