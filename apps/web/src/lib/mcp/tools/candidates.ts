@@ -607,7 +607,8 @@ const candidatesCompare = defineMcpTool({
     const allowed = unique.filter((_, index) => checks[index]!.status === "fulfilled");
     const unavailable = unique.filter((id) => !allowed.includes(id));
     if (allowed.length === 0) throw new McpToolError("None of those applications was found, or you cannot access them.", "not_found");
-    const { rows, ratings } = await compareApplications(ctx.workspaceId, allowed);
+    const actor = await guard(() => resolveSearchActor());
+    const { rows, ratings } = await compareApplications(actor, allowed);
     const compared = rows
       .map((row) => {
         const mine = ratings.filter((rating) => rating.applicationId === row.applicationId);
