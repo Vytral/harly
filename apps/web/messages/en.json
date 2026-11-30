@@ -52,7 +52,7 @@
     },
     "quickCreate": {
       "job": "Job",
-      "jobHint": "Draft and publish a new opening",
+      "jobHint": "Draft and publish a new job",
       "candidate": "Candidate",
       "candidateHint": "Add someone by hand, with their CV",
       "importCandidates": "Import candidates",
@@ -150,13 +150,13 @@
       "inbox": "Inbox",
       "people": "People",
       "candidates": "Candidates",
-      "talentPool": "Talent Pool",
+      "talentPool": "Talent pool",
       "team": "Team",
       "work": "Work",
       "tasks": "Tasks",
       "calendar": "Calendar",
       "reports": "Reports",
-      "careerPage": "Career Page",
+      "careerPage": "Career page",
       "templates": "Templates",
       "automations": "Automations",
       "documents": "Documents",
@@ -169,7 +169,9 @@
       "pending": "pending",
       "more": "More",
       "search": "Search",
-      "sections": "{label} sections"
+      "sections": "{label} sections",
+      "offers": "Offers",
+      "reviewQueue": "Review queue"
     },
     "commandMenu": {
       "jobs": "Jobs",
@@ -264,12 +266,14 @@
       "needsClosingHint": "These interviews have ended. Mark each one as completed or as a no-show."
     },
     "inboxCard": {
-      "title": "Decisions waiting",
+      "title": "Approvals waiting",
       "jobs": "Jobs",
       "newToday": "New today",
       "waiting": "{count, plural, one {Waiting # day} other {Waiting # days}}",
-      "more": "{count, plural, one {# more in Jobs} other {# more in Jobs}}",
-      "awaitingApproval": "Job description awaiting approval"
+      "more": "{count, plural, one {# more waiting} other {# more waiting}}",
+      "offers": "Offers",
+      "jobAwaitingApproval": "Job awaiting your approval",
+      "offerAwaitingApproval": "Offer awaiting your approval: {title}"
     },
     "myTasks": {
       "completeError": "Couldn't complete task.",
@@ -305,7 +309,7 @@
     "homePage": {
       "candidatesToReview": "Candidates to review",
       "review": "Review",
-      "jobsToApprove": "Jobs to approve",
+      "jobsToApprove": "Approvals to review",
       "open": "Open",
       "tasksDue": "Tasks due",
       "view": "View",
@@ -313,12 +317,12 @@
       "reviewCount": "{count, plural, one {# candidate to review} other {# candidates to review}}",
       "waitingCount": "{count} waiting over a week",
       "interviewCount": "{count, plural, one {# interview today} other {# interviews today}}",
-      "firstRun": "Let's get your first role live. Everything else follows from there.",
+      "firstRun": "Let's get your first job live. Everything else follows from there.",
       "summary": "{summary}.",
       "nothingPending": "Nothing needs a decision right now."
     },
     "firstRun": {
-      "describe": "Describe the role",
+      "describe": "Describe the job",
       "publish": "Publish it to your careers page",
       "review": "Review applicants here",
       "inviteTitle": "Invite your team",
@@ -331,7 +335,7 @@
       "aiText": "Screen and draft with your own provider. Harly works without it.",
       "ready": "Your workspace is ready",
       "start": "Start with your first job",
-      "description": "Candidates, interviews and trends fill this page as soon as a role is live. It takes a few minutes.",
+      "description": "Candidates, interviews and trends fill this page as soon as a job is live. It takes a few minutes.",
       "createJob": "Create your first job",
       "preview": "Preview careers page",
       "progress": "{completed} of {total} set up"
@@ -340,7 +344,7 @@
       "title": "Pipeline overview",
       "view": "View pipeline",
       "emptyTitle": "Your pipeline starts with a job",
-      "emptyText": "Publish a role and every applicant lands here, stage by stage.",
+      "emptyText": "Publish a job and every applicant lands here, stage by stage.",
       "create": "Create a job",
       "selectJob": "Select job"
     },
@@ -350,7 +354,7 @@
       "critical": "Critical",
       "danger": "At risk",
       "warning": "Needs attention",
-      "empty": "Every open role is on track. Nice work.",
+      "empty": "Every open job is on track. Nice work.",
       "noApplications": "No applications yet",
       "noApplicationsWeek": "No applications in 7 days",
       "noHires": "No hires in 30+ days",
@@ -497,7 +501,7 @@
       "offerAcceptance": "Offer accept.",
       "unknownCandidate": "Unknown candidate",
       "item": "Item",
-      "openRoles": "Open roles",
+      "openRoles": "Open jobs",
       "candidates": "Candidates",
       "applications90d": "Apps (90d)",
       "scored": "scored",
@@ -531,7 +535,7 @@
         "jobs": {
           "0": "Which jobs are at risk?",
           "1": "Draft a job description",
-          "2": "Roles with few applicants"
+          "2": "Jobs with few applicants"
         },
         "candidates": {
           "0": "Who needs my review?",
@@ -601,7 +605,7 @@
       "detailAffected": "Affected",
       "tasksCount": "{count, plural, one {# task} other {# tasks}}",
       "detailChanges": "Changes",
-      "detailRole": "Role",
+      "detailRole": "Job",
       "detailWorkplace": "Workplace",
       "detailEmployment": "Employment",
       "detailLocation": "Location",
@@ -666,7 +670,7 @@
       "testsFailed": "Tests failed",
       "starterPrompts": {
         "candidate": {
-          "0": "Summarize {name}'s profile: experience, strengths and gaps for the role.",
+          "0": "Summarize {name}'s profile: experience, strengths and gaps for the job.",
           "1": "Evaluate {name}'s resume against the job they applied to.",
           "2": "Prepare an interview brief for {name} with focus areas and questions.",
           "3": "What's the next step for {name}?"
@@ -674,7 +678,7 @@
         "jobs": {
           "0": "Which of my jobs are at risk, and why?",
           "1": "Draft a job description for ",
-          "2": "Which open roles got the fewest applicants this month?"
+          "2": "Which open jobs got the fewest applicants this month?"
         },
         "candidates": {
           "0": "Who needs my review right now?",
@@ -1086,7 +1090,7 @@
     "pointTwoTitle": "Try the automations",
     "pointTwoBody": "Build one from scratch or edit an existing workflow to see what happens.",
     "pointThreeTitle": "Walk the careers page",
-    "pointThreeBody": "Open the public job board as a candidate would, then apply to a role end to end."
+    "pointThreeBody": "Open the public job board as a candidate would, then apply to a job end to end."
   },
   "accessInvitation": {
     "joinFailed": "Unable to join workspace.",
@@ -1208,7 +1212,7 @@
     "logoHelp": "Shown as your app icon and on the careers page. Square works best.",
     "photoHelp": "Shown on your profile and next to your activity.",
     "createJob": "Create your first job",
-    "createJobHelp": "Describe the role, then publish it",
+    "createJobHelp": "Describe the job, then publish it",
     "invite": "Invite your team",
     "inviteHelp": "Optional. Add teammates any time",
     "import": "Import candidates",
@@ -1389,7 +1393,7 @@
     "form": {
       "publish": "Publish",
       "saveChanges": "Save changes",
-      "jobDetail": "Job detail",
+      "jobDetail": "Edit job",
       "jobs": "Jobs",
       "newJob": "New job",
       "saveAsDraft": "Save as draft",
@@ -1408,7 +1412,7 @@
         "review": "Team & publish"
       },
       "sectionBlurb": {
-        "essentials": "Use a common, searchable job title. One role per posting.",
+        "essentials": "Use a common, searchable job title. Create one job for each kind of hire.",
         "description": "Lead with impact and team. Keep must-haves short and scannable.",
         "compensation": "Listing a salary range measurably increases applications.",
         "application": "Ask only what you need to decide. Fewer required fields mean more completed applications.",
@@ -1419,7 +1423,8 @@
       "sectionRequirements": "Requirements",
       "sectionBenefits": "Benefits",
       "saveError": "Could not save the job. Try again.",
-      "savedAsDraftNoPermission": "Saved as a draft. You do not have permission to publish, so ask someone who does."
+      "savedAsDraftNoPermission": "Saved as a draft. You do not have permission to publish, so ask someone who does.",
+      "backToJob": "Job"
     },
     "table": {
       "search": "Search jobs…",
@@ -1437,12 +1442,12 @@
       "items": "{count, plural, one {# item} other {# items}}",
       "jobTitle": "Job title",
       "created": "Created",
-      "pendingCandidates": "Pending candidates",
+      "pendingCandidates": "Pending applications",
       "candidates": "Applications",
       "actions": "Actions",
       "active": "{count, plural, one {Active (#)} other {Active (#)}}",
       "nonePending": "None pending",
-      "newCandidates": "{count, plural, one {+# new candidate} other {+# new candidates}}",
+      "newCandidates": "{count, plural, one {+# new application} other {+# new applications}}",
       "candidateCounts": "{total, plural, one {# application} other {# applications}}; {active} active",
       "candidatesActive": "applications active",
       "noMatches": "No jobs match your filters.",
@@ -1462,16 +1467,16 @@
       "acceptingApplicants": "accepting applicants",
       "closed": "Closed",
       "noLongerHiring": "no longer hiring",
-      "candidates": "Candidates",
+      "candidates": "Applications",
       "newThisWeek": "{count, plural, one {# new this week} other {# new this week}}",
-      "acrossAllRoles": "across all roles",
+      "acrossAllRoles": "across all jobs",
       "view": "Jobs view",
       "active": "Active",
       "trash": "Trash",
       "trashEmptyTitle": "Trash is empty",
       "trashEmptyDescription": "Jobs you move to the trash show up here and can be restored.",
       "emptyTitle": "No jobs yet",
-      "emptyDescription": "Create your first opening. Harly adds the default hiring stages automatically.",
+      "emptyDescription": "Create your first job. Harly adds the default hiring stages automatically.",
       "loadError": "Jobs could not load",
       "loading": "Loading…",
       "applications": "Applications",
@@ -1520,20 +1525,12 @@
       "confirmTitle": "Delete job permanently?",
       "confirmDescription": "“{jobTitle}” will be removed permanently. Jobs with applications can't be deleted. Close them instead. This action can't be undone."
     },
-    "progress": {
-      "title": "Hiring progress",
-      "barLabel": "Candidates still active",
-      "summary": "{total, plural, one {{active} of # candidate still active} other {{active} of # candidates still active}}",
-      "newThisWeek": "{count, plural, one {# new this week} other {# new this week}}",
-      "openPipeline": "Open pipeline",
-      "hiredOfOpenings": "{hired, plural, one {# hired} other {# hired}} of {openings, plural, one {# opening} other {# openings}}"
-    },
     "share": {
       "linkCopied": "Public link copied to clipboard.",
       "embedCopied": "Embed snippet copied.",
       "shareText": "We’re hiring: {title}",
       "shareJob": "Share job",
-      "title": "Share this role",
+      "title": "Share this job",
       "description": "Post it, send it, or embed it on your own site.",
       "copied": "Copied",
       "copy": "Copy",
@@ -1557,7 +1554,7 @@
       "region": "State or region",
       "regionPlaceholder": "California",
       "location": "Location",
-      "locationHint": "Shown on your public job posting.",
+      "locationHint": "Shown on your public job page.",
       "locationPlaceholder": "Remote, LATAM",
       "employmentType": "Employment type",
       "workplaceType": "Workplace type",
@@ -1590,7 +1587,7 @@
       "balanced": "Balanced · recommended",
       "strict": "Strict · must-have requirements",
       "keywords": "Keywords",
-      "keywordHint": "Help candidates find this role through search.",
+      "keywordHint": "Help candidates find this job through search.",
       "addKeyword": "Add a keyword",
       "keywordPlaceholder": "react, remote, fintech…",
       "add": "Add",
@@ -1608,7 +1605,7 @@
       "publishedDescription": "{jobTitle} is now open for applications.",
       "liveTitle": "Your job is live",
       "liveDescription": "{role} is open for applications. New candidates will appear in your pipeline.",
-      "theRole": "This role",
+      "theRole": "This job",
       "done": "Done"
     },
     "publicPreview": {
@@ -1713,7 +1710,7 @@
       "experience": "Experience",
       "remoteEligibility": "Remote eligibility",
       "worldwide": "Worldwide",
-      "postingExpires": "Posting expires",
+      "postingExpires": "Job expires",
       "never": "Never",
       "writing": "Writing",
       "aboutRole": "About this role",
@@ -1752,7 +1749,7 @@
       "office": "Office",
       "officeAddressEmpty": "Add an address to show a map",
       "officePhotosCount": "{count, plural, one {# office photo} other {# office photos}}",
-      "remoteNoMap": "Remote role: no office map is shown on the posting.",
+      "remoteNoMap": "Remote job: no office map is shown on the public job page.",
       "aiScoring": "AI scoring",
       "evaluationStyle": "AI evaluation style",
       "balanced": "Balanced",
@@ -1802,7 +1799,7 @@
         "generic": "General"
       },
       "aboutRole": "About the role",
-      "descriptionPlaceholder": "Describe the role, team, and impact.",
+      "descriptionPlaceholder": "Describe the job, team, and impact.",
       "sectionTitlePlaceholder": "Section title (for example, Requirements)",
       "removeSection": "Remove section",
       "sectionBodyPlaceholder": "Write this section…",
@@ -1823,7 +1820,7 @@
       "templateCompensation": "Compensation",
       "templateCommission": "Base salary plus uncapped commission.",
       "templateResponsibilities": "Responsibilities",
-      "thisRole": "this role",
+      "thisRole": "this job",
       "outlineTemplate": "We’re hiring a {roleName} to join our team. Describe the mission, the team, and the impact of the role.",
       "titleRequired": "Add a job title first.",
       "aiNotConfigured": "Enable AI in Settings to generate a draft.",
@@ -1873,15 +1870,15 @@
     },
     "hiringTeam": {
       "title": "Hiring team",
-      "description": "Assigned teammates receive candidate updates for this role. Roles clarify who leads recruiting, makes the decision, and conducts interviews.",
+      "description": "Assigned teammates receive candidate updates for this job. Team roles clarify who leads recruiting, makes the decision, and conducts interviews.",
       "addMember": "Add member",
-      "empty": "No one is assigned yet. Add teammates to work on this role together.",
+      "empty": "No one is assigned yet. Add teammates to work on this job together.",
       "removeMember": "Remove {name}",
       "genericError": "Something went wrong.",
       "recruiter": "Recruiter",
       "hiringManager": "Hiring manager",
       "interviewer": "Interviewer",
-      "newJobDescription": "You are the first recruiter. Add the people who should help hire for this role; they join when the job is created.",
+      "newJobDescription": "You are the first recruiter. Add the people who should help hire for this job; they join when the job is created.",
       "creatorIsRecruiter": "You are added as the recruiter automatically."
     },
     "errors": {
@@ -1919,8 +1916,8 @@
     },
     "lifecycle": {
       "reasons": {
-        "filled": "Position filled",
-        "cancelled": "Role cancelled",
+        "filled": "Job filled",
+        "cancelled": "Job cancelled",
         "on_hold": "On hold",
         "expired": "Apply-until date passed",
         "other": "Other"
@@ -1929,15 +1926,15 @@
         "title": "Close “{title}”?",
         "description": "The job leaves your career page and stops accepting applications. Candidates already in the pipeline are kept. You can reopen it later.",
         "reasonLabel": "Why is it closing?",
-        "rejectRemaining": "{count, plural, one {Also reject the # candidate still in play} other {Also reject the # candidates still in play}}",
+        "rejectRemaining": "{count, plural, one {Also reject the # application still in play} other {Also reject the # applications still in play}}",
         "rejectRemainingHint": "You choose the reason and whether they are emailed on the next step.",
-        "keepsCandidates": "{count, plural, one {# candidate stays in the pipeline.} other {# candidates stay in the pipeline.}}",
+        "keepsCandidates": "{count, plural, one {# application stays in the pipeline.} other {# applications stay in the pipeline.}}",
         "cancel": "Cancel",
         "confirm": "Close job",
         "closeAndReject": "Close and reject the rest",
         "closed": "“{title}” is closed.",
         "error": "Could not close the job.",
-        "truncated": "Showing {shown} of {total} candidates. Reject the rest afterwards from the pipeline."
+        "truncated": "Showing {shown} of {total} applications. Reject the rest afterwards from the pipeline."
       },
       "trash": {
         "title": "“{title}” still has work in progress",
@@ -1949,7 +1946,7 @@
         "openPipeline": "Open the pipeline",
         "cancel": "Cancel",
         "moveToTrash": "Move to trash",
-        "rejectRemaining": "{count, plural, one {Reject # candidate and move to trash} other {Reject # candidates and move to trash}}",
+        "rejectRemaining": "{count, plural, one {Reject # application and move to trash} other {Reject # applications and move to trash}}",
         "error": "Could not move the job to the trash."
       }
     },
@@ -1994,6 +1991,51 @@
         "approved": "Approved by {approver}",
         "rejected": "Rejected by {approver}",
         "cancelled": "Request withdrawn"
+      }
+    },
+    "overview": {
+      "backToJobs": "Jobs",
+      "openPipeline": "Open pipeline",
+      "edit": "Edit job",
+      "summary": "Job summary",
+      "hired": "Hired",
+      "hiredHint": "{hired, plural, one {# hired} other {# hired}} of {openings, plural, one {# opening} other {# openings}}",
+      "activeCandidates": "Active applications",
+      "newThisWeek": "{count, plural, one {# new this week} other {# new this week}}",
+      "totalApplications": "{count, plural, one {# application in total} other {# applications in total}}",
+      "stalled": "No movement",
+      "stalledHint": "active for {days}+ days in one stage",
+      "openOffers": "Open offers",
+      "openOffersHint": "drafts and sent, not yet answered",
+      "offersTitle": "Open offers",
+      "allOffers": "All offers",
+      "noOpenOffers": "No open offers for this job.",
+      "actions": "Job actions",
+      "viewPublic": "View public page",
+      "pipeline": {
+        "title": "Pipeline",
+        "open": "Open pipeline",
+        "empty": "No active applications in this job yet.",
+        "stalled": "{count, plural, one {# application has} other {# applications have}} not moved in {days}+ days."
+      },
+      "interviews": {
+        "title": "Upcoming interviews",
+        "calendar": "Calendar",
+        "empty": "No interviews scheduled for this job."
+      },
+      "activity": {
+        "title": "Recent activity",
+        "empty": "No activity yet.",
+        "applied": "{name} applied",
+        "moved": "{name} moved to {stage}",
+        "movedAnother": "{name} moved to another stage",
+        "hired": "{name} was hired",
+        "rejected": "{name} was rejected"
+      },
+      "team": {
+        "title": "Hiring team",
+        "manage": "Manage",
+        "empty": "No one is assigned to this job yet."
       }
     }
   },
@@ -2156,7 +2198,7 @@
     },
     "table": {
       "searchPlaceholder": "Search candidates",
-      "searchLabel": "Search candidates by name, email, role or location",
+      "searchLabel": "Search candidates by name, email, job or location",
       "department": "Department",
       "job": "Job",
       "stage": "Stage",
@@ -2203,7 +2245,7 @@
       "fullName": "Full name",
       "phone": "Phone",
       "location": "Location",
-      "role": "Role",
+      "role": "Job",
       "tags": "Tags",
       "appliedAt": "Applied at"
     },
@@ -4565,12 +4607,12 @@
         },
         "title": "Schedule interview",
         "description": "Set the date, time, and interviewers for this meeting.",
-        "noApplicationsDescription": "This candidate hasn't applied to any role yet. Interviews attach to an application.",
+        "noApplicationsDescription": "This candidate hasn't applied to any job yet. Interviews attach to an application.",
         "selfSchedule": "Let the candidate self-schedule",
         "selfScheduleDescription": "Send a Cal.com link. When they book, the interview syncs here automatically.",
         "copyBookingLink": "Copy booking link",
         "orLogManually": "or log it manually",
-        "role": "Role",
+        "role": "Job",
         "forRole": "For <strong>{jobTitle}</strong>",
         "type": "Type",
         "typeAriaLabel": "Interview type",
@@ -4592,7 +4634,7 @@
         "conflictInterviews": "This time conflicts with {interviewCount, plural, one {# overlapping interview} other {# overlapping interviews}} in this workspace.{unchecked, select, true { Google Calendar could not be checked.} other {}}",
         "conflictBoth": "This time conflicts with {calendarCount, plural, one {# existing calendar event} other {# existing calendar events}} and {interviewCount, plural, one {# overlapping interview} other {# overlapping interviews}} in this workspace.{unchecked, select, true { Google Calendar could not be checked.} other {}}",
         "calendarUnchecked": "Google Calendar availability could not be checked for this time.",
-        "pickRole": "Pick which role this interview is for.",
+        "pickRole": "Pick which job this interview is for.",
         "copiedBookingLink": "Booking link copied. Send it to the candidate",
         "noApplication": "This candidate has no application to attach the interview to.",
         "pickDateTime": "Pick a date and time.",
@@ -5499,7 +5541,7 @@
         "selectRow": "Select {name}",
         "columns": {
           "candidate": "Candidate",
-          "role": "Role",
+          "role": "Job",
           "stage": "Stage",
           "waiting": "Waiting",
           "team": "Team",
@@ -5589,16 +5631,16 @@
       },
       "embedSection": {
         "title": "Embed widget",
-        "description": "Show your open roles on any website. Pick what to show, check the live preview, then paste the code into your careers page. Candidates can browse roles and apply without leaving your site.",
+        "description": "Show your open jobs on any website. Pick what to show, check the live preview, then paste the code into your careers page. Candidates can browse jobs and apply without leaving your site.",
         "whatToShow": "What to show",
-        "modeBoard": "All open roles",
+        "modeBoard": "All open jobs",
         "modeJob": "One job",
         "jobSlug": "Job slug",
         "jobSlugHelp": "The last part of the job's public URL, e.g. senior-engineer.",
         "department": "Department (optional)",
         "departmentHelp": "Preselects this filter. Match the name exactly.",
         "departmentPlaceholder": "Engineering",
-        "maxRoles": "Max roles",
+        "maxRoles": "Max jobs",
         "maxRolesHelp": "1 to 100.",
         "maxRolesPlaceholder": "All",
         "theme": "Theme",
@@ -5626,7 +5668,7 @@
         "steps": {
           "choose": "Choose your options above.",
           "copy": "Copy the snippet for your stack.",
-          "paste": "Paste it where the roles should appear, then publish."
+          "paste": "Paste it where the jobs should appear, then publish."
         },
         "snippetType": "Snippet type",
         "htmlHelp": "Works on any page. The widget renders inside the <code>div</code> and inherits your fonts.",
@@ -6952,7 +6994,7 @@
         "findMatches": "Find matches",
         "setUpAi": "Set up AI",
         "emptyPoolTitle": "Your candidate pool is empty",
-        "emptyPoolDescription": "Add candidates to the pool to generate a ranked shortlist for this role.",
+        "emptyPoolDescription": "Add candidates to the pool to generate a ranked shortlist for this job.",
         "noHeadline": "No headline",
         "similarityTitle": "Embedding similarity to this job",
         "assigning": "Assigning…",
@@ -7080,7 +7122,7 @@
         "fallbackCompany": "the team"
       },
       "offerDrawer": {
-        "roleTitleRequired": "Give the offer a role title.",
+        "roleTitleRequired": "Give the offer a job title.",
         "salaryInvalid": "Salary must be a positive whole number.",
         "saveFailed": "Could not save the offer.",
         "updated": "Offer updated",
@@ -7094,7 +7136,7 @@
         "saveChanges": "Save changes",
         "createDraft": "Create draft",
         "application": "Application",
-        "roleTitle": "Role title",
+        "roleTitle": "Job title",
         "rolePlaceholder": "Senior Frontend Engineer",
         "attachDocuments": "Attach documents",
         "searchDocuments": "Search documents…",
@@ -7199,6 +7241,39 @@
         "extendDescription": "Pick the new respond-by day. It ends at midnight in {timeZone}. The candidate gets the updated offer.",
         "extendLabel": "New respond-by date",
         "extendConfirm": "Extend deadline"
+      },
+      "inbox": {
+        "title": "Offers",
+        "views": {
+          "label": "Offer views",
+          "all": "All",
+          "expiring": "Expiring soon",
+          "draft": "Draft",
+          "awaiting_approval": "Awaiting approval",
+          "sent": "Sent",
+          "accepted": "Accepted",
+          "declined": "Declined",
+          "expired": "Expired",
+          "withdrawn": "Withdrawn"
+        },
+        "job": "Job",
+        "owner": "Owner",
+        "approval": {
+          "pending": "Awaiting approval",
+          "approved": "Approved",
+          "rejected": "Approval rejected",
+          "notRequested": "Approval needed"
+        },
+        "respondBy": "Respond by",
+        "noDeadline": "No deadline",
+        "pageOf": "Page {page} of {pages}",
+        "previous": "Previous",
+        "next": "Next",
+        "emptyTitle": "No offers yet",
+        "emptyDescription": "Offers you draft from a candidate's profile show up here, across all your jobs.",
+        "emptyFilteredTitle": "No offers match",
+        "emptyFilteredDescription": "Try another view or clear the job and owner filters.",
+        "loadError": "Offers could not load"
       }
     },
     "people": {
@@ -7302,7 +7377,7 @@
         "switchJob": "Switch job"
       },
       "StageColumn": {
-        "columnLabel": "{name}, {count, plural, one {# candidate} other {# candidates}}",
+        "columnLabel": "{name}, {count, plural, one {# application} other {# applications}}",
         "stageSettings": "{name} settings",
         "stopEmailing": "Stop emailing candidates here",
         "emailWhenReached": "Email candidates who reach here",
@@ -7333,8 +7408,8 @@
         "reject": "Reject",
         "reactivate": "Reactivate",
         "clear": "Clear",
-        "movedCount": "{count, plural, one {Moved # candidate.} other {Moved # candidates.}}",
-        "updatedCount": "{count, plural, one {Updated # candidate.} other {Updated # candidates.}}",
+        "movedCount": "{count, plural, one {Moved # application.} other {Moved # applications.}}",
+        "updatedCount": "{count, plural, one {Updated # application.} other {Updated # applications.}}",
         "updateFailed": "Could not update candidates.",
         "selectAllVisible": "Select all visible candidates ({count})",
         "stageHeader": "Stage",
@@ -7354,7 +7429,7 @@
         "withdrawItem": "Mark withdrawn"
       },
       "PipelineBoard": {
-        "showMoreAria": "Show {count} more candidates in {stage}",
+        "showMoreAria": "Show {count} more applications in {stage}",
         "showMore": "Show {count} more",
         "pickedUp": "Picked up {name}.",
         "dragOver": "{name} is over {stage}.",
@@ -7485,7 +7560,7 @@
         "couldNotRemoveCandidates": "Could not remove candidates.",
         "bulkRemoved": "Removed {count, plural, one {# candidate} other {# candidates}} from pool.",
         "emptyTitle": "No candidates in pool",
-        "emptyDescription": "Add candidates to the pool from their profile or the candidates list to keep them available for future roles.",
+        "emptyDescription": "Add candidates to the pool from their profile or the candidates list to keep them available for future jobs.",
         "notScored": "Not scored",
         "addedOn": "Added {date}",
         "actionsFor": "Actions for {name}",
@@ -7877,7 +7952,7 @@
           "activeNow": "Active now",
           "daysToHire": "Days to hire"
         },
-        "footer": "{openRoles} open roles (current) · {candidates} candidates tracked (all time) · {applications} applications and {hires} hires in the last 12 months.",
+        "footer": "{openRoles} open jobs (current) · {candidates} candidates tracked (all time) · {applications} applications and {hires} hires in the last 12 months.",
         "csv": {
           "title": "Harly hiring report",
           "range": "Range",
@@ -7894,7 +7969,7 @@
           "offerAcceptance": "Offer acceptance (%)",
           "offersAccepted": "Offers accepted",
           "offersDeclined": "Offers declined",
-          "openRoles": "Open roles",
+          "openRoles": "Open jobs",
           "current": "Current",
           "candidatesTracked": "Candidates tracked",
           "allTime": "All time",
@@ -7921,7 +7996,7 @@
         "distributionLabel": "Time to hire distribution. {buckets}.",
         "bucketValue": "{bucket}: {count}",
         "noHiresYet": "No hires yet",
-        "distributionEmpty": "Distribution appears once roles are filled.",
+        "distributionEmpty": "Distribution appears once jobs are filled.",
         "funnelShareFooter": "Share of applications received that reached each stage",
         "activeNow": "{count} active now",
         "applicationsCount": "{count, plural, one {# application} other {# applications}}",
@@ -10491,7 +10566,7 @@
           },
           "autoRejectJuniors": {
             "name": "Auto-reject under-qualified applicants",
-            "description": "When a candidate applies for a junior role with a low AI score, reject them."
+            "description": "When a candidate applies for a junior job with a low AI score, reject them."
           },
           "screeningTaskOnStage": {
             "name": "Create screening task on stage change",
@@ -10922,19 +10997,19 @@
           "rejected": "Counts as a rejection. Moving a candidate here marks them rejected and closes the application.",
           "withdrawn": "Counts as a withdrawal. Moving a candidate here marks them withdrawn and closes the application."
         },
-        "candidateCount": "{count, plural, one {# candidate} other {# candidates}}",
+        "candidateCount": "{count, plural, one {# application} other {# applications}}",
         "shapeNoActiveStage": "A pipeline needs at least one active stage that is not hired, rejected or withdrawn, so new candidates have somewhere to enter.",
         "shapeDuplicateName": "Stage name \"{name}\" is used more than once. Stage names must be unique.",
         "shapeEmptyName": "Stage names cannot be empty.",
         "nameEmpty": "Enter a stage name.",
         "nameTooLong": "Stage names can be {max} characters or fewer.",
         "nameDuplicate": "Another active stage is already named \"{name}\". Stage names must be unique.",
-        "kindChangeNeedsMerge": "{count, plural, one {# candidate holds this stage. Moving them to or from an outcome needs a merge, so archive the stage and merge into a stage of the same kind.} other {# candidates hold this stage. Moving them to or from an outcome needs a merge, so archive the stage and merge into a stage of the same kind.}}",
+        "kindChangeNeedsMerge": "{count, plural, one {# application holds this stage. Moving them to or from an outcome needs a merge, so archive the stage and merge into a stage of the same kind.} other {# applications hold this stage. Moving them to or from an outcome needs a merge, so archive the stage and merge into a stage of the same kind.}}",
         "kindLockedOutcome": "Candidates hold this outcome. Archive the stage with a merge to change it.",
         "kindLockedActive": "Outcome kinds are locked while candidates are here. Archive the stage with a merge to make one.",
-        "archiveBlockedOutcome": "{count, plural, one {# candidate would need} other {# candidates would need}} another {kind} stage to move to, so their outcome stays the same. Add one first.",
-        "archiveBlockedActive": "{count, plural, one {# candidate needs} other {# candidates need}} another active stage to move to. Add one first.",
-        "mergeMessage": "{count, plural, one {# candidate will move to {target}. History is kept.} other {# candidates will move to {target}. History is kept.}}",
+        "archiveBlockedOutcome": "{count, plural, one {# application would need} other {# applications would need}} another {kind} stage to move to, so their outcome stays the same. Add one first.",
+        "archiveBlockedActive": "{count, plural, one {# application needs} other {# applications need}} another active stage to move to. Add one first.",
+        "mergeMessage": "{count, plural, one {# application will move to {target}. History is kept.} other {# applications will move to {target}. History is kept.}}",
         "beforeStage": "Before {name}",
         "atTheEnd": "At the end",
         "reorderAnnouncement": "Moved {name} to position {position} of {total}.",
@@ -10960,11 +11035,11 @@
         "fallbackFailure": "The change was not saved. Please try again.",
         "cancelled": "{count, plural, one {# queued change was not applied because the one before it failed. The board has been refreshed.} other {# queued changes were not applied because the one before them failed. The board has been refreshed.}}",
         "successMoved": "{subject} moved to {stage}.",
-        "successBulkMoved": "{count, plural, one {# candidate moved to {stage}.} other {# candidates moved to {stage}.}}",
-        "successStatus": "{count, plural, one {Status updated for # candidate.} other {Status updated for # candidates.}}",
+        "successBulkMoved": "{count, plural, one {# application moved to {stage}.} other {# applications moved to {stage}.}}",
+        "successStatus": "{count, plural, one {Status updated for # application.} other {Status updated for # applications.}}",
         "warningStatus": "Status updated. {warning}",
         "warningStage": "Stage updated. {warning}",
-        "candidateCount": "{count, plural, one {# candidate} other {# candidates}}"
+        "candidateCount": "{count, plural, one {# application} other {# applications}}"
       },
       "confirmation": {
         "hireTitle": "Hire {count, plural, one {# application} other {# applications}}?",
@@ -11029,14 +11104,14 @@
     "rejectionReasons": {
       "dialogCopy": {
         "rejectOne": "Reject {name}?",
-        "rejectMany": "{count, plural, one {Reject # candidate?} other {Reject # candidates?}}",
+        "rejectMany": "{count, plural, one {Reject # application?} other {Reject # applications?}}",
         "appliesTo": "Applies to {job}.",
         "allFor": "All for {job}.",
         "acrossJobs": "Across {count} jobs.",
         "confirmOne": "Reject candidate",
-        "confirmMany": "{count, plural, one {Reject # candidate} other {Reject # candidates}}",
+        "confirmMany": "{count, plural, one {Reject # application} other {Reject # applications}}",
         "successOne": "{name} rejected.",
-        "successMany": "{count, plural, one {# candidate rejected.} other {# candidates rejected.}}"
+        "successMany": "{count, plural, one {# application rejected.} other {# applications rejected.}}"
       }
     },
     "mailbox": {
@@ -11073,7 +11148,7 @@
       },
       "summary": {
         "applicationFallback": "Application",
-        "roleFallback": "the role",
+        "roleFallback": "the job",
         "interviewFallback": "Interview",
         "stageFallback": "a new stage",
         "stageMoved": "{job}: moved to {stage}",
@@ -11102,7 +11177,7 @@
         "interviewLocation": "Interview location or link",
         "interviewDuration": "Interview duration",
         "interviewerName": "Interviewer name",
-        "offerTitle": "Offer role title",
+        "offerTitle": "Offer job title",
         "offerSalary": "Offer salary",
         "offerEquity": "Offer equity",
         "offerNotes": "Offer notes",
@@ -11244,7 +11319,7 @@
           },
           "job": {
             "label": "Jobs",
-            "description": "Publishing and closing roles."
+            "description": "Publishing and closing jobs."
           },
           "mail": {
             "label": "Mail",
@@ -11573,7 +11648,7 @@
       "checklist": {
         "createJob": {
           "title": "Create your first job",
-          "value": "Describe the role once, then share it from your careers page."
+          "value": "Describe the job once, then share it from your careers page."
         },
         "publishJob": {
           "title": "Publish it",

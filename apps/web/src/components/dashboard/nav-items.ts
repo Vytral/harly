@@ -4,6 +4,8 @@ import {
   Bookmark,
   Briefcase,
   CalendarDays,
+  ClipboardCheck,
+  FileSignature,
   FileText,
   Globe,
   Home,
@@ -36,6 +38,11 @@ export type NavItem = {
    * renders the label as the page title (see ShellPageHeading).
    */
   shellTitle?: boolean;
+  /**
+   * Query parameters that make this item inactive. The review queue is a view
+   * of the Candidates page, so Candidates yields to it.
+   */
+  inactiveWhenQuery?: Record<string, string>;
   /** Sub-navigation. A parent with children is a group pill, not a page. */
   children?: NavItem[];
 };
@@ -80,6 +87,12 @@ export const primaryNav: NavItem[] = [
         requiredPermission: "candidates:view",
       },
       {
+        messageKey: "offers",
+        href: "/dashboard/offers",
+        icon: FileSignature,
+        requiredPermission: ["offers:manage", "offers:decide", "offers:approve"],
+      },
+      {
         messageKey: "inbox",
         shellTitle: true,
         href: "/dashboard/inbox",
@@ -99,6 +112,7 @@ export const primaryNav: NavItem[] = [
         href: "/dashboard/candidates",
         icon: Users,
         requiredPermission: "candidates:view",
+        inactiveWhenQuery: { queue: "review" },
       },
       {
         messageKey: "talentPool",
@@ -126,6 +140,12 @@ export const primaryNav: NavItem[] = [
         icon: ListTodo,
         badge: "tasks",
         requiredPermission: "tasks:read",
+      },
+      {
+        messageKey: "reviewQueue",
+        href: "/dashboard/candidates?queue=review" as Route,
+        icon: ClipboardCheck,
+        requiredPermission: "candidates:view",
       },
       {
         messageKey: "calendar",
@@ -185,9 +205,23 @@ export const settingsNav: NavItem = {
   requiredPermission: ["settings:edit", "dsar:manage"],
 };
 
-export function isNavActive(pathname: string, item: NavItem): boolean {
+function queryMatches(params: URLSearchParams, expected: Record<string, string>) {
+  return Object.entries(expected).every(([key, value]) => params.get(key) === value);
+}
+
+export function isNavActive(
+  pathname: string,
+  item: NavItem,
+  searchParams: URLSearchParams = new URLSearchParams(),
+): boolean {
   if (item.children?.length) {
-    return item.children.some((child) => isNavActive(pathname, child));
+    return item.children.some((child) => isNavActive(pathname, child, searchParams));
+  }
+  if (item.inactiveWhenQuery && queryMatches(searchParams, item.inactiveWhenQuery)) return false;
+  // An href with a query is a view of a page: it is active only on that view.
+  const [path, query] = item.href.split("?");
+  if (query) {
+    return pathname === path && queryMatches(searchParams, Object.fromEntries(new URLSearchParams(query)));
   }
   if (item.exact) return pathname === item.href;
   return pathname === item.href || pathname.startsWith(`${item.href}/`);

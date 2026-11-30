@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { Search } from "lucide-react";
 
@@ -65,6 +66,7 @@ export function JobsTable({
   permissions: JobActionsPermissions;
 }) {
   const t = useTranslations("jobs.table");
+  const router = useRouter();
   const statusLabels = { draft: t("draft"), open: t("open"), closed: t("closed") };
   const sortLabels = { recent: t("mostRecent"), oldest: t("oldest"), applicants: t("mostApplicants"), title: t("titleAZ") };
   const [query, setQuery] = useState("");
@@ -206,7 +208,7 @@ export function JobsTable({
           </HumanTableHead>
           <tbody>
             {filtered.map((job) => (
-              <Tr key={job.id}>
+              <Tr key={job.id} onActivate={() => router.push(`/dashboard/jobs/${job.id}` as Route)}>
                 <Td className="min-w-56">
                   <Link
                     href={`/dashboard/jobs/${job.id}` as Route}

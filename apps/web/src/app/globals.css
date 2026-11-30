@@ -1135,3 +1135,11 @@ html body[data-scroll-locked] {
     font-size: max(16px, 1em);
   }
 }
+
+/* Room for the full-width cookie banner on phones, so the bottom of the page
+   (a sign-in button, a submit) can scroll above it. See CookieConsentBanner. */
+@media (max-width: 639.98px) {
+  html[data-cookie-banner-open] body {
+    padding-bottom: calc(var(--cookie-banner-offset, 0px) + 1.5rem);
+  }
+}

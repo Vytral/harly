@@ -92,7 +92,14 @@ export default async function DashboardPage({
     forYou.push({ label: t("candidatesToReview"), count: review.total, href: REVIEW_QUEUE_HREF, icon: ClipboardCheck, action: t("review") });
   }
   if (access.approvals) {
-    forYou.push({ label: t("jobsToApprove"), count: inbox.total, href: "/dashboard/jobs", icon: FileCheck, action: t("open") });
+    const offersOnly = inbox.items.length > 0 && inbox.items.every((item) => item.kind === "offer");
+    forYou.push({
+      label: t("jobsToApprove"),
+      count: inbox.total,
+      href: offersOnly ? "/dashboard/offers?status=awaiting_approval" : "/dashboard/jobs",
+      icon: FileCheck,
+      action: t("open"),
+    });
   }
   if (access.tasks) {
     forYou.push({ label: t("tasksDue"), count: myTasks.dueNow, href: "/dashboard/tasks?owner=me&due=overdue,today", icon: ListChecks, action: t("view") });

@@ -4,19 +4,14 @@ import { ExternalLink } from "lucide-react";
 import { JobStatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { updateJobAction } from "@/features/jobs/actions";
-import {
-  getDashboardJob,
-  listJobsWithStats,
-  listWorkspaceDepartments,
-} from "@/features/jobs/data";
+import { getDashboardJob, listWorkspaceDepartments } from "@/features/jobs/data";
+import { getJobOverviewCounts } from "@/features/jobs/overview";
 import { getCareerPageData } from "@/features/career-page/data";
 import {
   listJobHiringTeam,
   listWorkspaceMembers,
 } from "@/features/jobs/hiring-team-data";
 import { JobForm } from "@/features/jobs/JobForm";
-import { JobHiringProgress } from "@/features/jobs/JobHiringProgress";
-import { JobPublishedDialog } from "@/features/jobs/JobPublishedDialog";
 import { JobActionsMenu } from "@/features/jobs/JobActionsMenu";
 import { JobShareButton } from "@/features/jobs/JobShareButton";
 import { JobStatusActions } from "@/features/jobs/JobStatusActions";
@@ -42,17 +37,14 @@ type DashboardJobPageProps = {
   params: Promise<{
     jobId: string;
   }>;
-  searchParams?: Promise<{ published?: string }>;
 };
 
-export default async function DashboardJobPage({
+export default async function DashboardJobEditPage({
   params,
-  searchParams,
 }: DashboardJobPageProps) {
   const t = await getTranslations("jobs.form");
   await requirePagePermission("jobs:view");
   const { jobId } = await params;
-  const justPublished = (await searchParams)?.published === "1";
   // Resolve the job first. getDashboardJob applies the caller's job scope, so a
   // job outside it is not found and nothing job-specific (such as its hiring
   // team) is loaded for it.
@@ -69,7 +61,7 @@ export default async function DashboardJobPage({
     candidatePoolCount,
     careerPageData,
     canEditJobs,
-    allJobStats,
+    counts,
     canPublish,
     canCreate,
     canDelete,
@@ -85,7 +77,7 @@ export default async function DashboardJobPage({
       countCandidatePool(workspace.id),
       getCareerPageData(workspace.slug),
       can("jobs:edit"),
-      listJobsWithStats(),
+      getJobOverviewCounts(jobId),
       can("jobs:publish"),
       can("jobs:create"),
       can("jobs:delete"),
@@ -98,7 +90,6 @@ export default async function DashboardJobPage({
     canEditJobs && result.job.status === "draft"
       ? await listEligibleApprovers(workspace.id, result.job, user.id)
       : [];
-  const stats = allJobStats.find((row) => row.id === jobId);
 
   const { job } = result;
   const appUrl = getHarlyPublicOrigin();
@@ -106,8 +97,6 @@ export default async function DashboardJobPage({
   const publicUrl = `${appUrl}/board/${workspace.slug}/jobs/${job.slug}`;
 
   return (
-    <>
-    {justPublished ? <JobPublishedDialog jobTitle={job.title} /> : null}
     <JobForm
       action={updateJobAction}
       job={job}
@@ -130,7 +119,7 @@ export default async function DashboardJobPage({
           jobTitle={job.title}
           status={job.status}
           workspaceSlug={workspace.slug}
-          activeApplications={stats?.activeApplicants ?? 0}
+          activeApplications={counts?.active ?? 0}
           permissions={{ canEdit: canEditJobs, canCreate, canDelete, canReject }}
           redirectAfterTrash
         />
@@ -138,17 +127,6 @@ export default async function DashboardJobPage({
       // Rendered twice (rail + mobile popover), so the children carry keys.
       railActions={
         <>
-          {stats ? (
-            <JobHiringProgress
-              key="progress"
-              jobId={job.id}
-              applicants={stats.applicants}
-              active={stats.activeApplicants}
-              newThisWeek={stats.newApplicants}
-              hired={stats.hiredApplicants}
-              openings={job.openings}
-            />
-          ) : null}
           {job.status === "open" ? (
             <Button key="view" asChild variant="outline" size="sm" className="w-full justify-start">
               <a href={publicUrl} target="_blank" rel="noreferrer">
@@ -173,7 +151,7 @@ export default async function DashboardJobPage({
             canEdit={canEditJobs}
             canReject={canReject}
             hasPendingApproval={Boolean(approval.pending)}
-            activeApplications={stats?.activeApplicants ?? 0}
+            activeApplications={counts?.active ?? 0}
           />
           <JobApprovalPanel
             key="approval"
@@ -199,6 +177,5 @@ export default async function DashboardJobPage({
         </>
       }
     />
-    </>
   );
 }

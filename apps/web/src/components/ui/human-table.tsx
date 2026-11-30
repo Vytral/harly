@@ -71,21 +71,42 @@ export function Th({
   );
 }
 
+/** Controls inside a row keep their own click: the row action never fires for them. */
+const ROW_CONTROL_SELECTOR = "a, button, input, select, textarea, label, [role='menuitem']";
+
 /**
  * A row. Selection paints the whole row , including the trailing action cell ,
  * with row wash and rounds the outer corners, exactly as the frame does.
  */
 export function Tr({
   selected,
+  onActivate,
   children,
 }: {
   selected?: boolean;
+  /**
+   * Makes the whole row clickable (mouse only: give the row a real link for
+   * keyboard and screen-reader users). Clicks on controls inside the row, and
+   * on dialogs or menus a control renders through a portal, are ignored.
+   */
+  onActivate?: () => void;
   children: React.ReactNode;
 }) {
   return (
     <tr
       data-selected={selected ? "true" : undefined}
+      onClick={
+        onActivate
+          ? (event) => {
+              const target = event.target as Element;
+              if (!event.currentTarget.contains(target)) return;
+              if (target.closest(ROW_CONTROL_SELECTOR)) return;
+              onActivate();
+            }
+          : undefined
+      }
       className={cn(
+        onActivate && "cursor-pointer",
         "group/row transition-colors duration-[120ms] [&>td]:transition-colors [&>td]:duration-[120ms]",
         "[&>td]:h-[var(--spacing-row)] [&>td]:bg-transparent [&>td]:align-middle",
         "[&>td:first-child]:rounded-l-[var(--radius-row)] [&>td:last-child]:rounded-r-[var(--radius-row)]",

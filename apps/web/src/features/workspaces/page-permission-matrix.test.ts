@@ -138,7 +138,8 @@ function pageGuardPermissions(rawSource: string): Permission[] {
 }
 
 function pageSourceForRoute(route: string): string | null {
-  const bare = route.replace(/^\/+/, "");
+  // A nav entry may point at a view of a page (`?queue=review`): the page is the path.
+  const bare = route.split("?")[0]!.replace(/^\/+/, "");
   for (const group of [dashboardDir, fullscreenDashboardDir]) {
     const candidate = join(group, bare, "page.tsx");
     if (existsSync(candidate)) return readFileSync(candidate, "utf8");

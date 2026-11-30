@@ -3,12 +3,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getTranslations } from "next-intl/server";
 
 /**
- * Mirrors jobs/[jobId]/page.tsx → JobForm inside FocusModeShell: the 56px top
+ * Mirrors jobs/[jobId]/edit/page.tsx → JobForm inside FocusModeShell: the 56px top
  * bar, the 256px steps rail with its secondary actions, the stacked form
  * sections (heading + blurb + card), the sticky Back/Continue bar, and the
  * live preview on large screens.
  */
-export default async function JobDetailLoading() {
+export default async function JobEditLoading() {
   const t = await getTranslations("jobs.list");
   return (
     <div aria-busy="true" className="flex h-dvh w-full flex-col overflow-hidden bg-paper">

@@ -609,7 +609,7 @@ describe("settleWrite", () => {
     const result = settleWrite(running([status]), status, { ok: true });
 
     expect(result.deselect).toEqual(["a", "b"]);
-    expect(result.announcement).toBe("Status updated for 2 candidates.");
+    expect(result.announcement).toBe("Status updated for 2 applications.");
   });
 
   it("returns focus to a keyboard-moved card, and hands it across the refresh", () => {

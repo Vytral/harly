@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   getCareerPageData: vi.fn(),
   getWorkspaceAiStatus: vi.fn(),
   countCandidatePool: vi.fn(),
-  listJobsWithStats: vi.fn(),
+  getJobOverviewCounts: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
@@ -30,18 +30,16 @@ vi.mock("@/features/workspaces/context", () => ({ getWorkspaceContext: mocks.get
 vi.mock("@/features/jobs/data", () => ({
   getDashboardJob: mocks.getDashboardJob,
   listWorkspaceDepartments: mocks.listWorkspaceDepartments,
-  listJobsWithStats: mocks.listJobsWithStats,
 }));
 vi.mock("@/features/jobs/hiring-team-data", () => ({
   listJobHiringTeam: mocks.listJobHiringTeam,
   listWorkspaceMembers: mocks.listWorkspaceMembers,
 }));
+vi.mock("@/features/jobs/overview", () => ({ getJobOverviewCounts: mocks.getJobOverviewCounts }));
 vi.mock("@/features/career-page/data", () => ({ getCareerPageData: mocks.getCareerPageData }));
 vi.mock("@/lib/ai/config", () => ({ getWorkspaceAiStatus: mocks.getWorkspaceAiStatus }));
 vi.mock("@/features/matching/data", () => ({ countCandidatePool: mocks.countCandidatePool }));
 vi.mock("@/features/jobs/actions", () => ({ updateJobAction: vi.fn() }));
-vi.mock("@/features/jobs/JobHiringProgress", () => ({ JobHiringProgress: () => null }));
-vi.mock("@/features/jobs/JobPublishedDialog", () => ({ JobPublishedDialog: () => null }));
 vi.mock("@/features/jobs/JobForm", () => ({ JobForm: () => null }));
 vi.mock("@/features/jobs/JobActionsMenu", () => ({ JobActionsMenu: () => null }));
 vi.mock("@/features/jobs/JobShareButton", () => ({ JobShareButton: () => null }));
@@ -49,9 +47,9 @@ vi.mock("@/features/jobs/JobStatusActions", () => ({ JobStatusActions: () => nul
 vi.mock("@/features/pipeline/stage-editor/StageEditorTrigger", () => ({ StageEditorTrigger: () => null }));
 vi.mock("@/lib/public-origin", () => ({ getHarlyPublicOrigin: () => "https://harly.test" }));
 
-import DashboardJobPage from "./page";
+import DashboardJobEditPage from "./page";
 
-describe("job detail page (fullscreen)", () => {
+describe("job editor page (fullscreen)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.getWorkspaceContext.mockResolvedValue({ organization: { id: "ws-1", slug: "acme" } });
@@ -62,14 +60,14 @@ describe("job detail page (fullscreen)", () => {
     mocks.getCareerPageData.mockResolvedValue(null);
     mocks.getWorkspaceAiStatus.mockResolvedValue({});
     mocks.countCandidatePool.mockResolvedValue(0);
-    mocks.listJobsWithStats.mockResolvedValue([]);
+    mocks.getJobOverviewCounts.mockResolvedValue(null);
   });
 
   it("returns not found for a job outside the caller's scope without loading its hiring team", async () => {
     mocks.getDashboardJob.mockResolvedValue(null);
 
     await expect(
-      DashboardJobPage({ params: Promise.resolve({ jobId: "job-outside-scope" }) }),
+      DashboardJobEditPage({ params: Promise.resolve({ jobId: "job-outside-scope" }) }),
     ).rejects.toThrow("notFound");
 
     expect(mocks.getDashboardJob).toHaveBeenCalledWith("job-outside-scope");

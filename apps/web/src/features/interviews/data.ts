@@ -350,6 +350,7 @@ export async function listCandidateInterviews(
 /** Upcoming scheduled interviews across the workspace, soonest first. */
 export async function listUpcomingInterviews(
   audience: InterviewAudience = "all",
+  options: { jobId?: string } = {},
 ): Promise<UpcomingInterviewItem[]> {
   const actor = await resolveSearchActor();
   const rows = await selectRows(
@@ -357,6 +358,7 @@ export async function listUpcomingInterviews(
     [
       eq(interviews.status, "scheduled"),
       gte(interviews.scheduledAt, new Date()),
+      options.jobId ? eq(interviews.jobId, options.jobId) : undefined,
       audience === "mine" ? interviewIsMineSql(actor.userId) : undefined,
     ],
     "asc",
