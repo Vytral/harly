@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, count, desc, eq, inArray, isNull, or, sql, SQL } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, SQL } from "drizzle-orm";
 import { db, type PoolEntry } from "@harly/db";
 import {
   candidates,
@@ -12,28 +12,11 @@ import {
 import { candidateAvatarFallbackSrcs } from "@/lib/candidate-avatar";
 import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
 import {
-  candidateScopeSql,
   jobScopeSql,
-  isUnrestrictedScope,
-  type WorkspaceSearchActor,
+  poolEntryScopeSql,
 } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { requirePermission } from "@/features/workspaces/permissions-server";
-
-/**
- * A pool entry is visible to a restricted actor when its pool job is inside
- * their scope, or when the candidate has an application on an in-scope job.
- * An entry with neither (no job, or only out-of-scope applications) is hidden.
- * Unrestricted actors get no extra predicate.
- */
-function poolEntryScopeSql(actor: WorkspaceSearchActor): SQL | undefined {
-  if (isUnrestrictedScope(actor.scope)) return undefined;
-  const scopedJob = jobScopeSql(actor);
-  return or(
-    sql`exists (select 1 from ${jobs} where ${jobs.id} = ${poolEntries.jobId} and ${jobs.workspaceId} = ${actor.workspaceId} and ${jobs.deletedAt} is null and ${scopedJob})`,
-    candidateScopeSql(actor, poolEntries.candidateId),
-  );
-}
 
 export type PoolCandidate = {
   poolEntryId: string;
