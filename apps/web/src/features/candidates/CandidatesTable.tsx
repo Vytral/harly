@@ -75,6 +75,7 @@ import {
   FilterCountButton,
   SearchPill,
   TotalLine,
+  ToggleChip,
   dataTable,
   dataTd,
   dataTh,
@@ -82,6 +83,7 @@ import {
 } from "@/components/ui/data-table";
 import { BookmarkSimpleIcon } from "@/components/ui/icons/phosphor";
 import { cn } from "@/lib/utils";
+import { applicationTone } from "@/lib/status-tone";
 
 export type CandidateRow = {
   id: string;
@@ -667,28 +669,12 @@ export function CandidatesTable({
               options={tagOptions}
             />
           ) : null}
-          <button
-            type="button"
-            aria-pressed={mineOn}
-            onClick={() => navigateWithFilter("mine", mineOn ? "" : "1")}
-            className={cn(
-              "h-9 shrink-0 rounded-full px-3.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-near-ink",
-              mineOn ? "bg-near-ink text-pure-snow" : "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink",
-            )}
-          >
+          <ToggleChip pressed={mineOn} onPressedChange={(on) => navigateWithFilter("mine", on ? "1" : "")}>
             {tOwnership("mine")}
-          </button>
-          <button
-            type="button"
-            aria-pressed={stalledOn}
-            onClick={() => navigateWithFilter("stalled", stalledOn ? "" : "1")}
-            className={cn(
-              "h-9 shrink-0 rounded-full px-3.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-near-ink",
-              stalledOn ? "bg-near-ink text-pure-snow" : "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink",
-            )}
-          >
+          </ToggleChip>
+          <ToggleChip pressed={stalledOn} onPressedChange={(on) => navigateWithFilter("stalled", on ? "1" : "")}>
             {tOwnership("overSla")}
-          </button>
+          </ToggleChip>
           <FilterChip
             label={t("sort")}
             value={sortKey}
@@ -759,7 +745,6 @@ export function CandidatesTable({
                   <th scope="col" className={cn(dataTh, "hidden md:table-cell")}>{t("stage")}</th>
                   <th scope="col" className={cn(dataTh, "hidden xl:table-cell")}>{tOwner("ownerColumn")}</th>
                   <th scope="col" className={cn(dataTh, "hidden lg:table-cell")}>{t("applied")}</th>
-                  <th scope="col" className={dataTh}>{t("status")}</th>
                   <th scope="col" className={cn(dataTh, "w-14")}>
                     <span className="sr-only">{t("actions")}</span>
                   </th>
@@ -844,9 +829,13 @@ export function CandidatesTable({
                       </td>
 
                       <td className={cn(dataTd, "hidden md:table-cell")}>
-                        {row.stage ? (
+                        {row.status && applicationTone(row.status) ? (
+                          // A terminal outcome (hired, rejected, withdrawn) is the
+                          // status; an active application shows its stage.
+                          <ApplicationStatusBadge status={row.status} />
+                        ) : row.stage ? (
                           <>
-                            <p className="text-[13px] font-medium text-near-ink">
+                            <p className="text-small font-medium text-near-ink">
                               {stageLabel(row.stage)}
                             </p>
                             <PipelineSpine
@@ -874,13 +863,6 @@ export function CandidatesTable({
                         {row.appliedLabel ?? <span className="text-faint-ink">{t("none")}</span>}
                       </td>
 
-                      <td className={dataTd}>
-                        {row.status ? (
-                          <ApplicationStatusBadge status={row.status} />
-                        ) : (
-                          <span className="text-faint-ink">{t("none")}</span>
-                        )}
-                      </td>
 
                       <td className={dataTd}>
                         <RowActions

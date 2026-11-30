@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Search, SlidersHorizontal } from "lucide-react";
+import { Check, Search, SlidersHorizontal } from "lucide-react";
 
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -187,6 +187,33 @@ export function FilterChip({
         ))}
       </SelectContent>
     </Select>
+  );
+}
+
+/** On/off quick filter ("My candidates"): the filter chip's shape with a check when on. */
+export function ToggleChip({
+  pressed,
+  onPressedChange,
+  children,
+}: {
+  pressed: boolean;
+  onPressedChange: (pressed: boolean) => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={() => onPressedChange(!pressed)}
+      className={cn(
+        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border bg-card px-3 text-small font-medium outline-none transition-colors",
+        "hover:bg-card-inset focus-visible:ring-2 focus-visible:ring-near-ink/30",
+        pressed ? "border-near-ink text-near-ink" : "border-mist-border text-soft-ink",
+      )}
+    >
+      {pressed ? <Check aria-hidden className="size-3.5" /> : null}
+      {children}
+    </button>
   );
 }
 
