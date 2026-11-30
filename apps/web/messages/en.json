@@ -2349,7 +2349,6 @@
       "confirmHire": "Mark {name}’s application for {job} as hired?",
       "confirmReactivate": "Reactivate {name}’s application for {job}?",
       "markHired": "Mark as hired",
-      "reactivate": "Reactivate",
       "email": "Email",
       "schedule": "Schedule",
       "evaluate": "Evaluate",
@@ -2367,9 +2366,6 @@
       "edit": "Edit",
       "download": "Download",
       "resumePreviewFor": "Resume preview for {name}",
-      "createOffer": "Create offer",
-      "reviewOffer": "Review offer",
-      "hire": "Hire",
       "addFollowUp": "Add follow-up"
     },
     "editInterview": {
@@ -3539,6 +3535,48 @@
           "uploading": "Uploading…",
           "submitting": "Submitting…",
           "submit": "Submit application"
+        }
+      },
+      "gating": {
+        "reasons": {
+          "applicationClosed": "This application is closed.",
+          "beforeOfferStage": "Offers start at the Offer stage.",
+          "openOfferExists": "This application already has an offer in progress.",
+          "needsAcceptedOffer": "Needs an accepted offer.",
+          "awaitingApproval": "Waiting for an approver.",
+          "afterInterviewEnds": "Available after the interview ends.",
+          "interviewNotHeld": "The interview didn't take place.",
+          "noReviewers": "Nobody else on this job can give feedback.",
+          "noPermission": "You don't have permission to do this."
+        },
+        "nextStep": {
+          "recordOutcome": "Record outcome",
+          "createOffer": "Create offer",
+          "createNewOffer": "Create new offer",
+          "sendOffer": "Send offer",
+          "requestApproval": "Request approval",
+          "awaitingApproval": "Awaiting approval",
+          "recordDecision": "Record decision",
+          "hire": "Mark as hired",
+          "schedule": "Schedule interview",
+          "reactivate": "Reactivate"
+        },
+        "hireWithoutOffer": "Hire without an offer…",
+        "moveToOfferAndDraft": "Move to Offer and draft offer",
+        "bulkHireNeedsOffers": "Only applications with an accepted offer can be hired together.",
+        "bulkSomeClosed": "Some selected applications are already closed.",
+        "hireDialog": {
+          "title": "Hire {name} without an offer?",
+          "description": "{job} has no accepted offer for this candidate. The hire is recorded in the application history with your reason.",
+          "descriptionNoJob": "This application has no accepted offer. The hire is recorded in the application history with your reason.",
+          "reasonLabel": "Reason",
+          "reasonHelp": "For example: signed a paper contract, or an internal transfer.",
+          "reasonRequired": "Give a reason to hire without an offer.",
+          "confirm": "Hire without an offer",
+          "hiring": "Hiring…",
+          "cancel": "Cancel",
+          "hired": "{name} was hired.",
+          "failed": "Could not hire the candidate."
         }
       }
     },

@@ -35,7 +35,15 @@ import {
 } from "@/features/candidates/application-focus";
 import { listCandidateInterviews } from "@/features/interviews/data";
 import { listEmailTemplates } from "@/features/email-templates/data";
-import { listOffersForCandidate } from "@/features/offers/data";
+import {
+  listOfferStatusesForCandidate,
+  listOffersForCandidate,
+} from "@/features/offers/data";
+import {
+  applicationActions,
+  phaseKind,
+  type ApplicationActions,
+} from "@/features/applications/next-steps";
 import { listDocumentsForCandidate } from "@/features/documents/data";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import {
@@ -86,7 +94,7 @@ export default async function CandidateDetailPage({
     notFound();
   }
 
-  const [profile, navigation, members, jobOptions, candidateInterviews, candidateOffers, emailTemplates, relatedDocuments] =
+  const [profile, navigation, members, jobOptions, candidateInterviews, offerList, emailTemplates, relatedDocuments] =
     await Promise.all([
       getCandidateProfile(candidateId),
       // Previous / next follow the origin list with one bounded, scoped query.
@@ -99,8 +107,10 @@ export default async function CandidateDetailPage({
       // Offer terms (salary, equity, notes) follow offers:manage, not just
       // candidates:view, so a hiring manager never receives them.
       Promise.all([can("offers:manage"), can("offers:decide")]).then(
-        ([manage, decide]) =>
-          manage || decide ? listOffersForCandidate(candidateId) : [],
+        async ([manage, decide]) => ({
+          visible: manage || decide,
+          items: manage || decide ? await listOffersForCandidate(candidateId) : [],
+        }),
       ),
       listEmailTemplates(),
       listDocumentsForCandidate(candidateId),
@@ -109,6 +119,8 @@ export default async function CandidateDetailPage({
   if (!profile) {
     notFound();
   }
+  const candidateOffers = offerList.items;
+  const canSeeOfferTerms = offerList.visible;
 
   const {
     candidate,
@@ -168,8 +180,22 @@ export default async function CandidateDetailPage({
   const offers = candidateOffers.filter((offer) =>
     visibleApplicationIds.has(offer.applicationId),
   );
+  // The step gates need every offer's status, also for a viewer who may not
+  // see offer terms; approval state comes with the full list when available.
+  const gateOffers =
+    canSeeOfferTerms
+      ? offers.map((offer) => ({
+          id: offer.id,
+          applicationId: offer.applicationId,
+          status: offer.status,
+          approvalStatus: offer.approvalStatus,
+          readyToSend: offer.readyToSend,
+        }))
+      : (await listOfferStatusesForCandidate(candidateId)).filter((offer) =>
+          visibleApplicationIds.has(offer.applicationId),
+        );
 
-  const [calStatus, aiStatus, esignStatus, workspaceContext, canManageDsar, canDeleteCandidates, canCollaborate, canEditCandidates, canRejectCandidates, canManageOffers, canDecideOffers] = await Promise.all([
+  const [calStatus, aiStatus, esignStatus, workspaceContext, canManageDsar, canDeleteCandidates, canCollaborate, canEditCandidates, canRejectCandidates, canManageOffers, canDecideOffers, canMoveCandidates] = await Promise.all([
     getWorkspaceCalStatus(workspaceId),
     getWorkspaceAiStatus(workspaceId),
     getWorkspaceEsignStatus(workspaceId),
@@ -181,6 +207,7 @@ export default async function CandidateDetailPage({
     can("candidates:reject"),
     can("offers:manage"),
     can("offers:decide"),
+    can("candidates:move"),
   ]);
   // Demo sandboxes only; the action re-checks every condition server-side.
   const demoPortalPreview = isDemoMode() && (await isLiveSandboxWorkspace(workspaceId));
@@ -339,6 +366,40 @@ export default async function CandidateDetailPage({
     </div>
   );
 
+  // One instant for every gate on the page (interview end times).
+  const renderedAt = new Date().toISOString();
+  // What each application allows now, from the shared rule table; the tabs
+  // (offers, scheduling) follow it, the decision bar computes the same rules.
+  const gatesByApplication: Record<string, ApplicationActions> = Object.fromEntries(
+    scheduleApplications.map((application) => {
+      const stages = stagesByJob[application.jobId] ?? [];
+      return [
+        application.applicationId,
+        applicationActions({
+          status: application.status,
+          phase: phaseKind({
+            stages,
+            currentStageId: application.currentStageId,
+            currentKind: application.stageKind,
+          }),
+          offers: gateOffers.filter((offer) => offer.applicationId === application.applicationId),
+          interviews: interviews.filter(
+            (interview) => interview.applicationId === application.applicationId,
+          ),
+          hasOfferStage: stages.some((stage) => stage.kind === "offer"),
+          permissions: {
+            canMove: canMoveCandidates,
+            canReject: canRejectCandidates,
+            canEdit: canEditCandidates,
+            canManageOffers,
+            canRequestFeedback: canCollaborate,
+          },
+          now: new Date(renderedAt),
+        }),
+      ];
+    }),
+  );
+
   const actionBarProps = {
     candidate: actionCandidate,
     name: fullName,
@@ -348,10 +409,15 @@ export default async function CandidateDetailPage({
     applications: scheduleApplications,
     focusedApplicationId,
     stagesByJob,
-    offers: offers.map((offer) => ({
-      applicationId: offer.applicationId,
-      status: offer.status,
+    offers: gateOffers,
+    interviews: interviews.map((interview) => ({
+      id: interview.id,
+      applicationId: interview.applicationId,
+      status: interview.status,
+      scheduledAt: interview.scheduledAt,
+      durationMins: interview.durationMins,
     })),
+    now: renderedAt,
     offerAccess: { canManage: canManageOffers, canDecide: canDecideOffers },
     offerDocuments: relatedDocuments,
     members,
@@ -362,6 +428,7 @@ export default async function CandidateDetailPage({
     inPool,
     aiConfigured,
     access: {
+      canMove: canMoveCandidates,
       canReject: canRejectCandidates,
       canDelete: canDeleteCandidates,
       canEdit: canEditCandidates,
@@ -473,6 +540,8 @@ export default async function CandidateDetailPage({
               }
               aiConfigured={aiConfigured}
               offers={offers}
+              gatesByApplication={gatesByApplication}
+              now={renderedAt}
               offerAccess={{ canManage: canManageOffers, canDecide: canDecideOffers }}
               offerSignatureChannel={esignStatus.offerSignatureChannel}
               privacyRequests={canManageDsar ? privacyRequests.map((request) => ({

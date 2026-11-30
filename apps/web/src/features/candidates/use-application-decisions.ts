@@ -66,21 +66,30 @@ export function useApplicationDecisions({
   name,
   application,
   onRequestReject,
+  hireNeedsReason = false,
+  onRequestHireWithoutOffer,
 }: {
   name: string;
   application: ProfileApplicationOption | null;
   /** Open the rejection dialog (reason, note, email choice). */
   onRequestReject: () => void;
+  /**
+   * The application has no accepted offer: a hire (also by choosing a hired
+   * stage) goes through the "hire without an offer" dialog, which asks why.
+   */
+  hireNeedsReason?: boolean;
+  onRequestHireWithoutOffer?: () => void;
 }) {
   const t = useTranslations("features.candidates.decisions");
   const tConfirm = useTranslations("labels.pipeline.confirmation");
   const stageLabel = useStageLabel();
   const confirm = useConfirm();
+  const router = useRouter();
   const advance = useAdvanceAfterDecision();
   const [isPending, startTransition] = useTransition();
 
   const moveToStage = useCallback(
-    (stage: JobStageOption) => {
+    (stage: JobStageOption, options: { onMoved?: () => void } = {}) => {
       if (!application) {
         toast.error(t("noApplication"));
         return;
@@ -101,6 +110,16 @@ export function useApplicationDecisions({
         if (result.emailWarning) {
           toast.warning(t("stageUpdated", { warning: result.emailWarning }));
         }
+        // A combined step ("Move to Offer and draft offer") continues here and
+        // stays on this application.
+        if (options.onMoved) {
+          if (!result.emailWarning) {
+            toast.success(t("movedTo", { stage: stageLabel(stage.name) }));
+          }
+          router.refresh();
+          options.onMoved();
+          return;
+        }
         // In the review queue a move is a decision: go on to the next item.
         const advanced = advance(application.applicationId, (first) =>
           t("movedName", { name: first, stage: stageLabel(stage.name) }),
@@ -110,7 +129,7 @@ export function useApplicationDecisions({
         }
       });
     },
-    [advance, application, stageLabel, t],
+    [advance, application, router, stageLabel, t],
   );
 
   const setStatus = useCallback(
@@ -158,7 +177,8 @@ export function useApplicationDecisions({
           onRequestReject();
           return;
         case "hired":
-          void setStatus("hired");
+          if (hireNeedsReason && onRequestHireWithoutOffer) onRequestHireWithoutOffer();
+          else void setStatus("hired");
           return;
         case "withdrawn":
           void setStatus("withdrawn");
@@ -167,12 +187,13 @@ export function useApplicationDecisions({
           moveToStage(stage);
       }
     },
-    [moveToStage, onRequestReject, setStatus],
+    [hireNeedsReason, moveToStage, onRequestHireWithoutOffer, onRequestReject, setStatus],
   );
 
   return {
     isPending,
     requestStage,
+    moveToStage,
     hire: () => setStatus("hired"),
     withdraw: () => setStatus("withdrawn"),
     reactivate: () => setStatus("active"),

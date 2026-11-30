@@ -36,6 +36,8 @@ import {
 } from "@/components/ui/dialog";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { EditInterviewDialog } from "@/features/candidates/EditInterviewDialog";
+import { interviewFeedbackBlock } from "@/features/applications/next-steps";
+import { WithGateReason } from "@/features/applications/gate-ui";
 import { EvaluationDrawer } from "@/features/candidates/EvaluationDrawer";
 import type { ScheduleMemberOption } from "@/features/candidates/schedule-types";
 import { setInterviewStatus } from "@/features/interviews/actions";
@@ -95,7 +97,10 @@ export function InterviewCard({
   members,
   currentUserId,
   aiConfigured,
+  now,
 }: {
+  /** Server time of the render: feedback opens once the interview has ended. */
+  now: string;
   interview: CandidateInterviewItem;
   candidateId: string;
   workspaceId: string;
@@ -120,6 +125,8 @@ export function InterviewCard({
   const isPast = interview.status !== "scheduled";
   // Scheduled, but its time has gone by: somebody still has to close it.
   const endedUnclosed = interview.status === "scheduled" && Boolean(interview.endedUnclosed);
+  // Feedback belongs to an interview that took place (same rule as the server).
+  const feedbackBlock = interviewFeedbackBlock(interview, new Date(now));
   const others = interview.participants.filter((p) => p.role !== "lead");
 
   function update(status: "completed" | "canceled" | "no_show") {
@@ -491,7 +498,14 @@ export function InterviewCard({
                   ) : null}
                 </>
               ) : null}
-              {interview.status !== "canceled" && interview.status !== "no_show" ? (
+              {feedbackBlock === "afterInterviewEnds" ? (
+                <WithGateReason reason={feedbackBlock}>
+                  <Button size="sm" variant="outline" disabled>
+                    <ClipboardCheck className="size-4" />
+                    {t("evaluate")}
+                  </Button>
+                </WithGateReason>
+              ) : feedbackBlock === null ? (
               <EvaluationDrawer
                 candidateId={candidateId}
                 workspaceId={workspaceId}

@@ -1,3 +1,4 @@
+import type { ApplicationActions } from "@/features/applications/next-steps";
 import type { ApplicationRejectionSummary } from "@/features/rejection-reasons/RejectionReasonTag";
 import type {
   ScheduleApplicationOption,
@@ -142,6 +143,10 @@ export type CandidateProfileTabsProps = {
   emailTemplates?: EmailTemplateOption[];
   emailTemplateValues?: TemplateValues;
   scheduleApplications: ScheduleApplicationOption[];
+  /** What each visible application allows now (features/applications/next-steps). */
+  gatesByApplication: Record<string, ApplicationActions>;
+  /** Server time of the render, for interview gates. */
+  now: string;
   scheduleMembers: ScheduleMemberOption[];
   scheduleCal: ScheduleCalConfig;
   currentUserId: string;
