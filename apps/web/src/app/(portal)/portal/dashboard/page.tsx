@@ -17,7 +17,6 @@ import {
   ArrowUpRightIcon,
   BriefcaseIcon,
   ChevronRightIcon,
-  GlobeIcon,
 } from "lucide-react";
 import { PortalEmptyState } from "@/features/portal/PortalEmptyState";
 import { PortalProfileCompletionCard } from "@/features/portal/PortalProfileCompletionCard";
@@ -230,7 +229,6 @@ export default async function PortalDashboardPage() {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-soft-ink hover:text-near-ink"
                   >
-                    <GlobeIcon className="size-3.5" />
                     {t("website")}
                     <ArrowUpRightIcon className="size-3" />
                   </a>

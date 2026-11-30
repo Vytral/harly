@@ -12,7 +12,6 @@ import { formatOfferComp } from "@/features/offers/shared";
 import {
   CircleCheckIcon,
   CircleXIcon,
-  FileTextIcon,
 } from "lucide-react";
 
 type PortalOffer = {
@@ -168,9 +167,6 @@ export function PortalOfferSignCard({
     <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-pine/10 text-pine">
-            <FileTextIcon className="size-5" />
-          </div>
           <div>
             <h2 className="text-lg font-semibold text-foreground">
               {canSign ? t("title") : t("reviewTitle")}

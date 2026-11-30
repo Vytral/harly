@@ -18,7 +18,6 @@ import {
 } from "@/features/documents/requests-shared";
 import {
   CircleCheckIcon,
-  FileTextIcon,
   FileUpIcon,
   LoaderCircleIcon,
 } from "lucide-react";
@@ -198,9 +197,6 @@ function RequestRow({ request }: { request: DocumentRequestItem }) {
     <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-            <FileTextIcon className="size-5" />
-          </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold text-foreground">{request.title}</h3>

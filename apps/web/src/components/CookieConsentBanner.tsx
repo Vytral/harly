@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Cookie, Shield, Info, X, ChevronDown, ChevronUp } from "lucide-react";
+import { X, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   OPEN_COOKIE_PREFERENCES_EVENT,
@@ -32,7 +32,6 @@ interface CookiePanelProps {
   acceptText?: string;
   necessaryText?: string;
   customizeText?: string;
-  icon?: "cookie" | "shield" | "info";
   className?: string;
   privacyHref?: string;
   cookieHref?: string;
@@ -120,7 +119,6 @@ const CookiePanel = (props: CookiePanelProps) => {
     acceptText = t("acceptAll"),
     necessaryText = t("necessaryOnly"),
     customizeText = t("customize"),
-    icon = "cookie",
     className,
     privacyHref = "/legal/privacy-policy",
     cookieHref = "/legal/cookie-policy",
@@ -249,8 +247,6 @@ const CookiePanel = (props: CookiePanelProps) => {
 
   if (!render) return null;
 
-  const IconEl = icon === "shield" ? Shield : icon === "info" ? Info : Cookie;
-
   return (
     <div
       ref={panelRef}
@@ -285,11 +281,7 @@ const CookiePanel = (props: CookiePanelProps) => {
           <X className="size-4" aria-hidden="true" />
         </button>
 
-        <div className="flex flex-col items-start gap-3 pr-6">
-          <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
-            <IconEl className="size-[18px]" aria-hidden="true" />
-          </span>
-
+        <div className="pr-6">
           <h2 className="text-[16px] font-semibold leading-tight text-foreground">
             {title}
           </h2>
