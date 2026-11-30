@@ -154,9 +154,10 @@ export async function listOffersForCandidate(
   });
 }
 
-type ApprovalRow = OfferApprovalItem & { requestedById: string | null };
+export type ApprovalRow = OfferApprovalItem & { requestedById: string | null };
 
-async function loadApprovals(
+/** Approval rounds of the given offers, newest first per offer. */
+export async function loadApprovals(
   workspaceId: string,
   offerIds: string[],
 ): Promise<Map<string, ApprovalRow[]>> {

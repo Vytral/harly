@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   ChevronDown,
   LayoutGrid,
@@ -110,6 +110,7 @@ export function AppHeader({
   const t = useTranslations("shell.nav");
   const roleText = useTranslations("shell.userMenu");
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { stickyBarVisible } = useStickyBar();
   const [commandOpen, setCommandOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -128,13 +129,13 @@ export function AppHeader({
   const moreItems = moreNav.filter((item) =>
     hasNavPermission(item, userPermissions),
   );
-  const moreActive = moreItems.some((item) => isNavActive(pathname, item));
-  const activeGroup = groups.find((group) => isNavActive(pathname, group.item));
+  const moreActive = moreItems.some((item) => isNavActive(pathname, item, searchParams));
+  const activeGroup = groups.find((group) => isNavActive(pathname, group.item, searchParams));
   const subNavItems =
     activeGroup && activeGroup.children.length > 1 ? activeGroup.children : null;
 
   const canSettings = hasNavPermission(settingsNav, userPermissions);
-  const settingsActive = isNavActive(pathname, settingsNav);
+  const settingsActive = isNavActive(pathname, settingsNav, searchParams);
   const canInvite = userPermissions.includes("members:invite");
 
   // `bordered` = square mark + name; `full` = the uploaded wordmark alone.
@@ -367,6 +368,7 @@ function MorePill({
   active: boolean;
 }) {
   const t = useTranslations("shell.nav");
+  const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
 
   return (
@@ -404,7 +406,7 @@ function MorePill({
         >
           {items.map((item) => {
             const Icon = item.icon;
-            const itemActive = isNavActive(pathname, item);
+            const itemActive = isNavActive(pathname, item, searchParams);
             return (
               <li key={item.href}>
                 <Link

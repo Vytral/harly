@@ -1,0 +1,205 @@
+import Link from "next/link";
+import type { Route } from "next";
+import { ArrowRight } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { UserAvatar } from "@/components/ui/UserAvatar";
+import { interviewTypeLabel, type UpcomingInterviewItem } from "@/features/interviews/shared";
+import { stageLabel } from "@/features/pipeline/stage-label";
+import { RelativeTime, ShortDate, ShortTime } from "@/lib/date-hydration";
+
+import type { HiringTeamMember } from "./hiring-team-data";
+import type { JobActivityItem, JobOverviewStage } from "./overview";
+
+function CardLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href as Route}
+      className="inline-flex items-center gap-1 text-[13px] font-medium text-near-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+    >
+      {children}
+      <ArrowRight className="size-3.5" />
+    </Link>
+  );
+}
+
+/** Where the job's active candidates are, stage by stage. Each row opens that job's pipeline. */
+export function JobOverviewPipeline({
+  jobId,
+  stages,
+  stalled,
+  stalledDays,
+}: {
+  jobId: string;
+  stages: JobOverviewStage[];
+  /** Active applications with no stage movement for `stalledDays`; null when not known. */
+  stalled: number | null;
+  stalledDays: number;
+}) {
+  const tPipeline = useTranslations("jobs.overview.pipeline");
+  const tStages = useTranslations("labels.pipeline.stages");
+  const max = Math.max(1, ...stages.map((stage) => stage.count));
+  const total = stages.reduce((sum, stage) => sum + stage.count, 0);
+
+  return (
+    <Card className="gap-3 py-4">
+      <CardHeader className="flex-row items-center justify-between px-5">
+        <CardTitle>{tPipeline("title")}</CardTitle>
+        <CardLink href={`/dashboard/pipeline?jobId=${jobId}`}>{tPipeline("open")}</CardLink>
+      </CardHeader>
+      <CardContent className="space-y-3 px-5">
+        {total === 0 ? (
+          <p className="text-[13px] text-soft-ink">{tPipeline("empty")}</p>
+        ) : (
+          <ul className="space-y-2">
+            {stages.map((stage) => (
+              <li key={stage.id} className="grid grid-cols-[minmax(0,10rem)_1fr_2rem] items-center gap-3 text-[13px]">
+                <span className="truncate text-near-ink" title={stageLabel(stage.name, (key) => tStages(key))}>
+                  {stageLabel(stage.name, (key) => tStages(key))}
+                </span>
+                <span className="h-2 overflow-hidden rounded-full bg-lime-wash" aria-hidden="true">
+                  <span
+                    className="block h-full rounded-full bg-chartreuse-signal"
+                    style={{ width: `${(stage.count / max) * 100}%` }}
+                  />
+                </span>
+                <span className="text-right font-medium tabular-nums text-near-ink">{stage.count}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {stalled !== null && stalled > 0 ? (
+          <p className="text-[12.5px] font-medium text-warning">{tPipeline("stalled", { count: stalled, days: stalledDays })}</p>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function JobOverviewInterviews({ interviews }: { interviews: UpcomingInterviewItem[] }) {
+  const tInterviews = useTranslations("jobs.overview.interviews");
+  const tLabels = useTranslations("labels.interviews");
+  return (
+    <Card className="gap-3 py-4">
+      <CardHeader className="flex-row items-center justify-between px-5">
+        <CardTitle>{tInterviews("title")}</CardTitle>
+        <CardLink href="/dashboard/calendars">{tInterviews("calendar")}</CardLink>
+      </CardHeader>
+      <CardContent className="px-5">
+        {interviews.length === 0 ? (
+          <p className="text-[13px] text-soft-ink">{tInterviews("empty")}</p>
+        ) : (
+          <ul className="divide-y divide-hairline">
+            {interviews.map((interview) => (
+              <li key={interview.id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
+                <div className="min-w-0">
+                  <Link
+                    href={`/dashboard/candidates/${interview.candidateId}?application=${interview.applicationId}` as Route}
+                    className="block truncate font-medium text-near-ink hover:underline"
+                  >
+                    {interview.candidateName}
+                  </Link>
+                  <p className="truncate text-soft-ink">{interviewTypeLabel(interview.type, tLabels)}</p>
+                </div>
+                <p className="shrink-0 text-right tabular-nums text-soft-ink">
+                  <ShortDate value={interview.scheduledAt} /> · <ShortTime value={interview.scheduledAt} />
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function JobOverviewActivity({ items }: { items: JobActivityItem[] }) {
+  const tActivity = useTranslations("jobs.overview.activity");
+  const tStages = useTranslations("labels.pipeline.stages");
+
+  function label(item: JobActivityItem): string {
+    switch (item.type) {
+      case "application.created":
+        return tActivity("applied", { name: item.candidateName });
+      case "stage.changed":
+        return item.stageName
+          ? tActivity("moved", { name: item.candidateName, stage: stageLabel(item.stageName, (key) => tStages(key)) })
+          : tActivity("movedAnother", { name: item.candidateName });
+      case "application.hired":
+        return tActivity("hired", { name: item.candidateName });
+      case "application.rejected":
+        return tActivity("rejected", { name: item.candidateName });
+      default:
+        return item.candidateName;
+    }
+  }
+
+  return (
+    <Card className="gap-3 py-4">
+      <CardHeader className="px-5">
+        <CardTitle>{tActivity("title")}</CardTitle>
+      </CardHeader>
+      <CardContent className="px-5">
+        {items.length === 0 ? (
+          <p className="text-[13px] text-soft-ink">{tActivity("empty")}</p>
+        ) : (
+          <ul className="divide-y divide-hairline">
+            {items.map((item) => (
+              <li key={item.id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
+                <Link
+                  href={`/dashboard/candidates/${item.candidateId}?application=${item.applicationId}` as Route}
+                  className="min-w-0 truncate text-near-ink hover:underline"
+                >
+                  {label(item)}
+                </Link>
+                <span className="shrink-0 text-soft-ink">
+                  <RelativeTime value={item.createdAt} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+export function JobOverviewTeam({
+  jobId,
+  team,
+  canManage,
+}: {
+  jobId: string;
+  team: HiringTeamMember[];
+  canManage: boolean;
+}) {
+  const tTeam = useTranslations("jobs.overview.team");
+  const tRoles = useTranslations("jobs.hiringTeam");
+  const roleLabel = { recruiter: tRoles("recruiter"), hiring_manager: tRoles("hiringManager"), interviewer: tRoles("interviewer") };
+  return (
+    <Card className="gap-3 py-4">
+      <CardHeader className="flex-row items-center justify-between px-4">
+        <CardTitle>{tTeam("title")}</CardTitle>
+        {canManage ? <CardLink href={`/dashboard/jobs/${jobId}/edit`}>{tTeam("manage")}</CardLink> : null}
+      </CardHeader>
+      <CardContent className="px-4">
+        {team.length === 0 ? (
+          <p className="text-[13px] text-soft-ink">{tTeam("empty")}</p>
+        ) : (
+          <ul className="space-y-2.5">
+            {team.map((member) => (
+              <li key={member.id} className="flex items-center gap-2.5">
+                <UserAvatar name={member.name} src={member.image} size="sm" />
+                <div className="min-w-0">
+                  <p className="truncate text-[13px] font-medium text-near-ink">{member.name}</p>
+                  <p className="text-[12px] text-soft-ink">{roleLabel[member.role]}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

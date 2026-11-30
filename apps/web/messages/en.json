@@ -169,7 +169,9 @@
       "pending": "pending",
       "more": "More",
       "search": "Search",
-      "sections": "{label} sections"
+      "sections": "{label} sections",
+      "offers": "Offers",
+      "reviewQueue": "Review queue"
     },
     "commandMenu": {
       "jobs": "Jobs",
@@ -1517,14 +1519,6 @@
       "confirmTitle": "Delete job permanently?",
       "confirmDescription": "“{jobTitle}” will be removed permanently. Jobs with applications can't be deleted. Close them instead. This action can't be undone."
     },
-    "progress": {
-      "title": "Hiring progress",
-      "barLabel": "Candidates still active",
-      "summary": "{total, plural, one {{active} of # candidate still active} other {{active} of # candidates still active}}",
-      "newThisWeek": "{count, plural, one {# new this week} other {# new this week}}",
-      "openPipeline": "Open pipeline",
-      "hiredOfOpenings": "{hired, plural, one {# hired} other {# hired}} of {openings, plural, one {# opening} other {# openings}}"
-    },
     "share": {
       "linkCopied": "Public link copied to clipboard.",
       "embedCopied": "Embed snippet copied.",
@@ -1991,6 +1985,51 @@
         "approved": "Approved by {approver}",
         "rejected": "Rejected by {approver}",
         "cancelled": "Request withdrawn"
+      }
+    },
+    "overview": {
+      "backToJobs": "Jobs",
+      "openPipeline": "Open pipeline",
+      "edit": "Edit job",
+      "summary": "Job summary",
+      "hired": "Hired",
+      "hiredHint": "{hired, plural, one {# hired} other {# hired}} of {openings, plural, one {# opening} other {# openings}}",
+      "activeCandidates": "Active applications",
+      "newThisWeek": "{count, plural, one {# new this week} other {# new this week}}",
+      "totalApplications": "{count, plural, one {# application in total} other {# applications in total}}",
+      "stalled": "No movement",
+      "stalledHint": "active for {days}+ days in one stage",
+      "openOffers": "Open offers",
+      "openOffersHint": "drafts and sent, not yet answered",
+      "offersTitle": "Open offers",
+      "allOffers": "All offers",
+      "noOpenOffers": "No open offers for this job.",
+      "actions": "Job actions",
+      "viewPublic": "View public page",
+      "pipeline": {
+        "title": "Pipeline",
+        "open": "Open pipeline",
+        "empty": "No active applications in this job yet.",
+        "stalled": "{count, plural, one {# application has} other {# applications have}} not moved in {days}+ days."
+      },
+      "interviews": {
+        "title": "Upcoming interviews",
+        "calendar": "Calendar",
+        "empty": "No interviews scheduled for this job."
+      },
+      "activity": {
+        "title": "Recent activity",
+        "empty": "No activity yet.",
+        "applied": "{name} applied",
+        "moved": "{name} moved to {stage}",
+        "movedAnother": "{name} moved to another stage",
+        "hired": "{name} was hired",
+        "rejected": "{name} was rejected"
+      },
+      "team": {
+        "title": "Hiring team",
+        "manage": "Manage",
+        "empty": "No one is assigned to this job yet."
       }
     }
   },
@@ -7196,6 +7235,39 @@
         "extendDescription": "Pick the new respond-by day. It ends at midnight in {timeZone}. The candidate gets the updated offer.",
         "extendLabel": "New respond-by date",
         "extendConfirm": "Extend deadline"
+      },
+      "inbox": {
+        "title": "Offers",
+        "views": {
+          "label": "Offer views",
+          "all": "All",
+          "expiring": "Expiring soon",
+          "draft": "Draft",
+          "awaiting_approval": "Awaiting approval",
+          "sent": "Sent",
+          "accepted": "Accepted",
+          "declined": "Declined",
+          "expired": "Expired",
+          "withdrawn": "Withdrawn"
+        },
+        "job": "Job",
+        "owner": "Owner",
+        "approval": {
+          "pending": "Awaiting approval",
+          "approved": "Approved",
+          "rejected": "Approval rejected",
+          "notRequested": "Approval needed"
+        },
+        "respondBy": "Respond by",
+        "noDeadline": "No deadline",
+        "pageOf": "Page {page} of {pages}",
+        "previous": "Previous",
+        "next": "Next",
+        "emptyTitle": "No offers yet",
+        "emptyDescription": "Offers you draft from a candidate's profile show up here, across all your jobs.",
+        "emptyFilteredTitle": "No offers match",
+        "emptyFilteredDescription": "Try another view or clear the job and owner filters.",
+        "loadError": "Offers could not load"
       }
     },
     "people": {

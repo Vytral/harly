@@ -15,8 +15,6 @@ import {
   listWorkspaceMembers,
 } from "@/features/jobs/hiring-team-data";
 import { JobForm } from "@/features/jobs/JobForm";
-import { JobHiringProgress } from "@/features/jobs/JobHiringProgress";
-import { JobPublishedDialog } from "@/features/jobs/JobPublishedDialog";
 import { JobActionsMenu } from "@/features/jobs/JobActionsMenu";
 import { JobShareButton } from "@/features/jobs/JobShareButton";
 import { JobStatusActions } from "@/features/jobs/JobStatusActions";
@@ -42,17 +40,14 @@ type DashboardJobPageProps = {
   params: Promise<{
     jobId: string;
   }>;
-  searchParams?: Promise<{ published?: string }>;
 };
 
-export default async function DashboardJobPage({
+export default async function DashboardJobEditPage({
   params,
-  searchParams,
 }: DashboardJobPageProps) {
   const t = await getTranslations("jobs.form");
   await requirePagePermission("jobs:view");
   const { jobId } = await params;
-  const justPublished = (await searchParams)?.published === "1";
   // Resolve the job first. getDashboardJob applies the caller's job scope, so a
   // job outside it is not found and nothing job-specific (such as its hiring
   // team) is loaded for it.
@@ -106,8 +101,6 @@ export default async function DashboardJobPage({
   const publicUrl = `${appUrl}/board/${workspace.slug}/jobs/${job.slug}`;
 
   return (
-    <>
-    {justPublished ? <JobPublishedDialog jobTitle={job.title} /> : null}
     <JobForm
       action={updateJobAction}
       job={job}
@@ -138,17 +131,6 @@ export default async function DashboardJobPage({
       // Rendered twice (rail + mobile popover), so the children carry keys.
       railActions={
         <>
-          {stats ? (
-            <JobHiringProgress
-              key="progress"
-              jobId={job.id}
-              applicants={stats.applicants}
-              active={stats.activeApplicants}
-              newThisWeek={stats.newApplicants}
-              hired={stats.hiredApplicants}
-              openings={job.openings}
-            />
-          ) : null}
           {job.status === "open" ? (
             <Button key="view" asChild variant="outline" size="sm" className="w-full justify-start">
               <a href={publicUrl} target="_blank" rel="noreferrer">
@@ -199,6 +181,5 @@ export default async function DashboardJobPage({
         </>
       }
     />
-    </>
   );
 }

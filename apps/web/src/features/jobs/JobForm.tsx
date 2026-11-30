@@ -455,7 +455,8 @@ export function JobForm({
 
   async function handleExit() {
     if (!(await confirmDiscard())) return;
-    router.push("/dashboard/jobs");
+    // An existing job goes back to its overview; a new one has nowhere to go but the list.
+    router.push(job ? `/dashboard/jobs/${job.id}` : "/dashboard/jobs");
   }
 
   function jumpToSection(key: SectionKey) {

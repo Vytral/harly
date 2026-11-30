@@ -137,7 +137,8 @@ export function JobActionsMenu({
         return;
       }
       toast.success(t("duplicated"));
-      router.push(`/dashboard/jobs/${result.jobId}`);
+      // The copy is a draft: open it in the editor to adjust it.
+      router.push(`/dashboard/jobs/${result.jobId}/edit`);
     });
   }
 
@@ -157,7 +158,7 @@ export function JobActionsMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align={align} className="w-52">
-          <DropdownMenuItem onClick={() => router.push(`/dashboard/jobs/${jobId}`)}>
+          <DropdownMenuItem onClick={() => router.push(`/dashboard/jobs/${jobId}/edit`)}>
             <Pencil />
             {t("edit")}
           </DropdownMenuItem>
