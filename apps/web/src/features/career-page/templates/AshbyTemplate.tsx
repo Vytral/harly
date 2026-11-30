@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useEnumLabels } from "@/lib/enum-labels";
 
 import { cn } from "@/lib/utils";
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
@@ -24,7 +25,7 @@ import { CareerFaq } from "@/features/career-page/CareerFaq";
 import { CareerFooter } from "@/features/career-page/CareerFooter";
 import { RichBody } from "@/features/career-page/RichBody";
 import {
-  FILTER_META,
+  filterMeta,
   applyFacets,
   boardBase,
   emptySelection,
@@ -70,6 +71,7 @@ export function AshbyTemplate({
 }) {
   const t = useTranslations("features.careerPage.ashbyTemplate");
   const tFacets = useTranslations("labels.careerPage.facets");
+  const labels = useEnumLabels();
   const theme = careerTheme(config, workspace.primaryColor);
   const { accent, onAccent } = theme;
   const base = boardBase(boardRoot);
@@ -90,10 +92,10 @@ export function AshbyTemplate({
           key: k,
           label: tFacets(k),
           icon: ICONS[k],
-          values: facet(jobs, FILTER_META[k].pick),
+          values: facet(jobs, filterMeta(labels)[k].pick),
         }))
         .filter((g) => g.values.length > 0),
-    [jobs, enabled, tFacets],
+    [jobs, enabled, tFacets, labels],
   );
 
   function toggle(facetKey: FilterKind, value: string) {
@@ -105,7 +107,7 @@ export function AshbyTemplate({
     });
   }
 
-  const shown = useMemo(() => applyFacets(jobs, sel, query), [jobs, sel, query]);
+  const shown = useMemo(() => applyFacets(jobs, sel, labels, query), [jobs, sel, labels, query]);
   const groups = useMemo(() => groupByDepartment(shown, tFacets("other")), [shown, tFacets]);
   const activeCount = sel.department.size + sel.location.size + sel.type.size;
 
@@ -292,14 +294,14 @@ export function AshbyTemplate({
                                 </span>
                                 {/* Mobile keeps the meta, stacked under the title. */}
                                 <span className="mt-0.5 block text-sm text-soft-ink sm:hidden">
-                                  {jobLocation(job)} · {jobType(job)}
+                                  {jobLocation(job, labels)} · {jobType(job, labels)}
                                 </span>
                               </span>
                               <span className="hidden text-sm text-soft-ink sm:inline">
-                                {jobLocation(job)}
+                                {jobLocation(job, labels)}
                               </span>
                               <span className="hidden text-sm text-soft-ink sm:inline">
-                                {jobType(job)}
+                                {jobType(job, labels)}
                               </span>
                               <ArrowUpRight
                                 className="size-4 shrink-0 -translate-x-1 text-soft-ink opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:transition-none"

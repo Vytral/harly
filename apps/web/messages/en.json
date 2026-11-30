@@ -1547,13 +1547,6 @@
       "embedDescription": "Copy the single-job widget snippet"
     },
     "essentials": {
-      "fullTime": "Full-time",
-      "partTime": "Part-time",
-      "contract": "Contract",
-      "internship": "Internship",
-      "remote": "Remote",
-      "hybrid": "Hybrid",
-      "onsite": "On-site",
       "jobName": "Job title",
       "titleError": "Enter a job title with at least 3 characters to continue.",
       "titlePlaceholder": "Senior Full Stack Engineer",
@@ -1704,17 +1697,6 @@
       "department": "Department",
       "notSet": "Not set",
       "location": "Location",
-      "employment": {
-        "full_time": "Full-time",
-        "part_time": "Part-time",
-        "contract": "Contract",
-        "internship": "Internship"
-      },
-      "workplace": {
-        "remote": "Remote",
-        "hybrid": "Hybrid",
-        "onsite": "On-site"
-      },
       "experience": "Experience",
       "remoteEligibility": "Remote eligibility",
       "worldwide": "Worldwide",
@@ -1867,9 +1849,6 @@
       "customContent": "Custom form content"
     },
     "review": {
-      "remote": "Remote",
-      "hybrid": "Hybrid",
-      "onsite": "On-site",
       "newJob": "New job",
       "readyToSave": "Ready to save",
       "readyTo": "Ready to {action}",
@@ -2110,20 +2089,7 @@
       "applications": "Applications",
       "tags": "Tags",
       "noTags": "No tags",
-      "added": "Added",
-      "sources": {
-        "jobBoard": "Job board",
-        "csvImport": "CSV import",
-        "referral": "Referral",
-        "linkedin": "LinkedIn",
-        "careerPage": "Career page",
-        "agency": "Agency",
-        "directApply": "Direct apply",
-        "internal": "Internal",
-        "email": "Email",
-        "event": "Event",
-        "manual": "Manual"
-      }
+      "added": "Added"
     },
     "addCandidate": {
       "title": "Add candidate",
@@ -2309,20 +2275,7 @@
       "website": "Website",
       "applicationCount": "{count, plural, one {# application} other {# applications}}",
       "applications": "Applications",
-      "applicationAnswers": "Application answers",
-      "sources": {
-        "jobBoard": "Job board",
-        "csvImport": "CSV import",
-        "referral": "Referral",
-        "linkedin": "LinkedIn",
-        "careerPage": "Career page",
-        "agency": "Agency",
-        "directApply": "Direct apply",
-        "internal": "Internal",
-        "email": "Email",
-        "event": "Event",
-        "manual": "Manual"
-      }
+      "applicationAnswers": "Application answers"
     },
     "actionBar": {
       "jobTitle": "Job: {job}",
@@ -2792,18 +2745,7 @@
         "type": "Type",
         "viewJob": "View job description",
         "latestUpdates": "Latest updates",
-        "questions": "Questions about this application? Reply to any email from {company} and it reaches the hiring team.",
-        "workplaceOptions": {
-          "remote": "Remote",
-          "hybrid": "Hybrid",
-          "onsite": "On-site"
-        },
-        "employmentOptions": {
-          "fullTime": "Full-time",
-          "partTime": "Part-time",
-          "contract": "Contract",
-          "internship": "Internship"
-        }
+        "questions": "Questions about this application? Reply to any email from {company} and it reaches the hiring team."
       }
     },
     "portalJobDetail": {
@@ -2821,17 +2763,6 @@
           "perMonth": "/mo",
           "perYear": "/yr",
           "perHour": "/hr"
-        },
-        "workplaceOptions": {
-          "remote": "Remote",
-          "hybrid": "Hybrid",
-          "onsite": "On-site"
-        },
-        "employmentOptions": {
-          "fullTime": "Full-time",
-          "partTime": "Part-time",
-          "contract": "Contract",
-          "internship": "Internship"
         }
       }
     },
@@ -2853,17 +2784,6 @@
           "perMonth": "/mo",
           "perYear": "/yr",
           "perHour": "/hr"
-        },
-        "workplaceOptions": {
-          "remote": "Remote",
-          "hybrid": "Hybrid",
-          "onsite": "On-site"
-        },
-        "employmentOptions": {
-          "fullTime": "Full-time",
-          "partTime": "Part-time",
-          "contract": "Contract",
-          "internship": "Internship"
         }
       }
     },
@@ -7931,7 +7851,6 @@
     },
     "publicJob": {
       "components": {
-        "remote": "Remote",
         "overview": "Overview",
         "application": "Application",
         "viewWebsite": "View website",
@@ -11977,6 +11896,36 @@
       "offerDeadlineExtended": {
         "title": "Your offer deadline was extended",
         "body": "{offerTitle}"
+      }
+    },
+    "enums": {
+      "employmentType": {
+        "full_time": "Full-time",
+        "part_time": "Part-time",
+        "contract": "Contract",
+        "internship": "Internship"
+      },
+      "workplaceType": {
+        "remote": "Remote",
+        "hybrid": "Hybrid",
+        "onsite": "On-site"
+      },
+      "applicationSource": {
+        "public_form": "Career page",
+        "career_page": "Career page",
+        "portal": "Candidate portal",
+        "api": "API",
+        "sourced": "Sourced",
+        "csv_import": "CSV import",
+        "manual": "Added manually",
+        "referral": "Referral",
+        "linkedin": "LinkedIn",
+        "indeed": "Indeed",
+        "agency": "Agency",
+        "direct_apply": "Direct apply",
+        "internal": "Internal",
+        "email": "Email",
+        "event": "Event"
       }
     }
   },

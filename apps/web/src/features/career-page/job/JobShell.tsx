@@ -7,7 +7,7 @@ import { ArrowLeft, Briefcase, Building2, Check, Link2, MapPin, Wallet } from "l
 import { useLocale, useTranslations } from "next-intl";
 
 import { cn, copyText } from "@/lib/utils";
-import { formatEmploymentType, formatWorkplaceType } from "@/lib/format";
+import { useEnumLabels } from "@/lib/enum-labels";
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
 
 import type { CareerPageConfig } from "../config";
@@ -50,6 +50,7 @@ export function JobShell({
 }) {
   const t = useTranslations("features.careerPage.jobShell");
   const tMeta = useTranslations("labels.careerPage.jobMeta");
+  const labels = useEnumLabels();
   const locale = useLocale();
   const theme = careerTheme(config, workspace.primaryColor);
   const { accent, onAccent, accentText } = theme;
@@ -63,7 +64,7 @@ export function JobShell({
         : "max-w-4xl";
   const overviewHref = `${base}/jobs/${job.slug}` as Route;
   const applyHref = `${base}/apply/${job.slug}` as Route;
-  const meta = buildJobMeta(job, locale, tMeta);
+  const meta = buildJobMeta(job, locale, tMeta, labels);
   // Honour hero.logoType here too, so the wordmark choice carries to job pages.
   const logo =
     config.hero.logoType === "fullLogo"
@@ -428,6 +429,7 @@ function JoinJobContent({
 }) {
   const t = useTranslations("features.careerPage.jobShell");
   const tMeta = useTranslations("labels.careerPage.jobMeta");
+  const labels = useEnumLabels();
   const locale = useLocale();
   const [copied, setCopied] = useState(false);
   const comp = formatCompensation(job, locale, tMeta);
@@ -461,11 +463,11 @@ function JoinJobContent({
       >
         <span className="flex items-center gap-1.5">
           <MapPin className="size-3.5" />
-          {job.location ?? formatWorkplaceType(job.workplaceType)}
+          {job.location ?? labels.workplaceType(job.workplaceType)}
         </span>
         <span className="flex items-center gap-1.5">
           <Briefcase className="size-3.5" />
-          {formatEmploymentType(job.employmentType)}
+          {labels.employmentType(job.employmentType)}
         </span>
         {job.department && (
           <span className="flex items-center gap-1.5">

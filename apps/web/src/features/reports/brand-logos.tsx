@@ -3,10 +3,9 @@
 /**
  * Brand marks for application sources (LinkedIn, Indeed, …).
  *
- * Inlined SVGs (via theSVG) so we ship no runtime icon dependency, mirroring
- * `icons/phosphor.tsx`. Marks keep their official brand colour , they read as
- * small colour chips beside each source row. Unknown sources fall back to a
- * neutral globe drawn in `currentColor`.
+ * Inlined SVGs (via theSVG) so we ship no runtime brand-icon dependency.
+ * Marks keep their official brand colour , they read as small colour chips
+ * beside each source row. Unknown sources get no mark.
  *
  * `applications.source` is freeform text, so we normalise loosely: lowercase,
  * strip non-alphanumerics, then match known aliases.
@@ -65,14 +64,6 @@ function MonsterLogo({ className }: LogoProps) {
   );
 }
 
-function GlobeLogo({ className }: LogoProps) {
-  return (
-    <svg viewBox="0 0 256 256" className={className} aria-hidden="true" fill="currentColor">
-      <path d="M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24m88 104a87.6 87.6 0 0 1-3.33 24h-38.51a157.4 157.4 0 0 0 0-48h38.51a87.6 87.6 0 0 1 3.33 24m-114 40h52a115.1 115.1 0 0 1-26 45a115.1 115.1 0 0 1-26-45m-3.9-16a140.8 140.8 0 0 1 0-48h59.86a140.8 140.8 0 0 1 0 48ZM40 128a87.6 87.6 0 0 1 3.33-24h38.51a157.4 157.4 0 0 0 0 48H43.33A87.6 87.6 0 0 1 40 128m114-40h-52a115.1 115.1 0 0 1 26-45a115.1 115.1 0 0 1 26 45m52.33 0h-36.15a135.7 135.7 0 0 0-22.2-45.63A88.37 88.37 0 0 1 206.37 88ZM81.82 42.37A135.7 135.7 0 0 0 59.62 88H23.63a88.37 88.37 0 0 1 58.19-45.63M23.63 168h35.99a135.7 135.7 0 0 0 22.2 45.63A88.37 88.37 0 0 1 23.63 168m150.55 45.63a135.7 135.7 0 0 0 22.2-45.63h35.99a88.37 88.37 0 0 1-58.19 45.63" />
-    </svg>
-  );
-}
-
 const BRAND_MAP: Record<string, (p: LogoProps) => React.ReactElement> = {
   linkedin: LinkedInLogo,
   indeed: IndeedLogo,
@@ -87,8 +78,12 @@ function normalize(source: string): string {
   return source.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-/** Brand mark for an application source, falling back to a neutral globe. */
+/**
+ * Brand mark for an application source. Sources without a real brand
+ * (Referral, Company website) get no icon: a generic globe on every row
+ * carried no information.
+ */
 export function SourceLogo({ source, className }: { source: string; className?: string }) {
-  const Logo = BRAND_MAP[normalize(source)] ?? GlobeLogo;
-  return <Logo className={className} />;
+  const Logo = BRAND_MAP[normalize(source)];
+  return Logo ? <Logo className={className} /> : null;
 }

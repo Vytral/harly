@@ -7,7 +7,8 @@ import { ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, Search } from "luc
 import { useLocale, useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
-import { formatEmploymentType, formatWorkplaceType } from "@/lib/format";
+import { useEnumLabels } from "@/lib/enum-labels";
+import { filterMeta, jobLocation, jobType } from "@/features/career-page/job-filters";
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
 import { safeImageUrl, type CareerPageConfig } from "@/features/career-page/config";
 import type { Job } from "@/features/career-page/types";
@@ -53,14 +54,6 @@ const focusRing =
 const FALLBACK_BENEFIT_ICONS = ["heart", "rocket", "users", "sparkles", "globe", "coffee", "growth", "shield"];
 
 type FilterKind = "department" | "location" | "type";
-
-const locationOf = (j: Job) => j.location ?? formatWorkplaceType(j.workplaceType);
-
-const FACETS: Record<FilterKind, { pick: (j: Job) => string | null }> = {
-  department: { pick: (j) => j.department },
-  location: { pick: locationOf },
-  type: { pick: (j) => formatEmploymentType(j.employmentType) },
-};
 
 function distinct(jobs: Job[], pick: (j: Job) => string | null): string[] {
   const set = new Set<string>();
@@ -113,6 +106,7 @@ export function ShowcaseTemplate({
   const uid = useId();
   const t = useTranslations("features.careerPage.showcaseTemplate");
   const tMeta = useTranslations("labels.careerPage.jobMeta");
+  const labels = useEnumLabels();
   const locale = useLocale();
   const accent = config.theme.accent ?? workspace.primaryColor;
   const pal = accentPalette(accent);
@@ -170,21 +164,21 @@ export function ShowcaseTemplate({
     () =>
       (["department", "location", "type"] as const)
         .filter((k) => enabledFilters.includes(k))
-        .map((k) => ({ kind: k, values: distinct(jobs, FACETS[k].pick) }))
+        .map((k) => ({ kind: k, values: distinct(jobs, filterMeta(labels)[k].pick) }))
         .filter((f) => f.values.length > 1),
-    [jobs, enabledFilters],
+    [jobs, enabledFilters, labels],
   );
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return jobs.filter((j) => {
       for (const k of ["department", "location", "type"] as const) {
-        if (sel[k] !== ANY && FACETS[k].pick(j) !== sel[k]) return false;
+        if (sel[k] !== ANY && filterMeta(labels)[k].pick(j) !== sel[k]) return false;
       }
       if (!q) return true;
-      return [j.title, j.department ?? "", locationOf(j)].some((v) => v.toLowerCase().includes(q));
+      return [j.title, j.department ?? "", jobLocation(j, labels)].some((v) => v.toLowerCase().includes(q));
     });
-  }, [jobs, query, sel]);
+  }, [jobs, query, sel, labels]);
 
   const groups = useMemo(() => {
     const map = new Map<string, Job[]>();
@@ -638,7 +632,7 @@ export function ShowcaseTemplate({
                         <ul>
                           {list.map((job, rowIdx) => {
                             const salary = formatCompensation(job, locale, tMeta);
-                            const meta = [locationOf(job), formatEmploymentType(job.employmentType), salary].filter(
+                            const meta = [jobLocation(job, labels), jobType(job, labels), salary].filter(
                               (v): v is string => Boolean(v),
                             );
                             return (

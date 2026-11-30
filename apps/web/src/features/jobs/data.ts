@@ -121,11 +121,7 @@ export function toBoardBranding(
 
 export { publicJobVisibilityConditions };
 
-export {
-  formatEmploymentType,
-  formatWorkplaceType,
-  formatJobStatus,
-} from "@/lib/format";
+export { formatJobStatus } from "@/lib/format";
 
 async function syncJobApplicationQuestions(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],

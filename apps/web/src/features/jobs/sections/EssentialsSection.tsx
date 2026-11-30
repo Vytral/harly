@@ -1,5 +1,6 @@
 import type { Job } from "@harly/db";
 import { useTranslations } from "next-intl";
+import { EMPLOYMENT_TYPES, WORKPLACE_TYPES, useEnumLabels } from "@/lib/enum-labels";
 
 import { DepartmentCombobox } from "../DepartmentCombobox";
 import { MAX_JOB_OPENINGS } from "../lifecycle-constants";
@@ -36,17 +37,9 @@ export function EssentialsSection({
   workspaceTimeZone: string;
 }) {
   const t = useTranslations("jobs.essentials");
-  const employmentTypes = [
-    { value: "full_time", label: t("fullTime") },
-    { value: "part_time", label: t("partTime") },
-    { value: "contract", label: t("contract") },
-    { value: "internship", label: t("internship") },
-  ];
-  const workplaceTypes = [
-    { value: "remote", label: t("remote") },
-    { value: "hybrid", label: t("hybrid") },
-    { value: "onsite", label: t("onsite") },
-  ];
+  const labels = useEnumLabels();
+  const employmentTypes = EMPLOYMENT_TYPES.map((value) => ({ value, label: labels.employmentType(value) }));
+  const workplaceTypes = WORKPLACE_TYPES.map((value) => ({ value, label: labels.workplaceType(value) }));
   return (
     <section data-section="essentials" className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
