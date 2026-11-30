@@ -12,7 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { ClockCountdownDuotoneIcon } from "@/components/ui/icons/phosphor";
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 
 import { saveAutoUpdateSettingsAction } from "./actions";
 import { formatWhen } from "./UpdatesPanel";
@@ -104,7 +105,7 @@ export function AutoUpdateCard({ initial }: { initial: AutoUpdateView }) {
         icon={ClockCountdownDuotoneIcon}
         title={t("title")}
         description={t("description")}
-        badge={<StatusPill tone={initial.enabled ? "on" : "off"}>{initial.enabled ? t("on") : t("off")}</StatusPill>}
+        badge={<StatusPill tone={initial.enabled ? "success" : "neutral"}>{initial.enabled ? t("on") : t("off")}</StatusPill>}
         action={
           <Switch
             checked={enabled}

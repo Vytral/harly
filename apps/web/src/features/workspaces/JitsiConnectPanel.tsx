@@ -65,8 +65,8 @@ export function JitsiConnectPanel({
 
   const statusTone = providerStatusTone(health, isConfigured
     ? status.enabled
-      ? "on"
-      : "off"
+      ? "success"
+      : "neutral"
     : "neutral");
   const statusLabel = providerStatusLabel(health, isConfigured
     ? status.enabled

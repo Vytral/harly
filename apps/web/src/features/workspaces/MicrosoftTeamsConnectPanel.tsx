@@ -61,7 +61,7 @@ export function MicrosoftTeamsConnectPanel({
   const [disconnecting, startDisconnect] = useTransition();
   const [testing, startTest] = useTransition();
 
-  const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "on" : "off") : "neutral");
+  const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "success" : "neutral") : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected
     ? status.enabled
       ? t("connected")

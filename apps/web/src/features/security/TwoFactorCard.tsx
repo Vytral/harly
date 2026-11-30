@@ -9,7 +9,8 @@ import { toast } from "@/lib/notification-island/toast";
 import { copyText } from "@/lib/utils";
 
 import { authClient } from "@harly/auth/client";
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import {
   DeviceMobileDuotoneIcon,
   CheckIcon,
@@ -124,7 +125,7 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
         title={t("title")}
         description={t("description")}
         badge={
-          <StatusPill tone={enabled ? "on" : "off"}>
+          <StatusPill tone={enabled ? "success" : "neutral"}>
             {enabled ? t("enabled") : t("disabled")}
           </StatusPill>
         }

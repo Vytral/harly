@@ -22,15 +22,9 @@ import { TaskLinkFields, type TaskContextOptions, type TaskLinkValues } from "./
 import { createTask } from "./actions";
 import type { TaskPriority, TaskStatus } from "./shared";
 import { TASK_PRIORITIES } from "./shared";
+import { priorityOptionClass } from "./task-ui";
 
 type Member = { id: string; name: string; image: string | null };
-
-const PRIORITY_COLOR: Record<TaskPriority, string> = {
-  low: "border-hairline text-soft-ink",
-  medium: "border-status-quiet-ink/40 text-status-quiet-ink",
-  high: "border-warning/40 text-warning",
-  urgent: "border-destructive/40 text-destructive",
-};
 
 export function CreateTaskDialog({
   open,
@@ -190,7 +184,7 @@ export function CreateTaskDialog({
                   className={cn(
                     "rounded-[var(--radius-btn)] border px-3 py-1.5 text-xs font-medium capitalize transition-colors",
                     priority === p
-                      ? cn(PRIORITY_COLOR[p], "bg-pure-snow")
+                      ? cn(priorityOptionClass(p), "bg-pure-snow")
                       : "border-transparent bg-card-inset text-soft-ink hover:text-near-ink",
                   )}
                 >

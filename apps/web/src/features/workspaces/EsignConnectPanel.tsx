@@ -82,7 +82,7 @@ export function EsignConnectPanel({
         name="DocuSeal"
         description={description}
         statusLabel={providerStatusLabel(health, connected ? t("connected") : t("notConnected"))}
-        statusTone={providerStatusTone(health, connected ? "on" : "neutral")}
+        statusTone={providerStatusTone(health, connected ? "success" : "neutral")}
         action={
           canEdit ? (
             <Button

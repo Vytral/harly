@@ -4,19 +4,20 @@ import { AlertTriangle, RotateCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
-import { StatusPill, type PillTone } from "@/features/workspaces/settings-ui";
+import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
+import { integrationTone } from "@/lib/status-tone";
 
 import {
   type IntegrationHealthState,
   type IntegrationHealthView,
 } from "../model";
 
-const STATE_TONE: Record<IntegrationHealthState, PillTone> = {
-  connected: "on",
-  degraded: "warn",
-  needs_reconnect: "warn",
-  error: "warn",
-  not_connected: "off",
+const STATE_TONE: Record<IntegrationHealthState, StatusPillTone> = {
+  connected: integrationTone("connected"),
+  degraded: integrationTone("needs_attention"),
+  needs_reconnect: integrationTone("needs_attention"),
+  error: integrationTone("failed"),
+  not_connected: integrationTone("not_configured"),
 };
 
 /** "3 hours ago", "yesterday", … for the "Last working" line. */

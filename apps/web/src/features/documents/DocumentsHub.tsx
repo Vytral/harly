@@ -50,6 +50,7 @@ import {
 } from "@/components/ui/select";
 import { StatTile } from "@/components/ui/stat-tile";
 import { StatusPill } from "@/components/ui/status-pill";
+import { TONE_TEXT_CLASS } from "@/lib/status-tone";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { cn } from "@/lib/utils";
 import { DocumentsWorkspaceTabs } from "./DocumentsWorkspaceTabs";
@@ -69,7 +70,8 @@ import {
 import { GenerateDocumentDialog } from "./GenerateDocumentDialog";
 import {
   DOCUMENT_LIST_GRID,
-  SIGNATURE_STATUS_META,
+  isSignatureStatus,
+  SIGNATURE_STATUSES,
   describeExpiry,
   documentStateMeta,
   documentTypeLabel,
@@ -109,13 +111,6 @@ function sortLabels(t: Translator): Record<string, string> {
   };
 }
 
-const TONE_TO_PILL = {
-  neutral: "neutral",
-  success: "success",
-  warning: "warning",
-  danger: "danger",
-} as const;
-
 function matchesFocus(document: DocumentListItem, focus: HubFocus, now: number) {
   if (focus === "archived") return document.status === "archived";
   if (document.status !== "active") return false;
@@ -132,7 +127,7 @@ function StateCell({ document }: { document: DocumentListItem }) {
   const tLabels = useTranslations("labels.documents");
   const state = documentStateMeta(document, tLabels);
   return (
-    <StatusPill size="sm" tone={TONE_TO_PILL[state.tone]}>
+    <StatusPill size="sm" tone={state.tone}>
       {state.label}
     </StatusPill>
   );
@@ -147,8 +142,8 @@ function ExpiresCell({ document }: { document: DocumentListItem }) {
   return (
     <span
       className={cn(
-        hint.tone === "danger" && document.signatureStatus !== "signed" && "text-danger-rust",
-        hint.tone === "warning" && "text-warning-clay",
+        hint.tone === "danger" && document.signatureStatus !== "signed" && TONE_TEXT_CLASS.danger,
+        hint.tone === "warning" && TONE_TEXT_CLASS.warning,
       )}
       title={hint.days < 0 ? t("passedTitle", { label: hint.label }) : t("expiresTitle", { label: hint.label })}
     >
@@ -350,7 +345,7 @@ export function DocumentsHub({
     FOCUSES.includes(initialFilters.focus as HubFocus) ? (initialFilters.focus as HubFocus) : "active",
   );
   const [signature, setSignature] = useState(
-    initialFilters.signature && initialFilters.signature in SIGNATURE_STATUS_META ? initialFilters.signature : "all",
+    initialFilters.signature && isSignatureStatus(initialFilters.signature) ? initialFilters.signature : "all",
   );
   const [mine, setMine] = useState(initialFilters.mine === "1");
   const [linked, setLinked] = useState<Linked>(
@@ -715,8 +710,8 @@ export function DocumentsHub({
                 setSignature(value);
                 update("signature", value);
               }}
-              options={["all", ...Object.keys(SIGNATURE_STATUS_META)]}
-              labelMap={{ all: t("filters.all"), ...Object.fromEntries(Object.keys(SIGNATURE_STATUS_META).map((key) => [key, tLabels(`signatureStatus.${key}`)])) }}
+              options={["all", ...SIGNATURE_STATUSES]}
+              labelMap={{ all: t("filters.all"), ...Object.fromEntries(SIGNATURE_STATUSES.map((key) => [key, tLabels(`signatureStatus.${key}`)])) }}
               allValue="all"
             />
             <FilterPill

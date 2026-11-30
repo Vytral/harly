@@ -32,12 +32,8 @@ import { ProviderLogo } from "@/features/workspaces/provider-logos";
 import { ModelCombobox, ToolCallingWarning } from "@/features/workspaces/ModelCombobox";
 import { SecretInput } from "@/components/ui/secret-input";
 import type { WorkspaceAiStatus } from "@/lib/ai/config";
-import {
-  BrandTile,
-  SectionHeader,
-  StatCell,
-  StatusPill,
-} from "@/features/workspaces/settings-ui";
+import { BrandTile, SectionHeader, StatCell } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -112,7 +108,7 @@ export function AiSettingsCard({
             title={t("title")}
             badge={
               status.hasApiKey ? (
-                <StatusPill tone={status.enabled ? "on" : "off"}>
+                <StatusPill tone={status.enabled ? "success" : "neutral"}>
                   {status.enabled ? t("active") : t("paused")}
                 </StatusPill>
               ) : (

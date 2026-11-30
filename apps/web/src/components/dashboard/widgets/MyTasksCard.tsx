@@ -7,27 +7,18 @@ import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { CheckSquare } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { StatusPill } from "@/components/ui/status-pill";
 import { updateTask } from "@/features/tasks/actions";
 import { toast } from "@/lib/notification-island/toast";
+import { taskPriorityTone, TONE_TEXT_CLASS } from "@/lib/status-tone";
 import type { MyDashboardTask } from "@/features/dashboard/widgets";
 import { Tile, TileHeader, TileLink, EmptyHint } from "./primitives";
 
-const priorityVariant: Record<
-  MyDashboardTask["priority"],
-  "danger" | "warning" | "neutral"
-> = {
-  urgent: "danger",
-  high: "danger",
-  medium: "warning",
-  low: "neutral",
-};
-
 const dueStateClass: Record<string, string> = {
-  overdue: "text-danger-rust",
-  today: "text-warning-clay",
+  overdue: TONE_TEXT_CLASS.danger,
+  today: TONE_TEXT_CLASS.warning,
   soon: "text-soft-ink",
 };
 
@@ -108,9 +99,9 @@ export function MyTasksCard({
                         )}
                       </div>
                     </div>
-                    <Badge variant={priorityVariant[task.priority]} className="shrink-0">
+                    <StatusPill tone={taskPriorityTone(task.priority)} className="shrink-0">
                       {t(task.priority)}
-                    </Badge>
+                    </StatusPill>
                   </Link>
                 </li>
               );

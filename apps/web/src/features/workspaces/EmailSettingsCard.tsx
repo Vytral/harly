@@ -13,11 +13,8 @@ import {
   sendTestEmailAction,
 } from "@/features/workspaces/email-settings-actions";
 import type { EmailProviderId, WorkspaceEmailStatus } from "@/lib/email/config";
-import {
-  SectionHeader,
-  StatCell,
-  StatusPill,
-} from "@/features/workspaces/settings-ui";
+import { SectionHeader, StatCell } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { ResendLogo } from "@/components/ui/icons/brands";
 import {
@@ -83,7 +80,7 @@ export function EmailSettingsCard({
   }
 
   const badge = isConfigured ? (
-    <StatusPill tone={status.enabled ? "on" : "off"}>
+    <StatusPill tone={status.enabled ? "success" : "neutral"}>
       {status.enabled ? t("statusConnected") : t("statusDisabled")}
     </StatusPill>
   ) : status.usingPlatformDefault ? (

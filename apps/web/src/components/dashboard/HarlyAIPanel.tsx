@@ -61,6 +61,7 @@ import type {
   ConversationListItem,
   StoredUIMessage,
 } from "@/features/ai-chat/data";
+import { jobTone, offerTone, TONE_DOT_CLASS, TONE_TEXT_CLASS } from "@/lib/status-tone";
 
 // ─── Phosphor icons ────────────────────────────────────────────────────────────
 
@@ -422,22 +423,23 @@ function Row({
   );
 }
 
+/** Status text colour in AI result rows, from the shared status tones. */
 const STATUS_TONE: Record<string, string> = {
-  open: "text-emerald-600 dark:text-emerald-400",
-  active: "text-emerald-600 dark:text-emerald-400",
-  draft: "text-muted-foreground",
-  closed: "text-muted-foreground",
-  hired: "text-emerald-600 dark:text-emerald-400",
-  rejected: "text-rose-600 dark:text-rose-400",
-  sent: "text-blue-600 dark:text-blue-400",
-  accepted: "text-emerald-600 dark:text-emerald-400",
-  declined: "text-rose-600 dark:text-rose-400",
+  open: TONE_TEXT_CLASS[jobTone("open")],
+  draft: TONE_TEXT_CLASS[jobTone("draft")],
+  closed: TONE_TEXT_CLASS[jobTone("closed")],
+  active: "text-soft-ink",
+  hired: TONE_TEXT_CLASS.success,
+  rejected: TONE_TEXT_CLASS.danger,
+  sent: TONE_TEXT_CLASS[offerTone("sent")],
+  accepted: TONE_TEXT_CLASS[offerTone("accepted")],
+  declined: TONE_TEXT_CLASS[offerTone("declined")],
 };
 
 const SEVERITY_TONE: Record<string, string> = {
-  critical: "bg-rose-500",
-  danger: "bg-amber-500",
-  warning: "bg-yellow-500",
+  critical: TONE_DOT_CLASS.danger,
+  danger: TONE_DOT_CLASS.warning,
+  warning: TONE_DOT_CLASS.warning,
 };
 
 // Agent actions with a human label under `actionLabels` in the messages.

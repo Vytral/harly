@@ -15,7 +15,8 @@ import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CheckIcon, CopyIcon, PlugsConnectedIcon, RobotDuotoneIcon } from "@/components/ui/icons/phosphor";
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import { revokeMcpConnectionAction, updateMcpSettingsAction } from "@/lib/mcp/settings-actions";
 import { toast } from "@/lib/notification-island/toast";
 import { copyText } from "@/lib/utils";
@@ -184,10 +185,10 @@ function ConnectionRow({ connection, showUser, isYours, busy, onRevoke }: { conn
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="truncate text-sm font-medium text-near-ink">{connection.clientName}</p>
-          <StatusPill tone={writes ? "warn" : "neutral"} dot={false}>
+          <StatusPill tone={writes ? "warning" : "neutral"} dot={false}>
             {writes ? t("canChange") : t("readOnly")}
           </StatusPill>
-          {isYours && showUser ? <StatusPill tone="on" dot={false}>{t("you")}</StatusPill> : null}
+          {isYours && showUser ? <StatusPill tone="success" dot={false}>{t("you")}</StatusPill> : null}
         </div>
         <p className="text-[12.5px] text-soft-ink">{meta}</p>
         {connection.clientHost ? <p className="truncate text-[12px] text-quiet-mist">{connection.clientHost}</p> : null}
@@ -264,7 +265,7 @@ export function AiAgentsSettings(props: {
           icon={RobotDuotoneIcon}
           title={t("title")}
           description={t("description", { workspace: props.workspaceName })}
-          badge={<StatusPill tone={enabled ? "on" : "off"}>{enabled ? t("statusOn") : t("statusOff")}</StatusPill>}
+          badge={<StatusPill tone={enabled ? "success" : "neutral"}>{enabled ? t("statusOn") : t("statusOff")}</StatusPill>}
         />
 
         {!enabled ? (

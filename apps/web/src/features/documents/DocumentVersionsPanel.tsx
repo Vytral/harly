@@ -56,7 +56,7 @@ export function DocumentVersionsPanel({
               </p>
             </div>
             {version.isCurrent ? (
-              <StatusPill size="sm" tone="accent">
+              <StatusPill size="sm" tone="success">
                 {t("current")}
               </StatusPill>
             ) : null}

@@ -10,7 +10,8 @@ import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/Form";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import { ShieldCheckDuotoneIcon } from "@/components/ui/icons/phosphor";
 import { updateAdvancedSecurityPolicyAction } from "./actions";
 import { ensureSensitiveActionReauth } from "./reauth-client";
@@ -64,7 +65,7 @@ export function AdvancedSecurityCard({
         icon={ShieldCheckDuotoneIcon}
         title={t("title")}
         description={t("description")}
-        badge={<StatusPill tone={settings.ipAllowlist.length || settings.allowedDomains.length ? "on" : "neutral"}>{settings.ipAllowlist.length || settings.allowedDomains.length ? t("restricted") : t("open")}</StatusPill>}
+        badge={<StatusPill tone={settings.ipAllowlist.length || settings.allowedDomains.length ? "success" : "neutral"}>{settings.ipAllowlist.length || settings.allowedDomains.length ? t("restricted") : t("open")}</StatusPill>}
       />
       <div className="grid gap-4 md:grid-cols-2">
         <FormField label={t("allowedIps")} htmlFor="security-ips" hint={t("allowedIpsHint")}>

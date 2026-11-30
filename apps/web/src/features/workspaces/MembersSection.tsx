@@ -94,6 +94,7 @@ import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { cn, copyText } from "@/lib/utils";
 import { listMemberSessionsAction, revokeMemberSessionAction, type SessionDevice } from "@/features/security/session-actions";
+import { StatusPill } from "@/components/ui/status-pill";
 
 export type AssignableRole = { key: string; name: string };
 
@@ -441,9 +442,9 @@ function MembersPanel({
                       {member.email}
                     </p>
                     {member.status !== "active" ? (
-                      <Badge variant={member.status === "suspended" ? "warning" : "outline"} className="mt-1 text-[10px]">
+                      <StatusPill size="sm" tone={member.status === "suspended" ? "warning" : "neutral"} className="mt-1">
                         {member.status === "suspended" ? t("suspended") : t("inactive")}
-                      </Badge>
+                      </StatusPill>
                     ) : null}
                     {emailIdentity.enabled ? (
                       member.senderLocalPart ? (
@@ -566,9 +567,9 @@ function MembersPanel({
                     <div className="min-w-0">
                       <p className="flex items-center gap-2 truncate text-sm font-medium">
                         <span className="truncate">{item.email}</span>
-                        <Badge variant="warning" className="shrink-0">
+                        <StatusPill tone="info" className="shrink-0">
                           {t("invited")}
-                        </Badge>
+                        </StatusPill>
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {t("roleExpires", {

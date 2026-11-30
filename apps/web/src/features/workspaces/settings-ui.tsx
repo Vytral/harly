@@ -56,49 +56,6 @@ export function SectionHeader({
   );
 }
 
-const pillTone = {
-  on: "bg-sage-wash text-success-olive",
-  off: "bg-status-quiet text-status-quiet-ink",
-  warn: "bg-warning-clay/10 text-warning-clay",
-  neutral: "bg-status-quiet text-status-quiet-ink",
-} as const;
-
-const dotTone = {
-  on: "bg-current",
-  off: "bg-current",
-  warn: "bg-current",
-  neutral: "bg-current",
-} as const;
-
-export type PillTone = keyof typeof pillTone;
-
-export function StatusPill({
-  tone = "neutral",
-  dot = true,
-  children,
-  className,
-}: {
-  tone?: PillTone;
-  dot?: boolean;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
-        pillTone[tone],
-        className,
-      )}
-    >
-      {dot ? (
-        <span className={cn("size-1.5 rounded-full", dotTone[tone])} />
-      ) : null}
-      {children}
-    </span>
-  );
-}
-
 /** One cell of a divided horizontal stat strip (cockpit row). */
 export function StatCell({
   label,

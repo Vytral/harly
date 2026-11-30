@@ -22,7 +22,6 @@ import {
 import { toast } from "@/lib/notification-island/toast";
 
 import { AiButton } from "@/components/ui/AiButton";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -51,6 +50,8 @@ import { cn } from "@/lib/utils";
 
 import { InterviewBriefSheet } from "./InterviewBriefSheet";
 import { SummarizeNotesSheet } from "./SummarizeNotesSheet";
+import { StatusPill } from "@/components/ui/status-pill";
+import { interviewTone, TONE_DOT_CLASS } from "@/lib/status-tone";
 
 const INTERVIEW_MODE_ICON = {
   video: Video,
@@ -58,28 +59,12 @@ const INTERVIEW_MODE_ICON = {
   onsite: MapPin,
 } as const;
 
-const INTERVIEW_STATUS_META = {
-  scheduled: {
-    labelKey: "scheduled",
-    variant: "neutral" as const,
-    accent: "bg-status-quiet-ink",
-  },
-  completed: {
-    labelKey: "completed",
-    variant: "secondary" as const,
-    accent: "bg-chartreuse-signal",
-  },
-  canceled: {
-    labelKey: "canceled",
-    variant: "danger" as const,
-    accent: "bg-destructive",
-  },
-  no_show: {
-    labelKey: "noShow",
-    variant: "danger" as const,
-    accent: "bg-destructive",
-  },
-};
+const INTERVIEW_STATUS_LABEL_KEY = {
+  scheduled: "scheduled",
+  completed: "completed",
+  canceled: "canceled",
+  no_show: "noShow",
+} as const;
 
 function providerLabelFor(provider: string) {
   if (provider === "google_calendar") return "Google Calendar";
@@ -116,10 +101,10 @@ export function InterviewCard({
     minute: "2-digit",
   });
   const ModeIcon = INTERVIEW_MODE_ICON[interview.mode];
-  const statusMeta = INTERVIEW_STATUS_META[interview.status];
   const isPast = interview.status !== "scheduled";
   // Scheduled, but its time has gone by: somebody still has to close it.
   const endedUnclosed = interview.status === "scheduled" && Boolean(interview.endedUnclosed);
+  const statusTone = interviewTone(endedUnclosed ? "needs_closing" : interview.status);
   const others = interview.participants.filter((p) => p.role !== "lead");
 
   function update(status: "completed" | "canceled" | "no_show") {
@@ -168,7 +153,7 @@ export function InterviewCard({
     >
       <span
         aria-hidden
-        className={cn("absolute inset-y-0 left-0 w-1", statusMeta.accent)}
+        className={cn("absolute inset-y-0 left-0 w-1", TONE_DOT_CLASS[statusTone])}
       />
       <div className="space-y-3 p-6 pl-7">
         {/* Title row: title left, status + edit right */}
@@ -201,7 +186,7 @@ export function InterviewCard({
                 }
               />
             ) : null}
-            <Badge variant={statusMeta.variant}>{t(statusMeta.labelKey)}</Badge>
+            <StatusPill tone={statusTone}>{t(INTERVIEW_STATUS_LABEL_KEY[interview.status])}</StatusPill>
           </div>
         </div>
 

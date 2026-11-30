@@ -99,7 +99,7 @@ export function CaptchaConnectPanel({
   const [open, setOpen] = useState(configured);
   const [togglePending, startToggle] = useTransition();
 
-  const statusTone = configured ? (isActive ? "on" : "off") : "neutral";
+  const statusTone = configured ? (isActive ? "success" : "neutral") : "neutral";
   const statusLabel = configured
     ? isActive
       ? t("protecting")

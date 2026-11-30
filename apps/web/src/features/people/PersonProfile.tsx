@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { Route } from "next";
 import {
   ArrowLeft,
-  Briefcase,
   UserRoundX,
 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
@@ -222,8 +221,7 @@ async function SpecialtiesCard({ profile }: { profile: PersonProfileData }) {
         {profile.specialties && profile.specialties.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {profile.specialties.map((s) => (
-              <Badge key={s} variant="neutral" dot={false}>
-                <Briefcase className="size-3" />
+              <Badge key={s} variant="secondary">
                 {s}
               </Badge>
             ))}

@@ -18,12 +18,12 @@ export function providerStatusLabel(
   return INTEGRATION_STATE_LABEL[state];
 }
 
-/** Pill tone for a provider panel: attention states use the warn tone. */
+/** Pill tone for a provider panel: attention states use the warning tone. */
 export function providerStatusTone<T extends string>(
   health: Pick<IntegrationHealthView, "state"> | null | undefined,
   configuredTone: T,
-): T | "warn" {
+): T | "warning" {
   if (!health || health.state === "connected") return configuredTone;
   if (health.state === "not_connected") return configuredTone;
-  return "warn";
+  return "warning";
 }

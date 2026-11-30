@@ -62,8 +62,8 @@ export function CalConnectPanel({
 
   const statusTone = status.hasApiKey
     ? status.enabled
-      ? "on"
-      : "off"
+      ? "success"
+      : "neutral"
     : "neutral";
   const statusLabel = status.hasApiKey
     ? status.enabled

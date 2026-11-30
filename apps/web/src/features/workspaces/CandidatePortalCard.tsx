@@ -29,7 +29,8 @@ import type {
   PortalAuthConfig,
   PortalAuthRequirements,
 } from "@/lib/portal-auth-methods-core";
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import {
   IdentificationCardDuotoneIcon,
   SpinnerIcon,
@@ -353,7 +354,7 @@ export function CandidatePortalCard({
             icon={IdentificationCardDuotoneIcon}
             title={t("portalTitle")}
             badge={
-              <StatusPill tone={optimisticEnabled ? "on" : "off"}>
+              <StatusPill tone={optimisticEnabled ? "success" : "neutral"}>
                 {optimisticEnabled ? t("active") : t("disabled")}
               </StatusPill>
             }

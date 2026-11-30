@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import type { InterviewsToSchedule, TodayInterview } from "@/features/dashboard/widgets";
 import { Tile, TileHeader, TileLink, EmptyHint } from "./primitives";
+import { StatusPill } from "@/components/ui/status-pill";
 
 /** Google Calendar's day view for a `YYYY-MM-DD` date (no per-event deep link is stored). */
 function googleDayUrl(date: string) {
@@ -77,7 +78,7 @@ export function TodayInterviews({
                       </span>
                     ) : null}
                   </div>
-                  <Badge variant="neutral" dot={false} className="shrink-0">
+                  <Badge variant="secondary" className="shrink-0">
                     {iv.label}
                   </Badge>
                 </Link>
@@ -166,9 +167,9 @@ export function TodayInterviews({
                         {c.job} · {c.stage}
                       </p>
                     </div>
-                    <Badge variant={c.ageDays > 3 ? "warning" : "neutral"} dot={false} className="shrink-0">
+                    <StatusPill tone={c.ageDays > 3 ? "warning" : "neutral"} dot={false} className="shrink-0">
                       {c.ageDays <= 0 ? t("today") : t("days", { count: c.ageDays })}
-                    </Badge>
+                    </StatusPill>
                   </Link>
                 </li>
               ))}

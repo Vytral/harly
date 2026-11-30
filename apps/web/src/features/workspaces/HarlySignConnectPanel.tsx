@@ -76,7 +76,7 @@ export function HarlySignConnectPanel({
         name="Harly Sign"
         description={description}
         statusLabel={t("connected")}
-        statusTone="on"
+        statusTone="success"
         action={
           <Button variant="outline" asChild>
             <Link href="/settings/signature">

@@ -4,7 +4,8 @@ import { useTransition } from "react";
 import { useTranslations } from "next-intl";
 
 import { authClient } from "@harly/auth/client";
-import { SectionHeader, StatusPill, BrandTile } from "@/features/workspaces/settings-ui";
+import { SectionHeader, BrandTile } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import { SsoDuotoneIcon, CheckIcon } from "@/components/ui/icons/phosphor";
 import { Card } from "@/components/ui/card";
 import { SsoConfigDrawer } from "@/features/security/SsoConfigDrawer";
@@ -103,9 +104,9 @@ export function SsoCard({
         description={t("description")}
         badge={
           anyConfigured || hasEnterpriseSso ? (
-            <StatusPill tone="on">{t("configuredBadge")}</StatusPill>
+            <StatusPill tone="success">{t("configuredBadge")}</StatusPill>
           ) : (
-            <StatusPill tone="off">{t("notConfiguredBadge")}</StatusPill>
+            <StatusPill tone="neutral">{t("notConfiguredBadge")}</StatusPill>
           )
         }
       />
@@ -198,10 +199,10 @@ export function SsoCard({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <StatusPill tone={provider.enabled ? "on" : "off"}>
+                  <StatusPill tone={provider.enabled ? "success" : "neutral"}>
                     {provider.enabled ? t("active") : t("disabled")}
                   </StatusPill>
-                  <StatusPill tone={provider.domainVerified ? "on" : "off"}>
+                  <StatusPill tone={provider.domainVerified ? "success" : "neutral"}>
                     {provider.domainVerified ? t("domainVerified") : t("domainUnverified")}
                   </StatusPill>
                   <SsoProviderDrawer existingProvider={provider} />

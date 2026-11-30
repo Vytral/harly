@@ -2,6 +2,7 @@ import { CheckCircle2, Clock, Mail, MailOpen, Send, ShieldCheck, XCircle, BellRi
 import { useLocale, useTranslations } from "next-intl";
 
 import type { SignatureTimeline as Timeline, SignatureTimelineEntry } from "@/lib/esign/native/timeline";
+import { TONE_CHIP_CLASS } from "@/lib/status-tone";
 
 const ICONS: Record<SignatureTimelineEntry["kind"], typeof Send> = {
   sent: Send,
@@ -17,12 +18,7 @@ const ICONS: Record<SignatureTimelineEntry["kind"], typeof Send> = {
   completed: CheckCircle2,
 };
 
-const TONES: Record<SignatureTimelineEntry["tone"], string> = {
-  neutral: "bg-card-inset text-soft-ink",
-  success: "bg-success-olive/10 text-success-olive",
-  warning: "bg-warning-clay/10 text-warning-clay",
-  danger: "bg-danger-rust/10 text-danger-rust",
-};
+const TONES: Record<SignatureTimelineEntry["tone"], string> = TONE_CHIP_CLASS;
 
 function when(date: Date | string, locale: string) {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(date));

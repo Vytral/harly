@@ -36,20 +36,14 @@ import {
 import { OfferFieldPlacementDialog } from "@/features/offers/OfferFieldPlacementDialog";
 import {
   formatOfferComp,
-  OFFER_STATUS_META,
   type CandidateOfferItem,
 } from "@/features/offers/shared";
+import { StatusPill } from "@/components/ui/status-pill";
+import { offerApprovalTone, offerTone, TONE_DOT_CLASS } from "@/lib/status-tone";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ShortDate, RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
-
-const STATUS_ACCENT: Record<string, string> = {
-  neutral: "bg-muted-foreground/25",
-  info: "bg-status-quiet-ink",
-  success: "bg-chartreuse-signal",
-  danger: "bg-destructive",
-};
 
 type ActionResult = { success: boolean; error?: string; warning?: string };
 
@@ -144,7 +138,7 @@ export function OffersPanel({
       ) : (
         <div className="space-y-4 duration-300 animate-in fade-in slide-in-from-bottom-1">
           {offers.map((offer) => {
-            const meta = OFFER_STATUS_META[offer.status];
+            const tone = offerTone(offer.status, { expiresAt: offer.expiresAt });
             const comp = formatOfferComp(offer, locale);
             const startDate = offer.startDate;
             const expiresAt = offer.expiresAt;
@@ -163,7 +157,7 @@ export function OffersPanel({
               >
                 <span
                   aria-hidden
-                  className={cn("absolute inset-y-0 left-0 w-1", STATUS_ACCENT[meta.variant])}
+                  className={cn("absolute inset-y-0 left-0 w-1", TONE_DOT_CLASS[tone])}
                 />
                 <div className="space-y-4 p-5 pl-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -171,11 +165,11 @@ export function OffersPanel({
                       <p className="text-sm text-muted-foreground">{offer.jobTitle}</p>
                       <div className="mt-0.5 flex flex-wrap items-center gap-2">
                         <p className="text-base font-semibold tracking-tight">{offer.title}</p>
-                        <Badge variant={approvalPending ? "info" : meta.variant}>
+                        <StatusPill tone={approvalPending ? offerApprovalTone("pending") : tone}>
                           {approvalPending ? t("waitingForApproval") : t(`statusLabel.${offer.status}`)}
-                        </Badge>
+                        </StatusPill>
                         {offer.status === "draft" && !approvalPending && offer.requiresApproval && offer.readyToSend ? (
-                          <Badge variant="success">{t("approved")}</Badge>
+                          <StatusPill tone={offerApprovalTone("approved")}>{t("approved")}</StatusPill>
                         ) : null}
                       </div>
                     </div>

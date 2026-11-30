@@ -30,7 +30,7 @@ import {
 import type { TaskItem } from "./shared";
 import {
   OwnerAvatar,
-  PRIORITY,
+  priorityStyle,
   RelativeDate,
   STATUS_COLOR,
   STATUS_ICON,
@@ -145,7 +145,7 @@ export function TaskCardView({
 }) {
   const t = useTranslations("features.tasks.taskCard");
   const StatusIcon = STATUS_ICON[task.status];
-  const prio = PRIORITY[task.priority];
+  const prio = priorityStyle(task.priority);
   const done = task.status === "completed";
 
   return (

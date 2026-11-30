@@ -82,6 +82,7 @@ import { cn } from "@/lib/utils";
 import { ariaKeys, withHint, type ShortcutId } from "@/components/dashboard/shortcuts/catalog";
 import { usePublishCandidateActions } from "@/components/dashboard/shortcuts/candidate-actions";
 import { useShortcut } from "@/components/dashboard/shortcuts/useShortcut";
+import { StatusPill } from "@/components/ui/status-pill";
 
 function isPdfResume(
   url: string,
@@ -739,9 +740,9 @@ export function CandidateActionBar({
         </div>
 
         {isHired ? (
-          <Badge variant="success" className="ml-auto">
+          <StatusPill tone="success" className="ml-auto">
             {t("hired")}
-          </Badge>
+          </StatusPill>
         ) : (
           <div className="ml-auto flex items-center gap-2 max-sm:w-full">
             {reject}

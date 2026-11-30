@@ -19,11 +19,8 @@ import {
 } from "@/features/workspaces/mailbox-settings-actions";
 import type { WorkspaceInboundEmailStatus } from "@/lib/email/config";
 import type { MailboxStatus } from "@/lib/mailbox/config";
-import {
-  SectionHeader,
-  StatCell,
-  StatusPill,
-} from "@/features/workspaces/settings-ui";
+import { SectionHeader, StatCell } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { PostmarkLogo, ResendLogo } from "@/components/ui/icons/brands";
 import {
@@ -85,9 +82,9 @@ export function ReplyHandlingSettingsCard({
     mode === "mailbox" ? mailboxStatus.enabled : inboundStatus.enabled;
 
   const badge = bothEnabled ? (
-    <StatusPill tone="warn">{t("chooseOneMode")}</StatusPill>
+    <StatusPill tone="warning">{t("chooseOneMode")}</StatusPill>
   ) : configured ? (
-    <StatusPill tone={enabled ? "on" : "off"}>
+    <StatusPill tone={enabled ? "success" : "neutral"}>
       {enabled ? t("statusConnected") : t("statusDisabled")}
     </StatusPill>
   ) : (

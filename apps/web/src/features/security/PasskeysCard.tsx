@@ -8,7 +8,8 @@ import { formatDistanceToNow } from "date-fns";
 import { dateFnsLocale } from "@/lib/date-fns-locale";
 import { randomId } from "@/lib/utils";
 
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import {
   FingerPrintDuotoneIcon,
   TrashIcon,
@@ -129,7 +130,7 @@ export function PasskeysCard({
         title={t("title")}
         description={t("description")}
         badge={
-          <StatusPill tone={passkeyList.length > 0 ? "on" : "neutral"}>
+          <StatusPill tone={passkeyList.length > 0 ? "success" : "neutral"}>
             {passkeyList.length === 0
               ? t("noneRegistered")
               : t("passkeyCount", { count: passkeyList.length })}

@@ -10,7 +10,8 @@ import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ArrowsClockwiseIcon, DownloadDuotoneIcon } from "@/components/ui/icons/phosphor";
-import { SectionHeader, StatCell, StatusPill, type PillTone } from "@/features/workspaces/settings-ui";
+import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
+import { SectionHeader, StatCell } from "@/features/workspaces/settings-ui";
 
 import {
   cancelUpdateRequestAction,
@@ -50,14 +51,14 @@ export type UpdatesView = {
   timezone: string;
 };
 
-const STATUS_TONE: Record<UpdateStatus, PillTone> = {
-  pending: "warn",
-  claimed: "warn",
-  running: "warn",
-  succeeded: "on",
-  failed: "warn",
-  rolled_back: "warn",
-  cancelled: "off",
+const STATUS_TONE: Record<UpdateStatus, StatusPillTone> = {
+  pending: "info",
+  claimed: "info",
+  running: "info",
+  succeeded: "success",
+  failed: "danger",
+  rolled_back: "warning",
+  cancelled: "neutral",
 };
 
 export function formatWhen(iso: string, timeZone: string, locale: string): string {
@@ -115,11 +116,11 @@ export function UpdatesPanel({ view }: { view: UpdatesView }) {
   }
 
   const headline = active
-    ? { tone: "warn" as const, text: tStatus(active.status) }
+    ? { tone: "warning" as const, text: tStatus(active.status) }
     : updateAvailable && view.latestVersion
-      ? { tone: "warn" as const, text: t("updateAvailable", { version: view.latestVersion }) }
+      ? { tone: "warning" as const, text: t("updateAvailable", { version: view.latestVersion }) }
       : view.latestVersion
-        ? { tone: "on" as const, text: t("upToDate") }
+        ? { tone: "success" as const, text: t("upToDate") }
         : { tone: "neutral" as const, text: t("notChecked") };
 
   return (

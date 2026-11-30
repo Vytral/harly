@@ -42,17 +42,12 @@ import {
   dirTh,
   dirTr,
 } from "@/features/candidates/directory-chrome";
-import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { cn } from "@/lib/utils";
 import { scoreBand } from "@/lib/evaluation/score-band";
 
-const SOURCE_TONE: Record<string, StatusPillTone> = {
-  applied: "info",
-  imported: "neutral",
-  sourced: "success",
-  referred: "warning",
-};
+/** Sources with a translated label. A source is taxonomy, not a status: no tone. */
+const KNOWN_SOURCES = new Set(["applied", "imported", "sourced", "referred"]);
 
 const RECOMMENDATION_CLASS: Record<string, string> = {
   strong_yes: "bg-primary/10 text-primary",
@@ -68,7 +63,7 @@ function hasKey(map: object, key: string): boolean {
 }
 
 function sourceLabel(t: PoolT, source: string): string {
-  return hasKey(SOURCE_TONE, source) ? t(`sources.${source}`) : source;
+  return KNOWN_SOURCES.has(source) ? t(`sources.${source}`) : source;
 }
 
 function recommendationLabel(t: PoolT, recommendation: string): string | undefined {
@@ -210,9 +205,7 @@ export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
 
   function renderSource(candidate: PoolCandidate) {
     return (
-      <StatusPill tone={SOURCE_TONE[candidate.source] ?? "neutral"} size="sm">
-        {sourceLabel(t, candidate.source)}
-      </StatusPill>
+      <Badge variant="secondary">{sourceLabel(t, candidate.source)}</Badge>
     );
   }
 

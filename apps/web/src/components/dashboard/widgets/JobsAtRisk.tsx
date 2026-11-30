@@ -3,9 +3,9 @@ import { useTranslations } from "next-intl";
 import type { Route } from "next";
 import { TriangleAlert } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import type { RiskJob } from "@/features/dashboard/widgets";
 import { Tile, TileHeader, TileLink, EmptyHint } from "./primitives";
+import { StatusPill } from "@/components/ui/status-pill";
 
 const severityVariant: Record<
   RiskJob["severity"],
@@ -46,12 +46,9 @@ export function JobsAtRisk({
                       {t(job.reasonCode)}
                     </p>
                   </div>
-                  <Badge
-                    variant={severityVariant[job.severity]}
-                    className="shrink-0"
-                  >
+                  <StatusPill tone={severityVariant[job.severity]} className="shrink-0">
                     {t(job.severity)}
-                  </Badge>
+                  </StatusPill>
                 </Link>
               </li>
             ))}

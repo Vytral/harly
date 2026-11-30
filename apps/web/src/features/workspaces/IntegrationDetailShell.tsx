@@ -4,7 +4,7 @@ import type { ComponentType, ReactNode } from "react";
 import { useRef } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
-import { StatusPill, type PillTone } from "@/features/workspaces/settings-ui";
+import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 
 type Logo = ComponentType<{ className?: string }>;
@@ -30,7 +30,7 @@ export function IntegrationHeader({
   name: string;
   description: ReactNode;
   statusLabel: string;
-  statusTone: PillTone;
+  statusTone: StatusPillTone;
   action?: ReactNode;
 }) {
   return (

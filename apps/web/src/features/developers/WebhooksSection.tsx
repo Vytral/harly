@@ -31,7 +31,9 @@ import {
   type EventOption,
   type VerifyLanguage,
 } from "@/features/developers/webhook-ui";
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
+import { integrationTone } from "@/lib/status-tone";
 import {
   ArrowsClockwiseIcon,
   ArrowUpRightIcon,
@@ -98,17 +100,11 @@ type DeliveryRow = {
   durationMs: number | null;
 };
 
-const HEALTH_PILL: Record<
-  EndpointHealth,
-  { tone: "on" | "off" | "warn" | "neutral"; className?: string }
-> = {
-  active: { tone: "on" },
-  paused: { tone: "off" },
-  failing: {
-    tone: "warn",
-    className: "bg-danger-rust/10 text-danger-rust",
-  },
-  new: { tone: "neutral" },
+const HEALTH_TONE: Record<EndpointHealth, StatusPillTone> = {
+  active: integrationTone("connected"),
+  paused: "neutral",
+  failing: integrationTone("failed"),
+  new: "neutral",
 };
 
 const MAX_CHIPS = 4;
@@ -343,7 +339,6 @@ function EndpointRow({
   const tUi = useTranslations("features.developers.developersUi");
   const locale = useLocale();
   const health = endpointHealth(hook.enabled, hook.lastDelivery);
-  const pill = HEALTH_PILL[health];
   const label = (value: string) => events.find((e) => e.value === value)?.label ?? value;
   const shown = hook.events.slice(0, MAX_CHIPS);
   const more = hook.events.length - shown.length;
@@ -354,7 +349,7 @@ function EndpointRow({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-            <StatusPill tone={pill.tone} className={pill.className}>
+            <StatusPill tone={HEALTH_TONE[health]}>
               {t(`health.${health}`)}
             </StatusPill>
             <span
@@ -966,7 +961,7 @@ function DeliveryItem({
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill
-              tone={ok ? "on" : inFlight ? "neutral" : "warn"}
+              tone={ok ? "success" : inFlight ? "neutral" : "warning"}
               className={failed ? "bg-danger-rust/10 text-danger-rust" : undefined}
             >
               {statusLabel}

@@ -11,14 +11,14 @@ import {
   createApiKeyAction,
   revokeApiKeyAction,
 } from "@/features/developers/actions";
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import {
   DotsThreeVerticalIcon,
   KeyDuotoneIcon,
   PlusIcon,
   SpinnerIcon,
 } from "@/components/ui/icons/phosphor";
-import { Badge } from "@/components/ui/badge";
 import { SecretField } from "@/components/ui/secret-field";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -293,9 +293,9 @@ function ApiKeysSection({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="truncate font-medium">{key.name}</span>
                     {key.revokedAt ? (
-                      <Badge variant="danger">{t("revoked")}</Badge>
+                      <StatusPill tone="danger">{t("revoked")}</StatusPill>
                     ) : (
-                      <StatusPill tone={key.environment === "live" ? "on" : "warn"} dot={false}>
+                      <StatusPill tone={key.environment === "live" ? "success" : "neutral"} dot={false}>
                         {key.environment === "live" ? t("live") : t("test")}
                       </StatusPill>
                     )}

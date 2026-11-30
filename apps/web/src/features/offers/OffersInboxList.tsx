@@ -2,12 +2,12 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useTranslations } from "next-intl";
 
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/status-pill";
 import { ShortDate } from "@/lib/date-hydration";
+import { offerApprovalTone, offerTone } from "@/lib/status-tone";
 
 import type { OfferInboxItem } from "./inbox";
-import { OFFER_STATUS_META } from "./shared";
 
 /** Link to the candidate profile with the offer's application in focus. */
 export function offerCandidateHref(item: Pick<OfferInboxItem, "candidateId" | "applicationId">): string {
@@ -45,18 +45,18 @@ export function OffersInboxList({
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={OFFER_STATUS_META[item.status].variant}>{tStatus(item.status)}</Badge>
+              <StatusPill tone={offerTone(item.status, { expiresAt: item.expiresAt })}>{tStatus(item.status)}</StatusPill>
               {item.status === "draft" && item.approvalStatus === "pending" ? (
-                <Badge variant="warning">{t("approval.pending")}</Badge>
+                <StatusPill tone={offerApprovalTone("pending")}>{t("approval.pending")}</StatusPill>
               ) : null}
               {item.status === "draft" && item.approvalStatus === "approved" ? (
-                <Badge variant="success">{t("approval.approved")}</Badge>
+                <StatusPill tone={offerApprovalTone("approved")}>{t("approval.approved")}</StatusPill>
               ) : null}
               {item.status === "draft" && item.approvalStatus === "rejected" ? (
-                <Badge variant="danger">{t("approval.rejected")}</Badge>
+                <StatusPill tone={offerApprovalTone("rejected")}>{t("approval.rejected")}</StatusPill>
               ) : null}
               {item.status === "draft" && item.approvalStatus === null && item.requiresApproval ? (
-                <Badge variant="neutral">{t("approval.notRequested")}</Badge>
+                <StatusPill tone="neutral">{t("approval.notRequested")}</StatusPill>
               ) : null}
             </div>
             <p className="w-40 text-right text-[12.5px] tabular-nums text-soft-ink max-sm:w-full max-sm:text-left">

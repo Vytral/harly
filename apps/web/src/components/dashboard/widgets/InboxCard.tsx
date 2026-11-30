@@ -3,9 +3,9 @@ import { useTranslations } from "next-intl";
 import type { Route } from "next";
 import { FileCheck, FileSignature } from "lucide-react";
 
-import { Badge } from "@/components/ui/badge";
 import type { InboxItem } from "@/features/dashboard/widgets";
 import { Tile, TileHeader, TileLink } from "./primitives";
+import { StatusPill } from "@/components/ui/status-pill";
 
 /**
  * Approval requests waiting on the viewer: jobs assigned to them to approve
@@ -53,9 +53,9 @@ export function InboxCard({
                       : t("jobAwaitingApproval")}
                   </p>
                 </div>
-                <Badge variant={item.ageDays > 3 ? "warning" : "neutral"} className="shrink-0">
+                <StatusPill tone={item.ageDays > 3 ? "warning" : "info"} className="shrink-0">
                   {item.ageDays <= 0 ? t("newToday") : t("waiting", { count: item.ageDays })}
-                </Badge>
+                </StatusPill>
               </Link>
             </li>
           ))}

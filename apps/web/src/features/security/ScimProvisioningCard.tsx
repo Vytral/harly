@@ -9,7 +9,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import { ensureSensitiveActionReauth } from "@/features/security/reauth-client";
 import { createScimTokenAction, revokeScimTokenAction, type ScimTokenSummary } from "@/features/security/scim-actions";
 import { copyText } from "@/lib/utils";
@@ -42,7 +43,7 @@ export function ScimProvisioningCard({ tokens, workspaceId, isOwner }: { tokens:
   }
   return (
     <Card className="gap-5 p-6">
-      <SectionHeader icon={KeyRound} title={t("title")} description={t("description")} badge={<StatusPill tone={tokens.some((token) => !token.revokedAt) ? "on" : "off"}>{tokens.some((token) => !token.revokedAt) ? t("configured") : t("notConfigured")}</StatusPill>} />
+      <SectionHeader icon={KeyRound} title={t("title")} description={t("description")} badge={<StatusPill tone={tokens.some((token) => !token.revokedAt) ? "success" : "neutral"}>{tokens.some((token) => !token.revokedAt) ? t("configured") : t("notConfigured")}</StatusPill>} />
       <div className="rounded-xl border border-border/70 bg-muted/20 p-4 text-sm text-muted-foreground">
         {t.rich("endpoint", { workspaceId, code: (chunks) => <code className="text-foreground">{chunks}</code> })}
       </div>

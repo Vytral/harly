@@ -8,14 +8,13 @@ import {
 } from "@harly/db/stage-kind";
 
 /**
- * Visual meaning of pipeline stages. Everything here is driven by the stage
+ * Visual meaning of pipeline stages (status colours live in lib/status-tone.ts).
+ * Everything here is driven by the stage
  * kind (or the application outcome), never by the display name. Names are
  * shown as text; they never decide a colour, a position or a terminal state.
  *
  * Client-safe: imports only the kind module, not the database client.
  */
-
-export type StageTone = "neutral" | "progress" | "success" | "danger" | "quiet";
 
 export type StageSource = {
   id?: string;
@@ -38,21 +37,6 @@ export function stageDisplayName(stage: StageSource) {
   return trimmed || STAGE_KIND_LABELS[kindOf(stage)];
 }
 
-export function stageTone(kind: StageKind): StageTone {
-  switch (kind) {
-    case "hired":
-      return "success";
-    case "rejected":
-      return "danger";
-    case "withdrawn":
-      return "quiet";
-    case "offer":
-      return "progress";
-    default:
-      return "neutral";
-  }
-}
-
 export const OUTCOME_LABELS: Record<ApplicationOutcome, string> = {
   active: "Active",
   hired: "Hired",
@@ -66,10 +50,6 @@ export function outcomeLabel(outcome: ApplicationOutcome) {
 
 export function isApplicationOutcome(value: unknown): value is ApplicationOutcome {
   return typeof value === "string" && Object.hasOwn(OUTCOME_LABELS, value);
-}
-
-export function outcomeTone(outcome: ApplicationOutcome): StageTone {
-  return outcome === "active" ? "neutral" : stageTone(outcome);
 }
 
 /**

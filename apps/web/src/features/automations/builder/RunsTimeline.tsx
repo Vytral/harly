@@ -19,6 +19,7 @@ import {
 import { actionMeta } from "./catalog";
 import { BuilderSelect } from "./inspector/BuilderSelect";
 import type { SerializedRun, SerializedRunStep } from "./types";
+import { automationRunTone } from "@/lib/status-tone";
 
 /**
  * Run history for a workflow: the latest runs with status badges, each
@@ -533,18 +534,18 @@ function StatusBadge({ status }: { status: string }) {
   const t = useTranslations("features.automations.runsTimeline");
   const reduceMotion = useReducedMotion();
   const statusMap: Record<string, { icon: typeof ClockIcon; tone: StatusPillTone; label: string }> = {
-    running: { icon: ClockIcon, tone: "info", label: t("statusBadges.running") },
-    succeeded: { icon: CheckCircleIcon, tone: "success", label: t("statusBadges.succeeded") },
-    failed: { icon: XCircleIcon, tone: "danger", label: t("statusBadges.failed") },
-    skipped: { icon: ProhibitIcon, tone: "neutral", label: t("statusBadges.skipped") },
-    dead_letter: { icon: XCircleIcon, tone: "danger", label: t("statusBadges.deadLetter") },
-    cancelled: { icon: ProhibitIcon, tone: "neutral", label: t("statusBadges.cancelled") },
-    waiting: { icon: ClockIcon, tone: "neutral", label: t("statusBadges.waiting") },
-    retrying: { icon: ClockIcon, tone: "info", label: t("statusBadges.retrying") },
-    completed_with_warnings: { icon: CheckCircleIcon, tone: "warning", label: t("statusBadges.completedWithWarnings") },
-    stopped: { icon: ProhibitIcon, tone: "neutral", label: t("statusBadges.stopped") },
-    uncertain: { icon: XCircleIcon, tone: "danger", label: t("statusBadges.uncertain") },
-    queued: { icon: ClockIcon, tone: "neutral", label: t("statusBadges.queued") },
+    running: { icon: ClockIcon, tone: automationRunTone("running"), label: t("statusBadges.running") },
+    succeeded: { icon: CheckCircleIcon, tone: automationRunTone("succeeded"), label: t("statusBadges.succeeded") },
+    failed: { icon: XCircleIcon, tone: automationRunTone("failed"), label: t("statusBadges.failed") },
+    skipped: { icon: ProhibitIcon, tone: automationRunTone("skipped"), label: t("statusBadges.skipped") },
+    dead_letter: { icon: XCircleIcon, tone: automationRunTone("dead_letter"), label: t("statusBadges.deadLetter") },
+    cancelled: { icon: ProhibitIcon, tone: automationRunTone("cancelled"), label: t("statusBadges.cancelled") },
+    waiting: { icon: ClockIcon, tone: automationRunTone("waiting"), label: t("statusBadges.waiting") },
+    retrying: { icon: ClockIcon, tone: automationRunTone("retrying"), label: t("statusBadges.retrying") },
+    completed_with_warnings: { icon: CheckCircleIcon, tone: automationRunTone("completed_with_warnings"), label: t("statusBadges.completedWithWarnings") },
+    stopped: { icon: ProhibitIcon, tone: automationRunTone("stopped"), label: t("statusBadges.stopped") },
+    uncertain: { icon: XCircleIcon, tone: automationRunTone("uncertain"), label: t("statusBadges.uncertain") },
+    queued: { icon: ClockIcon, tone: automationRunTone("queued"), label: t("statusBadges.queued") },
   };
   const selected = statusMap[status] ?? { icon: ClockIcon, tone: "neutral" as const, label: status };
   const Icon = selected.icon;

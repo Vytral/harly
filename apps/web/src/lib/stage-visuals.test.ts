@@ -6,10 +6,8 @@ import {
   kindOf,
   outcomeForStage,
   outcomeLabel,
-  outcomeTone,
   PORTAL_OUTCOME_LABELS,
   stageDisplayName,
-  stageTone,
   type StageSource,
 } from "@/lib/stage-visuals";
 
@@ -40,13 +38,6 @@ describe("stage display", () => {
     expect(stageDisplayName({ name: "   ", kind: "interview" })).toBe("Interview");
   });
 
-  it("tones stages by kind, so custom and renamed stages get the neutral tone", () => {
-    expect(stageTone("hired")).toBe("success");
-    expect(stageTone("rejected")).toBe("danger");
-    expect(stageTone("withdrawn")).toBe("quiet");
-    expect(stageTone("offer")).toBe("progress");
-    expect(stageTone("custom")).toBe("neutral");
-  });
 });
 
 describe("outcomes and portal labels", () => {
@@ -56,10 +47,7 @@ describe("outcomes and portal labels", () => {
     expect(outcomeForStage({ name: "Hired", kind: null })).toBe("hired");
   });
 
-  it("tones outcomes and labels them plainly", () => {
-    expect(outcomeTone("active")).toBe("neutral");
-    expect(outcomeTone("hired")).toBe("success");
-    expect(outcomeTone("rejected")).toBe("danger");
+  it("labels outcomes plainly", () => {
     expect(outcomeLabel("withdrawn")).toBe("Withdrawn");
   });
 

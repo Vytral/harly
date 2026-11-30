@@ -1,3 +1,5 @@
+import { documentStateTone, type StatusTone } from "@/lib/status-tone";
+
 /** Column template for the hub list; the route's loading skeleton uses the same one. */
 export const DOCUMENT_LIST_GRID =
   "md:grid-cols-[2.5rem_minmax(14rem,2.2fr)_8.5rem_minmax(7rem,1fr)_minmax(7rem,1fr)_7.5rem_6.5rem]";
@@ -23,22 +25,14 @@ export type DocumentLabelTranslator = (
   values?: Record<string, string | number | Date>,
 ) => string;
 
-export const DOCUMENT_STATUS_META = {
-  active: { className: "bg-lime-wash text-sage-ink" },
-  archived: { className: "bg-soft-kraft text-soft-ink" },
-} as const;
+export const DOCUMENT_STATUSES = ["active", "archived"] as const;
 
-/** Labels live in `labels.documents.signatureStatus.<key>`. */
-export const SIGNATURE_STATUS_META = {
-  unsigned: { className: "bg-soft-kraft text-soft-ink" },
-  pending: { className: "bg-warning-clay/10 text-warning-clay" },
-  signed: { className: "bg-lime-wash text-sage-ink" },
-  declined: { className: "bg-danger-rust/10 text-danger-rust" },
-  expired: { className: "bg-danger-rust/10 text-danger-rust" },
-} as const;
+/** Labels live in `labels.documents.signatureStatus.<key>`; tones in `lib/status-tone.ts`. */
+export const SIGNATURE_STATUSES = ["unsigned", "pending", "signed", "declined", "expired"] as const;
 
-/** Why an expiry/state chip reads the way it does, shared by hub rows and the detail header. */
-export type DocumentStateTone = "neutral" | "success" | "warning" | "danger";
+export function isSignatureStatus(value: string): value is SignatureStatus {
+  return (SIGNATURE_STATUSES as readonly string[]).includes(value);
+}
 
 /**
  * One combined, scannable state for a document. Archived wins, then the
@@ -52,30 +46,25 @@ export function documentStateMeta(
     expiresAt: string | null;
   },
   t: DocumentLabelTranslator,
-): { key: string; label: string; tone: DocumentStateTone } {
-  const stateKey = documentStateKey(document);
-  return { key: stateKey.key, label: t(`state.${stateKey.key}`), tone: stateKey.tone };
+): { key: string; label: string; tone: StatusTone } {
+  const key = documentStateKey(document);
+  return { key, label: t(`state.${key}`), tone: documentStateTone(key) };
 }
 
 function documentStateKey(document: {
   status: string;
   signatureStatus: string;
   expiresAt: string | null;
-}): { key: string; tone: DocumentStateTone } {
-  if (document.status === "archived") return { key: "archived", tone: "neutral" };
+}): string {
+  if (document.status === "archived") return "archived";
   switch (document.signatureStatus) {
     case "pending":
-      return { key: "pending", tone: "warning" };
     case "signed":
-      return { key: "signed", tone: "success" };
     case "declined":
-      return { key: "declined", tone: "danger" };
     case "expired":
-      return { key: "expired", tone: "danger" };
+      return document.signatureStatus;
     default:
-      return document.expiresAt && new Date(document.expiresAt).getTime() < Date.now()
-        ? { key: "lapsed", tone: "danger" }
-        : { key: "active", tone: "neutral" };
+      return document.expiresAt && new Date(document.expiresAt).getTime() < Date.now() ? "lapsed" : "active";
   }
 }
 
@@ -84,7 +73,7 @@ export function describeExpiry(
   expiresAt: string | null,
   t: DocumentLabelTranslator,
   now: number = Date.now(),
-): { label: string; tone: DocumentStateTone; days: number } | null {
+): { label: string; tone: StatusTone; days: number } | null {
   if (!expiresAt) return null;
   const days = Math.round((new Date(expiresAt).getTime() - now) / 86_400_000);
   if (days < 0) return { label: t("expiry.passed", { count: -days }), tone: "danger", days };
@@ -97,16 +86,6 @@ export function describeExpiry(
 }
 
 export type SignerState = "waiting" | "invited" | "signed" | "declined" | "voided" | "expired";
-
-/** Labels live in `labels.documents.signerState.<state>`. */
-export const SIGNER_STATE_META: Record<SignerState, { tone: DocumentStateTone }> = {
-  waiting: { tone: "neutral" },
-  invited: { tone: "warning" },
-  signed: { tone: "success" },
-  declined: { tone: "danger" },
-  voided: { tone: "neutral" },
-  expired: { tone: "danger" },
-};
 
 /** Per-signer state from the recipient row; a sent link past its expiry reads as expired. */
 export function deriveSignerState(
@@ -184,8 +163,8 @@ export type GenerateTargetOption = {
   jobTitle: string;
 };
 
-export type DocumentStatus = keyof typeof DOCUMENT_STATUS_META;
-export type SignatureStatus = keyof typeof SIGNATURE_STATUS_META;
+export type DocumentStatus = (typeof DOCUMENT_STATUSES)[number];
+export type SignatureStatus = (typeof SIGNATURE_STATUSES)[number];
 export type DocumentAssociationType =
   | "workspace"
   | "job"

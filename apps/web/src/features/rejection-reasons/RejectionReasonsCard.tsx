@@ -6,7 +6,6 @@ import { Archive, Pencil, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { toast } from "@/lib/notification-island/toast";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,6 +16,7 @@ import {
   setRejectionReasonArchivedAction,
 } from "@/features/rejection-reasons/actions";
 import type { RejectionReasonOption } from "@/features/rejection-reasons/shared";
+import { StatusPill } from "@/components/ui/status-pill";
 
 /**
  * Workspace catalog of rejection reasons (Settings → Company & brand).
@@ -81,7 +81,7 @@ export function RejectionReasonsCard({
                       <span className={reason.archived ? "text-soft-ink" : undefined}>
                         {reason.label}
                       </span>
-                      {reason.archived ? <Badge variant="neutral">{t("archived")}</Badge> : null}
+                      {reason.archived ? <StatusPill tone="neutral">{t("archived")}</StatusPill> : null}
                     </span>
                   )
                 }

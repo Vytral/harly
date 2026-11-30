@@ -32,10 +32,8 @@ import {
 } from "@/features/workspaces/integrations-registry";
 import { integrationHealthKeyForSlug } from "@/features/integrations/health/registry-mapping";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
-import {
-  SectionHeader,
-  StatusPill,
-} from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 
 export const dynamic = "force-dynamic";
 
@@ -232,7 +230,7 @@ export default async function IntegrationsSettingsPage() {
           icon={PlugIcon}
           title={t("title")}
           badge={
-            <StatusPill tone={integrationsConfigured ? "on" : "neutral"}>
+            <StatusPill tone={integrationsConfigured ? "success" : "neutral"}>
               {integrationsConfigured ? t("configured") : t("notConfigured")}
             </StatusPill>
           }

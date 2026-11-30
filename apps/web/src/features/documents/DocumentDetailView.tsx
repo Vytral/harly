@@ -59,6 +59,7 @@ import {
 } from "@/components/ui/select";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { StatusPill } from "@/components/ui/status-pill";
+import { TONE_TEXT_CLASS } from "@/lib/status-tone";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { DocxViewer } from "@/features/candidates/DocxViewer";
@@ -94,13 +95,7 @@ import {
   isPreviewable,
   type DocumentDetailBundle,
 } from "./shared";
-
-const TONE_TO_PILL = {
-  neutral: "neutral",
-  success: "success",
-  warning: "warning",
-  danger: "danger",
-} as const;
+import { cn } from "@/lib/utils";
 
 function DocumentPreview({ document }: { document: DocumentDetailBundle["document"] }) {
   const t = useTranslations("features.documents.documentPreview");
@@ -187,7 +182,7 @@ function ExpiresAtField({
         ) : null}
       </div>
       {hint && !dirty ? (
-        <p className={`text-[12px] ${hint.tone === "danger" ? "text-danger-rust" : hint.tone === "warning" ? "text-warning-clay" : "text-soft-ink"}`}>
+        <p className={cn("text-caption", hint.tone === "danger" || hint.tone === "warning" ? TONE_TEXT_CLASS[hint.tone] : "text-soft-ink")}>
           {hint.days < 0 ? t("passed", { label: hint.label }) : t("expires", { label: hint.label })}
         </p>
       ) : null}
@@ -443,7 +438,7 @@ export function DocumentDetailView({
       <PageHeader
         title={document.name}
         titleBadge={
-          <StatusPill tone={TONE_TO_PILL[state.tone]}>{state.label}</StatusPill>
+          <StatusPill tone={state.tone}>{state.label}</StatusPill>
         }
         description={headerDescription}
         actions={

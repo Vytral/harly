@@ -61,7 +61,7 @@ export function DiscordConnectPanel({
   const [open, setOpen] = useState(isConnected);
   const [togglePending, startToggle] = useTransition();
 
-  const statusTone = isConnected ? (status.enabled ? "on" : "off") : "neutral";
+  const statusTone = isConnected ? (status.enabled ? "success" : "neutral") : "neutral";
   const statusLabel = isConnected
     ? status.enabled
       ? t("connected")

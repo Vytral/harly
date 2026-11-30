@@ -649,7 +649,7 @@ export function CalendarBoard({
                                 className="size-6 shrink-0 text-[10px]"
                               />
                             ) : null}
-                            <Badge variant="neutral" className="shrink-0">
+                            <Badge variant="secondary" className="shrink-0">
                               {t("duration", { minutes: iv.durationMins })}
                             </Badge>
                           </button>

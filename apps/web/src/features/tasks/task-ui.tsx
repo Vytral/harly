@@ -12,6 +12,13 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
+import {
+  taskPriorityTone,
+  taskStatusTone,
+  TONE_CSS_COLOR,
+  TONE_DOT_CLASS,
+  TONE_TEXT_CLASS,
+} from "@/lib/status-tone";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { PersonLink } from "@/components/people/PersonLink";
 import {
@@ -31,38 +38,32 @@ export const STATUS_ICON: Record<TaskStatus, LucideIcon> = {
   canceled: XCircle,
 };
 
+/** Status icon colour, from the shared status tones (DESIGN.md). */
 export const STATUS_COLOR: Record<TaskStatus, string> = {
-  pending: "text-muted-foreground",
-  in_progress: "text-warning-clay",
-  completed: "text-success-olive",
-  canceled: "text-muted-foreground",
-};
-
-export const STATUS_DOT: Record<TaskStatus, string> = {
-  pending: "bg-muted-foreground/40",
-  in_progress: "bg-warning-clay",
-  completed: "bg-primary",
-  canceled: "bg-muted-foreground/40",
+  pending: TONE_TEXT_CLASS[taskStatusTone("pending")],
+  in_progress: TONE_TEXT_CLASS[taskStatusTone("in_progress")],
+  completed: TONE_TEXT_CLASS[taskStatusTone("completed")],
+  canceled: TONE_TEXT_CLASS[taskStatusTone("canceled")],
 };
 
 /** Column top-accent colour, for at-a-glance board scanning. */
 export const STATUS_ACCENT: Record<TaskStatus, string> = {
-  pending: "var(--soft-ink)",
-  in_progress: "var(--warning-clay)",
-  completed: "var(--primary)",
-  canceled: "var(--soft-ink)",
+  pending: TONE_CSS_COLOR[taskStatusTone("pending")],
+  in_progress: TONE_CSS_COLOR[taskStatusTone("in_progress")],
+  completed: TONE_CSS_COLOR[taskStatusTone("completed")],
+  canceled: TONE_CSS_COLOR[taskStatusTone("canceled")],
 };
 
-/** Priority carries urgency through colour , muted → slate → clay → rust. */
-export const PRIORITY: Record<
-  TaskPriority,
-  { dot: string; text: string; spine: string }
-> = {
-  low: { dot: "bg-quiet-mist", text: "text-soft-ink", spine: "transparent" },
-  medium: { dot: "bg-status-quiet-ink", text: "text-status-quiet-ink", spine: "var(--status-quiet-ink)" },
-  high: { dot: "bg-warning-clay", text: "text-warning-clay", spine: "var(--warning-clay)" },
-  urgent: { dot: "bg-danger-rust", text: "text-danger-rust", spine: "var(--danger-rust)" },
-};
+/** Priority as text + dot in its tone. Due dates carry no colour unless overdue or due today. */
+export function priorityStyle(priority: TaskPriority): { dot: string; text: string } {
+  const tone = taskPriorityTone(priority);
+  return { dot: TONE_DOT_CLASS[tone], text: TONE_TEXT_CLASS[tone] };
+}
+
+/** Selected priority option in the create and edit dialogs. */
+export function priorityOptionClass(priority: TaskPriority): string {
+  return cn("border-current/40", TONE_TEXT_CLASS[taskPriorityTone(priority)]);
+}
 
 // ── shared mutation handlers passed down to rows + cards ─────────────────────
 
@@ -103,10 +104,10 @@ export function urgencyOf(iso: string | null, todayStart: string): UrgencyKey {
 export const URGENCY_ORDER: UrgencyKey[] = ["overdue", "today", "week", "later", "none"];
 
 export const URGENCY_DOT: Record<UrgencyKey, string> = {
-  overdue: "bg-danger-rust",
-  today: "bg-warning-clay",
-  week: "bg-status-quiet-ink",
-  later: "bg-quiet-mist",
+  overdue: TONE_DOT_CLASS.danger,
+  today: TONE_DOT_CLASS.warning,
+  week: TONE_DOT_CLASS.info,
+  later: TONE_DOT_CLASS.neutral,
   none: "bg-quiet-mist/60",
 };
 
@@ -117,16 +118,14 @@ export function RelativeDate({ iso }: { iso: string | null }) {
   const locale = useLocale();
   // Reading the clock is impure, so it lives in useMemo (not the render body).
   const view = useMemo(() => {
-    if (!iso) return { label: t("noDate"), cls: "text-quiet-mist", dot: "bg-quiet-mist/60" };
+    if (!iso) return { label: t("noDate"), cls: "text-faint-ink", dot: "bg-quiet-mist/60" };
     const dateKey = taskDateKey(iso);
-    if (!dateKey) return { label: t("noDate"), cls: "text-quiet-mist", dot: "bg-quiet-mist/60" };
+    if (!dateKey) return { label: t("noDate"), cls: "text-faint-ink", dot: "bg-quiet-mist/60" };
     const d = new Date(`${dateKey}T12:00:00`);
     const label = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(d);
     const today = currentTaskDateKey();
-    if (dateKey < today) return { label, cls: "text-danger-rust", dot: "bg-danger-rust" };
-    if (dateKey === today) return { label, cls: "text-warning-clay", dot: "bg-warning-clay" };
-    const daysAway = Math.round((Date.parse(`${dateKey}T00:00:00`) - Date.parse(`${today}T00:00:00`)) / DAY);
-    if (daysAway <= 2) return { label, cls: "text-warning-clay", dot: "bg-warning-clay" };
+    if (dateKey < today) return { label, cls: TONE_TEXT_CLASS.danger, dot: TONE_DOT_CLASS.danger };
+    if (dateKey === today) return { label, cls: TONE_TEXT_CLASS.warning, dot: TONE_DOT_CLASS.warning };
     return { label, cls: "text-soft-ink", dot: "bg-quiet-mist" };
   }, [iso, locale, t]);
 

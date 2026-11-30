@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Mail, Paperclip } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { EmailDrawer } from "@/features/candidates/EmailDrawer";
@@ -12,6 +11,7 @@ import { RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 
 import type { CandidateMessage } from "./types";
+import { StatusPill } from "@/components/ui/status-pill";
 
 export function ConversationThread({
   conversation,
@@ -46,13 +46,13 @@ export function ConversationThread({
             </p>
           </div>
         </div>
-        <Badge
-          variant={
+        <StatusPill
+          tone={
             last.status === "failed" || last.status === "bounced" || last.status === "complained"
               ? "danger"
               : last.read
                 ? "neutral"
-                : "secondary"
+                : "info"
           }
         >
           {last.status === "failed" || last.status === "bounced" || last.status === "complained"
@@ -60,7 +60,7 @@ export function ConversationThread({
             : last.read
               ? t("status.read")
               : t("status.unread")}
-        </Badge>
+        </StatusPill>
       </div>
 
       <div className="space-y-3 px-5 py-4">

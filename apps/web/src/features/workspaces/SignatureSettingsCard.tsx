@@ -7,7 +7,8 @@ import { Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import { PencilIcon } from "@/components/ui/icons/phosphor";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
@@ -86,7 +87,7 @@ export function SignatureSettingsCard({ settings }: { settings: Settings }) {
           title="Harly Signature"
           description={t("description")}
           badge={
-            <StatusPill tone={value.nativeSignEnabled ? "on" : "off"}>
+            <StatusPill tone={value.nativeSignEnabled ? "success" : "neutral"}>
               {value.nativeSignEnabled ? t("active") : t("disabled")}
             </StatusPill>
           }

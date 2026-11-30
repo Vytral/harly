@@ -9,7 +9,7 @@ import type { TaskItem } from "./shared";
 import { TaskMenu } from "./TaskCard";
 import {
   OwnerAvatar,
-  PRIORITY,
+  priorityStyle,
   RelativeDate,
   STATUS_COLOR,
   STATUS_ICON,
@@ -22,7 +22,7 @@ const chipCls =
 export function TaskRow({ task, handlers }: { task: TaskItem; handlers: TaskHandlers }) {
   const t = useTranslations("features.tasks.taskRow");
   const StatusIcon = STATUS_ICON[task.status];
-  const prio = PRIORITY[task.priority];
+  const prio = priorityStyle(task.priority);
   const done = task.status === "completed";
   const busy = handlers.pending.has(task.id);
 

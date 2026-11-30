@@ -65,7 +65,7 @@ export function ScorecardList({
                   {t(`rating.${scorecard.rating}`)}
                 </span>
                 {scorecard.stageName ? (
-                  <Badge variant="neutral">{stageLabel(scorecard.stageName, tStages)}</Badge>
+                  <Badge variant="secondary">{stageLabel(scorecard.stageName, tStages)}</Badge>
                 ) : null}
               </div>
               {scorecard.comment ? (

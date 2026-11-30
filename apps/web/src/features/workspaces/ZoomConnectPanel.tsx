@@ -59,7 +59,7 @@ export function ZoomConnectPanel({
 
   const installUrl = `/api/integrations/zoom/install?ws=${workspaceId}`;
 
-  const statusTone = providerStatusTone(health, isConnected ? "on" : "neutral");
+  const statusTone = providerStatusTone(health, isConnected ? "success" : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected ? t("connected") : t("notConnected"));
 
   function disconnect() {

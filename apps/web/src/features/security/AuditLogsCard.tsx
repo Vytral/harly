@@ -5,7 +5,8 @@ import { format, formatDistanceToNow } from "date-fns";
 import { dateFnsLocale } from "@/lib/date-fns-locale";
 import { useLocale, useTranslations } from "next-intl";
 
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import {
   AuditDuotoneIcon,
   CaretDownIcon,

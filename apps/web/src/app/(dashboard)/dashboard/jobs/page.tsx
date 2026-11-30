@@ -91,7 +91,7 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
               hint={t("noLongerHiring")}
             />
             <StatTile
-              label={<StatusPill tone="accent">{t("applications")}</StatusPill>}
+              label={t("applications")}
               value={totalApplicants}
               muted={totalApplicants === 0}
               hint={newApplicants > 0 ? t("newThisWeek", { count: newApplicants }) : t("acrossAllRoles")}
