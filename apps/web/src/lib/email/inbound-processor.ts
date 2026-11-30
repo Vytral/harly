@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { CanonicalInboundEmail } from "@harly/emails";
 
 import {
@@ -145,23 +145,29 @@ async function persistInboundAttachments(input: {
   }
 }
 
+/** The bare lowercase address of a `Name <address>` sender. */
+export function senderAddress(from: string): string {
+  const match = from.match(/<([^<>\s]+)>/);
+  return (match ? match[1]! : from).trim().toLowerCase();
+}
+
+type InboundTarget = {
+  candidateId: string | null;
+  applicationId: string | null;
+  jobId: string | null;
+  candidateName: string;
+};
+
 /**
- * Route a canonical inbound email to the application it's replying to (via
- * the reply+{token} plus-address Harly puts in Reply-To on outbound sends)
- * and record it on the candidate's timeline. Emails that don't match any
- * known token are logged and dropped , there's nowhere in the product to
- * show a message with no candidate/application context.
+ * The application a reply belongs to, from the `reply+token` address it was
+ * sent to. Null when the message carries no token or the token matches nothing.
  */
-export async function processInboundEmail(
+async function findTargetByToken(
   email: CanonicalInboundEmail,
   workspaceId: string,
-): Promise<void> {
+): Promise<InboundTarget | null> {
   const token = extractToken(email.to);
-  if (!token) {
-    log.warn({ to: email.to }, "inbound email: no reply token found, dropping");
-    return;
-  }
-
+  if (!token) return null;
   const [application] = await db
     .select({
       id: applications.id,
@@ -194,18 +200,105 @@ export async function processInboundEmail(
       ),
     )
     .limit(1);
-
   if (!application) {
-    log.warn({ token }, "inbound email: no application matches token, dropping");
-    return;
+    log.warn({ token }, "inbound email: no application matches token");
+    return null;
   }
+  return {
+    candidateId: application.candidateId,
+    applicationId: application.id,
+    jobId: application.jobId,
+    candidateName: [application.candidateFirstName, application.candidateLastName]
+      .filter((part): part is string => Boolean(part))
+      .join(" ")
+      .trim(),
+  };
+}
+
+/**
+ * The candidate a message without a usable token came from, matched on the
+ * sender address. Only an unambiguous match counts: two candidates sharing an
+ * address, or none, leave the message unlinked for a person to place.
+ */
+async function findTargetBySender(
+  email: CanonicalInboundEmail,
+  workspaceId: string,
+): Promise<InboundTarget | null> {
+  const address = senderAddress(email.from);
+  if (!address) return null;
+  const matches = await db
+    .select({
+      id: candidates.id,
+      firstName: candidates.firstName,
+      lastName: candidates.lastName,
+    })
+    .from(candidates)
+    .where(
+      and(
+        eq(candidates.workspaceId, workspaceId),
+        sql`lower(${candidates.email}) = ${address}`,
+        isNull(candidates.deletedAt),
+      ),
+    )
+    .limit(2);
+  if (matches.length !== 1) return null;
+  const candidate = matches[0]!;
+
+  // Link the application only when the candidate has exactly one: with several
+  // open applications a guess would put the reply on the wrong job.
+  const candidateApplications = await db
+    .select({ id: applications.id, jobId: applications.jobId })
+    .from(applications)
+    .innerJoin(
+      jobs,
+      and(
+        eq(jobs.id, applications.jobId),
+        eq(jobs.workspaceId, workspaceId),
+        isNull(jobs.deletedAt),
+      ),
+    )
+    .where(
+      and(
+        eq(applications.workspaceId, workspaceId),
+        eq(applications.candidateId, candidate.id),
+      ),
+    )
+    .limit(2);
+  const only = candidateApplications.length === 1 ? candidateApplications[0]! : null;
+  return {
+    candidateId: candidate.id,
+    applicationId: only?.id ?? null,
+    jobId: only?.jobId ?? null,
+    candidateName: [candidate.firstName, candidate.lastName].filter(Boolean).join(" ").trim(),
+  };
+}
+
+/**
+ * Store a canonical inbound email and tell the team. The message is routed to:
+ *
+ * 1. the application named by the `reply+token` address Harly puts in Reply-To;
+ * 2. else the one candidate whose address sent it (a reply from a mail client
+ *    that dropped the Reply-To, or an email written from scratch);
+ * 3. else nobody: the message is kept as an unlinked thread in the Inbox so it
+ *    is never lost, and a person links it to a candidate.
+ */
+export async function processInboundEmail(
+  email: CanonicalInboundEmail,
+  workspaceId: string,
+): Promise<void> {
+  const target =
+    (await findTargetByToken(email, workspaceId)) ??
+    (await findTargetBySender(email, workspaceId));
+  const candidateId = target?.candidateId ?? null;
+  const applicationId = target?.applicationId ?? null;
+  const fromAddress = senderAddress(email.from);
 
   const messageId =
     email.messageId ||
     legacyMailFingerprint({
       workspaceId,
-      candidateId: application.candidateId,
-      applicationId: application.id,
+      candidateId: candidateId ?? `unlinked:${fromAddress}`,
+      applicationId,
       direction: "inbound",
       fromEmail: email.from,
       toEmails: email.to,
@@ -216,10 +309,10 @@ export async function processInboundEmail(
   const inserted = await insertCanonicalMessage({
     workspaceId,
     source: "legacy-webhook",
-    candidateId: application.candidateId,
-    applicationId: application.id,
+    candidateId,
+    applicationId,
     subject: email.subject,
-    participantEmail: email.from,
+    participantEmail: fromAddress || email.from,
     inReplyTo: email.inReplyTo,
     references: email.references?.join(" ") ?? null,
     receivedAt: email.receivedAt,
@@ -230,46 +323,33 @@ export async function processInboundEmail(
     textBody: email.textBody,
   });
 
-  if (inserted.duplicate) {
-    await persistInboundAttachments({
-      workspaceId,
-      applicationId: application.id,
-      messageId: inserted.messageId,
-      messageKey: messageId,
-      email,
-    });
-    log.info({ messageId }, "inbound email: duplicate skipped");
-    return;
-  }
-
+  const attachmentScope = applicationId ?? candidateId ?? "unlinked";
   await persistInboundAttachments({
     workspaceId,
-    applicationId: application.id,
+    applicationId: attachmentScope,
     messageId: inserted.messageId,
     messageKey: messageId,
     email,
   });
+  if (inserted.duplicate) {
+    log.info({ messageId }, "inbound email: duplicate skipped");
+    return;
+  }
 
   // A notification failure must never make a verified provider retry the
   // inbound message. The reply is already durable at this point.
-  const candidateName = [application.candidateFirstName, application.candidateLastName]
-    .filter((part): part is string => Boolean(part))
-    .join(" ")
-    .trim() || email.from;
-
   void notifyInboundEmail({
     workspaceId,
-    jobId: application.jobId,
-    candidateId: application.candidateId,
-    candidateName,
+    jobId: target?.jobId ?? null,
+    candidateId,
+    candidateName: target?.candidateName || email.from,
     subject: email.subject,
     messageId,
     threadId: inserted.threadId,
   });
 
   const { revalidatePath } = await import("next/cache");
-  revalidatePath(`/dashboard/candidates/${application.candidateId}`);
+  if (candidateId) revalidatePath(`/dashboard/candidates/${candidateId}`);
   revalidatePath("/dashboard/inbox");
-  revalidatePath("/dashboard/replies");
   revalidatePath("/dashboard", "layout");
 }

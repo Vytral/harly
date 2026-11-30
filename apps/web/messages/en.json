@@ -4458,12 +4458,18 @@
         "status": {
           "failed": "Failed",
           "read": "Read",
-          "unread": "Unread"
+          "unread": "Unread",
+          "bounced": "Bounced",
+          "complained": "Marked as spam"
         },
         "candidateFallback": "Candidate",
         "you": "You",
         "openInInbox": "Open in Inbox",
-        "reply": "Reply"
+        "reply": "Reply",
+        "deliveryProblem": {
+          "bounced": "This email bounced. The address does not accept mail, so Harly will not email it again.",
+          "complained": "The recipient marked this email as spam, so Harly will not email this address again."
+        }
       },
       "interviewBriefSheet": {
         "title": "Interview Brief",
@@ -6153,17 +6159,20 @@
           "all": "All",
           "failed": "Failed",
           "pending": "Pending",
-          "sent": "Sent"
+          "sent": "Sent",
+          "bounced": "Bounced"
         },
         "statuses": {
           "pending": "Queued",
           "processing": "Sending",
           "sent": "Sent",
           "failed": "Failed",
-          "cancelled": "Cancelled"
+          "cancelled": "Cancelled",
+          "bounced": "Bounced",
+          "complained": "Marked as spam"
         },
         "title": "Delivery log",
-        "description": "Recent candidate and recruiter emails. Failed emails are not retried automatically. Retry or cancel them here. Recipients are visible only to people who can manage email settings.",
+        "description": "Recent candidate and recruiter emails. A failed email is retried with growing delays over several hours, then stops and alerts the sender and the admins. Retry or cancel it here. Bounces and spam complaints reported by Resend appear here too. Recipients are visible only to people who can manage email settings.",
         "filterAria": "Filter deliveries",
         "retryNotice": "Retry attempted. Check the status below. A failed retry stays in the log.",
         "cancelNotice": "Email cancelled. It will not be sent.",
@@ -6176,7 +6185,8 @@
           "lastError": "Last error",
           "nextRetry": "Next retry",
           "sent": "Sent",
-          "actions": "Actions"
+          "actions": "Actions",
+          "nextAttempt": "Next attempt"
         },
         "empty": "No emails match this filter.",
         "retry": "Retry",
@@ -6184,6 +6194,18 @@
         "previous": "Previous",
         "next": "Next",
         "page": "Page {page}"
+      },
+      "suppressions": {
+        "title": "Suppressed addresses",
+        "description": "Harly does not email these addresses. Addresses that bounced or marked a message as spam are blocked for every email; unsubscribed addresses only for bulk and automated email. Remove an address to try it again.",
+        "empty": "No suppressed addresses.",
+        "remove": "Remove",
+        "reasons": {
+          "bounce": "Bounced",
+          "complaint": "Marked an email as spam",
+          "unsubscribe": "Unsubscribed from bulk email",
+          "manual": "Blocked by an admin"
+        }
       }
     },
     "emailTemplates": {
@@ -10632,7 +10654,8 @@
         "nativeSignatureInvitation": "Signature request",
         "nativeSignatureOtp": "Signature code",
         "reportScheduled": "Scheduled report",
-        "automationEmail": "Automation email"
+        "automationEmail": "Automation email",
+        "candidateBulk": "Message to candidate"
       },
       "summary": {
         "applicationFallback": "Application",

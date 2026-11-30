@@ -8,6 +8,7 @@ import { z } from "zod";
 import { applications, candidates, db, jobs, mailMessages, mailThreads, member } from "@harly/db";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { mailThreadScopeSql } from "@/features/mailbox/data";
+import { candidateScopeSql, jobScopeSql } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { getMailboxConfig } from "@/lib/mailbox/config";
@@ -185,6 +186,7 @@ export async function linkMailboxThreadToApplicationAction(input: { threadId: st
     )
     .limit(1);
   if (!activeCandidate) return { ok: false, error: t("actions.candidateNoLongerActive") };
+  const actor = await resolveSearchActor();
   const application = parsed.data.applicationId
     ? (await db
         .select({ id: applications.id })
@@ -195,6 +197,7 @@ export async function linkMailboxThreadToApplicationAction(input: { threadId: st
             eq(jobs.id, applications.jobId),
             eq(jobs.workspaceId, organization.id),
             isNull(jobs.deletedAt),
+            jobScopeSql(actor),
           ),
         )
         .where(
@@ -235,7 +238,11 @@ export async function linkMailboxThreadToCandidateAction(input: { threadId: stri
   const [visibleThread] = await db.select({ id: mailThreads.id }).from(mailThreads).where(await scopedThreadWhere(parsed.data.threadId, organization.id)).limit(1);
   if (!visibleThread) return { ok: false, error: t("actions.threadNotFound") };
   if (parsed.data.candidateId) {
-    const [candidate] = await db.select({ id: candidates.id }).from(candidates).where(and(eq(candidates.id, parsed.data.candidateId), eq(candidates.workspaceId, organization.id), isNull(candidates.deletedAt))).limit(1);
+    // The target candidate must be one the caller may see, not just one in the
+    // workspace: linking a thread to a candidate outside the caller's scope
+    // would expose the conversation to, and attribute it to, someone else's job.
+    const actor = await resolveSearchActor();
+    const [candidate] = await db.select({ id: candidates.id }).from(candidates).where(and(eq(candidates.id, parsed.data.candidateId), eq(candidates.workspaceId, organization.id), isNull(candidates.deletedAt), candidateScopeSql(actor, candidates.id))).limit(1);
     if (!candidate) return { ok: false, error: t("actions.candidateOtherWorkspace") };
   }
   await db.transaction(async (tx) => {

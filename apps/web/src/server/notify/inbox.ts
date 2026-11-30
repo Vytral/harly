@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
 
-import { db, notifications, member, jobHiringTeam } from "@harly/db";
+import { db, notifications, member, jobHiringTeam, mailThreads } from "@harly/db";
 
 import {
   WEBHOOK_EVENT_LABELS,
@@ -109,27 +109,52 @@ async function getJobTeamMemberIds(
   return rows.map((r) => r.userId);
 }
 
+/** The member a thread is assigned to, if any. */
+async function getThreadOwnerId(workspaceId: string, threadId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ ownerId: mailThreads.ownerId })
+    .from(mailThreads)
+    .where(and(eq(mailThreads.id, threadId), eq(mailThreads.workspaceId, workspaceId)))
+    .limit(1);
+  return row?.ownerId ?? null;
+}
+
 /**
- * Notify the hiring team when a candidate reply reaches the workspace.
+ * Notify the team when a reply reaches the workspace, whichever way it arrived
+ * (provider webhook or the connected mailbox).
+ *
+ * - A reply tied to a job goes to that job's hiring team (or every member when
+ *   the job has no team), plus the thread's owner when someone is assigned.
+ * - A reply from a known candidate with no job, or an unlinked message from an
+ *   unknown sender, goes to the owners and admins, who triage the Inbox.
+ *
  * This bypasses the outbound-webhook event registry deliberately: inbound
  * email is a first-class mailbox concern, not an externally delivered event.
+ * It is in-app only: there is no per-user email notification preference to
+ * honor yet.
  */
 export async function notifyInboundEmail(params: {
   workspaceId: string;
-  jobId: string;
-  candidateId: string;
+  jobId: string | null;
+  candidateId: string | null;
   candidateName: string;
   subject: string;
   messageId?: string;
   threadId?: string;
 }): Promise<void> {
   try {
-    let recipientIds = await getJobTeamMemberIds(
-      params.workspaceId,
-      params.jobId,
-    );
-    if (recipientIds.length === 0) {
-      recipientIds = await getWorkspaceMemberIds(params.workspaceId);
+    let recipientIds: string[];
+    if (params.jobId) {
+      recipientIds = await getJobTeamMemberIds(params.workspaceId, params.jobId);
+      if (recipientIds.length === 0) {
+        recipientIds = await getWorkspaceMemberIds(params.workspaceId);
+      }
+    } else {
+      recipientIds = await getWorkspaceAdminIds(params.workspaceId);
+    }
+    if (params.threadId) {
+      const ownerId = await getThreadOwnerId(params.workspaceId, params.threadId);
+      if (ownerId) recipientIds.push(ownerId);
     }
 
     await createNotification({
@@ -140,7 +165,9 @@ export async function notifyInboundEmail(params: {
       body: params.subject || "New candidate reply",
       href: params.threadId
         ? `/dashboard/inbox?thread=${params.threadId}`
-        : `/dashboard/candidates/${params.candidateId}`,
+        : params.candidateId
+          ? `/dashboard/candidates/${params.candidateId}`
+          : "/dashboard/inbox",
       metadata: {
         candidateId: params.candidateId,
         jobId: params.jobId,

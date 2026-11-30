@@ -11,6 +11,7 @@ import {
   ilike,
   isNotNull,
   isNull,
+  notExists,
   or,
   sql,
 } from "drizzle-orm";
@@ -95,7 +96,6 @@ import { archiveSubmissionIdempotent } from "@/lib/esign/client";
 import { storage } from "@/lib/storage";
 import { isWorkspaceStorageKey } from "@/lib/storage-validation";
 import { resumeKeyFromUrl } from "@/lib/resume/storage-key";
-import { isMailUnificationEnabled } from "@/lib/mail/feature-flag";
 
 export type CandidateApplicationStatus =
   | "active"
@@ -1218,7 +1218,6 @@ export async function getCandidateProfile(candidateId: string) {
     )
     .orderBy(candidateTags.label);
 
-  const mailUnificationEnabled = await isMailUnificationEnabled(workspace.id);
   const canonicalMessageRows = await db
     .select({
       id: mailMessages.id,
@@ -1232,6 +1231,7 @@ export async function getCandidateProfile(candidateId: string) {
       threadId: mailMessages.threadId,
       applicationId: mailMessages.applicationId,
       readAt: mailMessages.readAt,
+      deliveryStatus: mailMessages.deliveryStatus,
     })
     .from(mailMessages)
     .innerJoin(
@@ -1278,36 +1278,52 @@ export async function getCandidateProfile(candidateId: string) {
     list.push(attachment);
     attachmentsByMessage.set(attachment.messageId, list);
   }
-  const legacyMessageRows = !mailUnificationEnabled
-    ? await db
-        .select()
-        .from(candidateMessages)
-        .where(
-          and(
-            eq(candidateMessages.workspaceId, workspace.id),
-            eq(candidateMessages.candidateId, candidate.id),
-          ),
-        )
-        .orderBy(desc(candidateMessages.createdAt))
-    : [];
-  const messageRows = mailUnificationEnabled
-    ? canonicalMessageRows
-    : legacyMessageRows.map((message) => ({
-        id: message.id,
-        direction: message.direction,
-        subject: message.subject,
-        body: message.body,
-        toEmails: [message.toEmail],
-        fromEmail: message.fromEmail,
-        source: "provider" as const,
-        createdAt: message.createdAt,
-        threadId: null,
-        applicationId: message.applicationId,
-        readAt: message.readAt,
-        legacyAttachments: Array.isArray(message.attachments)
-          ? message.attachments
-          : [],
-      }));
+  // Messages kept before the unified model existed. Those already copied into
+  // `mail_messages` are in `canonicalMessageRows`; showing them again would
+  // duplicate them, so only the ones never migrated are added.
+  const legacyMessageRows = await db
+    .select()
+    .from(candidateMessages)
+    .where(
+      and(
+        eq(candidateMessages.workspaceId, workspace.id),
+        eq(candidateMessages.candidateId, candidate.id),
+        notExists(
+          db
+            .select({ id: mailUnificationMigrations.id })
+            .from(mailUnificationMigrations)
+            .where(
+              and(
+                eq(mailUnificationMigrations.workspaceId, workspace.id),
+                eq(
+                  mailUnificationMigrations.candidateMessageId,
+                  candidateMessages.id,
+                ),
+              ),
+            ),
+        ),
+      ),
+    );
+  const messageRows = [
+    ...canonicalMessageRows,
+    ...legacyMessageRows.map((message) => ({
+      id: message.id,
+      direction: message.direction,
+      subject: message.subject,
+      body: message.body,
+      toEmails: [message.toEmail],
+      fromEmail: message.fromEmail,
+      source: "provider" as const,
+      createdAt: message.createdAt,
+      threadId: null,
+      applicationId: message.applicationId,
+      readAt: message.readAt,
+      deliveryStatus: null,
+      legacyAttachments: Array.isArray(message.attachments)
+        ? message.attachments
+        : [],
+    })),
+  ].sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime());
 
   const applicationIds = candidateApplications.map(
     (application) => application.id,
@@ -1850,7 +1866,12 @@ export async function getCandidateProfile(candidateId: string) {
       body: row.body,
       toEmail: Array.isArray(row.toEmails) ? String(row.toEmails[0] ?? "") : "",
       fromEmail: row.fromEmail,
-      status: "sent" as const,
+      status:
+        row.deliveryStatus === "bounced"
+          ? ("bounced" as const)
+          : row.deliveryStatus === "complained"
+            ? ("complained" as const)
+            : ("sent" as const),
       read: row.readAt !== null,
       authorName: null,
       attachments: ("legacyAttachments" in row

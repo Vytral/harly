@@ -74,7 +74,7 @@ export type CandidateMessage = {
   body: string;
   toEmail: string;
   fromEmail: string | null;
-  status: "queued" | "sent" | "failed";
+  status: "queued" | "sent" | "failed" | "bounced" | "complained";
   read: boolean;
   authorName: string | null;
   attachments: Array<{
