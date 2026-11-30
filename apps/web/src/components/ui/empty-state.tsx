@@ -5,7 +5,6 @@ import { isValidElement, type ComponentType, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { SpotEmpty, SpotIcon } from "@/components/ui/spot-illustrations";
 
 /**
  * Structural, not family-specific: Lucide and Phosphor glyphs both satisfy it,
@@ -19,80 +18,74 @@ export type EmptyStateLinkAction = { href: Route; label: string };
 export type EmptyStateAction = ReactNode | EmptyStateLinkAction;
 
 /**
- * The one empty state.
+ * The one empty state (DESIGN.md, Density).
  *
  * An empty state has exactly two jobs: name what would be here, and say what
- * puts it there. `description` is required for that reason: if you cannot say
- * what the next move is, the section probably should not be rendered at all.
+ * puts it there. If you cannot say what the next move is, the section probably
+ * should not be rendered at all.
  *
- * Shapes:
- * - `variant="empty"` (default): "nothing exists yet". An invitation, drawn as
- *   a dashed panel with an icon tile.
- * - `variant="filtered"`: "your filters excluded everything". An escape hatch,
- *   drawn without the panel frame so it does not read as a dead end.
- * - `compact`: for panels, tables and drawers where the surrounding frame
- *   already exists. No panel border, no icon tile.
+ * Variants:
+ * - `page` (default): "nothing exists yet" for a whole page or table. A dashed
+ *   panel with a small icon tile, a title, a description and one action.
+ * - `filtered`: "your filters excluded everything". The same content without
+ *   the panel frame, so it does not read as a dead end.
+ * - `inline`: inside a card that already has a frame and a title. One muted
+ *   line, plus an optional link-shaped action. No icon, no artwork.
  *
  * `action` takes either a node (for example a `Button` that clears a filter)
  * or `{ href, label }` for a navigation CTA. `secondaryAction` is a node.
  */
 export function EmptyState({
-  icon,
-  illustration,
+  icon: Icon = Inbox,
   title,
   description,
   action,
   secondaryAction,
-  variant = "empty",
-  compact = false,
+  variant = "page",
   className,
 }: {
   icon?: EmptyStateIcon;
-  /**
-   * Replaces the default spot illustration (a lime-wash blob holding `icon`,
-   * or the folder spot when no icon is given). Pass `null` for no artwork.
-   */
-  illustration?: ReactNode;
   title: string;
-  description: ReactNode;
+  /** Required for `page` and `filtered`; `inline` shows the title only. */
+  description?: ReactNode;
   action?: EmptyStateAction;
   secondaryAction?: ReactNode;
-  variant?: "empty" | "filtered";
-  compact?: boolean;
+  variant?: "page" | "filtered" | "inline";
   className?: string;
 }) {
-  const framed = variant === "empty" && !compact;
-  const Icon = icon ?? Inbox;
-  const art =
-    illustration !== undefined ? (
-      illustration
-    ) : icon ? (
-      <SpotIcon icon={icon} />
-    ) : (
-      <SpotEmpty size={80} />
+  if (variant === "inline") {
+    return (
+      <div
+        className={cn(
+          "animate-empty-state flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-small text-faint-ink",
+          className,
+        )}
+      >
+        <p>{title}</p>
+        {action ? renderInlineAction(action) : null}
+        {secondaryAction ?? null}
+      </div>
     );
+  }
 
   return (
     <div
       className={cn(
-        "animate-empty-state flex flex-col items-center text-center",
-        compact ? "px-4 py-6" : "px-6 py-12",
-        framed && "rounded-[var(--radius-card)] border border-dashed border-mist-border bg-card",
+        "animate-empty-state flex flex-col items-center px-6 py-12 text-center",
+        variant === "page" && "rounded-[var(--radius-card)] border border-dashed border-mist-border bg-card",
         className,
       )}
     >
-      {compact ? (
-        <Icon className="mb-2 size-4 text-quiet-mist" />
-      ) : art ? (
-        <div className="mb-4 flex items-center justify-center">{art}</div>
+      <span className="mb-4 grid size-10 place-items-center rounded-[var(--radius-md)] bg-card-inset text-soft-ink">
+        <Icon className="size-[18px]" />
+      </span>
+      <p className="text-title font-semibold text-near-ink">{title}</p>
+      {description ? (
+        <div className="mt-1 max-w-md text-body text-soft-ink">{description}</div>
       ) : null}
-      <p className="text-[15px] font-semibold tracking-tight text-near-ink">{title}</p>
-      <div className="mt-1.5 max-w-md text-sm leading-6 text-soft-ink">
-        {description}
-      </div>
       {action || secondaryAction ? (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-          {action ? renderAction(action, compact) : null}
+          {action ? renderAction(action) : null}
           {secondaryAction ?? null}
         </div>
       ) : null}
@@ -100,12 +93,23 @@ export function EmptyState({
   );
 }
 
-function renderAction(action: EmptyStateAction, compact: boolean) {
+function renderAction(action: EmptyStateAction) {
   if (isLinkAction(action)) {
     return (
-      <Button asChild size={compact ? "sm" : "default"}>
+      <Button asChild>
         <Link href={action.href}>{action.label}</Link>
       </Button>
+    );
+  }
+  return action;
+}
+
+function renderInlineAction(action: EmptyStateAction) {
+  if (isLinkAction(action)) {
+    return (
+      <Link href={action.href} className="font-medium text-near-ink underline-offset-4 hover:underline">
+        {action.label}
+      </Link>
     );
   }
   return action;
