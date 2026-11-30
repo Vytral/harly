@@ -263,7 +263,7 @@ export function SsoProviderDrawer({
         <div className="space-y-5">
           {/* Provider Type Tabs */}
           <Tabs value={providerType} onValueChange={(v) => setProviderType(v as SSOProviderType)}>
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList>
               <TabsTrigger value="oidc">{t("tabs.oidc")}</TabsTrigger>
               <TabsTrigger value="saml">{t("tabs.saml")}</TabsTrigger>
             </TabsList>

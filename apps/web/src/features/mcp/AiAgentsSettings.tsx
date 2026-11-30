@@ -100,7 +100,7 @@ function SetupInstructions({ url, copied, onCopy }: { url: string; copied: strin
 
   return (
     <Tabs defaultValue="claude" className="gap-4">
-      <TabsList variant="line" className="h-auto max-w-full flex-wrap justify-start">
+      <TabsList>
         <TabsTrigger value="claude">Claude</TabsTrigger>
         <TabsTrigger value="chatgpt">ChatGPT</TabsTrigger>
         <TabsTrigger value="claude-code">Claude Code</TabsTrigger>

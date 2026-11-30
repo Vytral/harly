@@ -36,7 +36,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
 
 const PAGE_KEYS: LegalPageKey[] = [
   "privacyPolicy",
@@ -462,16 +461,12 @@ export function LegalSettings({
         </div>
 
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as LegalPageKey)}>
-          <div className="border-b px-6 pt-3">
-            <TabsList className="h-auto gap-0 bg-transparent p-0">
+          <div className="px-6 pt-3">
+            <TabsList>
               {PAGE_KEYS.map((key) => (
                 <TabsTrigger
                   key={key}
                   value={key}
-                  className={cn(
-                    "rounded-t-lg rounded-b-none border border-b-0 border-transparent px-3 py-2 text-xs font-medium text-muted-foreground transition-colors",
-                    "data-[state=active]:border-border data-[state=active]:bg-card data-[state=active]:text-foreground",
-                  )}
                 >
                   {t(`pageLabels.${key}`)}
                   {pages[key]?.trim() ? (

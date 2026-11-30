@@ -6,7 +6,6 @@ import {
   useState,
   useTransition,
   type ComponentType,
-  type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -92,7 +91,7 @@ import { Sheet, SheetClose, SheetTrigger } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { cn, copyText } from "@/lib/utils";
+import { copyText } from "@/lib/utils";
 import { listMemberSessionsAction, revokeMemberSessionAction, type SessionDevice } from "@/features/security/session-actions";
 import { StatusPill } from "@/components/ui/status-pill";
 
@@ -147,23 +146,15 @@ export function MembersAndRoles({
   return (
     <Tabs value={tab} onValueChange={setTab} className="gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <TabsList className="h-11 gap-1 rounded-[var(--radius-btn)] bg-card-inset p-1">
-          <TabsTrigger
-            value="members"
-            className="gap-2 rounded-[var(--radius-sm)] px-4 data-[state=active]:shadow-sm"
-          >
+        <TabsList className="w-auto">
+          <TabsTrigger value="members" count={members.length}>
             <UsersThreeIcon className="size-4" />
             {t("tabMembers")}
-            <CountChip active={tab === "members"}>{members.length}</CountChip>
           </TabsTrigger>
           {canManageRoles ? (
-            <TabsTrigger
-              value="roles"
-              className="gap-2 rounded-[var(--radius-sm)] px-4 data-[state=active]:shadow-sm"
-            >
+            <TabsTrigger value="roles" count={roles.length}>
               <ShieldCheckDuotoneIcon className="size-4" />
               {t("tabRoles")}
-              <CountChip active={tab === "roles"}>{roles.length}</CountChip>
             </TabsTrigger>
           ) : null}
         </TabsList>
@@ -242,25 +233,6 @@ function SocialLinkField({
         />
       </div>
     </div>
-  );
-}
-
-function CountChip({
-  children,
-  active,
-}: {
-  children: ReactNode;
-  active?: boolean;
-}) {
-  return (
-    <span
-      className={cn(
-        "rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
-        active ? "bg-sage-wash text-sage-ink" : "bg-foreground/10 text-muted-foreground",
-      )}
-    >
-      {children}
-    </span>
   );
 }
 
@@ -938,16 +910,16 @@ function ManageMemberAccountSheet({
         description={t("manageDescription")}
       >
         <Tabs defaultValue="profile" className="gap-5">
-          <TabsList className="w-full">
-            <TabsTrigger value="profile" className="flex-1 gap-2">
+          <TabsList>
+            <TabsTrigger value="profile">
               <GearSixIcon className="size-4" />
               {t("tabProfile")}
             </TabsTrigger>
-            <TabsTrigger value="password" className="flex-1 gap-2">
+            <TabsTrigger value="password">
               <KeyDuotoneIcon className="size-4" />
               {t("tabPassword")}
             </TabsTrigger>
-            <TabsTrigger value="access" className="flex-1 gap-2">
+            <TabsTrigger value="access">
               <ShieldCheckDuotoneIcon className="size-4" />
               {t("tabAccess")}
             </TabsTrigger>

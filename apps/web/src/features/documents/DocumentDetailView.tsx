@@ -485,10 +485,7 @@ export function DocumentDetailView({
         <Card className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <CardContent>
             <Tabs value={tab} onValueChange={setTab}>
-              <TabsList
-                variant="line"
-                className="w-full justify-start gap-5 border-b border-hairline [&>button]:flex-none [&>button]:px-0.5"
-              >
+              <TabsList>
                 <TabsTrigger value="preview">{t("tabs.preview")}</TabsTrigger>
                 <TabsTrigger value="versions">{t("tabs.versions", { count: versions.length })}</TabsTrigger>
                 <TabsTrigger value="activity">{t("tabs.activity", { count: document.activity.length })}</TabsTrigger>

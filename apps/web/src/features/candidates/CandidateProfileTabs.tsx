@@ -136,10 +136,7 @@ export function CandidateProfileTabs({
         tabs keep each module reachable in one click and scoped to its own
         content.
       */}
-      <TabsList
-        variant="line"
-        className="w-full justify-start gap-5 overflow-x-auto border-b border-hairline text-sm [&>button]:flex-none [&>button]:px-0.5"
-      >
+      <TabsList>
         <TabsTrigger value="profile">{t("profile")}</TabsTrigger>
         <TabsTrigger value="interviews">
           {t("interviews")}
