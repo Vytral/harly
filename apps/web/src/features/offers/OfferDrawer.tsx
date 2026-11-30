@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Search } from "lucide-react";
@@ -101,31 +101,41 @@ export function OfferDrawer({
         setLetterTemplateId(source?.letterTemplateId ?? DEFAULT_TEMPLATE);
         setSupersedesId(!offer && reissueFrom ? reissueFrom.id : NO_PREVIOUS);
       }
-      const targetApplication =
-        offer?.applicationId ?? reissueFrom?.applicationId ?? applicationId ?? applications[0]?.id ?? "";
-      if (targetApplication) {
-        void getOfferFormDefaults(targetApplication).then((loaded) => {
-          setDefaults(loaded);
-          if (!loaded) return;
-          if (offer) {
-            setExpiresAt(
-              offer.expiresAt
-                ? calendarDayInTimeZone(new Date(offer.expiresAt), loaded.timeZone)
-                : "",
-            );
-            return;
-          }
-          // Start a new offer from what the job already says.
-          setTitle((current) => current || loaded.title);
-          if (loaded.salaryAmount !== null) {
-            setSalary((current) => current || String(loaded.salaryAmount));
-            if (loaded.currency) setCurrency(loaded.currency);
-            if (loaded.salaryPeriod) setPeriod(loaded.salaryPeriod);
-          }
-        });
-      }
     }
   }
+
+  // Load the job's defaults (time zone, title, pay) for the drawer target. A
+  // server action updates router state, so it must run after render, not in the
+  // render-time sync above.
+  const defaultsTarget = open
+    ? (offer?.applicationId ?? reissueFrom?.applicationId ?? applicationId ?? applications[0]?.id ?? "")
+    : "";
+  const editingExpiresAt = offer ? (offer.expiresAt ?? "") : null;
+  useEffect(() => {
+    if (!defaultsTarget) return;
+    let cancelled = false;
+    void getOfferFormDefaults(defaultsTarget).then((loaded) => {
+      if (cancelled) return;
+      setDefaults(loaded);
+      if (!loaded) return;
+      if (editingExpiresAt !== null) {
+        setExpiresAt(
+          editingExpiresAt ? calendarDayInTimeZone(new Date(editingExpiresAt), loaded.timeZone) : "",
+        );
+        return;
+      }
+      // Start a new offer from what the job already says.
+      setTitle((current) => current || loaded.title);
+      if (loaded.salaryAmount !== null) {
+        setSalary((current) => current || String(loaded.salaryAmount));
+        if (loaded.currency) setCurrency(loaded.currency);
+        if (loaded.salaryPeriod) setPeriod(loaded.salaryPeriod);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [defaultsTarget, editingExpiresAt, syncKey]);
 
   function submit() {
     if (!title.trim()) {
