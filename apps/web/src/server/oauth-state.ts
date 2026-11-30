@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHmac, hkdfSync, randomBytes, timingSafeEqual } from "node:crypto";
 
 import { and, eq, isNull, lt, or } from "drizzle-orm";
 import { db, oauthStateNonces } from "@harly/db";
@@ -12,20 +12,38 @@ const log = getServerLogger();
 const STATE_MAX_AGE_MS = 10 * 60 * 1000;
 const NONCE_BYTES = 32;
 
-function getSigningKey(): string {
-  const key = process.env.AI_ENCRYPTION_KEY ?? process.env.BETTER_AUTH_SECRET;
-  if (!key) {
-    if (process.env.NODE_ENV === "production") {
+const KEY_PURPOSE = "harly:oauth-state:hmac:v1";
+
+/**
+ * Only an explicit development or test runtime may fall back to a built-in
+ * key. Any other NODE_ENV (including unset or a typo) must configure a secret,
+ * so a misconfigured deployment can never sign state with a public constant.
+ */
+function isExplicitDevOrTest(): boolean {
+  return process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test";
+}
+
+/**
+ * Derives a dedicated HMAC subkey (HKDF-SHA256, purpose-labelled) so the raw
+ * AI_ENCRYPTION_KEY / BETTER_AUTH_SECRET is never used directly as an HMAC key
+ * and OAuth state signatures cannot be confused with other uses of that key.
+ */
+function getSigningKey(): Buffer {
+  let master = process.env.AI_ENCRYPTION_KEY ?? process.env.BETTER_AUTH_SECRET;
+  if (!master) {
+    if (!isExplicitDevOrTest()) {
       throw new Error(
-        "AI_ENCRYPTION_KEY (or BETTER_AUTH_SECRET) is required to sign OAuth state in production.",
+        "AI_ENCRYPTION_KEY (or BETTER_AUTH_SECRET) is required to sign OAuth state.",
       );
     }
     log.warn(
-      "AI_ENCRYPTION_KEY is not set; using development fallback key. Set AI_ENCRYPTION_KEY in production.",
+      "AI_ENCRYPTION_KEY is not set; using a development-only key. Set AI_ENCRYPTION_KEY outside local development.",
     );
-    return "fallback-dev-only";
+    master = "harly-oauth-state-dev-only";
   }
-  return key;
+  return Buffer.from(
+    hkdfSync("sha256", master, Buffer.alloc(0), KEY_PURPOSE, 32),
+  );
 }
 
 /** HMAC-sign a base64url payload so its integrity can be verified later. */
