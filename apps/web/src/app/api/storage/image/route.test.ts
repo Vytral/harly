@@ -8,6 +8,10 @@ const mocks = vi.hoisted(() => ({
   put: vi.fn(),
   delete: vi.fn(),
   enforceRateLimit: vi.fn(),
+  requirePermission: vi.fn(),
+}));
+vi.mock("@/features/workspaces/permissions-server", () => ({
+  requirePermission: mocks.requirePermission,
 }));
 
 vi.mock("@/features/workspaces/context", () => ({
@@ -38,6 +42,7 @@ describe("storage image routes", () => {
     mocks.put.mockResolvedValue(undefined);
     mocks.delete.mockResolvedValue(undefined);
     mocks.enforceRateLimit.mockResolvedValue(undefined);
+    mocks.requirePermission.mockResolvedValue(undefined);
   });
 
   it("stores a normalized logo and removes its temporary upload", async () => {
@@ -98,6 +103,21 @@ describe("storage image routes", () => {
 
     expect(response.status).toBe(403);
     expect(mocks.read).not.toHaveBeenCalled();
+    expect(mocks.delete).not.toHaveBeenCalled();
+  });
+
+  it("refuses members without settings:edit and never deletes the source", async () => {
+    mocks.requirePermission.mockRejectedValue(new Error("forbidden"));
+    const request = new NextRequest("http://harly.test/api/storage/image/normalize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ key: "workspaces/workspace-1/images/abc/logo.png", mode: "logo" }),
+    });
+
+    const response = await POST(request);
+
+    expect(response.status).toBe(403);
+    expect(mocks.requirePermission).toHaveBeenCalledWith("settings:edit");
     expect(mocks.delete).not.toHaveBeenCalled();
   });
 

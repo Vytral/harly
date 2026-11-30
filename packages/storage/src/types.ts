@@ -30,6 +30,15 @@ export type StorageAdapter = {
 
   /** List keys below a trusted namespace for reconciliation/maintenance jobs. */
   list(prefix: string): Promise<string[]>;
+
+  /**
+   * Like `list`, with each object's last-modified time (null when the backend
+   * cannot tell). Used to age out orphaned anonymous uploads; callers must
+   * treat a null time as "too new to delete".
+   */
+  listWithMetadata?(
+    prefix: string,
+  ): Promise<Array<{ key: string; lastModified: Date | null }>>;
 };
 
 export type StorageConfig =

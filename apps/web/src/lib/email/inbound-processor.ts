@@ -66,25 +66,10 @@ async function storeAttachments(
     }
 
     const key = `inbound/${workspaceId}/${applicationId}/${messageKey}/${validation.filename}`;
-    const upload = await storage.getPresignedUploadUrl({
-      key,
-      contentType: validation.contentType,
-      contentLength: attachment.content.length,
-    });
-
+    // Write through the storage adapter. A presigned URL is relative on local
+    // storage, so fetching it from the server silently dropped the attachment.
     try {
-      const putResponse = await fetch(upload.uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": validation.contentType },
-        body: new Uint8Array(attachment.content).buffer,
-      });
-      if (!putResponse.ok) {
-        log.error(
-          { status: putResponse.status },
-          "inbound attachment upload failed",
-        );
-        continue;
-      }
+      await storage.put(key, attachment.content, validation.contentType);
     } catch (error) {
       log.error(error, "inbound attachment upload failed");
       continue;

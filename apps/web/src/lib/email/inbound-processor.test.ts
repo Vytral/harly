@@ -103,7 +103,7 @@ vi.mock("@/lib/logger", () => ({
 }));
 
 vi.mock("@/lib/storage", () => ({
-  storage: { getPresignedUploadUrl: vi.fn() },
+  storage: { put: vi.fn() },
 }));
 vi.mock("@/server/notify/inbox", () => ({
   notifyInboundEmail: mocks.notifyInboundEmail,
@@ -130,7 +130,8 @@ describe("processInboundEmail", () => {
     mocks.values.mockClear();
     mocks.notifyInboundEmail.mockClear();
     vi.mocked(db.insert).mockClear();
-    vi.mocked(storage.getPresignedUploadUrl).mockReset();
+    vi.mocked(storage.put).mockReset();
+    vi.mocked(storage.put).mockResolvedValue(undefined);
   });
 
   it("records a routed reply and alerts the hiring team", async () => {
@@ -281,11 +282,8 @@ describe("processInboundEmail", () => {
       [],
     );
     const { storage } = await import("@/lib/storage");
-    vi.mocked(storage.getPresignedUploadUrl).mockResolvedValue({
-      uploadUrl: "https://storage.test/inbound",
-      fileUrl: "https://storage.test/inbound/file.pdf",
-    });
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
 
     await processInboundEmail(
       {
@@ -301,6 +299,12 @@ describe("processInboundEmail", () => {
       "workspace-1",
     );
 
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(vi.mocked(storage.put)).toHaveBeenCalledWith(
+      expect.stringContaining("provider-message-1"),
+      expect.any(Buffer),
+      "application/pdf",
+    );
     expect(mocks.values).toHaveBeenCalledWith([
       expect.objectContaining({
         workspaceId: "workspace-1",
@@ -371,11 +375,11 @@ describe("processInboundEmail", () => {
 
     await processInboundEmail(malicious, "workspace-1");
 
-    expect(vi.mocked(storage.getPresignedUploadUrl)).toHaveBeenCalledTimes(1);
-    expect(vi.mocked(storage.getPresignedUploadUrl)).toHaveBeenCalledWith(
-      expect.objectContaining({
-        key: expect.stringContaining("ok.pdf"),
-      }),
+    expect(vi.mocked(storage.put)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(storage.put)).toHaveBeenCalledWith(
+      expect.stringContaining("ok.pdf"),
+      expect.any(Buffer),
+      "application/pdf",
     );
   });
 });

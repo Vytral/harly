@@ -27,6 +27,10 @@ import {
 import { storage } from "@/lib/storage";
 import { workspaceStorageKeyFromUrl } from "./data";
 import { enqueueCandidateDeletionJob } from "./deletion-jobs";
+import {
+  purgeOrphanAnonymousUploads,
+  type OrphanUploadPurge,
+} from "./orphan-uploads";
 
 export type CandidateDeletionReconciliation = {
   workspaceId: string;
@@ -38,6 +42,8 @@ export type CandidateDeletionReconciliation = {
     deletionQueued: boolean;
   }>;
   orphanStorageKeys: string[];
+  /** Present only when `dryRun=false`: result of deleting old unreferenced anonymous uploads. */
+  orphanUploadPurge: OrphanUploadPurge | null;
 };
 
 function legacyAttachmentKeys(value: unknown): string[] {
@@ -335,10 +341,17 @@ export async function reconcileCandidateDeletion(input: {
       candidateOwnedPrefixes.some((prefix) => key.startsWith(prefix)) &&
       !referencedKeys.has(key),
   );
+  const orphanUploadPurge = dryRun
+    ? null
+    : await purgeOrphanAnonymousUploads({
+        workspaceId: input.workspaceId,
+        orphanKeys: orphanStorageKeys,
+      });
   return {
     workspaceId: input.workspaceId,
     dryRun,
     deletedCandidates: candidateReports,
     orphanStorageKeys,
+    orphanUploadPurge,
   };
 }

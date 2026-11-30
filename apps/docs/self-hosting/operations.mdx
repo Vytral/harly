@@ -135,8 +135,14 @@ pending -> processing -> completed
   Replay resets the retry budget and stays auditable.
 - `candidate-reconciliation` is report-only by default: it lists soft-deleted
   candidates with remaining relations and unreferenced storage keys. A request
-  with `{ "dryRun": false }` only queues purge jobs; the deletion worker does
-  the destructive work. Never delete rows or objects by hand.
+  with `{ "dryRun": false }` queues purge jobs (the deletion worker does that
+  destructive work) and also deletes anonymous resume and image uploads that are
+  older than 24 hours and that no database row references, at most 500 objects
+  per workspace per run. Applicants and anonymous callers can upload files
+  before any application exists, so abandoned uploads would otherwise pile up.
+  The job finds references by scanning every text and JSON column, and deletes
+  nothing when that scan or the storage listing fails. Never delete rows or
+  objects by hand.
 
 Prometheus exposes job counts by status (pending, processing, failed, blocked,
 dead letter, stale) as `harly_candidate_deletion_jobs`, and the bundled alert

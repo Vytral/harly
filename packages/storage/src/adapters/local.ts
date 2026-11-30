@@ -1,4 +1,4 @@
-import { readFile, rm, writeFile, mkdir, readdir } from "node:fs/promises";
+import { readFile, rm, writeFile, mkdir, readdir, stat } from "node:fs/promises";
 import path from "node:path";
 
 import type { StorageAdapter } from "../types";
@@ -74,5 +74,17 @@ export class LocalAdapter implements StorageAdapter {
     };
     await walk(root);
     return keys;
+  }
+
+  async listWithMetadata(prefix: string) {
+    const keys = await this.list(prefix);
+    return Promise.all(
+      keys.map(async (key) => ({
+        key,
+        lastModified: await stat(getLocalUploadPath(key))
+          .then((info) => info.mtime)
+          .catch(() => null),
+      })),
+    );
   }
 }
