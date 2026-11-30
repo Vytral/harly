@@ -6,7 +6,8 @@
     "greeting": "Hallo {name},",
     "ignore": "Du hast diesen Link nicht angefordert? Dann kannst du diese E-Mail ignorieren.",
     "signIn": "Anmelden",
-    "logo": "Logo von {name}"
+    "logo": "Logo von {name}",
+    "unsubscribe": "Massen- und automatische E-Mails abbestellen"
   },
   "reset": {
     "subject": "Passwort zurücksetzen",
@@ -114,6 +115,12 @@
     "start": "Startdatum",
     "expires": "Antwort bis",
     "button": "Angebot ansehen",
+    "reminderSubject": "Erinnerung: dein Angebot von {company} — {job}",
+    "reminderHeading": "Dein Angebot wartet auf dich",
+    "reminderBody": "Dein Angebot, als <strong>{job}</strong> bei {company} einzusteigen, ist weiterhin offen. Hier noch einmal, was wir dir anbieten:",
+    "extendedSubject": "Mehr Zeit zum Antworten: dein Angebot von {company} — {job}",
+    "extendedHeading": "Wir haben deine Frist verlängert",
+    "extendedBody": "Wir haben dir mehr Zeit gegeben, auf dein Angebot zu antworten, als <strong>{job}</strong> bei {company} einzusteigen. Die aktualisierten Bedingungen findest du unten:",
     "outro": "Sieh dir das Angebot über den Link oben an oder antworte auf diese E-Mail, wenn du Fragen hast. Wir freuen uns auf deine Rückmeldung."
   },
   "offerWithdrawn": {
@@ -173,5 +180,59 @@
   },
   "customTemplate": {
     "preview": "Eine Nachricht von {company}."
+  },
+  "privacyRequest": {
+    "subject": "Wir haben deine Datenanfrage erhalten - {company}",
+    "preview": "{company} hat deine Anfrage zur Löschung deiner personenbezogenen Daten erhalten.",
+    "heading": "Wir haben deine Anfrage erhalten",
+    "body": "{company} hat deine Anfrage zur Löschung deiner personenbezogenen Daten erhalten. Jemand aus dem Team prüft sie und bestätigt dir, sobald sie abgeschlossen ist.",
+    "next": "Wenn du diese Anfrage nicht gestellt hast oder eine Frage hast, antworte auf diese E-Mail."
+  },
+  "interviewReminder": {
+    "subject": "Erinnerung: dein Interview für {job} bei {company}",
+    "preview": "Dein Termin ({type}) steht am {when} an.",
+    "heading": "Dein Interview steht bevor",
+    "body": "Hallo {name}, eine Erinnerung an dein Interview (<strong>{type}</strong>) für <strong>{job}</strong> bei {company}.",
+    "time": "Wann",
+    "outro": "Musst du den Termin ändern? Antworte auf diese E-Mail oder nutze dein Kandidatenportal."
+  },
+  "interviewTeamNotice": {
+    "candidate": "Kandidat",
+    "role": "Stelle",
+    "when": "Wann",
+    "panel": "Interviewteam",
+    "internalNotes": "Interne Notizen",
+    "openCandidate": "Kandidat öffnen",
+    "giveFeedback": "Feedback geben",
+    "scheduled": {
+      "subject": "Interview: {candidate} für {job}",
+      "preview": "Du führst am {when} ein Interview mit {candidate}.",
+      "heading": "Du hast ein Interview",
+      "body": "Hallo {name}, du bist beim Interview (<strong>{type}</strong>) mit <strong>{candidate}</strong> für <strong>{job}</strong> dabei. Die Kalenderdatei ist angehängt."
+    },
+    "rescheduled": {
+      "subject": "Interview aktualisiert: {candidate} für {job}",
+      "preview": "Das Interview mit {candidate} wurde geändert.",
+      "heading": "Interview aktualisiert",
+      "body": "Hallo {name}, das Interview (<strong>{type}</strong>) mit <strong>{candidate}</strong> für <strong>{job}</strong> wurde geändert. Die aktualisierte Kalenderdatei ist angehängt."
+    },
+    "canceled": {
+      "subject": "Interview abgesagt: {candidate} für {job}",
+      "preview": "Das Interview mit {candidate} wurde abgesagt.",
+      "heading": "Interview abgesagt",
+      "body": "Hallo {name}, das Interview (<strong>{type}</strong>) mit <strong>{candidate}</strong> für <strong>{job}</strong> am {when} wurde abgesagt."
+    },
+    "reminder": {
+      "subject": "Erinnerung: Interview mit {candidate}",
+      "preview": "Du führst am {when} ein Interview mit {candidate}.",
+      "heading": "Interview steht bevor",
+      "body": "Hallo {name}, eine Erinnerung: Du führst ein Interview mit <strong>{candidate}</strong> für <strong>{job}</strong>."
+    },
+    "feedback_due": {
+      "subject": "Feedback benötigt: {candidate} für {job}",
+      "preview": "Dein Feedback zu {candidate} ist fällig.",
+      "heading": "Dein Feedback ist fällig",
+      "body": "Hallo {name}, bitte teile mit, wie das Interview (<strong>{type}</strong>) mit <strong>{candidate}</strong> für <strong>{job}</strong> gelaufen ist. Das Team wartet darauf."
+    }
   }
 }

@@ -6,7 +6,8 @@
     "greeting": "Bonjour {name},",
     "ignore": "Vous n’avez pas demandé ce lien ? Vous pouvez ignorer cet e-mail.",
     "signIn": "Se connecter",
-    "logo": "Logo de {name}"
+    "logo": "Logo de {name}",
+    "unsubscribe": "Se désabonner des e-mails groupés et automatisés"
   },
   "reset": {
     "subject": "Réinitialisez votre mot de passe",
@@ -114,6 +115,12 @@
     "start": "Date de début",
     "expires": "Réponse attendue avant le",
     "button": "Consulter l’offre",
+    "reminderSubject": "Rappel : votre offre de {company} — {job}",
+    "reminderHeading": "Votre offre vous attend",
+    "reminderBody": "Votre offre pour rejoindre {company} en tant que <strong>{job}</strong> est toujours ouverte. Voici un rappel de ce que nous vous proposons :",
+    "extendedSubject": "Plus de temps pour répondre : votre offre de {company} — {job}",
+    "extendedHeading": "Nous avons prolongé votre délai",
+    "extendedBody": "Nous vous avons accordé plus de temps pour répondre à votre offre pour rejoindre {company} en tant que <strong>{job}</strong>. Les conditions mises à jour figurent ci-dessous :",
     "outro": "Consultez l’offre à l’aide du lien ci-dessus ou répondez à cet e-mail si vous avez des questions. Nous attendons votre réponse."
   },
   "offerWithdrawn": {
@@ -173,5 +180,59 @@
   },
   "customTemplate": {
     "preview": "Une actualité de {company}."
+  },
+  "privacyRequest": {
+    "subject": "Nous avons reçu votre demande concernant vos données - {company}",
+    "preview": "{company} a reçu votre demande d’effacement de vos données personnelles.",
+    "heading": "Nous avons reçu votre demande",
+    "body": "{company} a reçu votre demande d’effacement de vos données personnelles. Un membre de l’équipe l’examinera et vous confirmera dès qu’elle sera terminée.",
+    "next": "Si vous n’êtes pas à l’origine de cette demande, ou si vous avez une question, répondez à cet e-mail."
+  },
+  "interviewReminder": {
+    "subject": "Rappel : votre entretien pour {job} chez {company}",
+    "preview": "Votre {type} approche, le {when}.",
+    "heading": "Votre entretien approche",
+    "body": "Bonjour {name}, un rappel concernant votre <strong>{type}</strong> pour <strong>{job}</strong> chez {company}.",
+    "time": "Quand",
+    "outro": "Besoin de changer l’horaire ? Répondez à cet e-mail ou utilisez votre portail candidat."
+  },
+  "interviewTeamNotice": {
+    "candidate": "Candidat",
+    "role": "Poste",
+    "when": "Quand",
+    "panel": "Jury",
+    "internalNotes": "Notes internes",
+    "openCandidate": "Ouvrir le candidat",
+    "giveFeedback": "Donner mon avis",
+    "scheduled": {
+      "subject": "Entretien : {candidate} pour {job}",
+      "preview": "Vous recevez {candidate} en entretien le {when}.",
+      "heading": "Vous avez un entretien",
+      "body": "Bonjour {name}, vous participez à l’entretien <strong>{type}</strong> avec <strong>{candidate}</strong> pour <strong>{job}</strong>. Le fichier de calendrier est joint."
+    },
+    "rescheduled": {
+      "subject": "Entretien modifié : {candidate} pour {job}",
+      "preview": "L’entretien avec {candidate} a changé.",
+      "heading": "Entretien modifié",
+      "body": "Bonjour {name}, l’entretien <strong>{type}</strong> avec <strong>{candidate}</strong> pour <strong>{job}</strong> a changé. Le fichier de calendrier mis à jour est joint."
+    },
+    "canceled": {
+      "subject": "Entretien annulé : {candidate} pour {job}",
+      "preview": "L’entretien avec {candidate} a été annulé.",
+      "heading": "Entretien annulé",
+      "body": "Bonjour {name}, l’entretien <strong>{type}</strong> avec <strong>{candidate}</strong> pour <strong>{job}</strong> prévu le {when} a été annulé."
+    },
+    "reminder": {
+      "subject": "Rappel : entretien avec {candidate}",
+      "preview": "Vous recevez {candidate} en entretien le {when}.",
+      "heading": "Entretien à venir",
+      "body": "Bonjour {name}, un rappel : vous recevez <strong>{candidate}</strong> en entretien pour <strong>{job}</strong>."
+    },
+    "feedback_due": {
+      "subject": "Avis attendu : {candidate} pour {job}",
+      "preview": "Votre avis sur {candidate} est attendu.",
+      "heading": "Votre avis est attendu",
+      "body": "Bonjour {name}, merci de partager votre retour sur l’entretien <strong>{type}</strong> avec <strong>{candidate}</strong> pour <strong>{job}</strong>. L’équipe l’attend."
+    }
   }
 }

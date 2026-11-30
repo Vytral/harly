@@ -4,7 +4,7 @@ import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { render } from "@react-email/render";
 
-import { emailTranslator } from "../src/i18n";
+import { emailTranslator, overlayCatalog } from "../src/i18n";
 import { PrivacyRequestReceived, privacyRequestReceivedSubject } from "../src/templates/PrivacyRequestReceived";
 import { CustomTemplateEmail } from "../src/templates/CustomTemplateEmail";
 import { safeAccentColor } from "../src/templates/WorkspaceLayout";
@@ -46,12 +46,13 @@ test("the privacy request acknowledgement renders in every language and names th
 });
 
 test("a key missing from a language shows in English instead of as its key", () => {
-  // `privacyRequest` has no es/de/fr/nl/pt-BR translation yet.
-  assert.equal(
-    emailTranslator("es")("privacyRequest.heading"),
-    emailTranslator("en")("privacyRequest.heading"),
-  );
-  // A key that is translated stays translated.
+  const english = { offer: { heading: "Your offer", body: "Details" }, footer: "Sent by Harly" };
+  const spanish = { offer: { heading: "Tu oferta" } };
+  assert.deepEqual(overlayCatalog(english, spanish), {
+    offer: { heading: "Tu oferta", body: "Details" },
+    footer: "Sent by Harly",
+  });
+  // A key that is translated stays translated in the real catalogs.
   assert.notEqual(emailTranslator("es")("offerWithdrawn.heading"), emailTranslator("en")("offerWithdrawn.heading"));
 });
 
