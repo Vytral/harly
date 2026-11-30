@@ -222,9 +222,7 @@ export async function bulkUpdateCandidateStatusAction(input: {
     ...(parsed.data.status === "rejected" && parsed.data.rejection
       ? { rejection: parsed.data.rejection }
       : {}),
-    // CONTRACT #2 (stream A1): `reactivation.sendEmail` is the no-email
-    // reactivation option of updateApplicationStatus. Until it exists the
-    // field is ignored and the reactivation behaves as before.
+    // Reactivation emails the candidate only when asked; Undo passes false.
     ...(parsed.data.status === "active" && parsed.data.reactivation
       ? { reactivation: parsed.data.reactivation }
       : {}),
