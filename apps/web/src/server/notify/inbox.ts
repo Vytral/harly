@@ -187,6 +187,37 @@ export async function notifyInboundEmail(params: {
 }
 
 /**
+ * Tell the owners and admins that a candidate asked, from the portal, for their
+ * data to be erased. The request has a legal deadline, so nobody should find
+ * out by chance.
+ */
+export async function notifyPrivacyRequest(params: {
+  workspaceId: string;
+  candidateId: string;
+  candidateName: string;
+  requestId: string;
+}): Promise<void> {
+  try {
+    await createNotification({
+      workspaceId: params.workspaceId,
+      recipientIds: await getWorkspaceAdminIds(params.workspaceId),
+      type: "privacy.request",
+      title: `${params.candidateName} asked to erase their data`,
+      body: "Review the request on the candidate's profile.",
+      href: `/dashboard/candidates/${params.candidateId}`,
+      metadata: { candidateId: params.candidateId, requestId: params.requestId },
+      copy: { key: "privacyRequestReceived", values: { candidateName: params.candidateName } },
+      dedupeKey: `privacy-request:${params.requestId}`,
+    });
+  } catch (error) {
+    console.error("[notify] privacy request notify failed", {
+      workspaceId: params.workspaceId,
+      error,
+    });
+  }
+}
+
+/**
  * Tell the sender and the workspace admins that a candidate email did not
  * arrive: it ran out of retries, the address bounced, or the recipient marked
  * it as spam. Candidate email that fails silently is the worst outcome for a

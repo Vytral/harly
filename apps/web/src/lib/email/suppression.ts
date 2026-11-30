@@ -34,6 +34,7 @@ export const SUPPRESSIBLE_OUTBOX_KINDS: ReadonlySet<string> = new Set([
   "application.received.candidate",
   "automation.email",
   "candidate.bulk",
+  "privacy.request.received",
 ]);
 
 export function suppressionScopeForKind(kind: string): SuppressionScope {

@@ -150,7 +150,11 @@ export async function sendPortalMagicLinkAction(
   }
 
   try {
+    // Only an existing candidate gets a link. An address nobody applied with
+    // answers exactly like one that did, so the form cannot be used to find out
+    // who has applied; a candidate record is created when someone applies.
     const candidate = await findActiveCandidateByEmail(workspaceId, parsed.data);
+    if (!candidate) return { ok: true };
     const token = await createMagicLinkToken(workspaceId, parsed.data);
     const appUrl = getHarlyPublicOrigin();
     const url = `${appUrl}/portal/magic?token=${token}`;

@@ -28,6 +28,8 @@ import {
   candidateStageUpdateSubject,
   CustomTemplateEmail,
   InterviewCanceled,
+  PrivacyRequestReceived,
+  privacyRequestReceivedSubject,
   buildIcsAttachment,
   interviewIcsUid,
   interviewCanceledSubject,
@@ -680,6 +682,8 @@ async function deliverRowOnce(
         return await deliverAutomationEmail(row, database);
       case "candidate.bulk":
         return await deliverCandidateBulk(row, database);
+      case "privacy.request.received":
+        return await deliverPrivacyRequestReceived(row, database);
       default:
         log.warn({ kind: row.kind }, "unknown email_outbox kind");
         await database
@@ -770,6 +774,60 @@ async function deliverAutomationEmail(row: OutboxRow, database: typeof db = db):
     textBody: templateHtmlToPlainText(bodyHtml),
     outboxRowId: row.id,
     candidateId: payload.candidateId,
+  });
+  return true;
+}
+
+/** Acknowledges a candidate's erasure request, so they know it reached the team. */
+async function deliverPrivacyRequestReceived(row: OutboxRow, database: typeof db = db): Promise<boolean> {
+  const payload = row.payload as {
+    candidateEmail?: string;
+    candidateName?: string;
+    recipientLocale?: string | null;
+  } | null;
+  if (!payload?.candidateEmail) {
+    await markFailed(row.id, "Missing candidateEmail in payload.", database);
+    return false;
+  }
+  const candidateId = await findActiveCandidateIdByEmail(row.workspaceId, payload.candidateEmail);
+  if (!candidateId) {
+    await markFailed(row.id, "The candidate is no longer active.", database);
+    return false;
+  }
+  const branding = await getWorkspaceEmailBranding(row.workspaceId);
+  const recipientLocale = resolveEmailLocale(payload.recipientLocale);
+  const subject = privacyRequestReceivedSubject({ companyName: branding.name, locale: recipientLocale });
+  const delivered = await sendRecorded(
+    row,
+    database,
+    {
+      to: payload.candidateEmail,
+      subject,
+      react: createElement(PrivacyRequestReceived, {
+        candidateName: greetingName(payload.candidateName),
+        locale: recipientLocale,
+        companyName: branding.name,
+        companyLogoUrl: branding.logoUrl ?? undefined,
+        hideBranding: branding.hideBranding,
+        accentColor: branding.primaryColor ?? undefined,
+        socialLinks: branding.socialLinks,
+      }),
+      ...(await candidateDeliveryOptions(row, { email: payload.candidateEmail, candidateId })),
+    },
+    row.actorId,
+  );
+  if (!delivered) {
+    await markFailed(row.id, "Email provider did not accept the privacy request acknowledgement.", database);
+    return false;
+  }
+  await markSent(row.id, delivered, database);
+  await recordOutboundConversation({
+    workspaceId: row.workspaceId,
+    toEmail: payload.candidateEmail,
+    subject,
+    outboxRowId: row.id,
+    delivered,
+    candidateId,
   });
   return true;
 }
@@ -1094,7 +1152,8 @@ async function snapshotRecipientLocale(
     kind.startsWith("pipeline.") ||
     kind.startsWith("interview.") ||
     kind === "automation.email" ||
-    kind === "candidate.bulk";
+    kind === "candidate.bulk" ||
+    kind === "privacy.request.received";
   if (!candidateFacingKind) return payload;
 
   let preferredEmailLocale: string | null | undefined;

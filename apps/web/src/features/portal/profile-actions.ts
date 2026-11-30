@@ -7,6 +7,9 @@ import { getTranslations } from "@/i18n/server";
 import { candidates, db, dsarRequests } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { createLogger } from "@/lib/logger";
+import { withDeliveryBudget } from "@/lib/email/delivery-budget";
+import { enqueueEmailOutbox, processEmailOutbox } from "@/lib/email/outbox-processor";
+import { notifyPrivacyRequest } from "@/server/notify/inbox";
 import {
   isOwnedAvatarUrl,
   portalEmailPreferenceSchema,
@@ -167,6 +170,41 @@ export async function updatePortalCandidateAvatarAction(input: {
   }
 }
 
+/**
+ * Tell the owners and admins, and acknowledge the request to the candidate.
+ * Best effort by design: the request itself is already stored, and a mail or
+ * notification problem is logged without failing it.
+ */
+async function announceErasureRequest(
+  session: { workspaceId: string; candidateId: string },
+  requestId: string,
+): Promise<void> {
+  try {
+    const [candidate] = await db
+      .select({ firstName: candidates.firstName, lastName: candidates.lastName, email: candidates.email })
+      .from(candidates)
+      .where(and(eq(candidates.id, session.candidateId), eq(candidates.workspaceId, session.workspaceId)))
+      .limit(1);
+    if (!candidate) return;
+    const name = `${candidate.firstName} ${candidate.lastName}`.trim();
+    await notifyPrivacyRequest({
+      workspaceId: session.workspaceId,
+      candidateId: session.candidateId,
+      candidateName: name,
+      requestId,
+    });
+    const outboxId = await enqueueEmailOutbox(
+      session.workspaceId,
+      "privacy.request.received",
+      { candidateEmail: candidate.email, candidateName: name },
+      `privacy-request:${requestId}`,
+    );
+    await withDeliveryBudget(processEmailOutbox({ ids: [outboxId], workspaceId: session.workspaceId }));
+  } catch (error) {
+    log.error(error, "erasure request recorded but the team or candidate could not be told");
+  }
+}
+
 /** Records a verified candidate's erasure request for staff review and fulfilment. */
 export async function requestPortalErasureAction(): Promise<{
   ok: boolean;
@@ -196,14 +234,19 @@ export async function requestPortalErasureAction(): Promise<{
       return { ok: true, status: existing.status };
     }
 
-    await db.insert(dsarRequests).values({
-      workspaceId: session.workspaceId,
-      candidateId: session.candidateId,
-      type: "erasure",
-      status: "pending",
-      requestedBy: session.email,
-      notes: "Self-service request from an authenticated candidate portal session.",
-    });
+    const [created] = await db
+      .insert(dsarRequests)
+      .values({
+        workspaceId: session.workspaceId,
+        candidateId: session.candidateId,
+        type: "erasure",
+        status: "pending",
+        requestedBy: session.email,
+        notes: "Self-service request from an authenticated candidate portal session.",
+      })
+      .returning({ id: dsarRequests.id });
+    // The request is recorded; telling the team and the candidate must never undo that.
+    if (created) await announceErasureRequest(session, created.id);
     return { ok: true, status: "pending" };
   } catch (error) {
     log.error(error, "requestPortalErasureAction failed");

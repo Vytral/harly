@@ -11092,6 +11092,10 @@
       "emailComplained": {
         "title": "{recipient} marked an email as spam",
         "body": "Harly will not email this address again."
+      },
+      "privacyRequestReceived": {
+        "title": "{candidateName} asked to erase their data",
+        "body": "Review the request on the candidate's profile."
       }
     },
     "onboarding": {

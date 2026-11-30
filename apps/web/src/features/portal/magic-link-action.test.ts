@@ -97,21 +97,28 @@ describe("sendPortalMagicLinkAction server-side gating", () => {
     }));
   });
 
-  it("uses English fallback when the recipient has no saved preference", async () => {
+  it("answers an address nobody applied with exactly like a known one, without a link or a candidate", async () => {
     m.magicLink = true;
     m.findActiveCandidateByEmail.mockResolvedValue(null);
     const r = await sendPortalMagicLinkAction("unknown@example.com");
     expect(r).toEqual({ ok: true });
-    expect(m.portalMagicLinkSubject).toHaveBeenCalledWith(undefined);
-    expect(m.createElement).toHaveBeenCalledWith("PortalMagicLinkEmail", expect.objectContaining({
-      locale: undefined,
-    }));
+    expect(m.createMagicLinkToken).not.toHaveBeenCalled();
+    expect(m.send).not.toHaveBeenCalled();
+  });
+
+  it("uses English when the candidate has no saved email language", async () => {
+    m.magicLink = true;
+    m.findActiveCandidateByEmail.mockResolvedValue({ firstName: "Casey", preferredEmailLocale: null });
+    const r = await sendPortalMagicLinkAction("a@example.com");
+    expect(r).toEqual({ ok: true });
+    expect(m.portalMagicLinkSubject).toHaveBeenCalledWith(null);
   });
 
   it("does not claim delivery in production when no sender is configured", async () => {
     m.magicLink = true;
     m.hasSender = false;
     vi.stubEnv("NODE_ENV", "production");
+    m.findActiveCandidateByEmail.mockResolvedValue({ firstName: "Casey", preferredEmailLocale: null });
     const r = await sendPortalMagicLinkAction("a@example.com");
     expect(r.ok).toBe(false);
     expect(m.send).not.toHaveBeenCalled();
