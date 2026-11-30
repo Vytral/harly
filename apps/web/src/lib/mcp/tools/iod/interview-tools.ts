@@ -145,7 +145,7 @@ export const interviewTools = [
     name: "interviews_find_availability",
     title: "Find interview availability",
     description:
-      "Check when an interviewer is free and propose slots. Combines the workspace Google Calendar free/busy (when connected) with the interviewer's already scheduled Harly interviews, then returns busy blocks and suggested slots inside working hours (default 09:00-17:00 Monday-Friday in the given timezone). If Google Calendar could not be checked, calendarStatus is not 'checked' and conflicts on that calendar are unknown. Use before interviews_schedule. Range is at most 14 days.",
+      "Check when the interviewers and the candidate are free and propose slots. Combines the workspace Google Calendar free/busy (when connected) with the already scheduled Harly interviews of each interviewer and of the candidate, then returns busy blocks and suggested slots inside working hours (default 09:00-17:00 Monday-Friday in the given timezone). The Google check covers the one connected workspace calendar, not each person's own calendar; per-person availability comes from their Harly interviews. If Google Calendar could not be checked, calendarStatus is not 'checked' and conflicts on that calendar are unknown. Use before interviews_schedule. Range is at most 14 days.",
     group: "interviews",
     scope: "interviews:read",
     permission: "interviews:manage",
@@ -155,6 +155,8 @@ export const interviewTools = [
       rangeEnd: z.string().describe("End of the window to search, ISO 8601 (at most 14 days after rangeStart)."),
       durationMins: z.number().int().min(5).max(480).default(45).describe("Interview length in minutes."),
       interviewerId: z.string().optional().describe("User id of the interviewer whose Harly interviews count as busy."),
+      panelIds: z.array(z.string()).max(20).optional().describe("Further interviewers on a panel whose Harly interviews also count as busy."),
+      candidateId: z.string().optional().describe("Candidate id: their own scheduled interviews count as busy, so they are not double-booked."),
       timeZone: timeZoneField.default("UTC").describe("IANA timezone for working hours and local times, e.g. Europe/Madrid. Defaults to UTC."),
       workdayStartHour: z.number().int().min(0).max(23).default(9).describe("Local hour working time starts."),
       workdayEndHour: z.number().int().min(1).max(24).default(17).describe("Local hour working time ends."),
@@ -167,11 +169,17 @@ export const interviewTools = [
       if (end.getTime() - start.getTime() > 14 * 24 * 3600_000) {
         throw new McpToolError("The window can be at most 14 days.", "invalid_input");
       }
-      const availability = await checkAvailability({ timeMin: start, timeMax: end, interviewerId: input.interviewerId });
+      const availability = await checkAvailability({
+        timeMin: start,
+        timeMax: end,
+        interviewerId: input.interviewerId,
+        interviewerIds: input.panelIds,
+        candidateId: input.candidateId,
+      });
       if (availability.error) throw new McpToolError(availability.error, "unavailable");
       const busy = [
         ...availability.gcalBusy.map((b) => ({ start: new Date(b.start), end: new Date(b.end) })),
-        ...availability.internalConflicts.map((c) => {
+        ...[...availability.internalConflicts, ...availability.candidateConflicts].map((c) => {
           const s = new Date(c.scheduledAt);
           return { start: s, end: new Date(s.getTime() + c.durationMins * 60_000) };
         }),
@@ -182,6 +190,13 @@ export const interviewTools = [
           ...availability.gcalBusy.map((b) => ({ source: "google_calendar", start: b.start, end: b.end })),
           ...availability.internalConflicts.map((c) => ({
             source: "harly_interview",
+            interviewId: c.interviewId,
+            interviewerId: c.interviewerId,
+            start: c.scheduledAt,
+            end: toIso(new Date(new Date(c.scheduledAt).getTime() + c.durationMins * 60_000)),
+          })),
+          ...availability.candidateConflicts.map((c) => ({
+            source: "candidate_interview",
             interviewId: c.interviewId,
             start: c.scheduledAt,
             end: toIso(new Date(new Date(c.scheduledAt).getTime() + c.durationMins * 60_000)),

@@ -12246,7 +12246,8 @@
         "canceledTitle": "Interview canceled",
         "canceledBody": "Your interview has been canceled.",
         "candidateOverlap": "This candidate already has another interview at an overlapping time.",
-        "applicationClosed": "This application is rejected, hired or withdrawn, so no interview can be scheduled."
+        "applicationClosed": "This application is rejected, hired or withdrawn, so no interview can be scheduled.",
+        "calSyncFailed": "The Cal.com booking could not be updated. Check it in Cal.com so the slot and the candidate see the right time."
       },
       "syncActions": {
         "retryFailed": "Couldn't retry this sync. Try again."

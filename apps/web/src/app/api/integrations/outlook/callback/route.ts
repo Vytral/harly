@@ -92,7 +92,7 @@ export async function GET(req: NextRequest) {
         code,
         redirect_uri: redirectUri,
         grant_type: "authorization_code",
-        scope: "Cal.ReadWrite Mail.Send offline_access User.Read OnlineMeetings.ReadWrite",
+        scope: "Calendars.ReadWrite Mail.Send offline_access User.Read OnlineMeetings.ReadWrite",
       }),
     },
   );

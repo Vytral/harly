@@ -43,6 +43,8 @@ import {
   syncInterviewToZoom,
 } from "@/lib/zoom/sync";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import { cancelCalBooking, rescheduleCalBooking } from "@/lib/cal/client";
+import { getWorkspaceCalConfig } from "@/lib/cal/config";
 import { getTranslations } from "@/i18n/server";
 
 import {
@@ -95,6 +97,10 @@ export type DeliveryInput = {
   notifyCandidate: boolean;
   /** Zone from the request (dashboard time picker), when there is one. */
   requestedTimeZone?: string | null;
+  /** Booked on a page Harly does not run (Cal.com): no candidate email, no Harly video meeting, no candidate on the calendar event. */
+  externalBooking?: boolean;
+  /** Who made the change; a Cal.com webhook must not be echoed back to Cal.com. */
+  via?: string;
   /** Throw after recording a provider failure (workflow actions). */
   strict?: boolean;
   database?: Database;
@@ -622,6 +628,45 @@ async function cancelGoogleEvent(
   if (!ok) shared.warnings.push(shared.t("gcalUpdateFailed"));
 }
 
+/**
+ * Keep the Cal.com booking in step with a change made in Harly. Cal.com is the
+ * booking page, so a booking left behind would keep a slot taken and tell the
+ * candidate the old time. Best effort: a failure is a warning for the recruiter.
+ */
+async function syncCalBooking(
+  shared: SyncShared,
+  input: DeliveryInput,
+  row: Interview,
+): Promise<void> {
+  const uid = (input.previous ?? row).calBookingUid;
+  if (!uid || input.via === "cal.com") return;
+  const config = await getWorkspaceCalConfig(shared.workspaceId);
+  if (!config) return;
+  try {
+    if (input.action === "canceled") {
+      const ok = await cancelCalBooking(config, uid, "Canceled by the hiring team");
+      if (!ok) shared.warnings.push(shared.t("calSyncFailed"));
+    } else if (input.change.time) {
+      const result = await rescheduleCalBooking(config, uid, {
+        start: row.scheduledAt,
+        reason: "Rescheduled by the hiring team",
+      });
+      if (!result) {
+        shared.warnings.push(shared.t("calSyncFailed"));
+      } else if (result.uid !== uid) {
+        // Cal.com books the new time under a new uid.
+        await shared.database
+          .update(interviews)
+          .set({ calBookingUid: result.uid })
+          .where(eq(interviews.id, row.id));
+      }
+    }
+  } catch (error) {
+    log.error(error, "Cal.com booking sync failed");
+    shared.warnings.push(shared.t("calSyncFailed"));
+  }
+}
+
 export type InterviewerEmailAction = "scheduled" | "rescheduled" | "canceled";
 
 /** Queue one email to one interviewer; the calendar entry travels as an ICS. */
@@ -755,15 +800,19 @@ export async function runInterviewEffects(
     if (input.action === "canceled") {
       await cancelProviderMeetings(shared, input.previous ?? input.interview);
       await cancelGoogleEvent(shared, input.previous ?? input.interview);
+      await syncCalBooking(shared, input, input.interview);
     } else {
-      source = await syncMeeting(shared, input, row);
+      // A booking from Cal.com keeps its own conferencing: Harly creates no meeting.
+      source = input.externalBooking ? "kept" : await syncMeeting(shared, input, row);
       // Providers write their link onto the row; read it back.
       row = (await reloadInterview(input.workspaceId, row.id, database)) ?? row;
       const attendees = [
-        context.candidateEmail,
+        // Cal.com already invited the candidate to its own event.
+        input.externalBooking ? null : context.candidateEmail,
         ...people.map((person) => person.email),
       ].filter((email): email is string => Boolean(email));
       await syncGoogleEvent(shared, input, row, source, [...new Set(attendees)], timeZone);
+      await syncCalBooking(shared, input, row);
       row = (await reloadInterview(input.workspaceId, row.id, database)) ?? row;
       if (
         row.mode === "video" &&
@@ -787,7 +836,7 @@ export async function runInterviewEffects(
   };
 
   // Candidate.
-  const kind = input.notifyCandidate
+  const kind = input.notifyCandidate && !input.externalBooking
     ? candidateEmailKind(input.action, input.change, linkChanged)
     : null;
   if (kind && context.candidateEmail) {

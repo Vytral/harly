@@ -104,6 +104,12 @@ export type CreateInterviewOptions = {
   calBookingUid?: string;
   /** A booking made on an external page may be created after the fact. */
   allowPast?: boolean;
+  /**
+   * The interview was booked on a page Harly does not run (Cal.com). That tool
+   * already confirmed it to the candidate and owns the video link, so Harly
+   * emails only the interviewers and creates no meeting of its own.
+   */
+  externalBooking?: boolean;
 };
 
 export type InterviewChangeResult = {
@@ -348,14 +354,16 @@ export async function createInterview(
       tx,
     );
 
-    if (options.workflowEffectId) {
+    if (options.workflowEffectId || options.calBookingUid) {
       const [existing] = await tx
         .select()
         .from(interviews)
         .where(
           and(
             eq(interviews.workspaceId, ctx.workspaceId),
-            eq(interviews.workflowEffectId, options.workflowEffectId),
+            options.workflowEffectId
+              ? eq(interviews.workflowEffectId, options.workflowEffectId)
+              : eq(interviews.calBookingUid, options.calBookingUid!),
           ),
         )
         .limit(1);
@@ -465,6 +473,8 @@ export async function createInterview(
     meetingProvider: options.meetingProvider,
     notifyCandidate: options.notifyCandidate ?? true,
     requestedTimeZone: options.timeZone,
+    externalBooking: options.externalBooking,
+    via: ctx.via,
     strict: ctx.strict,
     database,
   });
@@ -503,6 +513,10 @@ export type UpdateInterviewOptions = {
   notifyCandidate?: boolean;
   timeZone?: string | null;
   workflowEffectId?: string;
+  /** See `CreateInterviewOptions.externalBooking`. */
+  externalBooking?: boolean;
+  /** A reschedule on Cal.com gives the booking a new uid. */
+  calBookingUid?: string;
 };
 
 export async function requireInterview(
@@ -654,6 +668,7 @@ export async function updateInterview(
         // A moved interview gets a fresh reminder and a fresh confirmation.
         ...(change.time ? { reminderSentAt: null, candidateConfirmedAt: null, rescheduleRequestedAt: null } : {}),
         ...(options.workflowEffectId ? { workflowEffectId: options.workflowEffectId } : {}),
+        ...(options.calBookingUid ? { calBookingUid: options.calBookingUid } : {}),
         updatedAt: new Date(),
       })
       .where(
@@ -725,6 +740,8 @@ export async function updateInterview(
     meetingProvider: options.meetingProvider,
     notifyCandidate: options.notifyCandidate ?? true,
     requestedTimeZone: options.timeZone,
+    externalBooking: options.externalBooking,
+    via: ctx.via,
     strict: ctx.strict,
     database,
   });
@@ -758,7 +775,12 @@ export async function closeInterview(
   ctx: InterviewContext,
   interviewId: string,
   status: CloseStatus,
-  options: { notifyCandidate?: boolean; workflowEffectId?: string } = {},
+  options: {
+    notifyCandidate?: boolean;
+    workflowEffectId?: string;
+    /** See `CreateInterviewOptions.externalBooking`. */
+    externalBooking?: boolean;
+  } = {},
 ): Promise<InterviewChangeResult> {
   const database = ctx.database ?? db;
   if (ctx.actorUserId) {
@@ -863,6 +885,8 @@ export async function closeInterview(
           action: "canceled",
           change: EVERYTHING_CHANGED,
           notifyCandidate: options.notifyCandidate ?? true,
+          externalBooking: options.externalBooking,
+          via: ctx.via,
           strict: ctx.strict,
           database,
         })
