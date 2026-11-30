@@ -8,7 +8,7 @@ export function PortalSignOutButton() {
     <form action={signOutPortalAction} className="w-full">
       <button
         type="submit"
-        className="flex w-full items-center gap-2 px-2 py-1.5 text-sm text-rust transition-colors"
+        className="flex w-full items-center gap-2 px-2 py-1.5 text-sm text-danger-rust transition-colors"
       >
         <SignOutIcon className="size-4" />
         {t("signOut")}

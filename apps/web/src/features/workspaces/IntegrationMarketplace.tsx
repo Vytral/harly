@@ -66,8 +66,8 @@ function RowIndicator({
     <span
       className={cn(
         "flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors group-hover:bg-accent group-hover:text-foreground",
-        connected && "text-pine group-hover:text-pine",
-        issue && "text-clay group-hover:text-clay",
+        connected && "text-near-ink group-hover:text-near-ink",
+        issue && "text-warning-clay group-hover:text-warning-clay",
       )}
     >
       {connected ? (
@@ -115,7 +115,7 @@ function IntegrationRow({
             <span
               className={cn(
                 "shrink-0 text-[11px] font-medium",
-                connected ? "text-pine" : "text-clay",
+                connected ? "text-near-ink" : "text-warning-clay",
               )}
             >
               {stateLabel}

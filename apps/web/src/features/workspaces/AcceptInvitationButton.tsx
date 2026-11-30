@@ -56,7 +56,7 @@ export function AcceptInvitationButton({
     <button
       type="button"
       disabled={isPending}
-      className="w-full rounded-lg bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition hover:bg-pine-strong disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+      className="w-full rounded-lg bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition hover:bg-near-ink-hover disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
       onClick={accept}
     >
       {isPending ? t("accepting") : t("accept")}

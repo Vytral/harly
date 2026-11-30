@@ -36,7 +36,7 @@ export function Chip({
       className={cn(
         "rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-near-ink/10",
         active
-          ? "border-pine/40 bg-sage/50 text-sage-ink"
+          ? "border-near-ink/40 bg-sage-wash/50 text-sage-ink"
           : "bg-card text-muted-foreground hover:border-foreground/15 hover:text-foreground",
       )}
     >

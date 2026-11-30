@@ -100,7 +100,7 @@ export function EsignConnectPanel({
       {health ? <IntegrationHealthNotice health={health} onReconnect={() => setOpen(true)} /> : null}
 
       {!status.encryptionReady && !connected ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
+        <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
           <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionWarning", {
@@ -118,7 +118,7 @@ export function EsignConnectPanel({
               <span className="truncate">{status.url ?? t("connected")}</span>
             </StatCell>
             <StatCell label={t("status")}>
-              <button type="button" onClick={testConnection} disabled={testing} className="flex items-center gap-1.5 text-sm font-medium text-pine hover:underline disabled:opacity-50">
+              <button type="button" onClick={testConnection} disabled={testing} className="flex items-center gap-1.5 text-sm font-medium text-near-ink hover:underline disabled:opacity-50">
                 {testing ? <SpinnerIcon className="size-3.5" /> : null}
                 {testing ? t("testing") : t("testConnection")}
               </button>
@@ -227,7 +227,7 @@ function ConnectForm({
           href="https://www.docuseal.com/docs/api"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-pine transition-colors hover:text-pine-strong"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-near-ink transition-colors hover:text-near-ink-hover"
         >
           {t("docsLink")}
           <ArrowUpRightIcon className="size-3.5" />
@@ -269,7 +269,7 @@ function ConnectForm({
             type="checkbox"
             checked={enabled}
             onChange={(event) => setEnabled(event.target.checked)}
-            className="size-4 accent-pine"
+            className="size-4 accent-near-ink"
             aria-label={t("enable")}
           />
         </div>

@@ -254,7 +254,7 @@ export function JobLivePreview({
   return (
     <div
       className={cn(
-        "min-h-0 min-w-0 flex-col bg-paper",
+        "min-h-0 min-w-0 flex-col bg-warm-paper",
         docked
           ? "flex flex-1 p-4 pl-0"
           : open

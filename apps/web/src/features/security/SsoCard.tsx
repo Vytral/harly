@@ -141,7 +141,7 @@ export function SsoCard({
                     type="button"
                     onClick={() => connect(provider.id)}
                     disabled={isPending}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-pine/20 bg-sage/30 px-2.5 py-1 text-xs font-medium text-pine transition-colors hover:bg-sage/50 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-near-ink/20 bg-sage-wash/30 px-2.5 py-1 text-xs font-medium text-near-ink transition-colors hover:bg-sage-wash/50 disabled:opacity-50"
                   >
                     <CheckIcon className="size-3" />
                     {t("testSignIn")}

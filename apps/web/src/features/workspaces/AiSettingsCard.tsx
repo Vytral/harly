@@ -224,7 +224,7 @@ export function AiSettingsCard({
                 className={cn(
                   "flex items-center gap-2.5 rounded-xl border px-3 py-2.5 transition-colors",
                   isActive
-                    ? "border-pine/40 bg-sage/40"
+                    ? "border-near-ink/40 bg-sage-wash/40"
                     : "bg-card hover:border-foreground/15",
                 )}
               >
@@ -236,7 +236,7 @@ export function AiSettingsCard({
                     {provider.label}
                   </span>
                   {isActive ? (
-                    <span className="block text-[11px] font-medium text-pine">
+                    <span className="block text-[11px] font-medium text-near-ink">
                       {t("connected")}
                     </span>
                   ) : (
@@ -263,7 +263,7 @@ export function AiSettingsCard({
 function EncryptionWarning() {
   const t = useTranslations("features.workspaces.aiSettingsCard");
   return (
-    <div className="flex items-start gap-2 rounded-2xl border border-clay/30 bg-clay/5 px-4 py-3 text-sm text-clay">
+    <div className="flex items-start gap-2 rounded-2xl border border-warning-clay/30 bg-warning-clay/5 px-4 py-3 text-sm text-warning-clay">
       <GlobeIcon className="mt-0.5 size-4 shrink-0" />
       <p>
         {t.rich("encryptionWarning", {
@@ -649,7 +649,7 @@ export function AiSettingsForm({
                 type="button"
                 onClick={() => loadModels(provider, true)}
                 disabled={loadingModels}
-                className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground underline underline-offset-2 hover:text-pine disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground underline underline-offset-2 hover:text-near-ink disabled:opacity-50"
               >
                 <RefreshCw className={cn("size-3", loadingModels && "animate-spin")} aria-hidden />
                 {t("refresh")}
@@ -689,7 +689,7 @@ export function AiSettingsForm({
                   href={info.apiKeyUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-medium text-foreground underline underline-offset-2 hover:text-pine"
+                  className="font-medium text-foreground underline underline-offset-2 hover:text-near-ink"
                 >
                   {t("getKey")}
                 </a>
@@ -784,12 +784,12 @@ export function AiSettingsForm({
           {testResult?.state === "ok" ? (
             <div
               role="status"
-              className="flex items-start gap-2 rounded-xl border border-pine/20 bg-sage/30 px-3 py-2.5 text-sm text-pine"
+              className="flex items-start gap-2 rounded-xl border border-near-ink/20 bg-sage-wash/30 px-3 py-2.5 text-sm text-near-ink"
             >
               <CheckIcon className="mt-0.5 size-4 shrink-0" />
               <p>
                 <span className="font-medium">{t("connectionHealthy")}</span>{" "}
-                <span className="text-pine/80">
+                <span className="text-near-ink/80">
                   {t.rich("respondedWith", {
                     provider: providerLabel(provider) ?? provider,
                     model: testResult.model,
@@ -827,7 +827,7 @@ function ErrorBanner({ title, children }: { title: string; children: React.React
   return (
     <div
       role="alert"
-      className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2.5 text-sm text-clay"
+      className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2.5 text-sm text-warning-clay"
     >
       <GlobeIcon className="mt-0.5 size-4 shrink-0" />
       <p className="min-w-0 break-words">
@@ -869,13 +869,13 @@ function EndpointGuidance({
   if (!info) return null;
   if (looksLocal) {
     return allowLocalLlm ? (
-      <p className="text-xs text-pine">
+      <p className="text-xs text-near-ink">
         {t.rich("endpointLocalEnabled", {
           code: (chunks) => <code className="font-mono">{chunks}</code>,
         })}
       </p>
     ) : (
-      <div className="rounded-lg border border-clay/30 bg-clay/5 px-3 py-2 text-xs text-clay">
+      <div className="rounded-lg border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-xs text-warning-clay">
         {t.rich("endpointLocalDisabled", {
           code: (chunks) => <code className="font-mono">{chunks}</code>,
         })}

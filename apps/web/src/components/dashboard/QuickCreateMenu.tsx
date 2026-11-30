@@ -138,7 +138,7 @@ export function QuickCreateButton({
             aria-keyshortcuts={ariaKeys("create.open")}
             className={cn(
               "inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-near-ink text-pure-snow",
-              "transition-[background-color,transform] duration-150 ease-out hover:bg-pine-strong active:scale-95",
+              "transition-[background-color,transform] duration-150 ease-out hover:bg-near-ink-hover active:scale-95",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink focus-visible:ring-offset-2 focus-visible:ring-offset-warm-paper",
               "data-[state=open]:[&>svg]:rotate-45",
             )}

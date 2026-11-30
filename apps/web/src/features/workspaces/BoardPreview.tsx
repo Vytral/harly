@@ -71,9 +71,9 @@ export function BoardPreview({
     <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
       {/* Browser chrome */}
       <div className="flex items-center gap-1.5 border-b bg-muted/40 px-3 py-2">
-        <span className="size-2 rounded-full bg-rust/50" />
-        <span className="size-2 rounded-full bg-clay/50" />
-        <span className="size-2 rounded-full bg-pine/40" />
+        <span className="size-2 rounded-full bg-danger-rust/50" />
+        <span className="size-2 rounded-full bg-warning-clay/50" />
+        <span className="size-2 rounded-full bg-near-ink/40" />
         <span className="ml-2 truncate rounded bg-card px-2 py-0.5 font-mono text-[10px] text-muted-foreground">
           harly.app/board/{slug || "your-company"}
         </span>
@@ -92,7 +92,7 @@ export function BoardPreview({
           }}
         >
           {heroImageUrl ? (
-            <div className="absolute inset-0 bg-ink/40" />
+            <div className="absolute inset-0 bg-near-ink/40" />
           ) : null}
           <div className="relative flex items-center gap-3">
             {logo}

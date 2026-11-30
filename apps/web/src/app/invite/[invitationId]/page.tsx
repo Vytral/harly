@@ -50,7 +50,7 @@ export default async function InvitePage({
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between px-8 py-6">
-        <Link href="/" className="font-display text-lg tracking-tight text-pine">
+        <Link href="/" className="font-display text-lg tracking-tight text-near-ink">
           Harly
         </Link>
         <Link
@@ -76,7 +76,7 @@ export default async function InvitePage({
         )}
 
         <div className="w-full max-w-sm">
-          <p className="text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-pine">
+          <p className="text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-near-ink">
             {t("invitation")}
           </p>
           <h1 className="mt-3 text-center font-display text-3xl tracking-tight text-foreground">
@@ -98,7 +98,7 @@ export default async function InvitePage({
                   unoptimized
                 />
               ) : (
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sage text-xs font-semibold text-sage-ink">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sage-wash text-xs font-semibold text-sage-ink">
                   {invitation.inviter.name
                     .split(" ")
                     .map((n) => n[0])
@@ -127,7 +127,7 @@ export default async function InvitePage({
                 <div className="space-y-3">
                   <Link
                     href={`/login?redirect=${encodeURIComponent(acceptPath)}`}
-                    className="block w-full rounded-lg bg-primary py-3.5 text-center text-sm font-semibold text-primary-foreground transition hover:bg-pine-strong"
+                    className="block w-full rounded-lg bg-primary py-3.5 text-center text-sm font-semibold text-primary-foreground transition hover:bg-near-ink-hover"
                   >
                     {t("signInAccept")}
                   </Link>

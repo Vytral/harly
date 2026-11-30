@@ -35,7 +35,7 @@ type AuditLogRow = {
 
 const severityStyle: Record<Severity, { dot: string; active: string }> = {
   info: { dot: "bg-muted-foreground/50", active: "bg-muted text-foreground" },
-  warning: { dot: "bg-clay", active: "bg-clay/15 text-clay" },
+  warning: { dot: "bg-warning-clay", active: "bg-warning-clay/15 text-warning-clay" },
   critical: {
     dot: "bg-destructive",
     active: "bg-destructive/10 text-destructive",

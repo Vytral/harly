@@ -100,9 +100,9 @@ export function Setup2FAForm() {
   if (step === "done") {
     return (
       <div className="space-y-6">
-        <div className="flex items-start gap-3 rounded-xl border border-pine/20 bg-sage/10 p-4">
-          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-pine/15">
-            <CheckIcon className="size-3 text-pine" />
+        <div className="flex items-start gap-3 rounded-xl border border-near-ink/20 bg-sage-wash/10 p-4">
+          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-near-ink/15">
+            <CheckIcon className="size-3 text-near-ink" />
           </span>
           <div className="space-y-1">
             <p className="text-sm font-medium">{t("active")}</p>
@@ -135,7 +135,7 @@ export function Setup2FAForm() {
             <Label htmlFor="2fa-pw">{t("password")}</Label>
             <Link
               href="/forgot-password"
-              className="text-xs font-medium text-muted-foreground transition hover:text-pine"
+              className="text-xs font-medium text-muted-foreground transition hover:text-near-ink"
             >
               {t("forgotPassword")}
             </Link>

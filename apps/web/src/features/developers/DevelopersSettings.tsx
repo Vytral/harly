@@ -236,7 +236,7 @@ function ApiKeysSection({
                     className={cn(
                       "flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
                       type === kind
-                        ? "border-pine bg-sage text-sage-ink"
+                        ? "border-near-ink bg-sage-wash text-sage-ink"
                         : "text-muted-foreground hover:border-foreground/15",
                     )}
                   >

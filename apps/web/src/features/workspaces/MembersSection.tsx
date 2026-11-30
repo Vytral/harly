@@ -255,7 +255,7 @@ function CountChip({
     <span
       className={cn(
         "rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
-        active ? "bg-sage text-sage-ink" : "bg-foreground/10 text-muted-foreground",
+        active ? "bg-sage-wash text-sage-ink" : "bg-foreground/10 text-muted-foreground",
       )}
     >
       {children}
@@ -429,7 +429,7 @@ function MembersPanel({
                     <p className="flex items-center gap-2 text-sm font-medium">
                       <span className="truncate">{member.name}</span>
                       {member.role === "owner" ? (
-                        <CrownDuotoneIcon className="size-4 shrink-0 text-clay" />
+                        <CrownDuotoneIcon className="size-4 shrink-0 text-warning-clay" />
                       ) : null}
                       {member.isCurrentUser ? (
                         <Badge variant="secondary" className="shrink-0">
@@ -503,7 +503,7 @@ function MembersPanel({
                         <SelectTrigger
                           className={
                             changed
-                              ? "w-40 border-pine/50 bg-sage/40"
+                              ? "w-40 border-near-ink/50 bg-sage-wash/40"
                               : "w-40"
                           }
                         >
@@ -592,7 +592,7 @@ function MembersPanel({
       ) : null}
 
       {canEditMembers && dirty.length > 0 ? (
-        <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-2xl border border-pine/30 bg-card px-4 py-3 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
+        <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-2xl border border-near-ink/30 bg-card px-4 py-3 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
           <p className="text-sm">
             {t.rich("unsavedRoleChanges", {
               count: dirty.length,
@@ -1185,7 +1185,7 @@ function ResetMemberPasswordForm({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-clay/25 bg-clay/5 px-3 py-2.5 text-xs text-muted-foreground">
+      <div className="rounded-lg border border-warning-clay/25 bg-warning-clay/5 px-3 py-2.5 text-xs text-muted-foreground">
         {t("passwordWarning", { name: member.name })}
       </div>
       <div className="space-y-1.5">

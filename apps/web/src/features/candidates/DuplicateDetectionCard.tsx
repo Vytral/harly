@@ -82,9 +82,9 @@ export function DuplicateDetectionCard({
   // Show AI-confirmed matches
   if (checked && matches !== null && matches.length > 0) {
     return (
-      <Card className="border-clay/30 bg-clay/5">
+      <Card className="border-warning-clay/30 bg-warning-clay/5">
         <CardContent className="space-y-3">
-          <div className="flex items-center gap-2 text-clay">
+          <div className="flex items-center gap-2 text-warning-clay">
             <Users className="size-4 shrink-0" />
             <p className="text-sm font-medium">{t("possibleDuplicates")}</p>
           </div>
@@ -105,7 +105,7 @@ export function DuplicateDetectionCard({
                     className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
                       m.confidence === "high"
                         ? "bg-destructive/10 text-destructive"
-                        : "bg-clay/15 text-clay"
+                        : "bg-warning-clay/15 text-warning-clay"
                     }`}
                   >
                     {m.confidence === "high" ? t("likelyDuplicate") : t("possibleMatch")}
@@ -131,9 +131,9 @@ export function DuplicateDetectionCard({
 
   // Initial state: suspects found, not yet AI-checked
   return (
-    <Card className="border-clay/20 bg-clay/5">
+    <Card className="border-warning-clay/20 bg-warning-clay/5">
       <CardContent className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 text-clay">
+        <div className="flex items-center gap-2.5 text-warning-clay">
           <AlertTriangle className="size-4 shrink-0" />
           <p className="text-sm">
             {t("similarNames", { count: suspects.length })}

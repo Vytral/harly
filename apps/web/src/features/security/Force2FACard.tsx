@@ -72,7 +72,7 @@ export function Force2FACard({
       )}
 
       {enabled && (
-        <div className="rounded-xl border border-warning-clay/20 bg-warning-clay/5 px-4 py-3 text-sm text-clay">
+        <div className="rounded-xl border border-warning-clay/20 bg-warning-clay/5 px-4 py-3 text-sm text-warning-clay">
           {t("enabledNotice")}
         </div>
       )}

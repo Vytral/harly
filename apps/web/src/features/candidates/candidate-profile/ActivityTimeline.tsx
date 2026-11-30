@@ -3,11 +3,11 @@ import { RelativeTime } from "@/lib/date-hydration";
 import type { CandidateActivityRow } from "./types";
 
 const activityDotStyles: Record<string, string> = {
-  "application.created": "bg-slate-info",
-  "stage.changed": "bg-clay",
+  "application.created": "bg-status-quiet-ink",
+  "stage.changed": "bg-warning-clay",
   "note.added": "bg-primary",
   "candidate.updated": "bg-muted-foreground",
-  "file.uploaded": "bg-slate-info",
+  "file.uploaded": "bg-status-quiet-ink",
   "application.hired": "bg-primary",
   "application.rejected": "bg-destructive",
   "interview.scheduled": "bg-indigo-500",

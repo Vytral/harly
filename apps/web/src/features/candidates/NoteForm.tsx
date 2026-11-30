@@ -83,7 +83,7 @@ function renderBody(body: string, mentions: NoteMention[]) {
     typeof part === "string" ? (
       <span key={i}>{part}</span>
     ) : (
-      <span key={i} className="rounded bg-sage px-1 font-medium text-sage-ink">
+      <span key={i} className="rounded bg-sage-wash px-1 font-medium text-sage-ink">
         {part.mention}
       </span>
     ),

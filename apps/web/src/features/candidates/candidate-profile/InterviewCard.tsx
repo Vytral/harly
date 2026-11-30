@@ -62,12 +62,12 @@ const INTERVIEW_STATUS_META = {
   scheduled: {
     labelKey: "scheduled",
     variant: "neutral" as const,
-    accent: "bg-slate-info",
+    accent: "bg-status-quiet-ink",
   },
   completed: {
     labelKey: "completed",
     variant: "secondary" as const,
-    accent: "bg-lime",
+    accent: "bg-chartreuse-signal",
   },
   canceled: {
     labelKey: "canceled",

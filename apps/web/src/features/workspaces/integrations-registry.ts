@@ -242,7 +242,7 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
       "Harly's native signing engine — candidates draw or type a signature and place it on documents and offers right inside the portal. No external account, no API keys: it's built into Harly and connected by default. Choose it as your offer delivery channel, or connect DocuSeal below for hosted third-party signing instead.",
     // House feature (no brand) — Harly evergreen, same treatment as Webhooks.
     tileClassName:
-      "bg-gradient-to-br from-emerald-500 via-pine to-emerald-900 text-white",
+      "bg-gradient-to-br from-emerald-500 via-near-ink to-emerald-900 text-white",
   },
   {
     slug: "docuseal",
@@ -311,7 +311,7 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
       "Send structured hiring events to your own services with signed webhooks.",
     // House feature (no brand) , Harly evergreen.
     tileClassName:
-      "bg-gradient-to-br from-emerald-500 via-pine to-emerald-900 text-white",
+      "bg-gradient-to-br from-emerald-500 via-near-ink to-emerald-900 text-white",
     externalHref: "/settings/developers",
   },
 ];

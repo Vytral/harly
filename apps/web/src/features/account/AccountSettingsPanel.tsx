@@ -1026,7 +1026,7 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           {profileDirty ? (
-            <div className="sticky bottom-4 z-10 flex items-center justify-between rounded-xl border border-pine/30 bg-card px-5 py-3.5 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
+            <div className="sticky bottom-4 z-10 flex items-center justify-between rounded-xl border border-near-ink/30 bg-card px-5 py-3.5 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
               <p className="text-sm text-muted-foreground">
                 {t("unsavedChanges")}
               </p>

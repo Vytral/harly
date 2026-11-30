@@ -137,7 +137,7 @@ export function InviteLinkButton({
           size="icon"
           aria-label={t("title")}
           title={t("title")}
-          className={inviteLink.enabled ? "text-pine" : "text-muted-foreground"}
+          className={inviteLink.enabled ? "text-near-ink" : "text-muted-foreground"}
         >
           <ShareLinkIcon className="size-4" />
         </Button>
@@ -174,7 +174,7 @@ export function InviteLinkButton({
                 aria-label={t("copyLink")}
               >
                 {copied ? (
-                  <CheckIcon className="size-4 text-pine" />
+                  <CheckIcon className="size-4 text-near-ink" />
                 ) : (
                   <CopyIcon className="size-4" />
                 )}

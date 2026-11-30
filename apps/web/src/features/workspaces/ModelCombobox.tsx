@@ -28,7 +28,7 @@ function Chip({ children, tone }: { children: React.ReactNode; tone?: "warn" }) 
       className={cn(
         "rounded-full border px-1.5 py-px text-[10.5px] leading-4 font-medium",
         tone === "warn"
-          ? "border-clay/30 bg-clay/5 text-clay"
+          ? "border-warning-clay/30 bg-warning-clay/5 text-warning-clay"
           : "border-hairline bg-card-inset text-soft-ink",
       )}
     >
@@ -210,7 +210,7 @@ export function ToolCallingWarning({ model }: { model: ModelOption | undefined }
   const t = useTranslations("features.workspaces.modelCombobox");
   if (!lacksToolCalling(model)) return null;
   return (
-    <p className="flex items-start gap-1.5 text-xs text-clay">
+    <p className="flex items-start gap-1.5 text-xs text-warning-clay">
       <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
       {t("toolCallingWarning")}
     </p>

@@ -240,7 +240,7 @@ function JitsiConnectForm({
           href="https://jitsi.github.io/handbook/docs/devops-guide/"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-pine transition-colors hover:text-pine-strong"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-near-ink transition-colors hover:text-near-ink-hover"
         >
           {t("selfHostGuide")}
           <ArrowUpRightIcon className="size-3.5" />
@@ -267,7 +267,7 @@ function JitsiConnectForm({
         </div>
 
         {isPublicInstance ? (
-          <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
+          <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
             <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
             <p>
               {t("publicInstanceWarning")}
@@ -284,7 +284,7 @@ function JitsiConnectForm({
         />
 
         {test.kind === "error" ? (
-          <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
+          <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
             <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
             <p>{test.message}</p>
           </div>
@@ -317,7 +317,7 @@ function JitsiConnectForm({
             {testing ? (
               <SpinnerIcon className="size-4" />
             ) : test.kind === "ok" ? (
-              <CheckCircleIcon className="size-4 text-pine" />
+              <CheckCircleIcon className="size-4 text-near-ink" />
             ) : null}
             {test.kind === "ok" ? t("instanceOk") : t("testConnection")}
           </Button>

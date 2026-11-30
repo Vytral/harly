@@ -80,7 +80,7 @@ export function RolesManager({ roles }: { roles: RoleSummary[] }) {
           <Card key={role.key} className="gap-0 p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sage text-pine ring-1 ring-pine/10">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sage-wash text-near-ink ring-1 ring-near-ink/10">
                   {role.isOwner ? (
                     <LockDuotoneIcon className="size-5" />
                   ) : (
@@ -145,7 +145,7 @@ export function RolesManager({ roles }: { roles: RoleSummary[] }) {
                 <div
                   className={cn(
                     "h-full rounded-full transition-all",
-                    fullAccess ? "bg-pine" : "bg-pine/70",
+                    fullAccess ? "bg-near-ink" : "bg-near-ink/70",
                   )}
                   style={{ width: `${Math.max(pct, 4)}%` }}
                 />
@@ -375,7 +375,7 @@ export function RoleEditor({
                     className={cn(
                       "flex items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors",
                       !readOnly && "hover:border-foreground/15",
-                      selected.has(perm.key) && "border-pine/30 bg-sage/30",
+                      selected.has(perm.key) && "border-near-ink/30 bg-sage-wash/30",
                     )}
                   >
                     <Checkbox

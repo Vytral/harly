@@ -47,7 +47,7 @@ export function DemoEnterForm({ siteKey, style }: { siteKey: string; style: stri
         // deterministic (`verified` starts false on both server and client),
         // so this warning is benign — suppress it on this node only.
         suppressHydrationWarning
-        className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition hover:bg-pine-strong disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition hover:bg-near-ink-hover disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
       >
         {submitting ? (
           <>

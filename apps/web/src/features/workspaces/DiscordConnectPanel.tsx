@@ -135,7 +135,7 @@ export function DiscordConnectPanel({
       />
 
       {!status.encryptionReady ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
+        <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
           <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionKeyMissing", {
@@ -269,7 +269,7 @@ function DiscordConnectForm({
           href="https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-pine transition-colors hover:text-pine-strong"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-near-ink transition-colors hover:text-near-ink-hover"
         >
           {t("webhookDocs")}
           <ArrowUpRightIcon className="size-3.5" />
@@ -306,7 +306,7 @@ function DiscordConnectForm({
                 className={cn(
                   "rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-colors",
                   selected.includes(event.value)
-                    ? "border-pine/40 bg-sage/50 text-sage-ink"
+                    ? "border-near-ink/40 bg-sage-wash/50 text-sage-ink"
                     : "bg-card text-muted-foreground hover:border-foreground/15 hover:text-foreground",
                 )}
               >

@@ -34,7 +34,7 @@ export function PortalStageProgress({
     if (idx < currentIdx) return "bg-foreground";
     if (status === "rejected") return "bg-danger-rust";
     if (status === "withdrawn") return "bg-soft-ink";
-    return "bg-lime";
+    return "bg-chartreuse-signal";
   }
 
   return (

@@ -348,7 +348,7 @@ export function CommandMenu({
           className="flex h-full min-h-0 w-full flex-col overflow-hidden bg-popover text-popover-foreground"
         >
           <CommandInput
-            icon={<MagnifyingGlassIcon className="size-5 shrink-0 text-ink-soft" />}
+            icon={<MagnifyingGlassIcon className="size-5 shrink-0 text-soft-ink" />}
             placeholder={t("placeholder")}
             value={input}
             onValueChange={handleInputChange}
@@ -512,7 +512,7 @@ export function CommandMenu({
                   onSelect={() => go(seeAllHref)}
                   className="gap-3 rounded-2xl"
                 >
-                  <MagnifyingGlassIcon className="size-4 shrink-0 text-ink-soft" />
+                  <MagnifyingGlassIcon className="size-4 shrink-0 text-soft-ink" />
                   {t("seeAll", { query: state.query })}
                 </CommandItem>
               </CommandGroup>
@@ -677,15 +677,15 @@ function ResultIcon({
 }) {
   if (group === "jobs") {
     return (
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sage">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sage-wash">
         <BriefcaseIcon className="text-sage-ink" />
       </span>
     );
   }
   if (group === "tasks") {
     return (
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-kraft">
-        <ListChecks className="size-4 text-ink-soft" strokeWidth={1.8} />
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-soft-kraft">
+        <ListChecks className="size-4 text-soft-ink" strokeWidth={1.8} />
       </span>
     );
   }
@@ -744,7 +744,7 @@ function Highlighted({ text, ranges }: { text: string; ranges: SearchRange[] }) 
 
 function Kbd({ children }: { children: ReactNode }) {
   return (
-    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border bg-kraft px-1.5 font-mono text-[0.7rem] font-medium text-ink-soft">
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-md border bg-soft-kraft px-1.5 font-mono text-[0.7rem] font-medium text-soft-ink">
       {children}
     </kbd>
   );

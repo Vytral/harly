@@ -12,12 +12,12 @@ const RATING_META = {
   strong: {
     icon: ThumbsUp,
     className: "text-primary",
-    accent: "bg-lime",
+    accent: "bg-chartreuse-signal",
   },
   mixed: {
     icon: Minus,
-    className: "text-clay",
-    accent: "bg-clay",
+    className: "text-warning-clay",
+    accent: "bg-warning-clay",
   },
   weak: {
     icon: ThumbsDown,

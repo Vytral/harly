@@ -26,7 +26,7 @@ const DECISION_META: Record<
 > = {
   strong_yes: { labelKey: "strongYes", className: "bg-primary/10 text-primary" },
   yes: { labelKey: "yes", className: "bg-primary/10 text-primary" },
-  maybe: { labelKey: "maybe", className: "bg-clay/15 text-clay" },
+  maybe: { labelKey: "maybe", className: "bg-warning-clay/15 text-warning-clay" },
   no: { labelKey: "no", className: "bg-destructive/10 text-destructive" },
 };
 

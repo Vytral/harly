@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 /**
  * Guards the "respect the device theme" rule on access screens: no forced
  * `light`/`dark` wrapper class and no hardcoded surface colors. Use the
- * semantic tokens (bg-card, bg-paper, text-foreground …) instead.
+ * semantic tokens (bg-card, bg-warm-paper, text-foreground …) instead.
  * Exceptions must be listed in ALLOW with a reason.
  */
 const ROOT = join(__dirname, "..", "app");

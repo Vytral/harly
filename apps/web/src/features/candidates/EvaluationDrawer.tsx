@@ -226,8 +226,8 @@ export function EvaluationDrawer({
               disabled={suggesting}
               className={cn(
                 "inline-flex items-center gap-1.5 rounded-full border border-transparent px-2.5 py-1",
-                "text-xs font-medium text-pine transition-[transform,background-color,color]",
-                "duration-150 ease-out hover:bg-sage/50 active:scale-[0.97]",
+                "text-xs font-medium text-near-ink transition-[transform,background-color,color]",
+                "duration-150 ease-out hover:bg-sage-wash/50 active:scale-[0.97]",
                 "disabled:pointer-events-none disabled:opacity-60",
               )}
             >
@@ -254,10 +254,10 @@ export function EvaluationDrawer({
                     "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1",
                     "inline-flex items-center gap-1 rounded-full border bg-card px-2.5 py-1",
                     "text-xs font-medium text-foreground/80 transition-[transform,background-color,border-color]",
-                    "duration-150 ease-out hover:border-pine/40 hover:bg-sage/40 active:scale-[0.97]",
+                    "duration-150 ease-out hover:border-near-ink/40 hover:bg-sage-wash/40 active:scale-[0.97]",
                   )}
                 >
-                  <span className="text-pine/70">+</span>
+                  <span className="text-near-ink/70">+</span>
                   {attr.label}
                 </button>
               ))}

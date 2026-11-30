@@ -35,7 +35,7 @@ export default async function NoWorkspacePage() {
   return (
     <div className="flex min-h-screen flex-col">
       <header className="flex items-center justify-between px-8 py-6">
-        <Link href="/" className="font-display text-lg tracking-tight text-pine">
+        <Link href="/" className="font-display text-lg tracking-tight text-near-ink">
           Harly
         </Link>
         <OnboardingSignOut />
@@ -43,7 +43,7 @@ export default async function NoWorkspacePage() {
 
       <main className="flex flex-1 flex-col items-center justify-center px-6 pb-20">
         <div className="w-full max-w-sm text-center">
-          <div className="mx-auto mb-6 flex size-14 items-center justify-center rounded-2xl bg-sage text-pine ring-1 ring-pine/10">
+          <div className="mx-auto mb-6 flex size-14 items-center justify-center rounded-2xl bg-sage-wash text-near-ink ring-1 ring-near-ink/10">
             <EnvelopeIcon className="size-7" />
           </div>
 

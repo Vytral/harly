@@ -39,14 +39,14 @@ export function EnterBrandPanel() {
   };
 
   return (
-    <aside className="relative hidden overflow-hidden bg-pine text-white md:flex md:flex-col md:justify-between md:p-12 lg:p-16">
+    <aside className="relative hidden overflow-hidden bg-near-ink text-white md:flex md:flex-col md:justify-between md:p-12 lg:p-16">
       {/* Aurora mesh — slow-breathing lime/sage blobs over the flat evergreen.
           CSS-driven (off main thread), transform/opacity only, paused under
           reduced-motion. */}
       <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="animate-aurora-a absolute -left-32 -top-32 h-[520px] w-[520px] rounded-full bg-lime/20 blur-3xl" />
-        <div className="animate-aurora-b absolute top-1/3 -right-24 h-[480px] w-[480px] rounded-full bg-sage/25 blur-3xl" />
-        <div className="animate-aurora-a absolute -bottom-40 left-1/4 h-[500px] w-[500px] rounded-full bg-lime/10 blur-3xl [animation-delay:-8s]" />
+        <div className="animate-aurora-a absolute -left-32 -top-32 h-[520px] w-[520px] rounded-full bg-chartreuse-signal/20 blur-3xl" />
+        <div className="animate-aurora-b absolute top-1/3 -right-24 h-[480px] w-[480px] rounded-full bg-sage-wash/25 blur-3xl" />
+        <div className="animate-aurora-a absolute -bottom-40 left-1/4 h-[500px] w-[500px] rounded-full bg-chartreuse-signal/10 blur-3xl [animation-delay:-8s]" />
       </div>
 
       {/* Film grain — masks the gradient banding, adds tactile texture. */}
@@ -68,7 +68,7 @@ export function EnterBrandPanel() {
       >
         <a
           href={LANDING_URL}
-          className="inline-flex rounded-sm outline-none ring-lime/60 transition focus-visible:ring-2"
+          className="inline-flex rounded-sm outline-none ring-chartreuse-signal/60 transition focus-visible:ring-2"
           aria-label={shared("visit")}
         >
           <motion.img
@@ -94,7 +94,7 @@ export function EnterBrandPanel() {
       >
         <motion.span
           variants={item}
-          className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-lime ring-1 ring-inset ring-white/15"
+          className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold tracking-wide text-chartreuse-signal ring-1 ring-inset ring-white/15"
         >
           {t("badge")}
         </motion.span>
@@ -110,7 +110,7 @@ export function EnterBrandPanel() {
           {points.map(({ icon: Icon, title, body }) => (
             <motion.li key={title} variants={item} className="flex gap-4">
               <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/10 ring-1 ring-inset ring-white/15">
-                <Icon className="size-[1.125rem] text-lime" strokeWidth={1.75} />
+                <Icon className="size-[1.125rem] text-chartreuse-signal" strokeWidth={1.75} />
               </span>
               <div>
                 <p className="text-sm font-semibold text-white">{title}</p>
@@ -137,7 +137,7 @@ export function EnterBrandPanel() {
           href={REPO_URL}
           target="_blank"
           rel="noreferrer noopener"
-          className="inline-flex size-9 items-center justify-center rounded-lg text-white/55 outline-none ring-inset ring-lime/60 transition hover:bg-white/10 hover:text-white focus-visible:ring-2"
+          className="inline-flex size-9 items-center justify-center rounded-lg text-white/55 outline-none ring-inset ring-chartreuse-signal/60 transition hover:bg-white/10 hover:text-white focus-visible:ring-2"
           aria-label={shared("github")}
         >
           <GithubIcon className="size-[1.125rem]" />

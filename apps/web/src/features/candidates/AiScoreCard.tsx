@@ -59,7 +59,7 @@ function formatCriterionScore(score: number | null | undefined): string {
 
 const CRITERION_STATUS_META = {
   met: { labelKey: "criterionStatuses.met", className: "bg-primary/10 text-primary" },
-  partially_met: { labelKey: "criterionStatuses.partiallyMet", className: "bg-clay/15 text-clay" },
+  partially_met: { labelKey: "criterionStatuses.partiallyMet", className: "bg-warning-clay/15 text-warning-clay" },
   not_met: { labelKey: "criterionStatuses.notMet", className: "bg-destructive/10 text-destructive" },
   not_demonstrated: { labelKey: "criterionStatuses.notDemonstrated", className: "bg-muted text-muted-foreground" },
   unknown: { labelKey: "criterionStatuses.unknown", className: "bg-muted text-muted-foreground" },
@@ -333,7 +333,7 @@ export function AiScoreCard({
                             </span>
                           ) : null}
                           {criterion.matchMethod === "semantic_assist" ? (
-                            <span className="rounded-full bg-clay/15 px-2 py-0.5 text-[11px] font-semibold text-clay">
+                            <span className="rounded-full bg-warning-clay/15 px-2 py-0.5 text-[11px] font-semibold text-warning-clay">
                               {t("semanticMatch")}
                             </span>
                           ) : null}
@@ -406,13 +406,13 @@ export function AiScoreCard({
                   ) : null}
                   {evaluation.gaps.length > 0 ? (
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wide text-clay">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-warning-clay">
                         {t("gaps")}
                       </p>
                       <ul className="mt-2 space-y-1.5">
                         {evaluation.gaps.map((item) => (
                           <li key={item} className="flex gap-2 text-sm">
-                            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-clay/60" />
+                            <span className="mt-2 size-1.5 shrink-0 rounded-full bg-warning-clay/60" />
                             {item}
                           </li>
                         ))}

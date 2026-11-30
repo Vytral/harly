@@ -130,7 +130,7 @@ export function SetupChecklistCard({ checklist }: { checklist: SetupChecklist })
         <div className="flex items-center gap-2.5">
           <div className="hidden h-1.5 w-32 overflow-hidden rounded-full bg-muted sm:block">
             <div
-              className="h-full rounded-full bg-pine transition-[width] duration-500 ease-out motion-reduce:transition-none"
+              className="h-full rounded-full bg-near-ink transition-[width] duration-500 ease-out motion-reduce:transition-none"
               style={{ width: `${checklist.percent}%` }}
             />
           </div>

@@ -30,8 +30,8 @@ export async function LegalIndexView({
   const titles = await getLegalPageTitles();
   const descriptionKey = (slug: string) => PAGE_DESCRIPTION_KEYS[slug];
   return (
-    <div className="min-h-screen bg-paper text-foreground">
-      <header className="sticky top-0 z-30 border-b border-hairline bg-paper/80 backdrop-blur-md">
+    <div className="min-h-screen bg-warm-paper text-foreground">
+      <header className="sticky top-0 z-30 border-b border-hairline bg-warm-paper/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
           <a
             href={careersHref as Route}
@@ -67,7 +67,7 @@ export async function LegalIndexView({
 
       <main className="mx-auto max-w-3xl px-6 py-12">
         <div className="auth-card-enter mb-10">
-          <span className="inline-block rounded-full bg-sage/40 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-pine">
+          <span className="inline-block rounded-full bg-sage-wash/40 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-near-ink">
             {t("legal")}
           </span>
           <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
@@ -84,7 +84,7 @@ export async function LegalIndexView({
               <a
                 key={slug}
                 href={`${legalBasePath}/${slug}` as Route}
-                className="group flex flex-col gap-1.5 rounded-2xl border border-hairline bg-paper-raised p-5 transition-[transform,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-[0_8px_30px_rgba(23,23,23,0.06)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                className="group flex flex-col gap-1.5 rounded-2xl border border-hairline bg-pure-snow p-5 transition-[transform,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-[0_8px_30px_rgba(23,23,23,0.06)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               >
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-semibold text-foreground">
@@ -106,8 +106,8 @@ export async function LegalIndexView({
             ))}
           </div>
         ) : (
-          <div className="flex min-h-[14rem] flex-col items-center justify-center rounded-2xl border border-dashed border-hairline bg-paper-raised px-6 py-12 text-center">
-            <span className="mb-3 flex size-11 items-center justify-center rounded-2xl bg-sage/40 text-pine">
+          <div className="flex min-h-[14rem] flex-col items-center justify-center rounded-2xl border border-dashed border-hairline bg-pure-snow px-6 py-12 text-center">
+            <span className="mb-3 flex size-11 items-center justify-center rounded-2xl bg-sage-wash/40 text-near-ink">
               <ScaleIcon />
             </span>
             <h2 className="text-sm font-semibold text-foreground">
@@ -151,7 +151,7 @@ export async function LegalIndexView({
                     href="https://github.com/Vytral/harly"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-medium text-foreground transition hover:text-pine"
+                    className="font-medium text-foreground transition hover:text-near-ink"
                   >
                     {chunks}
                   </a>

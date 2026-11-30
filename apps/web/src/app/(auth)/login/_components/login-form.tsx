@@ -560,7 +560,7 @@ function ContinueButton({
       // a reload hydrates `disabled={null}` against the client's `true`.
       autoComplete="off"
       disabled={disabled || pending ? true : undefined}
-      className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--pine-strong)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+      className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--near-ink-hover)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
     >
       {pending ? (
         <>

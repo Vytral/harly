@@ -102,7 +102,7 @@ export function RecruiterOnboarding({
           initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 18 }}
-          className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-sage text-pine ring-1 ring-pine/10"
+          className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-sage-wash text-near-ink ring-1 ring-near-ink/10"
         >
           <SealCheckDuotoneIcon className="size-8" />
         </motion.span>
@@ -202,8 +202,8 @@ export function RecruiterOnboarding({
           </StepField>
           <StepField className="mt-6">
             {twoFactorEnabled ? (
-              <div className="flex items-center gap-3 rounded-xl border border-pine/20 bg-sage/30 px-4 py-3.5">
-                <ShieldCheckDuotoneIcon className="size-5 text-pine" />
+              <div className="flex items-center gap-3 rounded-xl border border-near-ink/20 bg-sage-wash/30 px-4 py-3.5">
+                <ShieldCheckDuotoneIcon className="size-5 text-near-ink" />
                 <p className="text-sm font-medium text-foreground">{t("securityActive")}</p>
               </div>
             ) : (

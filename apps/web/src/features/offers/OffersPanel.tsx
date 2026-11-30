@@ -46,8 +46,8 @@ import { cn } from "@/lib/utils";
 
 const STATUS_ACCENT: Record<string, string> = {
   neutral: "bg-muted-foreground/25",
-  info: "bg-slate-info",
-  success: "bg-lime",
+  info: "bg-status-quiet-ink",
+  success: "bg-chartreuse-signal",
   danger: "bg-destructive",
 };
 

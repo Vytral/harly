@@ -66,7 +66,7 @@ export function renderMarkdown(md: string): string {
       .replace(/~~(.+?)~~/g, "<del>$1</del>")
       .replace(
         /\[(.+?)\]\((.+?)\)/g,
-        '<a href="$2" class="text-pine underline decoration-pine/30 underline-offset-2 hover:decoration-pine">$1</a>',
+        '<a href="$2" class="text-near-ink underline decoration-near-ink/30 underline-offset-2 hover:decoration-near-ink">$1</a>',
       )
       .replace(/`(.+?)`/g, '<code class="rounded bg-muted px-1.5 py-0.5 text-xs font-mono">$1</code>');
   }
@@ -136,7 +136,7 @@ export function renderMarkdown(md: string): string {
     // Blockquote
     if (line.startsWith("> ")) {
       out.push(
-        `<blockquote class="my-3 border-l-2 border-pine/30 pl-4 text-muted-foreground italic">${inline(line.slice(2))}</blockquote>`,
+        `<blockquote class="my-3 border-l-2 border-near-ink/30 pl-4 text-muted-foreground italic">${inline(line.slice(2))}</blockquote>`,
       );
       continue;
     }

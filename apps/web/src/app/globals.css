@@ -4,26 +4,23 @@
 @custom-variant dark (&:is(.dark *):not(:is(.light *)));
 
 /*
- * Harly admin theme. DESIGN.md is a light reference, not a rulebook: this
- * file is the source of truth while the Deel-inspired redesign settles.
+ * Harly admin theme. DESIGN.md documents the rules; this file holds the values.
  *
  * Warm paper canvas → pure snow surfaces → row wash for selection. Structure
  * comes from luminance and spacing, not ornament: hairlines that disappear
  * until looked for, almost no shadow. Near ink is the ACTION color (the
- * workhorse CTA); chartreuse is a rationed *live signal* , chips, brand marks,
- * unread, AI , never a primary button field or a decorative block.
+ * workhorse CTA); chartreuse is a rationed *live signal* (unread counts, the
+ * live dot, nav badges), never a primary button field or a decorative block.
  *
- * Legacy domain names (--pine, --sage, --kraft …) survive as ALIASES so every
- * existing consumer (bg-sage, text-pine, …) inherits the retheme untouched.
- * pine no longer means olive: it resolves to ink action. New code must use the
- * DESIGN.md names below, not the aliases.
+ * Canonical token names only. The legacy aliases (pine, clay, sage, lime,
+ * rust, kraft, paper, ink, ink-soft) were removed in 0.6.0; the design-tokens
+ * lint test rejects them.
  */
 :root,
 .light {
   color-scheme: light;
-  /* Radius doctrine (DESIGN.md , Spacing & Shapes). --radius is the `lg` step
-     that shadcn's calc() chain hangs off; the named steps below are canonical. */
-  --radius: 1rem;
+  /* Page container: header, sub-nav and main share it (DESIGN.md, Layout). */
+  --page-max: 1600px;
 
   /* ── Surfaces ── */
   --warm-paper: #f5f5f4;   /* 0 , app canvas, sidebar plane */
@@ -38,43 +35,36 @@
   /* ── Ink ── */
   --near-ink: #171717;     /* primary text + primary solid actions */
   --soft-ink: #6a6a67;     /* secondary body, column headers , ≥4.5:1 on paper */
-  --quiet-mist: #9a9a96;   /* placeholders, disabled labels, tertiary meta */
+  --faint-ink: #767672;    /* empty values ("No owner"), tertiary meta , 4.5:1 on white */
+  --quiet-mist: #9a9a96;   /* placeholders and disabled state only, never content */
+  --near-ink-hover: #2e2e2e; /* hover for solid ink actions */
 
   /* ── Lines ── */
-  --hairline-c: #ececea;   /* borders that almost disappear */
+  --hairline: #ececea;     /* borders that almost disappear */
   --mist-border: #e4e4e1;  /* slightly stronger dividers on pure white */
 
   /* ── Signal (rationed) ── */
   --chartreuse-signal: #b8f04a;
   --chartreuse-ink: #23300a;
-  --sage-ink-c: #3f5a0c;
+  --sage-ink: #3f5a0c;
 
-  /* ── Status + tags ── */
-  --status-quiet: #e8eef2;      /* neutral status pill bg (Pending) */
-  --status-quiet-ink: #5b6b76;  /* text inside quiet status pills */
+  /* ── Status tones (lib/status-tone.ts; DESIGN.md, Status colour) ──
+     Five tones, one meaning each. Chip = wash background + ink text + dot.
+     Every ink is ≥4.5:1 on its wash. */
+  --neutral-wash: #efefed;      /* not started, or ended without fault */
+  --neutral-ink: #5f5f5b;
+  --info-wash: #e9f0f7;         /* in progress, waiting on someone else */
+  --info-ink: #35628f;
+  --warning-ink: #9a4a08;       /* needs our action soon (on warning-clay/10) */
+  --danger-ink: #b4322a;        /* failed, refused, overdue (on danger-rust/10) */
+  --status-quiet: #e8eef2;      /* cool chip fill for non-status labels */
+  --status-quiet-ink: #5b6b76;
   --tag-solid: #171717;         /* high-weight category tag (Product) */
 
   /* ── Semantic ── */
   --warning-clay: #b45309;
   --danger-rust: #d6453a;
   --success-olive: #4d7c0f;
-
-  /* ── Legacy aliases , do not use in new code ── */
-  --paper: var(--warm-paper);
-  --paper-raised: var(--pure-snow);
-  --kraft: var(--soft-kraft);
-  --ink: var(--near-ink);
-  --ink-soft: var(--soft-ink);
-  --pine: var(--near-ink);        /* retired as olive , now ink action */
-  --pine-strong: #2e2e2e;         /* hover for the ink pill (softer black) */
-  --sage: var(--sage-wash);
-  --sage-ink: var(--sage-ink-c);
-  --lime: var(--chartreuse-signal);
-  --lime-ink: var(--chartreuse-ink);
-  --clay: var(--warning-clay);
-  --slate-info: var(--status-quiet-ink);
-  --rust: var(--danger-rust);
-  --hairline: var(--hairline-c);
 
   /* ── shadcn semantics → tokens (primitives untouched) ── */
   --background: var(--warm-paper);
@@ -90,26 +80,26 @@
   --primary: var(--near-ink);
   --primary-foreground: #ffffff;
 
-  --secondary: var(--kraft);
+  --secondary: var(--soft-kraft);
   --secondary-foreground: #2c2a24;
 
-  --muted: var(--kraft);
-  --muted-foreground: var(--ink-soft);
+  --muted: var(--soft-kraft);
+  --muted-foreground: var(--soft-ink);
 
-  --accent: var(--sage);
+  --accent: var(--sage-wash);
   --accent-foreground: var(--sage-ink);
 
-  --destructive: var(--rust);
+  --destructive: var(--danger-rust);
   --destructive-foreground: #ffffff;
 
   --success: var(--success-olive);
   --success-foreground: #ffffff;
   --warning: var(--warning-clay);
   --warning-foreground: #ffffff;
-  --info: var(--status-quiet-ink);
+  --info: var(--info-ink);
   --info-foreground: #ffffff;
 
-  --border: var(--hairline-c);
+  --border: var(--hairline);
   --input: var(--mist-border);
   --ring: var(--near-ink);
 
@@ -128,7 +118,7 @@
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: var(--row-wash);
   --sidebar-accent-foreground: var(--near-ink);
-  --sidebar-border: var(--hairline-c);
+  --sidebar-border: var(--hairline);
   --sidebar-ring: var(--near-ink);
 
   /* Portal sidebar (dark evergreen variant, applied via .portal-sidebar class). */
@@ -200,20 +190,6 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --color-paper: var(--paper);
-  --color-paper-raised: var(--paper-raised);
-  --color-kraft: var(--kraft);
-  --color-ink: var(--ink);
-  --color-ink-soft: var(--ink-soft);
-  --color-pine: var(--pine);
-  --color-pine-strong: var(--pine-strong);
-  --color-sage: var(--sage);
-  --color-sage-ink: var(--sage-ink);
-  --color-lime: var(--lime);
-  --color-lime-ink: var(--lime-ink);
-  --color-clay: var(--clay);
-  --color-slate-info: var(--slate-info);
-  --color-rust: var(--rust);
 
   --color-board-primary: var(--board-primary);
   --color-board-primary-foreground: var(--board-primary-foreground);
@@ -234,32 +210,44 @@
   --color-row-wash: var(--row-wash);
   --color-near-ink: var(--near-ink);
   --color-soft-ink: var(--soft-ink);
+  --color-faint-ink: var(--faint-ink);
   --color-quiet-mist: var(--quiet-mist);
-  --color-hairline: var(--hairline-c);
+  --color-near-ink-hover: var(--near-ink-hover);
+  --color-hairline: var(--hairline);
   --color-mist-border: var(--mist-border);
   --color-chartreuse-signal: var(--chartreuse-signal);
   --color-chartreuse-ink: var(--chartreuse-ink);
   --color-sage-wash: var(--sage-wash);
+  --color-sage-ink: var(--sage-ink);
   --color-card-inset: var(--card-inset);
   --color-lime-wash: var(--lime-wash);
   --color-status-quiet: var(--status-quiet);
   --color-status-quiet-ink: var(--status-quiet-ink);
   --color-tag-solid: var(--tag-solid);
+  --color-neutral-wash: var(--neutral-wash);
+  --color-neutral-ink: var(--neutral-ink);
+  --color-info-wash: var(--info-wash);
+  --color-info-ink: var(--info-ink);
+  --color-warning-ink: var(--warning-ink);
+  --color-danger-ink: var(--danger-ink);
   --color-warning-clay: var(--warning-clay);
   --color-danger-rust: var(--danger-rust);
   --color-success-olive: var(--success-olive);
 
-  /* Radius doctrine (DESIGN.md): pills for chips + primary CTA + filters; rows
-     and panels are soft rectangles. Nothing else is rounded-full. */
-  --radius-sm: 8px;   /* checkbox, tiny chip */
-  --radius-md: 12px;  /* inputs, small buttons, menus */
-  --radius-lg: 16px;  /* cards, panels, table shell */
-  --radius-xl: 20px;
-  --radius-row: 14px;   /* selected rows / soft blocks */
-  --radius-shell: 24px; /* app outer frame */
+  /* Four radii only (DESIGN.md, Shape): 8 small tiles and chips inside
+     inputs, 10 controls and inner rows, 16 cards and overlays, full for pills,
+     avatars and status chips. The Tailwind steps are remapped onto them. */
+  --radius-sm: 8px;     /* checkbox, chip inside an input, small tile */
+  --radius-md: 10px;    /* inputs, buttons, menu items */
+  --radius-lg: 10px;    /* controls and small panels (was a 16px trap) */
+  --radius-xl: 16px;
+  --radius-2xl: 16px;
+  --radius-3xl: 16px;
+  --radius-row: 10px;   /* selected rows */
+  --radius-shell: 16px;
   --radius-btn: 10px;   /* buttons (pills stay for chips, filters, nav) */
-  --radius-card: 16px;  /* every white card */
-  --radius-inner: 12px; /* rows/fields inside a card */
+  --radius-card: 16px;  /* every white card, dialog and sheet */
+  --radius-inner: 10px; /* rows/fields/tiles inside a card */
 
   /* Depth = row wash + paper contrast, not drop shadows on every card. */
   --shadow-soft: 0 1px 2px rgba(23, 23, 23, 0.04);
@@ -272,7 +260,27 @@
   --spacing-header: 64px;  /* pill nav header height */
   --spacing-row: 60px;     /* human table row height */
 
-  /* ── Type , Onest only. Static speaks, variable labels (DESIGN.md). ── */
+  /* ── Type scale (DESIGN.md, Type): eight sizes, nothing in between. ── */
+  --text-micro: 11px;
+  --text-micro--line-height: 14px;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-small: 13px;
+  --text-small--line-height: 18px;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-title: 15px;
+  --text-title--line-height: 20px;
+  --text-heading: 18px;
+  --text-heading--line-height: 24px;
+  --text-page: 28px;
+  --text-page--line-height: 36px;
+  --text-page--letter-spacing: -0.02em;
+  --text-hero: 32px;
+  --text-hero--line-height: 38px;
+  --text-hero--letter-spacing: -0.02em;
+
+  /* ── Type: Instrument Sans only. ── */
   --font-sans:
     var(--font-instrument), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -316,8 +324,7 @@
     background: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);
-    /* No cv11/ss01 here , those were Inter character variants and are dead
-       features on Onest. Onest's default glyphs are the intended shapes. */
+    /* Instrument Sans default glyphs are the intended shapes. */
     font-feature-settings: normal;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
@@ -372,14 +379,14 @@
     cursor: pointer;
   }
   /* Display text: same family, heavier + tighter , the "Good morning" look.
-     600 is the cap , 700 reads shouty on Onest's wide, warm skeleton. */
+     600 is the cap; 700 reads shouty. */
   .font-display {
     font-family: var(--font-display);
     font-weight: 600;
     letter-spacing: -0.03em;
   }
   /* `.font-cal` is a retired alias. Cal Sans was a third display family; it now
-     resolves to Onest display so the ~14 existing builder/automation call sites
+     resolves to the display face so the ~14 existing builder/automation call sites
      keep working without shipping a second font. Do not use in new code , use
      .font-display. */
   .font-cal {
@@ -434,12 +441,12 @@
 .portal-sidebar {
   --sidebar: var(--portal-sidebar);
   --sidebar-foreground: var(--portal-sidebar-foreground);
-  --sidebar-primary: var(--lime);
-  --sidebar-primary-foreground: var(--lime-ink);
+  --sidebar-primary: var(--chartreuse-signal);
+  --sidebar-primary-foreground: var(--chartreuse-ink);
   --sidebar-accent: var(--portal-sidebar-accent);
   --sidebar-accent-foreground: var(--portal-sidebar-accent-foreground);
   --sidebar-border: var(--portal-sidebar-border);
-  --sidebar-ring: var(--lime);
+  --sidebar-ring: var(--chartreuse-signal);
 }
 
 @keyframes shimmer {
@@ -737,7 +744,7 @@
   padding: 0.625rem 0.75rem;
   font-size: 0.875rem;
   line-height: 1.6;
-  color: var(--ink);
+  color: var(--near-ink);
 }
 .tiptap p { margin-bottom: 0.5rem; }
 .tiptap p:last-child { margin-bottom: 0; }
@@ -748,15 +755,15 @@
 .tiptap ol { list-style: decimal; padding-left: 1.25rem; margin-bottom: 0.5rem; }
 .tiptap li { margin-bottom: 0.2rem; }
 .tiptap li > p { margin-bottom: 0; }
-.tiptap blockquote { border-left: 3px solid var(--hairline); padding-left: 0.75rem; color: var(--ink-soft); margin-bottom: 0.5rem; }
+.tiptap blockquote { border-left: 3px solid var(--hairline); padding-left: 0.75rem; color: var(--soft-ink); margin-bottom: 0.5rem; }
 .tiptap strong { font-weight: 600; }
 .tiptap em { font-style: italic; }
 .tiptap s { text-decoration: line-through; }
-.tiptap code { background: var(--kraft); border-radius: 3px; padding: 0.1em 0.35em; font-size: 0.8em; font-family: var(--font-mono); }
+.tiptap code { background: var(--soft-kraft); border-radius: 3px; padding: 0.1em 0.35em; font-size: 0.8em; font-family: var(--font-mono); }
 .tiptap p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
   float: left;
-  color: var(--ink-soft);
+  color: var(--soft-ink);
   opacity: 0.6;
   pointer-events: none;
   height: 0;
@@ -772,11 +779,11 @@
 .prose-job ol { list-style: decimal; padding-left: 1.25rem; margin-bottom: 0.5rem; }
 .prose-job li { margin-bottom: 0.2rem; }
 .prose-job li > p { margin-bottom: 0; }
-.prose-job blockquote { border-left: 3px solid var(--hairline); padding-left: 0.75rem; color: var(--ink-soft); margin-bottom: 0.5rem; }
+.prose-job blockquote { border-left: 3px solid var(--hairline); padding-left: 0.75rem; color: var(--soft-ink); margin-bottom: 0.5rem; }
 .prose-job strong { font-weight: 600; }
 .prose-job em { font-style: italic; }
 .prose-job s { text-decoration: line-through; }
-.prose-job code { background: var(--kraft); border-radius: 3px; padding: 0.1em 0.35em; font-size: 0.85em; font-family: var(--font-mono); }
+.prose-job code { background: var(--soft-kraft); border-radius: 3px; padding: 0.1em 0.35em; font-size: 0.85em; font-family: var(--font-mono); }
 
 /*
  * Dark mode , soft near-black, white-ink actions, lime unchanged (it glows).
@@ -798,15 +805,23 @@
 
   --near-ink: #f2f2f0;
   --soft-ink: #9c9c98;
+  --faint-ink: #8b8b86;
   --quiet-mist: #74746f;
+  --near-ink-hover: #ffffff;
 
-  --hairline-c: #2c2c2a;
+  --hairline: #2c2c2a;
   --mist-border: #323230;
 
   --chartreuse-signal: #b8f04a;
   --chartreuse-ink: #23300a;
-  --sage-ink-c: #cdef8a;
+  --sage-ink: #cdef8a;
 
+  --neutral-wash: #262624;
+  --neutral-ink: #a3a39e;
+  --info-wash: #1c2733;
+  --info-ink: #9cc0e3;
+  --warning-ink: #f0a866;
+  --danger-ink: #f08a75;
   --status-quiet: #24303a;
   --status-quiet-ink: #a9bcc9;
   --tag-solid: #f2f2f0;
@@ -814,23 +829,6 @@
   --warning-clay: #e8964b;
   --danger-rust: #e0715a;
   --success-olive: #84cc16;
-
-  /* Legacy aliases , same retirement as light. */
-  --paper: var(--warm-paper);
-  --paper-raised: var(--pure-snow);
-  --kraft: var(--soft-kraft);
-  --ink: var(--near-ink);
-  --ink-soft: var(--soft-ink);
-  --pine: var(--near-ink);
-  --pine-strong: #ffffff;
-  --sage: var(--sage-wash);
-  --sage-ink: var(--sage-ink-c);
-  --lime: var(--chartreuse-signal);
-  --lime-ink: var(--chartreuse-ink);
-  --clay: var(--warning-clay);
-  --slate-info: var(--status-quiet-ink);
-  --rust: var(--danger-rust);
-  --hairline: var(--hairline-c);
 
   --background: var(--warm-paper);
   --foreground: var(--near-ink);
@@ -846,14 +844,14 @@
   --muted: var(--soft-kraft);
   --muted-foreground: var(--soft-ink);
   --accent: var(--sage-wash);
-  --accent-foreground: var(--sage-ink-c);
+  --accent-foreground: var(--sage-ink);
   --destructive: var(--danger-rust);
   --destructive-foreground: #1a0f0c;
   --success: var(--success-olive);
   --success-foreground: #14190a;
   --warning: var(--warning-clay);
-  --info: var(--status-quiet-ink);
-  --border: var(--hairline-c);
+  --info: var(--info-ink);
+  --border: var(--hairline);
   --input: var(--mist-border);
   --ring: var(--near-ink);
 
@@ -869,7 +867,7 @@
   --sidebar-primary-foreground: #171717;
   --sidebar-accent: var(--row-wash);
   --sidebar-accent-foreground: var(--near-ink);
-  --sidebar-border: var(--hairline-c);
+  --sidebar-border: var(--hairline);
   --sidebar-ring: var(--near-ink);
 }
 

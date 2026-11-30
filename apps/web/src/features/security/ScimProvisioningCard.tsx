@@ -47,8 +47,8 @@ export function ScimProvisioningCard({ tokens, workspaceId, isOwner }: { tokens:
         {t.rich("endpoint", { workspaceId, code: (chunks) => <code className="text-foreground">{chunks}</code> })}
       </div>
       {newToken ? (
-        <div className="space-y-2 rounded-xl border border-clay/30 bg-clay/5 p-4">
-          <div className="flex items-center gap-2 text-sm font-medium text-clay"><ShieldAlert className="size-4" />{t("copyNow")}</div>
+        <div className="space-y-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 p-4">
+          <div className="flex items-center gap-2 text-sm font-medium text-warning-clay"><ShieldAlert className="size-4" />{t("copyNow")}</div>
           <div className="flex gap-2"><Input readOnly value={newToken} className="font-mono text-xs" /><Button type="button" variant="outline" aria-label={t("copyTokenLabel")} title={t("copyTokenLabel")} onClick={() => { void copyText(newToken); toast.success(t("toasts.copied")); }}><Copy className="size-4" /></Button></div>
         </div>
       ) : null}

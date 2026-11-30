@@ -39,7 +39,7 @@ const DOT_STYLES: Record<ActivityItem["type"], string> = {
   stage_change: "bg-card-inset text-near-ink",
   interview_scheduled: "bg-lime-wash text-near-ink",
   interview_completed: "bg-sage-wash text-success-olive",
-  offer: "bg-lime text-lime-ink",
+  offer: "bg-chartreuse-signal text-chartreuse-ink",
   rejected: "bg-danger-rust/10 text-danger-rust",
 };
 

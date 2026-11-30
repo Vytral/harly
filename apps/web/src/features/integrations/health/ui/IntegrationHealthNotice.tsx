@@ -81,7 +81,7 @@ export function IntegrationHealthNotice({
         </div>
         {issue && health.lastError ? (
           <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-clay" aria-hidden="true" />
+            <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-warning-clay" aria-hidden="true" />
             <span className="break-words">{health.lastError}</span>
           </p>
         ) : null}

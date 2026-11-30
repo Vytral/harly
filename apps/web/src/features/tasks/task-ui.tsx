@@ -33,24 +33,24 @@ export const STATUS_ICON: Record<TaskStatus, LucideIcon> = {
 
 export const STATUS_COLOR: Record<TaskStatus, string> = {
   pending: "text-muted-foreground",
-  in_progress: "text-clay",
+  in_progress: "text-warning-clay",
   completed: "text-success-olive",
   canceled: "text-muted-foreground",
 };
 
 export const STATUS_DOT: Record<TaskStatus, string> = {
   pending: "bg-muted-foreground/40",
-  in_progress: "bg-clay",
+  in_progress: "bg-warning-clay",
   completed: "bg-primary",
   canceled: "bg-muted-foreground/40",
 };
 
 /** Column top-accent colour, for at-a-glance board scanning. */
 export const STATUS_ACCENT: Record<TaskStatus, string> = {
-  pending: "var(--ink-soft)",
-  in_progress: "var(--clay)",
+  pending: "var(--soft-ink)",
+  in_progress: "var(--warning-clay)",
   completed: "var(--primary)",
-  canceled: "var(--ink-soft)",
+  canceled: "var(--soft-ink)",
 };
 
 /** Priority carries urgency through colour , muted → slate → clay → rust. */
@@ -59,9 +59,9 @@ export const PRIORITY: Record<
   { dot: string; text: string; spine: string }
 > = {
   low: { dot: "bg-quiet-mist", text: "text-soft-ink", spine: "transparent" },
-  medium: { dot: "bg-slate-info", text: "text-slate-info", spine: "var(--slate-info)" },
-  high: { dot: "bg-clay", text: "text-clay", spine: "var(--clay)" },
-  urgent: { dot: "bg-rust", text: "text-rust", spine: "var(--rust)" },
+  medium: { dot: "bg-status-quiet-ink", text: "text-status-quiet-ink", spine: "var(--status-quiet-ink)" },
+  high: { dot: "bg-warning-clay", text: "text-warning-clay", spine: "var(--warning-clay)" },
+  urgent: { dot: "bg-danger-rust", text: "text-danger-rust", spine: "var(--danger-rust)" },
 };
 
 // ── shared mutation handlers passed down to rows + cards ─────────────────────
@@ -105,7 +105,7 @@ export const URGENCY_ORDER: UrgencyKey[] = ["overdue", "today", "week", "later",
 export const URGENCY_DOT: Record<UrgencyKey, string> = {
   overdue: "bg-danger-rust",
   today: "bg-warning-clay",
-  week: "bg-slate-info",
+  week: "bg-status-quiet-ink",
   later: "bg-quiet-mist",
   none: "bg-quiet-mist/60",
 };

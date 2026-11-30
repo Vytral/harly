@@ -289,10 +289,10 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={motionSafe.transition({ duration: duration.base, ease: easing.easeOut })}
-            className="flex items-start gap-3 rounded-xl border border-pine/20 bg-sage/10 p-4"
+            className="flex items-start gap-3 rounded-xl border border-near-ink/20 bg-sage-wash/10 p-4"
           >
-            <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-pine/15">
-              <CheckIcon className="size-3 text-pine" />
+            <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-near-ink/15">
+              <CheckIcon className="size-3 text-near-ink" />
             </span>
             <div className="space-y-1">
               <p className="text-sm font-medium">{t("activeTitle")}</p>

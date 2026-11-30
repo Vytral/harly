@@ -18,13 +18,13 @@ export default async function OnboardingLayout({
   const t = await getTranslations("pages.onboarding.layout");
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-paper text-foreground antialiased">
+    <div className="relative flex min-h-screen flex-col bg-warm-paper text-foreground antialiased">
       {/* Soft on-brand wash, warm paper with a single evergreen tint. */}
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="absolute -top-40 left-1/2 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-sage opacity-60 blur-3xl" />
+        <div className="absolute -top-40 left-1/2 h-[520px] w-[820px] -translate-x-1/2 rounded-full bg-sage-wash opacity-60 blur-3xl" />
       </div>
 
       <header className="relative z-10 flex items-center justify-center pt-10">

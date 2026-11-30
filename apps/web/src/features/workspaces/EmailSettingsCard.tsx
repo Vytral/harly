@@ -160,7 +160,7 @@ export function EmailSettingsCard({
 function EncryptionWarning() {
   const t = useTranslations("features.workspaces.emailSettingsCard");
   return (
-    <div className="flex items-start gap-2 rounded-2xl border border-clay/30 bg-clay/5 px-4 py-3 text-sm text-clay">
+    <div className="flex items-start gap-2 rounded-2xl border border-warning-clay/30 bg-warning-clay/5 px-4 py-3 text-sm text-warning-clay">
       <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
       <p>
         {t.rich("encryptionWarning", {

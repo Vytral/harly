@@ -213,7 +213,7 @@ export function LegalSettings({
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-4">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sage text-pine ring-1 ring-pine/10">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sage-wash text-near-ink ring-1 ring-near-ink/10">
             <SealCheckDuotoneIcon className="size-6" />
           </span>
           <div className="space-y-1">
@@ -222,13 +222,13 @@ export function LegalSettings({
                 {t("title")}
               </h1>
               {settings.legalConfigured ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-sage px-2.5 py-0.5 text-xs font-medium text-sage-ink">
-                  <span className="size-1.5 rounded-full bg-pine" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-sage-wash px-2.5 py-0.5 text-xs font-medium text-sage-ink">
+                  <span className="size-1.5 rounded-full bg-near-ink" />
                   {t("statusConfigured")}
                 </span>
               ) : pageCount > 0 ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-clay/10 px-2.5 py-0.5 text-xs font-medium text-clay">
-                  <span className="size-1.5 rounded-full bg-clay" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-clay/10 px-2.5 py-0.5 text-xs font-medium text-warning-clay">
+                  <span className="size-1.5 rounded-full bg-warning-clay" />
                   {t("statusIncomplete")}
                 </span>
               ) : (
@@ -475,7 +475,7 @@ export function LegalSettings({
                 >
                   {t(`pageLabels.${key}`)}
                   {pages[key]?.trim() ? (
-                    <span className="ml-1.5 size-1.5 rounded-full bg-pine" />
+                    <span className="ml-1.5 size-1.5 rounded-full bg-near-ink" />
                   ) : null}
                 </TabsTrigger>
               ))}

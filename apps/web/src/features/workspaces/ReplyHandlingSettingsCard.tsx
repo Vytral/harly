@@ -123,7 +123,7 @@ export function ReplyHandlingSettingsCard({
       </div>
 
       {!mailboxStatus.encryptionReady ? (
-        <div className="mx-6 mb-6 flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
+        <div className="mx-6 mb-6 flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
           <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionKeyNotice", {
@@ -156,8 +156,8 @@ export function ReplyHandlingSettingsCard({
                   <span
                     className={
                       mailboxStatus.lastError
-                        ? "size-1.5 rounded-full bg-clay"
-                        : "size-1.5 rounded-full bg-pine"
+                        ? "size-1.5 rounded-full bg-warning-clay"
+                        : "size-1.5 rounded-full bg-near-ink"
                     }
                   />
                   {t("syncedAt", {
@@ -184,7 +184,7 @@ export function ReplyHandlingSettingsCard({
       ) : null}
 
       {mailboxStatus.lastError && mode === "mailbox" ? (
-        <div className="mx-6 mb-6 flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
+        <div className="mx-6 mb-6 flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
           <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
           <p>{t("lastSyncError", { error: mailboxStatus.lastError })}</p>
         </div>

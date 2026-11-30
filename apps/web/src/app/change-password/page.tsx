@@ -28,17 +28,17 @@ export default async function ChangePasswordPage() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-paper text-foreground antialiased">
+    <div className="relative min-h-screen overflow-hidden bg-warm-paper text-foreground antialiased">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 overflow-hidden"
       >
-        <div className="absolute -top-40 left-1/2 h-[480px] w-[760px] -translate-x-1/2 rounded-full bg-sage opacity-50 blur-3xl" />
+        <div className="absolute -top-40 left-1/2 h-[480px] w-[760px] -translate-x-1/2 rounded-full bg-sage-wash opacity-50 blur-3xl" />
       </div>
 
       <main className="relative z-10 flex min-h-screen flex-col items-center justify-center px-6 pb-20">
         <div className="w-full max-w-sm">
-          <p className="text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-pine">
+          <p className="text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-near-ink">
             {t("required")}
           </p>
           <h1 className="mt-3 text-center font-display text-3xl tracking-tight text-foreground">

@@ -121,7 +121,7 @@ export function ZoomConnectPanel({
       {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
 
       {!config.encryptionReady && !isConnected ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
+        <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
           <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionKeyMissing", {
@@ -143,7 +143,7 @@ export function ZoomConnectPanel({
                 href="https://zoom.us/profile"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-pine transition-colors hover:text-pine-strong"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-near-ink transition-colors hover:text-near-ink-hover"
               >
                 {t("zoomProfile")}
                 <ArrowUpRightIcon className="size-3.5" />
@@ -247,7 +247,7 @@ function ZoomCredentialsForm({
           href="https://marketplace.zoom.us/user/build"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-pine transition-colors hover:text-pine-strong"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-near-ink transition-colors hover:text-near-ink-hover"
         >
           {t("zoomMarketplace")}
           <ArrowUpRightIcon className="size-3.5" />
@@ -349,7 +349,7 @@ function ZoomCredentialsForm({
         </div>
 
         {partiallyFilled ? (
-          <p className="text-xs text-clay">
+          <p className="text-xs text-warning-clay">
             {t("partialCredentials")}
           </p>
         ) : null}

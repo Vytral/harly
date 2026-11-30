@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatFileSize, slugify } from "./utils";
+import { cn, formatFileSize, slugify } from "./utils";
 
 describe("slugify", () => {
   it("converts basic text to kebab-case", () => {
@@ -56,5 +56,16 @@ describe("formatFileSize", () => {
 
   it("handles zero", () => {
     expect(formatFileSize(0)).toBe("1 KB");
+  });
+});
+
+describe("cn", () => {
+  it("keeps a type-scale size next to a text colour", () => {
+    expect(cn("text-caption", "text-soft-ink")).toBe("text-caption text-soft-ink");
+  });
+
+  it("lets a later type-scale size win over an earlier one", () => {
+    expect(cn("text-body", "text-small")).toBe("text-small");
+    expect(cn("text-sm", "text-caption")).toBe("text-caption");
   });
 });

@@ -308,7 +308,7 @@ function StepBranding({ logoUrl, onLogo, tagline, onTagline, color, onColor }: {
               aria-label={t("useColor", {color: s})}
               className={cn(
                 "size-8 rounded-full ring-2 ring-offset-2 ring-offset-card transition active:scale-95 motion-reduce:active:scale-100",
-                color.toLowerCase() === s.toLowerCase() ? "ring-pine" : "ring-transparent",
+                color.toLowerCase() === s.toLowerCase() ? "ring-near-ink" : "ring-transparent",
               )}
               style={{ backgroundColor: s }}
               aria-pressed={color.toLowerCase() === s.toLowerCase()}
@@ -420,7 +420,7 @@ function Launchpad({
         initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 18 }}
-        className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-sage text-pine ring-1 ring-pine/10"
+        className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-sage-wash text-near-ink ring-1 ring-near-ink/10"
       >
         <SealCheckDuotoneIcon className="size-8" />
       </motion.span>
@@ -433,16 +433,16 @@ function Launchpad({
 
       <div className="mt-7 space-y-2 text-left">
         {doneItems.map((d) => (
-          <div key={d} className="flex items-center gap-2.5 rounded-xl border border-pine/15 bg-sage/30 px-4 py-2.5">
-            <CheckIcon className="size-4 text-pine" />
+          <div key={d} className="flex items-center gap-2.5 rounded-xl border border-near-ink/15 bg-sage-wash/30 px-4 py-2.5">
+            <CheckIcon className="size-4 text-near-ink" />
             <span className="text-sm font-medium text-foreground">{d}</span>
           </div>
         ))}
         {nextSteps.map((s) => {
           const Icon = s.icon;
           return (
-            <Link key={s.label} href={s.href} className={cn("group flex items-center gap-3 rounded-xl border px-4 py-2.5 transition-colors hover:border-pine/30 hover:bg-muted/40", s.primary ? "border-pine/30 bg-sage/40" : "bg-card")}>
-              <Icon className={cn("size-5 shrink-0", s.primary ? "text-pine" : "text-muted-foreground")} />
+            <Link key={s.label} href={s.href} className={cn("group flex items-center gap-3 rounded-xl border px-4 py-2.5 transition-colors hover:border-near-ink/30 hover:bg-muted/40", s.primary ? "border-near-ink/30 bg-sage-wash/40" : "bg-card")}>
+              <Icon className={cn("size-5 shrink-0", s.primary ? "text-near-ink" : "text-muted-foreground")} />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium text-foreground">{s.label}</span>
                 <span className="block text-xs text-muted-foreground">{s.hint}</span>

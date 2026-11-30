@@ -47,8 +47,8 @@ export function IdentityShield({
   return (
     <RevealContext.Provider value={revealed}>
       <div className="relative">
-        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-pine/20 bg-sage/25 px-3 py-2">
-          <span className="inline-flex items-center gap-2 text-xs font-medium text-pine">
+        <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-near-ink/20 bg-sage-wash/25 px-3 py-2">
+          <span className="inline-flex items-center gap-2 text-xs font-medium text-near-ink">
             <EyeSlashDuotoneIcon className="size-4 shrink-0" />
             {revealed ? t("revealedBanner") : t("anonymizedBanner")}
           </span>
@@ -57,9 +57,9 @@ export function IdentityShield({
             onClick={() => setRevealed((v) => !v)}
             aria-pressed={revealed}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-lg border border-pine/25 bg-card px-2.5 py-1",
-              "text-xs font-medium text-pine transition-[transform,background-color]",
-              "duration-150 ease-out hover:bg-sage/40 active:scale-[0.97]",
+              "inline-flex items-center gap-1.5 rounded-lg border border-near-ink/25 bg-card px-2.5 py-1",
+              "text-xs font-medium text-near-ink transition-[transform,background-color]",
+              "duration-150 ease-out hover:bg-sage-wash/40 active:scale-[0.97]",
             )}
           >
             <EyeIcon className="size-3.5" />

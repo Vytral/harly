@@ -296,8 +296,8 @@ export function TasksView({
         />
 
         <div className="flex items-center gap-1.5 sm:ml-auto">
-          <SummaryChip count={summary.open} label={t("summaryOpen")} tone="bg-slate-info" />
-          <SummaryChip count={summary.overdue} label={t("summaryOverdue")} tone="bg-rust" />
+          <SummaryChip count={summary.open} label={t("summaryOpen")} tone="bg-status-quiet-ink" />
+          <SummaryChip count={summary.overdue} label={t("summaryOverdue")} tone="bg-danger-rust" />
           <SummaryChip count={summary.done} label={t("summaryDone")} tone="bg-success-olive" />
         </div>
 

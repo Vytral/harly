@@ -24,19 +24,19 @@ export const DSAR_STATUS_META: Record<
 > = {
   pending: {
     tone: "warning",
-    accentClassName: "bg-clay",
+    accentClassName: "bg-warning-clay",
   },
   processing: {
     tone: "info",
-    accentClassName: "bg-slate-info",
+    accentClassName: "bg-status-quiet-ink",
   },
   blocked: {
     tone: "warning",
-    accentClassName: "bg-clay",
+    accentClassName: "bg-warning-clay",
   },
   completed: {
     tone: "success",
-    accentClassName: "bg-lime",
+    accentClassName: "bg-chartreuse-signal",
   },
   denied: {
     tone: "danger",
@@ -50,7 +50,7 @@ export const DSAR_TYPE_META: Record<
 > = {
   export: {
     icon: Download,
-    className: "bg-slate-info/10 text-slate-info",
+    className: "bg-status-quiet-ink/10 text-status-quiet-ink",
   },
   erasure: {
     icon: Trash2,

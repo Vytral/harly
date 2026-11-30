@@ -307,7 +307,7 @@ export function CompanyBrandingSection({
             link: (chunks) => (
               <Link
                 href="/dashboard/career-page"
-                className="inline-flex items-center gap-0.5 font-medium text-pine underline-offset-2 hover:underline"
+                className="inline-flex items-center gap-0.5 font-medium text-near-ink underline-offset-2 hover:underline"
               >
                 {chunks}
                 <ArrowUpRightIcon className="size-3.5" />

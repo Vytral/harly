@@ -88,7 +88,7 @@ export function PortalProfileCompletionCard({
             aria-valuenow={completion.percentage}
           >
             <div
-              className="animate-segment-fill h-full rounded-full bg-lime"
+              className="animate-segment-fill h-full rounded-full bg-chartreuse-signal"
               style={{ width: `${completion.percentage}%` }}
             />
           </div>

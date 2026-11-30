@@ -170,7 +170,7 @@ export function SlackConnectPanel({
       {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
 
       {!status.encryptionReady && !isConnected ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
+        <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
           <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionKeyMissing", {
@@ -279,7 +279,7 @@ function SlackCredentialsForm({ onSaved }: { onSaved: () => void }) {
           href="https://api.slack.com/apps"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-pine transition-colors hover:text-pine-strong"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-near-ink transition-colors hover:text-near-ink-hover"
         >
           {t("slackApps")}
           <ArrowUpRightIcon className="size-3.5" />
@@ -503,7 +503,7 @@ function SlackConfigForm({
                     className={cn(
                       "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors",
                       channelId === ch.id
-                        ? "bg-sage font-medium text-sage-ink"
+                        ? "bg-sage-wash font-medium text-sage-ink"
                         : "hover:bg-muted",
                     )}
                   >
@@ -535,7 +535,7 @@ function SlackConfigForm({
                 className={cn(
                   "rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-colors",
                   selected.includes(event.value)
-                    ? "border-pine/40 bg-sage/50 text-sage-ink"
+                    ? "border-near-ink/40 bg-sage-wash/50 text-sage-ink"
                     : "bg-card text-muted-foreground hover:border-foreground/15 hover:text-foreground",
                 )}
               >

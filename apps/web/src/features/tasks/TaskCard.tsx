@@ -60,7 +60,7 @@ export function TaskMenu({ task, handlers }: { task: TaskItem; handlers: TaskHan
           <Circle className="mr-2 size-4 text-muted-foreground" /> {t("statuses.pending")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => handlers.setStatus(task.id, "in_progress")}>
-          <Clock className="mr-2 size-4 text-clay" /> {t("statuses.in_progress")}
+          <Clock className="mr-2 size-4 text-warning-clay" /> {t("statuses.in_progress")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => handlers.setStatus(task.id, "completed")}>
           <CheckCircle2 className="mr-2 size-4 text-primary" /> {t("statuses.completed")}

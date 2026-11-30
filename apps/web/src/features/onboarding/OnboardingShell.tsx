@@ -140,9 +140,9 @@ export function OnboardingShell({
                 className={cn(
                   "h-1.5 flex-1 rounded-full transition-all duration-300",
                   i === current
-                    ? "bg-pine"
+                    ? "bg-near-ink"
                     : i < current
-                      ? "bg-pine/40"
+                      ? "bg-near-ink/40"
                       : "bg-muted",
                 )}
               />
@@ -254,15 +254,15 @@ function VerticalRail({
                 aria-hidden
                 className={cn(
                   "absolute left-[26px] top-[42px] h-[calc(100%-26px)] w-px transition-colors",
-                  doneStep ? "bg-pine/30" : "bg-border",
+                  doneStep ? "bg-near-ink/30" : "bg-border",
                 )}
               />
             )}
             <span
               className={cn(
                 "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors",
-                doneStep && "bg-pine text-primary-foreground",
-                active && "bg-sage text-pine ring-1 ring-pine/15",
+                doneStep && "bg-near-ink text-primary-foreground",
+                active && "bg-sage-wash text-near-ink ring-1 ring-near-ink/15",
                 !doneStep && !active && "bg-muted text-muted-foreground",
               )}
             >
@@ -310,7 +310,7 @@ export function StepHeading({
 }) {
   return (
     <div>
-      {eyebrow && <p className="mb-1 text-sm font-medium text-pine">{eyebrow}</p>}
+      {eyebrow && <p className="mb-1 text-sm font-medium text-near-ink">{eyebrow}</p>}
       <div className="space-y-2">
         <h2 className="font-display text-3xl font-semibold tracking-tight text-foreground text-balance">
           {title}

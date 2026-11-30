@@ -132,7 +132,7 @@ export function MicrosoftTeamsConnectPanel({
       {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
 
       {!status.hasCredentials && !isConnected ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
+        <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
           <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("credentialsHint", {
@@ -152,7 +152,7 @@ export function MicrosoftTeamsConnectPanel({
             <StatCell label="Teams">
               {status.enabled ? (
                 <>
-                  <SealCheckDuotoneIcon className="size-3.5 text-pine" />
+                  <SealCheckDuotoneIcon className="size-3.5 text-near-ink" />
                   {t("ready")}
                 </>
               ) : (
@@ -164,7 +164,7 @@ export function MicrosoftTeamsConnectPanel({
                 type="button"
                 onClick={testConnection}
                 disabled={testing}
-                className="flex items-center gap-1.5 text-sm font-medium text-pine hover:underline disabled:opacity-50"
+                className="flex items-center gap-1.5 text-sm font-medium text-near-ink hover:underline disabled:opacity-50"
               >
                 {testing ? (
                   <SpinnerIcon className="size-3.5" />
