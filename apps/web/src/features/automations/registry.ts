@@ -67,6 +67,7 @@ import { evaluateApplicationForWorkflow } from "@/features/applications/auto-sco
 import { assertTaskReferences } from "@/features/tasks/service";
 import { isDemoMode } from "@harly/config";
 import { queueCandidateErasureForWorkflow } from "@/features/candidates/deletion-jobs";
+import { candidateMentionRecipients } from "@/features/candidates/mention-visibility";
 import { eraseExecutionMode } from "./erase-policy";
 import { createDocumentRequestsForWorkflow } from "@/features/documents/requests-service";
 import { generateDocumentForWorkflow, type WorkflowDocumentAttachment } from "@/features/documents/workflow-generation";
@@ -2005,6 +2006,18 @@ const sendInAppAlertHandler: ActionHandler<z.infer<typeof sendInAppAlertSchema>>
       .limit(1);
     if (!recipient) {
       return { success: false, error: "Alert recipient is not a member of this workspace.", errorCode: "ALERT_RECIPIENT_NOT_FOUND" };
+    }
+    // The text can carry the candidate's data, so the recipient must be able to
+    // open that candidate themselves (permission and role scope).
+    if (target.candidateId) {
+      const allowed = await candidateMentionRecipients(database, {
+        workspaceId: ctx.workspaceId,
+        candidateId: target.candidateId,
+        userIds: [recipient.userId],
+      });
+      if (!allowed.has(recipient.userId)) {
+        return { success: false, error: "Alert recipient cannot access this candidate.", errorCode: "ALERT_RECIPIENT_NO_ACCESS" };
+      }
     }
 
     const href = input.href ? interpolateTemplate(input.href, values) : undefined;
