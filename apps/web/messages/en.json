@@ -6168,6 +6168,7 @@
         "download": "Download",
         "downloadSigned": "Download signed copy",
         "signMyself": "Sign myself",
+        "setUpSigning": "Set up signing",
         "sendForSignature": "Send for signature",
         "sendAgain": "Send again",
         "sendWithDocuSeal": "Send with DocuSeal",

@@ -297,7 +297,29 @@ export function DocumentDetailView({
   let primary: React.ReactNode = null;
   const sendLabel = status === "unsigned" ? t("sendForSignature") : t("sendAgain");
   const startOptions = sendChannels.length + (isPdf ? 1 : 0);
-  if (canStartSignature && startOptions === 1) {
+  // A candidate's document is meant to reach the candidate: with no sending
+  // channel yet, the next step is to set one up; signing it yourself stays
+  // available as the secondary action.
+  const needsSigningSetup =
+    canStartSignature &&
+    sendChannels.length === 0 &&
+    document.candidateIds.length > 0 &&
+    data.canSetUpSigning;
+  if (needsSigningSetup) {
+    primary = (
+      <>
+        {isPdf ? (
+          <Button variant="outline" onClick={signNow}>
+            <LockKeyhole />
+            {t("signMyself")}
+          </Button>
+        ) : null}
+        <Button asChild>
+          <Link href={"/settings/signature" as Route}>{t("setUpSigning")}</Link>
+        </Button>
+      </>
+    );
+  } else if (canStartSignature && startOptions === 1) {
     primary = sendChannels[0] ? (
       <Button onClick={sendChannels[0].run}>
         <Send />
