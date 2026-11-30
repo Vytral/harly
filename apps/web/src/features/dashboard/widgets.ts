@@ -10,8 +10,11 @@ import {
   db,
   effectiveStageKind,
   interviews,
+  jobApprovalRequests,
   jobs,
   jobStages,
+  offerApprovals,
+  offers,
   sampleDataItems,
   tasks,
   user,
@@ -72,7 +75,7 @@ export type DashboardWidgetAccess = {
   /** Interview-stage candidates that still need an interview booked. */
   scheduling: boolean;
   pipeline: boolean;
-  /** Job descriptions awaiting this actor's approval. */
+  /** Job and offer approval requests waiting for this actor's decision. */
   approvals: boolean;
   tasks: boolean;
   /** Canonical hiring metrics are workspace-wide, so only unrestricted actors see them. */
@@ -87,7 +90,7 @@ export const getDashboardWidgetAccess = cache(async (): Promise<DashboardWidgetA
     todayInterviews: hasAnyPermission(actor, ["interviews:manage", "interviews:feedback"]),
     scheduling: has("candidates:view") && has("interviews:manage"),
     pipeline: has("candidates:view"),
-    approvals: has("jobs:approve"),
+    approvals: has("jobs:approve") || has("offers:approve"),
     tasks: has("tasks:read"),
     performance: has("reports:read") && isUnrestrictedScope(actor.scope),
   };
@@ -548,46 +551,121 @@ export const getHiringPerformance = cache(async () => {
   };
 });
 
-// ── Decisions waiting (job approvals) ───────────────────────────────────────
+// ── Approvals waiting on the viewer ─────────────────────────────────────────
 
 const APPROVALS_SHOWN = 5;
 
 /**
- * Decisions waiting on the viewer that are not candidate reviews: draft jobs
- * awaiting approval (`jobs:approve`). Candidate reviews live in the review
+ * Approval requests waiting for the viewer's decision, oldest first: job
+ * approval requests assigned to them (`jobs:approve`, the job in scope) and
+ * offers whose approval is pending and that someone else asked for
+ * (`offers:approve`, the job in scope). Candidate reviews live in the review
  * queue and scheduling in `getInterviewsToSchedule`, so nothing repeats here.
  */
 export const getInbox = cache(async () => {
   const { organization: workspace } = await getWorkspaceContext();
   const actor = await widgetActor();
-  if (!actorHasPermission(actor, "jobs:approve")) return { total: 0, items: [] };
-  const t = await getTranslations("shell.inboxCard");
+  const canApproveJobs = actorHasPermission(actor, "jobs:approve");
+  const canApproveOffers = actorHasPermission(actor, "offers:approve");
+  if (!canApproveJobs && !canApproveOffers) return { total: 0, items: [] as InboxEntry[] };
 
-  const drafts = await db
-    .select({ id: jobs.id, title: jobs.title, createdAt: jobs.createdAt })
-    .from(jobs)
-    .where(
-      and(
-        eq(jobs.workspaceId, workspace.id),
-        eq(jobs.status, "draft"),
-        isNull(jobs.deletedAt),
-        notSampleRecordSql("job", jobs.id, jobs.workspaceId),
-        jobScopeSql(actor),
-      ),
-    )
-    .orderBy(asc(jobs.createdAt), asc(jobs.id));
+  const [jobRequests, offerRequests] = await Promise.all([
+    canApproveJobs
+      ? db
+          .select({ requestId: jobApprovalRequests.id, jobId: jobs.id, title: jobs.title, requestedAt: jobApprovalRequests.createdAt })
+          .from(jobApprovalRequests)
+          .innerJoin(
+            jobs,
+            and(
+              eq(jobs.id, jobApprovalRequests.jobId),
+              eq(jobs.workspaceId, workspace.id),
+              eq(jobs.status, "draft"),
+              isNull(jobs.deletedAt),
+              notSampleRecordSql("job", jobs.id, jobs.workspaceId),
+              jobScopeSql(actor),
+            ),
+          )
+          .where(
+            and(
+              eq(jobApprovalRequests.workspaceId, workspace.id),
+              eq(jobApprovalRequests.status, "pending"),
+              eq(jobApprovalRequests.approverId, actor.userId),
+            ),
+          )
+      : [],
+    canApproveOffers
+      ? db
+          .select({
+            approvalId: offerApprovals.id,
+            offerTitle: offers.title,
+            candidateId: candidates.id,
+            applicationId: offers.applicationId,
+            first: candidates.firstName,
+            last: candidates.lastName,
+            requestedAt: offerApprovals.createdAt,
+          })
+          .from(offerApprovals)
+          .innerJoin(
+            offers,
+            and(
+              eq(offers.id, offerApprovals.offerId),
+              eq(offers.workspaceId, workspace.id),
+              eq(offers.status, "draft"),
+            ),
+          )
+          .innerJoin(
+            candidates,
+            and(eq(candidates.id, offers.candidateId), eq(candidates.workspaceId, workspace.id), isNull(candidates.deletedAt)),
+          )
+          .innerJoin(
+            jobs,
+            and(eq(jobs.id, offers.jobId), eq(jobs.workspaceId, workspace.id), isNull(jobs.deletedAt), jobScopeSql(actor)),
+          )
+          .where(
+            and(
+              eq(offerApprovals.workspaceId, workspace.id),
+              eq(offerApprovals.status, "pending"),
+              // Nobody approves their own request.
+              or(isNull(offerApprovals.requestedById), ne(offerApprovals.requestedById, actor.userId)),
+            ),
+          )
+      : [],
+  ]);
 
-  return {
-    total: drafts.length,
-    items: drafts.slice(0, APPROVALS_SHOWN).map((job) => ({
-      id: job.id,
-      title: job.title,
-      subtitle: t("awaitingApproval"),
-      ageDays: daysSince(job.createdAt),
-      href: `/dashboard/jobs/${job.id}`,
+  const entries: InboxEntry[] = [
+    ...jobRequests.map((row) => ({
+      id: row.requestId,
+      kind: "job" as const,
+      title: row.title,
+      ageDays: daysSince(row.requestedAt),
+      requestedAt: row.requestedAt,
+      href: `/dashboard/jobs/${row.jobId}`,
     })),
-  };
+    ...offerRequests.map((row) => ({
+      id: row.approvalId,
+      kind: "offer" as const,
+      title: `${row.first} ${row.last}`.trim(),
+      subtitle: row.offerTitle,
+      ageDays: daysSince(row.requestedAt),
+      requestedAt: row.requestedAt,
+      href: `/dashboard/candidates/${row.candidateId}?application=${row.applicationId}`,
+    })),
+  ].sort((a, b) => a.requestedAt.getTime() - b.requestedAt.getTime() || a.id.localeCompare(b.id));
+
+  return { total: entries.length, items: entries.slice(0, APPROVALS_SHOWN) };
 });
+
+export type InboxEntry = {
+  /** The approval request's id (a job or offer approval, per `kind`). */
+  id: string;
+  kind: "job" | "offer";
+  title: string;
+  /** The offered role, for an offer. */
+  subtitle?: string;
+  ageDays: number;
+  requestedAt: Date;
+  href: string;
+};
 
 export type PipelineOverview = Awaited<ReturnType<typeof getPipelineOverview>>;
 export type ReviewCandidates = Awaited<ReturnType<typeof getCandidatesNeedingReview>>;
@@ -597,7 +675,7 @@ export type RiskJob = Awaited<ReturnType<typeof getJobsAtRisk>>[number] & {
   severity: "critical" | "danger" | "warning";
 };
 export type HiringPerformance = Awaited<ReturnType<typeof getHiringPerformance>>;
-export type InboxItem = Awaited<ReturnType<typeof getInbox>>["items"][number];
+export type InboxItem = InboxEntry;
 
 // ── My tasks (dashboard widget) ─────────────────────────────────────────────
 

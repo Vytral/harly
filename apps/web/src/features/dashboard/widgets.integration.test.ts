@@ -3,7 +3,17 @@ import { randomUUID } from "node:crypto";
 
 import { and, eq } from "drizzle-orm";
 
-import { db, interviews, jobStages, sampleDataItems, tasks } from "@harly/db";
+import {
+  customRoles,
+  db,
+  interviews,
+  jobApprovalRequests,
+  jobStages,
+  offerApprovals,
+  offers,
+  sampleDataItems,
+  tasks,
+} from "@harly/db";
 
 import {
   createAuthorizationFixture,
@@ -226,18 +236,99 @@ describe.skipIf(!runPipelineIntegration)("dashboard widgets: permission and scop
     expect(names).toContain("Rejected");
   });
 
-  it("decisions waiting: unauthorized gets nothing, draft approvals need the job in scope", async () => {
+  it("approvals waiting: unauthorized gets nothing, only requests assigned to the viewer on in-scope draft jobs are listed", async () => {
+    // A pending request on the Sales draft job, assigned to the unrestricted user.
+    const [mine] = await db
+      .insert(jobApprovalRequests)
+      .values({ workspaceId: fx.workspaceId, jobId: fx.jobDraft, requesterId: fx.users.plain, approverId: fx.users.full })
+      .returning({ id: jobApprovalRequests.id });
+
     actAs("plain");
     await expect(getInbox()).resolves.toEqual({ total: 0, items: [] });
 
     actAs("scoped");
-    const scoped = await getInbox();
-    expect(scoped.items.map((item) => item.id)).not.toContain(fx.jobDraft);
+    expect((await getInbox()).items).toEqual([]);
 
     actAs("full");
     const full = await getInbox();
-    expect(full.items.map((item) => item.id)).toContain(fx.jobDraft);
-    expect(full.total).toBeGreaterThanOrEqual(full.items.length);
+    expect(full.items).toEqual([
+      expect.objectContaining({ id: mine!.id, kind: "job", href: `/dashboard/jobs/${fx.jobDraft}` }),
+    ]);
+    expect(full.total).toBe(1);
+
+    // A draft job with no request (the old design listed every draft) is not waiting on anyone.
+    await db.delete(jobApprovalRequests).where(eq(jobApprovalRequests.id, mine!.id));
+    await expect(getInbox()).resolves.toMatchObject({ total: 0, items: [] });
+  });
+
+  it("approvals waiting: a decided or reassigned request is not listed", async () => {
+    const rows = await db
+      .insert(jobApprovalRequests)
+      .values([
+        { workspaceId: fx.workspaceId, jobId: fx.jobDraft, requesterId: fx.users.plain, approverId: fx.users.scoped, status: "cancelled" },
+        { workspaceId: fx.workspaceId, jobId: fx.jobDraft, requesterId: fx.users.plain, approverId: fx.users.plain },
+      ])
+      .returning({ id: jobApprovalRequests.id });
+    try {
+      actAs("full");
+      expect((await getInbox()).total).toBe(0);
+    } finally {
+      for (const row of rows) await db.delete(jobApprovalRequests).where(eq(jobApprovalRequests.id, row.id));
+    }
+  });
+
+  it("approvals waiting: pending offer approvals need offers:approve, job scope, and someone else's request", async () => {
+    const approverKey = `offer-approver-${fx.workspaceId.slice(0, 8)}`;
+    const scopedApproverKey = `${approverKey}-scoped`;
+    await db.insert(customRoles).values([
+      {
+        workspaceId: fx.workspaceId,
+        key: approverKey,
+        name: "Offer approver",
+        permissions: ["candidates:view", "jobs:view", "offers:approve"],
+        scope: { jobAccess: "all", departments: [], regions: [] },
+      },
+      {
+        workspaceId: fx.workspaceId,
+        key: scopedApproverKey,
+        name: "Scoped offer approver",
+        permissions: ["candidates:view", "jobs:view", "offers:approve"],
+        scope: { jobAccess: "assigned", departments: [], regions: [] },
+      },
+    ]);
+    const [onA, onB] = await db
+      .insert(offers)
+      .values([
+        { workspaceId: fx.workspaceId, applicationId: fx.applicationAB.onA, candidateId: fx.candidateAB, jobId: fx.jobA, title: "Offer on A", createdById: fx.users.full },
+        { workspaceId: fx.workspaceId, applicationId: fx.applicationAB.onB, candidateId: fx.candidateAB, jobId: fx.jobB, title: "Offer on B", createdById: fx.users.full },
+      ])
+      .returning({ id: offers.id });
+    await db.insert(offerApprovals).values([
+      { workspaceId: fx.workspaceId, offerId: onA!.id, status: "pending", requestedById: fx.users.full, termsHash: "h" },
+      { workspaceId: fx.workspaceId, offerId: onB!.id, status: "pending", requestedById: fx.users.full, termsHash: "h" },
+    ]);
+
+    // Without offers:approve nothing is listed, even for an unrestricted recruiter.
+    actAs("full");
+    expect((await getInbox()).items.filter((item) => item.kind === "offer")).toEqual([]);
+
+    ctx.userId = fx.users.plain;
+    ctx.roleKey = approverKey;
+    const all = await getInbox();
+    expect(all.items.filter((item) => item.kind === "offer").map((item) => item.subtitle).sort()).toEqual(["Offer on A", "Offer on B"]);
+    expect(all.items.find((item) => item.subtitle === "Offer on A")).toMatchObject({
+      href: `/dashboard/candidates/${fx.candidateAB}?application=${fx.applicationAB.onA}`,
+    });
+
+    ctx.userId = fx.users.scoped;
+    ctx.roleKey = scopedApproverKey;
+    const scoped = await getInbox();
+    expect(scoped.items.map((item) => item.subtitle)).toEqual(["Offer on A"]);
+
+    // The requester never approves their own request.
+    ctx.userId = fx.users.full;
+    ctx.roleKey = approverKey;
+    expect((await getInbox()).total).toBe(0);
   });
 
   it("tasks widget: unauthorized gets nothing, the owner sees their own task", async () => {
@@ -283,14 +374,19 @@ describe.skipIf(!runPipelineIntegration)("dashboard widgets: permission and scop
       { workspaceId: fx.workspaceId, entityType: "job", entityId: fx.jobAssignedEmpty, batchId: randomUUID() },
       { workspaceId: fx.workspaceId, entityType: "job", entityId: fx.jobDraft, batchId: randomUUID() },
     ]);
+    const [request] = await db
+      .insert(jobApprovalRequests)
+      .values({ workspaceId: fx.workspaceId, jobId: fx.jobDraft, requesterId: fx.users.plain, approverId: fx.users.full })
+      .returning({ id: jobApprovalRequests.id });
     try {
       expect((await getJobsAtRisk()).map((job) => job.id)).not.toContain(fx.jobAssignedEmpty);
       const inbox = await getInbox();
-      expect(inbox.items.map((item) => item.id)).not.toContain(fx.jobDraft);
+      expect(inbox.items.map((item) => item.id)).not.toContain(request!.id);
     } finally {
       await db.delete(sampleDataItems).where(eq(sampleDataItems.workspaceId, fx.workspaceId));
     }
     expect((await getJobsAtRisk()).map((job) => job.id)).toContain(fx.jobAssignedEmpty);
-    expect((await getInbox()).items.map((item) => item.id)).toContain(fx.jobDraft);
+    expect((await getInbox()).items.map((item) => item.id)).toContain(request!.id);
+    await db.delete(jobApprovalRequests).where(eq(jobApprovalRequests.id, request!.id));
   });
 });

@@ -266,12 +266,14 @@
       "needsClosingHint": "These interviews have ended. Mark each one as completed or as a no-show."
     },
     "inboxCard": {
-      "title": "Decisions waiting",
+      "title": "Approvals waiting",
       "jobs": "Jobs",
       "newToday": "New today",
       "waiting": "{count, plural, one {Waiting # day} other {Waiting # days}}",
-      "more": "{count, plural, one {# more in Jobs} other {# more in Jobs}}",
-      "awaitingApproval": "Job description awaiting approval"
+      "more": "{count, plural, one {# more waiting} other {# more waiting}}",
+      "offers": "Offers",
+      "jobAwaitingApproval": "Job awaiting your approval",
+      "offerAwaitingApproval": "Offer awaiting your approval: {title}"
     },
     "myTasks": {
       "completeError": "Couldn't complete task.",
@@ -307,7 +309,7 @@
     "homePage": {
       "candidatesToReview": "Candidates to review",
       "review": "Review",
-      "jobsToApprove": "Jobs to approve",
+      "jobsToApprove": "Approvals to review",
       "open": "Open",
       "tasksDue": "Tasks due",
       "view": "View",
