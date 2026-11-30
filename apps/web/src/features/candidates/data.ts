@@ -120,6 +120,8 @@ export type DirectoryApplicationOption = {
   jobTitle: string;
   stageName: string | null;
   status: CandidateApplicationStatus;
+  /** An offer on it was accepted, so it may be hired (step gate). */
+  hasAcceptedOffer: boolean;
 };
 
 export type CandidateListItem = {
@@ -785,6 +787,12 @@ export async function listCandidateDirectory(
             jobTitle: jobs.title,
             stageName: jobStages.name,
             status: applications.status,
+            hasAcceptedOffer: sql<boolean>`exists (
+              select 1 from ${offers}
+              where ${offers.workspaceId} = ${workspace.id}
+                and ${offers.applicationId} = ${applications.id}
+                and ${offers.status} = 'accepted'
+            )`,
           })
           .from(applications)
           .innerJoin(
@@ -832,6 +840,7 @@ export async function listCandidateDirectory(
       jobTitle: row.jobTitle,
       stageName: row.stageName,
       status: row.status,
+      hasAcceptedOffer: row.hasAcceptedOffer,
     });
     optionsByCandidate.set(row.candidateId, list);
   }

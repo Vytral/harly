@@ -61,6 +61,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { ShortDate } from "@/lib/date-hydration";
+import { bulkHireBlock } from "@/features/applications/next-steps";
+import { WithGateReason } from "@/features/applications/gate-ui";
+import {
+  HireWithoutOfferDialog,
+  type HireWithoutOfferTarget,
+} from "@/features/applications/HireWithoutOfferDialog";
 import { cn } from "@/lib/utils";
 
 type PipelineListProps = {
@@ -100,7 +106,9 @@ export function PipelineList({
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectTargets, setRejectTargets] = useState<RejectTarget[]>([]);
+  const [hireWithoutOffer, setHireWithoutOffer] = useState<HireWithoutOfferTarget | null>(null);
   const t = useTranslations("features.pipeline.PipelineList");
+  const tGate = useTranslations("features.applications.gating");
   const confirmMessages = useTranslations("labels.pipeline.confirmation");
   const tStages = useTranslations("labels.pipeline.stages");
   const selectAllId = useId();
@@ -233,6 +241,23 @@ export function PipelineList({
       return;
     }
     const first = ids.length === 1 ? applicationsById.get(ids[0]) : undefined;
+    // Hiring needs an accepted offer: one application without it goes through
+    // the explicit "hire without an offer" path; a selection must all qualify.
+    if (status === "hired") {
+      const rows = ids.flatMap((id) => applicationsById.get(id) ?? []);
+      if (first && first.status === "active" && !first.hasAcceptedOffer) {
+        setHireWithoutOffer({
+          applicationId: first.id,
+          candidateName: `${first.candidateFirstName} ${first.candidateLastName}`,
+          jobTitle: first.jobTitle,
+        });
+        return;
+      }
+      if (bulkHireBlock(rows)) {
+        toast.error(tGate("bulkHireNeedsOffers"));
+        return;
+      }
+    }
     if (
       !(await confirm(
         decisionConfirmCopy(
@@ -282,9 +307,14 @@ export function PipelineList({
     });
   }
 
+  const selectedRows = selectedIds.flatMap((id) => applicationsById.get(id) ?? []);
   const selectedAllActive =
-    selectedIds.length > 0 &&
-    selectedIds.every((id) => applicationsById.get(id)?.status === "active");
+    selectedRows.length > 0 && selectedRows.every((row) => row.status === "active");
+  const selectedAllReopenable =
+    selectedRows.length > 0 &&
+    selectedRows.every((row) => row.status === "rejected" || row.status === "withdrawn");
+  // Bulk actions follow the step gates of every selected application.
+  const bulkHire = selectedRows.length > 0 ? bulkHireBlock(selectedRows) : null;
 
   return (
     <Card className="gap-0 py-0">
@@ -356,18 +386,44 @@ export function PipelineList({
                   ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button size="sm" variant="outline" disabled={isPending} onClick={() => void applyStatus(selectedIds, "hired")}>
-              <CheckCircle2 className="size-4 text-success-olive" />
-              {t("hire")}
-            </Button>
-            <Button size="sm" variant="outline" disabled={isPending} onClick={() => void applyStatus(selectedIds, "rejected")}>
-              <XCircle className="size-4 text-destructive" />
-              {t("reject")}
-            </Button>
-            <Button size="sm" variant="outline" disabled={isPending || selectedAllActive} onClick={() => void applyStatus(selectedIds, "active")}>
-              <RotateCcw className="size-4" />
-              {t("reactivate")}
-            </Button>
+            <WithGateReason
+              reason={bulkHire}
+              message={
+                bulkHire === "needsAcceptedOffer"
+                  ? tGate("bulkHireNeedsOffers")
+                  : tGate("bulkSomeClosed")
+              }
+            >
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={isPending || bulkHire !== null}
+                onClick={() => void applyStatus(selectedIds, "hired")}
+              >
+                <CheckCircle2 className="size-4 text-success-olive" />
+                {t("hire")}
+              </Button>
+            </WithGateReason>
+            <WithGateReason
+              reason={selectedAllActive ? null : "applicationClosed"}
+              message={tGate("bulkSomeClosed")}
+            >
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={isPending || !selectedAllActive}
+                onClick={() => void applyStatus(selectedIds, "rejected")}
+              >
+                <XCircle className="size-4 text-destructive" />
+                {t("reject")}
+              </Button>
+            </WithGateReason>
+            {selectedAllReopenable ? (
+              <Button size="sm" variant="outline" disabled={isPending} onClick={() => void applyStatus(selectedIds, "active")}>
+                <RotateCcw className="size-4" />
+                {t("reactivate")}
+              </Button>
+            ) : null}
             {canAssignOwner ? (
               <Button size="sm" variant="outline" disabled={isPending} onClick={() => setOwnerOpen(true)}>
                 <UserPlus className="size-4" />
@@ -479,6 +535,7 @@ export function PipelineList({
                     profileHref={href}
                     emailHref={candidateHref(a.candidateId, origin, a.id, "communication")}
                     disabled={isPending}
+                    hasAcceptedOffer={a.hasAcceptedOffer}
                     onMove={(stage) => moveToStage([a.id], stage)}
                     onStatus={(status) => void applyStatus([a.id], status)}
                   />
@@ -511,6 +568,18 @@ export function PipelineList({
         targets={rejectTargets}
         onRejected={() => setSelected(new Set())}
       />
+
+      <HireWithoutOfferDialog
+        open={hireWithoutOffer !== null}
+        onOpenChange={(open) => {
+          if (!open) setHireWithoutOffer(null);
+        }}
+        target={hireWithoutOffer}
+        onHired={() => {
+          setSelected(new Set());
+          router.refresh();
+        }}
+      />
     </Card>
   );
 }
@@ -523,10 +592,13 @@ function RowActions({
   profileHref,
   emailHref,
   disabled,
+  hasAcceptedOffer,
   onMove,
   onStatus,
 }: {
   name: string;
+  /** Hire is "Mark as hired" with an accepted offer, otherwise the explicit path. */
+  hasAcceptedOffer: boolean;
   status: PipelineApplication["status"];
   stages: PipelineStage[];
   currentStageId: string;
@@ -538,7 +610,9 @@ function RowActions({
 }) {
   const t = useTranslations("features.pipeline.PipelineList");
   const tStages = useTranslations("labels.pipeline.stages");
+  const tGate = useTranslations("features.applications.gating");
   const active = status === "active";
+  const reopenable = status === "rejected" || status === "withdrawn";
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -584,12 +658,12 @@ function RowActions({
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         ) : null}
-        <DropdownMenuSeparator />
+        {active || reopenable ? <DropdownMenuSeparator /> : null}
         {active ? (
           <>
             <DropdownMenuItem onSelect={() => onStatus("hired")}>
               <CheckCircle2 className="size-4 text-success-olive" />
-              {t("hireItem")}
+              {hasAcceptedOffer ? t("hireItem") : tGate("hireWithoutOffer")}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => onStatus("withdrawn")}>
               <UserMinus className="size-4" />
@@ -600,12 +674,12 @@ function RowActions({
               {t("rejectItem")}
             </DropdownMenuItem>
           </>
-        ) : (
+        ) : reopenable ? (
           <DropdownMenuItem onSelect={() => onStatus("active")}>
             <RotateCcw className="size-4" />
             {t("reactivateItem")}
           </DropdownMenuItem>
-        )}
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

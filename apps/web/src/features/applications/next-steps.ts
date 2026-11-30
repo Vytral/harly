@@ -184,6 +184,19 @@ export function hireBlock(input: {
   return null;
 }
 
+/**
+ * Lists and bulk bars know, per application, its status and whether it has an
+ * accepted offer. A bulk hire runs only when every selected application
+ * qualifies (the server runs it all-or-nothing); null means it may.
+ */
+export function bulkHireBlock(
+  rows: ReadonlyArray<{ status: ApplicationStatus; hasAcceptedOffer: boolean }>,
+): Extract<GateReason, "applicationClosed" | "needsAcceptedOffer"> | null {
+  if (rows.some((row) => row.status !== "active")) return "applicationClosed";
+  if (rows.some((row) => !row.hasAcceptedOffer)) return "needsAcceptedOffer";
+  return null;
+}
+
 /** The reason given for a hire without an accepted offer, or null when unusable. */
 export function normalizeHireWithoutOfferReason(reason: string | null | undefined): string | null {
   const trimmed = reason?.trim() ?? "";

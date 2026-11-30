@@ -96,6 +96,7 @@ function application(
     aiSummary: null,
     aiUsedResume: null,
     isFeaturedReferral: false,
+    hasAcceptedOffer: false,
     ...overrides,
   };
 }

@@ -62,6 +62,12 @@ import { useMirrorToUrl } from "@/features/pipeline/url-state";
 import { pipelineOrigin } from "@/features/candidates/origin";
 import { useUndoRejection } from "@/features/candidates/use-application-decisions";
 import { RejectDialog } from "@/features/rejection-reasons/RejectDialog";
+import { bulkHireBlock } from "@/features/applications/next-steps";
+import { WithGateReason } from "@/features/applications/gate-ui";
+import {
+  HireWithoutOfferDialog,
+  type HireWithoutOfferTarget,
+} from "@/features/applications/HireWithoutOfferDialog";
 import type { RejectionDecision } from "@/features/rejection-reasons/shared";
 import {
   CandidateCard,
@@ -202,6 +208,8 @@ export function PipelineBoard({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectTargets, setRejectTargets] = useState<PipelineApplication[]>([]);
+  const [hireWithoutOffer, setHireWithoutOffer] = useState<HireWithoutOfferTarget | null>(null);
+  const tGate = useTranslations("features.applications.gating");
   const [error, setError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   // Set when focus should move to a card once the board shows it (after a
@@ -506,6 +514,22 @@ export function PipelineBoard({
 
     // Hire, reactivate and withdraw are confirmed the same way on every screen.
     const first = targets.length === 1 ? targets[0] : undefined;
+    // Hiring needs an accepted offer: one card without it takes the explicit
+    // "hire without an offer" path; a selection must all qualify.
+    if (status === "hired") {
+      if (first && first.status === "active" && !first.hasAcceptedOffer) {
+        setHireWithoutOffer({
+          applicationId: first.id,
+          candidateName: displayName(first),
+          jobTitle: first.jobTitle,
+        });
+        return;
+      }
+      if (bulkHireBlock(targets)) {
+        toast.error(tGate("bulkHireNeedsOffers"));
+        return;
+      }
+    }
     if (
       !(await confirm(
         decisionConfirmCopy(
@@ -678,6 +702,8 @@ export function PipelineBoard({
     </div>
   );
 
+  // A bulk hire runs only when every selected application qualifies.
+  const bulkHire = selectedApplications.length > 0 ? bulkHireBlock(selectedApplications) : null;
   const bulkBar = selectedApplications.length > 0 ? (
     <div className="flex flex-col gap-3 rounded-[var(--radius-inner)] bg-lime-wash p-3 sm:flex-row sm:items-center sm:justify-between">
       <Badge variant="secondary" className="w-fit">
@@ -702,18 +728,28 @@ export function PipelineBoard({
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button
-          size="sm"
-          onClick={() =>
-            handleStatusChange(
-              selectedApplications.map((application) => application.id),
-              "hired",
-            )
+        <WithGateReason
+          reason={bulkHire}
+          message={
+            bulkHire === "needsAcceptedOffer"
+              ? tGate("bulkHireNeedsOffers")
+              : tGate("bulkSomeClosed")
           }
         >
-          <CheckIcon className="size-4" />
-          {t("hire")}
-        </Button>
+          <Button
+            size="sm"
+            disabled={bulkHire !== null}
+            onClick={() =>
+              handleStatusChange(
+                selectedApplications.map((application) => application.id),
+                "hired",
+              )
+            }
+          >
+            <CheckIcon className="size-4" />
+            {t("hire")}
+          </Button>
+        </WithGateReason>
         <Button
           size="sm"
           variant="destructive"
@@ -891,6 +927,18 @@ export function PipelineBoard({
           jobTitle: application.jobTitle,
         }))}
         onConfirm={(decision) => enqueueStatus(rejectTargets, "rejected", decision)}
+      />
+
+      <HireWithoutOfferDialog
+        open={hireWithoutOffer !== null}
+        onOpenChange={(open) => {
+          if (!open) setHireWithoutOffer(null);
+        }}
+        target={hireWithoutOffer}
+        onHired={() => {
+          setSelectedIds(new Set());
+          router.refresh();
+        }}
       />
     </Card>
   );

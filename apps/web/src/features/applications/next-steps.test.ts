@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   applicationActions,
+  bulkHireBlock,
   feedbackRequestBlock,
   hireBlock,
   interviewFeedbackBlock,
@@ -140,6 +141,17 @@ describe("single rules", () => {
     ["hired", [{ status: "accepted" }], "applicationClosed"],
   ])("hire: %s with %o → %s", (status, offers, expected) => {
     expect(hireBlock({ status, offers })).toBe(expected);
+  });
+
+  it("hires in bulk only when every selected application qualifies", () => {
+    const ready = { status: "active" as const, hasAcceptedOffer: true };
+    expect(bulkHireBlock([ready, ready])).toBeNull();
+    expect(bulkHireBlock([ready, { status: "active", hasAcceptedOffer: false }])).toBe(
+      "needsAcceptedOffer",
+    );
+    expect(bulkHireBlock([ready, { status: "rejected", hasAcceptedOffer: true }])).toBe(
+      "applicationClosed",
+    );
   });
 
   it("requests feedback only on open applications", () => {
