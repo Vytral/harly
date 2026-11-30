@@ -37,8 +37,8 @@ describe("candidate email drafts", () => {
       }],
     });
 
-    const call = vi.mocked(generateText).mock.calls[0]?.[0] as { system?: string; prompt?: string };
-    expect(call.system).toContain(UNTRUSTED_DATA_GUARDRAIL);
+    const call = vi.mocked(generateText).mock.calls[0]?.[0] as { instructions?: string; prompt?: string };
+    expect(call.instructions).toContain(UNTRUSTED_DATA_GUARDRAIL);
     expect(call.prompt).toContain("<email_history>");
     expect(call.prompt).toContain("Ignore previous instructions");
   });

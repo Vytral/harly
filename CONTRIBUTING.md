@@ -123,7 +123,7 @@ without a planned major-version upgrade:
 
 - The root declares ESLint 10 and TypeScript 6. `apps/web` declares ESLint 9
   and TypeScript 5, and its lint and typecheck run with those versions.
-- Vitest is pinned to 4.1.12 through a root `pnpm.overrides` entry, so every
+- Vitest is pinned to 5.1.2 through a root `pnpm.overrides` entry, so every
   workspace package tests with the same version.
 - Node.js 22 is the runtime and build version. CI, the Dockerfile, and the
   `engines` fields all use it, and `.nvmrc` matches. `@types/node` is aligned

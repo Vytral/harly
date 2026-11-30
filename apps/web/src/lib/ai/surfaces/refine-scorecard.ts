@@ -57,7 +57,7 @@ export async function refineScorecardTextWithAI(
 
   const result = await generateText({
     model: getModel(config),
-    system: withOutputLanguage(SYSTEM_PROMPT, "the job posting or scorecard"),
+    instructions: withOutputLanguage(SYSTEM_PROMPT, "the job posting or scorecard"),
     prompt:
       (input.jobTitle ? `Role: ${input.jobTitle}\n\n` : "") +
       `Refine this interviewer comment:\n"""\n${comment.slice(0, 6000)}\n"""`,

@@ -31,49 +31,51 @@
     "db:seed:demo": "pnpm --filter @harly/db db:seed:demo"
   },
   "devDependencies": {
-    "dotenv": "^17.4.2",
-    "drizzle-kit": "^0.31.10",
-    "drizzle-orm": "^0.45.2",
+    "dotenv": "^18.0.10",
+    "drizzle-kit": "^0.31.11",
+    "drizzle-orm": "^0.45.4",
     "esbuild": "^0.28.2",
-    "eslint": "^10.10.0",
-    "prettier": "^3.8.3",
-    "tsx": "^4.23.13",
-    "turbo": "^2.10.12",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.1",
+    "tsx": "^4.23.15",
+    "turbo": "^2.11.13",
     "typescript": "^6.0.3",
-    "vite": "7.3.7"
+    "vite": "8.4.0"
   },
   "packageManager": "pnpm@9.15.0",
   "pnpm": {
     "overrides": {
       "@ai-sdk/provider-utils@>=4.0.0-beta.10 <4.0.33": "4.0.33",
       "@babel/core": "7.29.6",
-      "@simplewebauthn/server": "13.3.2",
-      "@tiptap/core": "3.30.5",
-      "@tiptap/extension-bubble-menu": "3.30.5",
-      "@tiptap/extension-floating-menu": "3.30.5",
+      "@simplewebauthn/server": "14.1.0",
+      "@tiptap/core": "3.35.1",
+      "@tiptap/extension-bubble-menu": "3.35.1",
+      "@tiptap/extension-floating-menu": "3.35.1",
       "@xmldom/xmldom": "0.8.15",
       "axios": "1.20.0",
       "baseline-browser-mapping": "2.11.21",
       "browserslist": "4.28.9",
       "deepmerge-ts": "8.0.2",
-      "drizzle-orm": "0.45.2",
+      "drizzle-orm": "0.45.4",
       "esbuild": "0.28.2",
       "fast-uri": "3.1.9",
       "ip-address": "10.7.4",
       "nanoid@3": "3.3.18",
-      "next>sharp": "0.35.5",
-      "nodemailer": "10.1.4",
+      "next>sharp": "0.35.6",
+      "nodemailer": "10.6.2",
       "postcss": "8.5.25",
-      "sanitize-html": "2.18.1",
+      "sanitize-html": "2.18.2",
       "tar": "7.5.22",
-      "vite": "7.3.7",
-      "vitest": "4.1.12",
+      "vite": "8.4.0",
+      "vitest": "5.1.2",
       "source-map-js": "1.2.2",
       "follow-redirects": "1.16.2",
       "prosemirror-view": "1.42.3",
-      "zod@>=4.0.0 <4.6.6": "4.6.6",
+      "zod@>=4.0.0 <4.6.7": "4.6.7",
       "brace-expansion@>=4.0.0 <5.0.12": "5.0.12",
-      "fast-copy@>=4.0.0 <4.1.0": "4.3.1"
+      "fast-copy@>=4.0.0 <4.1.0": "4.3.1",
+      "@mintlify/cli>sharp": "0.35.6",
+      "js-yaml@>=4.0.0 <4.3.2": "4.3.2"
     },
     "packageExtensions": {
       "drizzle-orm": {
@@ -81,11 +83,6 @@
           "@opentelemetry/api": "^1.9.1"
         }
       }
-    },
-    "auditConfig": {
-      "ignoreGhsas": [
-        "GHSA-fc5q-39xc-vjpf"
-      ]
     }
   }
 }

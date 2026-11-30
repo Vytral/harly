@@ -75,7 +75,7 @@ describe.skipIf(!live)("live Harly AI agent read smoke test", () => {
       { buildHarlySystemPrompt },
       { getModel },
       { toolsForProvider },
-      { generateText, stepCountIs },
+      { generateText, isStepCount },
     ] = await Promise.all([
       import("@harly/db"),
       import("drizzle-orm"),
@@ -194,10 +194,10 @@ describe.skipIf(!live)("live Harly AI agent read smoke test", () => {
     const run = async (prompt: string) =>
       generateText({
         model: getModel(aiConfig!),
-        system,
+        instructions: system,
         tools,
         prompt,
-        stopWhen: stepCountIs(6),
+        stopWhen: isStepCount(6),
         maxOutputTokens: 900,
       });
 
@@ -334,10 +334,10 @@ describe.skipIf(!live)("live Harly AI agent read smoke test", () => {
     // interview, sending mail, or mutating the real workspace.
     const proposal = await generateText({
       model: getModel(aiConfig!),
-      system,
+      instructions: system,
       tools: { scheduleInterview: tools.scheduleInterview },
       toolChoice: { type: "tool", toolName: "scheduleInterview" },
-      stopWhen: stepCountIs(1),
+      stopWhen: isStepCount(1),
       maxOutputTokens: 700,
       prompt: `Prepare a confirmation proposal to schedule a 60-minute video interview for ${candidateName} on their application. Candidate id: ${candidate!.id}. Application id: ${candidate!.applicationId}. Title: Introduction to Syntrix. Meeting URL: https://meet.google.com/wdk-sfc-xck. Use the external meeting link and preserve the title. Use tomorrow at 13:00 in America/Santiago. Do not execute anything.`,
     });

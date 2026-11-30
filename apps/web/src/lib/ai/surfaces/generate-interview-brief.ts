@@ -129,7 +129,7 @@ export async function generateInterviewBriefWithAI(
 
   const { output } = await generateText({
     model: getModel(config),
-    system: withOutputLanguage(SYSTEM_PROMPT, "the job posting"),
+    instructions: withOutputLanguage(SYSTEM_PROMPT, "the job posting"),
     prompt:
       `Generate an interview brief.\n\n## Candidate\n${candidateBlock}\n\n## Job\n${jobBlock}\n\n## Interview\n${interviewBlock}` +
       (scoreBlock ? `\n\n## Existing AI Score\n${scoreBlock}` : ""),

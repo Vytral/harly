@@ -45,7 +45,7 @@ export async function summarizeInterviewNotesWithAI(
   const notes = redactForAi(input.rawNotes, candidate.identity, anonymize);
   const result = await generateText({
     model: getModel(config),
-    system: withOutputLanguage(SYSTEM_PROMPT, "the interview notes"),
+    instructions: withOutputLanguage(SYSTEM_PROMPT, "the interview notes"),
     prompt:
       `Structure these interview notes.\n\n` +
       `Candidate: ${candidate.label}\n` +

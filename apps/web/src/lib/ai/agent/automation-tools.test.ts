@@ -52,6 +52,7 @@ describe("Harly AI automation tool contracts", () => {
     const output = await tools.listAutomationTools.execute!({}, {
       toolCallId: "registry-1",
       messages: [],
+      context: {},
     });
     const serialized = JSON.stringify(output);
 
@@ -162,7 +163,7 @@ describe("Harly AI automation tool contracts", () => {
         },
         layout: null,
       },
-      { toolCallId: "patch-1", messages: [] },
+      { toolCallId: "patch-1", messages: [], context: {} },
     );
 
     expect(mocks.prepareAutomationProposal).toHaveBeenCalledTimes(1);
@@ -234,7 +235,7 @@ describe("Harly AI automation tool contracts", () => {
         },
         layout: null,
       },
-      { toolCallId: "patch-2", messages: [] },
+      { toolCallId: "patch-2", messages: [], context: {} },
     );
 
     expect(mocks.getAutomationAiContext).not.toHaveBeenCalled();

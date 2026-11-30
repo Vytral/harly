@@ -72,7 +72,7 @@ export async function detectDuplicatesWithAI(
 
   const result = await generateText({
     model: getModel(config),
-    system: withOutputLanguage(SYSTEM_PROMPT, "the candidate records"),
+    instructions: withOutputLanguage(SYSTEM_PROMPT, "the candidate records"),
     prompt: `Check if any suspect is a duplicate of the target candidate.\n\n## Target\n${targetBlock}\n\n## Suspects\n${suspectsBlock}`,
     output: Output.object({
       schema: duplicateCandidateSchema,

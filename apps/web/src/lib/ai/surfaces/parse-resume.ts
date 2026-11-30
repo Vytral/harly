@@ -91,7 +91,7 @@ export async function parseResumeWithAI(
 
   const result = await generateText({
     model: getModel(config),
-    system: withOutputLanguage(SYSTEM_PROMPT, "the resume"),
+    instructions: withOutputLanguage(SYSTEM_PROMPT, "the resume"),
     prompt: `${keywordHint}Extract the candidate's details from this resume.\n\nResume:\n${wrapUntrusted("RESUME", input)}`,
     output: Output.object({
       schema: resumeExtractionSchema,
@@ -184,7 +184,7 @@ export async function parseResumeStructured(
 
   const result = await generateText({
     model: getModel(config),
-    system: withOutputLanguage(STRUCTURED_SYSTEM_PROMPT, "the resume"),
+    instructions: withOutputLanguage(STRUCTURED_SYSTEM_PROMPT, "the resume"),
     prompt: `Extract the candidate's structured profile from this résumé.\n\nRésumé:\n${wrapUntrusted("RESUME", input)}`,
     output: Output.object({
       schema: resumeStructuredSchema,

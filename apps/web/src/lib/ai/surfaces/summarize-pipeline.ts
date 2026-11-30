@@ -46,7 +46,7 @@ export async function generatePipelineHeadlineWithAI(
     const model = getModel(config);
     const { text } = await generateText({
       model,
-      system: outputLanguageRule("the job titles and stage names"),
+      instructions: outputLanguageRule("the job titles and stage names"),
       prompt,
       maxOutputTokens: 64,
     });

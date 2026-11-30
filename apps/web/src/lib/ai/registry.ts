@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createAnthropic } from "@ai-sdk/anthropic";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { createGoogle } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createXai } from "@ai-sdk/xai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
@@ -60,7 +60,7 @@ const FACTORIES: Record<AiProviderKind, (args: BuildArgs) => LanguageModel> = {
   anthropic: ({ modelId, apiKey, baseUrl }) =>
     createAnthropic({ apiKey, baseURL: baseUrl, fetch: safeAiFetch })(modelId),
   google: ({ modelId, apiKey, baseUrl }) =>
-    createGoogleGenerativeAI({ apiKey, baseURL: baseUrl, fetch: safeAiFetch })(modelId),
+    createGoogle({ apiKey, baseURL: baseUrl, fetch: safeAiFetch })(modelId),
   xai: ({ modelId, apiKey, baseUrl }) =>
     createXai({ apiKey, baseURL: baseUrl, fetch: xaiCompatibleFetch })(modelId),
   openrouter: ({ modelId, apiKey, baseUrl }) =>

@@ -1,4 +1,4 @@
-import { Font } from "@react-email/components";
+import { Font } from "react-email";
 
 // Inter, loaded as a web font for email rendering. The web app self-hosts
 // Inter (apps/web/src/app/layout.tsx → ./fonts/inter.woff2) and uses it for
