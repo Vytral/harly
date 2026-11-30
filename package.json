@@ -83,11 +83,6 @@
           "@opentelemetry/api": "^1.9.1"
         }
       }
-    },
-    "auditConfig": {
-      "ignoreGhsas": [
-        "GHSA-fc5q-39xc-vjpf"
-      ]
     }
   }
 }
