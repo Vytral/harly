@@ -22,6 +22,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { InterviewerSelect } from "./InterviewerSelect";
+import { PanelSelect } from "./PanelSelect";
+import {
+  isSchedulable,
+  type ScheduleApplicationOption,
+  type ScheduleCalConfig,
+  type ScheduleMemberOption,
+} from "./schedule-types";
 import { SidePanel } from "@/components/ui/side-panel";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -31,18 +39,11 @@ import {
   parseScheduledAt,
 } from "@/features/interviews/shared";
 
-export type ScheduleApplicationOption = {
-  applicationId: string;
-  jobTitle: string;
-  currentStageName: string | null;
-  status?: string | null;
-};
-
-export type ScheduleMemberOption = {
-  userId: string;
-  name: string;
-  image?: string | null;
-};
+export type {
+  ScheduleApplicationOption,
+  ScheduleCalConfig,
+  ScheduleMemberOption,
+} from "./schedule-types";
 
 const TYPES = INTERVIEW_TYPE_OPTIONS;
 
@@ -54,20 +55,19 @@ const MODES = [
 
 const DURATIONS = [30, 45, 60, 90] as const;
 
+const PROVIDERS = ["auto", "zoom", "teams", "google_meet", "jitsi", "external"] as const;
+type ProviderKey = (typeof PROVIDERS)[number];
+
 type TypeKey = (typeof TYPES)[number]["key"];
 type ModeKey = (typeof MODES)[number]["key"];
 
-export type ScheduleCalConfig = {
-  enabled: boolean;
-  bookingUrl: string | null;
-};
 
 export function ScheduleDrawer({
   candidateId,
   workspaceId,
   candidateName,
   candidateEmail,
-  applications,
+  applications: allApplications,
   members,
   cal,
   trigger,
@@ -84,6 +84,11 @@ export function ScheduleDrawer({
   const t = useTranslations("features.candidates.scheduleDrawer");
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  // A rejected, hired or withdrawn application has no interview left to hold.
+  const applications = useMemo(
+    () => allApplications.filter(isSchedulable),
+    [allApplications],
+  );
   const [applicationId, setApplicationId] = useState(
     applications[0]?.applicationId ?? "",
   );
@@ -93,13 +98,23 @@ export function ScheduleDrawer({
   const [time, setTime] = useState("");
   const [durationMins, setDurationMins] = useState("45");
   const [interviewerId, setInterviewerId] = useState("");
+  const [panelIds, setPanelIds] = useState<string[]>([]);
+  const [title, setTitle] = useState("");
   const [location, setLocation] = useState("");
+  const [provider, setProvider] = useState<ProviderKey>("auto");
   const [notes, setNotes] = useState("");
+  const [candidateMessage, setCandidateMessage] = useState("");
+  const [sendEmail, setSendEmail] = useState(Boolean(candidateEmail.trim()));
   const [isPending, startTransition] = useTransition();
   const [availabilityWarning, setAvailabilityWarning] = useState<string | null>(null);
   const [checkingAvailability, setCheckingAvailability] = useState(false);
 
   const hasApplication = applications.length > 0;
+  const hasCandidateEmail = Boolean(candidateEmail.trim());
+  const memberOptions = useMemo(
+    () => members.map((m: ScheduleMemberOption) => ({ ...m, image: m.image ?? null })),
+    [members],
+  );
   const locationLabel = useMemo(
     () => (mode === "onsite" ? t("addressLabel") : t("meetingLinkLabel")),
     [mode, t],
@@ -112,6 +127,7 @@ export function ScheduleDrawer({
     newTime: string,
     duration: string,
     interviewer?: string,
+    panel: string[] = panelIds,
   ) {
     if (!newDate || !newTime) {
       setAvailabilityWarning(null);
@@ -126,6 +142,8 @@ export function ScheduleDrawer({
         timeMin: start,
         timeMax: end,
         interviewerId: interviewer ?? (interviewerId || undefined),
+        interviewerIds: panel.filter(Boolean),
+        candidateId,
       });
       const calendarUnchecked = result.gcalAvailability === "unknown";
       const calendarCount = result.gcalBusy.length;
@@ -140,6 +158,13 @@ export function ScheduleDrawer({
         warning = t("conflictInterviews", { interviewCount, unchecked });
       } else if (calendarUnchecked) {
         warning = t("calendarUnchecked");
+      }
+      // The candidate already has an interview then: a double booking.
+      if (result.candidateConflicts.length > 0) {
+        const candidateWarning = t("conflictCandidate", {
+          count: result.candidateConflicts.length,
+        });
+        warning = warning ? `${warning} ${candidateWarning}` : candidateWarning;
       }
       setAvailabilityWarning(warning);
     } catch (error) {
@@ -176,8 +201,13 @@ export function ScheduleDrawer({
     setTime("");
     setDurationMins("45");
     setInterviewerId("");
+    setPanelIds([]);
+    setTitle("");
     setLocation("");
+    setProvider("auto");
     setNotes("");
+    setCandidateMessage("");
+    setSendEmail(hasCandidateEmail);
     setAvailabilityWarning(null);
   }
 
@@ -206,8 +236,13 @@ export function ScheduleDrawer({
         timeZone,
         durationMins: Number(durationMins),
         interviewerId: interviewerId || null,
+        panelIds: panelIds.filter(Boolean),
+        title: title.trim() || null,
         location: location.trim() || null,
+        meetingProvider: mode === "video" ? provider : "auto",
         notes: notes.trim() || null,
+        candidateMessage: candidateMessage.trim() || null,
+        sendEmail: sendEmail && hasCandidateEmail,
       });
       if (!result.success) {
         toast.error(result.error ?? t("scheduleError"));
@@ -236,7 +271,11 @@ export function ScheduleDrawer({
               {t("cancel")}
             </Button>
             <Button onClick={submit} disabled={isPending || !hasApplication}>
-              {isPending ? t("scheduling") : t("schedule")}
+              {isPending
+                ? t("scheduling")
+                : sendEmail && hasCandidateEmail
+                  ? t("scheduleAndSend")
+                  : t("schedule")}
             </Button>
           </>
         }
@@ -387,31 +426,39 @@ export function ScheduleDrawer({
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label={t("interviewer")}>
-                <Select
-                  value={interviewerId || "unassigned"}
-                  onValueChange={(value) => {
-                    const newId = value === "unassigned" ? "" : value;
-                    setInterviewerId(newId);
-                    if (date && time) {
-                      checkTimeAvailability(date, time, durationMins, newId);
-                    }
-                  }}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="unassigned">{t("unassigned")}</SelectItem>
-                    {members.map((m) => (
-                      <SelectItem key={m.userId} value={m.userId}>
-                        {m.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
+              <InterviewerSelect
+                label={t("interviewer")}
+                value={interviewerId}
+                onChange={(value) => {
+                  setInterviewerId(value);
+                  if (date && time) {
+                    checkTimeAvailability(date, time, durationMins, value);
+                  }
+                }}
+                members={memberOptions}
+              />
             </div>
+
+            <PanelSelect
+              members={memberOptions}
+              leadId={interviewerId}
+              value={panelIds}
+              onChange={(next) => {
+                setPanelIds(next);
+                if (date && time) {
+                  checkTimeAvailability(date, time, durationMins, undefined, next);
+                }
+              }}
+            />
+
+            <Field label={t("titleOptional")} htmlFor="schedule-title">
+              <Input
+                id="schedule-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={t("titlePlaceholder")}
+              />
+            </Field>
 
             <Field label={locationLabel} htmlFor="schedule-location">
               <Input
@@ -426,6 +473,34 @@ export function ScheduleDrawer({
               />
             </Field>
 
+            {mode === "video" ? (
+              <Field label={t("provider")} htmlFor="schedule-provider">
+                <Select value={provider} onValueChange={(v) => setProvider(v as ProviderKey)}>
+                  <SelectTrigger id="schedule-provider" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PROVIDERS.map((key) => (
+                      <SelectItem key={key} value={key}>
+                        {t(`providers.${key}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            ) : null}
+
+            <Field label={t("candidateMessage")} htmlFor="schedule-candidate-message">
+              <Textarea
+                id="schedule-candidate-message"
+                value={candidateMessage}
+                onChange={(e) => setCandidateMessage(e.target.value)}
+                placeholder={t("candidateMessagePlaceholder")}
+                className="min-h-16"
+              />
+              <p className="text-xs text-muted-foreground">{t("candidateMessageHint")}</p>
+            </Field>
+
             <Field label={t("notes")} htmlFor="schedule-notes">
               <Textarea
                 id="schedule-notes"
@@ -434,7 +509,24 @@ export function ScheduleDrawer({
                 placeholder={t("notesPlaceholder")}
                 className="min-h-20"
               />
+              <p className="text-xs text-muted-foreground">{t("notesHint")}</p>
             </Field>
+
+            <label className="flex items-start gap-3 rounded-lg border bg-muted/20 px-3.5 py-3">
+              <input
+                type="checkbox"
+                checked={sendEmail}
+                onChange={(event) => setSendEmail(event.target.checked)}
+                disabled={!hasCandidateEmail}
+                className="mt-0.5 size-4 accent-primary"
+              />
+              <span className="space-y-0.5">
+                <span className="block text-sm font-medium">{t("sendInvite")}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {hasCandidateEmail ? t("inviteHint") : t("inviteNoEmail")}
+                </span>
+              </span>
+            </label>
           </div>
         )}
     </SidePanel>

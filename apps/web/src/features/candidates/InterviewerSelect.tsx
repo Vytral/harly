@@ -24,7 +24,7 @@ import { cn } from "@/lib/utils";
 export type InterviewerOption = {
   userId: string;
   name: string;
-  image: string | null;
+  image?: string | null;
 };
 
 export function InterviewerSelect({

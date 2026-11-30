@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useState, useSyncExternalStore, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -26,6 +26,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   confirmInterviewAttendanceAction,
   requestInterviewRescheduleAction,
+  syncCandidateTimeZoneAction,
 } from "./interview-actions";
 import {
   DropdownMenu,
@@ -55,6 +56,9 @@ export type PortalInterviewItemData = {
 };
 
 const noopSubscribe = () => () => {};
+
+/** Several interviews render at once; the zone is sent once per page load. */
+let zoneSynced = false;
 
 /**
  * Times render in the candidate's own timezone, which the server can't know.
@@ -265,6 +269,16 @@ export function PortalInterviewItem({
     () => `${timeRange(interview.scheduledAt, interview.durationMins, locale)} ${zoneName(interview.scheduledAt, locale)}`.trim(),
     "",
   );
+  // The candidate's own zone, so the next invitation and reminder use it.
+  useEffect(() => {
+    if (zoneSynced) return;
+    zoneSynced = true;
+    try {
+      void syncCandidateTimeZoneAction({ timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone });
+    } catch {
+      // The zone is a convenience; the page works without it.
+    }
+  }, []);
   const link = meetingLink(interview);
   const place = address(interview);
   const ModeIcon = interview.mode === "phone" ? PhoneIcon : interview.mode === "onsite" ? MapPinIcon : VideoCameraIcon;

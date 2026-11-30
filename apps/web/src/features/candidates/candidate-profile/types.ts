@@ -3,7 +3,7 @@ import type {
   ScheduleApplicationOption,
   ScheduleCalConfig,
   ScheduleMemberOption,
-} from "@/features/candidates/ScheduleDialog";
+} from "@/features/candidates/schedule-types";
 import type { CandidateOfferItem } from "@/features/offers/shared";
 import type { EmailTemplateOption } from "@/features/candidates/EmailDrawer";
 import type { TemplateValues } from "@/features/email-templates/interpolate";

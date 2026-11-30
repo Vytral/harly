@@ -2,7 +2,7 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -16,6 +16,7 @@ import {
 
 import { getTranslations } from "@/i18n/server";
 import { loadInterviewPeople } from "@/features/interviews/participants";
+import { isValidTimeZone } from "@/lib/email/interview-time";
 import { withNotificationCopy } from "@/features/notifications/copy";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 
@@ -182,4 +183,29 @@ export async function requestInterviewRescheduleAction(input: {
   revalidatePath(`/dashboard/candidates/${interview.candidateId}`);
   revalidatePath("/portal/dashboard");
   return { ok: true };
+}
+
+/**
+ * Remember the candidate's own time zone, read from their browser while they
+ * view their interviews. Invitations, reminders and the portal then show times
+ * in it. Quiet by design: it never fails a page.
+ */
+export async function syncCandidateTimeZoneAction(input: {
+  timeZone: string;
+}): Promise<void> {
+  if (!isValidTimeZone(input.timeZone)) return;
+  const token = (await cookies()).get(PORTAL_SESSION_COOKIE)?.value;
+  if (!token) return;
+  const session = await resolvePortalSession(token);
+  if (!session) return;
+  await db
+    .update(candidates)
+    .set({ timezone: input.timeZone })
+    .where(
+      and(
+        eq(candidates.id, session.candidateId),
+        eq(candidates.workspaceId, session.workspaceId),
+        or(isNull(candidates.timezone), ne(candidates.timezone, input.timeZone)),
+      ),
+    );
 }
