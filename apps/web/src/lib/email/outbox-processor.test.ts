@@ -70,6 +70,7 @@ vi.mock("@harly/db", () => {
     documentAssociations: {},
     documents: {},
     applications: {},
+    interviews: {},
   };
 });
 
@@ -105,7 +106,7 @@ import {
   offerWithdrawnSubject,
 } from "@harly/emails";
 
-import { processEmailOutbox } from "./outbox-processor";
+import { processEmailOutbox, staleInterviewEmailReason } from "./outbox-processor";
 
 const PENDING = {
   id: "outbox-1",
@@ -383,6 +384,118 @@ describe("candidate locale snapshots on outbox delivery", () => {
       interviewScheduledSubject({ companyName: "Acme", jobTitle: "Engineer", locale: "fr" }),
     );
     expect(sentOptions.react.props.locale).toBe("fr");
+  });
+
+  it("never renders internal notes in the candidate's interview email, even from an older queued row", async () => {
+    const row = {
+      ...PENDING,
+      kind: "interview.scheduled",
+      payload: {
+        candidateEmail: "c@example.com",
+        candidateName: "Casey Doe",
+        companyName: "Acme",
+        jobTitle: "Engineer",
+        scheduledAt: "2099-03-10T10:00:00.000Z",
+        // Rows queued before notes and the candidate message were split carried the internal notes here.
+        notes: "INTERNAL: a flight risk",
+        candidateMessage: "Bring a laptop",
+      },
+    };
+    mocks.selectQueue.push([row], [LOCKED], [{ id: "cand-1" }]);
+    mocks.sendWorkspaceEmail.mockResolvedValue(true);
+    await processEmailOutbox({ workerId: WORKER });
+    const sentOptions = mocks.sendWorkspaceEmail.mock.calls[0][1] as {
+      react: { props: Record<string, unknown> };
+      attachments: Array<{ content: Buffer }>;
+    };
+
+    expect(sentOptions.react.props.candidateMessage).toBe("Bring a laptop");
+    expect(JSON.stringify(sentOptions.react.props)).not.toContain("flight risk");
+    expect(sentOptions.attachments[0]!.content.toString("utf8")).not.toContain("flight risk");
+    expect(sentOptions.attachments[0]!.content.toString("utf8")).toContain("Bring a laptop");
+  });
+
+  it("splits the interview date and time into separate template variables and offers the meeting link", async () => {
+    const row = {
+      ...PENDING,
+      kind: "interview.scheduled",
+      payload: {
+        candidateEmail: "c@example.com",
+        candidateName: "Casey Doe",
+        companyName: "Acme",
+        jobTitle: "Engineer",
+        scheduledAt: "2099-03-10T15:30:00.000Z",
+        timeZone: "UTC",
+        location: "https://meet.example.com/abc",
+      },
+    };
+    mocks.selectQueue.push([row], [LOCKED], [{ id: "cand-1" }]);
+    mocks.sendWorkspaceEmail.mockResolvedValue(true);
+    await processEmailOutbox({ workerId: WORKER });
+    const variables = mocks.renderActiveEmailTemplate.mock.calls.at(-1)![2] as Record<string, string>;
+
+    expect(variables.interview_date).toContain("2099");
+    expect(variables.interview_date).not.toMatch(/\d:\d\d/);
+    expect(variables.interview_time).toMatch(/3:30/);
+    expect(variables.interview_time).not.toContain("2099");
+    expect(variables.meeting_link).toBe("https://meet.example.com/abc");
+  });
+
+  it("emails an interviewer with a calendar file and shows them the internal notes", async () => {
+    const row = {
+      ...PENDING,
+      kind: "interview.interviewer",
+      payload: {
+        recipientEmail: "sam@example.com",
+        recipientName: "Sam",
+        action: "scheduled",
+        candidateName: "Casey Doe",
+        companyName: "Acme",
+        jobTitle: "Engineer",
+        scheduledAt: "2099-03-10T15:30:00.000Z",
+        timeZone: "UTC",
+        durationMins: 45,
+        interviewId: "iv-1",
+        notes: "Ask about Go",
+      },
+    };
+    // claimed row, locked re-read, the interview's current state.
+    mocks.selectQueue.push([row], [LOCKED], [{ status: "scheduled", scheduledAt: new Date("2099-03-10T15:30:00.000Z"), updatedAt: new Date() }]);
+    mocks.sendWorkspaceEmail.mockResolvedValue(true);
+    const result = await processEmailOutbox({ workerId: WORKER });
+    const options = mocks.sendWorkspaceEmail.mock.calls[0]![1] as {
+      to: string;
+      subject: string;
+      react: { props: Record<string, unknown> };
+      attachments: Array<{ content: Buffer }>;
+    };
+
+    expect(result.sent).toBe(1);
+    expect(options.to).toBe("sam@example.com");
+    expect(options.react.props.notes).toBe("Ask about Go");
+    expect(options.attachments[0]!.content.toString("utf8")).toContain("METHOD:REQUEST");
+  });
+
+  it("drops a queued interviewer invitation for an interview that was canceled meanwhile", async () => {
+    const row = {
+      ...PENDING,
+      kind: "interview.interviewer",
+      payload: {
+        recipientEmail: "sam@example.com",
+        action: "scheduled",
+        candidateName: "Casey Doe",
+        companyName: "Acme",
+        jobTitle: "Engineer",
+        scheduledAt: "2099-03-10T15:30:00.000Z",
+        interviewId: "iv-1",
+      },
+    };
+    mocks.selectQueue.push([row], [LOCKED], [{ status: "canceled", scheduledAt: new Date("2099-03-10T15:30:00.000Z"), updatedAt: new Date() }]);
+    const result = await processEmailOutbox({ workerId: WORKER });
+
+    expect(mocks.sendWorkspaceEmail).not.toHaveBeenCalled();
+    expect(result.sent).toBe(0);
+    expect(mocks.updateCalls.some((call) => call.set.status === "cancelled")).toBe(true);
   });
 
   it("uses the queued locale for offer withdrawal subject and template", async () => {
@@ -816,5 +929,49 @@ describe("candidate email delivery guarantees", () => {
         applicationId: "app-1",
       }),
     );
+  });
+});
+
+describe("staleInterviewEmailReason", () => {
+  const queued = { scheduledAt: "2099-03-10T10:00:00.000Z", revision: 1_000 };
+  const current = (over: Partial<{ status: string; scheduledAt: Date; updatedAt: Date }> = {}) => ({
+    status: "scheduled",
+    scheduledAt: new Date("2099-03-10T10:00:00.000Z"),
+    updatedAt: new Date(1_000),
+    ...over,
+  });
+
+  it("sends when nothing changed", () => {
+    expect(staleInterviewEmailReason("interview.scheduled", queued, current())).toBeNull();
+  });
+
+  it("drops an invite or a reschedule for an interview that is no longer scheduled", () => {
+    for (const kind of ["interview.scheduled", "interview.rescheduled", "interview.reminder"]) {
+      expect(staleInterviewEmailReason(kind, queued, current({ status: "canceled" }))).toMatch(/no longer scheduled/);
+    }
+  });
+
+  it("still sends the cancellation of a canceled interview", () => {
+    expect(staleInterviewEmailReason("interview.canceled", queued, current({ status: "canceled" }))).toBeNull();
+  });
+
+  it("drops an email that a later move superseded", () => {
+    expect(
+      staleInterviewEmailReason(
+        "interview.rescheduled",
+        queued,
+        current({ scheduledAt: new Date("2099-03-12T10:00:00.000Z"), updatedAt: new Date(5_000) }),
+      ),
+    ).toMatch(/moved/);
+  });
+
+  it("is not fooled by a later provider write that left the time alone", () => {
+    expect(
+      staleInterviewEmailReason("interview.scheduled", queued, current({ updatedAt: new Date(5_000) })),
+    ).toBeNull();
+  });
+
+  it("sends when the interview cannot be read", () => {
+    expect(staleInterviewEmailReason("interview.scheduled", queued, null)).toBeNull();
   });
 });

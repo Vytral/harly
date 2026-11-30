@@ -1018,7 +1018,11 @@ const scheduleInterviewSchema = z.object({
   interviewerId: z.string().nullable(),
   title: z.string().trim().max(120).nullable().optional(),
   location: z.string().trim().max(500).nullable().optional(),
+  /** Internal notes for the hiring team. Never sent to the candidate. */
   notes: z.string().trim().max(5000).nullable().optional(),
+  /** What the candidate reads in the invitation. */
+  candidateMessage: z.string().trim().max(2000).nullable().optional(),
+  panelIds: z.array(z.string().trim().min(1)).max(20).optional(),
   meetingProvider: z
     .enum(["auto", "google_meet", "zoom", "teams", "jitsi", "external"])
     .default("auto"),
@@ -1456,6 +1460,8 @@ const HANDLERS = {
         title: normalizeInterviewTitle(input.title),
         location: input.location,
         notes: input.notes,
+        candidateMessage: input.candidateMessage,
+        panelIds: input.panelIds,
         meetingProvider: input.meetingProvider,
         sendEmail: input.sendEmail,
       });

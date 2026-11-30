@@ -160,17 +160,27 @@ export async function updateEvent(
     location?: string;
     status?: "confirmed" | "cancelled";
     timeZone?: string;
+    /** Attach a new Google Meet link to an event that has none. */
+    conferenceData?: boolean;
   },
 ): Promise<CalendarEvent> {
   const timeZone = updates.timeZone ?? "UTC";
 
   const body: Record<string, unknown> = {};
   if (updates.summary) body.summary = updates.summary;
-  if (updates.description) body.description = updates.description;
-  if (updates.location) body.location = updates.location;
+  if (updates.description !== undefined) body.description = updates.description;
+  if (updates.location !== undefined) body.location = updates.location;
   if (updates.status) body.status = updates.status;
   if (updates.attendees) {
     body.attendees = updates.attendees.map((email) => ({ email }));
+  }
+  if (updates.conferenceData) {
+    body.conferenceData = {
+      createRequest: {
+        requestId: crypto.randomUUID(),
+        conferenceSolutionKey: { type: "hangoutsMeet" },
+      },
+    };
   }
   if (updates.start) {
     const startIso = updates.start.toISOString();
@@ -185,7 +195,7 @@ export async function updateEvent(
 
   return gcalFetch<CalendarEvent>(
     client,
-    `/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}?sendUpdates=all`,
+    `/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}?sendUpdates=all${updates.conferenceData ? "&conferenceDataVersion=1" : ""}`,
     {
       method: "PATCH",
       body: JSON.stringify(body),
@@ -209,7 +219,10 @@ export async function deleteEvent(
     },
   );
 
-  if (!res.ok && res.status !== 410) {
+  // 404 and 410 both mean the event is already gone, which is what a delete
+  // wants. Treating them as failures made retries loop forever on events the
+  // organizer had removed by hand.
+  if (!res.ok && res.status !== 410 && res.status !== 404) {
     throw providerHttpError("Google Calendar API", res.status, await res.text());
   }
 }

@@ -12,6 +12,7 @@ import {
   documentAssociations,
   documents,
   emailOutbox,
+  interviews,
   offers,
   organization,
 } from "@harly/db";
@@ -35,8 +36,13 @@ import {
   interviewCanceledSubject,
   InterviewRescheduled,
   interviewRescheduledSubject,
+  InterviewReminder,
+  interviewReminderSubject,
   InterviewScheduled,
   interviewScheduledSubject,
+  InterviewTeamNotice,
+  interviewTeamNoticeSubject,
+  type InterviewTeamNoticeAction,
   OfferExtended,
   offerExtendedSubject,
   OfferWithdrawn,
@@ -667,7 +673,10 @@ async function deliverRowOnce(
       case "interview.scheduled":
       case "interview.rescheduled":
       case "interview.canceled":
+      case "interview.reminder":
         return await deliverInterviewEmail(row, database);
+      case "interview.interviewer":
+        return await deliverInterviewerEmail(row, database);
       case "offer.withdrawn":
         return await deliverOfferWithdrawn(row, database);
       case "offer.reminder":
@@ -2110,7 +2119,12 @@ type InterviewEmailPayload = {
   mode?: string;
   location?: string;
   durationMins?: number;
-  notes?: string;
+  /**
+   * What the team chose to tell the candidate. The internal interview notes
+   * never reach this payload; older queued rows carried them under `notes`,
+   * which is deliberately ignored.
+   */
+  candidateMessage?: string;
   replyTo?: string | null;
   interviewerName?: string;
   recipientLocale?: string | null;
@@ -2119,7 +2133,71 @@ type InterviewEmailPayload = {
   revision?: number;
 };
 
-async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): Promise<boolean> {
+/**
+ * Re-read the interview at delivery. A queued email can wait behind a retry or
+ * an outage while the interview is canceled or moved; sending the stale invite
+ * then would contradict what the candidate was already told.
+ * Returns the reason to drop the email, or null to send it.
+ */
+export function staleInterviewEmailReason(
+  kind: string,
+  payload: Pick<InterviewEmailPayload, "scheduledAt" | "revision">,
+  current: { status: string; scheduledAt: Date; updatedAt: Date } | null,
+): string | null {
+  if (!current) return null;
+  if (kind === "interview.canceled") return null;
+  if (current.status !== "scheduled") return "The interview is no longer scheduled.";
+  if (kind === "interview.reminder") return null;
+  // A newer change superseded this email: it will send (or has sent) its own.
+  if (
+    typeof payload.revision === "number" &&
+    current.updatedAt.getTime() > payload.revision &&
+    payload.scheduledAt &&
+    new Date(payload.scheduledAt).getTime() !== current.scheduledAt.getTime()
+  ) {
+    return "The interview was moved after this email was queued.";
+  }
+  return null;
+}
+
+async function currentInterviewState(
+  workspaceId: string,
+  interviewId: string | undefined,
+  database: typeof db,
+) {
+  if (!interviewId) return null;
+  const [state] = await database
+    .select({
+      status: interviews.status,
+      scheduledAt: interviews.scheduledAt,
+      updatedAt: interviews.updatedAt,
+    })
+    .from(interviews)
+    .where(and(eq(interviews.id, interviewId), eq(interviews.workspaceId, workspaceId)))
+    .limit(1);
+  return state ?? null;
+}
+
+async function cancelStaleInterviewEmail(
+  row: OutboxRow,
+  reason: string,
+  database: typeof db,
+): Promise<"skipped"> {
+  await database
+    .update(emailOutbox)
+    .set({
+      status: "cancelled",
+      lastError: reason,
+      nextRetryAt: null,
+      lockedAt: null,
+      lockedBy: null,
+    })
+    .where(eq(emailOutbox.id, row.id));
+  log.info({ outboxRowId: row.id, kind: row.kind, reason }, "interview email dropped: stale");
+  return "skipped";
+}
+
+async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): Promise<boolean | "skipped"> {
   const payload = row.payload as InterviewEmailPayload | null;
   if (!payload?.candidateEmail || !payload.companyName || !payload.jobTitle) {
     await markFailed(row.id, "Missing interview email recipient or context.", database);
@@ -2136,9 +2214,31 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
     return false;
   }
 
+  const stale = staleInterviewEmailReason(
+    row.kind,
+    payload,
+    await currentInterviewState(row.workspaceId, payload.interviewId, database),
+  );
+  if (stale) return cancelStaleInterviewEmail(row, stale, database);
+
   const timeZone = resolveInterviewTimeZone(payload.timeZone);
   const recipientLocale = resolveEmailLocale(payload.recipientLocale);
   const whenLabel = formatInterviewWhen(when, timeZone, recipientLocale);
+  // Date and time as separate template variables: a custom template can say
+  // "on {{interview_date}} at {{interview_time}}" without repeating the other.
+  const dateLabel = new Intl.DateTimeFormat(recipientLocale, {
+    timeZone,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(when);
+  const timeLabel = new Intl.DateTimeFormat(recipientLocale, {
+    timeZone,
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).format(when);
   const branding = await getWorkspaceEmailBranding(row.workspaceId);
   const recipientLabels = translatorFor(recipientLocale, "labels.interviews");
   const interviewTypeLabel = payload.interviewTypeId
@@ -2178,7 +2278,7 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
       summary: `${interviewTypeLabel} — ${payload.jobTitle}`,
       start: when,
       durationMins: payload.durationMins ?? 60,
-      description: method === "REQUEST" ? payload.notes : undefined,
+      description: method === "REQUEST" ? payload.candidateMessage : undefined,
       location: payload.location,
       organizer: payload.replyTo
         ? { email: payload.replyTo, name: payload.companyName }
@@ -2200,9 +2300,10 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
           candidate_full_name: payload.candidateName ?? "",
           company_name: payload.companyName,
           job_title: payload.jobTitle,
-          interview_date: whenLabel,
-          interview_time: whenLabel,
+          interview_date: dateLabel,
+          interview_time: timeLabel,
           interview_location: payload.location,
+          meeting_link: payload.location && /^https?:\/\//i.test(payload.location) ? payload.location : undefined,
           interview_duration: duration,
           interviewer_name: payload.interviewerName,
         },
@@ -2249,7 +2350,7 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
                 durationMins: payload.durationMins,
                 interviewId: calendarUid,
                 sequence: calendarSequence,
-                notes: payload.notes,
+                candidateMessage: payload.candidateMessage,
                 locale: recipientLocale,
               }),
               ...deliveryOptions(row),
@@ -2281,6 +2382,33 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
             durationMins: payload.durationMins,
             interviewId: calendarUid,
             sequence: calendarSequence,
+            candidateMessage: payload.candidateMessage,
+          }),
+          ...deliveryOptions(row),
+        },
+        row.actorId,
+      );
+    } else if (row.kind === "interview.reminder") {
+      interviewSubject = interviewReminderSubject({
+        companyName: payload.companyName,
+        jobTitle: payload.jobTitle,
+        locale: recipientLocale,
+      });
+      delivered = await sendRecorded(
+        row,
+        database,
+        {
+          to: payload.candidateEmail,
+          subject: interviewSubject,
+          replyTo: payload.replyTo ?? undefined,
+          react: createElement(InterviewReminder, {
+            ...common,
+            interviewType: interviewTypeLabel,
+            when: whenLabel,
+            mode: interviewModeLabel ?? "Video call",
+            location: payload.location,
+            duration,
+            candidateMessage: payload.candidateMessage,
           }),
           ...deliveryOptions(row),
         },
@@ -2328,7 +2456,9 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
       ? `Interview scheduled — ${whenLabel}.\nType: ${payload.interviewType ?? "Interview"}\nMode: ${payload.mode ?? "Video call"}${payload.location ? `\nLocation: ${payload.location}` : ""}`
       : row.kind === "interview.rescheduled"
         ? `Interview rescheduled — ${whenLabel}.`
-        : `Interview canceled — ${whenLabel}.`;
+        : row.kind === "interview.reminder"
+          ? `Interview reminder — ${whenLabel}.`
+          : `Interview canceled — ${whenLabel}.`;
   await recordOutboundConversation({
     workspaceId: row.workspaceId,
     toEmail: payload.candidateEmail,
@@ -2337,6 +2467,139 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
     delivered,
     textBody: summary,
   });
+  return true;
+}
+
+type InterviewerEmailPayload = {
+  recipientEmail?: string;
+  recipientName?: string;
+  recipientRole?: string;
+  action?: InterviewTeamNoticeAction;
+  candidateName?: string;
+  companyName?: string;
+  jobTitle?: string;
+  interviewType?: string;
+  interviewTypeId?: string;
+  modeId?: string;
+  mode?: string;
+  scheduledAt?: string;
+  timeZone?: string | null;
+  location?: string;
+  durationMins?: number;
+  notes?: string;
+  panel?: string[];
+  candidateUrl?: string;
+  interviewId?: string;
+  revision?: number;
+};
+
+/**
+ * Email to a teammate on an interview, with the calendar file: the invitation,
+ * a change, a cancellation, the 24 hour reminder, and the overdue-feedback
+ * nudge. This is how an interviewer learns of an interview whatever video
+ * tool and calendar the workspace uses.
+ */
+async function deliverInterviewerEmail(row: OutboxRow, database: typeof db = db): Promise<boolean | "skipped"> {
+  const payload = row.payload as InterviewerEmailPayload | null;
+  if (
+    !payload?.recipientEmail ||
+    !payload.companyName ||
+    !payload.jobTitle ||
+    !payload.candidateName ||
+    !payload.action ||
+    !payload.interviewId
+  ) {
+    await markFailed(row.id, "Missing interviewer email recipient or context.", database);
+    return false;
+  }
+  const when = payload.scheduledAt ? new Date(payload.scheduledAt) : null;
+  if (!when || Number.isNaN(when.getTime())) {
+    await markFailed(row.id, "Missing or invalid interview schedule.", database);
+    return false;
+  }
+  const current = await currentInterviewState(row.workspaceId, payload.interviewId, database);
+  if (payload.action === "scheduled" || payload.action === "rescheduled" || payload.action === "reminder") {
+    if (current && current.status !== "scheduled") {
+      return cancelStaleInterviewEmail(row, "The interview is no longer scheduled.", database);
+    }
+  }
+
+  const timeZone = resolveInterviewTimeZone(payload.timeZone);
+  const locale = resolveEmailLocale(null);
+  const whenLabel = formatInterviewWhen(when, timeZone, locale);
+  const branding = await getWorkspaceEmailBranding(row.workspaceId);
+  const labels = translatorFor(locale, "labels.interviews");
+  const interviewType = payload.interviewTypeId
+    ? interviewTypeTitle(labels, payload.interviewTypeId)
+    : (payload.interviewType ?? "Interview");
+  const mode = payload.modeId ? interviewModeTitle(labels, payload.modeId) : payload.mode;
+  const duration = payload.durationMins ? `${payload.durationMins} min` : undefined;
+  const subject = interviewTeamNoticeSubject({
+    action: payload.action,
+    candidateName: payload.candidateName,
+    jobTitle: payload.jobTitle,
+    locale,
+  });
+  const calendarSequence =
+    typeof payload.revision === "number" ? Math.floor(payload.revision / 1000) : 0;
+  const attachments =
+    payload.action === "feedback_due"
+      ? undefined
+      : [
+          buildIcsAttachment({
+            uid: interviewIcsUid(payload.interviewId),
+            method: payload.action === "canceled" ? "CANCEL" : "REQUEST",
+            sequence: calendarSequence,
+            summary: `${interviewType} — ${payload.candidateName} (${payload.jobTitle})`,
+            start: when,
+            durationMins: payload.durationMins ?? 60,
+            location: payload.location,
+            organizer: { email: payload.recipientEmail, name: payload.companyName },
+            attendee: { email: payload.recipientEmail, name: payload.recipientName },
+          }),
+        ];
+
+  let delivered: Awaited<ReturnType<typeof sendWorkspaceEmail>> = false;
+  try {
+    delivered = await sendRecorded(
+      row,
+      database,
+      {
+        to: payload.recipientEmail,
+        subject,
+        attachments,
+        react: createElement(InterviewTeamNotice, {
+          action: payload.action,
+          recipientName: payload.recipientName,
+          locale,
+          companyName: payload.companyName,
+          companyLogoUrl: branding.logoUrl ?? undefined,
+          hideBranding: branding.hideBranding,
+          accentColor: branding.primaryColor ?? undefined,
+          socialLinks: branding.socialLinks,
+          candidateName: payload.candidateName,
+          jobTitle: payload.jobTitle,
+          interviewType,
+          when: whenLabel,
+          mode,
+          location: payload.location,
+          duration,
+          panel: payload.panel,
+          notes: payload.notes,
+          candidateUrl: payload.candidateUrl,
+        }),
+        ...deliveryOptions(row),
+      },
+      row.actorId,
+    );
+  } catch (error) {
+    log.error(error, "interviewer email render/send failed");
+  }
+  if (!delivered) {
+    await markFailed(row.id, "Email provider did not accept the interviewer email.", database);
+    return false;
+  }
+  await markSent(row.id, delivered, database);
   return true;
 }
 

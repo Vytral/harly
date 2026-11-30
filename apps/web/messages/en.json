@@ -259,13 +259,9 @@
       "needsScheduling": "Needs scheduling",
       "today": "Today",
       "days": "{count, plural, one {# day} other {# days}}",
-      "interviewTypes": {
-        "culture_fit": "Culture fit interview",
-        "technical": "Technical interview",
-        "onsite": "Onsite interview",
-        "final": "Final interview",
-        "screening": "Screening call"
-      }
+      "myCalendar": "My calendar",
+      "needsClosing": "Needs closing",
+      "needsClosingHint": "These interviews have ended. Mark each one as completed or as a no-show."
     },
     "inboxCard": {
       "title": "Decisions waiting",
@@ -912,7 +908,19 @@
       "completed": "Completed",
       "canceled": "Canceled",
       "join": "Join",
-      "directions": "Directions"
+      "directions": "Directions",
+      "no_show": "Missed",
+      "confirm": "Confirm",
+      "confirmed": "You confirmed",
+      "requestReschedule": "Can't make it",
+      "rescheduleRequested": "New time requested",
+      "rescheduleTitle": "Ask for a new time",
+      "rescheduleDescription": "The team will get your request and write back with another time.",
+      "rescheduleNotePlaceholder": "Anything that helps, such as days that work for you (optional)",
+      "rescheduleSend": "Send request",
+      "cancel": "Cancel",
+      "actionFailed": "Something went wrong. Try again.",
+      "messageHeading": "A note from the team"
     },
     "profileCompletion": {
       "complete": "Your profile is complete.",
@@ -2331,7 +2339,7 @@
       "address": "Address",
       "meetingLink": "Meeting link",
       "officeAddress": "Office address…",
-      "notes": "Notes",
+      "notes": "Internal notes",
       "notesPlaceholder": "Focus areas, panel, prep…",
       "checkingAvailability": "Checking availability…",
       "calendarConflicts": "{count, plural, one {# existing calendar event} other {# existing calendar events}}",
@@ -2344,7 +2352,13 @@
       "updated": "Interview updated",
       "cancel": "Cancel",
       "saving": "Saving…",
-      "saveChanges": "Save changes"
+      "saveChanges": "Save changes",
+      "candidateMessage": "Message for the candidate",
+      "candidateMessagePlaceholder": "What to prepare, who they will meet…",
+      "candidateMessageHint": "Shown in the invitation and the calendar event.",
+      "notesHint": "Only your team sees these. They are never sent to the candidate.",
+      "notifyCandidate": "Tell the candidate about changes",
+      "notifyCandidateHint": "Only a new time, format, place or meeting link is sent. Other edits stay internal."
     }
   },
   "candidateEmailPreference": {
@@ -4456,7 +4470,8 @@
         "saved": "Evaluation saved",
         "cancel": "Cancel",
         "saving": "Saving…",
-        "save": "Save evaluation"
+        "save": "Save evaluation",
+        "titleWithInterview": "Feedback · {interview}"
       },
       "ExperienceTimeline": {
         "present": "Present",
@@ -4532,62 +4547,6 @@
         "location": "Location",
         "locationPlaceholder": "Meeting link or address…"
       },
-      "scheduleDialog": {
-        "types": {
-          "screening": "Screening",
-          "technical": "Technical",
-          "cultureFit": "Culture fit",
-          "onsite": "Onsite",
-          "final": "Final round"
-        },
-        "modes": {
-          "video": "Video",
-          "phone": "Phone",
-          "onsite": "Onsite"
-        },
-        "title": "Schedule interview",
-        "description": "Added to the candidate timeline and the team agenda.",
-        "noApplicationsDescription": "This candidate hasn't applied to any role yet. Interviews attach to an application.",
-        "selfSchedule": "Let the candidate self-schedule",
-        "selfScheduleDescription": "Send a Cal.com link. When they book, the interview syncs here automatically.",
-        "copyBookingLink": "Copy booking link",
-        "orLogManually": "or log it manually",
-        "role": "Role",
-        "forRole": "For <strong>{jobTitle}</strong>",
-        "type": "Type",
-        "typeAriaLabel": "Interview type",
-        "mode": "Mode",
-        "modeAriaLabel": "Interview mode",
-        "date": "Date",
-        "time": "Time",
-        "addressLabel": "Address",
-        "meetingLinkLabel": "Meeting link",
-        "officeAddressPlaceholder": "Office address…",
-        "notes": "Notes",
-        "notesPlaceholder": "Focus areas, panel, prep…",
-        "checkingAvailability": "Checking availability…",
-        "conflictCalendar": "This time conflicts with {calendarCount, plural, one {# existing calendar event} other {# existing calendar events}}.{unchecked, select, true { Google Calendar could not be checked.} other {}}",
-        "conflictInterviews": "This time conflicts with {interviewCount, plural, one {# overlapping interview} other {# overlapping interviews}} in this workspace.{unchecked, select, true { Google Calendar could not be checked.} other {}}",
-        "conflictBoth": "This time conflicts with {calendarCount, plural, one {# existing calendar event} other {# existing calendar events}} and {interviewCount, plural, one {# overlapping interview} other {# overlapping interviews}} in this workspace.{unchecked, select, true { Google Calendar could not be checked.} other {}}",
-        "calendarUnchecked": "Google Calendar availability could not be checked for this time.",
-        "pickRole": "Pick which role this interview is for.",
-        "copiedBookingLink": "Booking link copied. Send it to the candidate",
-        "noApplication": "This candidate has no application to attach the interview to.",
-        "pickDateTime": "Pick a date and time.",
-        "scheduleError": "Could not schedule.",
-        "scheduledAndSent": "Interview scheduled and invitation sent",
-        "scheduledWithoutInvite": "Interview scheduled without sending an invitation",
-        "inviteFailed": "Interview scheduled, but the invitation email could not be sent.",
-        "scheduled": "Interview scheduled",
-        "sendInvite": "Send invitation email",
-        "inviteHint": "The candidate will receive the interview details after scheduling.",
-        "inviteNoEmail": "Add an email address to this candidate before sending an invitation.",
-        "cancel": "Cancel",
-        "schedulingAndSending": "Scheduling & sending…",
-        "scheduling": "Scheduling…",
-        "scheduleAndSend": "Schedule & send invite",
-        "scheduleWithoutEmail": "Schedule without email"
-      },
       "scheduleDrawer": {
         "types": {
           "screening": "Screening",
@@ -4623,8 +4582,8 @@
         "addressLabel": "Address",
         "meetingLinkLabel": "Meeting link",
         "officeAddressPlaceholder": "Office address…",
-        "notes": "Notes",
-        "notesPlaceholder": "Focus areas, panel, prep…",
+        "notes": "Internal notes",
+        "notesPlaceholder": "Focus areas, prep…",
         "checkingAvailability": "Checking availability…",
         "conflictCalendar": "This time conflicts with {calendarCount, plural, one {# existing calendar event} other {# existing calendar events}}.{unchecked, select, true { Google Calendar could not be checked.} other {}}",
         "conflictInterviews": "This time conflicts with {interviewCount, plural, one {# overlapping interview} other {# overlapping interviews}} in this workspace.{unchecked, select, true { Google Calendar could not be checked.} other {}}",
@@ -4638,7 +4597,27 @@
         "scheduled": "Interview scheduled",
         "cancel": "Cancel",
         "scheduling": "Scheduling…",
-        "schedule": "Schedule"
+        "schedule": "Schedule",
+        "titleOptional": "Title (optional)",
+        "titlePlaceholder": "e.g. Panel with engineering team",
+        "provider": "Video meeting",
+        "providers": {
+          "auto": "Automatic (first connected)",
+          "zoom": "Zoom",
+          "teams": "Microsoft Teams",
+          "google_meet": "Google Meet",
+          "jitsi": "Jitsi Meet",
+          "external": "My own link"
+        },
+        "candidateMessage": "Message for the candidate",
+        "candidateMessagePlaceholder": "What to prepare, who they will meet…",
+        "candidateMessageHint": "Shown in the invitation and the calendar event.",
+        "notesHint": "Only your team sees these. They are never sent to the candidate.",
+        "sendInvite": "Send invitation email",
+        "inviteHint": "The candidate receives the interview details. Interviewers always get their own invitation.",
+        "inviteNoEmail": "Add an email address to this candidate before sending an invitation.",
+        "scheduleAndSend": "Schedule & send invite",
+        "conflictCandidate": "The candidate already has {count, plural, one {# interview} other {# interviews}} at this time."
       },
       "trashCandidateActions": {
         "restore": "Restore",
@@ -4710,7 +4689,24 @@
         "notSynced": "Not synced",
         "interviewBrief": "Interview Brief",
         "summarizeNotes": "Summarize notes",
-        "evaluate": "Evaluate"
+        "evaluate": "Evaluate",
+        "markedNoShow": "Marked as a no-show.",
+        "noShow": "No-show",
+        "confirmNoShowTitle": "Mark as a no-show?",
+        "confirmNoShowDescription": "The candidate did not attend. No feedback will be requested for this interview.",
+        "syncAbandoned": "{provider} sync was stopped. {reason}",
+        "candidateMessage": "Shown to the candidate",
+        "internalNotes": "Internal notes, not shared with the candidate",
+        "rescheduleRequested": "The candidate asked for a new time. Edit the interview to move it.",
+        "candidateConfirmed": "The candidate confirmed.",
+        "endedUnclosed": "This interview has ended. Mark it as completed or as a no-show.",
+        "andOthers": "{count, plural, one {+ # more: {names}} other {+ # more: {names}}}",
+        "feedbackStatus": {
+          "pending": "feedback pending",
+          "submitted": "feedback in",
+          "waived": "no feedback needed"
+        },
+        "editFeedback": "Edit feedback"
       },
       "privacyRequestCard": {
         "inventory": {
@@ -4949,7 +4945,9 @@
           "mixed": "Mixed",
           "weak": "Weak"
         },
-        "someone": "Someone"
+        "someone": "Someone",
+        "blindNotice": "{count, plural, one {# other scorecard is hidden} other {# other scorecards are hidden}} until you submit your own feedback.",
+        "you": "You"
       },
       "contactLinks": {
         "email": "Email",
@@ -5006,6 +5004,11 @@
         "continue": "Continue",
         "cancel": "Cancel",
         "selectFor": "Application for {name}"
+      },
+      "panelSelect": {
+        "label": "Interviewer {number}",
+        "add": "Add an interviewer",
+        "remove": "Remove interviewer"
       }
     },
     "careerPage": {
@@ -6688,7 +6691,16 @@
         "viewInGoogleCalendar": "View in Google Calendar",
         "emptyTitle": "No interviews this month",
         "emptyFilteredDescription": "Try clearing a filter, or schedule one from a candidate's profile.",
-        "emptyDescription": "Schedule an interview from a candidate's profile to see it here."
+        "emptyDescription": "Schedule an interview from a candidate's profile to see it here.",
+        "scopeLabel": "Whose interviews",
+        "scopeAll": "Everyone",
+        "scopeMine": "Mine",
+        "viewLabel": "Calendar view",
+        "viewMonth": "Month",
+        "viewWeek": "Week",
+        "previousWeek": "Previous week",
+        "nextWeek": "Next week",
+        "weekGridLabel": "Interview calendar for the week of {week}"
       }
     },
     "legal": {
@@ -9784,6 +9796,13 @@
         "secretHint": "Encrypted at rest. Never visible again after saving.",
         "partialCredentials": "Enter both Client ID and Client Secret to replace the saved credentials.",
         "connectZoom": "Connect Zoom"
+      },
+      "blindFeedbackSettingsCard": {
+        "title": "Blind feedback",
+        "description": "Interviewers see other people's scorecards on a candidate only after they submit their own, so one opinion does not sway the next. Owners, admins and roles that edit jobs always see all feedback.",
+        "enabled": "Blind feedback is on.",
+        "disabled": "Blind feedback is off. Everyone with access sees all scorecards.",
+        "updateFailed": "Could not update the setting."
       }
     },
     "search": {
@@ -10622,7 +10641,8 @@
         "jobClosed": "Job closed",
         "mailReceived": "Mail received",
         "evaluationCompleted": "AI evaluation completed",
-        "webhookReceived": "Inbound webhook received"
+        "webhookReceived": "Inbound webhook received",
+        "interviewNoShow": "Candidate did not show up"
       }
     },
     "esign": {
@@ -10737,7 +10757,11 @@
         "offerApprovalRequested": "Offer approval requested",
         "offerApprovalApproved": "Offer approved",
         "offerApprovalRejected": "Offer rejected",
-        "offerApprovalCancelled": "Offer approval request taken back"
+        "offerApprovalCancelled": "Offer approval request taken back",
+        "interviewUpdated": "Interview updated",
+        "interviewNoShow": "Candidate did not show up",
+        "interviewConfirmed": "Candidate confirmed the interview",
+        "interviewRescheduleRequested": "Candidate asked to reschedule"
       },
       "origin": {
         "review": "Review queue",
@@ -11082,7 +11106,8 @@
         "companyName": "Company name",
         "portalLink": "Candidate portal link",
         "bookingLink": "Candidate booking link",
-        "senderName": "Your name"
+        "senderName": "Your name",
+        "meetingLink": "Meeting link"
       },
       "groups": {
         "candidate": "Candidate",
@@ -11528,6 +11553,14 @@
       },
       "jobTeamAdded": {
         "title": "You joined the hiring team: {jobTitle}"
+      },
+      "interviewFeedbackDue": {
+        "title": "Feedback needed: {candidateName}",
+        "body": "Your feedback on the {job} interview is overdue."
+      },
+      "interviewRescheduleRequested": {
+        "title": "{candidateName} asked to reschedule",
+        "body": "They can't make the {job} interview."
       }
     },
     "onboarding": {
@@ -12078,6 +12111,9 @@
         "encryptionKeyMissing": "Server encryption key is not configured.",
         "credentialsRequired": "Both Client ID and Client Secret are required.",
         "notInstalled": "Zoom is not installed."
+      },
+      "blindFeedbackSettingsActions": {
+        "invalidSetting": "This setting isn't valid."
       }
     },
     "documents": {
@@ -12655,6 +12691,11 @@
         "offerNotFound": "Offer not found.",
         "offerNotWaiting": "This offer is no longer waiting for your answer.",
         "declineFailed": "Could not decline the offer. Try again."
+      },
+      "interviewActions": {
+        "invalid": "This request isn't valid.",
+        "sessionExpired": "Your session expired. Sign in again.",
+        "notAvailable": "This interview can't be changed any more."
       }
     },
     "applications": {
@@ -12770,17 +12811,12 @@
         "notesRequired": "Add some notes first.",
         "emailNotQueued": "The interview email couldn't be queued, so it won't be sent automatically.",
         "emailSlow": "The interview email is queued. Delivery is taking longer than usual and will continue in the background.",
-        "emailUnconfirmed": "The interview email is queued, but delivery couldn't be confirmed. It will be retried automatically. Check the delivery log if it doesn't arrive."
-      },
-      "apiSideEffects": {
-        "notifications": {
-          "scheduledTitle": "Interview scheduled",
-          "rescheduledTitle": "Interview rescheduled",
-          "canceledTitle": "Interview canceled",
-          "scheduledBody": "Your interview is scheduled for {when}.",
-          "rescheduledBody": "Your interview is now scheduled for {when}.",
-          "canceledBody": "Your interview has been canceled."
-        }
+        "emailUnconfirmed": "The interview email is queued, but delivery couldn't be confirmed. It will be retried automatically. Check the delivery log if it doesn't arrive.",
+        "canceledTitle": "Interview canceled",
+        "canceledBody": "Your interview has been canceled.",
+        "candidateOverlap": "This candidate already has another interview at an overlapping time.",
+        "applicationClosed": "This application is rejected, hired or withdrawn, so no interview can be scheduled.",
+        "calSyncFailed": "The Cal.com booking could not be updated. Check it in Cal.com so the slot and the candidate see the right time."
       },
       "syncActions": {
         "retryFailed": "Couldn't retry this sync. Try again."
@@ -12790,7 +12826,8 @@
         "alreadyRetrying": "This sync is already being retried or can't be retried anymore.",
         "providerFailed": "{provider} couldn't complete the sync.",
         "retryFailed": "Couldn't retry this sync. Try again.",
-        "cancelFailed": "{provider} couldn't complete the cancellation."
+        "cancelFailed": "{provider} couldn't complete the cancellation.",
+        "abandoned": "This sync was stopped: {reason}"
       }
     },
     "gcal": {

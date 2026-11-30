@@ -285,21 +285,37 @@ export const candidateFileConfirmSchema = z.object({
   contentHash: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
 });
 
-export const interviewCreateSchema = z.object({
-  candidateId: z.uuid(),
-  applicationId: z.uuid(),
+const interviewShape = {
   type: z.enum(["screening", "culture_fit", "technical", "onsite", "final"]),
   mode: z.enum(["video", "phone", "onsite"]),
   scheduledAt: z.iso.datetime(),
-  durationMins: z.number().int().min(5).max(480).default(45),
+  durationMins: z.number().int().min(5).max(480),
+  /** The lead interviewer. */
   interviewerId: nullableString,
+  /** Additional interviewers: one interview, one candidate invitation. */
+  panelIds: z.array(z.string().trim().min(1)).max(20).optional(),
   title: nullableString,
   location: nullableString,
+  /** Internal notes for the hiring team. Never sent to the candidate. */
   notes: nullableString,
+  /** Shown to the candidate in the invitation email and the calendar event. */
+  candidateMessage: nullableString,
+  /** Where a video meeting is created. Defaults to the first connected provider. */
+  meetingProvider: z
+    .enum(["auto", "google_meet", "zoom", "teams", "jitsi", "external"])
+    .optional(),
+  /** Set false to schedule or change without emailing the candidate. Default true. */
+  notifyCandidate: z.boolean().optional(),
+};
+export const interviewCreateSchema = z.object({
+  candidateId: z.uuid(),
+  applicationId: z.uuid(),
+  ...interviewShape,
+  durationMins: interviewShape.durationMins.default(45),
 });
-export const interviewUpdateSchema = interviewCreateSchema
-  .partial()
-  .omit({ applicationId: true, candidateId: true });
+// Every field optional and no defaults: an update that omits the duration keeps
+// the interview's own, it never resets it to 45.
+export const interviewUpdateSchema = z.object(interviewShape).partial();
 
 const offerFieldsSchema = z.object({
   title: z.string().trim().min(1).max(200),
@@ -351,6 +367,8 @@ export const scorecardCreateSchema = z.object({
   applicationId: nullableUuid,
   stageId: nullableUuid,
   stageName: nullableString,
+  // The interview the feedback is about. One scorecard per author and interview.
+  interviewId: nullableUuid,
   rating: z.enum(["strong", "mixed", "weak"]),
   comment: nullableString,
   criteria: z.array(z.object({ label: z.string().trim().min(1).max(200), score: z.number().finite().optional() })).max(50).optional(),

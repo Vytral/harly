@@ -11,6 +11,7 @@ import { unshownEmailWarning } from "@/lib/email/delivery-warning";
 
 import { checkAvailability } from "@/lib/gcal/availability";
 import { InterviewerSelect, type InterviewerOption } from "./InterviewerSelect";
+import { PanelSelect } from "./PanelSelect";
 import { DurationInput } from "./DurationInput";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -73,6 +74,12 @@ export function EditInterviewDialog({
   const [interviewerId, setInterviewerId] = useState(interview.interviewerId ?? "");
   const [location, setLocation] = useState(interview.location ?? "");
   const [notes, setNotes] = useState(interview.notes ?? "");
+  const [candidateMessage, setCandidateMessage] = useState(interview.candidateMessage ?? "");
+  const initialPanel = interview.participants
+    .filter((p) => p.role !== "lead")
+    .map((p) => p.userId);
+  const [panelIds, setPanelIds] = useState<string[]>(initialPanel);
+  const [notifyCandidate, setNotifyCandidate] = useState(true);
   const [title, setTitle] = useState(interview.title ?? "");
   const [isPending, startTransition] = useTransition();
   const [availabilityWarning, setAvailabilityWarning] = useState<string | null>(null);
@@ -99,6 +106,7 @@ export function EditInterviewDialog({
         timeMin: start,
         timeMax: end,
         interviewerId: interviewer ?? (interviewerId || undefined),
+        interviewerIds: panelIds.filter(Boolean),
         excludeInterviewId: interview.id,
       });
       const warnings: string[] = [];
@@ -134,17 +142,35 @@ export function EditInterviewDialog({
     }
     startTransition(async () => {
       const timeZone = getBrowserTimeZone();
+      // Send only what the person changed. A field the form merely echoes back
+      // (the time, place, format) would otherwise read as a reschedule and
+      // recreate the meeting and email the candidate.
+      const nextLocation = location.trim() || null;
+      const nextNotes = notes.trim() || null;
+      const nextTitle = title.trim() || null;
+      const nextMessage = candidateMessage.trim() || null;
+      const nextPanel = panelIds.filter(Boolean);
+      const panelChanged =
+        nextPanel.length !== initialPanel.length ||
+        nextPanel.some((id) => !initialPanel.includes(id));
+      const timeChanged = date !== prevDate || time !== prevTime;
       const result = await updateInterview({
         interviewId: interview.id,
-        type,
-        mode,
-        scheduledAt: `${date}T${time}`,
-        timeZone,
-        durationMins,
-        interviewerId: interviewerId || null,
-        location: location.trim() || null,
-        notes: notes.trim() || null,
-        title: title.trim() || null,
+        ...(type !== interview.type ? { type } : {}),
+        ...(mode !== interview.mode ? { mode } : {}),
+        ...(timeChanged ? { scheduledAt: `${date}T${time}`, timeZone } : {}),
+        ...(durationMins !== interview.durationMins ? { durationMins } : {}),
+        ...((interviewerId || null) !== interview.interviewerId
+          ? { interviewerId: interviewerId || null }
+          : {}),
+        ...(panelChanged ? { panelIds: nextPanel } : {}),
+        ...(nextLocation !== (interview.location ?? null) ? { location: nextLocation } : {}),
+        ...(nextNotes !== (interview.notes ?? null) ? { notes: nextNotes } : {}),
+        ...(nextTitle !== (interview.title ?? null) ? { title: nextTitle } : {}),
+        ...(nextMessage !== (interview.candidateMessage ?? null)
+          ? { candidateMessage: nextMessage }
+          : {}),
+        sendEmail: notifyCandidate,
       });
       if (!result.success) {
         toast.error(result.error ?? t("updateError"));
@@ -262,6 +288,25 @@ export function EditInterviewDialog({
                 />
               </Field>
 
+              <PanelSelect
+                members={members}
+                leadId={interviewerId}
+                value={panelIds}
+                onChange={setPanelIds}
+                currentUserId={currentUserId}
+              />
+
+              <Field label={t("candidateMessage")} htmlFor="edit-candidate-message">
+                <Textarea
+                  id="edit-candidate-message"
+                  value={candidateMessage}
+                  onChange={(e) => setCandidateMessage(e.target.value)}
+                  placeholder={t("candidateMessagePlaceholder")}
+                  className="min-h-16"
+                />
+                <p className="text-xs text-muted-foreground">{t("candidateMessageHint")}</p>
+              </Field>
+
               <Field label={t("notes")} htmlFor="edit-notes">
                 <Textarea
                   id="edit-notes"
@@ -270,6 +315,7 @@ export function EditInterviewDialog({
                   placeholder={t("notesPlaceholder")}
                   className="min-h-20"
                 />
+                <p className="text-xs text-muted-foreground">{t("notesHint")}</p>
               </Field>
             </div>
           </div>
@@ -283,6 +329,19 @@ export function EditInterviewDialog({
           {checkingAvailability ? (
             <p className="text-xs text-muted-foreground">{t("checkingAvailability")}</p>
           ) : null}
+
+          <label className="flex items-start gap-3 rounded-lg border bg-muted/20 px-3.5 py-3">
+            <input
+              type="checkbox"
+              checked={notifyCandidate}
+              onChange={(event) => setNotifyCandidate(event.target.checked)}
+              className="mt-0.5 size-4 accent-primary"
+            />
+            <span className="space-y-0.5">
+              <span className="block text-sm font-medium">{t("notifyCandidate")}</span>
+              <span className="block text-xs text-muted-foreground">{t("notifyCandidateHint")}</span>
+            </span>
+          </label>
         </div>
 
         <DialogFooter>

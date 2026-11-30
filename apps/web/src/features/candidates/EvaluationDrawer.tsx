@@ -38,6 +38,9 @@ export function EvaluationDrawer({
   applicationId,
   stageId,
   stageName,
+  interviewId,
+  interviewLabel,
+  initial,
   trigger,
 }: {
   candidateId: string;
@@ -45,6 +48,12 @@ export function EvaluationDrawer({
   applicationId: string;
   stageId?: string | null;
   stageName: string | null;
+  /** Feedback on one interview: one scorecard per author and interview. */
+  interviewId?: string | null;
+  /** Name of that interview, shown in the title. */
+  interviewLabel?: string | null;
+  /** The author's saved scorecard for this interview, to edit instead of retyping. */
+  initial?: { rating: RatingKey; comment: string | null } | null;
   trigger: ReactNode;
 }) {
   const t = useTranslations("features.candidates.EvaluationDrawer");
@@ -52,8 +61,8 @@ export function EvaluationDrawer({
   const aiEnabled = useAiEnabled();
   const advance = useAdvanceAfterDecision();
   const [open, setOpen] = useState(false);
-  const [rating, setRating] = useState<RatingKey | null>(null);
-  const [comment, setComment] = useState("");
+  const [rating, setRating] = useState<RatingKey | null>(initial?.rating ?? null);
+  const [comment, setComment] = useState(initial?.comment ?? "");
   const [isPending, startTransition] = useTransition();
 
   const [attributes, setAttributes] = useState<ScorecardAttribute[] | null>(
@@ -128,6 +137,7 @@ export function EvaluationDrawer({
         workspaceId,
         applicationId,
         stageId,
+        interviewId,
         rating,
         comment: comment.trim() || undefined,
       });
@@ -136,8 +146,7 @@ export function EvaluationDrawer({
         return;
       }
       setOpen(false);
-      setRating(null);
-      setComment("");
+      // Keep what was saved: reopening shows it, ready to edit.
       setAttributes(null);
       // In the review queue an evaluation is the decision: go on to the next item.
       if (!advance(applicationId, () => t("saved"))) {
@@ -151,7 +160,13 @@ export function EvaluationDrawer({
       open={open}
       onOpenChange={setOpen}
       trigger={trigger}
-      title={stageName ? t("titleWithStage", { stage: stageLabel(stageName, tStages) }) : t("title")}
+      title={
+        interviewLabel
+          ? t("titleWithInterview", { interview: interviewLabel })
+          : stageName
+            ? t("titleWithStage", { stage: stageLabel(stageName, tStages) })
+            : t("title")
+      }
       description={t("description")}
       footer={
         <>

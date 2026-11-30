@@ -1450,6 +1450,7 @@ const scorecardSchema = z.object({
   workspaceId: z.string().min(1),
   applicationId: z.string().uuid(),
   stageId: z.string().uuid().nullable().optional(),
+  interviewId: z.string().uuid().nullable().optional(),
   rating: z.enum(["strong", "mixed", "weak"]),
   comment: z.string().max(5000).optional(),
   criteria: scorecardCreateSchema.shape.criteria,
@@ -1460,6 +1461,8 @@ export async function createScorecard(input: {
   workspaceId: string;
   applicationId: string;
   stageId?: string | null;
+  /** The interview the feedback is about. Omit for stage-level feedback. */
+  interviewId?: string | null;
   rating: "strong" | "mixed" | "weak";
   comment?: string;
   criteria?: { label: string; score?: number }[];
@@ -1479,8 +1482,8 @@ export async function createScorecard(input: {
   try {
     // Permission and scope errors carry their own message; show it instead of
     // a generic failure.
-    await requireCandidatePermission("collab:write", input.candidateId);
-    await requireApplicationPermission("collab:write", parsed.data.applicationId);
+    await requireCandidatePermission("interviews:feedback", input.candidateId);
+    await requireApplicationPermission("interviews:feedback", parsed.data.applicationId);
   } catch (error) {
     return {
       success: false,
@@ -1496,6 +1499,7 @@ export async function createScorecard(input: {
         candidateId: parsed.data.candidateId,
         applicationId: parsed.data.applicationId,
         stageId: parsed.data.stageId ?? null,
+        interviewId: parsed.data.interviewId ?? null,
         rating: parsed.data.rating,
         comment: parsed.data.comment,
         criteria: parsed.data.criteria,

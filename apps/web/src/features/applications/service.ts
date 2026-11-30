@@ -6,12 +6,10 @@ import { ApiError, type Cursor } from "@harly/api";
 import {
   db,
   applications,
-  applicationStageHistory,
   candidates,
   jobs,
   type Application,
 } from "@harly/db";
-import { resolveEntryStage } from "@/features/pipeline/stage-resolver";
 import {
   DEFAULT_REJECTION_REASON_CODE,
   TransitionError,
@@ -26,12 +24,6 @@ import {
   type ApplicationChannel,
   type CreateApplicationFailureCode,
 } from "@/features/applications/create-application";
-
-import { emitWebhookEvent } from "@/server/webhooks/emit";
-import {
-  persistDomainEvent,
-  publishPersistedDomainEvents,
-} from "@/server/events/emit";
 import { serializeApplication } from "./application-events";
 
 /** Workspace-scoped application service for the REST API. */

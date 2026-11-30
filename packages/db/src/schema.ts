@@ -147,6 +147,8 @@ export const interviewStatusEnum = pgEnum("interview_status", [
   "scheduled",
   "completed",
   "canceled",
+  // The candidate did not show up. Closed like completed, never reopened.
+  "no_show",
 ]);
 
 export const interviewSyncProviderEnum = pgEnum("interview_sync_provider", [
@@ -166,7 +168,15 @@ export const interviewSyncStatusEnum = pgEnum("interview_sync_status", [
   "synced",
   "failed",
   "canceled",
+  // Retries stopped for good: attempts exhausted, the interview is no longer
+  // scheduled or already past, or the provider was disconnected.
+  "abandoned",
 ]);
+
+export const interviewFeedbackRequestStatusEnum = pgEnum(
+  "interview_feedback_request_status",
+  ["pending", "submitted", "waived"],
+);
 
 export const aiRecommendationEnum = pgEnum("ai_recommendation", [
   "strong_yes",
@@ -671,6 +681,9 @@ export const workspaceSettings = pgTable("workspace_settings", {
   // Off by default: enabling it sends a hash of each candidate's email address
   // to gravatar.com, so only a workspace admin can turn it on.
   gravatarEnabled: boolean("gravatar_enabled").default(false).notNull(),
+  // Blind feedback: an interviewer sees other people's scorecards on an
+  // application only after submitting their own. Admins can turn it off.
+  blindFeedbackEnabled: boolean("blind_feedback_enabled").default(true).notNull(),
   // IANA time zone (e.g. "America/Los_Angeles") that day and month buckets in
   // hiring reports and the dashboard are computed in. NULL means UTC.
   timezone: text("timezone"),
@@ -1576,6 +1589,9 @@ export const candidates = pgTable(
     lastName: text("last_name").notNull(),
     email: text("email").notNull(),
     preferredEmailLocale: text("preferred_email_locale").$type<EmailLocale>(),
+    // IANA zone the candidate lives in, when known. Candidate emails and
+    // calendar invites use it instead of the recruiter's zone.
+    timezone: text("timezone"),
     phone: text("phone"),
     address: text("address"),
     location: text("location"),
@@ -2566,6 +2582,10 @@ export const scorecards = pgTable(
       onDelete: "set null",
     }),
     stageName: text("stage_name"),
+    // The interview this feedback is about. Null for stage-level scorecards.
+    interviewId: uuid("interview_id").references(() => interviews.id, {
+      onDelete: "set null",
+    }),
     authorId: text("author_id")
       .notNull()
       .references(() => user.id, { onDelete: "restrict" }),
@@ -2588,7 +2608,21 @@ export const scorecards = pgTable(
         table.authorId,
         sql`coalesce(${table.stageId}::text, '')`,
       )
-      .where(sql`${table.applicationId} is not null`),
+      .where(
+        sql`${table.applicationId} is not null and ${table.interviewId} is null`,
+      ),
+    // Interview feedback is one scorecard per author and interview.
+    uniqueIndex("scorecards_workspace_application_author_interview_uidx")
+      .on(
+        table.workspaceId,
+        table.applicationId,
+        table.authorId,
+        table.interviewId,
+      )
+      .where(
+        sql`${table.applicationId} is not null and ${table.interviewId} is not null`,
+      ),
+    index("scorecards_interview_idx").on(table.interviewId),
     index("scorecards_workspace_idx").on(table.workspaceId),
     index("scorecards_candidate_created_at_idx").on(
       table.candidateId,
@@ -4259,7 +4293,21 @@ export const interviews = pgTable(
     scheduledAt: timestamp("scheduled_at", { withTimezone: true }).notNull(),
     durationMins: integer("duration_mins").default(45).notNull(),
     location: text("location"),
+    // Internal notes for the hiring team. Never sent to the candidate.
     notes: text("notes"),
+    // Optional message shown to the candidate in the invitation email, the
+    // calendar event and the portal.
+    candidateMessage: text("candidate_message"),
+    // Set when the 24h reminder went to the candidate and the interviewers.
+    reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
+    // Candidate answers from the portal.
+    candidateConfirmedAt: timestamp("candidate_confirmed_at", {
+      withTimezone: true,
+    }),
+    rescheduleRequestedAt: timestamp("reschedule_requested_at", {
+      withTimezone: true,
+    }),
+    rescheduleRequestNote: text("reschedule_request_note"),
     // How this interview was created: in-app or synced from Cal.com.
     source: text("source").default("manual").notNull(),
     // Stable workflow effect identity. Retries must return the same meeting,
@@ -4386,6 +4434,89 @@ export const interviewSyncs = pgTable(
     ),
   ],
 );
+
+/**
+ * People on an interview. `interviews.interviewerId` stays the lead (and is
+ * mirrored here as role `lead`); a panel adds more rows so one interview has
+ * one candidate invitation and one calendar event.
+ */
+export const interviewParticipants = pgTable(
+  "interview_participants",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    interviewId: uuid("interview_id")
+      .notNull()
+      .references(() => interviews.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // lead | interviewer | observer. Observers are invited but owe no feedback.
+    role: text("role").default("interviewer").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("interview_participants_interview_user_uidx").on(
+      table.interviewId,
+      table.userId,
+    ),
+    index("interview_participants_user_idx").on(table.workspaceId, table.userId),
+  ],
+);
+
+/**
+ * One row per interviewer who owes feedback on an interview. Created when the
+ * interview is completed or its time has passed; cleared when the scorecard
+ * is submitted. Drives "my pending feedback" and the overdue nudges.
+ */
+export const interviewFeedbackRequests = pgTable(
+  "interview_feedback_requests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    interviewId: uuid("interview_id")
+      .notNull()
+      .references(() => interviews.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    status: interviewFeedbackRequestStatusEnum("status")
+      .default("pending")
+      .notNull(),
+    scorecardId: uuid("scorecard_id").references(() => scorecards.id, {
+      onDelete: "set null",
+    }),
+    remindedAt: timestamp("reminded_at", { withTimezone: true }),
+    reminderCount: integer("reminder_count").default(0).notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    uniqueIndex("interview_feedback_requests_interview_user_uidx").on(
+      table.interviewId,
+      table.userId,
+    ),
+    index("interview_feedback_requests_user_status_idx").on(
+      table.workspaceId,
+      table.userId,
+      table.status,
+    ),
+    index("interview_feedback_requests_due_idx").on(table.status, table.dueAt),
+  ],
+);
+
+export type InterviewParticipant = typeof interviewParticipants.$inferSelect;
+export type NewInterviewParticipant = typeof interviewParticipants.$inferInsert;
+export type InterviewFeedbackRequest =
+  typeof interviewFeedbackRequests.$inferSelect;
+export type NewInterviewFeedbackRequest =
+  typeof interviewFeedbackRequests.$inferInsert;
 
 export type Scorecard = typeof scorecards.$inferSelect;
 export type NewScorecard = typeof scorecards.$inferInsert;

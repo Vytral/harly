@@ -5,7 +5,8 @@ import {
   INTERVIEW_STATUSES,
   createInterviewForApi,
   listInterviewsForApi,
-  serializeInterview,
+  presentInterview,
+  presentInterviews,
 } from "@/features/interviews/service";
 import { buildRouteHandler } from "@/server/api/contracts";
 import {
@@ -57,7 +58,7 @@ export const GET = withApi(
       createdAt: interview.createdAt.toISOString(),
       id: interview.id,
     }));
-    return apiOk(items.map(serializeInterview), { pagination: meta });
+    return apiOk(await presentInterviews(auth.workspaceId, items), { pagination: meta });
   }),
 );
 
@@ -81,7 +82,7 @@ export const POST = withApi(
           scheduledAt: new Date(values.scheduledAt),
         },
       });
-      const response = apiOk(serializeInterview(interview), { status: 201 });
+      const response = apiOk(await presentInterview(auth.workspaceId, interview), { status: 201 });
       if (reservation.kind === "reserved") {
         await reservation.complete({
           status: response.status,

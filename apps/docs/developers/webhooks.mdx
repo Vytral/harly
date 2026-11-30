@@ -114,6 +114,7 @@ app.post(
 | `interview.rescheduled` | Interview time or details changed |
 | `interview.canceled` | Interview canceled |
 | `interview.completed` | Interview marked complete |
+| `interview.no_show` | Candidate did not attend |
 | `job.published` | Job published or reopened. The payload carries the `job` and `previousStatus`. |
 | `job.updated` | Job content edited, unpublished back to draft (`change: "unpublished"`), or restored from the trash (`change: "restored"`) |
 | `job.closed` | Job closed, with a `reason`: `filled`, `cancelled`, `on_hold`, `expired` or `other` (a trashed job closes as `cancelled`) |

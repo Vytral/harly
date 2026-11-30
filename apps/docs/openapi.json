@@ -13914,6 +13914,12 @@
                               "null"
                             ]
                           },
+                          "panelIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -13947,6 +13953,12 @@
                               "null"
                             ]
                           },
+                          "candidateMessage": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "source": {
                             "type": [
                               "string",
@@ -13972,6 +13984,7 @@
                           "candidateId",
                           "jobId",
                           "interviewerId",
+                          "panelIds",
                           "title",
                           "type",
                           "mode",
@@ -13980,6 +13993,7 @@
                           "durationMins",
                           "location",
                           "notes",
+                          "candidateMessage",
                           "source",
                           "meetingUrl",
                           "createdAt",
@@ -14146,6 +14160,12 @@
                             "null"
                           ]
                         },
+                        "panelIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -14179,6 +14199,12 @@
                             "null"
                           ]
                         },
+                        "candidateMessage": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
                           "type": [
                             "string",
@@ -14204,6 +14230,7 @@
                         "candidateId",
                         "jobId",
                         "interviewerId",
+                        "panelIds",
                         "title",
                         "type",
                         "mode",
@@ -14212,6 +14239,7 @@
                         "durationMins",
                         "location",
                         "notes",
+                        "candidateMessage",
                         "source",
                         "meetingUrl",
                         "createdAt",
@@ -14447,6 +14475,14 @@
                       }
                     ]
                   },
+                  "panelIds": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
                   "title": {
                     "anyOf": [
                       {
@@ -14479,6 +14515,31 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "candidateMessage": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "meetingProvider": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "google_meet",
+                      "zoom",
+                      "teams",
+                      "jitsi",
+                      "external"
+                    ]
+                  },
+                  "notifyCandidate": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -14560,6 +14621,12 @@
                             "null"
                           ]
                         },
+                        "panelIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -14593,6 +14660,12 @@
                             "null"
                           ]
                         },
+                        "candidateMessage": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
                           "type": [
                             "string",
@@ -14618,6 +14691,7 @@
                         "candidateId",
                         "jobId",
                         "interviewerId",
+                        "panelIds",
                         "title",
                         "type",
                         "mode",
@@ -14626,6 +14700,7 @@
                         "durationMins",
                         "location",
                         "notes",
+                        "candidateMessage",
                         "source",
                         "meetingUrl",
                         "createdAt",
@@ -14835,6 +14910,12 @@
                             "null"
                           ]
                         },
+                        "panelIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -14868,6 +14949,12 @@
                             "null"
                           ]
                         },
+                        "candidateMessage": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
                           "type": [
                             "string",
@@ -14893,6 +14980,7 @@
                         "candidateId",
                         "jobId",
                         "interviewerId",
+                        "panelIds",
                         "title",
                         "type",
                         "mode",
@@ -14901,6 +14989,7 @@
                         "durationMins",
                         "location",
                         "notes",
+                        "candidateMessage",
                         "source",
                         "meetingUrl",
                         "createdAt",
@@ -15110,7 +15199,6 @@
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                   },
                   "durationMins": {
-                    "default": 45,
                     "type": "integer",
                     "minimum": 5,
                     "maximum": 480
@@ -15125,6 +15213,14 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "panelIds": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
                   },
                   "title": {
                     "anyOf": [
@@ -15158,6 +15254,31 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "candidateMessage": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "meetingProvider": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "google_meet",
+                      "zoom",
+                      "teams",
+                      "jitsi",
+                      "external"
+                    ]
+                  },
+                  "notifyCandidate": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -15231,6 +15352,12 @@
                             "null"
                           ]
                         },
+                        "panelIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -15264,6 +15391,12 @@
                             "null"
                           ]
                         },
+                        "candidateMessage": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
                           "type": [
                             "string",
@@ -15289,6 +15422,7 @@
                         "candidateId",
                         "jobId",
                         "interviewerId",
+                        "panelIds",
                         "title",
                         "type",
                         "mode",
@@ -15297,6 +15431,7 @@
                         "durationMins",
                         "location",
                         "notes",
+                        "candidateMessage",
                         "source",
                         "meetingUrl",
                         "createdAt",
@@ -15508,6 +15643,12 @@
                             "null"
                           ]
                         },
+                        "panelIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -15541,6 +15682,12 @@
                             "null"
                           ]
                         },
+                        "candidateMessage": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
                           "type": [
                             "string",
@@ -15566,6 +15713,7 @@
                         "candidateId",
                         "jobId",
                         "interviewerId",
+                        "panelIds",
                         "title",
                         "type",
                         "mode",
@@ -15574,6 +15722,7 @@
                         "durationMins",
                         "location",
                         "notes",
+                        "candidateMessage",
                         "source",
                         "meetingUrl",
                         "createdAt",
@@ -20784,6 +20933,18 @@
                       {
                         "type": "string",
                         "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "interviewId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                       },
                       {
                         "type": "null"
