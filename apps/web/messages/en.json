@@ -12662,6 +12662,8 @@
         "reminderPending": "A reminder is already being sent.",
         "otpNotRequired": "OTP is not required for this signing link.",
         "codeRecentlySent": "A code was just sent. Wait a moment before asking for another.",
+        "tooManyCodes": "Too many codes were requested. Try again in an hour.",
+        "tooManyAttempts": "Too many verification attempts. Try again in an hour.",
         "challengeFailed": "Could not create a verification challenge.",
         "invalidCode": "Invalid verification code.",
         "invalidOrExpired": "Invalid or expired verification code."
