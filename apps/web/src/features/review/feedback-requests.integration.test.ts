@@ -227,4 +227,24 @@ describe.skipIf(!runPipelineIntegration)("request feedback (database)", () => {
       .where(eq(interviewFeedbackRequests.applicationId, applicationId));
     expect(rows.every((row) => row.interviewId === null)).toBe(true);
   });
+
+  it.each(["rejected", "withdrawn", "hired"] as const)(
+    "refuses to request feedback on a %s application and stores nothing",
+    async (status) => {
+      const stage = status === "withdrawn" ? fx.stages.rejected! : fx.stages[status]!;
+      const { applicationId } = await fx.addApplication({ stageId: stage.id, status });
+      const error = await requestApplicationFeedback({
+        workspaceId: fx.workspaceId,
+        actorUserId: requester,
+        applicationId,
+        reviewerIds: [reviewer],
+      }).catch((caught: unknown) => caught);
+      expect(error).toMatchObject({ code: "conflict", details: { code: "application_closed" } });
+      const rows = await db
+        .select({ id: interviewFeedbackRequests.id })
+        .from(interviewFeedbackRequests)
+        .where(eq(interviewFeedbackRequests.applicationId, applicationId));
+      expect(rows).toEqual([]);
+    },
+  );
 });

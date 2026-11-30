@@ -14,6 +14,10 @@ import {
   user,
 } from "@harly/db";
 
+import {
+  feedbackRequestBlock,
+  type ApplicationStatus,
+} from "@/features/applications/next-steps";
 import { FEEDBACK_DUE_AFTER_HOURS } from "@/features/interviews/feedback-requests";
 import {
   jobsAccessibleToMember,
@@ -55,9 +59,13 @@ type ApplicationTarget = {
   id: string;
   candidateId: string;
   jobId: string;
+  status: ApplicationStatus;
   jobTitle: string;
   candidateName: string;
 };
+
+export const FEEDBACK_REQUEST_CLOSED_MESSAGE =
+  "Feedback can only be requested while the application is active.";
 
 async function loadApplicationTarget(
   workspaceId: string,
@@ -68,6 +76,7 @@ async function loadApplicationTarget(
       id: applications.id,
       candidateId: applications.candidateId,
       jobId: applications.jobId,
+      status: applications.status,
       jobTitle: jobs.title,
       first: candidates.firstName,
       last: candidates.lastName,
@@ -101,6 +110,7 @@ async function loadApplicationTarget(
       id: row.id,
       candidateId: row.candidateId,
       jobId: row.jobId,
+      status: row.status,
       jobTitle: row.jobTitle,
       candidateName: `${row.first} ${row.last}`,
     },
@@ -168,6 +178,12 @@ export async function requestApplicationFeedback(
     targets: [job],
   });
   if (!actorJobs.has(job.id)) throw ApiError.notFound("Application not found.");
+  // Asking for feedback is part of an open process, never of a closed one.
+  if (feedbackRequestBlock(application.status)) {
+    throw new ApiError("conflict", FEEDBACK_REQUEST_CLOSED_MESSAGE, {
+      code: "application_closed",
+    });
+  }
 
   const eligible = new Set(
     (

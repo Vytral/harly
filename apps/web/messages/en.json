@@ -12687,6 +12687,8 @@
         "applicationNotFound": "Application not found.",
         "stageUnavailable": "Stage is archived or does not belong to this application.",
         "unableToSaveEvaluation": "Unable to save evaluation.",
+        "interviewFeedbackNotYet": "Feedback for this interview opens once it has ended.",
+        "interviewFeedbackNotHeld": "This interview was canceled or the candidate didn't show up, so it takes no feedback.",
         "unableToAddTag": "Unable to add tag.",
         "unableToRemoveTag": "Unable to remove tag.",
         "noMatchingCandidates": "No matching candidates.",

@@ -1522,6 +1522,13 @@ export async function createScorecard(input: {
     return { success: true };
   } catch (error) {
     if (error instanceof ApiError && error.status < 500) {
+      const code = (error.details as { code?: string } | undefined)?.code;
+      if (code === "interview_not_ended") {
+        return { success: false, error: t("interviewFeedbackNotYet") };
+      }
+      if (code === "interview_not_held") {
+        return { success: false, error: t("interviewFeedbackNotHeld") };
+      }
       return { success: false, error: error.message };
     }
     emailLog.error({ err: error }, "Unable to save scorecard");
