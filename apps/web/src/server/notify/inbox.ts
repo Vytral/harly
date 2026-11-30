@@ -159,6 +159,56 @@ export async function notifyInboundEmail(params: {
   }
 }
 
+/**
+ * Tell the sender and the workspace admins that a candidate email did not
+ * arrive: it ran out of retries, the address bounced, or the recipient marked
+ * it as spam. Candidate email that fails silently is the worst outcome for a
+ * hiring team, so this always creates an in-app notification (there is no
+ * per-user email preference to consult).
+ */
+export async function notifyEmailDeliveryProblem(params: {
+  workspaceId: string;
+  outboxId: string;
+  problem: "failed" | "bounced" | "complained";
+  recipientEmail: string | null;
+  actorId?: string | null;
+  detail?: string | null;
+}): Promise<void> {
+  try {
+    const recipientIds = [
+      ...(params.actorId ? [params.actorId] : []),
+      ...(await getWorkspaceAdminIds(params.workspaceId)),
+    ];
+    const recipient = params.recipientEmail ?? "";
+    const titles = {
+      failed: `Email to ${recipient} could not be delivered`,
+      bounced: `Email to ${recipient} bounced`,
+      complained: `${recipient} marked an email as spam`,
+    } as const;
+    const copyKeys = {
+      failed: "emailDeliveryFailed",
+      bounced: "emailBounced",
+      complained: "emailComplained",
+    } as const;
+    await createNotification({
+      workspaceId: params.workspaceId,
+      recipientIds,
+      type: `email.${params.problem}`,
+      title: titles[params.problem],
+      body: params.detail ?? undefined,
+      href: "/settings/email",
+      metadata: { outboxId: params.outboxId, problem: params.problem },
+      copy: { key: copyKeys[params.problem], values: { recipient } },
+      dedupeKey: `email-${params.problem}:${params.outboxId}`,
+    });
+  } catch (error) {
+    console.error("[notify] email delivery problem notify failed", {
+      workspaceId: params.workspaceId,
+      error,
+    });
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Event → in-app notification bridge
 // ---------------------------------------------------------------------------

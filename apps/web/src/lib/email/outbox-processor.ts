@@ -54,8 +54,20 @@ import { sanitizeTemplateHtml } from "@/features/email-templates/template-html.s
 import { templateHtmlToPlainText } from "@/features/email-templates/plain-text";
 import { sendWorkspaceEmail, type SendEmailOptions } from "@/lib/email";
 import { getWorkspaceEmailBranding } from "@/lib/email/branding";
-import { getWorkspaceEmailConfig } from "@/lib/email/config";
+import { greetingName, judgePipelineEmail, loadActorName, loadApplicationEmailState } from "@/lib/email/application-email";
+import { MAX_DELIVERY_ATTEMPTS, RETRY_DELAYS_MINUTES } from "@/lib/email/backoff";
 import { sanitizeDeliveryError } from "@/lib/email/delivery-warning";
+import { outboxMessageId } from "@/lib/email/message-id";
+import { resolveCandidateReplyTo } from "@/lib/email/reply-to";
+import {
+  BULK_OUTBOX_KINDS,
+  SUPPRESSIBLE_OUTBOX_KINDS,
+  findBlockingSuppression,
+  suppressionNote,
+  suppressionScopeForKind,
+} from "@/lib/email/suppression";
+import { unsubscribeHeaders } from "@/lib/email/unsubscribe-token";
+import { notifyEmailDeliveryProblem } from "@/server/notify/inbox";
 import {
   formatInterviewWhen,
   resolveInterviewTimeZone,
@@ -79,7 +91,7 @@ const log = createLogger("email-outbox");
  * payload that crashes the worker (or a worker that stalls mid-send) cannot
  * loop forever: once the cap is reached the row ends `failed` with `lastError`.
  */
-const MAX_ATTEMPTS = 5;
+const MAX_ATTEMPTS = MAX_DELIVERY_ATTEMPTS;
 /** A `processing` lock older than this belongs to a stalled worker. */
 const STALE_LOCK_SQL = sql.raw("interval '5 minutes'");
 const RECORD_ACCEPTANCE_ATTEMPTS = 5;
@@ -147,10 +159,7 @@ export type ProcessResult = {
   deferred?: number;
 };
 
-/** Deterministic Message-ID for a row; the same id is used for SMTP headers. */
-export function outboxMessageId(outboxId: string): string {
-  return `<${outboxId}@harly.local>`;
-}
+export { outboxMessageId };
 
 /**
  * Process pending/failed email_outbox rows. Delivery is at-most-once per row
@@ -186,7 +195,7 @@ export async function processEmailOutbox(opts?: {
 
   // A stalled claim that already used every attempt can never be retried
   // safely; end it as failed so the operator sees it in the delivery log.
-  await database.execute(sql`
+  const abandoned = (await database.execute(sql`
     update "email_outbox"
     set "status" = 'failed',
         "last_error" = 'Delivery did not finish after ' || "attempts" || ' attempts; the email worker stopped before recording the result.',
@@ -199,14 +208,34 @@ export async function processEmailOutbox(opts?: {
       and "attempts" >= ${MAX_ATTEMPTS}
       ${idsFilter}
       ${workspaceFilter}
-  `);
+    returning "id", "workspace_id", "kind", "payload", "actor_id", "last_error"
+  `)) as unknown as Array<{
+    id: string;
+    workspace_id: string;
+    kind: string;
+    payload: unknown;
+    actor_id: string | null;
+    last_error: string | null;
+  }>;
+  for (const row of abandoned ?? []) {
+    await alertPermanentFailure({
+      id: row.id,
+      workspaceId: row.workspace_id,
+      kind: row.kind,
+      payload: row.payload,
+      actorId: row.actor_id,
+      lastError: row.last_error,
+    });
+  }
 
   const claimed = (await database.execute(sql`
     with candidates as (
       select "id"
       from "email_outbox"
       where (
-        ("status" = 'pending' and ("next_retry_at" is null or "next_retry_at" <= now()))
+        ("status" = 'pending'
+          and ("next_retry_at" is null or "next_retry_at" <= now())
+          and ("send_at" is null or "send_at" <= now()))
         or ("status" = 'processing'
           and "locked_at" < now() - ${STALE_LOCK_SQL}
           and "attempts" < ${MAX_ATTEMPTS})
@@ -509,6 +538,69 @@ async function skipAsSampleRecipient(row: OutboxRow, database: typeof db): Promi
   return "skipped";
 }
 
+/**
+ * Ends a row addressed to a suppressed address. It is a terminal failure so the
+ * recruiter's warning and the delivery log both say the email did not go out,
+ * and the sender is told in-app (a deferred or background send has no one
+ * watching the screen).
+ */
+async function failSuppressed(
+  row: OutboxRow,
+  reason: Parameters<typeof suppressionNote>[0],
+  database: typeof db,
+): Promise<false> {
+  await database
+    .update(emailOutbox)
+    .set({
+      status: "failed",
+      lastError: suppressionNote(reason),
+      nextRetryAt: null,
+      lockedAt: null,
+      lockedBy: null,
+    })
+    .where(eq(emailOutbox.id, row.id));
+  log.info({ outboxRowId: row.id, kind: row.kind, reason }, "email not sent: recipient is suppressed");
+  await alertPermanentFailure({
+    id: row.id,
+    workspaceId: row.workspaceId,
+    kind: row.kind,
+    payload: row.payload,
+    actorId: row.actorId,
+    lastError: suppressionNote(reason),
+  });
+  return false;
+}
+
+/**
+ * A row that is not a candidate email (a report, a signing code) fails
+ * quietly. Every other terminal failure tells the sender and the admins.
+ */
+const SILENT_FAILURE_KINDS: ReadonlySet<string> = new Set([
+  "report.scheduled",
+  "application.received.recruiter",
+  "native.signature.otp",
+]);
+
+async function alertPermanentFailure(row: {
+  id: string;
+  workspaceId: string;
+  kind: string;
+  payload: unknown;
+  actorId: string | null;
+  lastError: string | null;
+}): Promise<void> {
+  if (SILENT_FAILURE_KINDS.has(row.kind)) return;
+  const [recipient] = payloadRecipientEmails({ payload: row.payload } as OutboxRow);
+  await notifyEmailDeliveryProblem({
+    workspaceId: row.workspaceId,
+    outboxId: row.id,
+    problem: "failed",
+    recipientEmail: recipient ?? null,
+    actorId: row.actorId,
+    detail: row.lastError,
+  });
+}
+
 /** Addresses readable from the payload alone. Offers resolve their candidate in `deliverOffer`. */
 function payloadRecipientEmails(row: OutboxRow): string[] {
   const payload = (row.payload ?? {}) as Record<string, unknown>;
@@ -552,6 +644,14 @@ async function deliverRowOnce(
     if (payloadRecipientEmails(row).some(isSampleEmailAddress)) {
       return skipAsSampleRecipient(row, database);
     }
+    if (SUPPRESSIBLE_OUTBOX_KINDS.has(row.kind)) {
+      const blocked = await findBlockingSuppression(
+        row.workspaceId,
+        payloadRecipientEmails(row),
+        suppressionScopeForKind(row.kind),
+      );
+      if (blocked) return failSuppressed(row, blocked.reason, database);
+    }
     switch (row.kind) {
       case "offer.extended":
         return await deliverOffer(row, database);
@@ -578,6 +678,8 @@ async function deliverRowOnce(
         return await deliverScheduledReport(row, database);
       case "automation.email":
         return await deliverAutomationEmail(row, database);
+      case "candidate.bulk":
+        return await deliverCandidateBulk(row, database);
       default:
         log.warn({ kind: row.kind }, "unknown email_outbox kind");
         await database
@@ -624,9 +726,14 @@ async function deliverAutomationEmail(row: OutboxRow, database: typeof db = db):
     bodyHtml?: string;
     candidateId?: string | null;
     companyName?: string;
+    recipientLocale?: string | null;
   };
   if (!payload.to || !payload.subject || !payload.bodyHtml) {
     await markFailed(row.id, "Automation email payload is incomplete.", database);
+    return false;
+  }
+  if (payload.candidateId && !(await hasActiveCandidateRecipientById(row.workspaceId, payload.candidateId))) {
+    await markFailed(row.id, "The candidate is no longer active.", database);
     return false;
   }
   // Rows queued before the producer sanitized (or by any other producer) are
@@ -638,13 +745,17 @@ async function deliverAutomationEmail(row: OutboxRow, database: typeof db = db):
     subject: payload.subject,
     react: createElement(CustomTemplateEmail, {
       bodyHtml,
+      locale: payload.recipientLocale,
       companyName: payload.companyName || branding.name || "Harly",
       companyLogoUrl: branding.logoUrl ?? undefined,
       hideBranding: branding.hideBranding,
       accentColor: branding.primaryColor ?? undefined,
       socialLinks: branding.socialLinks,
     }),
-    ...deliveryOptions(row),
+    ...(await candidateDeliveryOptions(row, {
+      email: payload.to,
+      candidateId: payload.candidateId,
+    })),
   }, row.actorId ?? undefined);
   if (!delivered) {
     await markFailed(row.id, "Email was not sent.", database);
@@ -655,9 +766,75 @@ async function deliverAutomationEmail(row: OutboxRow, database: typeof db = db):
     workspaceId: row.workspaceId,
     toEmail: payload.to,
     subject: payload.subject,
+    delivered,
     textBody: templateHtmlToPlainText(bodyHtml),
     outboxRowId: row.id,
     candidateId: payload.candidateId,
+  });
+  return true;
+}
+
+/**
+ * A message a recruiter composed for one or many candidates (bulk email). The
+ * subject and body were filled in per candidate when the row was queued, so
+ * this only wraps and sends them. The body is sanitized again here.
+ */
+async function deliverCandidateBulk(row: OutboxRow, database: typeof db = db): Promise<boolean> {
+  const payload = row.payload as {
+    candidateEmail?: string;
+    candidateId?: string;
+    applicationId?: string | null;
+    subject?: string;
+    bodyHtml?: string;
+    recipientLocale?: string | null;
+  } | null;
+  if (!payload?.candidateEmail || !payload.subject || !payload.bodyHtml || !payload.candidateId) {
+    await markFailed(row.id, "Bulk email payload is incomplete.", database);
+    return false;
+  }
+  if (!(await hasActiveCandidateRecipientById(row.workspaceId, payload.candidateId))) {
+    await markFailed(row.id, "The candidate is no longer active.", database);
+    return false;
+  }
+  const bodyHtml = sanitizeTemplateHtml(payload.bodyHtml);
+  const branding = await getWorkspaceEmailBranding(row.workspaceId);
+  const delivered = await sendRecorded(
+    row,
+    database,
+    {
+      to: payload.candidateEmail,
+      subject: payload.subject,
+      react: createElement(CustomTemplateEmail, {
+        bodyHtml,
+        locale: resolveEmailLocale(payload.recipientLocale),
+        companyName: branding.name || "Harly",
+        companyLogoUrl: branding.logoUrl ?? undefined,
+        hideBranding: branding.hideBranding,
+        accentColor: branding.primaryColor ?? undefined,
+        socialLinks: branding.socialLinks,
+      }),
+      ...(await candidateDeliveryOptions(row, {
+        email: payload.candidateEmail,
+        applicationId: payload.applicationId,
+        candidateId: payload.candidateId,
+      })),
+    },
+    row.actorId,
+  );
+  if (!delivered) {
+    await markFailed(row.id, "Email was not sent.", database);
+    return false;
+  }
+  await markSent(row.id, delivered, database);
+  await recordOutboundConversation({
+    workspaceId: row.workspaceId,
+    toEmail: payload.candidateEmail,
+    subject: payload.subject,
+    delivered,
+    textBody: templateHtmlToPlainText(bodyHtml),
+    outboxRowId: row.id,
+    candidateId: payload.candidateId,
+    applicationId: payload.applicationId,
   });
   return true;
 }
@@ -849,6 +1026,7 @@ export async function enqueueEmailOutbox(
       payload: snapshotPayload,
       dedupeKey: resolvedDedupeKey,
       actorId: actorId ?? null,
+      sendAt: options?.sendAt ?? null,
     })
     .onConflictDoNothing({
       target: [emailOutbox.workspaceId, emailOutbox.dedupeKey],
@@ -903,14 +1081,20 @@ async function snapshotRecipientLocale(
   database: typeof db,
 ): Promise<Record<string, unknown>> {
   const candidateEmail =
-    typeof payload.candidateEmail === "string" ? payload.candidateEmail : null;
+    typeof payload.candidateEmail === "string"
+      ? payload.candidateEmail
+      : kind === "automation.email" && typeof payload.to === "string"
+        ? payload.to
+        : null;
   const offerId = typeof payload.offerId === "string" ? payload.offerId : null;
   const candidateFacingKind =
     kind === "application.received.candidate" ||
     kind === "offer.extended" ||
     kind === "offer.withdrawn" ||
     kind.startsWith("pipeline.") ||
-    kind.startsWith("interview.");
+    kind.startsWith("interview.") ||
+    kind === "automation.email" ||
+    kind === "candidate.bulk";
   if (!candidateFacingKind) return payload;
 
   let preferredEmailLocale: string | null | undefined;
@@ -952,6 +1136,12 @@ async function snapshotRecipientLocale(
 
 export type EnqueueOptions = {
   /**
+   * Hold the row until this time. It stays `pending`, so it is visible in the
+   * delivery log and can be cancelled until a worker sends it. Omit to send as
+   * soon as a worker claims the row.
+   */
+  sendAt?: Date;
+  /**
    * Set by an explicit user send. A conflicting row that ended `failed` or
    * `cancelled` is reset and sent again instead of being returned as-is.
    */
@@ -962,7 +1152,34 @@ function deliveryOptions(row: OutboxRow) {
   return {
     messageId: outboxMessageId(row.id),
     idempotencyKey: row.id,
-    headers: { "X-Harly-Outbox-Id": row.id },
+    headers: { "X-Harly-Outbox-Id": row.id } as Record<string, string>,
+  };
+}
+
+/**
+ * Delivery options for an email addressed to a candidate: the Reply-To that
+ * routes a reply back to the team (see `resolveCandidateReplyTo`) and, for bulk
+ * and automated mail, the one-click unsubscribe headers.
+ */
+async function candidateDeliveryOptions(
+  row: OutboxRow,
+  recipient: { email: string; applicationId?: string | null; candidateId?: string | null },
+) {
+  const base = deliveryOptions(row);
+  const replyTo = await resolveCandidateReplyTo({
+    workspaceId: row.workspaceId,
+    applicationId: recipient.applicationId,
+    candidateId: recipient.candidateId,
+  });
+  return {
+    ...base,
+    ...(replyTo ? { replyTo } : {}),
+    headers: BULK_OUTBOX_KINDS.has(row.kind)
+      ? {
+          ...base.headers,
+          ...unsubscribeHeaders({ workspaceId: row.workspaceId, email: recipient.email }),
+        }
+      : base.headers,
   };
 }
 
@@ -977,7 +1194,10 @@ async function recordOutboundConversation(input: {
   workspaceId: string;
   toEmail: string;
   subject: string;
-  textBody: string;
+  /** What the provider accepted; its plain-text part is the record of what the candidate read. */
+  delivered: Exclude<Awaited<ReturnType<typeof sendWorkspaceEmail>>, false>;
+  /** Used only when the provider result carries no text. */
+  textBody?: string;
   outboxRowId: string;
   candidateId?: string | null;
   applicationId?: string | null;
@@ -1000,8 +1220,8 @@ async function recordOutboundConversation(input: {
     }
     if (!candidateId) return; // No candidate to thread onto; skip silently.
 
-    const config = await getWorkspaceEmailConfig(input.workspaceId);
-    const fromEmail = config?.from ?? process.env.EMAIL_FROM ?? "noreply@harly.local";
+    const sentFrom = input.delivered.from ?? process.env.EMAIL_FROM ?? "noreply@harly.dev";
+    const fromEmail = sentFrom.match(/<([^<>\s]+)>/)?.[1] ?? sentFrom.trim();
     await insertCanonicalMessage({
       workspaceId: input.workspaceId,
       source: "provider",
@@ -1013,7 +1233,7 @@ async function recordOutboundConversation(input: {
       direction: "outbound",
       fromEmail,
       toEmails: [input.toEmail],
-      textBody: input.textBody,
+      textBody: input.delivered.text ?? input.textBody ?? "",
       messageId: outboxMessageId(input.outboxRowId),
       receivedAt: new Date(),
       readAt: new Date(),
@@ -1030,6 +1250,13 @@ async function hasActiveCandidateRecipient(
   workspaceId: string,
   email: string,
 ): Promise<boolean> {
+  return (await findActiveCandidateIdByEmail(workspaceId, email)) !== null;
+}
+
+async function findActiveCandidateIdByEmail(
+  workspaceId: string,
+  email: string,
+): Promise<string | null> {
   const [candidate] = await db
     .select({ id: candidates.id })
     .from(candidates)
@@ -1037,6 +1264,24 @@ async function hasActiveCandidateRecipient(
       and(
         eq(candidates.workspaceId, workspaceId),
         eq(candidates.email, email.toLowerCase()),
+        isNull(candidates.deletedAt),
+      ),
+    )
+    .limit(1);
+  return candidate?.id ?? null;
+}
+
+async function hasActiveCandidateRecipientById(
+  workspaceId: string,
+  candidateId: string,
+): Promise<boolean> {
+  const [candidate] = await db
+    .select({ id: candidates.id })
+    .from(candidates)
+    .where(
+      and(
+        eq(candidates.workspaceId, workspaceId),
+        eq(candidates.id, candidateId),
         isNull(candidates.deletedAt),
       ),
     )
@@ -1147,6 +1392,13 @@ async function deliverOffer(row: OutboxRow, database: typeof db = db): Promise<b
   if (isSampleEmailAddress(recipient.email)) {
     return skipAsSampleRecipient(row, database);
   }
+  const blocked = await findBlockingSuppression(row.workspaceId, [recipient.email], "transactional");
+  if (blocked) return failSuppressed(row, blocked.reason, database);
+  const replyDelivery = await candidateDeliveryOptions(row, {
+    email: recipient.email,
+    applicationId: offer.applicationId,
+    candidateId: offer.candidateId,
+  });
 
   let delivered: Awaited<ReturnType<typeof sendWorkspaceEmail>> = false;
   const recipientLocale = resolveEmailLocale(payload?.recipientLocale);
@@ -1231,7 +1483,7 @@ async function deliverOffer(row: OutboxRow, database: typeof db = db): Promise<b
               accentColor: branding.primaryColor ?? undefined,
               socialLinks: branding.socialLinks,
             }),
-            ...deliveryOptions(row),
+            ...replyDelivery,
             attachments,
           }
         : {
@@ -1252,7 +1504,7 @@ async function deliverOffer(row: OutboxRow, database: typeof db = db): Promise<b
               offerUrl,
               locale: recipientLocale,
             }),
-            ...deliveryOptions(row),
+            ...replyDelivery,
             attachments,
           },
       row.actorId,
@@ -1356,7 +1608,7 @@ async function deliverOffer(row: OutboxRow, database: typeof db = db): Promise<b
     outboxRowId: row.id,
     candidateId: offer.candidateId,
     applicationId: offer.applicationId,
-    textBody: `Offer extended for ${frozenTerms.title} at ${recipient.companyName}.${startDate ? `\nStart date: ${startDate}.` : ""}${expiresAt ? `\nExpires: ${expiresAt}.` : ""}${salary ? `\nSalary: ${salary}.` : ""}\nReview and sign: ${offerUrl}`,
+    delivered,
   });
 
   return true;
@@ -1431,7 +1683,10 @@ async function deliverApplicationReceived(
         portalUrl,
         profileUrl,
       }),
-      ...deliveryOptions(row),
+      ...(await candidateDeliveryOptions(row, {
+        email: p.candidateEmail,
+        applicationId: p.applicationId,
+      })),
     });
     if (!delivered) {
       await markFailed(
@@ -1486,19 +1741,25 @@ async function deliverApplicationReceived(
       toEmail: p.candidateEmail,
       subject: candidateSubject,
       outboxRowId: row.id,
-      textBody: `Application received for ${p.jobTitle ?? "the role"} at ${p.workspaceName ?? "the company"}.`,
+      delivered,
+      applicationId: p.applicationId,
     });
   }
   return true;
 }
 
-async function deliverPipelineEmail(row: OutboxRow, database: typeof db = db): Promise<boolean> {
+async function deliverPipelineEmail(
+  row: OutboxRow,
+  database: typeof db = db,
+): Promise<boolean | "skipped"> {
   const p = row.payload as {
     candidateEmail?: string;
     candidateName?: string;
     applicationId?: string;
     jobTitle?: string;
     stageName?: string;
+    /** The stage the email announces, when the producer recorded its id. */
+    stageId?: string | null;
     workspaceName?: string;
     type?: "stage" | "rejected";
     /** Rejection only: chosen template id, `null` = built-in, absent = active. */
@@ -1510,23 +1771,51 @@ async function deliverPipelineEmail(row: OutboxRow, database: typeof db = db): P
     await markFailed(row.id, "Missing candidateEmail in payload.", database);
     return false;
   }
+  if (!p.applicationId) {
+    await markFailed(row.id, "Missing applicationId in payload.", database);
+    return false;
+  }
   if (!(await hasActiveCandidateRecipient(row.workspaceId, p.candidateEmail))) {
     await markFailed(row.id, "The candidate is no longer active.", database);
     return false;
   }
 
+  const isStage = p.type === "stage";
+
+  // The email is queued when the change happens and may be sent minutes or
+  // hours later (retries, a deferred rejection). Only send it while it is still
+  // true, and describe the stage as it is named for candidates now.
+  const application = await loadApplicationEmailState(row.workspaceId, p.applicationId);
+  const verdict = judgePipelineEmail({
+    type: isStage ? "stage" : "rejected",
+    application,
+    announced: { stageId: p.stageId, stageName: p.stageName },
+  });
+  if (!verdict.send) return cancelOutOfDate(row, verdict.note, database);
+  if (isStage && application && !application.showApplicationStatus) {
+    return cancelOutOfDate(
+      row,
+      "Not sent: this workspace does not show application status to candidates.",
+      database,
+    );
+  }
+  const stageLabel = application?.candidateStageName ?? p.stageName ?? "";
+
   const branding = await getWorkspaceEmailBranding(row.workspaceId);
   const recipientLocale = resolveEmailLocale(p.recipientLocale);
   const { first, last } = splitName(p.candidateName ?? "");
-  const isStage = p.type === "stage";
+  const portalUrl = `${appBaseUrl()}/portal/applications/${p.applicationId}`;
+  const workspaceName = p.workspaceName ?? application?.companyName ?? "";
   const templateType = isStage ? "stage_change" : "rejection";
   const templateValues = {
     candidate_first_name: first,
     candidate_last_name: last,
     candidate_full_name: p.candidateName ?? "",
     job_title: p.jobTitle ?? "",
-    stage_name: isStage ? p.stageName : undefined,
-    company_name: p.workspaceName ?? "",
+    stage_name: isStage ? stageLabel : undefined,
+    company_name: workspaceName,
+    portal_link: portalUrl,
+    sender_name: (await loadActorName(row.actorId)) ?? workspaceName,
   };
 
   // A rejection can name its template (RejectDialog). `null` asks for the
@@ -1538,6 +1827,7 @@ async function deliverPipelineEmail(row: OutboxRow, database: typeof db = db): P
           row.workspaceId,
           chosenTemplateId,
           templateValues,
+          recipientLocale,
         )
       : null;
   const custom =
@@ -1548,6 +1838,7 @@ async function deliverPipelineEmail(row: OutboxRow, database: typeof db = db): P
           row.workspaceId,
           templateType,
           templateValues,
+          recipientLocale,
         ));
 
   const pipelineSubject = custom
@@ -1555,86 +1846,63 @@ async function deliverPipelineEmail(row: OutboxRow, database: typeof db = db): P
     : isStage
       ? candidateStageUpdateSubject({
           jobTitle: p.jobTitle ?? "",
-          stageName: p.stageName ?? "",
+          stageName: stageLabel,
           locale: recipientLocale,
         })
       : candidateRejectedSubject({
           jobTitle: p.jobTitle ?? "",
-          companyName: p.workspaceName ?? "",
+          companyName: workspaceName,
           locale: recipientLocale,
         });
 
+  const sendOptions = {
+    to: p.candidateEmail,
+    subject: pipelineSubject,
+    ...(await candidateDeliveryOptions(row, {
+      email: p.candidateEmail,
+      applicationId: p.applicationId,
+    })),
+  };
+  const brand = {
+    companyName: workspaceName,
+    companyLogoUrl: branding.logoUrl ?? undefined,
+    hideBranding: branding.hideBranding,
+    accentColor: branding.primaryColor ?? undefined,
+    socialLinks: branding.socialLinks,
+  };
+
   let delivered: Awaited<ReturnType<typeof sendWorkspaceEmail>> = false;
   try {
-    if (custom) {
-      delivered = await sendRecorded(
-        row,
-        database,
-        {
-          to: p.candidateEmail,
-          subject: pipelineSubject,
-          react: createElement(CustomTemplateEmail, {
-            bodyHtml: custom.bodyHtml,
-            companyName: p.workspaceName ?? "",
-            companyLogoUrl: branding.logoUrl ?? undefined,
-            hideBranding: branding.hideBranding,
-            accentColor: branding.primaryColor ?? undefined,
-            socialLinks: branding.socialLinks,
-          }),
-          ...deliveryOptions(row),
-        },
-        row.actorId,
-      );
-    } else if (isStage) {
-      delivered = await sendRecorded(
-        row,
-        database,
-        {
-          to: p.candidateEmail,
-          subject: pipelineSubject,
-          react: createElement(CandidateStageUpdate, {
-            candidateName: p.candidateName ?? "",
-            jobTitle: p.jobTitle ?? "",
-            stageName: p.stageName ?? "",
-            companyName: p.workspaceName ?? "",
-            companyLogoUrl: branding.logoUrl ?? undefined,
-            hideBranding: branding.hideBranding,
-            accentColor: branding.primaryColor ?? undefined,
-            socialLinks: branding.socialLinks,
-            portalUrl: p.applicationId
-              ? `${appBaseUrl()}/portal/applications/${p.applicationId}`
-              : undefined,
-            locale: recipientLocale,
-          }),
-          ...deliveryOptions(row),
-        },
-        row.actorId,
-      );
-    } else {
-      delivered = await sendRecorded(
-        row,
-        database,
-        {
-          to: p.candidateEmail,
-          subject: pipelineSubject,
-          react: createElement(CandidateRejected, {
-            candidateName: p.candidateName ?? "",
-            jobTitle: p.jobTitle ?? "",
-            companyName: p.workspaceName ?? "",
-            companyLogoUrl: branding.logoUrl ?? undefined,
-            hideBranding: branding.hideBranding,
-            accentColor: branding.primaryColor ?? undefined,
-            socialLinks: branding.socialLinks,
-            portalUrl: p.applicationId
-              ? `${appBaseUrl()}/portal/applications/${p.applicationId}`
-              : undefined,
-            locale: recipientLocale,
-          }),
-          ...deliveryOptions(row),
-        },
-        row.actorId,
-      );
-    }
+    delivered = await sendRecorded(
+      row,
+      database,
+      {
+        ...sendOptions,
+        react: custom
+          ? createElement(CustomTemplateEmail, {
+              ...brand,
+              bodyHtml: custom.bodyHtml,
+              locale: recipientLocale,
+            })
+          : isStage
+            ? createElement(CandidateStageUpdate, {
+                ...brand,
+                candidateName: greetingName(p.candidateName),
+                jobTitle: p.jobTitle ?? "",
+                stageName: stageLabel,
+                portalUrl,
+                locale: recipientLocale,
+              })
+            : createElement(CandidateRejected, {
+                ...brand,
+                candidateName: greetingName(p.candidateName),
+                jobTitle: p.jobTitle ?? "",
+                portalUrl,
+                locale: recipientLocale,
+              }),
+      },
+      row.actorId,
+    );
   } catch (error) {
     log.error(error, "pipeline email render/send failed");
   }
@@ -1654,9 +1922,9 @@ async function deliverPipelineEmail(row: OutboxRow, database: typeof db = db): P
     toEmail: p.candidateEmail,
     subject: pipelineSubject,
     outboxRowId: row.id,
-    textBody: isStage
-      ? `Application update for ${p.jobTitle ?? "the role"}: now in ${p.stageName ?? "a new stage"}.`
-      : `Application update for ${p.jobTitle ?? "the role"} at ${p.workspaceName ?? "the company"}: not moving forward.`,
+    delivered,
+    candidateId: application?.candidateId,
+    applicationId: p.applicationId,
   });
   return true;
 }
@@ -1900,6 +2168,7 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
     toEmail: payload.candidateEmail,
     subject: interviewSubject,
     outboxRowId: row.id,
+    delivered,
     textBody: summary,
   });
   return true;
@@ -1921,7 +2190,8 @@ async function deliverOfferWithdrawn(row: OutboxRow, database: typeof db = db): 
     );
     return false;
   }
-  if (!(await hasActiveCandidateRecipient(row.workspaceId, payload.candidateEmail))) {
+  const candidateId = await findActiveCandidateIdByEmail(row.workspaceId, payload.candidateEmail);
+  if (!candidateId) {
     await markFailed(row.id, "The candidate is no longer active.", database);
     return false;
   }
@@ -1939,7 +2209,7 @@ async function deliverOfferWithdrawn(row: OutboxRow, database: typeof db = db): 
       to: payload.candidateEmail,
       subject: withdrawnSubject,
       react: createElement(OfferWithdrawn, {
-        candidateName: payload.candidateName ?? "",
+        candidateName: greetingName(payload.candidateName),
         companyName: payload.companyName,
         companyLogoUrl: branding.logoUrl ?? undefined,
         hideBranding: branding.hideBranding,
@@ -1948,7 +2218,7 @@ async function deliverOfferWithdrawn(row: OutboxRow, database: typeof db = db): 
         jobTitle: payload.jobTitle,
         locale: recipientLocale,
       }),
-      ...deliveryOptions(row),
+      ...(await candidateDeliveryOptions(row, { email: payload.candidateEmail, candidateId })),
     },
     row.actorId,
   );
@@ -1966,7 +2236,8 @@ async function deliverOfferWithdrawn(row: OutboxRow, database: typeof db = db): 
     toEmail: payload.candidateEmail,
     subject: withdrawnSubject,
     outboxRowId: row.id,
-    textBody: `The offer for ${payload.jobTitle} at ${payload.companyName} has been withdrawn.`,
+    delivered,
+    candidateId,
   });
   return true;
 }
@@ -1990,22 +2261,30 @@ async function markSent(
     .where(eq(emailOutbox.id, id));
 }
 
+const RETRY_DELAY_SQL = sql.raw(
+  `CASE "attempts" ${RETRY_DELAYS_MINUTES.map(
+    (minutes, index) => `WHEN ${index + 1} THEN interval '${minutes} minutes'`,
+  ).join(" ")} ELSE interval '${RETRY_DELAYS_MINUTES[RETRY_DELAYS_MINUTES.length - 1]} minutes' END`,
+);
+
 /**
  * Record a failed attempt. `attempts` was already incremented when the row was
- * claimed, so this only decides between backoff and a terminal failure.
+ * claimed, so this only decides between backoff and a terminal failure. The
+ * delay grows across `RETRY_DELAYS_MINUTES`; the last failure ends the row as
+ * `failed` and tells the sender and the admins.
  */
 async function markFailed(id: string, message: string, database: typeof db = db) {
   // A row the provider accepted, or whose outcome is unknown, is never made retryable here.
   if (acceptedInFlight.has(id) || unknownOutcomeInFlight.has(id)) return;
   const detail = sendFailureDetail.get(id);
   sendFailureDetail.delete(id);
-  await database
+  const [updated] = await database
     .update(emailOutbox)
     .set({
       lastError: sanitizeDeliveryError(detail ? `${message} ${detail}` : message),
       nextRetryAt: sql`CASE
         WHEN ${emailOutbox.attempts} >= ${MAX_ATTEMPTS} THEN NULL
-        ELSE now() + (${emailOutbox.attempts} * interval '1 minute')
+        ELSE now() + (${RETRY_DELAY_SQL})
       END`,
       status: sql`CASE
         WHEN ${emailOutbox.attempts} >= ${MAX_ATTEMPTS} THEN 'failed'::text
@@ -2014,11 +2293,21 @@ async function markFailed(id: string, message: string, database: typeof db = db)
       lockedAt: null,
       lockedBy: null,
     })
-    .where(eq(emailOutbox.id, id));
+    .where(eq(emailOutbox.id, id))
+    .returning({
+      id: emailOutbox.id,
+      workspaceId: emailOutbox.workspaceId,
+      kind: emailOutbox.kind,
+      payload: emailOutbox.payload,
+      actorId: emailOutbox.actorId,
+      status: emailOutbox.status,
+      lastError: emailOutbox.lastError,
+    });
+  if (updated?.status === "failed") await alertPermanentFailure(updated);
 }
 
 async function markStale(id: string, message: string, database: typeof db = db) {
-  await database
+  const [updated] = await database
     .update(emailOutbox)
     .set({
       status: "failed",
@@ -2027,5 +2316,34 @@ async function markStale(id: string, message: string, database: typeof db = db) 
       lockedAt: null,
       lockedBy: null,
     })
-    .where(eq(emailOutbox.id, id));
+    .where(eq(emailOutbox.id, id))
+    .returning({
+      id: emailOutbox.id,
+      workspaceId: emailOutbox.workspaceId,
+      kind: emailOutbox.kind,
+      payload: emailOutbox.payload,
+      actorId: emailOutbox.actorId,
+      lastError: emailOutbox.lastError,
+    });
+  if (updated) await alertPermanentFailure(updated);
+}
+
+/**
+ * Closes a row whose announcement is no longer true (the candidate moved on, the
+ * rejection was undone). `cancelled` is terminal, is never claimed again and
+ * raises no failure alert: nothing went wrong, the email simply must not go out.
+ */
+async function cancelOutOfDate(row: OutboxRow, note: string, database: typeof db): Promise<"skipped"> {
+  await database
+    .update(emailOutbox)
+    .set({
+      status: "cancelled",
+      lastError: note,
+      nextRetryAt: null,
+      lockedAt: null,
+      lockedBy: null,
+    })
+    .where(eq(emailOutbox.id, row.id));
+  log.info({ outboxRowId: row.id, kind: row.kind }, "email not sent: no longer applicable");
+  return "skipped";
 }

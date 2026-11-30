@@ -11043,6 +11043,18 @@
       "documentDeclined": {
         "title": "Document needs another upload",
         "body": "Your upload for \"{title}\" was declined. Please upload it again."
+      },
+      "emailDeliveryFailed": {
+        "title": "Email to {recipient} could not be delivered",
+        "body": "Harly tried several times over several hours and gave up. Check the delivery log."
+      },
+      "emailBounced": {
+        "title": "Email to {recipient} bounced",
+        "body": "The address does not accept mail. Harly will not email it again until you remove it from the suppression list."
+      },
+      "emailComplained": {
+        "title": "{recipient} marked an email as spam",
+        "body": "Harly will not email this address again."
       }
     },
     "onboarding": {

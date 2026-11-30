@@ -10,6 +10,8 @@
  * hyphens (-), and dots (.).
  */
 
+import type { TemplateType } from "./shared";
+
 /**
  * Variables a template can use. Labels and group names live in the
  * `labels.emailTemplates` catalog; resolve them with `labelKey` and `group`.
@@ -36,6 +38,79 @@ export const TEMPLATE_VARIABLES = [
 ] as const;
 
 export type TemplateVariableKey = (typeof TEMPLATE_VARIABLES)[number]["key"];
+
+const CANDIDATE_VARIABLES = [
+  "candidate_first_name",
+  "candidate_last_name",
+  "candidate_full_name",
+] as const satisfies readonly TemplateVariableKey[];
+
+/**
+ * Variables the sender really fills for each template type. A variable outside
+ * this list would be sent as an empty string, so the editor only offers these
+ * and saving a template that uses any other is refused.
+ */
+export const TEMPLATE_VARIABLES_BY_TYPE: Record<TemplateType, readonly TemplateVariableKey[]> = {
+  general: [...CANDIDATE_VARIABLES, "job_title", "company_name", "sender_name"],
+  screening: [...CANDIDATE_VARIABLES, "job_title", "company_name", "sender_name"],
+  stage_change: [
+    ...CANDIDATE_VARIABLES,
+    "job_title",
+    "stage_name",
+    "company_name",
+    "portal_link",
+    "sender_name",
+  ],
+  rejection: [...CANDIDATE_VARIABLES, "job_title", "company_name", "portal_link", "sender_name"],
+  offer: [
+    ...CANDIDATE_VARIABLES,
+    "job_title",
+    "company_name",
+    "offer_salary",
+    "offer_expiry",
+    "offer_start_date",
+    "offer_url",
+  ],
+  interview_invite: [
+    ...CANDIDATE_VARIABLES,
+    "job_title",
+    "company_name",
+    "interview_date",
+    "interview_time",
+    "interview_location",
+    "interview_duration",
+    "interviewer_name",
+  ],
+};
+
+/** The variable definitions a template of this type may use, in display order. */
+export function variablesForType(type: TemplateType) {
+  const allowed = new Set<string>(TEMPLATE_VARIABLES_BY_TYPE[type]);
+  return TEMPLATE_VARIABLES.filter((variable) => allowed.has(variable.key));
+}
+
+/** Keep only the values a template of this type receives, so a preview matches what is sent. */
+export function valuesForType(type: TemplateType, values: TemplateValues): TemplateValues {
+  const allowed = new Set<string>(TEMPLATE_VARIABLES_BY_TYPE[type]);
+  return Object.fromEntries(
+    Object.entries(values).filter(([key]) => allowed.has(key)),
+  ) as TemplateValues;
+}
+
+/**
+ * Known variables a template references that its type never fills. They would
+ * reach the candidate as blanks. Unknown variables are reported separately by
+ * `findUnknownVariables`.
+ */
+export function findUnavailableVariables(template: string, type: TemplateType): string[] {
+  const allowed = new Set<string>(TEMPLATE_VARIABLES_BY_TYPE[type]);
+  const unavailable = new Set<string>();
+  for (const match of template.matchAll(VARIABLE_REGEX)) {
+    const canonical = canonicalizeKey(match[1]!);
+    if (KNOWN_KEYS.has(canonical) && !allowed.has(canonical)) unavailable.add(match[1]!);
+  }
+  return [...unavailable];
+}
 
 export type TemplateValues = Partial<Record<TemplateVariableKey, string>>;
 

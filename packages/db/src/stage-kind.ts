@@ -265,3 +265,17 @@ export function stageIsAnyKindSql(
     sql`, `,
   )})`;
 }
+
+/**
+ * The stage name a candidate may see, in the portal and in every email. A
+ * stage's `publicName` wins; without one the stage `name` is shown. Internal
+ * working names must be given a `publicName` before they are safe to show, so
+ * every candidate-facing surface goes through this resolver.
+ */
+export function candidateFacingStageName(stage: {
+  name: string;
+  publicName?: string | null;
+}): string {
+  const publicName = stage.publicName?.trim();
+  return publicName ? publicName : stage.name;
+}
