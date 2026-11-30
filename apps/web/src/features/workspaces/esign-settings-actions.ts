@@ -9,6 +9,7 @@ import { db, workspaceSettings } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
+import { logAuditEvent } from "@/lib/audit-log";
 import {
   clearIntegrationHealth,
   recordIntegrationFailure,
@@ -174,6 +175,32 @@ export async function saveOfferSignatureChannelAction(
     .update(workspaceSettings)
     .set({ offerSignatureChannel: channel, updatedAt: new Date() })
     .where(eq(workspaceSettings.organizationId, context.organization.id));
+
+  revalidatePath(SETTINGS_PATH);
+  return { ok: true };
+}
+
+/** Turn the "offers need approval before they are sent" policy on or off. */
+export async function saveOffersRequireApprovalAction(
+  required: boolean,
+): Promise<EsignSettingsActionResult> {
+  assertNotDemo();
+  const context = await requirePermission("integrations:manage");
+
+  await db
+    .update(workspaceSettings)
+    .set({ offersRequireApproval: required, updatedAt: new Date() })
+    .where(eq(workspaceSettings.organizationId, context.organization.id));
+  await logAuditEvent({
+    workspaceId: context.organization.id,
+    actorId: context.user.id,
+    actorEmail: context.user.email,
+    action: "workspace.offers_require_approval_changed",
+    resourceType: "workspace",
+    resourceId: context.organization.id,
+    severity: "info",
+    metadata: { required },
+  });
 
   revalidatePath(SETTINGS_PATH);
   return { ok: true };

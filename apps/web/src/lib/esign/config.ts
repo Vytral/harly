@@ -29,6 +29,8 @@ export type WorkspaceEsignStatus = {
    */
   webhookSecret: string | null;
   offerSignatureChannel: "email" | "esign" | "native";
+  /** Offers need an approval from someone with `offers:approve` before they can be sent. */
+  offersRequireApproval: boolean;
   encryptionReady: boolean;
 };
 
@@ -81,6 +83,7 @@ export async function getWorkspaceEsignStatus(
       docusealApiTokenCiphertext: workspaceSettings.docusealApiTokenCiphertext,
       docusealWebhookSecret: workspaceSettings.docusealWebhookSecret,
       offerSignatureChannel: workspaceSettings.offerSignatureChannel,
+      offersRequireApproval: workspaceSettings.offersRequireApproval,
     })
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, workspaceId))
@@ -98,6 +101,7 @@ export async function getWorkspaceEsignStatus(
     hasWebhookSecret: Boolean(row?.docusealWebhookSecret),
     webhookSecret: row?.docusealWebhookSecret ?? null,
     offerSignatureChannel: channel,
+    offersRequireApproval: Boolean(row?.offersRequireApproval),
     encryptionReady: isEncryptionConfigured(),
   };
 }

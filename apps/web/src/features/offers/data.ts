@@ -104,7 +104,7 @@ export async function listOffersForCandidate(
     ? await loadApprovals(workspace.id, rows.map((row) => row.id))
     : new Map<string, ApprovalRow[]>();
 
-  return rows.map(({ approvedTermsHash, letterTemplateId, ...row }) => {
+  return rows.map(({ approvedTermsHash, ...row }) => {
     const hash = hashOfferTerms({
       title: row.title,
       salaryAmount: row.salaryAmount,
@@ -114,7 +114,7 @@ export async function listOffersForCandidate(
       startDate: row.startDate,
       expiresAt: row.expiresAt,
       notes: row.notes,
-      letterTemplateId,
+      letterTemplateId: row.letterTemplateId,
     });
     const rounds = approvals.get(row.id) ?? [];
     return {

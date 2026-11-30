@@ -1237,7 +1237,7 @@ async function authorizeGenerateTarget(context: DocumentPermissionContext["conte
 }
 
 /** Fill the template for one application without saving anything. */
-export async function previewTemplateDocument(input: { templateId: string; applicationId: string }): Promise<{ ok: boolean; error?: string; title?: string; html?: string; blank?: string[] }> {
+export async function previewTemplateDocument(input: { templateId: string; applicationId: string; offerId?: string }): Promise<{ ok: boolean; error?: string; title?: string; html?: string; blank?: string[] }> {
   const t = await getTranslations("server.documents.actions");
   const permission = await documentContext(t, "documents:manage");
   if (permission.error) return { ok: false, error: permission.error };
@@ -1245,7 +1245,8 @@ export async function previewTemplateDocument(input: { templateId: string; appli
   const denied = await authorizeGenerateTarget(context, input.applicationId, t);
   if (denied) return { ok: false, error: denied };
   if (!z.uuid().safeParse(input.templateId).success) return { ok: false, error: t("chooseTemplate") };
-  const rendered = await renderTemplateForApplication({ workspaceId: context.organization.id, actorId: context.user.id, templateId: input.templateId, applicationId: input.applicationId });
+  if (input.offerId !== undefined && !z.uuid().safeParse(input.offerId).success) return { ok: false, error: t("applicationNotFound") };
+  const rendered = await renderTemplateForApplication({ workspaceId: context.organization.id, actorId: context.user.id, templateId: input.templateId, applicationId: input.applicationId, offerId: input.offerId });
   if (!rendered.ok) return { ok: false, error: rendered.error };
   return { ok: true, title: rendered.title, html: rendered.body, blank: rendered.blank };
 }
@@ -1254,7 +1255,7 @@ export async function previewTemplateDocument(input: { templateId: string; appli
  * Generate the PDF for one candidate application and save it to the library,
  * linked to the application and its candidate. Each click makes a new document.
  */
-export async function generateDocumentFromTemplate(input: { templateId: string; applicationId: string }): Promise<DocumentActionResult> {
+export async function generateDocumentFromTemplate(input: { templateId: string; applicationId: string; offerId?: string }): Promise<DocumentActionResult> {
   const t = await getTranslations("server.documents.actions");
   const permission = await documentContext(t, "documents:manage");
   if (permission.error) return { ok: false, error: permission.error };
@@ -1262,7 +1263,8 @@ export async function generateDocumentFromTemplate(input: { templateId: string; 
   const denied = await authorizeGenerateTarget(context, input.applicationId, t);
   if (denied) return { ok: false, error: denied };
   if (!z.uuid().safeParse(input.templateId).success) return { ok: false, error: t("chooseTemplate") };
-  const rendered = await renderTemplateForApplication({ workspaceId: context.organization.id, actorId: context.user.id, templateId: input.templateId, applicationId: input.applicationId });
+  if (input.offerId !== undefined && !z.uuid().safeParse(input.offerId).success) return { ok: false, error: t("applicationNotFound") };
+  const rendered = await renderTemplateForApplication({ workspaceId: context.organization.id, actorId: context.user.id, templateId: input.templateId, applicationId: input.applicationId, offerId: input.offerId });
   if (!rendered.ok) return { ok: false, error: rendered.error };
   const result = await generateDocumentForWorkflow({
     workspaceId: context.organization.id,

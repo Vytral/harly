@@ -274,7 +274,7 @@ type Scan = {
 function pickNextStep(scans: Scan[], now: Date): PortalNextStepData | null {
   for (const { application, offer } of scans) {
     if (offer?.status === "sent" && !(offer.expiresAt && offer.expiresAt <= now)) {
-      return { kind: "offer", applicationId: application.id, jobTitle: application.jobTitle, offerTitle: offer.title };
+      return { kind: "offer", applicationId: application.id, jobTitle: application.jobTitle, offerTitle: offer.title, requiresSignature: offer.signing !== "none" };
     }
   }
   for (const { application, requests } of scans) {

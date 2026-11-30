@@ -51,6 +51,12 @@ export async function getOrCreateNativeOfferDocument(input: {
   workspaceId: string;
   offer: Offer;
   carryFields?: NativeSnapshotField[] | null;
+  /**
+   * Replace a stale letter even though the offer is not a draft. Only the
+   * deadline extension sets this; otherwise a letter that is already out is
+   * never touched.
+   */
+  regenerate?: boolean;
 }): Promise<{ documentId: string; fieldsSnapshot: unknown } | null> {
   const termsHash = hashOfferTerms(input.offer);
   const [existing] = await db
@@ -69,7 +75,8 @@ export async function getOrCreateNativeOfferDocument(input: {
     )
     .limit(1);
   if (existing) {
-    if (input.offer.letterTermsHash === termsHash) {
+    const mayReplace = input.offer.status === "draft" || input.regenerate === true;
+    if (!mayReplace || input.offer.letterTermsHash === termsHash) {
       return {
         documentId: existing.documentId,
         fieldsSnapshot: existing.fieldsSnapshot,

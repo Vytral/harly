@@ -1,7 +1,10 @@
 import { z } from "zod";
 
 import {
+  offerApprovalDecisionSchema,
+  offerApprovalRequestSchema,
   offerCreateSchema,
+  offerDeadlineSchema,
   offerDecisionSchema,
   offerUpdateSchema,
 } from "@/server/api/schemas";
@@ -25,6 +28,11 @@ const offerSchema = z.object({
   notes: z.string().nullable(),
   decidedAt: z.string().nullable().optional(),
   sentAt: z.string().nullable().optional(),
+  declineReasonCode: z.string().nullable().optional(),
+  declineReason: z.string().nullable().optional(),
+  supersedesOfferId: z.string().uuid().nullable().optional(),
+  letterTemplateId: z.string().uuid().nullable().optional(),
+  approvedAt: z.string().nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });
@@ -158,6 +166,89 @@ export const withdrawOfferContract = defineContract({
   },
 });
 
+export const requestOfferApprovalContract = defineContract({
+  method: "POST",
+  path: "/api/v1/offers/{id}/approval",
+  operationId: "requestOfferApproval",
+  summary: "Request offer approval",
+  description:
+    "Ask the approvers to review a draft offer's current terms. Only when the workspace requires approval. The offer becomes `pending_approval` and cannot be sent or edited until it is approved, rejected or the request is cancelled.",
+  tags: ["Offers"],
+  auth: { scopes: ["offers:write"] },
+  idempotent: true,
+  parameters: { path: offerIdPath },
+  requestBody: offerApprovalRequestSchema,
+  responses: {
+    200: successEnvelopeSchema(offerSchema),
+    401: errorEnvelopeSchema,
+    403: errorEnvelopeSchema,
+    404: errorEnvelopeSchema,
+    409: errorEnvelopeSchema,
+  },
+});
+
+export const cancelOfferApprovalContract = defineContract({
+  method: "DELETE",
+  path: "/api/v1/offers/{id}/approval",
+  operationId: "cancelOfferApproval",
+  summary: "Cancel an approval request",
+  description: "Take back a pending approval request. The offer returns to `draft`.",
+  tags: ["Offers"],
+  auth: { scopes: ["offers:write"] },
+  parameters: { path: offerIdPath },
+  responses: {
+    200: successEnvelopeSchema(offerSchema),
+    401: errorEnvelopeSchema,
+    403: errorEnvelopeSchema,
+    404: errorEnvelopeSchema,
+    409: errorEnvelopeSchema,
+  },
+});
+
+export const decideOfferApprovalContract = defineContract({
+  method: "POST",
+  path: "/api/v1/offers/{id}/approval/decision",
+  operationId: "decideOfferApproval",
+  summary: "Approve or reject an offer",
+  description:
+    "Approve or reject an offer that is `pending_approval`. The key's creator must hold the `offers:approve` permission and cannot be the person who requested the approval. Rejecting needs a comment.",
+  tags: ["Offers"],
+  auth: { scopes: ["offers:approve"] },
+  idempotent: true,
+  parameters: { path: offerIdPath },
+  requestBody: offerApprovalDecisionSchema,
+  responses: {
+    200: successEnvelopeSchema(offerSchema),
+    401: errorEnvelopeSchema,
+    403: errorEnvelopeSchema,
+    404: errorEnvelopeSchema,
+    409: errorEnvelopeSchema,
+    422: errorEnvelopeSchema,
+  },
+});
+
+export const extendOfferDeadlineContract = defineContract({
+  method: "POST",
+  path: "/api/v1/offers/{id}/deadline",
+  operationId: "extendOfferDeadline",
+  summary: "Extend the offer deadline",
+  description:
+    "Move the respond-by date (`expiresAt`) of a `sent` or `expired` offer to a later one. The letter and signature request are rebuilt for the new date, reminders restart and the candidate is notified. An expired offer is reopened.",
+  tags: ["Offers"],
+  auth: { scopes: ["offers:write"] },
+  idempotent: true,
+  parameters: { path: offerIdPath },
+  requestBody: offerDeadlineSchema,
+  responses: {
+    200: successEnvelopeSchema(offerSchema),
+    401: errorEnvelopeSchema,
+    403: errorEnvelopeSchema,
+    404: errorEnvelopeSchema,
+    409: errorEnvelopeSchema,
+    422: errorEnvelopeSchema,
+  },
+});
+
 export const offersContracts = [
   listOffersContract,
   createOfferContract,
@@ -166,4 +257,8 @@ export const offersContracts = [
   sendOfferContract,
   decideOfferContract,
   withdrawOfferContract,
+  requestOfferApprovalContract,
+  cancelOfferApprovalContract,
+  decideOfferApprovalContract,
+  extendOfferDeadlineContract,
 ] as const;

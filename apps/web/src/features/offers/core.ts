@@ -263,7 +263,9 @@ export function canDownloadOfferLetter(
   status: string,
   purpose: string | null,
 ): boolean {
-  return status !== "withdrawn" && (status !== "draft" || purpose === "placement");
+  if (status === "withdrawn") return false;
+  const isUnsent = status === "draft" || status === "pending_approval";
+  return !isUnsent || purpose === "placement";
 }
 
 export type OfferRecipient = {

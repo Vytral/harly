@@ -609,6 +609,7 @@ export const documentTools = [
     input: z.object({
       templateId: idField("Template id", "documents_list_templates"),
       applicationId: idField("Application to fill the template for", "candidates_get"),
+      offerId: z.string().uuid().optional().describe("Fill the offer variables from this offer (offers_list). Defaults to the application's current draft, sent or accepted offer."),
     }),
     async run(input) {
       const res = assertOk(await previewTemplateDocument(input), "Preview failed.");
@@ -628,6 +629,7 @@ export const documentTools = [
     input: z.object({
       templateId: idField("Template id", "documents_list_templates"),
       applicationId: idField("Application to generate for", "candidates_get"),
+      offerId: z.string().uuid().optional().describe("Fill the offer variables from this offer (offers_list). Defaults to the application's current draft, sent or accepted offer."),
     }),
     async run(input, ctx) {
       const res = assertOk(await generateDocumentFromTemplate(input), "Document could not be generated.");

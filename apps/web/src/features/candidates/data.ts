@@ -1597,6 +1597,12 @@ export async function getCandidateProfile(candidateId: string) {
         "offer.accepted": tl("offerAccepted"),
         "offer.declined": tl("offerDeclined"),
         "offer.withdrawn": tl("offerWithdrawn"),
+        "offer.expired": tl("offerExpired"),
+        "offer.deadline_extended": tl("offerDeadlineExtended"),
+        "offer.approval_requested": tl("offerApprovalRequested"),
+        "offer.approval_approved": tl("offerApprovalApproved"),
+        "offer.approval_rejected": tl("offerApprovalRejected"),
+        "offer.approval_cancelled": tl("offerApprovalCancelled"),
       };
       const title = textFromMetadata(event.metadata, "title");
       return {

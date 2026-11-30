@@ -110,7 +110,7 @@ export const AGENT_WRITE_TOOL_PERMISSIONS: Record<AgentWriteTool, Permission> = 
   addCandidateTag: "candidates:edit",
   createOffer: "offers:manage",
   sendOffer: "offers:manage",
-  decideOffer: "offers:manage",
+  decideOffer: "offers:decide",
   scheduleInterview: "interviews:manage",
   addToTalentPool: "candidates:edit",
   assignFromPoolToJob: "candidates:move",

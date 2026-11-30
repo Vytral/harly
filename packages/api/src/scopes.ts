@@ -22,6 +22,7 @@ export const API_SCOPES = [
   "offers:read",
   "offers:write",
   "offers:decide",
+  "offers:approve",
   "scorecards:read",
   "scorecards:write",
   "tasks:read",

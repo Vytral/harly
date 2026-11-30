@@ -84,8 +84,9 @@ either.
 | `applications:reject` | `POST /applications/{id}/reject` |
 | `applications:hire` | `POST /applications/{id}/hire` |
 | `interviews:read` / `interviews:write` | List, read, schedule, update, cancel, and complete interviews |
-| `offers:read` / `offers:write` | List, read, draft, update and send offers; `offers:write` also covers `offers:decide` for older keys |
-| `offers:decide` | Record a decision on an offer and withdraw it |
+| `offers:read` / `offers:write` | List, read, draft, update and send offers, request approval and extend the respond-by deadline; `offers:write` also covers `offers:decide` for older keys |
+| `offers:decide` | Record a decision on an offer (with the candidate's decline reason) and withdraw it |
+| `offers:approve` | Approve or reject an offer that is waiting for approval (`POST /offers/{id}/approval/decision`). The key's creator also needs the `offers:approve` permission and cannot decide their own request. Requesting approval, cancelling the request and extending the deadline use `offers:write`. |
 | `scorecards:read` / `scorecards:write` | List and create scorecards |
 | `tasks:read` / `tasks:write` | List, read, create, update, and delete tasks |
 | `pool:read` / `pool:write` | List, add, remove, and assign talent-pool entries |

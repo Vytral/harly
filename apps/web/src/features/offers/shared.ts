@@ -108,6 +108,8 @@ export type CandidateOfferItem = {
   declineReason: string | null;
   /** The earlier offer this one replaces, when the offer was re-issued. */
   supersedesOfferId: string | null;
+  /** Workspace document template the letter is rendered from (null: built-in). */
+  letterTemplateId: string | null;
   /** The workspace requires approval before an offer can be sent. */
   requiresApproval: boolean;
   /** The current terms were approved (or approval is not required). */
