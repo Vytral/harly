@@ -102,7 +102,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@apidevtools/swagger-parser": "^12.1.0",
+    "@apidevtools/swagger-parser": "^13.1.0",
     "@formatjs/icu-messageformat-parser": "3.5.23",
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.3.5",
@@ -115,7 +115,7 @@
     "@types/sanitize-html": "^2.16.2",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.6",
-    "google-auth-library": "^10.7.0",
+    "google-auth-library": "^11.3.4",
     "pino-pretty": "^13.2.0",
     "resend": "^6.41.0",
     "tailwindcss": "^4.3.5",
