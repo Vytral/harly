@@ -14,7 +14,7 @@ import {
 } from "@harly/db";
 
 import { getTranslations } from "@/i18n/server";
-import { createCandidatePortalNotification } from "@/features/portal/notify";
+import { createLocalizedPortalNotification } from "@/features/portal/notify";
 import { enqueueEmailOutbox, processEmailOutbox } from "@/lib/email/outbox-processor";
 import { isSignableNativeFieldsSnapshot, type NativeSnapshotField } from "@/lib/esign/native/fields";
 import {
@@ -224,13 +224,11 @@ async function sendCandidateReminder(
     .returning({ id: offers.id });
   if (!claimed) return false;
 
-  const t = await getTranslations("server.offers.actions");
-  await createCandidatePortalNotification({
+  await createLocalizedPortalNotification({
     workspaceId: offer.workspaceId,
     candidateId: offer.candidateId,
     type: variant === "reminder" ? "offer.reminder" : "offer.deadline_extended",
-    title: t(variant === "reminder" ? "candidateOfferReminderTitle" : "candidateOfferExtendedTitle"),
-    body: offer.title,
+    params: { offerTitle: offer.title },
     href: `/portal/applications/${offer.applicationId}`,
     metadata: { applicationId: offer.applicationId },
   }).catch((error: unknown) => log.error({ error }, "offer reminder: portal notification failed"));

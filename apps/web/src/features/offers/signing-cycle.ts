@@ -31,7 +31,7 @@ const IN_FLIGHT_ENVELOPE_STATUSES = ["sent", "delivered"];
  * withdrawal, expiry, a terms edit).
  *
  * The provider call is not made here (it must never run while rows are
- * locked): archive `providerSubmissionId` with `revokeOfferSigning` after the
+ * locked): archive `providerSubmissionId` with `revokeProviderSubmission` after the
  * transaction commits.
  */
 export async function voidOfferSigningCycle(

@@ -1,18 +1,12 @@
 import "server-only";
 
-import { and, eq, inArray, notInArray, or } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
-import {
-  activityEvents,
-  db,
-  documents,
-  offers,
-  signatureEnvelopes,
-  signatureEvents,
-  signatureRecipients,
-} from "@harly/db";
+import { activityEvents, db, offerApprovals, offers } from "@harly/db";
 
-import { revokeOfferSigning } from "@/lib/esign/offer-signing";
+import { archiveProviderSubmission, revokeProviderSubmission } from "@/lib/esign/offer-cycle";
+import { OPEN_OFFER_STATUSES } from "./shared";
+import { voidOfferSigningCycle } from "./signing-cycle";
 import { createLogger } from "@/lib/logger";
 
 const log = createLogger("offers-close");
@@ -34,6 +28,8 @@ export type ClosedOffer = {
   previousStatus: "draft" | "sent";
   /** DocuSeal submission to archive; null for email-only and native offers. */
   esignSubmissionId: string | null;
+  /** The local envelope that was voided, flagged for retry if the archive fails. */
+  esignEnvelopeId: string | null;
 };
 
 /** The provider refused to archive a signing request, so the offer stays open. */
@@ -47,19 +43,6 @@ export class OfferSigningRevocationError extends Error {
   }
 }
 
-const SETTLED_ENVELOPE_STATUSES = ["completed", "declined", "voided"];
-
-function needsProviderRevocation(offer: {
-  status: string;
-  esignSubmissionId: string | null;
-}): offer is { status: string; esignSubmissionId: string } {
-  return (
-    offer.status === "sent" &&
-    Boolean(offer.esignSubmissionId) &&
-    !offer.esignSubmissionId?.startsWith("native:")
-  );
-}
-
 /**
  * Close every open (draft or sent) offer of an application that is being
  * rejected, withdrawn or hired outside the offer-acceptance flow, or whose
@@ -67,18 +50,19 @@ function needsProviderRevocation(offer: {
  *
  * Per offer, inside the caller's transaction:
  *  - the offer becomes `withdrawn` and records `decidedAt`;
- *  - its signature envelope is voided: recipients who have not signed are
- *    marked voided (signed rows keep their evidence), the envelope gets a void
- *    reason, and the offer letter document returns to `unsigned`;
+ *  - a pending approval request is cancelled;
+ *  - its signing cycle is closed with `voidOfferSigningCycle` (the same code
+ *    as withdrawing the offer by hand): envelope and unsigned recipients
+ *    voided, the letter no longer "pending signature";
  *  - an `offer.withdrawn` activity entry records why.
  *
  * DocuSeal submissions live outside the database. With
- * `signingRevocation: "immediate"` they are archived before the offer is
- * marked withdrawn and a failure throws `OfferSigningRevocationError`, so a
- * live signing link is never left behind a withdrawn offer (the same rule as
- * withdrawing the offer by hand). With `"deferred"` the caller must call
- * `revokeClosedOfferSigning` after its transaction commits; use it where the
- * outcome must not depend on a provider (a candidate already signed elsewhere).
+ * `signingRevocation: "immediate"` they are archived before the transaction
+ * commits and a failure throws `OfferSigningRevocationError`, so a live signing
+ * link is never left behind a withdrawn offer. With `"deferred"` the caller
+ * must call `revokeClosedOfferSigning` after its transaction commits; use it
+ * where the outcome must not depend on a provider (a candidate already signed
+ * elsewhere).
  *
  * The candidate is not emailed: the rejection email, or the fact that they
  * were hired, already explains what happened to the offer.
@@ -98,55 +82,61 @@ export async function closeOffersForApplication(
       id: offers.id,
       title: offers.title,
       status: offers.status,
-      esignSubmissionId: offers.esignSubmissionId,
-      signatureEnvelopeRefId: offers.signatureEnvelopeRefId,
     })
     .from(offers)
     .where(
       and(
         eq(offers.workspaceId, input.workspaceId),
         eq(offers.applicationId, input.applicationId),
-        or(eq(offers.status, "draft"), eq(offers.status, "sent")),
+        inArray(offers.status, [...OPEN_OFFER_STATUSES]),
       ),
     )
     .for("update");
   if (open.length === 0) return [];
 
-  if (input.signingRevocation === "immediate") {
-    for (const offer of open) {
-      if (!needsProviderRevocation(offer)) continue;
-      const revoked = await revokeOfferSigning({
-        workspaceId: input.workspaceId,
-        esignSubmissionId: offer.esignSubmissionId,
-      });
-      if (!revoked) throw new OfferSigningRevocationError(offer.id);
-    }
-  }
-
   const now = new Date();
+  const openIds = open.map((offer) => offer.id);
   await tx
     .update(offers)
     .set({ status: "withdrawn", decidedAt: now, updatedAt: now })
     .where(
+      and(eq(offers.workspaceId, input.workspaceId), inArray(offers.id, openIds)),
+    );
+  await tx
+    .update(offerApprovals)
+    .set({ status: "cancelled", decidedAt: now, updatedAt: now })
+    .where(
       and(
-        eq(offers.workspaceId, input.workspaceId),
-        inArray(
-          offers.id,
-          open.map((offer) => offer.id),
-        ),
+        eq(offerApprovals.workspaceId, input.workspaceId),
+        inArray(offerApprovals.offerId, openIds),
+        eq(offerApprovals.status, "pending"),
       ),
     );
 
+  const closed: ClosedOffer[] = [];
   for (const offer of open) {
-    if (offer.signatureEnvelopeRefId) {
-      await voidOfferEnvelope(tx, {
+    const cycle = await voidOfferSigningCycle(tx, {
+      workspaceId: input.workspaceId,
+      offerId: offer.id,
+      reason: input.reason,
+    });
+    if (
+      input.signingRevocation === "immediate" &&
+      !(await archiveProviderSubmission({
         workspaceId: input.workspaceId,
-        envelopeId: offer.signatureEnvelopeRefId,
-        offerId: offer.id,
-        reason: input.reason,
-        now,
-      });
+        submissionId: cycle.providerSubmissionId,
+      }))
+    ) {
+      throw new OfferSigningRevocationError(offer.id);
     }
+    closed.push({
+      id: offer.id,
+      applicationId: input.applicationId,
+      title: offer.title,
+      previousStatus: offer.status === "sent" ? "sent" : "draft",
+      esignSubmissionId: cycle.providerSubmissionId,
+      esignEnvelopeId: cycle.envelopeId,
+    });
   }
 
   await tx.insert(activityEvents).values(
@@ -164,93 +154,7 @@ export async function closeOffersForApplication(
     })),
   );
 
-  return open.map((offer) => ({
-    id: offer.id,
-    applicationId: input.applicationId,
-    title: offer.title,
-    previousStatus: offer.status === "sent" ? ("sent" as const) : ("draft" as const),
-    esignSubmissionId: needsProviderRevocation(offer)
-      ? offer.esignSubmissionId
-      : null,
-  }));
-}
-
-async function voidOfferEnvelope(
-  tx: Tx,
-  input: {
-    workspaceId: string;
-    envelopeId: string;
-    offerId: string;
-    reason: OfferClosureReason;
-    now: Date;
-  },
-): Promise<void> {
-  const [envelope] = await tx
-    .update(signatureEnvelopes)
-    .set({
-      status: "voided",
-      voidedAt: input.now,
-      voidReason: input.reason,
-      lastEventAt: input.now,
-      updatedAt: input.now,
-    })
-    .where(
-      and(
-        eq(signatureEnvelopes.workspaceId, input.workspaceId),
-        eq(signatureEnvelopes.id, input.envelopeId),
-        notInArray(signatureEnvelopes.status, SETTLED_ENVELOPE_STATUSES),
-      ),
-    )
-    .returning({
-      id: signatureEnvelopes.id,
-      provider: signatureEnvelopes.provider,
-    });
-  // Already completed, declined or voided: nothing left to cancel.
-  if (!envelope) return;
-
-  // Signers who already signed keep their status and timestamp as evidence.
-  await tx
-    .update(signatureRecipients)
-    .set({ status: "voided", updatedAt: input.now })
-    .where(
-      and(
-        eq(signatureRecipients.workspaceId, input.workspaceId),
-        eq(signatureRecipients.envelopeId, envelope.id),
-        notInArray(signatureRecipients.status, ["signed", "declined", "voided"]),
-      ),
-    );
-
-  await tx
-    .update(documents)
-    .set({
-      signatureStatus: "unsigned",
-      signatureProvider: null,
-      signatureEnvelopeId: null,
-      signatureEnvelopeRefId: null,
-      signatureUrl: null,
-      expiresAt: null,
-      updatedAt: input.now,
-    })
-    .where(
-      and(
-        eq(documents.workspaceId, input.workspaceId),
-        eq(documents.signatureEnvelopeRefId, envelope.id),
-        eq(documents.signatureStatus, "pending"),
-      ),
-    );
-
-  await tx
-    .insert(signatureEvents)
-    .values({
-      workspaceId: input.workspaceId,
-      envelopeId: envelope.id,
-      eventKey: `${envelope.provider}:${envelope.id}:voided`,
-      eventType: "voided",
-      generatedAt: input.now,
-      payload: { offerId: input.offerId, reason: input.reason },
-      processedAt: input.now,
-    })
-    .onConflictDoNothing();
+  return closed;
 }
 
 /**
@@ -267,19 +171,12 @@ export async function revokeClosedOfferSigning(input: {
   const failed: ClosedOffer[] = [];
   for (const offer of input.closedOffers) {
     if (!offer.esignSubmissionId) continue;
-    try {
-      const revoked = await revokeOfferSigning({
-        workspaceId: input.workspaceId,
-        esignSubmissionId: offer.esignSubmissionId,
-      });
-      if (!revoked) failed.push(offer);
-    } catch (error) {
-      log.error(
-        { error, offerId: offer.id },
-        "closed offer's signature request could not be archived",
-      );
-      failed.push(offer);
-    }
+    const revoked = await revokeProviderSubmission({
+      workspaceId: input.workspaceId,
+      submissionId: offer.esignSubmissionId,
+      envelopeId: offer.esignEnvelopeId,
+    });
+    if (!revoked) failed.push(offer);
   }
   if (failed.length > 0) {
     log.warn(

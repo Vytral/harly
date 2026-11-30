@@ -5,7 +5,6 @@ import { and, asc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import {
   activityEvents,
   applications,
-  candidatePortalNotifications,
   candidates,
   db,
   documentRequestPackages,
@@ -15,6 +14,7 @@ import {
   notifications,
 } from "@harly/db";
 
+import { createLocalizedPortalNotification } from "@/features/portal/notify";
 import { withNotificationCopy } from "@/features/notifications/copy";
 import {
   REQUEST_REMINDER_INTERVAL_HOURS,
@@ -170,20 +170,14 @@ export async function createDocumentRequestsForWorkflow(input: {
     });
 
     const count = inserted.length;
-    await tx.insert(candidatePortalNotifications).values({
+    await createLocalizedPortalNotification({
+      database: tx,
       workspaceId: input.workspaceId,
       candidateId: application.candidateId,
       type: "document_requested",
-      title: count === 1 ? "A document was requested" : `${count} documents were requested`,
-      body:
-        count === 1
-          ? `Please upload: ${input.items[0]!.title.trim()}.`
-          : `You have ${count} documents to upload for your application.`,
+      params: { count, title: input.items[0]!.title.trim() },
       href: `/portal/applications/${application.id}`,
-      metadata: withNotificationCopy(
-        { applicationId: application.id, count, source: "workflow" },
-        { key: "documentRequested", values: { count, title: input.items[0]!.title.trim() } },
-      ),
+      metadata: { applicationId: application.id, count, source: "workflow" },
     });
 
     return {
@@ -298,17 +292,13 @@ export async function expireOverdueDocumentRequestPackages(
         type: "document.package_expired",
         metadata: { packageId: row.id, applicationId: original.applicationId, source: "system" },
       });
-      await tx.insert(candidatePortalNotifications).values({
+      await createLocalizedPortalNotification({
+        database: tx,
         workspaceId: row.workspaceId,
         candidateId: original.candidateId,
         type: "document_expired",
-        title: "Document request expired",
-        body: "A document request passed its deadline. Contact the recruiting team if you need more time.",
         href: `/portal/applications/${original.applicationId}`,
-        metadata: withNotificationCopy(
-          { packageId: row.id, applicationId: original.applicationId, source: "system" },
-          { key: "documentRequestExpired" },
-        ),
+        metadata: { packageId: row.id, applicationId: original.applicationId, source: "system" },
       });
     }
     return expired.map((row) => ({ workspaceId: row.workspaceId, packageId: row.id }));
@@ -410,22 +400,14 @@ export async function sendDocumentRequestReminders(
     for (const row of rows) {
       const kind = selectRequestReminder(row, now);
       if (!kind) continue;
-      await tx.insert(candidatePortalNotifications).values({
+      await createLocalizedPortalNotification({
+        database: tx,
         workspaceId: row.workspaceId,
         candidateId: row.candidateId,
         type: "document_reminder",
-        title: kind === "overdue" ? "Document is overdue" : "Document due soon",
-        body: kind === "overdue"
-          ? `"${row.title}" is past its deadline. Please upload it as soon as you can.`
-          : `Please upload "${row.title}" before the deadline.`,
+        params: { kind, title: row.title },
         href: `/portal/applications/${row.applicationId}`,
-        metadata: withNotificationCopy(
-          { requestId: row.id, applicationId: row.applicationId, kind },
-          {
-            key: kind === "overdue" ? "documentRequestOverdue" : "documentRequestDueSoon",
-            values: { title: row.title },
-          },
-        ),
+        metadata: { requestId: row.id, applicationId: row.applicationId, kind },
       });
       await tx
         .update(documentRequests)

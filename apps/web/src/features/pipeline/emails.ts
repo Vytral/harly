@@ -38,8 +38,19 @@ export type PipelineEmail = (
        * rejection template (the behavior before the choice existed).
        */
       templateId?: string | null;
+      /**
+       * Hold the email until then, so the recruiter can still change their
+       * mind. It stays pending (and cancellable) until this time.
+       */
+      sendAt?: Date;
     }
 ) & {
+  /**
+   * The stage the email announces. The delivery compares this id with the
+   * application's stage at send time, so a stage rename never makes a still-true
+   * email look out of date.
+   */
+  stageId: string;
   /**
    * Durable id of the change this email announces: the `application_stage_history`
    * row for a stage move, or a fresh id when the change wrote no history row.
@@ -88,6 +99,7 @@ export async function sendPipelineEmails(
             candidateName: email.candidateName,
             applicationId: email.applicationId,
             jobTitle: email.jobTitle,
+            stageId: email.stageId,
             stageName: email.type === "stage" ? email.stageName : undefined,
             workspaceName: email.workspaceName,
             type: email.type,
@@ -98,6 +110,7 @@ export async function sendPipelineEmails(
           `pipeline:${email.eventId}`,
           actorId,
           options.database,
+          email.type === "rejected" && email.sendAt ? { sendAt: email.sendAt } : undefined,
         ),
       );
     }
@@ -127,7 +140,7 @@ export async function sendPipelineEmails(
 
   try {
     const states = await database
-      .select({ status: emailOutbox.status })
+      .select({ status: emailOutbox.status, sendAt: emailOutbox.sendAt })
       .from(emailOutbox)
       .where(inArray(emailOutbox.id, ids));
     const failed = states.filter((state) => state.status === "failed").length;

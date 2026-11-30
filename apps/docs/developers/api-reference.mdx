@@ -152,6 +152,7 @@ Send a JSON body to decide each part. Every field is optional:
 | `note` | Internal note, up to 2,000 characters. Never shown to the candidate. |
 | `sendEmail` | `false` rejects without emailing the candidate. Default: `true`. |
 | `templateId` | A rejection email template id, or `null` for Harly's built-in email. Only used when `sendEmail` is true. |
+| `emailDelayHours` | Hold the rejection email back for `0`, `1`, `4`, `24` or `72` hours so the decision can still be undone. Reopening the application cancels an email that has not been sent. Default: `0` (send now). Only used when `sendEmail` is true. |
 
 ```bash
 curl --fail-with-body -X POST \

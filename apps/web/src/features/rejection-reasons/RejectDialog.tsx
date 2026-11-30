@@ -28,6 +28,7 @@ import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { rejectApplicationsAction } from "@/features/candidates/actions";
+import { RejectionEmailDelayField } from "@/features/email-outbox/RejectionEmailDelayField";
 import { useAdvanceAfterDecision } from "@/features/candidates/queue-navigation-context";
 import { useUndoRejection } from "@/features/candidates/use-application-decisions";
 import {
@@ -42,6 +43,7 @@ import {
   type RejectionDecision,
   type RejectionEmailPreview,
 } from "@/features/rejection-reasons/shared";
+import type { RejectionEmailDelayHours } from "@/lib/email/rejection-delay";
 import { cn } from "@/lib/utils";
 
 export type { RejectTarget };
@@ -129,6 +131,7 @@ function RejectDialogBody({
   const [note, setNote] = useState("");
   const [sendEmail, setSendEmail] = useState(true);
   const [templateId, setTemplateId] = useState<string | null>(null);
+  const [emailDelayHours, setEmailDelayHours] = useState<RejectionEmailDelayHours>(0);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previews, setPreviews] = useState<
     Record<string, RejectionEmailPreview | { error: string }>
@@ -190,6 +193,7 @@ function RejectDialogBody({
               selectedTemplate === BUILT_IN_REJECTION_TEMPLATE
                 ? null
                 : selectedTemplate,
+            ...(emailDelayHours > 0 ? { emailDelayHours } : {}),
           }
         : {}),
     };
@@ -351,6 +355,12 @@ function RejectDialogBody({
                     </SelectContent>
                   </Select>
                 </div>
+
+                <RejectionEmailDelayField
+                  value={emailDelayHours}
+                  onChange={setEmailDelayHours}
+                  disabled={isPending}
+                />
 
                 <button
                   type="button"

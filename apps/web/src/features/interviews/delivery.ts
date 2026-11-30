@@ -12,7 +12,7 @@ import {
   type Interview,
 } from "@harly/db";
 
-import { getInboundReplyTo } from "@/lib/email/inbound-token";
+import { resolveCandidateReplyTo } from "@/lib/email/reply-to";
 import {
   enqueueEmailOutbox,
   processEmailOutbox,
@@ -841,7 +841,10 @@ export async function runInterviewEffects(
     : null;
   if (kind && context.candidateEmail) {
     const tl = await getTranslationsLabels();
-    const replyTo = await getInboundReplyTo(input.workspaceId, context.applicationId);
+    const replyTo = await resolveCandidateReplyTo({
+      workspaceId: input.workspaceId,
+      applicationId: context.applicationId,
+    });
     const queued = await queueInterviewEmail(
       input.workspaceId,
       kind,

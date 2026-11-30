@@ -8,7 +8,9 @@ import {
   candidatePortalNotifications,
   db,
   domainEventOutbox,
+  emailOutbox,
   jobStages,
+  jobs,
   offers,
   signatureEnvelopes,
   signatureRecipients,
@@ -29,8 +31,12 @@ const mail = vi.hoisted(() => ({
   >(async () => ({ queued: 0, sent: 0, failed: 0 })),
 }));
 vi.mock("@/features/pipeline/emails", () => mail);
-const esign = vi.hoisted(() => ({ revokeOfferSigning: vi.fn(async () => true) }));
-vi.mock("@/lib/esign/offer-signing", () => esign);
+const esign = vi.hoisted(() => ({ archiveSubmissionIdempotent: vi.fn<(ctx: unknown, id: string) => Promise<boolean>>(async () => true) }));
+vi.mock("@/lib/esign/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/esign/client")>()),
+  freshEsignContext: vi.fn(async () => ({})),
+  archiveSubmissionIdempotent: esign.archiveSubmissionIdempotent,
+}));
 vi.mock("@/server/events/emit", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/server/events/emit")>()),
   publishPersistedDomainEvents: vi.fn(async () => undefined),
@@ -44,7 +50,14 @@ import {
   type TransitionActor,
 } from "./transitions";
 
-type SentEmail = { type: string; applicationId: string; stageName?: string; templateId?: string | null };
+type SentEmail = {
+  type: string;
+  applicationId: string;
+  stageId?: string;
+  stageName?: string;
+  templateId?: string | null;
+  sendAt?: Date;
+};
 
 describe.skipIf(!runPipelineIntegration)("application transitions (database)", () => {
   let fx: PipelineFixture;
@@ -60,8 +73,8 @@ describe.skipIf(!runPipelineIntegration)("application transitions (database)", (
   beforeEach(() => {
     webhooks.emitWebhookEvent.mockClear();
     mail.sendPipelineEmails.mockClear();
-    esign.revokeOfferSigning.mockClear();
-    esign.revokeOfferSigning.mockResolvedValue(true);
+    esign.archiveSubmissionIdempotent.mockClear();
+    esign.archiveSubmissionIdempotent.mockResolvedValue(true);
   });
 
   async function app(applicationId: string) {
@@ -158,6 +171,30 @@ describe.skipIf(!runPipelineIntegration)("application transitions (database)", (
       expect(notifications.map((n) => n.type)).toEqual(["application_rejected"]);
     });
 
+    it("holds the rejection email back for the chosen delay, and only when emailing", async () => {
+      const held = await newApplication(fx.stages.screening!.id);
+      const before = Date.now();
+      await transitionApplications({
+        workspaceId: fx.workspaceId,
+        actor,
+        applicationIds: [held.applicationId],
+        transition: { kind: "reject", rejection: { reasonCode: "other", sendEmail: true, emailDelayHours: 4 } },
+      });
+      const [email] = emailsSent();
+      expect(email).toMatchObject({ type: "rejected", applicationId: held.applicationId, stageId: fx.stages.rejected!.id });
+      expect(email!.sendAt!.getTime()).toBeGreaterThanOrEqual(before + 4 * 3600_000);
+
+      mail.sendPipelineEmails.mockClear();
+      const quiet = await newApplication(fx.stages.screening!.id);
+      await transitionApplications({
+        workspaceId: fx.workspaceId,
+        actor,
+        applicationIds: [quiet.applicationId],
+        transition: { kind: "reject", rejection: { reasonCode: "other", sendEmail: false, emailDelayHours: 4 } },
+      });
+      expect(emailsSent()).toEqual([]);
+    });
+
     it("sends no rejection email when sendEmail is false", async () => {
       const { applicationId } = await newApplication(fx.stages.screening!.id);
       await transitionApplications({
@@ -222,10 +259,7 @@ describe.skipIf(!runPipelineIntegration)("application transitions (database)", (
       const [closed] = await db.select().from(offers).where(eq(offers.id, offer!.id));
       expect(closed).toMatchObject({ status: "withdrawn" });
       expect(closed!.decidedAt).not.toBeNull();
-      expect(esign.revokeOfferSigning).toHaveBeenCalledWith({
-        workspaceId: fx.workspaceId,
-        esignSubmissionId: "ds-1",
-      });
+      expect(esign.archiveSubmissionIdempotent).toHaveBeenCalledWith(expect.anything(), "ds-1");
       expect(await activityTypes(applicationId)).toContain("offer.withdrawn");
     });
 
@@ -244,7 +278,7 @@ describe.skipIf(!runPipelineIntegration)("application transitions (database)", (
           esignSubmissionId: "ds-2",
         })
         .returning({ id: offers.id });
-      esign.revokeOfferSigning.mockResolvedValue(false);
+      esign.archiveSubmissionIdempotent.mockResolvedValue(false);
 
       await expect(
         transitionApplications({
@@ -624,7 +658,7 @@ describe.skipIf(!runPipelineIntegration)("application transitions (database)", (
       expect(voided).toMatchObject({ status: "voided", voidReason: "application_withdrawn" });
       const recipients = await db.select({ status: signatureRecipients.status }).from(signatureRecipients).where(and(eq(signatureRecipients.envelopeId, envelope!.id)));
       expect(recipients.map((r) => r.status)).toEqual(["voided"]);
-      expect(esign.revokeOfferSigning).not.toHaveBeenCalled();
+      expect(esign.archiveSubmissionIdempotent).not.toHaveBeenCalled();
     });
   });
 
@@ -667,6 +701,52 @@ describe.skipIf(!runPipelineIntegration)("application transitions (database)", (
         transition: { kind: "reactivate", sendEmail: true },
       });
       expect(emailsSent()).toEqual([expect.objectContaining({ type: "stage", stageName: "Interview" })]);
+    });
+
+    it("cancels a rejection email that is still waiting when the application is reopened", async () => {
+      const { applicationId } = await newApplication(fx.stages.interview!.id);
+      await transitionApplications({
+        workspaceId: fx.workspaceId,
+        actor,
+        applicationIds: [applicationId],
+        transition: { kind: "reject", rejection: { reasonCode: "other", sendEmail: false } },
+      });
+      const [held] = await db
+        .insert(emailOutbox)
+        .values({
+          workspaceId: fx.workspaceId,
+          kind: "pipeline.rejected",
+          payload: { applicationId, type: "rejected" },
+          dedupeKey: `test:${applicationId}`,
+          sendAt: new Date(Date.now() + 3600_000),
+        })
+        .returning({ id: emailOutbox.id });
+
+      await transitionApplications({
+        workspaceId: fx.workspaceId,
+        actor,
+        applicationIds: [applicationId],
+        transition: { kind: "reactivate", sendEmail: false },
+      });
+      const [row] = await db.select({ status: emailOutbox.status }).from(emailOutbox).where(eq(emailOutbox.id, held!.id));
+      expect(row!.status).toBe("cancelled");
+    });
+  });
+
+  describe("job auto-close", () => {
+    it("closes the job in the same transaction when a hire fills its last opening", async () => {
+      const job = await fx.addJob();
+      await db.update(jobs).set({ status: "open", openings: 1 }).where(eq(jobs.id, job.jobId));
+      const { applicationId } = await fx.addApplication({ stageId: job.stages.interview!.id, jobId: job.jobId });
+      await transitionApplications({
+        workspaceId: fx.workspaceId,
+        actor,
+        applicationIds: [applicationId],
+        transition: { kind: "hire" },
+      });
+      const [closed] = await db.select({ status: jobs.status, reason: jobs.closedReason }).from(jobs).where(eq(jobs.id, job.jobId));
+      expect(closed).toMatchObject({ status: "closed", reason: "filled" });
+      expect(webhookNames()).toContain("job.closed");
     });
   });
 });

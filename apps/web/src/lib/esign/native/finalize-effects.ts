@@ -28,7 +28,6 @@ export async function finalizeNativeSignatureEffects(input: {
   noticeOutboxIds?: string[];
   documentTargetContext: Record<string, unknown>;
   documentSignatureEvent: PersistedDomainEvent;
-  applicationHiredEvent: PersistedDomainEvent | null;
 }) {
   const deliver = async (effect: string, operation: () => Promise<unknown>) => {
     try {
@@ -57,11 +56,7 @@ export async function finalizeNativeSignatureEffects(input: {
     }));
   }
 
-  const persistedEvents = [
-    input.documentSignatureEvent,
-    ...(input.applicationHiredEvent ? [input.applicationHiredEvent] : []),
-  ];
-  await deliver("publish_domain_events", () => publishPersistedDomainEvents(persistedEvents, input.database));
+  await deliver("publish_domain_events", () => publishPersistedDomainEvents([input.documentSignatureEvent], input.database));
 
   await deliver("webhook_event", async () => {
     const { emitWebhookEvent } = await import("@/server/webhooks/emit");
@@ -84,24 +79,6 @@ export async function finalizeNativeSignatureEffects(input: {
       },
     );
   });
-
-  if (input.applicationHiredEvent) {
-    await deliver("application_hired_webhook", async () => {
-      const { emitWebhookEvent } = await import("@/server/webhooks/emit");
-      await emitWebhookEvent(
-        input.workspaceId,
-        "application.hired",
-        input.applicationHiredEvent!.payload,
-        {
-          actorId: input.applicationHiredEvent!.actorId,
-          skipDomainEvent: true,
-          eventId: input.applicationHiredEvent!.eventId,
-          parentRunId: input.parentRunId ?? undefined,
-          database: input.database,
-        },
-      );
-    });
-  }
 
   if (input.complete) {
     await deliver("resume_document_waits", () => resumeWorkflowDocumentWaits(

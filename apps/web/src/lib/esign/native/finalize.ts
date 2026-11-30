@@ -36,9 +36,9 @@ import { ESIGN_CONSENT_VERSION } from "./consent";
 import { isNativeOfferAcceptanceAvailable } from "./fields";
 import { applyOfferDecision } from "@/features/offers/decision";
 import {
-  publishSiblingWithdrawals,
-  type SiblingWithdrawal,
-} from "@/features/offers/withdraw-siblings";
+  finishTransitionEffects,
+  type TransitionEffects,
+} from "@/features/applications/transitions";
 import { documentAutomationContext } from "@/lib/esign/document-automation-context";
 import {
   purgeExpiredSignatureData,
@@ -53,9 +53,8 @@ type FinalizedNativeSignature = {
   versionId: string;
   recipientId: string;
   artifacts: Array<{ id: string; kind: string }>;
-  applicationHiredEvent: PersistedDomainEvent | null;
-  siblingWithdrawals: SiblingWithdrawal[];
-  hiredActorId: string;
+  /** What the offer acceptance (a hire) still has to publish after commit. */
+  hireEffects: TransitionEffects | null;
   documentSignatureEvent: PersistedDomainEvent;
   documentTargetContext: Record<string, unknown>;
   complete: boolean;
@@ -306,9 +305,7 @@ export async function finalizeNativeSignature(input: {
           currentStageId: string | null;
         }
       | undefined;
-    let applicationHiredEvent: PersistedDomainEvent | null = null;
-    let siblingWithdrawals: SiblingWithdrawal[] = [];
-    let hiredActorId = input.actorId ?? "";
+    let hireEffects: TransitionEffects | null = null;
 
     // Lock both business rows before any signed state is persisted. This is
     // the reservation: a concurrent withdraw/reject either waits and observes
@@ -534,9 +531,7 @@ export async function finalizeNativeSignature(input: {
         decidedAt: signedAt,
         automationParentRunId: parentRunId ?? undefined,
       });
-      applicationHiredEvent = decided.hiredEvent;
-      siblingWithdrawals = decided.siblingWithdrawals;
-      hiredActorId = decided.siblingActorUserId;
+      hireEffects = decided.hire?.effects ?? null;
     }
       return {
         envelopeId: envelope.id,
@@ -544,9 +539,7 @@ export async function finalizeNativeSignature(input: {
         supersededWorkingKey,
         recipientId: recipient.id,
         artifacts,
-        applicationHiredEvent,
-        siblingWithdrawals,
-        hiredActorId,
+        hireEffects,
         documentSignatureEvent,
         documentTargetContext,
         complete,
@@ -587,18 +580,21 @@ export async function finalizeNativeSignature(input: {
     noticeOutboxIds: result.noticeOutboxIds,
     documentTargetContext: result.documentTargetContext,
     documentSignatureEvent: result.documentSignatureEvent,
-    applicationHiredEvent: result.applicationHiredEvent,
   });
 
-  if (result.siblingWithdrawals.length > 0) {
+  // The hire the signature made publishes like every other hire: its events and
+  // webhooks, the siblings' withdrawals, e-sign revocations, the job auto-close.
+  if (result.hireEffects) {
     try {
-      await publishSiblingWithdrawals({
+      await finishTransitionEffects({
         workspaceId: input.workspaceId,
-        actorUserId: result.hiredActorId,
-        withdrawals: result.siblingWithdrawals,
+        actorUserId: input.actorId,
+        effects: [result.hireEffects],
+        automationRunId: result.parentRunId ?? undefined,
+        database,
       });
     } catch (error) {
-      log.error({ error, workspaceId: input.workspaceId, documentId: input.documentId }, "native signature sibling withdrawal follow-up failed after commit");
+      log.error({ error, workspaceId: input.workspaceId, documentId: input.documentId }, "native signature hire follow-up failed after commit");
     }
   }
   return result;

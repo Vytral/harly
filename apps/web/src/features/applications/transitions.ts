@@ -9,7 +9,7 @@ import {
   applicationStageHistory,
   applicationStatusForStage,
   applications,
-  candidatePortalNotifications,
+  candidateFacingStageName,
   candidates,
   db,
   effectiveStageKind,
@@ -55,6 +55,10 @@ import {
   withConcurrencyRetry,
 } from "@/lib/concurrent";
 import { createLogger } from "@/lib/logger";
+import { cancelPendingApplicationEmails } from "@/lib/email/deferred";
+import { rejectionEmailSendAt } from "@/lib/email/rejection-delay";
+import { onApplicationHired, type JobLifecycleEffects } from "@/features/jobs/lifecycle";
+import { createLocalizedPortalNotification } from "@/features/portal/notify";
 import {
   persistDomainEvent,
   publishPersistedDomainEvents,
@@ -253,6 +257,8 @@ export type TransitionEffects = {
   events: PendingEvent[];
   emails: PipelineEmail[];
   closedOffers: ClosedOffer[];
+  /** Job auto-close caused by a hire (openings filled); publish after commit. */
+  jobEffects: JobLifecycleEffects[];
 };
 
 export type AppliedTransition = {
@@ -288,6 +294,8 @@ type ResolvedRejection = {
   note: string | null;
   sendEmail: boolean;
   templateId: string | null | undefined;
+  /** Hold the rejection email back this many hours (0 sends at once). */
+  emailDelayHours: number;
 };
 
 /**
@@ -357,6 +365,7 @@ async function resolveRejection(
     note: decision.note ?? null,
     sendEmail: decision.sendEmail,
     templateId: decision.templateId,
+    emailDelayHours: decision.sendEmail ? (decision.emailDelayHours ?? 0) : 0,
   };
 }
 
@@ -452,7 +461,12 @@ async function applyToApplication(
   extras: TransitionExtras = {},
 ): Promise<AppliedTransition> {
   const { application } = row;
-  const effects: TransitionEffects = { events: [], emails: [], closedOffers: [] };
+  const effects: TransitionEffects = {
+    events: [],
+    emails: [],
+    closedOffers: [],
+    jobEffects: [],
+  };
 
   if (
     transition.kind === "move" &&
@@ -622,18 +636,12 @@ async function applyToApplication(
   // Candidate-facing: portal notification and email.
   if (statusChanged && ctx.showApplicationStatus && !sibling) {
     if (nextStatus === "hired" || nextStatus === "rejected") {
-      await tx.insert(candidatePortalNotifications).values({
+      await createLocalizedPortalNotification({
+        database: tx,
         workspaceId: ctx.workspaceId,
         candidateId: application.candidateId,
         type: nextStatus === "hired" ? "application_hired" : "application_rejected",
-        title:
-          nextStatus === "hired"
-            ? `Congratulations! You've been hired for ${row.jobTitle}`
-            : `Application for ${row.jobTitle} not selected`,
-        body:
-          nextStatus === "hired"
-            ? "We're excited to have you on the team!"
-            : "We appreciate your interest and encourage you to apply for other roles.",
+        params: { jobTitle: row.jobTitle },
         href: `/portal/applications/${application.id}`,
         metadata: { applicationId: application.id, status: nextStatus },
       });
@@ -661,6 +669,7 @@ async function applyToApplication(
     });
     const base = {
       applicationId: application.id,
+      stageId: toStage.id,
       eventId: historyId ?? randomUUID(),
       candidateEmail: row.candidateEmail,
       candidateName: `${row.candidateFirstName} ${row.candidateLastName}`,
@@ -668,15 +677,21 @@ async function applyToApplication(
       workspaceName: row.workspaceName,
     };
     if (emailKind === "rejected") {
+      const sendAt = rejectionEmailSendAt(rejection?.emailDelayHours);
       effects.emails.push({
         ...base,
         type: "rejected",
         ...(rejection?.templateId !== undefined
           ? { templateId: rejection.templateId }
           : {}),
+        ...(sendAt ? { sendAt } : {}),
       });
     } else if (emailKind === "stage") {
-      effects.emails.push({ ...base, type: "stage", stageName: toStage.name });
+      effects.emails.push({
+        ...base,
+        type: "stage",
+        stageName: candidateFacingStageName(toStage),
+      });
     }
   }
 
@@ -703,9 +718,31 @@ async function applyToApplication(
     });
   }
 
+  // A rejection that is still waiting to be emailed (deferred) is no longer
+  // true once the application leaves `rejected`.
+  if (statusChanged && previousStatus === "rejected") {
+    await cancelPendingApplicationEmails(
+      {
+        workspaceId: ctx.workspaceId,
+        applicationId: application.id,
+        kinds: ["pipeline.rejected"],
+        note: "Cancelled: the application is no longer rejected.",
+      },
+      tx,
+    );
+  }
+
   if (transition.kind === "move") await applyReorder(tx, ctx, toStageId);
 
   if (nextStatus === "hired" && statusChanged && !sibling) {
+    // Filling the last opening closes the job, in this same transaction.
+    const filled = await onApplicationHired({
+      tx,
+      workspaceId: ctx.workspaceId,
+      jobId: application.jobId,
+    });
+    if (filled) effects.jobEffects.push(filled);
+
     const siblingIds = await lockSiblingApplicationIds(tx, {
       workspaceId: ctx.workspaceId,
       candidateId: application.candidateId,
@@ -719,8 +756,8 @@ async function applyToApplication(
             jobId: application.jobId,
           });
     for (const withdrawn of siblings) {
-      effects.events.push(...withdrawn.effects.events);
-      effects.closedOffers.push(...withdrawn.effects.closedOffers);
+      effects.events.push(...withdrawn.events);
+      effects.closedOffers.push(...withdrawn.closedOffers);
     }
   }
 
@@ -796,17 +833,6 @@ function activityMetadata(
 // Hiring withdraws the candidate's other applications
 // ---------------------------------------------------------------------------
 
-/** One sibling application withdrawn because the candidate was hired. */
-export type SiblingWithdrawal = {
-  application: Application;
-  fromStageId: string | null;
-  toStageId: string;
-  toStageName: string;
-  /** The stage-changed event, when the sibling changed stage. */
-  event: PersistedDomainEvent | null;
-  effects: TransitionEffects;
-};
-
 async function lockSiblingApplicationIds(
   tx: Tx,
   input: { workspaceId: string; candidateId: string; hiredApplicationId: string },
@@ -834,7 +860,7 @@ async function withdrawLockedSiblings(
   ctx: ApplyContext,
   siblingIds: readonly string[],
   hired: { applicationId: string; jobId: string | null },
-): Promise<SiblingWithdrawal[]> {
+): Promise<TransitionEffects[]> {
   const rows = await loadContextRows(tx, ctx.workspaceId, siblingIds);
   // Siblings are a consequence of the hire, not decisions of the actor: they
   // are recorded without an actor, regardless of the actor's job scope, and
@@ -844,7 +870,7 @@ async function withdrawLockedSiblings(
     actorUserId: null,
     reorder: undefined,
   };
-  const withdrawals: SiblingWithdrawal[] = [];
+  const withdrawals: TransitionEffects[] = [];
   for (const row of rows) {
     const applied = await applyToApplication(
       tx,
@@ -854,17 +880,7 @@ async function withdrawLockedSiblings(
       null,
       { hiredApplicationId: hired.applicationId, hiredJobId: hired.jobId },
     );
-    withdrawals.push({
-      application: applied.application,
-      fromStageId: applied.fromStageId,
-      toStageId: applied.toStageId,
-      toStageName: applied.toStageName,
-      event:
-        applied.effects.events.find(
-          (pending) => pending.name === "application.stage_changed",
-        )?.event ?? null,
-      effects: applied.effects,
-    });
+    withdrawals.push(applied.effects);
   }
   return withdrawals;
 }
@@ -908,41 +924,6 @@ export async function applyTransitionInTx(
     automationRunId: input.automationRunId,
   });
   return applyToApplication(tx, ctx, row, input.transition, null, null, input.extras);
-}
-
-/**
- * Withdraw every other active application of a candidate who was just hired,
- * inside the caller's transaction (offer acceptance, native signing). Each
- * sibling follows the ordinary withdrawal: moved to its job's withdrawn stage
- * with history, activity, events and its open offers closed. The outcome is
- * distinct and honest: activity `application.withdrawn` with reason
- * `hired_for_another_role` and the hired application, no actor (pass the
- * actor only so events can name who triggered the hire), no candidate email.
- * Provider e-sign revocation of closed offers happens in
- * `publishSiblingWithdrawals`, after the caller's commit.
- */
-export async function withdrawSiblingApplicationsForHireInTx(
-  tx: Tx,
-  input: {
-    workspaceId: string;
-    candidateId: string;
-    hiredApplicationId: string;
-    hiredJobId?: string;
-    automationRunId?: string;
-  },
-): Promise<SiblingWithdrawal[]> {
-  const siblingIds = await lockSiblingApplicationIds(tx, input);
-  if (siblingIds.length === 0) return [];
-  const ctx = await buildApplyContext(tx, {
-    workspaceId: input.workspaceId,
-    actorUserId: null,
-    database: db,
-    automationRunId: input.automationRunId,
-  });
-  return withdrawLockedSiblings(tx, ctx, siblingIds, {
-    applicationId: input.hiredApplicationId,
-    jobId: input.hiredJobId ?? null,
-  });
 }
 
 async function buildApplyContext(
@@ -1050,6 +1031,11 @@ export async function finishTransitionEffects(input: {
         database,
       },
     );
+  }
+
+  // Never throws: the job is already closed.
+  for (const jobEffect of input.effects.flatMap((effect) => effect.jobEffects)) {
+    await jobEffect.publish();
   }
 
   const closedOffers = input.effects.flatMap((effect) => effect.closedOffers);

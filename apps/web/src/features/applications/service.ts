@@ -289,6 +289,7 @@ export type ApiRejectionInput = {
   note?: string;
   sendEmail?: boolean;
   templateId?: string | null;
+  emailDelayHours?: number;
 };
 
 function rejectionDecision(
@@ -300,6 +301,7 @@ function rejectionDecision(
     note: input?.note || undefined,
     sendEmail: input?.sendEmail ?? defaultSendEmail,
     ...(input?.templateId !== undefined ? { templateId: input.templateId } : {}),
+    ...(input?.emailDelayHours !== undefined ? { emailDelayHours: input.emailDelayHours } : {}),
   };
 }
 

@@ -21,6 +21,15 @@ describe("emailDeliveryWarning", () => {
     );
   });
 
+  it("does not call a row held back on purpose a retry", () => {
+    const now = new Date("2030-01-01T00:00:00Z");
+    const later = new Date("2030-01-01T04:00:00Z");
+    expect(emailDeliveryWarning(t, "candidate email", [{ status: "pending", sendAt: later }], now)).toBeUndefined();
+    expect(
+      emailDeliveryWarning(t, "candidate email", [{ status: "pending", sendAt: new Date("2029-12-31T00:00:00Z") }], now),
+    ).toContain("will be retried automatically");
+  });
+
   it("does not promise a retry for a terminal failure", () => {
     const message = emailDeliveryWarning(t, "interview email", [{ status: "failed" }]);
     expect(message).toContain("will not be retried automatically");
