@@ -13,6 +13,8 @@ import { resolveSearchActor } from "@/features/search/workspace-search";
 import { requireCandidatePermission, requirePermission } from "@/features/workspaces/permissions-server";
 import { getMailboxConfig } from "@/lib/mailbox/config";
 import { pinMailHost } from "@/lib/mailbox/host-policy";
+import { findBlockingSuppression } from "@/lib/email/suppression";
+import { sanitizeComposerHtml } from "@/features/email-templates/template-html.server";
 import { createLogger } from "@/lib/logger";
 import { syncMailbox } from "@/lib/mailbox/sync";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
@@ -35,6 +37,7 @@ import {
   canonicalSendFailureMessage,
   conflictResult,
   isMailDeliveryConflictError,
+  SuppressedRecipientError,
   type MailDeliveryConflictCode,
 } from "@/lib/mail/delivery-state";
 
@@ -365,10 +368,17 @@ export async function replyMailboxThreadAction(input: {
   const mailboxConfig = thread.source === "imap" ? await getMailboxConfig(organization.id) : null;
 
   if (mailboxConfig) {
+    // Same gates as the canonical sender: a suppressed address is not emailed,
+    // and composer HTML is sanitized before it leaves.
+    const blocked = await findBlockingSuppression(organization.id, [thread.participantEmail], "transactional");
+    if (blocked) {
+      return { ok: false, error: canonicalSendFailureMessage(new SuppressedRecipientError(blocked.reason), t) };
+    }
+    const safeHtml = parsed.data.html?.trim() ? sanitizeComposerHtml(parsed.data.html).trim() : "";
     const delivery = await reserveLegacyMailDelivery({
       workspaceId: organization.id,
       idempotencyKey: parsed.data.idempotencyKey,
-      payload: { threadId: thread.id, body: parsed.data.body, html: parsed.data.html ?? null, subject, attachments: parsed.data.attachments },
+      payload: { threadId: thread.id, body: parsed.data.body, html: safeHtml || null, subject, attachments: parsed.data.attachments },
       candidateId: thread.candidateId,
       applicationId,
       threadId: thread.id,
@@ -385,7 +395,7 @@ export async function replyMailboxThreadAction(input: {
         to: thread.participantEmail,
         subject,
         text: parsed.data.body,
-        html: parsed.data.html?.trim() || undefined,
+        html: safeHtml || undefined,
         attachments: attachments?.map((file) => ({ filename: file.filename, content: file.content, contentType: file.contentType })),
         inReplyTo: lastMessage?.messageId ?? undefined,
         references: lastMessage?.messageId ?? undefined,

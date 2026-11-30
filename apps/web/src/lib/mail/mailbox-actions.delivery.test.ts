@@ -8,6 +8,9 @@ const mocks = vi.hoisted(() => ({
   sendCanonicalEmail: vi.fn(),
   reserveLegacy: vi.fn(),
   resolveUnknown: vi.fn(),
+  mailboxConfig: vi.fn(async (): Promise<unknown> => null),
+  blocked: vi.fn(async (): Promise<unknown> => null),
+  sendMail: vi.fn(async () => ({ messageId: "<m1@example.com>" })),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -61,7 +64,13 @@ vi.mock("@/features/workspaces/context", () => ({
 vi.mock("@/features/workspaces/permissions-server", () => ({ requirePermission: async () => ({}) }));
 vi.mock("@/features/search/workspace-search", () => ({ resolveSearchActor: async () => ({}) }));
 vi.mock("@/features/mailbox/data", () => ({ mailThreadScopeSql: () => undefined }));
-vi.mock("@/lib/mailbox/config", () => ({ getMailboxConfig: async () => null }));
+vi.mock("@/lib/mailbox/config", () => ({ getMailboxConfig: () => mocks.mailboxConfig() }));
+vi.mock("@/lib/email/suppression", () => ({ findBlockingSuppression: () => mocks.blocked() }));
+vi.mock("@/features/email-templates/template-html.server", () => ({
+  sanitizeComposerHtml: (html: string) => html.replace(/<script[\s\S]*?<\/script>/gi, ""),
+}));
+vi.mock("@/lib/mailbox/host-policy", () => ({ pinMailHost: async (host: string) => ({ host, servername: host }) }));
+vi.mock("nodemailer", () => ({ default: { createTransport: () => ({ sendMail: mocks.sendMail }) } }));
 vi.mock("@/lib/logger", () => ({
   createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
 }));
@@ -110,6 +119,50 @@ beforeEach(() => {
   mocks.sendCanonicalEmail.mockReset();
   mocks.reserveLegacy.mockReset();
   mocks.resolveUnknown.mockReset();
+  mocks.mailboxConfig.mockReset();
+  mocks.mailboxConfig.mockResolvedValue(null);
+  mocks.blocked.mockReset();
+  mocks.blocked.mockResolvedValue(null);
+  mocks.sendMail.mockClear();
+});
+
+describe("replies on connected-mailbox threads", () => {
+  const imapConfig = {
+    address: "hiring@example.com",
+    imap: { host: "imap.example.com", port: 993, tls: true, user: "u", password: "p" },
+    smtp: { host: "smtp.example.com", port: 465, tls: true, user: "u", password: "p", sentFolder: null },
+  };
+
+  beforeEach(() => {
+    mocks.mailboxConfig.mockResolvedValue(imapConfig);
+    mocks.reserveLegacy.mockResolvedValue({ kind: "reserved", id: "d-1", messageId: "<d1@example.com>" });
+  });
+
+  it("does not send to a suppressed address", async () => {
+    mocks.queue.push([{ ...THREAD, source: "imap" }], []);
+    mocks.blocked.mockResolvedValue({ email: "candidate@example.com", reason: "hard_bounce", detail: null });
+
+    const result = await replyMailboxThreadAction({
+      threadId: THREAD_ID, body: "Hi", idempotencyKey: "k-1", attachments: [],
+    });
+
+    expect(result).toMatchObject({ ok: false });
+    expect(mocks.reserveLegacy).not.toHaveBeenCalled();
+    expect(mocks.sendMail).not.toHaveBeenCalled();
+  });
+
+  it("sanitizes composer HTML before it leaves", async () => {
+    mocks.queue.push([{ ...THREAD, source: "imap" }], []);
+
+    await replyMailboxThreadAction({
+      threadId: THREAD_ID, body: "Hi", html: "<p>Hello</p><script>steal()</script>", idempotencyKey: "k-2", attachments: [],
+    });
+
+    expect(mocks.sendMail).toHaveBeenCalledTimes(1);
+    const sent = (mocks.sendMail.mock.calls[0] as unknown as [{ html?: string }])[0];
+    expect(sent.html).toBe("<p>Hello</p>");
+    expect(JSON.stringify(mocks.reserveLegacy.mock.calls[0])).not.toContain("steal()");
+  });
 });
 
 describe("mailbox actions and delivery conflicts", () => {
