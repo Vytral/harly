@@ -14,11 +14,15 @@ export function JobHiringProgress({
   applicants,
   active,
   newThisWeek,
+  hired,
+  openings,
 }: {
   jobId: string;
   applicants: number;
   active: number;
   newThisWeek: number;
+  hired: number;
+  openings: number;
 }) {
   const t = useTranslations("jobs.progress");
   const percent = applicants > 0 ? Math.round((active / applicants) * 100) : 0;
@@ -48,6 +52,9 @@ export function JobHiringProgress({
         <p className="text-[12.5px] text-soft-ink">
           {t("summary", { active, total: applicants })}
           {newThisWeek > 0 ? ` · ${t("newThisWeek", { count: newThisWeek })}` : ""}
+        </p>
+        <p className="text-[12.5px] font-medium text-near-ink">
+          {t("hiredOfOpenings", { hired, openings })}
         </p>
         <Link
           href={`/dashboard/pipeline?jobId=${jobId}` as Route}

@@ -19,3 +19,22 @@ export function publicJobVisibilityConditions(now = new Date()) {
     or(isNull(jobs.validThrough), gte(jobs.validThrough, now)),
   );
 }
+
+/**
+ * The same rule as `publicJobVisibilityConditions`, for a job row already in
+ * memory: open, already published and not past its closing date.
+ */
+export function isJobOpenForApplications(
+  job: {
+    status: string;
+    publishedAt: Date | null;
+    validThrough: Date | null;
+  },
+  now = new Date(),
+): boolean {
+  return (
+    job.status === "open" &&
+    (!job.publishedAt || job.publishedAt.getTime() <= now.getTime()) &&
+    (!job.validThrough || job.validThrough.getTime() >= now.getTime())
+  );
+}

@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import {
+  Archive,
+  Copy,
   ExternalLink,
   Link2,
   MoreHorizontal,
@@ -13,8 +15,16 @@ import {
 import { toast } from "@/lib/notification-island/toast";
 import { copyText } from "@/lib/utils";
 
-import { restoreJobAction, trashJobAction } from "./actions";
+import {
+  duplicateJobAction,
+  getJobTrashImpactAction,
+  restoreJobAction,
+  trashJobAction,
+} from "./actions";
 import { getJobActionErrorKey } from "./action-errors";
+import { CloseJobDialog } from "./CloseJobDialog";
+import { TrashJobDialog } from "./TrashJobDialog";
+import { jobTrashImpactIsEmpty, type JobTrashImpact } from "./lifecycle-constants";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,9 +34,21 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+export type JobActionsPermissions = {
+  canEdit: boolean;
+  canCreate: boolean;
+  canDelete: boolean;
+  canReject: boolean;
+};
+
 type JobActionsMenuProps = {
   jobId: string;
   slug: string;
+  jobTitle: string;
+  status: "draft" | "open" | "closed";
+  workspaceSlug: string;
+  activeApplications: number;
+  permissions: JobActionsPermissions;
   /** When true, redirect to the jobs list after trashing (used on the detail page). */
   redirectAfterTrash?: boolean;
   align?: "start" | "end";
@@ -35,6 +57,11 @@ type JobActionsMenuProps = {
 export function JobActionsMenu({
   jobId,
   slug,
+  jobTitle,
+  status,
+  workspaceSlug,
+  activeApplications,
+  permissions,
   redirectAfterTrash = false,
   align = "end",
 }: JobActionsMenuProps) {
@@ -42,81 +69,160 @@ export function JobActionsMenu({
   const tErrors = useTranslations("jobs.errors");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [closeOpen, setCloseOpen] = useState(false);
+  const [trashImpact, setTrashImpact] = useState<JobTrashImpact | null>(null);
+  const isPublic = status === "open";
 
-  function publicUrl() {
-    const origin =
-      typeof window !== "undefined" ? window.location.origin : "";
-    return `${origin}/jobs/${slug}`;
-  }
+  // Canonical public page: the board of THIS workspace, not whichever workspace
+  // happens to own the same slug first.
+  const publicPath = `/board/${workspaceSlug}/jobs/${slug}`;
 
   function copyLink() {
-    void copyText(publicUrl());
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    void copyText(`${origin}${publicPath}`);
     toast.success(t("publicLinkCopied"));
+  }
+
+  function afterTrash() {
+    toast.success(t("movedToTrash"), {
+      action: {
+        label: t("undo"),
+        onClick: () => {
+          startTransition(async () => {
+            await restoreJobAction(jobId);
+            toast.info(t("restoredAsDraft"));
+            router.refresh();
+          });
+        },
+      },
+    });
+    if (redirectAfterTrash) {
+      router.replace("/dashboard/jobs");
+    }
+    router.refresh();
   }
 
   function moveToTrash() {
     startTransition(async () => {
+      const impact = await getJobTrashImpactAction(jobId);
+      if (!impact.success) {
+        toast.error(t("moveToTrashError"));
+        return;
+      }
+      // Anything still alive on the job is resolved first, in a dialog.
+      if (!jobTrashImpactIsEmpty(impact.impact)) {
+        setTrashImpact(impact.impact);
+        return;
+      }
       const result = await trashJobAction(jobId);
       if (!result.success) {
+        if (result.impact) {
+          setTrashImpact(result.impact);
+          return;
+        }
         const errorKey = getJobActionErrorKey(result.code);
         toast.error(errorKey ? tErrors(errorKey) : t("moveToTrashError"));
         return;
       }
-      toast.success(t("movedToTrash"), {
-        action: {
-          label: t("undo"),
-          onClick: () => {
-            startTransition(async () => {
-              await restoreJobAction(jobId);
-              router.refresh();
-            });
-          },
-        },
-      });
-      if (redirectAfterTrash) {
-        router.replace("/dashboard/jobs");
+      afterTrash();
+    });
+  }
+
+  function duplicate() {
+    startTransition(async () => {
+      const result = await duplicateJobAction(jobId);
+      if (!result.success || !result.jobId) {
+        const errorKey = getJobActionErrorKey(result.code);
+        toast.error(errorKey ? tErrors(errorKey) : t("duplicateError"));
+        return;
       }
-      router.refresh();
+      toast.success(t("duplicated"));
+      router.push(`/dashboard/jobs/${result.jobId}`);
     });
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-8 rounded-full text-soft-ink data-[state=open]:bg-row-wash"
-          aria-label={t("jobActions")}
-          disabled={isPending}
-          onClick={(event) => event.stopPropagation()}
-        >
-          <MoreHorizontal className="size-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align={align} className="w-48">
-        <DropdownMenuItem
-          onClick={() => router.push(`/dashboard/jobs/${jobId}`)}
-        >
-          <Pencil />
-          {t("edit")}
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <a href={`/jobs/${slug}`} target="_blank" rel="noreferrer">
-            <ExternalLink />
-            {t("viewPublicPage")}
-          </a>
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={copyLink}>
-          <Link2 />
-          {t("copyLink")}
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem variant="destructive" onClick={moveToTrash}>
-          <Trash2 />
-          {t("moveToTrash")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-8 rounded-full text-soft-ink data-[state=open]:bg-row-wash"
+            aria-label={t("jobActions")}
+            disabled={isPending}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <MoreHorizontal className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align={align} className="w-52">
+          <DropdownMenuItem onClick={() => router.push(`/dashboard/jobs/${jobId}`)}>
+            <Pencil />
+            {t("edit")}
+          </DropdownMenuItem>
+          {isPublic ? (
+            <>
+              <DropdownMenuItem asChild>
+                <a href={publicPath} target="_blank" rel="noreferrer">
+                  <ExternalLink />
+                  {t("viewPublicPage")}
+                </a>
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={copyLink}>
+                <Link2 />
+                {t("copyLink")}
+              </DropdownMenuItem>
+            </>
+          ) : null}
+          {permissions.canCreate ? (
+            <DropdownMenuItem onClick={duplicate}>
+              <Copy />
+              {t("duplicate")}
+            </DropdownMenuItem>
+          ) : null}
+          {permissions.canEdit && status === "open" ? (
+            <DropdownMenuItem onClick={() => setCloseOpen(true)}>
+              <Archive />
+              {t("close")}
+            </DropdownMenuItem>
+          ) : null}
+          {permissions.canDelete ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onClick={moveToTrash}>
+                <Trash2 />
+                {t("moveToTrash")}
+              </DropdownMenuItem>
+            </>
+          ) : null}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <CloseJobDialog
+        open={closeOpen}
+        onOpenChange={setCloseOpen}
+        jobId={jobId}
+        jobTitle={jobTitle}
+        activeApplications={activeApplications}
+        canReject={permissions.canReject}
+      />
+      {trashImpact ? (
+        <TrashJobDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setTrashImpact(null);
+          }}
+          jobId={jobId}
+          jobTitle={jobTitle}
+          impact={trashImpact}
+          canReject={permissions.canReject}
+          onTrashed={() => {
+            setTrashImpact(null);
+            afterTrash();
+          }}
+        />
+      ) : null}
+    </>
   );
 }

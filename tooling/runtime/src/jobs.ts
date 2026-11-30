@@ -65,6 +65,11 @@ export const baseJobs: Job[] = [
     intervalMs: 60_000,
   },
   {
+    name: "job-expiry",
+    path: "/api/cron/job-expiry",
+    intervalMs: 15 * 60_000,
+  },
+  {
     name: "retention-enforcement",
     path: "/api/cron/retention-enforcement",
     intervalMs: 60_000,

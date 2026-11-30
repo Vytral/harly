@@ -1,27 +1,40 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "@/i18n/server";
-import { eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
+import { z } from "zod";
 
-import { db, workspaceSettings } from "@harly/db";
+import {
+  applications,
+  candidates,
+  db,
+  jobs,
+  workspaceSettings,
+} from "@harly/db";
 
 import {
   createJob,
   getDashboardJob,
+  getWorkspaceTimeZoneForJobs,
+  JobCreatePublishError,
   permanentlyDeleteJob,
-  restoreJob,
-  trashJob,
   updateJob,
-  updateJobStatus,
 } from "./data";
+import { getPublishBlockers, jobFormSchema } from "./validation";
+import { duplicateJob } from "./duplicate";
 import {
-  getPublishBlockers,
-  jobFormSchema,
-  jobStatusSchema,
-} from "./validation";
+  changeJobStatusForActor,
+  checkJobCreateScope,
+  restoreJobForActor,
+  revalidateJobSurfaces,
+  trashJobForActor,
+} from "./status";
+import { getJobTrashImpact } from "./lifecycle";
+import { JOB_CLOSED_REASONS, type JobTrashImpact } from "./lifecycle-constants";
+import { normalizeValidThrough } from "./valid-through";
 import {
+  can,
   requireJobPermission,
   requirePermission,
 } from "@/features/workspaces/permissions-server";
@@ -30,11 +43,12 @@ import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { generateJobDraftWithAI } from "@/lib/ai/surfaces/generate-job";
 import type { JobDraft } from "@/lib/ai/schemas";
 import { normalizeCareerPageConfig } from "@/features/career-page/config";
-import { getPendingJobApproval } from "./approval";
+import { normalizeJobApplicationConfig } from "./config";
 import type { JobActionErrorKey } from "./action-errors";
+import type { RejectTarget } from "@/features/rejection-reasons/shared";
 
 function parseJobFormData(formData: FormData) {
-  return jobFormSchema.parse({
+  return jobFormSchema.safeParse({
     title: formData.get("title"),
     slug: formData.get("slug"),
     department: formData.get("department"),
@@ -79,8 +93,10 @@ function parseJobFormData(formData: FormData) {
       "applicationCoverLetterVisibility",
     ),
     applicationQuestionsJson: formData.get("applicationQuestionsJson"),
+    openings: formData.get("openings"),
   });
 }
+
 
 export type JobActionState = {
   success: boolean;
@@ -89,31 +105,59 @@ export type JobActionState = {
 };
 
 /** Failed result with the translated message and the stable code the UI branches on. */
-/** Translates a publish blocker code for the form; unknown text passes through. */
-async function publishBlockerMessage(code: string): Promise<string> {
-  const t = await getTranslations("jobs.errors");
-  return t.has(code as never) ? t(code as never) : code;
-}
-
-async function failure(code: JobActionErrorKey): Promise<JobActionState> {
+async function failure(code: JobActionErrorKey): Promise<JobActionState & { success: false }> {
   const t = await getTranslations("jobs.errors");
   return { success: false, error: t(code), code };
 }
 
-export async function createJobAction(formData: FormData) {
-  const context = await requirePermission("jobs:create");
-  const values = parseJobFormData(formData);
-  // Only a draft can be saved with just a title. Publishing on creation needs
-  // content candidates can read (the form explains this inline beforehand).
-  const publishing = formData.get("intent") !== "draft";
-  if (publishing) {
-    const blockers = getPublishBlockers({
-      description: values.description,
-      contentSections: values.contentSections,
-    });
-    if (blockers.length > 0) throw new Error(await publishBlockerMessage(blockers[0]!));
+type ParsedJobForm =
+  | { ok: true; values: Extract<ReturnType<typeof jobFormSchema.safeParse>, { success: true }>["data"] }
+  | { ok: false; state: JobActionState & { success: false } };
+
+async function readJobForm(formData: FormData): Promise<ParsedJobForm> {
+  const parsed = parseJobFormData(formData);
+  if (parsed.success) return { ok: true, values: parsed.data };
+  const issue = parsed.error.issues[0];
+  if (issue?.path[0] === "applicationQuestionsJson") {
+    return { ok: false, state: await failure("questionsInvalid") };
   }
-  const job = await createJob(values);
+  const t = await getTranslations("jobs.errors");
+  return {
+    ok: false,
+    state: { success: false, code: "invalidJob", error: issue?.message || t("invalidJob") },
+  };
+}
+
+export type SaveJobResult = JobActionState & {
+  jobId?: string;
+  published?: boolean;
+  /** Set when the job was saved as a draft although publishing was asked for. */
+  draftReason?: "noPublishPermission";
+};
+
+export async function createJobAction(formData: FormData): Promise<SaveJobResult> {
+  const context = await requirePermission("jobs:create");
+  const form = await readJobForm(formData);
+  if (!form.ok) return form.state;
+  const { values } = form;
+
+  // A role limited to a department or region must not create a job it cannot
+  // open afterwards.
+  const scope = await checkJobCreateScope(values.department);
+  if (!scope.ok) return failure(scope.code);
+
+  // Publishing is its own permission. Without it the job is still saved, as a
+  // draft, and the caller is told so; it never creates and then fails to publish.
+  const wantsPublish = formData.get("intent") !== "draft";
+  const canPublish = wantsPublish && (await can("jobs:publish"));
+
+  let job;
+  try {
+    job = await createJob(values, { publish: canPublish, source: "dashboard" });
+  } catch (error) {
+    if (error instanceof JobCreatePublishError) return failure(error.code);
+    throw error;
+  }
 
   await logAuditEvent({
     workspaceId: context.organization.id,
@@ -123,153 +167,147 @@ export async function createJobAction(formData: FormData) {
     resourceType: "job",
     resourceId: job.id,
     severity: "info",
-    metadata: { title: values.title, slug: values.slug },
+    metadata: { title: values.title, slug: values.slug, published: canPublish },
   });
 
-  // The "Publish" button submits intent="continue" (same as "Save & continue"
-  // on the edit form); "Save as draft" is the only path that should leave the
-  // job unpublished. Without this, a new job always sat in draft regardless
-  // of which button was pressed.
-  if (formData.get("intent") !== "draft") {
-    // Creating open on day one is publishing: enforce jobs:publish on top of
-    // jobs:create so the approve/publish split holds at creation too.
-    await requireJobPermission("jobs:publish", job.id);
-    await updateJobStatus(job.id, "open");
-  }
-
-  revalidatePath("/dashboard/jobs");
-  // A published job lands on its detail page with the success dialog flag.
-  redirect(
-    formData.get("intent") !== "draft"
-      ? `/dashboard/jobs/${job.id}?published=1`
-      : `/dashboard/jobs/${job.id}`,
-  );
+  revalidateJobSurfaces(context.organization.slug, job);
+  return {
+    success: true,
+    jobId: job.id,
+    published: canPublish,
+    draftReason: wantsPublish && !canPublish ? "noPublishPermission" : undefined,
+  };
 }
 
-export async function updateJobAction(formData: FormData) {
+export async function updateJobAction(formData: FormData): Promise<SaveJobResult> {
   const jobId = String(formData.get("jobId") ?? "");
   const context = await requireJobPermission("jobs:edit", jobId);
-  const values = parseJobFormData(formData);
-  if (formData.get("intent") !== "draft") {
-    const current = await getDashboardJob(jobId);
-    if (!current) notFound();
-    if (current.job.status === "open") {
-      const blockers = getPublishBlockers(values);
-      if (blockers.length) throw new Error(await publishBlockerMessage(blockers[0]!));
-    }
-  }
-  const job = await updateJob(jobId, values);
+  const form = await readJobForm(formData);
+  if (!form.ok) return form.state;
+  const { values } = form;
 
-  if (!job) {
-    notFound();
-  }
+  const current = await getDashboardJob(jobId);
+  if (!current) return failure("jobNotFound");
 
-  // "Save as draft" unpublishes the role; "Save & continue" leaves status as-is.
-  if (formData.get("intent") === "draft" && job.status !== "draft") {
-    await updateJobStatus(jobId, "draft");
+  // A missing questions payload means "not sent", never "delete them all".
+  if (formData.get("applicationQuestionsJson") === null) {
+    values.applicationConfig.questions = normalizeJobApplicationConfig(
+      current.job.applicationConfig,
+    ).questions;
   }
 
-  const boardBase = `/board/${context.organization.slug}`;
-  revalidatePath("/dashboard/jobs");
-  revalidatePath(`/dashboard/jobs/${job.id}`);
-  revalidatePath(boardBase);
-  revalidatePath(`${boardBase}/jobs/${job.slug}`);
-  revalidatePath("/sitemap.xml");
-  redirect(`/dashboard/jobs/${job.id}`);
-}
-
-export async function updateJobStatusAction(formData: FormData) {
-  const jobId = String(formData.get("jobId") ?? "");
-  const status = jobStatusSchema.parse(formData.get("status"));
-  // Publishing is its own permission (approve ≠ publish by design): flipping
-  // a job open must not ride on jobs:edit alone.
-  const context = await requireJobPermission(
-    status === "open" ? "jobs:publish" : "jobs:edit",
-    jobId,
-  );
-  if (status === "open" && await getPendingJobApproval(jobId)) {
-    throw new Error("pendingApproval");
-  }
-  if (status === "open") {
-    const current = await getDashboardJob(jobId);
-    if (!current) notFound();
-    const blockers = getPublishBlockers({
-      description: current.job.description,
-      contentSections: current.job.contentSections,
+  // Saving never changes status. A live job must stay publishable, though.
+  if (current.job.status === "open") {
+    const timeZone = await getWorkspaceTimeZoneForJobs(context.organization.id);
+    const [blocker] = getPublishBlockers({
+      description: values.description,
+      contentSections: values.contentSections,
+      validThrough: normalizeValidThrough(values.validThrough, timeZone),
     });
-    if (blockers.length > 0) throw new Error(await publishBlockerMessage(blockers[0]!));
-  }
-  const job = await updateJobStatus(jobId, status);
-
-  if (!job) {
-    notFound();
+    if (blocker) return failure(blocker);
   }
 
-  await logAuditEvent({
-    workspaceId: context.organization.id,
-    actorId: context.user.id,
-    actorEmail: context.user.email,
-    action: "job.status_changed",
-    resourceType: "job",
-    resourceId: job.id,
-    severity: "info",
-    metadata: { status, title: job.title },
-  });
+  const job = await updateJob(jobId, values);
+  if (!job) return failure("jobNotFound");
 
-  const boardBase = `/board/${context.organization.slug}`;
-  revalidatePath("/dashboard/jobs");
-  revalidatePath(`/dashboard/jobs/${job.id}`);
-  revalidatePath(boardBase);
-  revalidatePath(`${boardBase}/jobs/${job.slug}`);
-  revalidatePath("/sitemap.xml");
+  revalidateJobSurfaces(context.organization.slug, job);
+  return { success: true, jobId: job.id };
 }
 
-export async function trashJobAction(jobId: string): Promise<JobActionState> {
-  const ctx = await requireJobPermission("jobs:delete", jobId);
-  const result = await trashJob(jobId);
+const changeStatusSchema = z.object({
+  jobId: z.string().min(1),
+  status: z.enum(["draft", "open", "closed"]),
+  closedReason: z.enum(JOB_CLOSED_REASONS).optional(),
+});
 
-  if (!result.ok) {
-    return failure(result.code);
+/**
+ * Publish, unpublish or close a job. Returns a code instead of throwing, so the
+ * dashboard can show the reason (a pending approval, a missing description)
+ * even in production, where thrown messages are redacted.
+ */
+export async function changeJobStatusAction(
+  input: z.input<typeof changeStatusSchema>,
+): Promise<JobActionState> {
+  const parsed = changeStatusSchema.safeParse(input);
+  if (!parsed.success) return failure("invalidInput");
+  const result = await changeJobStatusForActor({ ...parsed.data, source: "dashboard" });
+  return result.ok ? { success: true } : failure(result.code);
+}
+
+export type TrashJobResult = JobActionState & { impact?: JobTrashImpact };
+
+export async function trashJobAction(jobId: string): Promise<TrashJobResult> {
+  const result = await trashJobForActor(jobId, "dashboard");
+  if (result.ok) return { success: true };
+  if (result.code === "jobHasActiveWork") {
+    return { ...(await failure("jobHasActiveWork")), impact: result.impact };
   }
+  return failure(result.code);
+}
 
-  await logAuditEvent({
-    workspaceId: ctx.organization.id,
-    actorId: ctx.user.id,
-    actorEmail: ctx.user.email,
-    action: "job.trashed",
-    resourceType: "job",
-    resourceId: jobId,
-    severity: "warning",
-  });
+/** What is still alive on a job, shown before it goes to the trash. */
+export async function getJobTrashImpactAction(
+  jobId: string,
+): Promise<{ success: true; impact: JobTrashImpact } | (JobActionState & { success: false })> {
+  const context = await requireJobPermission("jobs:delete", jobId);
+  return {
+    success: true,
+    impact: await getJobTrashImpact(context.organization.id, jobId),
+  };
+}
 
-  revalidatePath("/dashboard/jobs");
-  revalidatePath("/dashboard");
-  revalidatePath("/sitemap.xml");
-  return { success: true };
+/**
+ * Candidates still in play on a job, for the "reject the rest" step of closing
+ * or trashing it. Capped at what one rejection call accepts.
+ */
+export async function listJobRejectTargetsAction(jobId: string): Promise<
+  | { success: true; targets: RejectTarget[]; total: number }
+  | (JobActionState & { success: false })
+> {
+  const context = await requireJobPermission("candidates:reject", jobId);
+  const rows = await db
+    .select({
+      applicationId: applications.id,
+      firstName: candidates.firstName,
+      lastName: candidates.lastName,
+      jobTitle: jobs.title,
+    })
+    .from(applications)
+    .innerJoin(candidates, eq(candidates.id, applications.candidateId))
+    .innerJoin(jobs, eq(jobs.id, applications.jobId))
+    .where(
+      and(
+        eq(applications.workspaceId, context.organization.id),
+        eq(applications.jobId, jobId),
+        eq(applications.status, "active"),
+        isNull(candidates.deletedAt),
+      ),
+    )
+    .orderBy(desc(applications.appliedAt))
+    .limit(100);
+  const impact = await getJobTrashImpact(context.organization.id, jobId);
+  return {
+    success: true,
+    total: impact.activeApplications,
+    targets: rows.map((row) => ({
+      applicationId: row.applicationId,
+      candidateName: `${row.firstName} ${row.lastName}`.trim(),
+      jobTitle: row.jobTitle,
+    })),
+  };
 }
 
 export async function restoreJobAction(jobId: string): Promise<JobActionState> {
-  const ctx = await requireJobPermission("jobs:delete", jobId, { trashed: true });
-  const result = await restoreJob(jobId);
+  const result = await restoreJobForActor(jobId, "dashboard");
+  return result.ok ? { success: true } : failure(result.code);
+}
 
-  if (!result.ok) {
-    return failure(result.code);
-  }
-
-  await logAuditEvent({
-    workspaceId: ctx.organization.id,
-    actorId: ctx.user.id,
-    actorEmail: ctx.user.email,
-    action: "job.restored",
-    resourceType: "job",
-    resourceId: jobId,
-    severity: "info",
-  });
-
-  revalidatePath("/dashboard/jobs");
-  revalidatePath("/dashboard");
-  revalidatePath("/sitemap.xml");
-  return { success: true };
+export async function duplicateJobAction(
+  jobId: string,
+): Promise<JobActionState & { jobId?: string }> {
+  const result = await duplicateJob({ jobId, source: "dashboard" });
+  if (result.ok) return { success: true, jobId: result.job.id };
+  return failure(result.code);
 }
 
 export async function permanentlyDeleteJobAction(

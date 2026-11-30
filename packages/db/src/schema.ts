@@ -1400,6 +1400,14 @@ export const jobs = pgTable(
       .default(sql`'[]'::jsonb`)
       .notNull(),
     validThrough: timestamp("valid_through", { withTimezone: true }),
+    // How many hires fill this job. The job closes itself with reason
+    // 'filled' when hired applications reach this number.
+    openings: integer("openings").default(1).notNull(),
+    // Set when status becomes closed, cleared when the job reopens. The reason
+    // is one of JOB_CLOSED_REASONS ('filled', 'cancelled', 'on_hold',
+    // 'expired', 'other').
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    closedReason: text("closed_reason"),
     applicationConfig: jsonb("application_config")
       .default(sql`'{}'::jsonb`)
       .notNull(),
@@ -1463,6 +1471,10 @@ export const jobApprovalRequests = pgTable(
       table.approverId,
       table.status,
     ),
+    // One open request per job: a second concurrent request cannot slip in.
+    uniqueIndex("job_approval_requests_pending_job_idx")
+      .on(table.jobId)
+      .where(sql`${table.status} = 'pending'`),
   ],
 );
 
@@ -1787,6 +1799,11 @@ export const applicationAnswers = pgTable(
       .notNull()
       .references(() => applicationQuestions.id, { onDelete: "restrict" }),
     answer: text("answer").notNull(),
+    // The question as the candidate saw it. Editing the job's questions later
+    // must not rewrite what past candidates were asked. Null on rows stored
+    // before snapshots existed (readers fall back to the question row).
+    questionLabel: text("question_label"),
+    questionType: text("question_type"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

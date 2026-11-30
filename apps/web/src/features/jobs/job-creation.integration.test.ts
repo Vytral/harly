@@ -27,7 +27,6 @@ vi.mock("next/cache", () => ({
   unstable_cache: (fn: unknown) => fn,
 }));
 
-// `redirect` throws NEXT_REDIRECT in Next; surface the target for assertions.
 vi.mock("next/navigation", () => ({
   redirect: (url: string) => {
     throw new Error(`NEXT_REDIRECT:${url}`);
@@ -51,23 +50,12 @@ vi.mock("@/features/workspaces/context", () => ({
 
 vi.mock("@/lib/audit-log", () => ({ logAuditEvent: vi.fn(async () => undefined) }));
 
-import { createJobAction, updateJobStatusAction } from "./actions";
+import { changeJobStatusAction, createJobAction } from "./actions";
 import { getPublicJobDetail } from "./data";
 
 const getPublicJob = async (slug: string) =>
   (await getPublicJobDetail({ jobSlug: slug }))?.job ?? null;
 import { createJobForApi, serializeJob } from "./service";
-
-async function redirectTarget(run: () => Promise<unknown>) {
-  try {
-    await run();
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message.startsWith("NEXT_REDIRECT:")) return message.slice("NEXT_REDIRECT:".length);
-    throw error;
-  }
-  throw new Error("expected the action to redirect");
-}
 
 function form(entries: Record<string, string>) {
   const data = new FormData();
@@ -113,10 +101,9 @@ describe.skipIf(!runJobCreateIntegration)("job creation on a fresh instance (dat
   });
 
   it("dashboard: 'Save as draft' with ONLY a title creates a draft with pipeline and hiring team", async () => {
-    const target = await redirectTarget(() =>
-      createJobAction(form({ title: `Only title ${tag}`, intent: "draft" })),
-    );
-    const jobId = target.replace("/dashboard/jobs/", "");
+    const created = await createJobAction(form({ title: `Only title ${tag}`, intent: "draft" }));
+    expect(created).toMatchObject({ success: true, published: false });
+    const jobId = created.jobId!;
     const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
     expect(job.status).toBe("draft");
     expect(job.description).toBe("");
@@ -140,7 +127,7 @@ describe.skipIf(!runJobCreateIntegration)("job creation on a fresh instance (dat
     const title = `Publish no content ${tag}`;
     await expect(
       createJobAction(form({ title, intent: "continue" })),
-    ).rejects.toThrow(/description|section/i);
+    ).resolves.toMatchObject({ success: false, code: "descriptionRequired" });
     const rows = await db
       .select()
       .from(jobs)
@@ -149,14 +136,12 @@ describe.skipIf(!runJobCreateIntegration)("job creation on a fresh instance (dat
   });
 
   it("dashboard: draft -> publish is blocked without a description, allowed with one, then public", async () => {
-    const target = await redirectTarget(() =>
-      createJobAction(form({ title: `Publishable ${tag}`, intent: "draft" })),
-    );
-    const jobId = target.replace("/dashboard/jobs/", "");
+    const created = await createJobAction(form({ title: `Publishable ${tag}`, intent: "draft" }));
+    const jobId = created.jobId!;
 
     await expect(
-      updateJobStatusAction(form({ jobId, status: "open" })),
-    ).rejects.toThrow(/description|section/i);
+      changeJobStatusAction({ jobId, status: "open" }),
+    ).resolves.toMatchObject({ success: false, code: "descriptionRequired" });
     const [stillDraft] = await db.select().from(jobs).where(eq(jobs.id, jobId));
     expect(stillDraft.status).toBe("draft");
 
@@ -164,9 +149,8 @@ describe.skipIf(!runJobCreateIntegration)("job creation on a fresh instance (dat
       .update(jobs)
       .set({ description: "<p>Build and ship the hiring product with us.</p>" })
       .where(eq(jobs.id, jobId));
-    await updateJobStatusAction(form({ jobId, status: "open" })).catch((error) => {
-      // The action may redirect/revalidate afterwards; only a redirect is fine.
-      if (!String(error?.message).startsWith("NEXT_REDIRECT")) throw error;
+    await expect(changeJobStatusAction({ jobId, status: "open" })).resolves.toEqual({
+      success: true,
     });
 
     const [published] = await db.select().from(jobs).where(eq(jobs.id, jobId));
@@ -178,17 +162,15 @@ describe.skipIf(!runJobCreateIntegration)("job creation on a fresh instance (dat
   });
 
   it("dashboard: creating directly with title + description and 'Publish' goes public", async () => {
-    const target = await redirectTarget(() =>
-      createJobAction(
-        form({
-          title: `Direct publish ${tag}`,
-          description: "<p>A real description with enough words in it.</p>",
-          intent: "continue",
-        }),
-      ),
+    const created = await createJobAction(
+      form({
+        title: `Direct publish ${tag}`,
+        description: "<p>A real description with enough words in it.</p>",
+        intent: "continue",
+      }),
     );
-    expect(target).toMatch(/\?published=1$/);
-    const jobId = target.replace("/dashboard/jobs/", "").replace("?published=1", "");
+    expect(created).toMatchObject({ success: true, published: true });
+    const jobId = created.jobId!;
     const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
     expect(job.status).toBe("open");
     expect((await getPublicJob(job.slug))?.id).toBe(jobId);

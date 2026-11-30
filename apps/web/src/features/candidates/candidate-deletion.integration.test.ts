@@ -101,9 +101,12 @@ import { permanentlyDeleteCandidate } from "./data";
 import {
   listOpenJobsForWorkspaceSlug,
   permanentlyDeleteJob,
-  restoreJob,
-  trashJob,
 } from "@/features/jobs/data";
+import {
+  changeJobStatus,
+  restoreTrashedJob,
+  trashJobSafely,
+} from "@/features/jobs/lifecycle";
 import {
   claimDueCandidateDeletionJobs,
   markCandidateDeletionCompleted,
@@ -465,13 +468,37 @@ integration("permanent candidate deletion", () => {
         (job) => job.id === jobId,
       ),
     ).toBe(true);
-    await expect(trashJob(jobId)).resolves.toMatchObject({ ok: true });
+    const lifecycle = {
+      workspaceId: context.workspaceId,
+      jobId,
+      actor: { userId: null },
+      source: "dashboard",
+    } as const;
+    // A job with a live application cannot be trashed: it would strand it.
+    await expect(trashJobSafely(lifecycle)).resolves.toMatchObject({
+      ok: false,
+      code: "jobHasActiveWork",
+    });
+    await db
+      .update(applications)
+      .set({ status: "rejected" })
+      .where(eq(applications.id, applicationId));
+    await expect(trashJobSafely(lifecycle)).resolves.toMatchObject({ ok: true });
     expect(
       (await listOpenJobsForWorkspaceSlug(context.workspaceId)).jobs.some(
         (job) => job.id === jobId,
       ),
     ).toBe(false);
-    await expect(restoreJob(jobId)).resolves.toMatchObject({ ok: true });
+    // Restoring brings the job back as a draft; publishing is a separate step.
+    await expect(restoreTrashedJob(lifecycle)).resolves.toMatchObject({ ok: true });
+    expect(
+      (await listOpenJobsForWorkspaceSlug(context.workspaceId)).jobs.some(
+        (job) => job.id === jobId,
+      ),
+    ).toBe(false);
+    await expect(
+      changeJobStatus({ ...lifecycle, status: "open" }),
+    ).resolves.toMatchObject({ ok: true });
     expect(
       (await listOpenJobsForWorkspaceSlug(context.workspaceId)).jobs.some(
         (job) => job.id === jobId,
@@ -482,7 +509,7 @@ integration("permanent candidate deletion", () => {
       ok: false,
       code: "jobNotInTrash",
     });
-    await expect(trashJob(jobId)).resolves.toMatchObject({ ok: true });
+    await expect(trashJobSafely(lifecycle)).resolves.toMatchObject({ ok: true });
     // The application still exists at this point and protects the
     // requisition from destructive deletion.
     await expect(permanentlyDeleteJob(jobId)).resolves.toMatchObject({

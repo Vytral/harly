@@ -58,7 +58,13 @@ export function formatCompensation(job: JobLike, locale: string, t: Translate): 
     job.salaryMin != null && job.salaryMax != null
       ? `${fmt(job.salaryMin)} – ${fmt(job.salaryMax)}`
       : fmt((job.salaryMin ?? job.salaryMax)!);
-  const period = t(job.salaryPeriod === "monthly" ? "perMonth" : "perYear");
+  const period = t(
+    job.salaryPeriod === "monthly"
+      ? "perMonth"
+      : job.salaryPeriod === "hourly"
+        ? "perHour"
+        : "perYear",
+  );
   return `${range}${period}`;
 }
 

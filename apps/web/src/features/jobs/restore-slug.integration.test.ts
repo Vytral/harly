@@ -21,9 +21,10 @@ vi.mock("@/features/workspaces/context", () => ({
   getWorkspaceContextOrNull: vi.fn(async () => null),
 }));
 
-import { generateUniqueJobSlug, restoreJob } from "./data";
+import { generateUniqueJobSlug } from "./slug";
+import { restoreTrashedJob } from "./lifecycle";
 
-describe.skipIf(!runPipelineIntegration)("restoreJob slug collisions (database)", () => {
+describe.skipIf(!runPipelineIntegration)("restoring a trashed job: slug collisions (database)", () => {
   let fx: PipelineFixture;
 
   beforeAll(async () => {
@@ -35,6 +36,14 @@ describe.skipIf(!runPipelineIntegration)("restoreJob slug collisions (database)"
   afterAll(async () => {
     await fx?.cleanup();
   });
+
+  const restoreJob = (jobId: string) =>
+    restoreTrashedJob({
+      workspaceId: fx.workspaceId,
+      jobId,
+      actor: { userId: fx.userId },
+      source: "dashboard",
+    });
 
   async function insertJob(slug: string, deletedAt: Date | null) {
     const [row] = await db
@@ -73,9 +82,12 @@ describe.skipIf(!runPipelineIntegration)("restoreJob slug collisions (database)"
     const slug = `ops-${randomUUID().slice(0, 8)}`;
     const id = await insertJob(slug, new Date());
     const result = await restoreJob(id);
-    expect(result).toMatchObject({ ok: true, slug, slugChanged: false });
+    expect(result).toMatchObject({ ok: true, slugChanged: false });
     const rows = await db.select().from(jobs).where(and(eq(jobs.id, id)));
     expect(rows[0]!.deletedAt).toBeNull();
+    expect(rows[0]!.slug).toBe(slug);
+    // Restoring never re-publishes.
+    expect(rows[0]!.status).toBe("draft");
   });
 
   it("reports a missing or live job as not found", async () => {

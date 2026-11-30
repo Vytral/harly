@@ -8,15 +8,14 @@ import {
   parseJobApplicationQuestions,
   parseJobContentSections,
   parseKeywords,
-  parseOfficePhotos,
   type ApplicationFieldVisibility,
   type JobApplicationConfig,
   type JobApplicationQuestion,
-  type JobBoardConfig,
   type JobContentSection,
 } from "@/features/jobs/config";
-import type { JobFormValues } from "@/features/jobs/validation";
-import { EVALUATION_MODES, type EvaluationMode } from "@/lib/evaluation/mode";
+import { jobToFormValues, legacyAwareSections } from "@/features/jobs/form-values";
+import { JOB_SALARY_PERIODS, type JobFormValues } from "@/features/jobs/validation";
+import { EVALUATION_MODES } from "@/lib/evaluation/mode";
 import { McpToolError } from "../../types";
 
 // Pure helpers for the jobs MCP tools: no database, no session. Everything
@@ -70,7 +69,7 @@ export const jobFieldsShape = {
   salaryMin: z.number().int().nonnegative().nullable().optional().describe("Minimum salary in whole currency units. Needs currency and salaryPeriod. null clears."),
   salaryMax: z.number().int().nonnegative().nullable().optional().describe("Maximum salary in whole currency units. null clears."),
   currency: z.string().trim().length(3).nullable().optional().describe("ISO 4217 currency code, e.g. EUR. Required when a salary is set."),
-  salaryPeriod: z.enum(["annual", "monthly"]).nullable().optional().describe("Pay period. Required when a salary is set."),
+  salaryPeriod: z.enum(JOB_SALARY_PERIODS).nullable().optional().describe("Pay period. Required when a salary is set."),
   officeAddress: z.string().trim().max(300).nullable().optional().describe("Office address for onsite/hybrid roles. null clears."),
   jobLocationCountry: z.string().trim().length(2).nullable().optional().describe("ISO 3166-1 alpha-2 country, e.g. ES. null clears."),
   jobLocationRegion: z.string().trim().max(120).nullable().optional().describe("Region / state, used for region-scoped roles. null clears."),
@@ -158,51 +157,7 @@ const CLEARABLE_KEYS = [
   "validThrough",
 ] as const;
 
-function legacyAwareSections(job: Pick<Job, "contentSections" | "requirements" | "benefits">): JobContentSection[] {
-  const existing = parseJobContentSections(job.contentSections);
-  if (existing.length > 0) return existing;
-  // updateJob() nulls the legacy columns, so fold them into sections first
-  // (the edit form does the same) or the text would be lost on save.
-  const migrated: JobContentSection[] = [];
-  if (job.requirements) migrated.push({ id: "migrated-req", title: "Requirements", body: job.requirements });
-  if (job.benefits) migrated.push({ id: "migrated-ben", title: "Benefits", body: job.benefits });
-  return migrated;
-}
-
-/** Current persisted job as the full value set `updateJob` rewrites. */
-export function jobToFormValues(job: Job): JobFormValues {
-  return {
-    title: job.title,
-    slug: job.slug,
-    department: job.department ?? undefined,
-    sector: job.sector ?? undefined,
-    location: job.location ?? undefined,
-    employmentType: job.employmentType,
-    workplaceType: job.workplaceType,
-    experienceLevel: job.experienceLevel ?? undefined,
-    education: job.education ?? undefined,
-    evaluationMode: (EVALUATION_MODES as readonly string[]).includes(job.evaluationMode)
-      ? (job.evaluationMode as EvaluationMode)
-      : "balanced",
-    keywords: parseKeywords(job.keywords),
-    description: job.description,
-    contentSections: legacyAwareSections(job),
-    salaryMin: job.salaryMin ?? undefined,
-    salaryMax: job.salaryMax ?? undefined,
-    currency: job.currency ?? undefined,
-    salaryPeriod: job.salaryPeriod === "annual" || job.salaryPeriod === "monthly" ? job.salaryPeriod : undefined,
-    officeAddress: job.officeAddress ?? undefined,
-    jobLocationCountry: job.jobLocationCountry ?? undefined,
-    jobLocationRegion: job.jobLocationRegion ?? undefined,
-    remoteEligibleCountries: Array.isArray(job.remoteEligibleCountries)
-      ? (job.remoteEligibleCountries as unknown[]).filter((c): c is string => typeof c === "string")
-      : [],
-    validThrough: job.validThrough ?? undefined,
-    officePhotos: parseOfficePhotos(job.officePhotos),
-    applicationConfig: normalizeJobApplicationConfig(job.applicationConfig),
-    boardConfig: (job.boardConfig ?? {}) as JobBoardConfig,
-  };
-}
+export { jobToFormValues };
 
 /** Values for a brand-new job: the form defaults plus whatever the caller set. */
 export function newJobBase(title: string): JobFormValues {
@@ -224,6 +179,7 @@ export function newJobBase(title: string): JobFormValues {
     salaryMax: undefined,
     currency: undefined,
     salaryPeriod: undefined,
+    openings: 1,
     officeAddress: undefined,
     jobLocationCountry: undefined,
     jobLocationRegion: undefined,
@@ -596,6 +552,9 @@ export function serializeJobDetail(
     jobLocationRegion: job.jobLocationRegion,
     remoteEligibleCountries: Array.isArray(job.remoteEligibleCountries) ? job.remoteEligibleCountries : [],
     validThrough: iso(job.validThrough),
+    openings: job.openings,
+    closedAt: iso(job.closedAt),
+    closedReason: job.closedReason,
     publishedAt: iso(job.publishedAt),
     createdAt: job.createdAt.toISOString(),
     updatedAt: job.updatedAt.toISOString(),
@@ -614,6 +573,28 @@ function digestOf(error: unknown): string {
   return typeof error === "object" && error !== null && "digest" in error && typeof error.digest === "string"
     ? error.digest
     : "";
+}
+
+/** Stable lifecycle / approval codes to the tool error class an agent can act on. */
+export function classifyFailureCode(code: string): McpToolError["code"] {
+  switch (code) {
+    case "jobNotFound":
+    case "approvalNotFound":
+      return "not_found";
+    case "notAssignedApprover":
+    case "approvalNotAllowed":
+    case "createScopeRegions":
+    case "createScopeDepartment":
+    case "notPermitted":
+      return "forbidden";
+    case "pendingApproval":
+    case "approvalAlreadyDecided":
+    case "jobNotDraft":
+    case "jobHasActiveWork":
+      return "conflict";
+    default:
+      return "invalid_input";
+  }
 }
 
 /** Classify a plain failure message from the existing actions. */

@@ -7,7 +7,10 @@ import type { Route } from "next";
 import { Search } from "lucide-react";
 
 import { JobStatusBadge } from "@/components/ui/StatusBadge";
-import { JobActionsMenu } from "@/features/jobs/JobActionsMenu";
+import {
+  JobActionsMenu,
+  type JobActionsPermissions,
+} from "@/features/jobs/JobActionsMenu";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -37,7 +40,9 @@ export type JobRow = {
   status: "draft" | "open" | "closed";
   applicants: number;
   activeApplicants: number;
+  hiredApplicants: number;
   newApplicants: number;
+  openings: number;
   createdAt: Date;
 };
 
@@ -54,7 +59,15 @@ const EMPLOYMENT_OPTIONS = ["full_time", "part_time", "contract", "internship"];
 const WORKPLACE_OPTIONS = ["remote", "hybrid", "onsite"];
 
 const SORT_OPTIONS = ["recent", "oldest", "applicants", "title"];
-export function JobsTable({ jobs }: { jobs: JobRow[] }) {
+export function JobsTable({
+  jobs,
+  workspaceSlug,
+  permissions,
+}: {
+  jobs: JobRow[];
+  workspaceSlug: string;
+  permissions: JobActionsPermissions;
+}) {
   const t = useTranslations("jobs.table");
   const statusLabels = { draft: t("draft"), open: t("open"), closed: t("closed") };
   const sortLabels = { recent: t("mostRecent"), oldest: t("oldest"), applicants: t("mostApplicants"), title: t("titleAZ") };
@@ -242,12 +255,23 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
                     {job.activeApplicants}/{job.applicants}
                     <span className="sr-only">{t("candidatesActive")}</span>
                   </span>
+                  <span className="ml-2 text-[12px] tabular-nums text-soft-ink">
+                    {t("hired", { hired: job.hiredApplicants, openings: job.openings })}
+                  </span>
                 </Td>
                 <Td>
                   <JobStatusBadge status={job.status} />
                 </Td>
                 <Td className="w-12 text-right">
-                  <JobActionsMenu jobId={job.id} slug={job.slug} />
+                  <JobActionsMenu
+                    jobId={job.id}
+                    slug={job.slug}
+                    jobTitle={job.title}
+                    status={job.status}
+                    workspaceSlug={workspaceSlug}
+                    activeApplications={job.activeApplicants}
+                    permissions={permissions}
+                  />
                 </Td>
               </Tr>
             ))}
