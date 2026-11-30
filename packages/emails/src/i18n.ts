@@ -17,30 +17,31 @@ const catalogs = { en, es, "pt-BR": ptBR, de, fr, "nl-NL": nlNL };
 type Catalog = typeof en;
 
 /**
- * A language catalog laid over English, so a key that has not been translated
- * yet reads in English instead of printing its path.
+ * `over` laid over `base`, key by key, so a key `over` lacks keeps the `base`
+ * text. Used to lay each language over English: an untranslated key reads in
+ * English instead of printing its path.
  */
-function withEnglishFallback(locale: keyof typeof catalogs): Catalog {
-  const merge = (base: unknown, over: unknown): unknown => {
+export function overlayCatalog<T>(base: T, over: unknown): T {
+  const merge = (left: unknown, right: unknown): unknown => {
     if (
-      base && over && typeof base === "object" && typeof over === "object" &&
-      !Array.isArray(base) && !Array.isArray(over)
+      left && right && typeof left === "object" && typeof right === "object" &&
+      !Array.isArray(left) && !Array.isArray(right)
     ) {
-      const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
-      for (const [key, value] of Object.entries(over as Record<string, unknown>)) {
+      const out: Record<string, unknown> = { ...(left as Record<string, unknown>) };
+      for (const [key, value] of Object.entries(right as Record<string, unknown>)) {
         out[key] = merge(out[key], value);
       }
       return out;
     }
-    return over ?? base;
+    return right ?? left;
   };
-  return merge(en, catalogs[locale]) as Catalog;
+  return merge(base, over) as T;
 }
 
 const messages = Object.fromEntries(
   (Object.keys(catalogs) as Array<keyof typeof catalogs>).map((locale) => [
     locale,
-    withEnglishFallback(locale),
+    overlayCatalog<Catalog>(en, catalogs[locale]),
   ]),
 ) as Record<keyof typeof catalogs, Catalog>;
 

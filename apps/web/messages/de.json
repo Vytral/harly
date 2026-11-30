@@ -52,7 +52,7 @@
     },
     "quickCreate": {
       "job": "Stelle",
-      "jobHint": "Neue Stelle erstellen und veröffentlichen",
+      "jobHint": "Neue Stelle entwerfen und veröffentlichen",
       "candidate": "Kandidat",
       "candidateHint": "Person und Lebenslauf manuell hinzufügen",
       "importCandidates": "Kandidaten importieren",
@@ -169,7 +169,9 @@
       "pending": "ausstehend",
       "more": "Mehr",
       "search": "Suchen",
-      "sections": "Bereiche von {label}"
+      "sections": "Bereiche von {label}",
+      "offers": "Angebote",
+      "reviewQueue": "Prüfwarteschlange"
     },
     "commandMenu": {
       "jobs": "Stellen",
@@ -259,21 +261,19 @@
       "needsScheduling": "Terminplanung ausstehend",
       "today": "Heute",
       "days": "{count, plural, one {# Tag} other {# Tage}}",
-      "interviewTypes": {
-        "culture_fit": "Gespräch zur kulturellen Passung",
-        "technical": "Technisches Gespräch",
-        "onsite": "Gespräch vor Ort",
-        "final": "Abschlussgespräch",
-        "screening": "Erstgespräch"
-      }
+      "myCalendar": "Mein Kalender",
+      "needsClosing": "Abschluss nötig",
+      "needsClosingHint": "Diese Interviews sind beendet. Markiere jedes als abgeschlossen oder als nicht erschienen."
     },
     "inboxCard": {
-      "title": "Ausstehende Entscheidungen",
+      "title": "Ausstehende Freigaben",
       "jobs": "Stellen",
       "newToday": "Heute neu",
       "waiting": "{count, plural, one {Wartet seit # Tag} other {Wartet seit # Tagen}}",
-      "more": "{count, plural, one {# weitere unter Stellen} other {# weitere unter Stellen}}",
-      "awaitingApproval": "Stellenbeschreibung wartet auf Freigabe"
+      "more": "{count, plural, one {# weitere wartet} other {# weitere warten}}",
+      "offers": "Angebote",
+      "jobAwaitingApproval": "Stelle wartet auf deine Freigabe",
+      "offerAwaitingApproval": "Angebot wartet auf deine Freigabe: {title}"
     },
     "myTasks": {
       "completeError": "Aufgabe konnte nicht abgeschlossen werden.",
@@ -300,7 +300,8 @@
       "empty": "Keine Prüfungen ausstehend. Dein Team ist auf dem Laufenden.",
       "more": "{count, plural, one {# weiterer in deiner Liste} other {# weitere in deiner Liste}}",
       "interviewFeedback": "Feedback zum Gespräch",
-      "resumeReview": "Lebenslauf prüfen"
+      "resumeReview": "Lebenslauf prüfen",
+      "requestedFeedback": "Feedback angefragt"
     },
     "forYouToday": {
       "title": "Heute für Sie",
@@ -309,7 +310,7 @@
     "homePage": {
       "candidatesToReview": "Kandidaten zur Prüfung",
       "review": "Prüfen",
-      "jobsToApprove": "Stellen zur Freigabe",
+      "jobsToApprove": "Freigaben zur Prüfung",
       "open": "Öffnen",
       "tasksDue": "Fällige Aufgaben",
       "view": "Ansehen",
@@ -317,7 +318,7 @@
       "reviewCount": "{count, plural, one {# Kandidat zur Prüfung} other {# Kandidaten zur Prüfung}}",
       "waitingCount": "{count} warten seit über einer Woche",
       "interviewCount": "{count, plural, one {# Gespräch heute} other {# Gespräche heute}}",
-      "firstRun": "Veröffentlichen wir deine erste Stelle. Alles Weitere folgt danach.",
+      "firstRun": "Bringen wir deine erste Stelle online. Alles Weitere folgt danach.",
       "summary": "{summary}.",
       "nothingPending": "Zurzeit steht keine Entscheidung an."
     },
@@ -335,7 +336,7 @@
       "aiText": "Prüfe und verfasse mit deinem eigenen Anbieter. Harly funktioniert auch ohne ihn.",
       "ready": "Dein Arbeitsbereich ist bereit",
       "start": "Beginne mit deiner ersten Stelle",
-      "description": "Kandidaten, Gespräche und Trends erscheinen hier, sobald eine Stelle veröffentlicht ist. Das dauert nur wenige Minuten.",
+      "description": "Kandidaten, Interviews und Trends erscheinen hier, sobald eine Stelle online ist. Das dauert nur wenige Minuten.",
       "createJob": "Erste Stelle erstellen",
       "preview": "Vorschau der Karriereseite",
       "progress": "{completed} von {total} eingerichtet"
@@ -344,7 +345,7 @@
       "title": "Pipeline-Übersicht",
       "view": "Pipeline anzeigen",
       "emptyTitle": "Deine Pipeline beginnt mit einer Stelle",
-      "emptyText": "Veröffentliche eine Stelle; Bewerbungen erscheinen hier nach Phase.",
+      "emptyText": "Veröffentliche eine Stelle, und jede Bewerbung landet hier, Phase für Phase.",
       "create": "Stelle erstellen",
       "selectJob": "Stelle auswählen"
     },
@@ -605,7 +606,7 @@
       "detailAffected": "Betroffen",
       "tasksCount": "{count, plural, one {# Aufgabe} other {# Aufgaben}}",
       "detailChanges": "Änderungen",
-      "detailRole": "Rolle",
+      "detailRole": "Stelle",
       "detailWorkplace": "Arbeitsort",
       "detailEmployment": "Beschäftigungsart",
       "detailLocation": "Standort",
@@ -622,6 +623,9 @@
       "detailMode": "Format",
       "detailSource": "Quelle",
       "detailReason": "Grund",
+      "detailCandidateEmail": "E-Mail des Kandidaten",
+      "rejectionEmailSent": "Die Absage-E-Mail wird gesendet",
+      "rejectionEmailNotSent": "Es wird keine E-Mail gesendet",
       "detailRating": "Bewertung",
       "detailStage": "Phase",
       "detailComment": "Kommentar",
@@ -667,7 +671,7 @@
       "testsFailed": "Tests fehlgeschlagen",
       "starterPrompts": {
         "candidate": {
-          "0": "Fasse das Profil von {name} zusammen: Erfahrung, Stärken und mögliche Lücken für die Stelle.",
+          "0": "Fasse das Profil von {name} zusammen: Erfahrung, Stärken und Lücken für die Stelle.",
           "1": "Bewerte den Lebenslauf von {name} für den Job, auf den sich die Person beworben hat.",
           "2": "Bereite ein Gesprächsbriefing für {name} mit Schwerpunkten und Fragen vor.",
           "3": "Was ist der nächste Schritt für {name}?"
@@ -675,7 +679,7 @@
         "jobs": {
           "0": "Welche meiner Jobs sind gefährdet und warum?",
           "1": "Entwirf eine Stellenbeschreibung für ",
-          "2": "Welche offenen Stellen hatten diesen Monat die wenigsten Bewerbungen?"
+          "2": "Welche offenen Stellen haben diesen Monat die wenigsten Bewerbungen erhalten?"
         },
         "candidates": {
           "0": "Wessen Profil sollte ich jetzt prüfen?",
@@ -766,6 +770,13 @@
         "schedule": "Plane ein Gespräch mit {name}.",
         "email": "Verfasse eine E-Mail an {name}."
       }
+    },
+    "noMovement": {
+      "title": "Keine Bewegung",
+      "viewAll": "Alle ansehen",
+      "empty": "Nichts hängt fest. Deine Kandidaten kommen voran.",
+      "days": "{days} T. in der Phase (SLA {sla} T.)",
+      "more": "{count, plural, one {# weitere über dem SLA} other {# weitere über dem SLA}}"
     }
   },
   "accessLogin": {
@@ -865,7 +876,9 @@
       "reviewOffer": "Angebot prüfen",
       "documentsTitle": "{count, plural, one {# Dokument angefordert} other {# Dokumente angefordert}}",
       "documentsBody": "{orgName} benötigt einige Dateien für {jobTitle}. Lade sie hoch, um fortzufahren.",
-      "uploadDocuments": "Dokumente hochladen"
+      "uploadDocuments": "Dokumente hochladen",
+      "reviewOfferTitle": "Prüfe dein Angebot: {title}",
+      "offerReviewBody": "{orgName} hat dir ein Angebot für {jobTitle} gesendet. Lies die Bedingungen und teile dem Team deine Entscheidung mit."
     },
     "nav": {
       "home": "Startseite",
@@ -910,7 +923,19 @@
       "completed": "Abgeschlossen",
       "canceled": "Abgesagt",
       "join": "Teilnehmen",
-      "directions": "Wegbeschreibung"
+      "directions": "Wegbeschreibung",
+      "no_show": "Verpasst",
+      "confirm": "Bestätigen",
+      "confirmed": "Du hast bestätigt",
+      "requestReschedule": "Ich kann nicht",
+      "rescheduleRequested": "Neuer Termin angefragt",
+      "rescheduleTitle": "Neuen Termin anfragen",
+      "rescheduleDescription": "Das Team erhält deine Anfrage und meldet sich mit einem anderen Termin.",
+      "rescheduleNotePlaceholder": "Alles, was hilft, etwa Tage, die für dich passen (optional)",
+      "rescheduleSend": "Anfrage senden",
+      "cancel": "Abbrechen",
+      "actionFailed": "Etwas ist schiefgelaufen. Versuche es erneut.",
+      "messageHeading": "Eine Nachricht vom Team"
     },
     "profileCompletion": {
       "complete": "Dein Profil ist vollständig.",
@@ -944,7 +969,35 @@
       "respondBy": "Bitte antworte bis zum {date}.",
       "preparing": "Wird vorbereitet…",
       "reviewSign": "Prüfen und unterschreiben",
-      "verifying": "Unterschrift übermittelt. Sie wird mit DocuSeal überprüft. Diese Seite wird in Kürze aktualisiert."
+      "verifying": "Unterschrift übermittelt. Sie wird mit DocuSeal überprüft. Diese Seite wird in Kürze aktualisiert.",
+      "reviewTitle": "Du hast ein Angebot zur Prüfung",
+      "reviewBody": "Prüfe die Bedingungen deines Angebots für <strong>{title}</strong>.",
+      "acceptByContact": "Antworte zur Annahme dem Einstellungsteam. Es bestätigt dein Angebot auf seiner Seite.",
+      "termCompensation": "Vergütung",
+      "termEquity": "Beteiligung",
+      "termStart": "Startdatum",
+      "termRespondBy": "Antworten bis",
+      "downloadLetter": "Angebotsschreiben herunterladen",
+      "downloadSigned": "Unterschriebene Kopie herunterladen",
+      "declineOffer": "Angebot ablehnen",
+      "declineTitle": "Dieses Angebot ablehnen",
+      "declineDescription": "Du bist dabei, das Angebot für <strong>{title}</strong> abzulehnen. Das Einstellungsteam wird informiert.",
+      "declineReasonLabel": "Hauptgrund",
+      "declineNoteLabel": "Möchtest du etwas ergänzen? (optional)",
+      "declineNotePlaceholder": "Teile dem Einstellungsteam mehr Hintergründe mit",
+      "declineCancel": "Angebot behalten",
+      "declineConfirm": "Angebot ablehnen",
+      "declining": "Wird abgelehnt…",
+      "declineDone": "Angebot abgelehnt",
+      "reasons": {
+        "compensation": "Vergütung",
+        "other_offer": "Ich habe ein anderes Angebot angenommen",
+        "role_or_scope": "Die Stelle oder ihr Umfang",
+        "location_or_remote": "Standort oder Remote-Regelung",
+        "timing": "Zeitpunkt oder Startdatum",
+        "personal": "Persönliche Gründe",
+        "other": "Etwas anderes"
+      }
     },
     "activity": {
       "justNow": "Gerade eben"
@@ -1045,7 +1098,7 @@
     "pointTwoTitle": "Automatisierungen ausprobieren",
     "pointTwoBody": "Erstelle einen Ablauf oder bearbeite einen vorhandenen, um zu sehen, was passiert.",
     "pointThreeTitle": "Karriereseite erkunden",
-    "pointThreeBody": "Öffne die öffentliche Stellenbörse aus Bewerbersicht und bewirb dich auf eine Stelle."
+    "pointThreeBody": "Öffne das öffentliche Stellenportal wie ein Kandidat und bewirb dich dann vollständig auf eine Stelle."
   },
   "accessInvitation": {
     "joinFailed": "Der Beitritt zum Arbeitsbereich ist fehlgeschlagen.",
@@ -1167,7 +1220,7 @@
     "logoHelp": "Wird als App-Symbol und auf der Karriereseite angezeigt. Ein quadratisches Format eignet sich am besten.",
     "photoHelp": "Wird in deinem Profil und neben deinen Aktivitäten angezeigt.",
     "createJob": "Erstelle deine erste Stelle",
-    "createJobHelp": "Beschreibe die Stelle und veröffentliche sie",
+    "createJobHelp": "Beschreibe die Stelle und veröffentliche sie dann",
     "invite": "Lade dein Team ein",
     "inviteHelp": "Optional. Füge jederzeit Teammitglieder hinzu",
     "import": "Bewerber importieren",
@@ -1348,7 +1401,7 @@
     "form": {
       "publish": "Veröffentlichen",
       "saveChanges": "Änderungen speichern",
-      "jobDetail": "Jobdetails",
+      "jobDetail": "Stelle bearbeiten",
       "jobs": "Jobs",
       "newJob": "Neuer Job",
       "saveAsDraft": "Als Entwurf speichern",
@@ -1367,7 +1420,7 @@
         "review": "Team und Veröffentlichung"
       },
       "sectionBlurb": {
-        "essentials": "Nutze einen gängigen, gut auffindbaren Jobtitel. Pro Anzeige eine Stelle.",
+        "essentials": "Verwende einen gängigen, gut auffindbaren Stellentitel. Lege für jede Art von Einstellung eine eigene Stelle an.",
         "description": "Beginne mit Wirkung und Team. Halte Muss-Anforderungen kurz und übersichtlich.",
         "compensation": "Eine Gehaltsspanne erhöht erfahrungsgemäß die Zahl der Bewerbungen.",
         "application": "Frage nur, was du für die Entscheidung brauchst. Weniger Pflichtfelder erleichtern die Bewerbung.",
@@ -1376,7 +1429,10 @@
       },
       "viewJob": "Job ansehen",
       "sectionRequirements": "Anforderungen",
-      "sectionBenefits": "Leistungen"
+      "sectionBenefits": "Leistungen",
+      "saveError": "Die Stelle konnte nicht gespeichert werden. Versuche es erneut.",
+      "savedAsDraftNoPermission": "Als Entwurf gespeichert. Du darfst nicht veröffentlichen, bitte daher jemanden mit dieser Berechtigung.",
+      "backToJob": "Stelle"
     },
     "table": {
       "search": "Jobs suchen…",
@@ -1395,18 +1451,19 @@
       "jobTitle": "Jobtitel",
       "created": "Erstellt",
       "pendingCandidates": "Ausstehende Bewerbungen",
-      "candidates": "Bewerbende",
+      "candidates": "Bewerbungen",
       "actions": "Aktionen",
       "active": "{count, plural, one {# aktiv} other {# aktiv}}",
       "nonePending": "Keine ausstehenden",
-      "newCandidates": "{count, plural, one {+# neu} other {+# neu}}",
-      "candidateCounts": "{total, plural, one {# Person} other {# Personen}}; {active} aktiv",
-      "candidatesActive": "Bewerbende aktiv",
+      "newCandidates": "{count, plural, one {+# neue Bewerbung} other {+# neue Bewerbungen}}",
+      "candidateCounts": "{total, plural, one {# Bewerbung} other {# Bewerbungen}}; {active} aktiv",
+      "candidatesActive": "Bewerbungen aktiv",
       "noMatches": "Keine Jobs entsprechen den Filtern.",
       "clearFilters": "Filter löschen",
       "draft": "Entwurf",
       "open": "Offen",
-      "closed": "Geschlossen"
+      "closed": "Geschlossen",
+      "hired": "{hired}/{openings} eingestellt"
     },
     "list": {
       "title": "Jobs",
@@ -1418,7 +1475,7 @@
       "acceptingApplicants": "nimmt Bewerbungen an",
       "closed": "Geschlossen",
       "noLongerHiring": "keine Einstellung mehr",
-      "candidates": "Bewerbende",
+      "candidates": "Bewerbungen",
       "newThisWeek": "{count, plural, one {# neu diese Woche} other {# neu diese Woche}}",
       "acrossAllRoles": "über alle Stellen",
       "view": "Jobansicht",
@@ -1427,9 +1484,11 @@
       "trashEmptyTitle": "Der Papierkorb ist leer",
       "trashEmptyDescription": "Jobs im Papierkorb kannst du hier wiederherstellen.",
       "emptyTitle": "Noch keine Jobs",
-      "emptyDescription": "Erstelle deine erste Stelle. Harly legt die Standardphasen des Auswahlprozesses an.",
+      "emptyDescription": "Erstelle deine erste Stelle. Harly fügt die Standardphasen automatisch hinzu.",
       "loadError": "Jobs konnten nicht geladen werden",
-      "loading": "Wird geladen…"
+      "loading": "Wird geladen…",
+      "applications": "Bewerbungen",
+      "allJobs": "Alle Stellen"
     },
     "actions": {
       "publicLinkCopied": "Öffentlicher Link kopiert.",
@@ -1440,7 +1499,12 @@
       "edit": "Bearbeiten",
       "viewPublicPage": "Öffentliche Seite ansehen",
       "copyLink": "Link kopieren",
-      "moveToTrash": "In den Papierkorb verschieben"
+      "moveToTrash": "In den Papierkorb verschieben",
+      "duplicate": "Duplizieren",
+      "duplicated": "Stelle als Entwurf dupliziert.",
+      "duplicateError": "Die Stelle konnte nicht dupliziert werden.",
+      "close": "Stelle schließen",
+      "restoredAsDraft": "Stelle als Entwurf wiederhergestellt. Veröffentliche sie erneut, wenn sie bereit ist."
     },
     "status": {
       "moveToDraft": "In Entwurf verschieben",
@@ -1450,7 +1514,14 @@
       "open": "Offen",
       "closed": "Geschlossen",
       "updated": "Jobstatus auf {status} gesetzt.",
-      "updateError": "Jobstatus konnte nicht aktualisiert werden."
+      "updateError": "Jobstatus konnte nicht aktualisiert werden.",
+      "reopen": "Wieder öffnen",
+      "unpublish": "Veröffentlichung zurücknehmen",
+      "unpublishTitle": "Veröffentlichung von „{title}“ zurücknehmen?",
+      "unpublishDescription": "Die Stelle verschwindet von deiner Karriereseite und nimmt keine Bewerbungen mehr an. Kandidaten, die bereits in der Pipeline sind, bleiben dort, und du kannst die Stelle später erneut veröffentlichen.",
+      "unpublishConfirm": "Zurücknehmen",
+      "publishHeldForApproval": "Die Veröffentlichung ist pausiert, bis über die Freigabeanfrage entschieden wurde.",
+      "closedBecause": "Geschlossen: {reason}"
     },
     "trashActions": {
       "restored": "Job wiederhergestellt.",
@@ -1461,13 +1532,6 @@
       "deletePermanently": "Endgültig löschen",
       "confirmTitle": "Job endgültig löschen?",
       "confirmDescription": "„{jobTitle}“ wird endgültig entfernt. Jobs mit Bewerbungen können nicht gelöscht werden. Schließe sie stattdessen. Diese Aktion kann nicht rückgängig gemacht werden."
-    },
-    "progress": {
-      "title": "Einstellungsfortschritt",
-      "barLabel": "Aktive Bewerbende",
-      "summary": "{total, plural, one {{active} von # Person ist noch aktiv} other {{active} von # Personen sind noch aktiv}}",
-      "newThisWeek": "{count, plural, one {# neu diese Woche} other {# neu diese Woche}}",
-      "openPipeline": "Pipeline öffnen"
     },
     "share": {
       "linkCopied": "Öffentlicher Link in die Zwischenablage kopiert.",
@@ -1498,13 +1562,16 @@
       "region": "Bundesland oder Region",
       "regionPlaceholder": "Kalifornien",
       "location": "Standort",
-      "locationHint": "Wird in deiner öffentlichen Anzeige angezeigt.",
+      "locationHint": "Wird auf deiner öffentlichen Stellenseite angezeigt.",
       "locationPlaceholder": "Remote, LATAM",
       "employmentType": "Beschäftigungsart",
       "workplaceType": "Arbeitsmodell",
       "eligibleCountries": "Zulässige Länder für Remote-Arbeit",
       "worldwideHint": "Leer lassen, um Bewerbungen aus allen Ländern zuzulassen.",
-      "postingExpires": "Anzeige läuft ab"
+      "postingExpires": "Bewerbung bis",
+      "postingExpiresHint": "Die Stelle bleibt bis zum Ende dieses Tages in der Zeitzone des Arbeitsbereichs offen und schließt sich dann selbst.",
+      "openings": "Positionen",
+      "openingsHint": "Wie viele Personen du einstellen möchtest. Die Stelle schließt sich selbst, sobald so viele eingestellt sind."
     },
     "compensation": {
       "salaryMin": "Mindestgehalt",
@@ -1512,7 +1579,8 @@
       "currency": "Währung",
       "period": "Zahlungszeitraum",
       "perYear": "Pro Jahr",
-      "perMonth": "Pro Monat"
+      "perMonth": "Pro Monat",
+      "perHour": "Pro Stunde"
     },
     "advanced": {
       "publicSlug": "Öffentlicher URL-Slug",
@@ -1527,7 +1595,7 @@
       "balanced": "Ausgewogen · empfohlen",
       "strict": "Streng · Muss-Anforderungen",
       "keywords": "Schlagwörter",
-      "keywordHint": "Erleichtere es Bewerbenden, diese Stelle über die Suche zu finden.",
+      "keywordHint": "Hilf Kandidaten, diese Stelle über die Suche zu finden.",
       "addKeyword": "Schlagwort hinzufügen",
       "keywordPlaceholder": "react, remote, fintech…",
       "add": "Hinzufügen",
@@ -1625,7 +1693,9 @@
       "salaryOrder": "Das Höchstgehalt muss mindestens dem Mindestgehalt entsprechen.",
       "currencyRequired": "Wähle eine Währung aus, wenn du ein Gehalt angibst.",
       "periodRequired": "Wähle einen Zahlungszeitraum aus, wenn du ein Gehalt angibst.",
-      "descriptionRequired": "Füge vor der Veröffentlichung eine Beschreibung oder mindestens einen Abschnitt hinzu. Als Entwurf kannst du den Job auch ohne Beschreibung speichern."
+      "descriptionRequired": "Füge vor der Veröffentlichung eine Beschreibung oder mindestens einen Abschnitt hinzu. Als Entwurf kannst du den Job auch ohne Beschreibung speichern.",
+      "validThroughPast": "Das Bewerbungsende liegt in der Vergangenheit. Wähle vor dem Veröffentlichen ein späteres Datum.",
+      "questionsInvalid": "Eine Screening-Frage ist ungültig. Prüfe Beschriftungen und Optionen und beachte, dass es höchstens 10 sein dürfen."
     },
     "stepPreview": {
       "editing": "Wird bearbeitet",
@@ -1648,7 +1718,7 @@
       "experience": "Berufserfahrung",
       "remoteEligibility": "Berechtigung für Remote-Arbeit",
       "worldwide": "Weltweit",
-      "postingExpires": "Anzeige läuft ab",
+      "postingExpires": "Stelle läuft ab",
       "never": "Nie",
       "writing": "Beschreibung",
       "aboutRole": "Über diese Stelle",
@@ -1687,7 +1757,7 @@
       "office": "Büro",
       "officeAddressEmpty": "Gib eine Adresse ein, um eine Karte anzuzeigen",
       "officePhotosCount": "{count, plural, one {# Bürofoto} other {# Bürofotos}}",
-      "remoteNoMap": "Bei Remote-Stellen wird keine Büroadresse auf der Anzeige gezeigt.",
+      "remoteNoMap": "Remote-Stelle: Auf der öffentlichen Stellenseite wird keine Bürokarte angezeigt.",
       "aiScoring": "KI-Bewertung",
       "evaluationStyle": "KI-Bewertungsstil",
       "balanced": "Ausgewogen",
@@ -1721,7 +1791,8 @@
         "relaxed": "Locker",
         "balanced": "Ausgewogen",
         "strict": "Streng"
-      }
+      },
+      "salaryHourly": "{range} pro Stunde"
     },
     "description": {
       "description": "Beschreibung",
@@ -1807,14 +1878,16 @@
     },
     "hiringTeam": {
       "title": "Recruitingteam",
-      "description": "Zugewiesene Teammitglieder erhalten Updates zu Bewerbenden. Die Rollen legen fest, wer das Recruiting leitet, entscheidet und Interviews führt.",
+      "description": "Zugewiesene Teammitglieder erhalten Neuigkeiten zu Kandidaten für diese Stelle. Teamrollen klären, wer das Recruiting leitet, entscheidet und Interviews führt.",
       "addMember": "Mitglied hinzufügen",
       "empty": "Noch niemand zugewiesen. Füge Teammitglieder hinzu, um gemeinsam an dieser Stelle zu arbeiten.",
       "removeMember": "{name} entfernen",
       "genericError": "Etwas ist schiefgelaufen.",
       "recruiter": "Recruiter",
       "hiringManager": "Hiring Manager",
-      "interviewer": "Interviewer"
+      "interviewer": "Interviewer",
+      "newJobDescription": "Du bist der erste Recruiter. Füge die Personen hinzu, die bei der Besetzung dieser Stelle helfen sollen; sie kommen dazu, sobald die Stelle erstellt ist.",
+      "creatorIsRecruiter": "Du wirst automatisch als Recruiter hinzugefügt."
     },
     "errors": {
       "jobNotFound": "Job nicht gefunden.",
@@ -1830,7 +1903,148 @@
       "aiDraftNotConfigured": "Aktiviere KI in den Einstellungen, um einen Entwurf zu erstellen.",
       "aiQuestionsNotConfigured": "Aktiviere KI in den Einstellungen, um Fragen vorzuschlagen.",
       "aiGenerationFailed": "Die KI-Erstellung ist fehlgeschlagen. Versuche es erneut.",
-      "descriptionRequired": "Füge vor der Veröffentlichung eine Beschreibung oder mindestens einen Abschnitt hinzu. Als Entwurf kannst du den Job auch ohne Beschreibung speichern."
+      "descriptionRequired": "Füge vor der Veröffentlichung eine Beschreibung oder mindestens einen Abschnitt hinzu. Als Entwurf kannst du den Job auch ohne Beschreibung speichern.",
+      "validThroughPast": "Das Bewerbungsende liegt in der Vergangenheit. Wähle vor dem Veröffentlichen ein späteres Datum.",
+      "jobHasActiveWork": "Diese Stelle hat noch aktive Bewerbungen, geplante Interviews oder offene Angebote. Kläre diese zuerst.",
+      "invalidJob": "Einige Angaben zur Stelle sind ungültig. Prüfe das Formular und versuche es erneut.",
+      "questionsInvalid": "Die Screening-Fragen sind ungültig: Jede Frage braucht eine Beschriftung, Auswahlfragen brauchen Optionen, IDs müssen eindeutig sein, und es sind höchstens 10 erlaubt.",
+      "createScopeRegions": "Deine Rolle ist auf bestimmte Regionen beschränkt, daher kannst du keine Stellen erstellen.",
+      "createScopeDepartment": "Deine Rolle ist auf bestimmte Abteilungen beschränkt. Wähle für diese Stelle eine deiner Abteilungen.",
+      "jobNotDraft": "Nur Entwürfe von Stellen können zur Freigabe gesendet werden.",
+      "approverIsRequester": "Du kannst deine eigene Stelle nicht freigeben. Wähle jemand anderen.",
+      "approverNotEligible": "Diese Person kann diese Stelle nicht freigeben. Wähle ein Mitglied, das Stellen freigeben und diese sehen darf.",
+      "approvalNotFound": "Diese Freigabeanfrage existiert nicht mehr.",
+      "approvalAlreadyDecided": "Über diese Freigabeanfrage wurde bereits entschieden, oder sie wurde zurückgezogen.",
+      "notAssignedApprover": "Nur die zugewiesene Freigabeperson kann über diese Anfrage entscheiden.",
+      "approvalNotAllowed": "Nur die anfragende Person oder ein Admin kann diese Anfrage ändern.",
+      "commentRequired": "Gib an, was sich ändern muss, wenn du eine Stelle ablehnst.",
+      "invalidInput": "Diese Anfrage war ungültig. Lade die Seite neu und versuche es erneut.",
+      "notPermitted": "Du hast dafür keine Berechtigung.",
+      "lastRecruiter": "Eine Stelle braucht mindestens einen Recruiter. Füge einen weiteren Recruiter hinzu, bevor du diesen entfernst oder änderst."
+    },
+    "lifecycle": {
+      "reasons": {
+        "filled": "Stelle besetzt",
+        "cancelled": "Stelle abgesagt",
+        "on_hold": "Pausiert",
+        "expired": "Bewerbungsende überschritten",
+        "other": "Sonstiges"
+      },
+      "close": {
+        "title": "„{title}“ schließen?",
+        "description": "Die Stelle verschwindet von deiner Karriereseite und nimmt keine Bewerbungen mehr an. Kandidaten, die bereits in der Pipeline sind, bleiben erhalten. Du kannst sie später wieder öffnen.",
+        "reasonLabel": "Warum wird sie geschlossen?",
+        "rejectRemaining": "{count, plural, one {Auch die # noch laufende Bewerbung ablehnen} other {Auch die # noch laufenden Bewerbungen ablehnen}}",
+        "rejectRemainingHint": "Im nächsten Schritt wählst du den Grund und ob sie per E-Mail benachrichtigt werden.",
+        "keepsCandidates": "{count, plural, one {# Bewerbung bleibt in der Pipeline.} other {# Bewerbungen bleiben in der Pipeline.}}",
+        "cancel": "Abbrechen",
+        "confirm": "Stelle schließen",
+        "closeAndReject": "Schließen und übrige ablehnen",
+        "closed": "„{title}“ ist geschlossen.",
+        "error": "Die Stelle konnte nicht geschlossen werden.",
+        "truncated": "Es werden {shown} von {total} Bewerbungen angezeigt. Lehne die übrigen anschließend in der Pipeline ab."
+      },
+      "trash": {
+        "title": "„{title}“ hat noch laufende Vorgänge",
+        "description": "Beim Verschieben in den Papierkorb blieben diese für die Kandidaten aktiv, wären aber für dein Team nicht mehr erreichbar.",
+        "activeApplications": "{count, plural, one {# aktive Bewerbung} other {# aktive Bewerbungen}}",
+        "scheduledInterviews": "{count, plural, one {# geplantes Interview} other {# geplante Interviews}}",
+        "openOffers": "{count, plural, one {# offenes Angebot} other {# offene Angebote}}",
+        "resolveFirst": "Sage zuerst die Interviews ab und ziehe die Angebote zurück.",
+        "openPipeline": "Pipeline öffnen",
+        "cancel": "Abbrechen",
+        "moveToTrash": "In den Papierkorb verschieben",
+        "rejectRemaining": "{count, plural, one {# Bewerbung ablehnen und in den Papierkorb verschieben} other {# Bewerbungen ablehnen und in den Papierkorb verschieben}}",
+        "error": "Die Stelle konnte nicht in den Papierkorb verschoben werden."
+      }
+    },
+    "approval": {
+      "title": "Freigabe",
+      "intro": "Bitte ein Teammitglied, diese Stelle vor der Veröffentlichung zu prüfen. Das Veröffentlichen bleibt gesperrt, bis entschieden wurde.",
+      "request": "Freigabe anfragen",
+      "noApprovers": "Noch kann niemand sonst diese Stelle freigeben. Gib einem Teammitglied in den Einstellungen die Berechtigung „Stellen freigeben“.",
+      "waitingFor": "Warten auf die Freigabe durch {approver}.",
+      "requestedBy": "Angefragt von {requester} am {date}.",
+      "approve": "Freigeben und veröffentlichen",
+      "reject": "Ablehnen",
+      "changeApprover": "Freigabeperson ändern",
+      "withdraw": "Anfrage zurückziehen",
+      "requestTitle": "Freigabe anfragen",
+      "requestDescription": "Wähle, wer „{title}“ prüft. Die Person wird benachrichtigt und kann die Stelle freigeben, was sie veröffentlicht, oder mit einer Begründung ablehnen.",
+      "reassignTitle": "Freigabeperson ändern",
+      "reassignDescription": "Wähle, wer „{title}“ stattdessen prüfen soll. Die Person wird benachrichtigt.",
+      "approverLabel": "Freigabeperson",
+      "approverPlaceholder": "Freigabeperson wählen",
+      "requestConfirm": "Anfrage senden",
+      "reassignConfirm": "Freigabeperson ändern",
+      "approveTitle": "Freigeben und veröffentlichen?",
+      "approveDescription": "„{title}“ geht sofort auf deiner Karriereseite online.",
+      "approveCommentLabel": "Kommentar (optional)",
+      "approveConfirm": "Freigeben und veröffentlichen",
+      "rejectTitle": "Diese Stelle ablehnen?",
+      "rejectDescription": "„{title}“ bleibt ein Entwurf, und die anfragende Person sieht deine Begründung.",
+      "rejectCommentLabel": "Was muss sich ändern?",
+      "rejectConfirm": "Ablehnen",
+      "withdrawTitle": "Freigabeanfrage zurückziehen?",
+      "withdrawDescription": "Die Stelle bleibt ein Entwurf, und die Freigabeperson wird informiert. Du kannst später erneut anfragen.",
+      "withdrawConfirm": "Zurückziehen",
+      "cancel": "Abbrechen",
+      "requested": "Freigabe angefragt.",
+      "reassigned": "Freigabeperson geändert.",
+      "approved": "Stelle freigegeben und veröffentlicht.",
+      "rejected": "Stelle abgelehnt.",
+      "withdrawn": "Anfrage zurückgezogen.",
+      "genericError": "Das hat nicht geklappt. Versuche es erneut.",
+      "last": {
+        "approved": "Freigegeben von {approver}",
+        "rejected": "Abgelehnt von {approver}",
+        "cancelled": "Anfrage zurückgezogen"
+      }
+    },
+    "overview": {
+      "backToJobs": "Stellen",
+      "openPipeline": "Pipeline öffnen",
+      "edit": "Stelle bearbeiten",
+      "summary": "Stellenübersicht",
+      "hired": "Eingestellt",
+      "hiredHint": "{hired, plural, one {# eingestellt} other {# eingestellt}} von {openings, plural, one {# Position} other {# Positionen}}",
+      "activeCandidates": "Aktive Bewerbungen",
+      "newThisWeek": "{count, plural, one {# neu diese Woche} other {# neu diese Woche}}",
+      "totalApplications": "{count, plural, one {# Bewerbung insgesamt} other {# Bewerbungen insgesamt}}",
+      "stalled": "Keine Bewegung",
+      "stalledHint": "über dem Zeitlimit ihrer Phase",
+      "openOffers": "Offene Angebote",
+      "openOffersHint": "Entwürfe und gesendete, noch nicht beantwortet",
+      "offersTitle": "Offene Angebote",
+      "allOffers": "Alle Angebote",
+      "noOpenOffers": "Keine offenen Angebote für diese Stelle.",
+      "actions": "Stellenaktionen",
+      "viewPublic": "Öffentliche Seite ansehen",
+      "pipeline": {
+        "title": "Pipeline",
+        "open": "Pipeline öffnen",
+        "empty": "Noch keine aktiven Bewerbungen für diese Stelle.",
+        "stalled": "{count, plural, one {# Bewerbung liegt} other {# Bewerbungen liegen}} über dem Zeitlimit ihrer Phase."
+      },
+      "interviews": {
+        "title": "Anstehende Interviews",
+        "calendar": "Kalender",
+        "empty": "Keine Interviews für diese Stelle geplant."
+      },
+      "activity": {
+        "title": "Letzte Aktivität",
+        "empty": "Noch keine Aktivität.",
+        "applied": "{name} hat sich beworben",
+        "moved": "{name} wurde nach {stage} verschoben",
+        "movedAnother": "{name} wurde in eine andere Phase verschoben",
+        "hired": "{name} wurde eingestellt",
+        "rejected": "{name} wurde abgelehnt"
+      },
+      "team": {
+        "title": "Einstellungsteam",
+        "manage": "Verwalten",
+        "empty": "Dieser Stelle ist noch niemand zugewiesen."
+      }
     }
   },
   "emailPreference": {
@@ -1932,7 +2146,16 @@
       "noSpecificJob": "Kein bestimmter Job",
       "noteOptional": "Notiz (optional)",
       "fitNotePlaceholder": "Warum passt die Person gut?",
-      "featuredReferral": "Hervorgehobene Empfehlung"
+      "featuredReferral": "Hervorgehobene Empfehlung",
+      "resume": "Lebenslauf (optional)",
+      "resumeHint": "PDF, DOC oder DOCX, bis 10 MB. Er wird automatisch ausgelesen.",
+      "addToJob": "Zu einer Stelle hinzufügen (optional)",
+      "noJob": "Keiner Stelle hinzufügen",
+      "addToJobHint": "Erstellt eine Bewerbung in der ersten Phase der Stelle. Es werden nur offene Stellen aufgeführt.",
+      "inTrash": "Ein Kandidat mit dieser E-Mail-Adresse liegt im Papierkorb. Stelle ihn wieder her, um ihn erneut hinzuzufügen.",
+      "restoreAndContinue": "Wiederherstellen und fortfahren",
+      "restoredAndAdded": "Kandidat wiederhergestellt und hinzugefügt.",
+      "resumeNotSaved": "Der Kandidat wurde hinzugefügt, aber der Lebenslauf konnte nicht gespeichert werden. Lade ihn im Profil hoch."
     },
     "editCandidate": {
       "title": "Kandidat:in bearbeiten",
@@ -1983,7 +2206,7 @@
     },
     "table": {
       "searchPlaceholder": "Kandidat:innen suchen",
-      "searchLabel": "Nach Name, E-Mail, Rolle oder Standort suchen",
+      "searchLabel": "Kandidaten nach Name, E-Mail, Stelle oder Ort suchen",
       "department": "Abteilung",
       "job": "Stelle",
       "stage": "Phase",
@@ -2030,7 +2253,7 @@
       "fullName": "Vollständiger Name",
       "phone": "Telefon",
       "location": "Standort",
-      "role": "Rolle",
+      "role": "Stelle",
       "tags": "Tags",
       "appliedAt": "Bewerbungsdatum"
     },
@@ -2143,7 +2366,11 @@
       "hired": "Eingestellt",
       "edit": "Bearbeiten",
       "download": "Herunterladen",
-      "resumePreviewFor": "Vorschau des Lebenslaufs von {name}"
+      "resumePreviewFor": "Vorschau des Lebenslaufs von {name}",
+      "createOffer": "Angebot erstellen",
+      "reviewOffer": "Angebot prüfen",
+      "hire": "Einstellen",
+      "addFollowUp": "Wiedervorlage hinzufügen"
     },
     "editInterview": {
       "title": "Vorstellungsgespräch bearbeiten",
@@ -2165,7 +2392,7 @@
       "address": "Adresse",
       "meetingLink": "Meeting-Link",
       "officeAddress": "Büroadresse…",
-      "notes": "Notizen",
+      "notes": "Interne Notizen",
       "notesPlaceholder": "Schwerpunkte, Panel, Vorbereitung…",
       "checkingAvailability": "Verfügbarkeit wird geprüft…",
       "calendarConflicts": "{count, plural, one {# bestehender Kalendertermin} other {# bestehende Kalendertermine}}",
@@ -2178,7 +2405,13 @@
       "updated": "Vorstellungsgespräch aktualisiert",
       "cancel": "Abbrechen",
       "saving": "Wird gespeichert…",
-      "saveChanges": "Änderungen speichern"
+      "saveChanges": "Änderungen speichern",
+      "candidateMessage": "Nachricht an den Kandidaten",
+      "candidateMessagePlaceholder": "Was vorzubereiten ist, wen er treffen wird…",
+      "candidateMessageHint": "Wird in der Einladung und im Kalendereintrag angezeigt.",
+      "notesHint": "Nur dein Team sieht diese. Sie werden nie an den Kandidaten gesendet.",
+      "notifyCandidate": "Kandidat über Änderungen informieren",
+      "notifyCandidateHint": "Gesendet wird nur ein neuer Termin, ein neues Format, ein neuer Ort oder ein neuer Meeting-Link. Andere Änderungen bleiben intern."
     }
   },
   "candidateEmailPreference": {
@@ -2586,7 +2819,8 @@
           "amount": "{currency} {value}",
           "thousandAmount": "{currency} {value} Tsd.",
           "perMonth": "/Monat",
-          "perYear": "/Jahr"
+          "perYear": "/Jahr",
+          "perHour": "/Std."
         },
         "workplaceOptions": {
           "remote": "Remote",
@@ -2617,7 +2851,8 @@
           "amount": "{currency} {value}",
           "thousandAmount": "{currency} {value} Tsd.",
           "perMonth": "/Monat",
-          "perYear": "/Jahr"
+          "perYear": "/Jahr",
+          "perHour": "/Std."
         },
         "workplaceOptions": {
           "remote": "Remote",
@@ -3005,7 +3240,11 @@
     "statusBadge": {
       "draft": "Entwurf",
       "open": "Offen",
-      "closed": "Geschlossen"
+      "closed": "Geschlossen",
+      "active": "Aktiv",
+      "hired": "Eingestellt",
+      "rejected": "Abgelehnt",
+      "withdrawn": "Zurückgezogen"
     },
     "command": {
       "title": "Befehlspalette",
@@ -3177,7 +3416,8 @@
           "title": "Danke für deine Bewerbung"
         },
         "consent": {
-          "defaultText": "Ich stimme der Datenschutzerklärung zu und willige in die Verarbeitung meiner personenbezogenen Daten ein."
+          "defaultText": "Ich stimme der Datenschutzerklärung zu und willige in die Verarbeitung meiner personenbezogenen Daten ein.",
+          "notice": "Mit deiner Bewerbung stimmst du zu, dass dieses Unternehmen deine Bewerbungsdaten verarbeitet, um dich für diese Stelle zu beurteilen."
         },
         "yesNo": {
           "yes": "Ja",
@@ -3449,6 +3689,8 @@
         "noStages": "Noch keine Phasen definiert",
         "selectStage": "Phase auswählen…",
         "selectFallback": "Auswählen…",
+        "toggleYes": "Ja",
+        "toggleNo": "Nein",
         "addAnother": "+ Weitere Aktion hinzufügen",
         "chooseAction": "Aktion auswählen",
         "maxReached": "Maximum von {max} Aktionen erreicht.",
@@ -4013,6 +4255,8 @@
           "inDays": "In {count, plural, one {# Tag} other {# Tagen}}",
           "inWeeks": "In {count, plural, one {# Woche} other {# Wochen}}",
           "selectPlaceholder": "Auswählen…",
+          "toggleYes": "Ja",
+          "toggleNo": "Nein",
           "insertVariable": "Workflow-Variable einfügen…",
           "insertVariableInto": "Variable in {label} einfügen",
           "documentListHelp": "Kandidat:in sieht diese Anfragen im Portal. Füge nach diesem Schritt eine Wartebedingung für das Dokumentenpaket hinzu, damit der Workflow weiterläuft, sobald sie angenommen wurden.",
@@ -4098,10 +4342,10 @@
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {E-Mail an # Kandidat:in} other {E-Mail an # Kandidat:innen}}",
-        "variablesHint": "Variablen wie {example} werden beim Senden für jede Person ausgefüllt.",
+        "variablesHint": "Variablen wie {example} werden pro Kandidat ausgefüllt. Sieh dir die E-Mail vor dem Senden für einen echten Empfänger in der Vorschau an.",
         "sendFailed": "Die E-Mails konnten nicht gesendet werden.",
         "partialSend": "{sent} gesendet, {failed} fehlgeschlagen.",
-        "queued": "{count, plural, one {E-Mail für # Kandidat:in in die Warteschlange gestellt.} other {E-Mail für # Kandidat:innen in die Warteschlange gestellt.}}",
+        "queued": "{count, plural, one {E-Mail für # Kandidaten eingereiht; sie wird jetzt gesendet.} other {E-Mail für # Kandidaten eingereiht; sie werden jetzt gesendet.}}",
         "startFromTemplate": "Mit einer Vorlage beginnen",
         "templateLoaded": "In diese E-Mail übernommen",
         "chooseTemplate": "Vorlage auswählen (optional)",
@@ -4111,7 +4355,19 @@
         "messagePlaceholder": "Hallo {variable},\n\n…",
         "cancel": "Abbrechen",
         "sending": "Wird gesendet…",
-        "sendToAll": "An alle senden"
+        "sendToAll": "An alle senden",
+        "sent": "{count, plural, one {E-Mail an # Kandidaten gesendet.} other {E-Mail an # Kandidaten gesendet.}}",
+        "preview": "Vorschau",
+        "previewTitle": "Vorschau",
+        "previewRecipient": "Vorschau als",
+        "previewTo": "An {name} ({email})",
+        "previewNobody": "Niemand in dieser Auswahl kann die E-Mail erhalten.",
+        "previewCount": "{count, plural, =0 {Kein Kandidat erhält diese E-Mail.} one {# Kandidat erhält diese E-Mail.} other {# Kandidaten erhalten diese E-Mail.}}",
+        "previewStale": "Du hast die E-Mail nach dieser Vorschau geändert. Rufe die Vorschau erneut auf, um zu senden.",
+        "sendToCount": "{count, plural, =0 {Senden} one {An # senden} other {An # senden}}",
+        "skippedSample": "{count} Beispielkandidaten übersprungen.",
+        "skippedSuppressed": "{count} übersprungen, weil ihre Adresse nicht zustellbar ist oder sie sich abgemeldet haben.",
+        "skippedMissingValue": "{count} übersprungen, weil für sie eine Variable keinen Wert hat."
       },
       "CandidateActionBar": {
         "resumeTitle": "Lebenslauf von {name}"
@@ -4271,7 +4527,8 @@
         "saved": "Bewertung gespeichert",
         "cancel": "Abbrechen",
         "saving": "Wird gespeichert…",
-        "save": "Bewertung speichern"
+        "save": "Bewertung speichern",
+        "titleWithInterview": "Feedback · {interview}"
       },
       "ExperienceTimeline": {
         "present": "Heute",
@@ -4303,7 +4560,19 @@
         "you": "Du",
         "saveError": "Notiz konnte nicht gespeichert werden.",
         "emptyTitle": "Keine Notizen zu diesem Kandidaten",
-        "emptyDescription": "Schreib oben auf, was dir aufgefallen ist. Erwähnst du ein Teammitglied mit @, wird es benachrichtigt."
+        "emptyDescription": "Schreib oben auf, was dir aufgefallen ist. Erwähnst du ein Teammitglied mit @, wird es benachrichtigt.",
+        "noteActions": "Notizaktionen",
+        "edit": "Bearbeiten",
+        "delete": "Löschen",
+        "save": "Speichern",
+        "cancel": "Abbrechen",
+        "edited": "bearbeitet",
+        "editLabel": "Notiz bearbeiten",
+        "updateError": "Die Notiz konnte nicht aktualisiert werden.",
+        "deleteError": "Die Notiz konnte nicht gelöscht werden.",
+        "noteDeleted": "Notiz gelöscht.",
+        "confirmDeleteTitle": "Diese Notiz löschen?",
+        "confirmDeleteDescription": "Die Notiz wird für alle entfernt. Das kann nicht rückgängig gemacht werden."
       },
       "pdfViewer": {
         "loading": "Lebenslauf wird geladen…",
@@ -4335,62 +4604,6 @@
         "location": "Ort",
         "locationPlaceholder": "Meeting-Link oder Adresse…"
       },
-      "scheduleDialog": {
-        "types": {
-          "screening": "Screening",
-          "technical": "Technisch",
-          "cultureFit": "Kulturfit",
-          "onsite": "Vor Ort",
-          "final": "Abschlussrunde"
-        },
-        "modes": {
-          "video": "Video",
-          "phone": "Telefon",
-          "onsite": "Vor Ort"
-        },
-        "title": "Vorstellungsgespräch planen",
-        "description": "Wird in der Timeline des Kandidaten und in der Teamagenda gespeichert.",
-        "noApplicationsDescription": "Dieser Kandidat hat sich noch auf keine Stelle beworben. Vorstellungsgespräche gehören zu einer Bewerbung.",
-        "selfSchedule": "Den Kandidaten selbst buchen lassen",
-        "selfScheduleDescription": "Sende einen Cal.com-Link. Sobald gebucht wird, erscheint das Gespräch hier automatisch.",
-        "copyBookingLink": "Buchungslink kopieren",
-        "orLogManually": "oder manuell eintragen",
-        "role": "Stelle",
-        "forRole": "Für <strong>{jobTitle}</strong>",
-        "type": "Art",
-        "typeAriaLabel": "Art des Vorstellungsgesprächs",
-        "mode": "Format",
-        "modeAriaLabel": "Format des Vorstellungsgesprächs",
-        "date": "Datum",
-        "time": "Uhrzeit",
-        "addressLabel": "Adresse",
-        "meetingLinkLabel": "Meeting-Link",
-        "officeAddressPlaceholder": "Büroadresse…",
-        "notes": "Notizen",
-        "notesPlaceholder": "Schwerpunkte, Panel, Vorbereitung…",
-        "checkingAvailability": "Verfügbarkeit wird geprüft…",
-        "conflictCalendar": "Diese Zeit überschneidet sich mit {calendarCount, plural, one {# bestehenden Kalendertermin} other {# bestehenden Kalterminen}}.{unchecked, select, true { Der Google Kalender konnte nicht geprüft werden.} other {}}",
-        "conflictInterviews": "Diese Zeit überschneidet sich mit {interviewCount, plural, one {# parallelen Vorstellungsgespräch} other {# parallelen Vorstellungsgesprächen}} in diesem Arbeitsbereich.{unchecked, select, true { Der Google Kalender konnte nicht geprüft werden.} other {}}",
-        "conflictBoth": "Diese Zeit überschneidet sich mit {calendarCount, plural, one {# bestehenden Kalendertermin} other {# bestehenden Kalterminen}} und {interviewCount, plural, one {# parallelen Vorstellungsgespräch} other {# parallelen Vorstellungsgesprächen}} in diesem Arbeitsbereich.{unchecked, select, true { Der Google Kalender konnte nicht geprüft werden.} other {}}",
-        "calendarUnchecked": "Die Verfügbarkeit im Google Kalender konnte für diese Zeit nicht geprüft werden.",
-        "pickRole": "Wähle die Stelle, für die dieses Vorstellungsgespräch ist.",
-        "copiedBookingLink": "Buchungslink kopiert. Schick ihn an den Kandidaten",
-        "noApplication": "Dieser Kandidat hat keine Bewerbung, der das Vorstellungsgespräch zugeordnet werden kann.",
-        "pickDateTime": "Wähle ein Datum und eine Uhrzeit.",
-        "scheduleError": "Das Vorstellungsgespräch konnte nicht geplant werden.",
-        "scheduledAndSent": "Vorstellungsgespräch geplant und Einladung gesendet",
-        "scheduledWithoutInvite": "Vorstellungsgespräch geplant, ohne Einladung",
-        "inviteFailed": "Vorstellungsgespräch geplant, aber die Einladungs-E-Mail konnte nicht gesendet werden.",
-        "scheduled": "Vorstellungsgespräch geplant",
-        "sendInvite": "Einladungs-E-Mail senden",
-        "inviteHint": "Der Kandidat erhält die Details zum Vorstellungsgespräch nach der Planung.",
-        "inviteNoEmail": "Hinterlege eine E-Mail-Adresse für diesen Kandidaten, bevor du eine Einladung sendest.",
-        "cancel": "Abbrechen",
-        "schedulingAndSending": "Wird geplant und gesendet…",
-        "scheduling": "Wird geplant…",
-        "scheduleAndSend": "Planen und Einladung senden",
-        "scheduleWithoutEmail": "Ohne E-Mail planen"
-      },
       "scheduleDrawer": {
         "types": {
           "screening": "Screening",
@@ -4406,7 +4619,7 @@
         },
         "title": "Vorstellungsgespräch planen",
         "description": "Lege Datum, Uhrzeit und Interviewer:innen für dieses Meeting fest.",
-        "noApplicationsDescription": "Dieser Kandidat hat sich noch auf keine Stelle beworben. Vorstellungsgespräche gehören zu einer Bewerbung.",
+        "noApplicationsDescription": "Dieser Kandidat hat sich noch auf keine Stelle beworben. Interviews gehören zu einer Bewerbung.",
         "selfSchedule": "Den Kandidaten selbst buchen lassen",
         "selfScheduleDescription": "Sende einen Cal.com-Link. Sobald gebucht wird, erscheint das Gespräch hier automatisch.",
         "copyBookingLink": "Buchungslink kopieren",
@@ -4426,14 +4639,14 @@
         "addressLabel": "Adresse",
         "meetingLinkLabel": "Meeting-Link",
         "officeAddressPlaceholder": "Büroadresse…",
-        "notes": "Notizen",
-        "notesPlaceholder": "Schwerpunkte, Panel, Vorbereitung…",
+        "notes": "Interne Notizen",
+        "notesPlaceholder": "Schwerpunkte, Vorbereitung…",
         "checkingAvailability": "Verfügbarkeit wird geprüft…",
         "conflictCalendar": "Diese Zeit überschneidet sich mit {calendarCount, plural, one {# bestehenden Kalendertermin} other {# bestehenden Kalterminen}}.{unchecked, select, true { Der Google Kalender konnte nicht geprüft werden.} other {}}",
         "conflictInterviews": "Diese Zeit überschneidet sich mit {interviewCount, plural, one {# parallelen Vorstellungsgespräch} other {# parallelen Vorstellungsgesprächen}} in diesem Arbeitsbereich.{unchecked, select, true { Der Google Kalender konnte nicht geprüft werden.} other {}}",
         "conflictBoth": "Diese Zeit überschneidet sich mit {calendarCount, plural, one {# bestehenden Kalendertermin} other {# bestehenden Kalterminen}} und {interviewCount, plural, one {# parallelen Vorstellungsgespräch} other {# parallelen Vorstellungsgesprächen}} in diesem Arbeitsbereich.{unchecked, select, true { Der Google Kalender konnte nicht geprüft werden.} other {}}",
         "calendarUnchecked": "Die Verfügbarkeit im Google Kalender konnte für diese Zeit nicht geprüft werden.",
-        "pickRole": "Wähle die Stelle, für die dieses Vorstellungsgespräch ist.",
+        "pickRole": "Wähle, für welche Stelle dieses Interview ist.",
         "copiedBookingLink": "Buchungslink kopiert. Schick ihn an den Kandidaten",
         "noApplication": "Dieser Kandidat hat keine Bewerbung, der das Vorstellungsgespräch zugeordnet werden kann.",
         "pickDateTime": "Wähle ein Datum und eine Uhrzeit.",
@@ -4441,7 +4654,27 @@
         "scheduled": "Vorstellungsgespräch geplant",
         "cancel": "Abbrechen",
         "scheduling": "Wird geplant…",
-        "schedule": "Planen"
+        "schedule": "Planen",
+        "titleOptional": "Titel (optional)",
+        "titlePlaceholder": "z. B. Panel mit dem Engineering-Team",
+        "provider": "Videomeeting",
+        "providers": {
+          "auto": "Automatisch (erster verbundener)",
+          "zoom": "Zoom",
+          "teams": "Microsoft Teams",
+          "google_meet": "Google Meet",
+          "jitsi": "Jitsi Meet",
+          "external": "Eigener Link"
+        },
+        "candidateMessage": "Nachricht an den Kandidaten",
+        "candidateMessagePlaceholder": "Was vorzubereiten ist, wen er treffen wird…",
+        "candidateMessageHint": "Wird in der Einladung und im Kalendereintrag angezeigt.",
+        "notesHint": "Nur dein Team sieht diese. Sie werden nie an den Kandidaten gesendet.",
+        "sendInvite": "Einladung per E-Mail senden",
+        "inviteHint": "Der Kandidat erhält die Interviewdetails. Interviewer bekommen immer ihre eigene Einladung.",
+        "inviteNoEmail": "Füge diesem Kandidaten eine E-Mail-Adresse hinzu, bevor du eine Einladung sendest.",
+        "scheduleAndSend": "Planen und Einladung senden",
+        "conflictCandidate": "Der Kandidat hat zu dieser Zeit bereits {count, plural, one {# Interview} other {# Interviews}}."
       },
       "trashCandidateActions": {
         "restore": "Wiederherstellen",
@@ -4458,12 +4691,18 @@
         "status": {
           "failed": "Fehlgeschlagen",
           "read": "Gelesen",
-          "unread": "Ungelesen"
+          "unread": "Ungelesen",
+          "bounced": "Nicht zustellbar",
+          "complained": "Als Spam markiert"
         },
         "candidateFallback": "Kandidat",
         "you": "Du",
         "openInInbox": "Im Posteingang öffnen",
-        "reply": "Antworten"
+        "reply": "Antworten",
+        "deliveryProblem": {
+          "bounced": "Diese E-Mail war nicht zustellbar. Die Adresse nimmt keine E-Mails an, daher sendet Harly nicht erneut dorthin.",
+          "complained": "Der Empfänger hat diese E-Mail als Spam markiert, daher sendet Harly nicht erneut an diese Adresse."
+        }
       },
       "interviewBriefSheet": {
         "title": "Interview-Briefing",
@@ -4507,7 +4746,24 @@
         "notSynced": "Nicht synchronisiert",
         "interviewBrief": "Interview-Briefing",
         "summarizeNotes": "Notizen zusammenfassen",
-        "evaluate": "Bewerten"
+        "evaluate": "Bewerten",
+        "markedNoShow": "Als nicht erschienen markiert.",
+        "noShow": "Nicht erschienen",
+        "confirmNoShowTitle": "Als nicht erschienen markieren?",
+        "confirmNoShowDescription": "Der Kandidat ist nicht erschienen. Für dieses Interview wird kein Feedback angefragt.",
+        "syncAbandoned": "Die Synchronisierung mit {provider} wurde gestoppt. {reason}",
+        "candidateMessage": "Dem Kandidaten angezeigt",
+        "internalNotes": "Interne Notizen, nicht mit dem Kandidaten geteilt",
+        "rescheduleRequested": "Der Kandidat hat einen neuen Termin angefragt. Bearbeite das Interview, um es zu verschieben.",
+        "candidateConfirmed": "Der Kandidat hat bestätigt.",
+        "endedUnclosed": "Dieses Interview ist beendet. Markiere es als abgeschlossen oder als nicht erschienen.",
+        "andOthers": "{count, plural, one {+ # weiterer: {names}} other {+ # weitere: {names}}}",
+        "feedbackStatus": {
+          "pending": "Feedback ausstehend",
+          "submitted": "Feedback eingegangen",
+          "waived": "kein Feedback nötig"
+        },
+        "editFeedback": "Feedback bearbeiten"
       },
       "privacyRequestCard": {
         "inventory": {
@@ -4736,7 +4992,9 @@
         "addedToPool": "{name} zum Talentpool hinzugefügt.",
         "bulkMovedToTrash": "{count, plural, one {# Kandidat} other {# Kandidaten}} in den Papierkorb verschoben.",
         "nounSingular": "Kandidat",
-        "nounPlural": "Kandidaten"
+        "nounPlural": "Kandidaten",
+        "selectCandidate": "{name} auswählen",
+        "bulkMovedToTrashSkipped": "{count, plural, one {# Kandidat} other {# Kandidaten}} in den Papierkorb verschoben. {skipped, plural, one {# wurde ausgelassen (eingestellt oder außerhalb deines Zugriffs).} other {# wurden ausgelassen (eingestellt oder außerhalb deines Zugriffs).}}"
       },
       "scorecardList": {
         "rating": {
@@ -4744,12 +5002,161 @@
           "mixed": "Gemischt",
           "weak": "Schwach"
         },
-        "someone": "Jemand"
+        "someone": "Jemand",
+        "blindNotice": "{count, plural, one {# weiterer Bewertungsbogen ist} other {# weitere Bewertungsbögen sind}} ausgeblendet, bis du dein eigenes Feedback abgibst.",
+        "you": "Du"
       },
       "contactLinks": {
         "email": "E-Mail",
         "phone": "Telefon",
         "website": "Website"
+      },
+      "decisions": {
+        "noApplication": "Dieser Kandidat hat keine Bewerbung, die aktualisiert werden könnte.",
+        "stageUpdated": "Phase aktualisiert. {warning}",
+        "movedTo": "Nach {stage} verschoben.",
+        "movedName": "{name} nach {stage} verschoben",
+        "couldNotMove": "Der Kandidat konnte nicht verschoben werden.",
+        "hired": "{name} wurde eingestellt.",
+        "hiredName": "{name} eingestellt",
+        "reactivated": "{name} wurde reaktiviert.",
+        "reactivatedName": "{name} reaktiviert",
+        "withdrawn": "{name} wurde zurückgezogen.",
+        "withdrawnName": "{name} zurückgezogen",
+        "withWarning": "{message} {warning}",
+        "couldNotUpdate": "Der Status des Kandidaten konnte nicht aktualisiert werden.",
+        "undo": "Rückgängig",
+        "undone": "Ablehnung rückgängig gemacht. Die Bewerbung ist wieder aktiv.",
+        "couldNotUndo": "Die Ablehnung konnte nicht rückgängig gemacht werden."
+      },
+      "moveStageMenu": {
+        "moveTo": "Nach {stage} verschieben",
+        "moveToStage": "In Phase verschieben",
+        "chooseStage": "Phase wählen",
+        "currentStage": "Aktuelle Phase",
+        "moving": "Wird verschoben…"
+      },
+      "applicationFocus": {
+        "label": "Bewerbung im Fokus",
+        "option": "{job} · {stage}",
+        "hint": "Jede Aktion auf dieser Seite bezieht sich auf diese Bewerbung."
+      },
+      "followUp": {
+        "title": "Wiedervorlage hinzufügen",
+        "description": "Eine Aufgabe, verknüpft mit {name}{job, select, none {} other { und {job}}}, damit sie im Profil und in deinen Aufgaben erscheint.",
+        "taskTitleLabel": "Was ist zu tun",
+        "defaultTitle": "Nachfassen bei {name}",
+        "dueLabel": "Fälligkeitsdatum",
+        "assigneeLabel": "Zugewiesen an",
+        "me": "{name} (du)",
+        "create": "Wiedervorlage hinzufügen",
+        "creating": "Wird hinzugefügt…",
+        "cancel": "Abbrechen",
+        "created": "Wiedervorlage hinzugefügt.",
+        "error": "Die Wiedervorlage konnte nicht hinzugefügt werden."
+      },
+      "applicationChoice": {
+        "title": "Welche Bewerbung?",
+        "description": "{count, plural, one {Dieser Kandidat hat} other {Diese Kandidaten haben}} mehr als eine Bewerbung. Wähle die, auf die sich das bezieht.",
+        "continue": "Weiter",
+        "cancel": "Abbrechen",
+        "selectFor": "Bewerbung für {name}"
+      },
+      "panelSelect": {
+        "label": "Interviewer {number}",
+        "add": "Interviewer hinzufügen",
+        "remove": "Interviewer entfernen"
+      },
+      "ownership": {
+        "title": "Verantwortliche Person festlegen",
+        "description": "Wähle, wer für {subject} verantwortlich ist.",
+        "ownerLabel": "Verantwortlich",
+        "unassigned": "Niemand verantwortlich",
+        "help": "Es werden nur Personen aufgeführt, die die Stelle sehen können. Die neue verantwortliche Person wird benachrichtigt.",
+        "cancel": "Abbrechen",
+        "save": "Speichern",
+        "saving": "Wird gespeichert…",
+        "assigned": "{count, plural, one {Verantwortliche Person für # Bewerbung festgelegt} other {Verantwortliche Person für # Bewerbungen festgelegt}}",
+        "cleared": "{count, plural, one {Verantwortliche Person von # Bewerbung entfernt} other {Verantwortliche Person von # Bewerbungen entfernt}}",
+        "ownerChip": "Verantwortlich: {name}",
+        "noOwner": "Niemand verantwortlich",
+        "changeOwner": "Verantwortliche Person ändern",
+        "menuItem": "Verantwortliche Person festlegen",
+        "mineFilter": "Meine Kandidaten",
+        "ownerColumn": "Verantwortlich",
+        "bulkAction": "Verantwortliche Person festlegen",
+        "bulkSubject": "{count, plural, one {# ausgewählte Bewerbung} other {# ausgewählte Bewerbungen}}"
+      },
+      "requestFeedback": {
+        "title": "Feedback anfragen",
+        "description": "Bitte Teammitglieder um Feedback zu {name}. Sie werden benachrichtigt und finden die Anfrage in ihrer Prüfwarteschlange, bis sie einen Bewertungsbogen abgeben.",
+        "alreadyAsked": "Bereits angefragt",
+        "dueOn": "fällig {date}",
+        "cancelRequest": "Zurückziehen",
+        "whoLabel": "Wer soll Feedback geben?",
+        "loading": "Teammitglieder werden geladen…",
+        "nobody": "Kein anderes Teammitglied kann diese Stelle sehen und Feedback geben.",
+        "noteLabel": "Notiz (optional)",
+        "notePlaceholder": "Worauf kommt es dir an?",
+        "dueLabel": "Fällig bis",
+        "cancel": "Abbrechen",
+        "send": "{count, plural, =0 {Feedback anfragen} one {# Person fragen} other {# Personen fragen}}",
+        "sending": "Wird gesendet…",
+        "sent": "{count, plural, one {Feedback bei # Person angefragt} other {Feedback bei # Personen angefragt}}",
+        "menuItem": "Feedback anfragen"
+      },
+      "merge": {
+        "action": "Zusammenführen",
+        "title": "Doppelte Kandidaten zusammenführen",
+        "description": "{merge} wird mit {keep} zusammengeführt. Alles, was {merge} hat, geht auf {keep} über.",
+        "swap": "Stattdessen {name} behalten",
+        "loading": "Es wird geprüft, was übertragen würde…",
+        "movesTitle": "Was von {name} übertragen wird",
+        "nothingToMove": "Nichts außer dem Profil selbst.",
+        "conflictsTitle": "Diese Angaben unterscheiden sich. Wähle, welche du behältst.",
+        "entries": "{count, plural, one {# Eintrag} other {# Einträge}}",
+        "irreversible": "{name} wird aus der Kandidatenliste entfernt, und die Profildaten werden gelöscht. Alte Links zu diesem Kandidaten öffnen den zusammengeführten Kandidaten. Einwilligungs- und Datenschutznachweise bleiben erhalten. Das kann nicht rückgängig gemacht werden.",
+        "cancel": "Abbrechen",
+        "confirm": "Kandidaten zusammenführen",
+        "merging": "Wird zusammengeführt…",
+        "merged": "Mit {name} zusammengeführt",
+        "moves": {
+          "applications": "Bewerbungen",
+          "offers": "Angebote",
+          "interviews": "Interviews",
+          "scorecards": "Bewertungsbögen",
+          "notes": "Notizen",
+          "files": "Dateien",
+          "messages": "Nachrichten",
+          "mailThreads": "E-Mail-Verläufe",
+          "tags": "Tags",
+          "tasks": "Aufgaben",
+          "consentRecords": "Einwilligungsnachweise",
+          "privacyRequests": "Datenschutzanfragen",
+          "portal": "Elemente des Portalkontos",
+          "poolEntries": "Talentpool-Einträge",
+          "referrals": "Empfehlungen",
+          "documents": "Dokumente"
+        },
+        "fields": {
+          "firstName": "Vorname",
+          "lastName": "Nachname",
+          "email": "E-Mail",
+          "phone": "Telefon",
+          "address": "Adresse",
+          "location": "Standort",
+          "linkedinUrl": "LinkedIn",
+          "githubUrl": "GitHub",
+          "websiteUrl": "Website",
+          "avatarUrl": "Foto",
+          "headline": "Überschrift",
+          "summary": "Zusammenfassung",
+          "timezone": "Zeitzone",
+          "preferredEmailLocale": "E-Mail-Sprache",
+          "experienceYears": "Jahre Berufserfahrung",
+          "educationEntries": "Ausbildung",
+          "experienceEntries": "Berufserfahrung"
+        }
       }
     },
     "careerPage": {
@@ -5327,7 +5734,7 @@
       },
       "embedSection": {
         "title": "Embed-Widget",
-        "description": "Zeige deine offenen Stellen auf jeder Website. Wähle aus, was angezeigt werden soll, prüfe die Live-Vorschau und füge den Code dann auf deiner Karriereseite ein. Kandidaten können Stellen durchsuchen und sich bewerben, ohne deine Website zu verlassen.",
+        "description": "Zeige deine offenen Stellen auf jeder Website an. Wähle aus, was angezeigt wird, prüfe die Live-Vorschau und füge den Code dann in deine Karriereseite ein. Kandidaten können Stellen durchsuchen und sich bewerben, ohne deine Website zu verlassen.",
         "whatToShow": "Was angezeigt werden soll",
         "modeBoard": "Alle offenen Stellen",
         "modeJob": "Eine Stelle",
@@ -5336,7 +5743,7 @@
         "department": "Abteilung (optional)",
         "departmentHelp": "Wählt diesen Filter vorab aus. Der Name muss genau übereinstimmen.",
         "departmentPlaceholder": "Entwicklung",
-        "maxRoles": "Maximale Anzahl Stellen",
+        "maxRoles": "Max. Stellen",
         "maxRolesHelp": "1 bis 100.",
         "maxRolesPlaceholder": "Alle",
         "theme": "Design",
@@ -5364,7 +5771,7 @@
         "steps": {
           "choose": "Wähle oben deine Optionen.",
           "copy": "Kopiere das Snippet für deine Umgebung.",
-          "paste": "Füge es an der Stelle ein, an der die Stellen erscheinen sollen, und veröffentliche."
+          "paste": "Füge ihn dort ein, wo die Stellen erscheinen sollen, und veröffentliche dann."
         },
         "snippetType": "Snippet-Typ",
         "htmlHelp": "Funktioniert auf jeder Seite. Das Widget wird im <code>div</code> gerendert und übernimmt deine Schriften.",
@@ -6153,17 +6560,20 @@
           "all": "Alle",
           "failed": "Fehlgeschlagen",
           "pending": "Ausstehend",
-          "sent": "Gesendet"
+          "sent": "Gesendet",
+          "bounced": "Nicht zustellbar"
         },
         "statuses": {
           "pending": "In Warteschlange",
           "processing": "Wird gesendet",
           "sent": "Gesendet",
           "failed": "Fehlgeschlagen",
-          "cancelled": "Abgebrochen"
+          "cancelled": "Abgebrochen",
+          "bounced": "Nicht zustellbar",
+          "complained": "Als Spam markiert"
         },
         "title": "Versandprotokoll",
-        "description": "Aktuelle E-Mails an Kandidaten und Recruiter. Fehlgeschlagene E-Mails werden nicht automatisch erneut gesendet. Wiederhole oder breche sie hier ab. Empfänger sehen nur Personen, die E-Mail-Einstellungen verwalten können.",
+        "description": "Aktuelle E-Mails an Kandidaten und Recruiter. Eine fehlgeschlagene E-Mail wird mit wachsenden Abständen über mehrere Stunden erneut versucht, dann stoppt der Versand und der Absender sowie die Admins werden benachrichtigt. Hier kannst du sie erneut senden oder abbrechen. Von Resend gemeldete nicht zustellbare E-Mails und Spam-Beschwerden erscheinen ebenfalls hier. Empfänger sind nur für Personen sichtbar, die E-Mail-Einstellungen verwalten dürfen.",
         "filterAria": "Zustellungen filtern",
         "retryNotice": "Erneuter Versuch gestartet. Prüfe den Status unten. Ein fehlgeschlagener Versuch bleibt im Protokoll.",
         "cancelNotice": "E-Mail abgebrochen. Sie wird nicht gesendet.",
@@ -6176,7 +6586,8 @@
           "lastError": "Letzter Fehler",
           "nextRetry": "Nächster Versuch",
           "sent": "Gesendet",
-          "actions": "Aktionen"
+          "actions": "Aktionen",
+          "nextAttempt": "Nächster Versuch"
         },
         "empty": "Keine E-Mails entsprechen diesem Filter.",
         "retry": "Erneut versuchen",
@@ -6184,6 +6595,25 @@
         "previous": "Zurück",
         "next": "Weiter",
         "page": "Seite {page}"
+      },
+      "suppressions": {
+        "title": "Gesperrte Adressen",
+        "description": "Harly sendet keine E-Mails an diese Adressen. Adressen, die nicht zustellbar waren oder eine Nachricht als Spam markiert haben, sind für alle E-Mails gesperrt; abgemeldete Adressen nur für Massen- und automatische E-Mails. Entferne eine Adresse, um es erneut zu versuchen.",
+        "empty": "Keine gesperrten Adressen.",
+        "remove": "Entfernen",
+        "reasons": {
+          "bounce": "Nicht zustellbar",
+          "complaint": "Hat eine E-Mail als Spam markiert",
+          "unsubscribe": "Von Massen-E-Mails abgemeldet",
+          "manual": "Von einem Admin gesperrt"
+        }
+      },
+      "rejectionDelay": {
+        "label": "Absage-E-Mail senden",
+        "now": "Sofort",
+        "afterHours": "{hours, plural, one {In # Stunde} other {In # Stunden}}",
+        "helpNow": "Der Kandidat wird sofort per E-Mail informiert.",
+        "helpDeferred": "Die E-Mail wartet im Zustellprotokoll. Sie wird abgebrochen, wenn du die Bewerbung vorher wieder öffnest, und du kannst sie dort abbrechen."
       }
     },
     "emailTemplates": {
@@ -6221,7 +6651,27 @@
         "startWriting": "Schreibe deine Nachricht.",
         "unknownVariables": "{count, plural, one {Unbekannte Variable: {variables}. Sie wird unverändert gesendet.} other {Unbekannte Variablen: {variables}. Sie werden unverändert gesendet.}}",
         "variablesTitle": "Variablen",
-        "variablesHelp": "Setze den Cursor in die Nachricht und wähle dann eine Variable zum Einfügen."
+        "variablesHelp": "Es werden nur Variablen aufgeführt, die diese E-Mail-Art füllen kann. Setze den Cursor in die Nachricht und wähle dann eine aus, um sie einzufügen.",
+        "unavailableVariables": "{count, plural, one {{variables} hat für diese Vorlagenart keinen Wert und käme leer an. Entferne sie vor dem Speichern.} other {{variables} haben für diese Vorlagenart keinen Wert und kämen leer an. Entferne sie vor dem Speichern.}}",
+        "sendTest": "Test an mich senden",
+        "testSent": "Test-E-Mail an deine Adresse gesendet.",
+        "testFailed": "Die Test-E-Mail konnte nicht gesendet werden.",
+        "history": "Verlauf",
+        "historyTitle": "Frühere Versionen",
+        "historyHelp": "Eine Vorlage ist sofort nach dem Speichern aktiv. Jedes Speichern behält den ersetzten Text; stelle eine Version wieder her, um sie zurückzuholen.",
+        "historyLoading": "Wird geladen…",
+        "historyEmpty": "Noch keine früheren Versionen.",
+        "restore": "Wiederherstellen",
+        "versionRestored": "Version wiederhergestellt.",
+        "languageLabel": "Sprache",
+        "defaultLanguage": "Standard",
+        "addLanguage": "Sprache hinzufügen",
+        "removeLanguage": "Diese Sprache entfernen",
+        "languageHelpDefault": "Der Standardtext wird an Kandidaten gesendet, deren Sprache keine eigene Version hat.",
+        "languageHelpVariant": "Kandidaten, die E-Mails auf {language} lesen, erhalten diese Version.",
+        "saveLanguage": "Version {language} speichern",
+        "languageSaved": "Version {language} gespeichert.",
+        "languageRemoved": "Version {language} entfernt."
       },
       "templatesManager": {
         "typeLabels": {
@@ -6389,7 +6839,16 @@
         "viewInGoogleCalendar": "In Google Kalender ansehen",
         "emptyTitle": "Keine Vorstellungsgespräche in diesem Monat",
         "emptyFilteredDescription": "Entferne einen Filter oder plane ein Gespräch über das Profil eines Kandidaten.",
-        "emptyDescription": "Plane ein Vorstellungsgespräch über das Profil eines Kandidaten, um es hier zu sehen."
+        "emptyDescription": "Plane ein Vorstellungsgespräch über das Profil eines Kandidaten, um es hier zu sehen.",
+        "scopeLabel": "Wessen Interviews",
+        "scopeAll": "Alle",
+        "scopeMine": "Meine",
+        "viewLabel": "Kalenderansicht",
+        "viewMonth": "Monat",
+        "viewWeek": "Woche",
+        "previousWeek": "Vorherige Woche",
+        "nextWeek": "Nächste Woche",
+        "weekGridLabel": "Interviewkalender für die Woche vom {week}"
       }
     },
     "legal": {
@@ -6638,7 +7097,7 @@
         "findMatches": "Treffer finden",
         "setUpAi": "KI einrichten",
         "emptyPoolTitle": "Dein Kandidatenpool ist leer",
-        "emptyPoolDescription": "Füge Kandidaten dem Pool hinzu, um eine Rangliste für diese Stelle zu erstellen.",
+        "emptyPoolDescription": "Füge Kandidaten zum Pool hinzu, um eine bewertete Shortlist für diese Stelle zu erstellen.",
         "noHeadline": "Keine Berufsbezeichnung",
         "similarityTitle": "Embedding-Ähnlichkeit zu dieser Stelle",
         "assigning": "Wird zugewiesen…",
@@ -6749,8 +7208,24 @@
       }
     },
     "offers": {
+      "letter": {
+        "title": "Arbeitsvertragsangebot",
+        "greeting": "Hallo {name},",
+        "intro": "wir freuen uns, dir die Position {job} bei {company} anzubieten. Unten findest du die Bedingungen deines Angebots.",
+        "role": "Position",
+        "compensation": "Vergütung",
+        "equity": "Beteiligung",
+        "startDate": "Startdatum",
+        "respondBy": "Antworten bis",
+        "acceptance": "Um dieses Angebot anzunehmen, unterschreibe bitte unten. Wir freuen uns darauf, dich im Team willkommen zu heißen.",
+        "signature": "Unterschrift",
+        "pageFooter": "Seite {page} von {total}",
+        "perYear": "/Jahr",
+        "perMonth": "/Monat",
+        "fallbackCompany": "das Team"
+      },
       "offerDrawer": {
-        "roleTitleRequired": "Gib dem Angebot eine Positionsbezeichnung.",
+        "roleTitleRequired": "Gib dem Angebot einen Stellentitel.",
         "salaryInvalid": "Das Gehalt muss eine positive ganze Zahl sein.",
         "saveFailed": "Angebot konnte nicht gespeichert werden.",
         "updated": "Angebot aktualisiert",
@@ -6764,7 +7239,7 @@
         "saveChanges": "Änderungen speichern",
         "createDraft": "Entwurf erstellen",
         "application": "Bewerbung",
-        "roleTitle": "Positionsbezeichnung",
+        "roleTitle": "Stellentitel",
         "rolePlaceholder": "Senior Frontend Engineer",
         "attachDocuments": "Dokumente anhängen",
         "searchDocuments": "Dokumente durchsuchen…",
@@ -6781,9 +7256,17 @@
         "equity": "Beteiligung (optional)",
         "equityPlaceholder": "0,1 % über 4 Jahre",
         "startDate": "Startdatum",
-        "offerExpires": "Angebot läuft ab",
+        "offerExpires": "Antworten bis",
         "notes": "Notizen (optional)",
-        "notesPlaceholder": "Leistungen, Antrittsprämie, Bedingungen…"
+        "notesPlaceholder": "Leistungen, Antrittsprämie, Bedingungen…",
+        "respondByHelp": "Der Kandidat hat bis zum Ende dieses Tages ({timeZone}) Zeit zu antworten.",
+        "letterTemplate": "Angebotsschreiben",
+        "defaultLetter": "Standardschreiben",
+        "letterTemplateHelp": "Verwende eine deiner Dokumentvorlagen, in die die Angebotsdetails eingetragen werden.",
+        "supersedes": "Ersetzt",
+        "supersedesNone": "Ein neues Angebot",
+        "supersedesOption": "{title} ({status})",
+        "salaryRangeHint": "Spanne der Stelle: {range}"
       },
       "offersPanel": {
         "countSummary": "{count, plural, =0 {Noch keine Angebote.} one {# Angebot.} other {# Angebote.}}",
@@ -6802,7 +7285,6 @@
         "withdrawn": "Angebot zurückgezogen",
         "equity": "Beteiligung: {value}",
         "starts": "Beginnt am <date></date>",
-        "expires": "Läuft ab am <date></date>",
         "someone": "Jemand",
         "createdBy": "{name} · <time></time>",
         "decidedBy": "{name} · <time></time> · entschieden <decidedTime></decidedTime>",
@@ -6811,8 +7293,30 @@
           "sent": "Gesendet",
           "accepted": "Angenommen",
           "declined": "Abgelehnt",
+          "expired": "Abgelaufen",
           "withdrawn": "Zurückgezogen"
-        }
+        },
+        "respondBy": "Antworten bis <date></date>",
+        "approved": "Freigegeben",
+        "requestApproval": "Freigabe anfragen",
+        "approve": "Freigeben",
+        "reject": "Ablehnen",
+        "cancelRequest": "Anfrage zurücknehmen",
+        "extendDeadline": "Frist verlängern",
+        "reissue": "Erneut ausstellen",
+        "approvalNeeded": "Dieser Arbeitsbereich verlangt eine Freigabe dieser Bedingungen, bevor das Angebot gesendet werden kann.",
+        "approvedBy": "Freigegeben von {name}.",
+        "rejectedBy": "Abgelehnt von {name}: {comment}",
+        "waitingFor": "Freigabe angefragt von {name}.",
+        "declineReasonLine": "Grund der Ablehnung: {reason}",
+        "supersedesNote": "Ersetzt ein früheres Angebot.",
+        "approvalRequested": "Freigabe angefragt",
+        "approvalApproved": "Angebot freigegeben",
+        "approvalRejected": "Angebot abgelehnt",
+        "approvalCancelled": "Freigabeanfrage zurückgenommen",
+        "deadlineExtended": "Frist verlängert und der Kandidat informiert",
+        "declineNoteLine": "„{note}“",
+        "waitingForApproval": "Wartet auf Freigabe"
       },
       "offerFieldPlacementDialog": {
         "signerLabel": "Kandidat",
@@ -6820,6 +7324,59 @@
         "pending": "Wird gesendet…",
         "sendFailed": "Das Angebot konnte nicht gesendet werden.",
         "sent": "Angebot gesendet"
+      },
+      "dialogs": {
+        "cancel": "Abbrechen",
+        "requestTitle": "Freigabe anfragen",
+        "requestDescription": "Eine Freigabeperson prüft diese Bedingungen. Das Angebot kann erst nach der Freigabe gesendet werden.",
+        "requestConfirm": "Freigabe anfragen",
+        "noteLabel": "Notiz für die Freigabeperson (optional)",
+        "rejectTitle": "Dieses Angebot ablehnen",
+        "rejectDescription": "Das Angebot geht zurück in den Entwurf. Gib an, was sich ändern muss.",
+        "rejectConfirm": "Angebot ablehnen",
+        "commentLabel": "Was sich ändern muss",
+        "declineTitle": "Erfassen, dass der Kandidat abgelehnt hat",
+        "declineDescription": "Der Grund hilft dem Team zu verstehen, warum Angebote abgelehnt werden.",
+        "declineReasonLabel": "Hauptgrund",
+        "declineNoteLabel": "Details (optional)",
+        "declineConfirm": "Als abgelehnt markieren",
+        "extendTitle": "Frist verlängern",
+        "extendDescription": "Wähle den neuen Tag, bis zu dem geantwortet werden kann. Er endet um Mitternacht in {timeZone}. Der Kandidat erhält das aktualisierte Angebot.",
+        "extendLabel": "Neues Antwortdatum",
+        "extendConfirm": "Frist verlängern"
+      },
+      "inbox": {
+        "title": "Angebote",
+        "views": {
+          "label": "Angebotsansichten",
+          "all": "Alle",
+          "expiring": "Läuft bald ab",
+          "draft": "Entwurf",
+          "awaiting_approval": "Wartet auf Freigabe",
+          "sent": "Gesendet",
+          "accepted": "Angenommen",
+          "declined": "Abgelehnt",
+          "expired": "Abgelaufen",
+          "withdrawn": "Zurückgezogen"
+        },
+        "job": "Stelle",
+        "owner": "Verantwortlich",
+        "approval": {
+          "pending": "Wartet auf Freigabe",
+          "approved": "Freigegeben",
+          "rejected": "Freigabe abgelehnt",
+          "notRequested": "Freigabe nötig"
+        },
+        "respondBy": "Antworten bis",
+        "noDeadline": "Keine Frist",
+        "pageOf": "Seite {page} von {pages}",
+        "previous": "Zurück",
+        "next": "Weiter",
+        "emptyTitle": "Noch keine Angebote",
+        "emptyDescription": "Angebote, die du im Profil eines Kandidaten entwirfst, erscheinen hier, über alle deine Stellen hinweg.",
+        "emptyFilteredTitle": "Keine passenden Angebote",
+        "emptyFilteredDescription": "Probiere eine andere Ansicht oder setze die Filter für Stelle und Verantwortliche zurück.",
+        "loadError": "Angebote konnten nicht geladen werden"
       }
     },
     "people": {
@@ -6884,7 +7441,7 @@
         "fitWeak": "Geringe Übereinstimmung",
         "scored": "Bewertet",
         "fitTooltip": "{engine} bewertet die Übereinstimmung mit {score}/100. Das ist ein Vorschlag, keine Entscheidung.",
-        "stuckDays": "Seit {days} T. festgefahren",
+        "stuckDays": "Über SLA: {days} T.",
         "days": "{days} T.",
         "openProfile": "Profil von {name} öffnen",
         "featuredReferral": "Hervorgehobene Empfehlung",
@@ -6923,14 +7480,15 @@
         "switchJob": "Stelle wechseln"
       },
       "StageColumn": {
-        "columnLabel": "{name}, {count, plural, one {# Kandidat} other {# Kandidaten}}",
+        "columnLabel": "{name}, {count, plural, one {# Bewerbung} other {# Bewerbungen}}",
         "stageSettings": "Einstellungen für {name}",
         "stopEmailing": "Kandidaten hier nicht mehr per E-Mail informieren",
         "emailWhenReached": "Kandidaten, die hier ankommen, per E-Mail informieren",
         "showMoreHidden": "Weitere {count} von {remaining} ausgeblendeten Kandidaten in {name} anzeigen",
         "showMore": "{count} weitere anzeigen",
         "dropToMove": "Zum Verschieben hier ablegen",
-        "empty": "Leer"
+        "empty": "Leer",
+        "selectColumn": "Alle in dieser Spalte auswählen"
       },
       "AddStageForm": {
         "heading": "Phase hinzufügen",
@@ -6953,8 +7511,8 @@
         "reject": "Ablehnen",
         "reactivate": "Reaktivieren",
         "clear": "Leeren",
-        "movedCount": "{count, plural, one {# Kandidat verschoben.} other {# Kandidaten verschoben.}}",
-        "updatedCount": "{count, plural, one {# Kandidat aktualisiert.} other {# Kandidaten aktualisiert.}}",
+        "movedCount": "{count, plural, one {# Bewerbung verschoben.} other {# Bewerbungen verschoben.}}",
+        "updatedCount": "{count, plural, one {# Bewerbung aktualisiert.} other {# Bewerbungen aktualisiert.}}",
         "updateFailed": "Kandidaten konnten nicht aktualisiert werden.",
         "selectAllVisible": "Alle sichtbaren Kandidaten auswählen ({count})",
         "stageHeader": "Phase",
@@ -6963,10 +7521,19 @@
         "unknownStage": "Unbekannte Phase",
         "applied": "Beworben <date></date>",
         "emailVia": "{email} · über {source}",
-        "noCandidates": "Keine Kandidaten in dieser Ansicht."
+        "noCandidates": "Keine Kandidaten in dieser Ansicht.",
+        "actionsFor": "Aktionen für {name}",
+        "viewProfile": "Profil ansehen",
+        "sendEmail": "E-Mail senden",
+        "moveToStageItem": "In Phase verschieben",
+        "hireItem": "Als eingestellt markieren",
+        "rejectItem": "Ablehnen",
+        "reactivateItem": "Reaktivieren",
+        "withdrawItem": "Als zurückgezogen markieren",
+        "overSla": "Keine Bewegung: über dem SLA der Phase"
       },
       "PipelineBoard": {
-        "showMoreAria": "{count} weitere Kandidaten in {stage} anzeigen",
+        "showMoreAria": "{count} weitere Bewerbungen in {stage} anzeigen",
         "showMore": "{count} weitere anzeigen",
         "pickedUp": "{name} aufgenommen.",
         "dragOver": "{name} ist über {stage}.",
@@ -6990,7 +7557,8 @@
         "reject": "Ablehnen",
         "clear": "Leeren",
         "selectStage": "Phase auswählen",
-        "noCandidatesInStage": "Keine Kandidaten in dieser Phase"
+        "noCandidatesInStage": "Keine Kandidaten in dieser Phase",
+        "reactivate": "Reaktivieren"
       },
       "StageDialogs": {
         "stageFallback": "Phase",
@@ -7039,17 +7607,27 @@
         "deleteStage": "Phase löschen",
         "kindOf": "Art von {name}",
         "emailToggleLabel": "Kandidaten per E-Mail informieren, wenn sie {name} erreichen",
-        "emailCandidates": "Kandidaten per E-Mail informieren"
+        "emailCandidates": "Kandidaten per E-Mail informieren",
+        "publicNameLabel": "Kandidaten angezeigt als",
+        "publicNameHelp": "Kandidaten sehen diesen Namen im Portal und in E-Mails. Lass das Feld leer, um den Phasennamen anzuzeigen.",
+        "slaLabel": "Zeitlimit (SLA)",
+        "slaPlaceholder": "14",
+        "slaUnit": "Tage",
+        "slaHelp": "Ein aktiver Kandidat, der so lange hier bleibt, wird als „keine Bewegung“ markiert. Lass das Feld leer für den Standard von 14 Tagen."
       },
       "PipelineSummaryCard": {
         "active": "aktiv",
         "ratedGoodFit": "als gut passend bewertet",
         "notRated": "nicht bewertet",
-        "stuckDays": "seit {days}+ Tagen festgefahren"
+        "overSla": "Über SLA"
       },
       "PipelineViewToggle": {
         "list": "Liste",
         "board": "Board"
+      },
+      "ownershipFilters": {
+        "mine": "Meine Kandidaten",
+        "overSla": "Keine Bewegung"
       }
     },
     "pool": {
@@ -7094,7 +7672,7 @@
         "couldNotRemoveCandidates": "Kandidaten konnten nicht entfernt werden.",
         "bulkRemoved": "{count, plural, one {# Kandidat} other {# Kandidaten}} aus dem Pool entfernt.",
         "emptyTitle": "Keine Kandidaten im Pool",
-        "emptyDescription": "Füge Kandidaten aus ihrem Profil oder der Kandidatenliste hinzu, um sie für künftige Rollen verfügbar zu halten.",
+        "emptyDescription": "Füge Kandidaten über ihr Profil oder die Kandidatenliste zum Pool hinzu, um sie für künftige Stellen verfügbar zu halten.",
         "notScored": "Nicht bewertet",
         "addedOn": "Hinzugefügt am {date}",
         "actionsFor": "Aktionen für {name}",
@@ -7153,7 +7731,8 @@
         "consent": "Ich stimme der Verarbeitung meiner personenbezogenen Daten für diese Bewerbung zu.",
         "applicationSubmitted": "Bewerbung gesendet!",
         "submitting": "Wird gesendet…",
-        "submit": "Bewerbung senden"
+        "submit": "Bewerbung senden",
+        "consentNotice": "Mit deiner Bewerbung stimmst du zu, dass dieses Unternehmen deine Bewerbungsdaten verarbeitet, um dich für diese Stelle zu beurteilen."
       },
       "PortalApplicationRow": {
         "applied": "Beworben am {date}",
@@ -7388,7 +7967,8 @@
         "rejecting": "Wird abgelehnt…",
         "description": "Die Person verlässt die aktive Pipeline. Du kannst sie später wieder aktivieren.",
         "cancel": "Abbrechen",
-        "successWithWarning": "{message} {warning}"
+        "successWithWarning": "{message} {warning}",
+        "rejectedName": "{name} abgelehnt"
       },
       "rejectionReasonTag": {
         "rejectedWithReason": "Abgelehnt · {reason}",
@@ -7484,7 +8064,7 @@
           "activeNow": "Aktuell aktiv",
           "daysToHire": "Tage bis zur Einstellung"
         },
-        "footer": "{openRoles} offene Stellen (aktuell) · {candidates} erfasste Kandidat:innen (gesamt) · {applications} Bewerbungen und {hires} Einstellungen in den letzten 12 Monaten.",
+        "footer": "{openRoles} offene Stellen (aktuell) · {candidates} erfasste Kandidaten (gesamt) · {applications} Bewerbungen und {hires} Einstellungen in den letzten 12 Monaten.",
         "csv": {
           "title": "Harly-Einstellungsbericht",
           "range": "Zeitraum",
@@ -8657,7 +9237,13 @@
         "email": "E-Mail",
         "native": "Nativ (integriert)",
         "docusealNotConnected": "DocuSeal (nicht verbunden)",
-        "connectDocuSealFirst": "Verbinde zuerst DocuSeal"
+        "connectDocuSealFirst": "Verbinde zuerst DocuSeal",
+        "approvalTitle": "Angebotsfreigabe",
+        "approvalDescription": "Wenn aktiviert, muss ein Angebot von jemandem freigegeben werden, der Angebote freigeben darf, bevor es gesendet werden kann. Jede Änderung der Bedingungen braucht eine neue Freigabe.",
+        "approvalOff": "Nicht erforderlich",
+        "approvalOn": "Vor dem Senden erforderlich",
+        "approvalEnabled": "Angebote brauchen jetzt vor dem Senden eine Freigabe",
+        "approvalDisabled": "Angebote können ohne Freigabe gesendet werden"
       },
       "integrationMarketplace": {
         "comingSoon": "Demnächst",
@@ -8709,7 +9295,8 @@
         "csvEmpty": "Die CSV-Datei ist leer.",
         "noValidCsvEmails": "In der CSV-Datei wurden keine gültigen E-Mail-Adressen gefunden.",
         "csvImported": "{count} aus CSV importiert",
-        "addValidEmail": "Füge mindestens eine gültige E-Mail-Adresse hinzu."
+        "addValidEmail": "Füge mindestens eine gültige E-Mail-Adresse hinzu.",
+        "emailNotSent": "{count, plural, one {Die E-Mail an # Person konnte nicht gesendet werden. Sende sie aus den ausstehenden Einladungen erneut, sobald E-Mail funktioniert.} other {Die E-Mails an # Personen konnten nicht gesendet werden. Sende sie aus den ausstehenden Einladungen erneut, sobald E-Mail funktioniert.}}"
       },
       "jitsiConnectPanel": {
         "addInstanceUrlFirst": "Füge zuerst eine Instanz-URL hinzu.",
@@ -9399,12 +9986,34 @@
         "secretHint": "Verschlüsselt gespeichert. Nach dem Speichern nicht mehr sichtbar.",
         "partialCredentials": "Gib sowohl Client ID als auch Client Secret ein, um die gespeicherten Zugangsdaten zu ersetzen.",
         "connectZoom": "Zoom verbinden"
+      },
+      "blindFeedbackSettingsCard": {
+        "title": "Blindes Feedback",
+        "description": "Interviewer sehen die Bewertungsbögen anderer zu einem Kandidaten erst, nachdem sie ihren eigenen abgegeben haben, damit eine Meinung die nächste nicht beeinflusst. Inhaber, Admins und Rollen, die Stellen bearbeiten, sehen immer alles Feedback.",
+        "enabled": "Blindes Feedback ist aktiviert.",
+        "disabled": "Blindes Feedback ist deaktiviert. Alle mit Zugriff sehen alle Bewertungsbögen.",
+        "updateFailed": "Die Einstellung konnte nicht aktualisiert werden."
       }
     },
     "search": {
       "useWorkspaceSearch": {
         "timeout": "Die Suche hat zu lange gedauert. Versuch es noch einmal."
       }
+    },
+    "savedViews": {
+      "trigger": "Ansichten",
+      "empty": "Noch keine gespeicherten Ansichten. Lege deine Filter fest und speichere sie hier.",
+      "saveCurrent": "Aktuelle Filter als Ansicht speichern",
+      "namePlaceholder": "Zum Beispiel: Meine offenen Kandidaten",
+      "save": "Speichern",
+      "help": "Ansichten sind nur für dich sichtbar. Um eine Liste zu teilen, sende ihren Link.",
+      "saved": "Ansicht „{name}“ gespeichert",
+      "deleted": "Ansicht „{name}“ gelöscht",
+      "renameLabel": "Name der Ansicht",
+      "confirmRename": "Namen speichern",
+      "cancel": "Abbrechen",
+      "renameView": "{name} umbenennen",
+      "deleteView": "{name} löschen"
     }
   },
   "labels": {
@@ -9435,6 +10044,26 @@
             "label": "Kandidat abgelehnt",
             "blurb": "Eine Bewerbung wird abgelehnt.",
             "phrase": "ein Kandidat wird abgelehnt"
+          },
+          "applicationWithdrawn": {
+            "label": "Bewerbung zurückgezogen",
+            "blurb": "Eine Bewerbung wird zurückgezogen.",
+            "phrase": "eine Bewerbung zurückgezogen wird"
+          },
+          "offerAccepted": {
+            "label": "Angebot angenommen",
+            "blurb": "Ein Kandidat nimmt ein Angebot an.",
+            "phrase": "ein Angebot angenommen wird"
+          },
+          "offerDeclined": {
+            "label": "Angebot abgelehnt",
+            "blurb": "Ein Kandidat lehnt ein Angebot ab.",
+            "phrase": "ein Angebot abgelehnt wird"
+          },
+          "scorecardSubmitted": {
+            "label": "Feedback abgegeben",
+            "blurb": "Jemand gibt Interview-Feedback ab oder aktualisiert es.",
+            "phrase": "Interview-Feedback abgegeben wird"
           },
           "candidateCreated": {
             "label": "Kandidat hinzugefügt",
@@ -9560,14 +10189,36 @@
             "label": "In Phase verschieben",
             "blurb": "Die Bewerbung in eine Pipeline-Phase weiterschieben.",
             "fields": {
-              "toStageName": "Zielphase"
+              "toStageKind": "Art der Zielphase (bleibt bei Umbenennungen erhalten)",
+              "toStageName": "Name der Zielphase",
+              "rejectionReasonCode": "Code des Ablehnungsgrunds",
+              "rejectionNote": "Ablehnungsnotiz (intern)",
+              "sendEmail": "Dem Kandidaten die Absage per E-Mail senden"
+            },
+            "options": {
+              "toStageKind": {
+                "applied": "Beworben",
+                "screening": "Screening",
+                "interview": "Interview",
+                "offer": "Angebot",
+                "hired": "Eingestellt (stellt den Kandidaten ein)",
+                "rejected": "Abgelehnt (lehnt den Kandidaten ab)",
+                "withdrawn": "Zurückgezogen",
+                "custom": "Benutzerdefiniert"
+              }
+            },
+            "placeholders": {
+              "rejectionNote": "Warum der Kandidat abgelehnt wurde"
             }
           },
           "setStatus": {
             "label": "Status setzen",
             "blurb": "Den Bewerbungsstatus setzen (eingestellt, abgelehnt, …).",
             "fields": {
-              "status": "Status"
+              "status": "Status",
+              "rejectionReasonCode": "Code des Ablehnungsgrunds",
+              "rejectionNote": "Ablehnungsnotiz (intern)",
+              "sendEmail": "Dem Kandidaten per E-Mail Bescheid geben"
             },
             "options": {
               "status": {
@@ -9576,6 +10227,9 @@
                 "rejected": "Abgelehnt",
                 "withdrawn": "Zurückgezogen"
               }
+            },
+            "placeholders": {
+              "rejectionNote": "Warum der Kandidat abgelehnt wurde"
             }
           },
           "addNote": {
@@ -10084,7 +10738,7 @@
           },
           "autoRejectJuniors": {
             "name": "Unterqualifizierte Bewerber automatisch ablehnen",
-            "description": "Bewirbt sich ein Kandidat mit niedriger KI-Bewertung auf eine Junior-Stelle, wird er abgelehnt."
+            "description": "Wenn sich ein Kandidat auf eine Junior-Stelle bewirbt und einen niedrigen KI-Score hat, lehne ihn ab."
           },
           "screeningTaskOnStage": {
             "name": "Screening-Aufgabe bei Phasenwechsel erstellen",
@@ -10216,6 +10870,7 @@
         "applicationStageChanged": "Bewerbung in andere Phase verschoben",
         "applicationStatusChanged": "Bewerbungsstatus geändert",
         "applicationHired": "Kandidat eingestellt",
+        "applicationWithdrawn": "Bewerbung zurückgezogen",
         "applicationRejected": "Bewerbung abgelehnt",
         "candidateCreated": "Kandidat angelegt",
         "candidateUpdated": "Kandidat aktualisiert",
@@ -10225,6 +10880,13 @@
         "interviewCanceled": "Vorstellungsgespräch abgesagt",
         "interviewCompleted": "Vorstellungsgespräch abgeschlossen",
         "interviewRescheduled": "Vorstellungsgespräch verschoben",
+        "offerCreated": "Angebot erstellt",
+        "offerSent": "Angebot gesendet",
+        "offerAccepted": "Angebot angenommen",
+        "offerDeclined": "Angebot abgelehnt",
+        "offerWithdrawn": "Angebot zurückgezogen",
+        "offerExpired": "Angebot abgelaufen",
+        "scorecardSubmitted": "Bewertungsbogen abgegeben",
         "taskCreated": "Aufgabe erstellt",
         "taskUpdated": "Aufgabe aktualisiert",
         "taskCompleted": "Aufgabe abgeschlossen",
@@ -10235,9 +10897,9 @@
         "jobPublished": "Stelle veröffentlicht",
         "jobUpdated": "Stelle aktualisiert",
         "jobClosed": "Stelle geschlossen",
-        "mailReceived": "E-Mail empfangen",
         "evaluationCompleted": "KI-Bewertung abgeschlossen",
-        "webhookReceived": "Eingehender Webhook empfangen"
+        "webhookReceived": "Eingehender Webhook empfangen",
+        "interviewNoShow": "Kandidat nicht erschienen"
       }
     },
     "esign": {
@@ -10291,7 +10953,8 @@
         "submitted": "In Prüfung",
         "accepted": "Akzeptiert",
         "declined": "Abgelehnt",
-        "waived": "Verzichtet"
+        "waived": "Verzichtet",
+        "cancelled": "Abgebrochen"
       }
     },
     "candidates": {
@@ -10322,6 +10985,9 @@
         "fileUploadedNamed": "Datei hochgeladen: {name}",
         "fileUploaded": "Datei hochgeladen",
         "markedAsHired": "Als eingestellt markiert",
+        "markedAsWithdrawn": "Als zurückgezogen markiert",
+        "withdrawnHiredElsewhere": "Zurückgezogen · für eine andere Stelle eingestellt",
+        "reopened": "Wieder geöffnet",
         "automaticEvaluation": "Automatische Bewertung erstellt{suffix}",
         "aiEvaluation": "KI-Bewertung erstellt{suffix}",
         "rejectedWithReason": "Abgelehnt · {reason}",
@@ -10345,7 +11011,23 @@
         "documentExpired": "Dokument abgelaufen",
         "documentActivity": "Dokumentaktivität",
         "labelWithDetail": "{label}, {detail}",
-        "anonymized": "Kandidatendaten anonymisiert (Aufbewahrungsrichtlinie)"
+        "anonymized": "Kandidatendaten anonymisiert (Aufbewahrungsrichtlinie)",
+        "offerExpired": "Angebot abgelaufen",
+        "offerDeadlineExtended": "Angebotsfrist verlängert",
+        "offerApprovalRequested": "Angebotsfreigabe angefragt",
+        "offerApprovalApproved": "Angebot freigegeben",
+        "offerApprovalRejected": "Angebot abgelehnt",
+        "offerApprovalCancelled": "Angebotsfreigabe zurückgenommen",
+        "interviewUpdated": "Interview aktualisiert",
+        "interviewNoShow": "Kandidat nicht erschienen",
+        "interviewConfirmed": "Kandidat hat das Interview bestätigt",
+        "interviewRescheduleRequested": "Kandidat bat um einen neuen Termin",
+        "ownerChanged": "Verantwortlich: {name}",
+        "ownerCleared": "Verantwortliche Person entfernt",
+        "feedbackRequested": "Feedback angefragt",
+        "feedbackRequestedFrom": "Feedback angefragt bei {names}",
+        "mergedDuplicate": "Doppeltes Profil {name} mit diesem Kandidaten zusammengeführt",
+        "mergedDuplicateUnnamed": "Ein doppeltes Profil mit diesem Kandidaten zusammengeführt"
       },
       "origin": {
         "review": "Prüf-Warteschlange",
@@ -10409,7 +11091,8 @@
         "experience": "Erfahrung",
         "compensation": "Vergütung",
         "perMonth": "/Monat",
-        "perYear": "/Jahr"
+        "perYear": "/Jahr",
+        "perHour": "/Std."
       },
       "templates": {
         "minimal": {
@@ -10499,19 +11182,19 @@
           "rejected": "Zählt als Absage. Wer hierher verschoben wird, ist als abgelehnt markiert und die Bewerbung wird geschlossen.",
           "withdrawn": "Zählt als Rückzug. Wer hierher verschoben wird, ist als zurückgezogen markiert und die Bewerbung wird geschlossen."
         },
-        "candidateCount": "{count, plural, one {# Kandidat} other {# Kandidaten}}",
+        "candidateCount": "{count, plural, one {# Bewerbung} other {# Bewerbungen}}",
         "shapeNoActiveStage": "Eine Pipeline braucht mindestens eine aktive Phase, die weder eingestellt, abgelehnt noch zurückgezogen ist, damit neue Kandidaten einen Platz haben.",
         "shapeDuplicateName": "Der Phasenname „{name}“ wird mehrfach verwendet. Phasennamen müssen eindeutig sein.",
         "shapeEmptyName": "Phasennamen dürfen nicht leer sein.",
         "nameEmpty": "Gib einen Phasennamen ein.",
         "nameTooLong": "Phasennamen dürfen höchstens {max} Zeichen lang sein.",
         "nameDuplicate": "Eine andere aktive Phase heißt bereits „{name}“. Phasennamen müssen eindeutig sein.",
-        "kindChangeNeedsMerge": "{count, plural, one {# Kandidat ist in dieser Phase. Ein Wechsel von oder zu einem Ergebnis braucht eine Zusammenführung: Archiviere die Phase und führe sie in eine Phase derselben Art zusammen.} other {# Kandidaten sind in dieser Phase. Ein Wechsel von oder zu einem Ergebnis braucht eine Zusammenführung: Archiviere die Phase und führe sie in eine Phase derselben Art zusammen.}}",
+        "kindChangeNeedsMerge": "{count, plural, one {# Bewerbung befindet sich in dieser Phase. Sie in oder aus einem Ergebnis zu verschieben, erfordert eine Zusammenführung: Archiviere die Phase und führe sie mit einer Phase derselben Art zusammen.} other {# Bewerbungen befinden sich in dieser Phase. Sie in oder aus einem Ergebnis zu verschieben, erfordert eine Zusammenführung: Archiviere die Phase und führe sie mit einer Phase derselben Art zusammen.}}",
         "kindLockedOutcome": "Kandidaten sind in diesem Ergebnis. Archiviere die Phase mit einer Zusammenführung, um sie zu ändern.",
         "kindLockedActive": "Die Art der Ergebnisse ist gesperrt, solange Kandidaten hier sind. Archiviere die Phase mit einer Zusammenführung, um eine neue zu erstellen.",
-        "archiveBlockedOutcome": "{count, plural, one {# Kandidat bräuchte} other {# Kandidaten bräuchten}} eine weitere Phase vom Typ {kind}, in die sie verschoben werden, damit ihr Ergebnis gleich bleibt. Lege zuerst eine an.",
-        "archiveBlockedActive": "{count, plural, one {# Kandidat braucht} other {# Kandidaten brauchen}} eine andere aktive Phase, in die sie verschoben werden. Lege zuerst eine an.",
-        "mergeMessage": "{count, plural, one {# Kandidat wird nach {target} verschoben. Der Verlauf bleibt erhalten.} other {# Kandidaten werden nach {target} verschoben. Der Verlauf bleibt erhalten.}}",
+        "archiveBlockedOutcome": "{count, plural, one {# Bewerbung bräuchte} other {# Bewerbungen bräuchten}} eine weitere Phase der Art {kind}, in die sie verschoben werden können, damit ihr Ergebnis gleich bleibt. Füge zuerst eine hinzu.",
+        "archiveBlockedActive": "{count, plural, one {# Bewerbung braucht} other {# Bewerbungen brauchen}} eine weitere aktive Phase, in die sie verschoben werden können. Füge zuerst eine hinzu.",
+        "mergeMessage": "{count, plural, one {# Bewerbung wird nach {target} verschoben. Der Verlauf bleibt erhalten.} other {# Bewerbungen werden nach {target} verschoben. Der Verlauf bleibt erhalten.}}",
         "beforeStage": "Vor {name}",
         "atTheEnd": "Am Ende",
         "reorderAnnouncement": "{name} an Position {position} von {total} verschoben.",
@@ -10537,11 +11220,11 @@
         "fallbackFailure": "Die Änderung wurde nicht gespeichert. Bitte versuch es erneut.",
         "cancelled": "{count, plural, one {# wartende Änderung wurde nicht übernommen, weil die vorherige fehlgeschlagen ist. Das Board wurde aktualisiert.} other {# wartende Änderungen wurden nicht übernommen, weil eine davor fehlgeschlagen ist. Das Board wurde aktualisiert.}}",
         "successMoved": "{subject} nach {stage} verschoben.",
-        "successBulkMoved": "{count, plural, one {# Kandidat nach {stage} verschoben.} other {# Kandidaten nach {stage} verschoben.}}",
-        "successStatus": "{count, plural, one {Status für # Kandidat aktualisiert.} other {Status für # Kandidaten aktualisiert.}}",
+        "successBulkMoved": "{count, plural, one {# Bewerbung nach {stage} verschoben.} other {# Bewerbungen nach {stage} verschoben.}}",
+        "successStatus": "{count, plural, one {Status für # Bewerbung aktualisiert.} other {Status für # Bewerbungen aktualisiert.}}",
         "warningStatus": "Status aktualisiert. {warning}",
         "warningStage": "Phase aktualisiert. {warning}",
-        "candidateCount": "{count, plural, one {# Kandidat} other {# Kandidaten}}"
+        "candidateCount": "{count, plural, one {# Bewerbung} other {# Bewerbungen}}"
       },
       "confirmation": {
         "hireTitle": "{count, plural, one {# Bewerbung einstellen?} other {# Bewerbungen einstellen?}}",
@@ -10549,7 +11232,19 @@
         "hireDescription": "{count, plural, one {Die ausgewählte Bewerbung wird} other {Alle # ausgewählten Bewerbungen werden}} als eingestellt markiert.",
         "rejectDescription": "{count, plural, one {Die ausgewählte Bewerbung wird} other {Alle # ausgewählten Bewerbungen werden}} als abgelehnt markiert. Kandidaten werden je nach deinen Phasen-E-Mails möglicherweise benachrichtigt.",
         "hireConfirm": "{count, plural, one {# Bewerbung einstellen} other {# Bewerbungen einstellen}}",
-        "rejectConfirm": "{count, plural, one {# Bewerbung ablehnen} other {# Bewerbungen ablehnen}}"
+        "rejectConfirm": "{count, plural, one {# Bewerbung ablehnen} other {# Bewerbungen ablehnen}}",
+        "hireSingleTitle": "Bewerbung von {name} für {job} als eingestellt markieren?",
+        "hireSingleDescription": "Die Bewerbung wird als eingestellt markiert, und die übrigen offenen Bewerbungen von {name} werden zurückgezogen.",
+        "reactivateTitle": "{count, plural, one {# Bewerbung} other {# Bewerbungen}} reaktivieren?",
+        "reactivateDescription": "{count, plural, one {Die ausgewählte Bewerbung kehrt} other {Die # ausgewählten Bewerbungen kehren}} in eine offene Phase zurück. Kandidaten werden je nach deinen Phasen-E-Mails möglicherweise benachrichtigt.",
+        "reactivateSingleTitle": "Bewerbung von {name} für {job} reaktivieren?",
+        "reactivateSingleDescription": "Sie kehrt in eine offene Phase der Pipeline zurück. Du kannst sie später erneut ablehnen.",
+        "reactivateConfirm": "Reaktivieren",
+        "withdrawTitle": "{count, plural, one {# Bewerbung} other {# Bewerbungen}} als zurückgezogen markieren?",
+        "withdrawDescription": "{count, plural, one {Die ausgewählte Bewerbung wird} other {Die # ausgewählten Bewerbungen werden}} als zurückgezogen abgeschlossen. Es wird keine Absage-E-Mail gesendet.",
+        "withdrawSingleTitle": "Bewerbung von {name} für {job} als zurückgezogen markieren?",
+        "withdrawSingleDescription": "Der Kandidat hat zurückgezogen. Es wird keine Absage-E-Mail gesendet.",
+        "withdrawConfirm": "Als zurückgezogen markieren"
       },
       "stages": {
         "applied": "Eingegangen",
@@ -10588,20 +11283,21 @@
     "review": {
       "queueAction": {
         "interviewFeedback": "Feedback zum Gespräch",
-        "resumeReview": "Lebenslauf prüfen"
+        "resumeReview": "Lebenslauf prüfen",
+        "requestedFeedback": "Feedback angefragt"
       }
     },
     "rejectionReasons": {
       "dialogCopy": {
         "rejectOne": "{name} ablehnen?",
-        "rejectMany": "{count, plural, one {# Kandidat ablehnen?} other {# Kandidaten ablehnen?}}",
+        "rejectMany": "{count, plural, one {# Bewerbung ablehnen?} other {# Bewerbungen ablehnen?}}",
         "appliesTo": "Gilt für {job}.",
         "allFor": "Alle für {job}.",
         "acrossJobs": "Über {count} Stellen hinweg.",
         "confirmOne": "Kandidat ablehnen",
-        "confirmMany": "{count, plural, one {# Kandidat ablehnen} other {# Kandidaten ablehnen}}",
+        "confirmMany": "{count, plural, one {# Bewerbung ablehnen} other {# Bewerbungen ablehnen}}",
         "successOne": "{name} abgelehnt.",
-        "successMany": "{count, plural, one {# Kandidat abgelehnt.} other {# Kandidaten abgelehnt.}}"
+        "successMany": "{count, plural, one {# Bewerbung abgelehnt.} other {# Bewerbungen abgelehnt.}}"
       }
     },
     "mailbox": {
@@ -10626,13 +11322,15 @@
         "interviewRescheduled": "Gespräch verschoben",
         "interviewCanceled": "Gespräch abgesagt",
         "offerExtended": "Angebot",
+        "offerReminder": "Angebotserinnerung",
         "offerWithdrawn": "Angebot zurückgezogen",
         "applicationReceivedCandidate": "Bewerbungsbestätigung",
         "applicationReceivedRecruiter": "Benachrichtigung für Recruiter",
         "nativeSignatureInvitation": "Unterschriftsanfrage",
         "nativeSignatureOtp": "Unterschriftscode",
         "reportScheduled": "Geplanter Bericht",
-        "automationEmail": "Automatisierungs-E-Mail"
+        "automationEmail": "Automatisierungs-E-Mail",
+        "candidateBulk": "Nachricht an Kandidaten"
       },
       "summary": {
         "applicationFallback": "Bewerbung",
@@ -10665,14 +11363,18 @@
         "interviewLocation": "Ort oder Link des Gesprächs",
         "interviewDuration": "Dauer des Gesprächs",
         "interviewerName": "Name des Interviewers",
+        "offerTitle": "Stellentitel des Angebots",
         "offerSalary": "Gehalt im Angebot",
-        "offerExpiry": "Ablaufdatum des Angebots",
+        "offerEquity": "Beteiligung im Angebot",
+        "offerNotes": "Notizen zum Angebot",
+        "offerExpiry": "Antwortdatum des Angebots",
         "offerStartDate": "Startdatum im Angebot",
         "offerUrl": "Link zur Angebotsprüfung",
         "companyName": "Firmenname",
         "portalLink": "Link zum Kandidatenportal",
         "bookingLink": "Buchungslink für Kandidaten",
-        "senderName": "Dein Name"
+        "senderName": "Dein Name",
+        "meetingLink": "Meeting-Link"
       },
       "groups": {
         "candidate": "Kandidat",
@@ -10803,11 +11505,15 @@
           },
           "job": {
             "label": "Stellen",
-            "description": "Stellen veröffentlichen und schließen."
+            "description": "Veröffentlichen und Schließen von Stellen."
           },
-          "mail": {
-            "label": "E-Mail",
-            "description": "Eingehende E-Mails, die Kandidaten zugeordnet sind."
+          "offer": {
+            "label": "Angebote",
+            "description": "Angebote vom Entwurf bis zur Entscheidung."
+          },
+          "scorecard": {
+            "label": "Feedback",
+            "description": "Interview-Bewertungsbögen."
           },
           "evaluation": {
             "label": "KI",
@@ -10827,6 +11533,7 @@
           "applicationStageChanged": "Eine Bewerbung wechselt in eine andere Phase der Pipeline.",
           "applicationStatusChanged": "Eine Bewerbung wird aktiviert, pausiert oder zurückgezogen.",
           "applicationHired": "Ein Kandidat wird als eingestellt markiert.",
+          "applicationWithdrawn": "Eine Bewerbung wird zurückgezogen.",
           "applicationRejected": "Eine Bewerbung wird abgelehnt.",
           "candidateCreated": "Ein Kandidatenprofil wird angelegt.",
           "candidateUpdated": "Ein Kandidatenprofil ändert sich.",
@@ -10836,6 +11543,14 @@
           "interviewCanceled": "Ein Vorstellungsgespräch wird abgesagt.",
           "interviewCompleted": "Ein Vorstellungsgespräch wird als abgeschlossen markiert.",
           "interviewRescheduled": "Ein Vorstellungsgespräch wird auf einen neuen Termin verschoben.",
+          "interviewNoShow": "Ein Kandidat erscheint nicht zu einem Interview.",
+          "offerCreated": "Ein Angebot wird entworfen.",
+          "offerSent": "Ein Angebot erreicht den Kandidaten.",
+          "offerAccepted": "Ein Kandidat nimmt ein Angebot an.",
+          "offerDeclined": "Ein Kandidat lehnt ein Angebot ab.",
+          "offerWithdrawn": "Ein Angebot wird zurückgezogen.",
+          "offerExpired": "Ein Angebot überschreitet sein Antwortdatum unbeantwortet.",
+          "scorecardSubmitted": "Jemand gibt Interview-Feedback ab oder aktualisiert es.",
           "taskCreated": "Eine Aufgabe wird erstellt.",
           "taskUpdated": "Eine Aufgabe ändert sich.",
           "taskCompleted": "Eine Aufgabe wird als erledigt markiert.",
@@ -10846,7 +11561,6 @@
           "jobPublished": "Eine Stelle ist auf deiner Karriereseite online.",
           "jobUpdated": "Die Details einer Stelle ändern sich.",
           "jobClosed": "Eine Stelle wird geschlossen.",
-          "mailReceived": "Eine E-Mail geht im Verlauf eines Kandidaten ein.",
           "evaluationCompleted": "Eine KI-Bewertung ist abgeschlossen.",
           "webhookReceived": "Harly empfängt eine Payload über einen eingehenden Webhook."
         }
@@ -10931,10 +11645,10 @@
         "body": "Prüfe diese Stelle, bevor die Besetzung beginnt."
       },
       "jobApprovalApproved": {
-        "title": "Stelle freigegeben: {jobId}"
+        "title": "Stelle freigegeben: {jobTitle}"
       },
       "jobApprovalRejected": {
-        "title": "Stelle abgelehnt: {jobId}"
+        "title": "Stelle abgelehnt: {jobTitle}"
       },
       "offerAccepted": {
         "title": "Angebot angenommen, {offerTitle}"
@@ -11043,6 +11757,104 @@
       "documentDeclined": {
         "title": "Dokument muss erneut hochgeladen werden",
         "body": "Dein Upload für „{title}“ wurde abgelehnt. Bitte lade es erneut hoch."
+      },
+      "taskDueToday": {
+        "title": "Aufgabe heute fällig: {title}",
+        "body": "Diese Aufgabe ist heute fällig."
+      },
+      "taskOverdue": {
+        "title": "Aufgabe überfällig: {title}",
+        "body": "Diese Aufgabe war am {dueDate} fällig."
+      },
+      "documentCancelled": {
+        "title": "Dokumentanfrage zurückgezogen",
+        "body": "„{title}“ wird nicht mehr benötigt."
+      },
+      "documentRequestDueSoon": {
+        "title": "Dokument bald fällig",
+        "body": "Bitte lade „{title}“ vor Ablauf der Frist hoch."
+      },
+      "documentRequestOverdue": {
+        "title": "Dokument überfällig",
+        "body": "„{title}“ hat die Frist überschritten. Bitte lade es so bald wie möglich hoch."
+      },
+      "documentRequestOverdueStaff": {
+        "title": "Dokumentanfrage überfällig",
+        "body": "{candidateName} hat „{documentTitle}“ nicht hochgeladen, und das Fälligkeitsdatum ist überschritten."
+      },
+      "offerExpiringSoon": {
+        "title": "Angebot läuft innerhalb von 48 Stunden ab, {offerTitle}"
+      },
+      "offerExpired": {
+        "title": "Angebot abgelaufen, {offerTitle}"
+      },
+      "offerApprovalRequested": {
+        "title": "Freigabe angefragt: {offerTitle}",
+        "body": "{comment}"
+      },
+      "offerApprovalApproved": {
+        "title": "Angebot freigegeben: {offerTitle}",
+        "body": "{comment}"
+      },
+      "offerApprovalRejected": {
+        "title": "Angebot abgelehnt: {offerTitle}",
+        "body": "{comment}"
+      },
+      "offerSignatureNotApplied": {
+        "title": "Unterschriebenes Angebot konnte nicht übernommen werden, {offerTitle}"
+      },
+      "emailDeliveryFailed": {
+        "title": "E-Mail an {recipient} konnte nicht zugestellt werden",
+        "body": "Harly hat es über mehrere Stunden mehrfach versucht und aufgegeben. Prüfe das Zustellprotokoll."
+      },
+      "emailBounced": {
+        "title": "E-Mail an {recipient} war nicht zustellbar",
+        "body": "Die Adresse nimmt keine E-Mails an. Harly sendet nicht erneut dorthin, bis du sie aus der Sperrliste entfernst."
+      },
+      "emailComplained": {
+        "title": "{recipient} hat eine E-Mail als Spam markiert",
+        "body": "Harly sendet nicht erneut an diese Adresse."
+      },
+      "privacyRequestReceived": {
+        "title": "{candidateName} hat um Löschung der Daten gebeten",
+        "body": "Prüfe die Anfrage im Profil des Kandidaten."
+      },
+      "jobApprovalCancelled": {
+        "title": "Freigabeanfrage zurückgezogen: {jobTitle}"
+      },
+      "jobClosedFilled": {
+        "title": "{jobTitle} ist besetzt und geschlossen",
+        "body": "Alle Positionen wurden besetzt."
+      },
+      "jobExpired": {
+        "title": "{jobTitle} geschlossen: Bewerbungsende überschritten",
+        "body": "Verlängere das Datum und öffne die Stelle wieder, wenn du noch einstellst."
+      },
+      "jobTeamAdded": {
+        "title": "Du bist dem Einstellungsteam beigetreten: {jobTitle}"
+      },
+      "interviewFeedbackDue": {
+        "title": "Feedback benötigt: {candidateName}",
+        "body": "Dein Feedback zum Interview für {job} ist überfällig."
+      },
+      "feedbackRequestDue": {
+        "title": "Feedback benötigt: {candidateName}",
+        "body": "Das Feedback, um das du für die Bewerbung auf {job} gebeten wurdest, ist überfällig."
+      },
+      "feedbackRequested": {
+        "title": "{actor} hat dich um Feedback zu {candidateName} gebeten",
+        "body": "{job}"
+      },
+      "applicationAssigned": {
+        "title": "Du bist jetzt für {candidateName} verantwortlich",
+        "body": "{job}"
+      },
+      "applicationsAssigned": {
+        "title": "{count, plural, one {Du bist jetzt für # Kandidaten verantwortlich} other {Du bist jetzt für # Kandidaten verantwortlich}}"
+      },
+      "interviewRescheduleRequested": {
+        "title": "{candidateName} bat um einen neuen Termin",
+        "body": "Er oder sie kann nicht am Interview für {job} teilnehmen."
       }
     },
     "onboarding": {
@@ -11101,6 +11913,71 @@
       "imageType": "Lade ein Bild als PNG, JPG, SVG oder WEBP hoch.",
       "imageTooLarge": "Das Bild darf höchstens 5 MB groß sein.",
       "imageRequired": "Ein Bild ist erforderlich."
+    },
+    "portalNotifications": {
+      "applicationReceived": {
+        "title": "Wir haben deine Bewerbung für {jobTitle} erhalten",
+        "body": "Wir melden uns, sobald es Neuigkeiten gibt."
+      },
+      "applicationRejected": {
+        "title": "Bewerbung für {jobTitle} nicht berücksichtigt",
+        "body": "Wir danken dir für dein Interesse und ermutigen dich, dich auf andere Stellen zu bewerben."
+      },
+      "applicationHired": {
+        "title": "Glückwunsch! Du wurdest für {jobTitle} eingestellt",
+        "body": "Wir freuen uns, dich im Team zu haben!"
+      },
+      "stageChanged": {
+        "title": "Deine Bewerbung für {jobTitle} wurde nach {stageName} verschoben"
+      },
+      "interviewScheduled": {
+        "title": "Interview geplant",
+        "body": "Dein Interview ist für {when} geplant."
+      },
+      "interviewRescheduled": {
+        "title": "Interview verschoben",
+        "body": "Dein Interview ist jetzt für {when} geplant."
+      },
+      "interviewCanceled": {
+        "title": "Interview abgesagt",
+        "body": "Dein Interview wurde abgesagt."
+      },
+      "offerSent": {
+        "title": "Du hast ein neues Angebot",
+        "body": "{offerTitle}"
+      },
+      "documentRequested": {
+        "title": "{count, plural, one {Ein Dokument wurde angefordert} other {# Dokumente wurden angefordert}}",
+        "body": "{count, plural, one {Bitte lade hoch: {title}.} other {Bitte lade die angeforderten Dokumente hoch.}}"
+      },
+      "documentAccepted": {
+        "title": "Dokument akzeptiert",
+        "body": "Dein Upload für „{title}“ wurde akzeptiert."
+      },
+      "documentDeclined": {
+        "title": "Dokument muss erneut hochgeladen werden",
+        "body": "Dein Upload für „{title}“ wurde abgelehnt. Bitte lade es erneut hoch."
+      },
+      "documentExpired": {
+        "title": "Dokumentanfrage abgelaufen",
+        "body": "Die Frist einer Dokumentanfrage ist abgelaufen. Wende dich an das Recruiting-Team, wenn du mehr Zeit brauchst."
+      },
+      "documentCancelled": {
+        "title": "Dokumentanfrage zurückgezogen",
+        "body": "„{title}“ wird nicht mehr benötigt."
+      },
+      "documentReminder": {
+        "title": "{kind, select, overdue {Dokument überfällig} other {Dokument bald fällig}}",
+        "body": "{kind, select, overdue {„{title}“ hat die Frist überschritten. Bitte lade es so bald wie möglich hoch.} other {Bitte lade „{title}“ vor Ablauf der Frist hoch.}}"
+      },
+      "offerReminder": {
+        "title": "Dein Angebot wartet auf eine Antwort",
+        "body": "{offerTitle}"
+      },
+      "offerDeadlineExtended": {
+        "title": "Die Frist deines Angebots wurde verlängert",
+        "body": "{offerTitle}"
+      }
     }
   },
   "server": {
@@ -11334,7 +12211,9 @@
         "roleNoLongerExists": "Diese Rolle gibt es nicht mehr.",
         "ownersCannotBeCreatedHere": "Inhaberkonten können hier nicht angelegt werden.",
         "userAlreadyExists": "Es gibt bereits einen Benutzer mit dieser E-Mail-Adresse. Lade die Person stattdessen ein.",
-        "unableToCreateMember": "Das Mitglied konnte nicht angelegt werden."
+        "unableToCreateMember": "Das Mitglied konnte nicht angelegt werden.",
+        "addedBackSubject": "Du wurdest wieder zu {workspace} hinzugefügt",
+        "invitationEmailNotSent": "Die Einladung wurde erstellt, aber die E-Mail konnte nicht gesendet werden. Prüfe Einstellungen, E-Mail und sende sie dann aus den ausstehenden Einladungen erneut."
       },
       "permissions": {
         "noPermission": "Dir fehlt die Berechtigung für diese Aktion.",
@@ -11542,6 +12421,9 @@
         "encryptionKeyMissing": "Der Verschlüsselungsschlüssel des Servers ist nicht konfiguriert.",
         "credentialsRequired": "Client-ID und Client-Secret sind beide erforderlich.",
         "notInstalled": "Zoom ist nicht installiert."
+      },
+      "blindFeedbackSettingsActions": {
+        "invalidSetting": "Diese Einstellung ist ungültig."
       }
     },
     "documents": {
@@ -11653,7 +12535,8 @@
         "applicationNotFound": "Bewerbung nicht gefunden.",
         "requestNotFound": "Dokumentanfrage nicht gefunden.",
         "reviewOnlySubmitted": "Nur ein eingereichtes Dokument kann geprüft werden.",
-        "alreadySubmitted": "Dieses Dokument wurde bereits eingereicht. Lehne es ab oder nimm es an."
+        "cannotWaive": "Diese Anfrage wurde bereits akzeptiert, erlassen oder abgebrochen und kann daher nicht erlassen werden.",
+        "cannotCancel": "Nur eine Anfrage, auf die der Kandidat noch nicht reagiert hat, kann abgebrochen werden. Prüfe oder erlasse sie stattdessen."
       },
       "savedSignatureActions": {
         "invalidImage": "Ungültiges Unterschriftsbild.",
@@ -11820,7 +12703,16 @@
         "noJobForCandidate": "Für diesen Kandidaten wurde keine Stelle gefunden.",
         "suggestionFailed": "Vorschlag fehlgeschlagen. Prüfe deine KI-Einstellungen.",
         "invalidInput": "Ungültige Eingabe.",
-        "exportTooLarge": "Dieser Export enthält {total, number} Zeilen. Grenze die Filter auf {max, number} oder weniger Kandidaten ein."
+        "exportTooLarge": "Dieser Export enthält {total, number} Zeilen. Grenze die Filter auf {max, number} oder weniger Kandidaten ein.",
+        "noteNotFound": "Diese Notiz existiert nicht mehr.",
+        "noteNotYours": "Nur der Autor oder ein Admin des Arbeitsbereichs kann diese Notiz ändern.",
+        "unableToUpdateNote": "Die Notiz konnte nicht aktualisiert werden.",
+        "unableToDeleteNote": "Die Notiz konnte nicht gelöscht werden.",
+        "bulkEmailVariableUnavailable": "{variables} kann nicht in einer Massen-E-Mail verwendet werden, weil es keinen Wert zum Einsetzen gibt. Verwende die Variablen für Kandidat, Stelle und Unternehmen.",
+        "bulkEmailNoRecipients": "Niemand in dieser Auswahl kann die E-Mail erhalten: Es sind Beispieldaten, die Person hat sich abgemeldet, oder eine Variable hat für sie keinen Wert.",
+        "candidateInTrash": "Ein Kandidat mit dieser E-Mail-Adresse liegt im Papierkorb.",
+        "jobNotOpen": "Diese Stelle nimmt keine Bewerbungen an. Veröffentliche sie zuerst oder füge den Kandidaten ohne Stelle hinzu.",
+        "alreadyApplied": "Dieser Kandidat hat bereits eine aktive Bewerbung auf diese Stelle."
       },
       "validation": {
         "noteBodyRequired": "Notiztext ist erforderlich.",
@@ -11879,7 +12771,8 @@
         "eraseStorageFailed": "Nicht alle gespeicherten Dateien des Kandidaten konnten gelöscht werden. Bitte versuche es erneut.",
         "signatureProviderUnreachable": "Der externe Signaturdienst ist nicht erreichbar. Bitte versuche es erneut.",
         "cancelSignatureFailed": "Nicht alle externen Signaturanfragen konnten abgebrochen werden. Bitte versuche es erneut.",
-        "cancelInterviewFailed": "Nicht alle externen Ressourcen für das Vorstellungsgespräch konnten abgebrochen werden. Bitte versuche es erneut."
+        "cancelInterviewFailed": "Nicht alle externen Ressourcen für das Vorstellungsgespräch konnten abgebrochen werden. Bitte versuche es erneut.",
+        "candidateHired": "Ein eingestellter Kandidat kann nicht in den Papierkorb verschoben werden."
       },
       "import": {
         "importDisabledInDemo": "Der Import aus anderen ATS-Anbietern ist in der Demo deaktiviert.",
@@ -11897,7 +12790,9 @@
         "jobNotFound": "Stelle nicht gefunden.",
         "noOpenPipelineStage": "Diese Stelle hat keine offene Pipeline-Phase für Bewerbungen.",
         "importRowFailed": "Diese Zeile konnte nicht importiert werden.",
-        "invalidRow": "Ungültige Zeile."
+        "invalidRow": "Ungültige Zeile.",
+        "jobNotOpen": "Diese Stelle nimmt keine Bewerbungen an. Veröffentliche sie, bevor du Kandidaten importierst.",
+        "candidateInTrash": "Dieser Kandidat liegt im Papierkorb. Stelle ihn zuerst wieder her."
       },
       "referrals": {
         "workspaceAccessDenied": "Zugriff auf den Arbeitsbereich verweigert.",
@@ -12097,7 +12992,20 @@
         "letterNotFound": "Das Angebotsschreiben konnte nicht gefunden werden.",
         "notReady": "Dieses Angebot ist noch nicht bereit für die Unterschrift.",
         "candidateNotFound": "Kandidatenprofil nicht gefunden.",
-        "signFailed": "Angebot konnte nicht unterschrieben werden."
+        "signFailed": "Das Angebot konnte nicht unterschrieben werden. Lade die Seite neu und versuche es erneut.",
+        "consentRequired": "Bestätige den Hinweis zur elektronischen Unterschrift, um zu unterschreiben."
+      },
+      "offerActions": {
+        "sessionExpired": "Deine Sitzung ist abgelaufen. Bitte melde dich erneut an.",
+        "invalidDecline": "Wähle einen Grund, um dieses Angebot abzulehnen.",
+        "offerNotFound": "Angebot nicht gefunden.",
+        "offerNotWaiting": "Dieses Angebot wartet nicht mehr auf deine Antwort.",
+        "declineFailed": "Das Angebot konnte nicht abgelehnt werden. Versuche es erneut."
+      },
+      "interviewActions": {
+        "invalid": "Diese Anfrage ist ungültig.",
+        "sessionExpired": "Deine Sitzung ist abgelaufen. Melde dich erneut an.",
+        "notAvailable": "Dieses Interview kann nicht mehr geändert werden."
       }
     },
     "applications": {
@@ -12213,17 +13121,12 @@
         "notesRequired": "Füge zuerst ein paar Notizen hinzu.",
         "emailNotQueued": "Die E-Mail zum Vorstellungsgespräch konnte nicht eingeplant werden und wird daher nicht automatisch gesendet.",
         "emailSlow": "Die E-Mail zum Vorstellungsgespräch ist eingeplant. Die Zustellung dauert länger als üblich und läuft im Hintergrund weiter.",
-        "emailUnconfirmed": "Die E-Mail zum Vorstellungsgespräch ist eingeplant, aber die Zustellung konnte nicht bestätigt werden. Sie wird automatisch erneut versucht. Prüfe das Zustellungsprotokoll, falls sie nicht ankommt."
-      },
-      "apiSideEffects": {
-        "notifications": {
-          "scheduledTitle": "Vorstellungsgespräch geplant",
-          "rescheduledTitle": "Vorstellungsgespräch neu geplant",
-          "canceledTitle": "Vorstellungsgespräch abgesagt",
-          "scheduledBody": "Dein Vorstellungsgespräch ist für {when} geplant.",
-          "rescheduledBody": "Dein Vorstellungsgespräch ist jetzt für {when} geplant.",
-          "canceledBody": "Dein Vorstellungsgespräch wurde abgesagt."
-        }
+        "emailUnconfirmed": "Die E-Mail zum Vorstellungsgespräch ist eingeplant, aber die Zustellung konnte nicht bestätigt werden. Sie wird automatisch erneut versucht. Prüfe das Zustellungsprotokoll, falls sie nicht ankommt.",
+        "canceledTitle": "Interview abgesagt",
+        "canceledBody": "Dein Interview wurde abgesagt.",
+        "candidateOverlap": "Dieser Kandidat hat bereits ein anderes Interview zu einer sich überschneidenden Zeit.",
+        "applicationClosed": "Diese Bewerbung ist abgelehnt, eingestellt oder zurückgezogen, daher kann kein Interview geplant werden.",
+        "calSyncFailed": "Die Cal.com-Buchung konnte nicht aktualisiert werden. Prüfe sie in Cal.com, damit Termin und Kandidat die richtige Zeit sehen."
       },
       "syncActions": {
         "retryFailed": "Diese Synchronisierung konnte nicht erneut versucht werden. Versuche es erneut."
@@ -12233,7 +13136,8 @@
         "alreadyRetrying": "Diese Synchronisierung wird bereits erneut versucht oder kann nicht mehr erneut versucht werden.",
         "providerFailed": "{provider} konnte die Synchronisierung nicht abschließen.",
         "retryFailed": "Diese Synchronisierung konnte nicht erneut versucht werden. Versuche es erneut.",
-        "cancelFailed": "{provider} konnte die Absage nicht abschließen."
+        "cancelFailed": "{provider} konnte die Absage nicht abschließen.",
+        "abandoned": "Diese Synchronisierung wurde gestoppt: {reason}"
       }
     },
     "gcal": {
@@ -12256,22 +13160,16 @@
         "beingSent": "Dieses Angebot wird gerade versendet. Warte auf die Zustellung, bevor du die Konditionen änderst.",
         "changedWhileEditing": "Dieses Angebot wurde geändert, während du es bearbeitet hast. Lade die Seite neu und versuche es erneut.",
         "onlyDraftSend": "Nur Angebotsentwürfe können versendet werden.",
-        "expiredSend": "Dieses Angebot ist abgelaufen und kann nicht mehr versendet werden.",
-        "candidateNoEmail": "Kandidat:in hat keine E-Mail-Adresse hinterlegt.",
-        "docusealFailed": "Die Unterschriftsanfrage konnte nicht erstellt werden. Prüfe die DocuSeal-Verbindung und versuche es erneut.",
         "prepareLetterFailed": "Das Angebotsschreiben konnte nicht für die Unterschrift vorbereitet werden.",
-        "signatureFieldRequired": "Platziere mindestens ein Pflicht-Unterschriftsfeld, bevor du das Angebot versendest.",
         "emailNotConfigured": "E-Mail-Versand ist nicht eingerichtet, daher wurde Kandidat:in nicht benachrichtigt. Das Angebot ist als versendet markiert. Teile den Portal-Link direkt mit Kandidat:in.",
         "candidateOfferTitle": "Du hast ein neues Angebot",
         "invalidFieldPlacement": "Diese Feldplatzierung ist ungültig.",
         "fieldPlacementNative": "Feldplatzierung ist nur für Angebote mit nativer E-Signatur verfügbar.",
         "fieldsSaveFailed": "Die Feldplatzierung konnte nicht gespeichert werden.",
         "unableToCreate": "Das Angebot konnte nicht erstellt werden. Versuche es erneut.",
-        "onlySentDecide": "Nur versendete Angebote können beantwortet werden.",
         "expiredDecide": "Dieses Angebot ist abgelaufen und kann nicht mehr beantwortet werden.",
         "applicationNoLongerActive": "Diese Bewerbung ist nicht mehr aktiv. Lade die Seite neu und versuche es erneut.",
         "offerChanged": "This offer was changed by another recruiter. Refresh and try again.",
-        "cannotWithdraw": "Dieses Angebot kann nicht mehr zurückgezogen werden.",
         "candidateFallback": "Kandidat:in",
         "hiringTeamTitle": "Angebot {decision}, {title}",
         "decisions": {
@@ -12279,10 +13177,67 @@
           "declined": "abgelehnt"
         },
         "terms": {
-          "expiryBeforeStart": "Das Ablaufdatum des Angebots darf nicht vor dem Startdatum liegen.",
-          "expiryInPast": "Das Ablaufdatum des Angebots darf nicht in der Vergangenheit liegen.",
-          "currencyNeedsSalary": "Währung und Gehaltszeitraum brauchen einen Gehaltsbetrag."
-        }
+          "respondByAfterStart": "Das Antwortdatum muss am oder vor dem Startdatum liegen.",
+          "respondByInPast": "Das Antwortdatum darf nicht in der Vergangenheit liegen.",
+          "currencyInvalid": "Verwende einen gültigen Währungscode wie USD oder EUR.",
+          "currencyNeedsSalary": "Währung und Gehaltszeitraum brauchen einen Gehaltsbetrag.",
+          "notLater": "Das neue Antwortdatum muss nach dem aktuellen liegen."
+        },
+        "lifecycle": {
+          "offerNotFound": "Wir konnten dieses Angebot nicht finden.",
+          "notDraft": "Nur Angebotsentwürfe können gesendet werden.",
+          "notSent": "Nur gesendete Angebote können entschieden oder verlängert werden.",
+          "expired": "Das Antwortdatum ist verstrichen. Gib dem Angebot zuerst ein neues Datum.",
+          "applicationNotActive": "Nur aktive Bewerbungen können ein Angebot erhalten.",
+          "applicationNotFound": "Wir konnten diese Bewerbung nicht finden.",
+          "candidateNoEmail": "Der Kandidat hat keine E-Mail-Adresse.",
+          "signingSetupFailed": "Die Unterschriftsanfrage konnte nicht erstellt werden. Prüfe die DocuSeal-Verbindung und versuche es erneut.",
+          "letterFailed": "Das Angebotsschreiben konnte nicht für die Unterschrift vorbereitet werden.",
+          "signatureFieldRequired": "Platziere mindestens ein erforderliches Unterschriftsfeld, bevor du das Angebot sendest.",
+          "approvalRequired": "Dieser Arbeitsbereich verlangt eine Freigabe der aktuellen Bedingungen, bevor das Angebot gesendet werden kann.",
+          "approvalPending": "Dieses Angebot wartet auf Freigabe.",
+          "cannotWithdraw": "Dieses Angebot kann nicht mehr zurückgezogen werden.",
+          "offerChanged": "Dieses Angebot wurde von einem anderen Recruiter geändert. Lade die Seite neu und versuche es erneut.",
+          "deliveryFailed": "Die Angebots-E-Mail konnte nicht zugestellt werden."
+        },
+        "approval": {
+          "offerNotFound": "Wir konnten dieses Angebot nicht finden.",
+          "notDraft": "Nur Angebotsentwürfe können zur Freigabe gesendet werden.",
+          "notPending": "Dieses Angebot hat keine ausstehende Freigabeanfrage.",
+          "selfApproval": "Du kannst deine eigene Anfrage nicht freigeben oder ablehnen.",
+          "commentRequired": "Füge einen Kommentar hinzu, um das Angebot abzulehnen.",
+          "notRequired": "Dieser Arbeitsbereich verlangt keine Angebotsfreigabe.",
+          "notRequester": "Nur die anfragende Person kann die Anfrage zurücknehmen.",
+          "expired": "Das Antwortdatum ist verstrichen. Gib dem Angebot zuerst ein neues Datum.",
+          "offerChanged": "Dieses Angebot wurde von einem anderen Recruiter geändert. Lade die Seite neu und versuche es erneut.",
+          "notApprover": "Du hast keine Berechtigung, Angebote freizugeben."
+        },
+        "approvalNotice": {
+          "offerApprovalRequested": "Freigabe angefragt: {title}",
+          "offerApprovalApproved": "Angebot freigegeben: {title}",
+          "offerApprovalRejected": "Angebot abgelehnt: {title}"
+        },
+        "expiryNotice": {
+          "expiring": "Angebot läuft innerhalb von 48 Stunden ab: {title}",
+          "expired": "Angebot abgelaufen: {title}"
+        },
+        "signatureNotApplied": {
+          "title": "Unterschriebenes Angebot konnte nicht übernommen werden: {title}",
+          "reasons": {
+            "offer_not_waiting": "Die Unterschrift des Kandidaten ist eingegangen, aber das Angebot wartete nicht mehr auf eine Antwort (zum Beispiel, weil es zurückgezogen oder bereits entschieden wurde).",
+            "offer_expired_before_signing": "Der Kandidat hat nach dem Antwortdatum unterschrieben, daher wurde das Angebot nicht angenommen. Verlängere die Frist oder kontaktiere ihn.",
+            "application_not_active": "Der Kandidat hat unterschrieben, aber die Bewerbung ist nicht mehr aktiv (abgelehnt, zurückgezogen oder anderweitig eingestellt).",
+            "application_missing": "Der Kandidat hat unterschrieben, aber die Bewerbung existiert nicht mehr.",
+            "application_changed": "Der Kandidat hat unterschrieben, aber die Bewerbung wurde im selben Moment geändert. Prüfe sie und erfasse die Antwort manuell.",
+            "offerNotFound": "Der Kandidat hat unterschrieben, aber das Angebot ist nicht mehr auffindbar."
+          }
+        },
+        "candidateOfferReminderTitle": "Dein Angebot wartet auf eine Antwort",
+        "candidateOfferExtendedTitle": "Die Frist deines Angebots wurde verlängert",
+        "pendingApprovalEdit": "Dieses Angebot wartet auf Freigabe. Nimm die Anfrage zurück, bevor du es bearbeitest.",
+        "templateNotFound": "Diese Vorlage für Angebotsschreiben ist nicht verfügbar.",
+        "supersedesInvalid": "Wähle ein abgelehntes, abgelaufenes oder zurückgezogenes Angebot dieser Bewerbung, das ersetzt werden soll.",
+        "providerNotRevoked": "Das Angebot wurde zurückgezogen, aber die Unterschriftsanfrage bei DocuSeal konnte noch nicht storniert werden. Wir versuchen es weiter; eine verspätete Unterschrift wird ignoriert."
       }
     },
     "pool": {
@@ -12351,7 +13306,11 @@
         "stageNotFoundOrArchived": "Diese Phase wurde nicht gefunden oder ist archiviert.",
         "unableToUpdateStatus": "Der Status konnte nicht aktualisiert werden. Versuche es erneut.",
         "unableToUpdateStageEmail": "Die E-Mail der Phase konnte nicht aktualisiert werden. Versuche es erneut.",
-        "concurrencyConflict": "Diese Bewerbung wurde von jemand anderem geändert. Lade die Seite neu und versuche es erneut."
+        "concurrencyConflict": "Diese Bewerbung wurde von jemand anderem geändert. Lade die Seite neu und versuche es erneut.",
+        "permissionDenied": "Du hast keine Berechtigung für diese Änderung.",
+        "decisionRequiredRejected": "Diese Phase lehnt Kandidaten ab. Lehne die Bewerbung ab und wähle einen Grund, statt sie zu verschieben.",
+        "decisionRequiredHired": "Diese Phase stellt Kandidaten ein. Bestätige die Einstellung, statt die Bewerbung zu verschieben.",
+        "offerSigningRevocationFailed": "Die Unterschriftsanfrage eines offenen Angebots konnte nicht widerrufen werden, daher wurde nichts geändert. Versuche es erneut oder ziehe zuerst das Angebot zurück."
       },
       "emails": {
         "notQueued": "Die E-Mail an Kandidat:in konnte nicht in die Warteschlange gestellt werden und wird deshalb nicht automatisch gesendet. Sende sie manuell oder prüfe unter Einstellungen → E-Mail → Zustellverlauf.",
@@ -12429,7 +13388,8 @@
       },
       "sendFailure": {
         "sampleRecipient": "Dies ist eine Beispieladresse und kann keine E-Mails empfangen.",
-        "generic": "Senden fehlgeschlagen. Bitte versuche es erneut."
+        "generic": "Senden fehlgeschlagen. Bitte versuche es erneut.",
+        "suppressed": "Diese Adresse war zuvor nicht zustellbar oder hat sich abgemeldet, daher sendet Harly keine E-Mails dorthin. Ein Admin kann die Sperre unter Einstellungen, E-Mail aufheben."
       }
     },
     "emailOutbox": {
@@ -12465,7 +13425,21 @@
         "updateConflict": "Eine andere Vorlage wurde gleichzeitig aktualisiert. Versuche es erneut.",
         "updateFailed": "Die Vorlage konnte nicht aktualisiert werden. Versuche es erneut.",
         "notFound": "Diese Vorlage konnte nicht gefunden werden.",
-        "activateConflict": "Eine andere Vorlage wurde gleichzeitig aktiviert. Versuche es erneut."
+        "activateConflict": "Eine andere Vorlage wurde gleichzeitig aktiviert. Versuche es erneut.",
+        "variablesUnavailable": "{variables} kann in einer E-Mail der Art {type} nicht verwendet werden: Es gibt keinen Wert zum Einsetzen, daher käme es leer an. Entferne es oder wähle eine andere Vorlagenart.",
+        "typeNames": {
+          "general": "Allgemein",
+          "interview_invite": "Interview",
+          "rejection": "Absage",
+          "offer": "Angebot",
+          "screening": "Screening",
+          "stage_change": "Phasenwechsel"
+        },
+        "invalidLocale": "Wähle eine unterstützte Sprache.",
+        "testRateLimited": "Du hast mehrere Test-E-Mails gesendet. Versuche es in einigen Minuten erneut.",
+        "testSubjectPrefix": "[Test]",
+        "testNoSender": "Der E-Mail-Versand ist nicht eingerichtet. Richte deinen Absender unter Einstellungen, E-Mail ein und versuche es dann erneut.",
+        "testFailed": "Die Test-E-Mail konnte nicht gesendet werden. Prüfe deine E-Mail-Einstellungen und versuche es erneut."
       }
     },
     "emailDelivery": {

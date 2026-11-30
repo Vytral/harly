@@ -6,7 +6,8 @@
     "greeting": "Hallo {name},",
     "ignore": "Heb je deze link niet aangevraagd? Dan kun je deze e-mail negeren.",
     "signIn": "Inloggen",
-    "logo": "Logo van {name}"
+    "logo": "Logo van {name}",
+    "unsubscribe": "Afmelden voor bulk- en geautomatiseerde e-mails"
   },
   "reset": {
     "subject": "Je wachtwoord opnieuw instellen",
@@ -114,6 +115,12 @@
     "start": "Startdatum",
     "expires": "Reageren vóór",
     "button": "Aanbod bekijken",
+    "reminderSubject": "Herinnering: je aanbod van {company} — {job}",
+    "reminderHeading": "Je aanbod wacht op je",
+    "reminderBody": "Je aanbod om als <strong>{job}</strong> bij {company} te komen werken staat nog open. Hier is een herinnering aan wat we je aanbieden:",
+    "extendedSubject": "Meer tijd om te reageren: je aanbod van {company} — {job}",
+    "extendedHeading": "We hebben je termijn verlengd",
+    "extendedBody": "We hebben je meer tijd gegeven om te reageren op je aanbod om als <strong>{job}</strong> bij {company} te komen werken. De bijgewerkte voorwaarden staan hieronder:",
     "outro": "Bekijk het aanbod via de link hierboven of beantwoord deze e-mail als je vragen hebt. We horen graag van je."
   },
   "offerWithdrawn": {
@@ -173,5 +180,59 @@
   },
   "customTemplate": {
     "preview": "Een bericht van {company}."
+  },
+  "privacyRequest": {
+    "subject": "We hebben je gegevensverzoek ontvangen - {company}",
+    "preview": "{company} heeft je verzoek ontvangen om je persoonsgegevens te wissen.",
+    "heading": "We hebben je verzoek ontvangen",
+    "body": "{company} heeft je verzoek ontvangen om je persoonsgegevens te wissen. Een teamlid beoordeelt het en bevestigt het zodra het is afgerond.",
+    "next": "Heb je dit verzoek niet gedaan, of heb je een vraag? Beantwoord dan deze e-mail."
+  },
+  "interviewReminder": {
+    "subject": "Herinnering: je sollicitatiegesprek voor {job} bij {company}",
+    "preview": "Je {type} staat gepland op {when}.",
+    "heading": "Je sollicitatiegesprek komt eraan",
+    "body": "Hallo {name}, een herinnering aan je <strong>{type}</strong> voor <strong>{job}</strong> bij {company}.",
+    "time": "Wanneer",
+    "outro": "De tijd wijzigen? Beantwoord deze e-mail of gebruik je kandidatenportaal."
+  },
+  "interviewTeamNotice": {
+    "candidate": "Kandidaat",
+    "role": "Functie",
+    "when": "Wanneer",
+    "panel": "Panel",
+    "internalNotes": "Interne notities",
+    "openCandidate": "Kandidaat openen",
+    "giveFeedback": "Feedback geven",
+    "scheduled": {
+      "subject": "Gesprek: {candidate} voor {job}",
+      "preview": "Je spreekt {candidate} op {when}.",
+      "heading": "Je hebt een gesprek",
+      "body": "Hallo {name}, je neemt deel aan het <strong>{type}</strong> met <strong>{candidate}</strong> voor <strong>{job}</strong>. Het agendabestand is bijgevoegd."
+    },
+    "rescheduled": {
+      "subject": "Gesprek bijgewerkt: {candidate} voor {job}",
+      "preview": "Het gesprek met {candidate} is gewijzigd.",
+      "heading": "Gesprek bijgewerkt",
+      "body": "Hallo {name}, het <strong>{type}</strong> met <strong>{candidate}</strong> voor <strong>{job}</strong> is gewijzigd. Het bijgewerkte agendabestand is bijgevoegd."
+    },
+    "canceled": {
+      "subject": "Gesprek geannuleerd: {candidate} voor {job}",
+      "preview": "Het gesprek met {candidate} is geannuleerd.",
+      "heading": "Gesprek geannuleerd",
+      "body": "Hallo {name}, het <strong>{type}</strong> met <strong>{candidate}</strong> voor <strong>{job}</strong> op {when} is geannuleerd."
+    },
+    "reminder": {
+      "subject": "Herinnering: gesprek met {candidate}",
+      "preview": "Je spreekt {candidate} op {when}.",
+      "heading": "Gesprek komt eraan",
+      "body": "Hallo {name}, een herinnering dat je <strong>{candidate}</strong> spreekt voor <strong>{job}</strong>."
+    },
+    "feedback_due": {
+      "subject": "Feedback nodig: {candidate} voor {job}",
+      "preview": "Je feedback over {candidate} is verschuldigd.",
+      "heading": "Je feedback is verschuldigd",
+      "body": "Hallo {name}, laat weten hoe het <strong>{type}</strong> met <strong>{candidate}</strong> voor <strong>{job}</strong> is gegaan. Het team wacht erop."
+    }
   }
 }
