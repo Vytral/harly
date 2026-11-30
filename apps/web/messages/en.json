@@ -7407,6 +7407,7 @@
         },
         "respondBy": "Respond by",
         "noDeadline": "No deadline",
+        "notSent": "Not sent",
         "pageOf": "Page {page} of {pages}",
         "previous": "Previous",
         "next": "Next",

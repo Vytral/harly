@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { ShortDate } from "@/lib/date-hydration";
 
 import type { OfferInboxItem } from "./inbox";
+import { OfferInboxApproval } from "./OfferInboxApproval";
 import { OFFER_STATUS_META } from "./shared";
 
 /** Link to the candidate profile with the offer's application in focus. */
@@ -17,6 +18,10 @@ export function offerCandidateHref(item: Pick<OfferInboxItem, "candidateId" | "a
 /**
  * Offers as rows: who, for which job, where the offer stands, its approval and
  * its respond-by date. Shared by the offers inbox and the job overview.
+ *
+ * What a row shows follows the offer's state: the respond-by date only once
+ * the offer is out (sent or expired), "Not sent" for a draft, and the approve
+ * / reject actions only on a pending approval the viewer may answer.
  */
 export function OffersInboxList({
   items,
@@ -59,14 +64,21 @@ export function OffersInboxList({
                 <Badge variant="neutral">{t("approval.notRequested")}</Badge>
               ) : null}
             </div>
+            {item.status === "draft" && item.approvalStatus === "pending" && item.viewerCanApprove ? (
+              <OfferInboxApproval offerId={item.id} />
+            ) : null}
             <p className="w-40 text-right text-[12.5px] tabular-nums text-soft-ink max-sm:w-full max-sm:text-left">
-              {item.expiresAt ? (
-                <span className={item.pastDeadline ? "font-medium text-warning" : undefined}>
-                  {t("respondBy")} <ShortDate value={item.expiresAt} />
-                </span>
-              ) : (
-                t("noDeadline")
-              )}
+              {item.status === "sent" || item.status === "expired" ? (
+                item.expiresAt ? (
+                  <span className={item.pastDeadline ? "font-medium text-warning" : undefined}>
+                    {t("respondBy")} <ShortDate value={item.expiresAt} />
+                  </span>
+                ) : (
+                  t("noDeadline")
+                )
+              ) : item.status === "draft" ? (
+                t("notSent")
+              ) : null}
             </p>
           </div>
         );
