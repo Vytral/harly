@@ -4,6 +4,7 @@ export {
   applicationBulkCreateSchema,
   applicationCreateSchema,
   applicationMoveSchema,
+  applicationRejectSchema,
   candidateCreateSchema,
   candidateFileConfirmSchema,
   candidateFileUploadIntentSchema,

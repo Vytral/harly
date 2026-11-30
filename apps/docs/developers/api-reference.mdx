@@ -130,10 +130,43 @@ curl --fail-with-body -X POST \
   -H 'Idempotency-Key: reject-app_01j1abc-2026-07-27T12:00:00Z'
 ```
 
-The endpoint takes no request body and doesn't accept a rejection reason. Harly
-records the reason as **Other** and sends the workspace's rejection email. To
-choose a reason, add an internal note, or skip the email, reject from the app.
+The body is optional. Without it, Harly records the reason **Other**, sends the
+workspace's rejection email, and closes any open offers on the application.
+Send a JSON body to decide each part. Every field is optional:
+
+| Field | Meaning |
+| --- | --- |
+| `reasonCode` | A code from the workspace's [rejection reasons](/product/candidates-and-pipeline#rejection-reasons), such as `skills_mismatch`. Default: `other`. An unknown or archived code returns `422`. |
+| `note` | Internal note, up to 2,000 characters. Never shown to the candidate. |
+| `sendEmail` | `false` rejects without emailing the candidate. Default: `true`. |
+| `templateId` | A rejection email template id, or `null` for Harly's built-in email. Only used when `sendEmail` is true. |
+
+```bash
+curl --fail-with-body -X POST \
+  'https://hiring.example.com/api/v1/applications/app_01j1abc/reject' \
+  -H 'Authorization: Bearer harly_sk_live_YOUR_KEY' \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: reject-app_01j1abc-2026-07-27T12:00:00Z' \
+  --data '{"reasonCode":"skills_mismatch","note":"Needs more depth","sendEmail":false}'
+```
+
 See [Reject and hire](/product/candidates-and-pipeline#reject-and-hire).
+
+### Moving into a hired or rejected stage
+
+A stage's kind decides what moving into it means. Moving an application to a
+stage of kind `hired` or `rejected` through `/move` is the same decision as
+calling `/hire` or `/reject`: the key needs the `applications:hire` or
+`applications:reject` scope, and the side effects are identical. For a rejected
+stage, add an optional `rejection` object with the same fields as the reject
+body. Its defaults are reason `other` and no candidate email.
+
+```json
+{ "toStageId": "stage_not_a_fit", "rejection": { "reasonCode": "position_filled" } }
+```
+
+`/hire` also withdraws the candidate's other active applications and closes the
+application's open offers.
 
 ### Rotate an API key
 

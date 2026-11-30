@@ -21,6 +21,8 @@ vi.mock("@/lib/email/outbox-processor", () => ({
   processEmailOutbox: vi.fn(async () => ({ processed: 0, sent: 0, failed: 0 })),
 }));
 
+import { allowAllActor } from "@/test-support/transition-actor";
+
 import { hireApplicationForApi, rejectApplicationForApi } from "./service";
 
 describe.skipIf(!runPipelineIntegration)("repeating an application outcome", () => {
@@ -75,7 +77,7 @@ describe.skipIf(!runPipelineIntegration)("repeating an application outcome", () 
     const result = await rejectApplicationForApi({
       workspaceId: fx.workspaceId,
       applicationId,
-      actorId: fx.userId,
+      actor: allowAllActor(fx.userId),
     });
 
     expect(result.status).toBe("rejected");
@@ -106,7 +108,7 @@ describe.skipIf(!runPipelineIntegration)("repeating an application outcome", () 
     const result = await hireApplicationForApi({
       workspaceId: fx.workspaceId,
       applicationId,
-      actorId: fx.userId,
+      actor: allowAllActor(fx.userId),
     });
 
     expect(result.currentStageId).toBe(joined!.id);

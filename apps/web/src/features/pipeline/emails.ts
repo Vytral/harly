@@ -68,10 +68,12 @@ export type PipelineEmailSummary = {
  */
 export async function sendPipelineEmails(
   workspaceId: string,
-  emails: PipelineEmail[],
+  emails: readonly PipelineEmail[],
   actorId?: string,
+  options: { database?: typeof db } = {},
 ): Promise<PipelineEmailSummary> {
   if (emails.length === 0) return { queued: 0, sent: 0, failed: 0 };
+  const database = options.database ?? db;
 
   const t = await getTranslations("server.pipeline.emails");
   const ids: string[] = [];
@@ -95,6 +97,7 @@ export async function sendPipelineEmails(
           },
           `pipeline:${email.eventId}`,
           actorId,
+          options.database,
         ),
       );
     }
@@ -111,7 +114,7 @@ export async function sendPipelineEmails(
   const unqueued = emails.length - ids.length;
   let processed;
   try {
-    const outcome = await withDeliveryBudget(processEmailOutbox({ ids, workspaceId }));
+    const outcome = await withDeliveryBudget(processEmailOutbox({ ids, workspaceId, ...(options.database ? { database: options.database } : {}) }));
     if (outcome.timedOut) {
       return { queued: ids.length, sent: null, failed: unqueued, emailWarning: t("slow") };
     }
@@ -123,7 +126,7 @@ export async function sendPipelineEmails(
   }
 
   try {
-    const states = await db
+    const states = await database
       .select({ status: emailOutbox.status })
       .from(emailOutbox)
       .where(inArray(emailOutbox.id, ids));

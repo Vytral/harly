@@ -1,0 +1,1248 @@
+import "server-only";
+
+import { randomUUID } from "node:crypto";
+
+import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+
+import {
+  activityEvents,
+  applicationStageHistory,
+  applicationStatusForStage,
+  applications,
+  candidatePortalNotifications,
+  candidates,
+  db,
+  effectiveStageKind,
+  isTerminalStageKind,
+  jobStages,
+  jobs,
+  organization,
+  workspaceSettings,
+  type Application,
+  type ApplicationOutcome,
+  type JobStage,
+} from "@harly/db";
+
+import { lockApplicationPipelineOrder } from "@/features/applications/pipeline-order";
+import { buildApplicationEventPayload } from "@/features/applications/application-events";
+import { parseStageEmailConfig } from "@/features/pipeline/stage-lifecycle";
+import {
+  sendPipelineEmails,
+  type PipelineEmail,
+} from "@/features/pipeline/emails";
+import {
+  lockStageForPlacement,
+  stageForApplicationStatus,
+} from "@/features/pipeline/stage-resolver";
+import {
+  getRejectionTemplate,
+  resolveRejectionReason,
+} from "@/features/rejection-reasons/data";
+import type { z } from "zod";
+
+import { rejectionDecisionSchema } from "@/features/rejection-reasons/shared";
+import {
+  closeOffersForApplication,
+  OfferSigningRevocationError,
+  revokeClosedOfferSigning,
+  type ClosedOffer,
+  type OfferClosureReason,
+} from "@/features/offers/close-for-application";
+import {
+  ConcurrencyConflictError,
+  isConcurrencyConflict,
+  isTransactionAbort,
+  withConcurrencyRetry,
+} from "@/lib/concurrent";
+import { createLogger } from "@/lib/logger";
+import {
+  persistDomainEvent,
+  publishPersistedDomainEvents,
+  type PersistedDomainEvent,
+} from "@/server/events/emit";
+import { emitWebhookEvent } from "@/server/webhooks/emit";
+
+/**
+ * The one server-side core for application state transitions.
+ *
+ * Every surface that moves, rejects, hires, withdraws or reactivates an
+ * application (board drag, list and bulk actions, candidate profile, REST v1,
+ * MCP tools, automations, Harly AI chat, offer acceptance) calls this module,
+ * so one transition always has the same permission checks, data writes and
+ * side effects:
+ *
+ *  - permission is decided from the transition (and, for a stage move, from
+ *    the destination stage's `kind`), then checked by the caller's `actor`;
+ *  - the application row, stage history and `activityEvents` are written in
+ *    one transaction, with rejection fields set on reject and cleared whenever
+ *    the status leaves `rejected`;
+ *  - domain events share one payload builder and are emitted after commit,
+ *    webhooks awaited: stage_changed, status_changed and hired / rejected;
+ *  - the candidate email policy lives in `candidateEmailKind`;
+ *  - rejecting, withdrawing or hiring closes the application's open offers
+ *    (e-sign revoked); hiring also withdraws the candidate's other
+ *    applications.
+ */
+
+const log = createLogger("application-transitions");
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** What a caller supplies to reject: validated against the catalog by the core. */
+export type RejectionInput = z.input<typeof rejectionDecisionSchema>;
+
+export type TransitionPermission =
+  | "candidates:move"
+  | "candidates:edit"
+  | "candidates:reject";
+
+export type TransitionKind = "move" | "reject" | "hire" | "withdraw" | "reactivate";
+
+/** What the caller asks for. */
+export type ApplicationTransition =
+  | {
+      kind: "move";
+      toStageId: string;
+      /**
+       * Applications expected to be in this stage after the move, in order
+       * (board drag). Without it the moved applications go to the end of the
+       * column.
+       */
+      orderedApplicationIds?: readonly string[];
+      /** Refuse (conflict) unless the application is still in this stage. */
+      fromStageId?: string | null;
+      /**
+       * A destination stage of kind hired or rejected is a decision, not a
+       * move. `refuse` (default, board and bulk) fails with `decisionRequired`;
+       * `route` (REST, automations) runs the matching hire / reject transition,
+       * using `rejection` for a rejected stage.
+       */
+      terminalDestination?: "refuse" | "route";
+      rejection?: RejectionInput;
+      /** `false` suppresses the stage-change email the stage settings allow. */
+      notifyCandidate?: boolean;
+    }
+  | {
+      kind: "reject";
+      rejection: RejectionInput;
+      /** A specific rejected-kind stage; default: the job's first one. */
+      toStageId?: string;
+    }
+  | { kind: "hire"; toStageId?: string }
+  | { kind: "withdraw"; toStageId?: string }
+  | {
+      kind: "reactivate";
+      /** Email the candidate the stage update when the stage allows it. */
+      sendEmail: boolean;
+    };
+
+/**
+ * Who is acting. `authorize` checks one application against the permission the
+ * core derived and throws a `TransitionError("permissionDenied")` when the
+ * actor may not; each surface supplies its own mechanism (session role, API
+ * key scope, automation creator) but never decides *which* permission applies.
+ */
+export type TransitionActor = {
+  /** Attribution for history, activity and events; null for a system actor. */
+  userId: string | null;
+  authorize(requirement: {
+    permission: TransitionPermission;
+    kind: TransitionKind;
+    applicationId: string;
+  }): Promise<void>;
+};
+
+export type TransitionErrorCode =
+  | "notFound"
+  | "invalidStage"
+  | "permissionDenied"
+  | "decisionRequired"
+  | "invalidTransition"
+  | "invalidRejectionDetails"
+  | "chooseRejectionReason"
+  | "emailTemplateUnavailable"
+  | "offerSigningRevocationFailed";
+
+/**
+ * A rule refused the transition. `decisionRequired` carries which decision the
+ * caller must take instead (`rejected` needs a reason, `hired` a confirmation).
+ */
+export class TransitionError extends Error {
+  constructor(
+    readonly code: TransitionErrorCode,
+    message: string = code,
+    readonly decision?: "rejected" | "hired",
+  ) {
+    super(message);
+    this.name = "TransitionError";
+  }
+}
+
+export function permissionForTransition(kind: TransitionKind): TransitionPermission {
+  switch (kind) {
+    case "move":
+      return "candidates:move";
+    case "reject":
+      return "candidates:reject";
+    case "hire":
+    case "withdraw":
+    case "reactivate":
+      return "candidates:edit";
+  }
+}
+
+/** Default decision for callers that cannot ask for a reason (legacy API). */
+export const DEFAULT_REJECTION_REASON_CODE = "other";
+
+// ---------------------------------------------------------------------------
+// Candidate email policy
+// ---------------------------------------------------------------------------
+
+/**
+ * Which candidate email a transition sends, decided in one place.
+ *
+ *  - rejection: only when the decision says `sendEmail`;
+ *  - hired / withdrawn: none;
+ *  - a move: the stage-update email, only on a forward move (the destination
+ *    sits after the origin) into a stage whose "candidate updates" toggle is
+ *    on. A backward or unknown-position move never says "moving forward";
+ *  - reactivation, or a move out of a terminal status: only when the caller
+ *    asked for it and the stage toggle is on, so a mistaken rejection can be
+ *    undone silently.
+ */
+export function candidateEmailKind(input: {
+  previousStatus: ApplicationOutcome;
+  nextStatus: ApplicationOutcome;
+  fromStageOrder: number | null;
+  toStageOrder: number;
+  toStageCandidateUpdatesEnabled: boolean;
+  rejectionSendEmail?: boolean;
+  /** Move: `false` suppresses. Reactivation: `true` requests the email. */
+  notifyCandidate?: boolean;
+}): "stage" | "rejected" | null {
+  if (input.nextStatus === "rejected") {
+    return input.previousStatus !== "rejected" && input.rejectionSendEmail
+      ? "rejected"
+      : null;
+  }
+  if (input.nextStatus !== "active" || !input.toStageCandidateUpdatesEnabled) {
+    return null;
+  }
+  if (input.previousStatus !== "active") {
+    return input.notifyCandidate === true ? "stage" : null;
+  }
+  if (input.notifyCandidate === false) return null;
+  if (input.fromStageOrder === null) return null;
+  return input.toStageOrder > input.fromStageOrder ? "stage" : null;
+}
+
+// ---------------------------------------------------------------------------
+// Types shared by the in-transaction part and the post-commit part
+// ---------------------------------------------------------------------------
+
+type ApplicationEventName =
+  | "application.stage_changed"
+  | "application.status_changed"
+  | "application.hired"
+  | "application.rejected";
+
+type PendingEvent = { name: ApplicationEventName; event: PersistedDomainEvent };
+
+/** What must happen after the transaction commits. */
+export type TransitionEffects = {
+  events: PendingEvent[];
+  emails: PipelineEmail[];
+  closedOffers: ClosedOffer[];
+};
+
+export type AppliedTransition = {
+  application: Application;
+  /** False when the application was already where the transition leads. */
+  changed: boolean;
+  previousStatus: ApplicationOutcome;
+  fromStageId: string;
+  toStageId: string;
+  toStageName: string;
+  effects: TransitionEffects;
+};
+
+export type TransitionResult = {
+  applications: AppliedTransition[];
+  /** Candidate email delivery problem, in the recruiter's language. */
+  emailWarning?: string;
+};
+
+type ApplicationContextRow = {
+  application: Application;
+  candidateEmail: string | null;
+  candidateFirstName: string;
+  candidateLastName: string;
+  jobTitle: string;
+  workspaceName: string;
+  fromStageOrder: number | null;
+};
+
+type ResolvedRejection = {
+  reasonCode: string;
+  reasonLabel: string;
+  note: string | null;
+  sendEmail: boolean;
+  templateId: string | null | undefined;
+};
+
+/**
+ * Extra detail a caller that already knows more (offer acceptance) adds to the
+ * status activity entry and to the `application.hired` event payload.
+ */
+export type TransitionExtras = {
+  activity?: Record<string, unknown>;
+  hiredPayload?: Record<string, unknown>;
+};
+
+/** Internal: a withdrawal caused by the candidate being hired elsewhere. */
+type SiblingOrigin = { hiredApplicationId: string; hiredJobId: string | null };
+
+type ApplyContext = {
+  workspaceId: string;
+  actorUserId: string | null;
+  database: typeof db;
+  automationRunId?: string;
+  showApplicationStatus: boolean;
+  /** Next pipeline order per stage, so a bulk move appends in sequence. */
+  nextOrder: Map<string, number>;
+  reorder?: readonly string[];
+};
+
+type PlannedTransition = ApplicationTransition;
+
+const STATUS_FOR_KIND: Record<"reject" | "hire" | "withdraw", ApplicationOutcome> = {
+  reject: "rejected",
+  hire: "hired",
+  withdraw: "withdrawn",
+};
+
+// ---------------------------------------------------------------------------
+// Rejection decision
+// ---------------------------------------------------------------------------
+
+async function resolveRejection(
+  workspaceId: string,
+  rejection: RejectionInput | undefined,
+  database: typeof db,
+): Promise<ResolvedRejection> {
+  const parsed = rejectionDecisionSchema.safeParse(rejection);
+  if (!parsed.success) {
+    throw new TransitionError(
+      rejection === undefined ? "chooseRejectionReason" : "invalidRejectionDetails",
+    );
+  }
+  const decision = parsed.data;
+  const reason = await resolveRejectionReason(
+    workspaceId,
+    decision.reasonCode,
+    database,
+  );
+  if (!reason) throw new TransitionError("chooseRejectionReason");
+  if (decision.sendEmail && typeof decision.templateId === "string") {
+    const template = await getRejectionTemplate(
+      workspaceId,
+      decision.templateId,
+      database,
+    );
+    if (!template) throw new TransitionError("emailTemplateUnavailable");
+  }
+  return {
+    reasonCode: reason.code,
+    reasonLabel: reason.label,
+    note: decision.note ?? null,
+    sendEmail: decision.sendEmail,
+    templateId: decision.templateId,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Applying one transition to one application (inside the caller's transaction)
+// ---------------------------------------------------------------------------
+
+async function nextPipelineOrder(
+  tx: Tx,
+  ctx: ApplyContext,
+  stageId: string,
+): Promise<number> {
+  const cached = ctx.nextOrder.get(stageId);
+  if (cached !== undefined) {
+    ctx.nextOrder.set(stageId, cached + 1);
+    return cached;
+  }
+  await lockApplicationPipelineOrder(tx, ctx.workspaceId, stageId);
+  const [row] = await tx
+    .select({
+      value: sql<number>`coalesce(max(${applications.pipelineOrder}), 0) + 1`,
+    })
+    .from(applications)
+    .where(
+      and(
+        eq(applications.workspaceId, ctx.workspaceId),
+        eq(applications.currentStageId, stageId),
+      ),
+    );
+  const value = Number(row?.value ?? 1);
+  ctx.nextOrder.set(stageId, value + 1);
+  return value;
+}
+
+async function placementStage(
+  tx: Tx,
+  ctx: ApplyContext,
+  row: ApplicationContextRow,
+  transition: PlannedTransition,
+): Promise<JobStage | null> {
+  const { application } = row;
+  if (transition.kind === "move") {
+    const stage = await lockStageForPlacement(tx, {
+      workspaceId: ctx.workspaceId,
+      stageId: transition.toStageId,
+    });
+    if (!stage || stage.jobId !== application.jobId) {
+      throw new TransitionError(
+        "invalidStage",
+        "The target stage does not belong to this application's job, or it is archived.",
+      );
+    }
+    return stage;
+  }
+
+  const status: ApplicationOutcome =
+    transition.kind === "reactivate" ? "active" : STATUS_FOR_KIND[transition.kind];
+  const requested = "toStageId" in transition ? transition.toStageId : undefined;
+  if (requested) {
+    const stage = await lockStageForPlacement(tx, {
+      workspaceId: ctx.workspaceId,
+      stageId: requested,
+    });
+    if (
+      !stage ||
+      stage.jobId !== application.jobId ||
+      applicationStatusForStage(stage) !== status
+    ) {
+      throw new TransitionError(
+        "invalidStage",
+        "The target stage does not belong to this application's job, or it does not match this outcome.",
+      );
+    }
+    return stage;
+  }
+
+  return stageForApplicationStatus(tx, {
+    workspaceId: ctx.workspaceId,
+    jobId: application.jobId,
+    applicationId: application.id,
+    currentStageId: application.currentStageId,
+    status,
+  });
+}
+
+async function applyToApplication(
+  tx: Tx,
+  ctx: ApplyContext,
+  row: ApplicationContextRow,
+  transition: PlannedTransition,
+  rejection: ResolvedRejection | null,
+  sibling: SiblingOrigin | null,
+  extras: TransitionExtras = {},
+): Promise<AppliedTransition> {
+  const { application } = row;
+  const effects: TransitionEffects = { events: [], emails: [], closedOffers: [] };
+
+  if (
+    transition.kind === "move" &&
+    transition.fromStageId &&
+    application.currentStageId !== transition.fromStageId
+  ) {
+    throw new ConcurrencyConflictError();
+  }
+
+  const placed = await placementStage(tx, ctx, row, transition);
+  const nextStatus: ApplicationOutcome =
+    transition.kind === "move"
+      ? applicationStatusForStage(placed!)
+      : transition.kind === "reactivate"
+        ? "active"
+        : STATUS_FOR_KIND[transition.kind];
+  if (transition.kind === "move" && nextStatus !== "active") {
+    // The destination changed kind between the permission check and the lock.
+    throw new ConcurrencyConflictError();
+  }
+
+  const previousStatus = application.status;
+  const toStage = placed ?? null;
+  const toStageId = toStage?.id ?? application.currentStageId;
+  const stageChanged = toStageId !== application.currentStageId;
+  const statusChanged = previousStatus !== nextStatus;
+
+  // Already where the transition leads. A job may have several rejected
+  // stages: an application inside any of them stays put unless one was asked for.
+  const explicitStage =
+    transition.kind !== "move" &&
+    transition.kind !== "reactivate" &&
+    Boolean(transition.toStageId);
+  const unchanged =
+    !statusChanged && (transition.kind === "move" || explicitStage ? !stageChanged : true);
+  if (unchanged) {
+    if (transition.kind === "move") await applyReorder(tx, ctx, toStageId);
+    return {
+      application,
+      changed: false,
+      previousStatus,
+      fromStageId: application.currentStageId,
+      toStageId: application.currentStageId,
+      toStageName: toStage?.name ?? "",
+      effects,
+    };
+  }
+
+  const now = new Date();
+  const [updated] = await tx
+    .update(applications)
+    .set({
+      status: nextStatus,
+      currentStageId: toStageId,
+      updatedAt: now,
+      ...(stageChanged
+        ? { pipelineOrder: await nextPipelineOrder(tx, ctx, toStageId) }
+        : {}),
+      ...(nextStatus === "rejected" && rejection
+        ? {
+            rejectionReasonCode: rejection.reasonCode,
+            rejectionNote: rejection.note,
+            rejectedById: ctx.actorUserId,
+            rejectedAt: now,
+          }
+        : previousStatus === "rejected"
+          ? {
+              rejectionReasonCode: null,
+              rejectionNote: null,
+              rejectedById: null,
+              rejectedAt: null,
+            }
+          : {}),
+    })
+    .where(
+      and(
+        eq(applications.workspaceId, ctx.workspaceId),
+        eq(applications.id, application.id),
+      ),
+    )
+    .returning();
+  if (!updated) throw new ConcurrencyConflictError();
+
+  let historyId: string | null = null;
+  if (stageChanged) {
+    const [history] = await tx
+      .insert(applicationStageHistory)
+      .values({
+        workspaceId: ctx.workspaceId,
+        applicationId: application.id,
+        fromStageId: application.currentStageId,
+        toStageId,
+        movedById: ctx.actorUserId,
+      })
+      .returning({ id: applicationStageHistory.id });
+    historyId = history?.id ?? null;
+    await tx.insert(activityEvents).values({
+      workspaceId: ctx.workspaceId,
+      actorId: ctx.actorUserId,
+      entityType: "application",
+      entityId: application.id,
+      type: "stage.changed",
+      metadata: {
+        fromStageId: application.currentStageId,
+        toStageId,
+        status: nextStatus,
+        ...(transition.kind === "move" ? {} : { source: "status_change" }),
+      },
+    });
+  }
+
+  if (statusChanged) {
+    await tx.insert(activityEvents).values({
+      workspaceId: ctx.workspaceId,
+      actorId: ctx.actorUserId,
+      entityType: "application",
+      entityId: application.id,
+      type: activityTypeForStatus(nextStatus),
+      metadata: {
+        ...activityMetadata(nextStatus, rejection, sibling),
+        ...extras.activity,
+      },
+    });
+  }
+
+  // Domain events: one payload builder, whatever the origin.
+  const toStageName = toStage?.name ?? "";
+  const toStageKind = toStage ? effectiveStageKind(toStage) : null;
+  const persist = async (
+    name: ApplicationEventName,
+    extra: Record<string, unknown>,
+  ) => {
+    const event = await persistDomainEvent(tx, {
+      name,
+      workspaceId: ctx.workspaceId,
+      actorId: ctx.actorUserId ?? undefined,
+      aggregateType: "application",
+      aggregateId: application.id,
+      automationParentRunId: ctx.automationRunId,
+      payload: buildApplicationEventPayload(updated, extra),
+    });
+    effects.events.push({ name, event });
+  };
+  if (stageChanged) {
+    await persist("application.stage_changed", {
+      fromStageId: application.currentStageId,
+      toStageId,
+      toStageName,
+      toStageKind,
+      status: nextStatus,
+    });
+  }
+  if (statusChanged) {
+    await persist("application.status_changed", {
+      fromStatus: previousStatus,
+      toStatus: nextStatus,
+    });
+    if (nextStatus === "hired") {
+      await persist("application.hired", { ...extras.hiredPayload });
+    } else if (nextStatus === "rejected") {
+      await persist("application.rejected", {
+        rejection: { reasonCode: rejection?.reasonCode ?? null },
+      });
+    }
+  }
+
+  // Candidate-facing: portal notification and email.
+  if (statusChanged && ctx.showApplicationStatus && !sibling) {
+    if (nextStatus === "hired" || nextStatus === "rejected") {
+      await tx.insert(candidatePortalNotifications).values({
+        workspaceId: ctx.workspaceId,
+        candidateId: application.candidateId,
+        type: nextStatus === "hired" ? "application_hired" : "application_rejected",
+        title:
+          nextStatus === "hired"
+            ? `Congratulations! You've been hired for ${row.jobTitle}`
+            : `Application for ${row.jobTitle} not selected`,
+        body:
+          nextStatus === "hired"
+            ? "We're excited to have you on the team!"
+            : "We appreciate your interest and encourage you to apply for other roles.",
+        href: `/portal/applications/${application.id}`,
+        metadata: { applicationId: application.id, status: nextStatus },
+      });
+    }
+  }
+
+  if (!sibling && row.candidateEmail && toStage) {
+    const emailKind = candidateEmailKind({
+      previousStatus,
+      nextStatus,
+      fromStageOrder: row.fromStageOrder,
+      toStageOrder: toStage.order,
+      toStageCandidateUpdatesEnabled: (
+        parseStageEmailConfig(toStage.emailConfig) ?? {
+          candidateUpdatesEnabled: true,
+        }
+      ).candidateUpdatesEnabled,
+      rejectionSendEmail: rejection?.sendEmail,
+      notifyCandidate:
+        transition.kind === "reactivate"
+          ? transition.sendEmail
+          : transition.kind === "move"
+            ? transition.notifyCandidate
+            : undefined,
+    });
+    const base = {
+      applicationId: application.id,
+      eventId: historyId ?? randomUUID(),
+      candidateEmail: row.candidateEmail,
+      candidateName: `${row.candidateFirstName} ${row.candidateLastName}`,
+      jobTitle: row.jobTitle,
+      workspaceName: row.workspaceName,
+    };
+    if (emailKind === "rejected") {
+      effects.emails.push({
+        ...base,
+        type: "rejected",
+        ...(rejection?.templateId !== undefined
+          ? { templateId: rejection.templateId }
+          : {}),
+      });
+    } else if (emailKind === "stage") {
+      effects.emails.push({ ...base, type: "stage", stageName: toStage.name });
+    }
+  }
+
+  // An application that is no longer open cannot keep live offers.
+  if (
+    statusChanged &&
+    (nextStatus === "rejected" ||
+      nextStatus === "withdrawn" ||
+      nextStatus === "hired")
+  ) {
+    const reason: OfferClosureReason = sibling
+      ? "hired_for_another_role"
+      : nextStatus === "rejected"
+        ? "application_rejected"
+        : nextStatus === "withdrawn"
+          ? "application_withdrawn"
+          : "application_hired";
+    effects.closedOffers = await closeOffersForApplication(tx, {
+      workspaceId: ctx.workspaceId,
+      applicationId: application.id,
+      actorId: ctx.actorUserId,
+      reason,
+      signingRevocation: sibling ? "deferred" : "immediate",
+    });
+  }
+
+  if (transition.kind === "move") await applyReorder(tx, ctx, toStageId);
+
+  if (nextStatus === "hired" && statusChanged && !sibling) {
+    const siblingIds = await lockSiblingApplicationIds(tx, {
+      workspaceId: ctx.workspaceId,
+      candidateId: application.candidateId,
+      hiredApplicationId: application.id,
+    });
+    const siblings =
+      siblingIds.length === 0
+        ? []
+        : await withdrawLockedSiblings(tx, ctx, siblingIds, {
+            applicationId: application.id,
+            jobId: application.jobId,
+          });
+    for (const withdrawn of siblings) {
+      effects.events.push(...withdrawn.effects.events);
+      effects.closedOffers.push(...withdrawn.effects.closedOffers);
+    }
+  }
+
+  return {
+    application: updated,
+    changed: true,
+    previousStatus,
+    fromStageId: application.currentStageId,
+    toStageId,
+    toStageName,
+    effects,
+  };
+}
+
+async function applyReorder(tx: Tx, ctx: ApplyContext, stageId: string) {
+  if (!ctx.reorder || ctx.reorder.length === 0) return;
+  await lockApplicationPipelineOrder(tx, ctx.workspaceId, stageId);
+  for (const [index, applicationId] of ctx.reorder.entries()) {
+    await tx
+      .update(applications)
+      .set({ pipelineOrder: index + 1 })
+      .where(
+        and(
+          eq(applications.id, applicationId),
+          eq(applications.workspaceId, ctx.workspaceId),
+          eq(applications.currentStageId, stageId),
+        ),
+      );
+  }
+}
+
+function activityTypeForStatus(status: ApplicationOutcome): string {
+  switch (status) {
+    case "hired":
+      return "application.hired";
+    case "rejected":
+      return "application.rejected";
+    case "withdrawn":
+      return "application.withdrawn";
+    case "active":
+      return "application.reactivated";
+  }
+}
+
+function activityMetadata(
+  status: ApplicationOutcome,
+  rejection: ResolvedRejection | null,
+  sibling: SiblingOrigin | null,
+): Record<string, unknown> {
+  if (status === "rejected" && rejection) {
+    return {
+      status,
+      reasonCode: rejection.reasonCode,
+      // Snapshot: a later rename keeps history readable.
+      reasonLabel: rejection.reasonLabel,
+      ...(rejection.note ? { note: rejection.note } : {}),
+      emailSent: rejection.sendEmail,
+      templateId: rejection.sendEmail ? (rejection.templateId ?? null) : null,
+    };
+  }
+  if (sibling) {
+    return {
+      status,
+      reason: "hired_for_another_role",
+      hiredApplicationId: sibling.hiredApplicationId,
+      ...(sibling.hiredJobId ? { hiredJobId: sibling.hiredJobId } : {}),
+    };
+  }
+  return { status };
+}
+
+// ---------------------------------------------------------------------------
+// Hiring withdraws the candidate's other applications
+// ---------------------------------------------------------------------------
+
+/** One sibling application withdrawn because the candidate was hired. */
+export type SiblingWithdrawal = {
+  application: Application;
+  fromStageId: string | null;
+  toStageId: string;
+  toStageName: string;
+  /** The stage-changed event, when the sibling changed stage. */
+  event: PersistedDomainEvent | null;
+  effects: TransitionEffects;
+};
+
+async function lockSiblingApplicationIds(
+  tx: Tx,
+  input: { workspaceId: string; candidateId: string; hiredApplicationId: string },
+): Promise<string[]> {
+  // Lock in id order so a concurrent move cannot interleave and leave one of
+  // them in an open stage.
+  const siblings = await tx
+    .select({ id: applications.id })
+    .from(applications)
+    .where(
+      and(
+        eq(applications.workspaceId, input.workspaceId),
+        eq(applications.candidateId, input.candidateId),
+        ne(applications.id, input.hiredApplicationId),
+        eq(applications.status, "active"),
+      ),
+    )
+    .orderBy(asc(applications.id))
+    .for("update");
+  return siblings.map((sibling) => sibling.id);
+}
+
+async function withdrawLockedSiblings(
+  tx: Tx,
+  ctx: ApplyContext,
+  siblingIds: readonly string[],
+  hired: { applicationId: string; jobId: string | null },
+): Promise<SiblingWithdrawal[]> {
+  const rows = await loadContextRows(tx, ctx.workspaceId, siblingIds);
+  // Siblings are a consequence of the hire, not decisions of the actor: they
+  // are recorded without an actor, regardless of the actor's job scope, and
+  // name the hired application.
+  const siblingCtx: ApplyContext = {
+    ...ctx,
+    actorUserId: null,
+    reorder: undefined,
+  };
+  const withdrawals: SiblingWithdrawal[] = [];
+  for (const row of rows) {
+    const applied = await applyToApplication(
+      tx,
+      siblingCtx,
+      row,
+      { kind: "withdraw" },
+      null,
+      { hiredApplicationId: hired.applicationId, hiredJobId: hired.jobId },
+    );
+    withdrawals.push({
+      application: applied.application,
+      fromStageId: applied.fromStageId,
+      toStageId: applied.toStageId,
+      toStageName: applied.toStageName,
+      event:
+        applied.effects.events.find(
+          (pending) => pending.name === "application.stage_changed",
+        )?.event ?? null,
+      effects: applied.effects,
+    });
+  }
+  return withdrawals;
+}
+
+/**
+ * Apply a hire, withdrawal, reactivation or move inside the caller's own
+ * transaction, for flows that must commit it together with their own writes
+ * (offer acceptance). Locks the application, writes exactly what
+ * `transitionApplications` writes (history, activity, events, portal
+ * notification, closing open offers, withdrawing siblings on a hire) and
+ * returns the effects: pass them to `finishTransitionEffects` after commit.
+ * Authorization is the caller's: nothing here checks permissions.
+ */
+export async function applyTransitionInTx(
+  tx: Tx,
+  input: {
+    workspaceId: string;
+    applicationId: string;
+    actorUserId: string | null;
+    transition: Exclude<ApplicationTransition, { kind: "reject" }>;
+    extras?: TransitionExtras;
+    automationRunId?: string;
+  },
+): Promise<AppliedTransition> {
+  await tx
+    .select({ id: applications.id })
+    .from(applications)
+    .where(
+      and(
+        eq(applications.workspaceId, input.workspaceId),
+        eq(applications.id, input.applicationId),
+      ),
+    )
+    .for("update");
+  const [row] = await loadContextRows(tx, input.workspaceId, [input.applicationId]);
+  if (!row) throw new TransitionError("notFound", "Application not found.");
+  const ctx = await buildApplyContext(tx, {
+    workspaceId: input.workspaceId,
+    actorUserId: input.actorUserId,
+    database: db,
+    automationRunId: input.automationRunId,
+  });
+  return applyToApplication(tx, ctx, row, input.transition, null, null, input.extras);
+}
+
+/**
+ * Withdraw every other active application of a candidate who was just hired,
+ * inside the caller's transaction (offer acceptance, native signing). Each
+ * sibling follows the ordinary withdrawal: moved to its job's withdrawn stage
+ * with history, activity, events and its open offers closed. The outcome is
+ * distinct and honest: activity `application.withdrawn` with reason
+ * `hired_for_another_role` and the hired application, no actor (pass the
+ * actor only so events can name who triggered the hire), no candidate email.
+ * Provider e-sign revocation of closed offers happens in
+ * `publishSiblingWithdrawals`, after the caller's commit.
+ */
+export async function withdrawSiblingApplicationsForHireInTx(
+  tx: Tx,
+  input: {
+    workspaceId: string;
+    candidateId: string;
+    hiredApplicationId: string;
+    hiredJobId?: string;
+    automationRunId?: string;
+  },
+): Promise<SiblingWithdrawal[]> {
+  const siblingIds = await lockSiblingApplicationIds(tx, input);
+  if (siblingIds.length === 0) return [];
+  const ctx = await buildApplyContext(tx, {
+    workspaceId: input.workspaceId,
+    actorUserId: null,
+    database: db,
+    automationRunId: input.automationRunId,
+  });
+  return withdrawLockedSiblings(tx, ctx, siblingIds, {
+    applicationId: input.hiredApplicationId,
+    jobId: input.hiredJobId ?? null,
+  });
+}
+
+async function buildApplyContext(
+  tx: Tx,
+  input: {
+    workspaceId: string;
+    actorUserId: string | null;
+    database: typeof db;
+    automationRunId?: string;
+    reorder?: readonly string[];
+  },
+): Promise<ApplyContext> {
+  const [settings] = await tx
+    .select({ show: workspaceSettings.portalShowApplicationStatus })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, input.workspaceId))
+    .limit(1);
+  return {
+    workspaceId: input.workspaceId,
+    actorUserId: input.actorUserId,
+    database: input.database,
+    automationRunId: input.automationRunId,
+    showApplicationStatus: settings?.show !== false,
+    nextOrder: new Map(),
+    reorder: input.reorder,
+  };
+}
+
+async function loadContextRows(
+  tx: Tx,
+  workspaceId: string,
+  applicationIds: readonly string[],
+): Promise<ApplicationContextRow[]> {
+  const rows = await tx
+    .select({
+      application: applications,
+      candidateEmail: candidates.email,
+      candidateFirstName: candidates.firstName,
+      candidateLastName: candidates.lastName,
+      jobTitle: jobs.title,
+      workspaceName: organization.name,
+      fromStageOrder: jobStages.order,
+    })
+    .from(applications)
+    .innerJoin(
+      candidates,
+      and(
+        eq(candidates.workspaceId, workspaceId),
+        eq(candidates.id, applications.candidateId),
+        isNull(candidates.deletedAt),
+      ),
+    )
+    .innerJoin(
+      jobs,
+      and(
+        eq(jobs.workspaceId, workspaceId),
+        eq(jobs.id, applications.jobId),
+        isNull(jobs.deletedAt),
+      ),
+    )
+    .innerJoin(organization, eq(organization.id, applications.workspaceId))
+    .leftJoin(jobStages, eq(jobStages.id, applications.currentStageId))
+    .where(
+      and(
+        eq(applications.workspaceId, workspaceId),
+        inArray(applications.id, [...applicationIds]),
+      ),
+    )
+    .orderBy(asc(applications.id));
+  return rows;
+}
+
+// ---------------------------------------------------------------------------
+// After commit
+// ---------------------------------------------------------------------------
+
+/**
+ * Everything that must not run inside the transaction: realtime publish,
+ * awaited webhooks (stable event ids, so a retry never duplicates), DocuSeal
+ * revocation of deferred offers and candidate emails.
+ */
+export async function finishTransitionEffects(input: {
+  workspaceId: string;
+  actorUserId: string | null;
+  effects: readonly TransitionEffects[];
+  automationRunId?: string;
+  database?: typeof db;
+}): Promise<{ emailWarning?: string }> {
+  const database = input.database ?? db;
+  const events = input.effects.flatMap((effect) => effect.events);
+  await publishPersistedDomainEvents(
+    events.map((pending) => pending.event),
+    database,
+  );
+  for (const { name, event } of events) {
+    await emitWebhookEvent(
+      input.workspaceId,
+      name,
+      { ...event.payload, eventId: event.eventId },
+      {
+        actorId: event.actorId,
+        skipDomainEvent: true,
+        eventId: event.eventId,
+        parentRunId: input.automationRunId,
+        database,
+      },
+    );
+  }
+
+  const closedOffers = input.effects.flatMap((effect) => effect.closedOffers);
+  if (closedOffers.length > 0) {
+    await revokeClosedOfferSigning({ workspaceId: input.workspaceId, closedOffers });
+  }
+
+  const emails = input.effects.flatMap((effect) => effect.emails);
+  const summary = await sendPipelineEmails(
+    input.workspaceId,
+    emails,
+    input.actorUserId ?? undefined,
+    { database },
+  );
+  return { emailWarning: summary.emailWarning };
+}
+
+// ---------------------------------------------------------------------------
+// Entry point
+// ---------------------------------------------------------------------------
+
+type ResolvedTransition = {
+  /** What actually runs, after routing a terminal stage move. */
+  planned: PlannedTransition;
+  /** Set when the caller asked for a plain move into a decision stage. */
+  refused: "rejected" | "hired" | null;
+};
+
+async function resolveTransition(
+  workspaceId: string,
+  transition: ApplicationTransition,
+  database: typeof db,
+): Promise<ResolvedTransition> {
+  if (transition.kind !== "move") return { planned: transition, refused: null };
+
+  const [stage] = await database
+    .select()
+    .from(jobStages)
+    .where(
+      and(
+        eq(jobStages.workspaceId, workspaceId),
+        eq(jobStages.id, transition.toStageId),
+        isNull(jobStages.archivedAt),
+      ),
+    )
+    .limit(1);
+  if (!stage) {
+    throw new TransitionError("invalidStage", "Target stage not found.");
+  }
+  const kind = effectiveStageKind(stage);
+  if (!isTerminalStageKind(kind)) return { planned: transition, refused: null };
+
+  const routed = transition.terminalDestination === "route";
+  if (kind === "withdrawn") {
+    return {
+      planned: { kind: "withdraw", toStageId: stage.id },
+      refused: null,
+    };
+  }
+  if (!routed) return { planned: transition, refused: kind };
+  if (kind === "hired") {
+    return { planned: { kind: "hire", toStageId: stage.id }, refused: null };
+  }
+  return {
+    planned: {
+      kind: "reject",
+      toStageId: stage.id,
+      rejection:
+        transition.rejection ?? {
+          reasonCode: DEFAULT_REJECTION_REASON_CODE,
+          sendEmail: false,
+        },
+    },
+    refused: null,
+  };
+}
+
+/**
+ * Run one transition on one or many applications (up to 100) atomically: any
+ * refusal rolls everything back and nothing is emitted. Throws
+ * `TransitionError` for rule refusals and `ConcurrencyConflictError` when
+ * another writer won; surfaces translate both.
+ */
+export async function transitionApplications(input: {
+  workspaceId: string;
+  actor: TransitionActor;
+  applicationIds: readonly string[];
+  transition: ApplicationTransition;
+  /** Workflow run that caused this, for loop control. */
+  automationRunId?: string;
+  /** Retry a lost optimistic race (default true). */
+  retryOnConflict?: boolean;
+  database?: typeof db;
+}): Promise<TransitionResult> {
+  const database = input.database ?? db;
+  const applicationIds = [...new Set(input.applicationIds)];
+  if (
+    applicationIds.length === 0 ||
+    applicationIds.length > 100 ||
+    applicationIds.length !== input.applicationIds.length
+  ) {
+    throw new TransitionError("invalidTransition");
+  }
+
+  const attempt = async (): Promise<TransitionResult> => {
+    const { planned, refused } = await resolveTransition(
+      input.workspaceId,
+      input.transition,
+      database,
+    );
+
+    // Authorization first, from the transition that will really run.
+    const required = permissionForTransition(planned.kind);
+    for (const applicationId of applicationIds) {
+      await input.actor.authorize({
+        permission: required,
+        kind: planned.kind,
+        applicationId,
+      });
+    }
+    if (refused) {
+      throw new TransitionError(
+        "decisionRequired",
+        refused === "rejected"
+          ? "Moving to a rejected stage rejects the application: reject it with a reason instead."
+          : "Moving to a hired stage hires the candidate: hire the application instead.",
+        refused,
+      );
+    }
+
+    const rejection =
+      planned.kind === "reject"
+        ? await resolveRejection(input.workspaceId, planned.rejection, database)
+        : null;
+
+    const applied = await database
+      .transaction(async (tx) => {
+      // Lock in id order, then read the context from the locked rows.
+      const locked = await tx
+        .select({ id: applications.id })
+        .from(applications)
+        .where(
+          and(
+            eq(applications.workspaceId, input.workspaceId),
+            inArray(applications.id, applicationIds),
+          ),
+        )
+        .orderBy(asc(applications.id))
+        .for("update");
+      const rows = await loadContextRows(tx, input.workspaceId, applicationIds);
+      if (locked.length !== applicationIds.length || rows.length !== applicationIds.length) {
+        throw new TransitionError("notFound", "One or more applications were not found.");
+      }
+      const ctx = await buildApplyContext(tx, {
+        workspaceId: input.workspaceId,
+        actorUserId: input.actor.userId,
+        database,
+        automationRunId: input.automationRunId,
+        reorder: planned.kind === "move" ? planned.orderedApplicationIds : undefined,
+      });
+      const results: AppliedTransition[] = [];
+      for (const row of rows) {
+        results.push(await applyToApplication(tx, ctx, row, planned, rejection, null));
+      }
+      return results;
+    })
+      .catch((error: unknown) => {
+        if (error instanceof OfferSigningRevocationError) {
+          throw new TransitionError("offerSigningRevocationFailed", error.message);
+        }
+        throw error;
+      });
+
+    const { emailWarning } = await finishTransitionEffects({
+      workspaceId: input.workspaceId,
+      actorUserId: input.actor.userId,
+      effects: applied.map((item) => item.effects),
+      automationRunId: input.automationRunId,
+      database,
+    });
+    return { applications: applied, emailWarning };
+  };
+
+  if (input.retryOnConflict === false) return attempt();
+  return withConcurrencyRetry(attempt, {
+    onExhausted: (error, attempts) => {
+      // The helper also reports refusals that are not conflicts; only log races.
+      if (isConcurrencyConflict(error) || isTransactionAbort(error)) {
+        log.error(
+          { error, attempts, workspaceId: input.workspaceId },
+          "application transition exhausted concurrency retries",
+        );
+      }
+    },
+  });
+}

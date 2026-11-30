@@ -6,6 +6,7 @@ import { buildRouteHandler } from "@/server/api/contracts";
 import { hireApplicationContract } from "@/server/api/contracts/applications";
 import { reserveIdempotencyKey } from "@/server/api/idempotency";
 import { apiOk, withApi } from "@/server/api/respond";
+import { apiKeyTransitionActor } from "@/features/applications/transition-actors";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -26,6 +27,7 @@ export const POST = withApi(
       const application = await hireApplicationForApi({
         workspaceId: auth.workspaceId,
         applicationId: params.id,
+        actor: await apiKeyTransitionActor(auth),
       });
       const response = apiOk(serializeApplication(application));
       if (reservation.kind === "reserved") {

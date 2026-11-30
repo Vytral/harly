@@ -125,15 +125,40 @@ Reasons are internal and never shown to candidates. Renaming a reason updates
 its label everywhere, while each timeline entry keeps the label used at the time.
 
 <Note>
-  Rejections from the [REST API](/developers/api-reference#reject-an-application)
-  and from Harly AI or [MCP](/developers/mcp) tools don't choose a reason. Harly
-  records **Other** for them and still sends the rejection email.
+  The [REST API](/developers/api-reference#reject-an-application) chooses the
+  reason and email through an optional request body, and records **Other** with
+  the rejection email when it is omitted. [MCP](/developers/mcp) tools and
+  Harly AI ask for a reason and for an explicit email choice, and Harly AI shows
+  both on its confirmation card.
 </Note>
 
 Hiring an application marks the role filled for that candidate and closes the
-loop for the hiring team. Confirm any signed offer from the [document
+loop for the hiring team. Whatever starts it (the candidate record, the
+pipeline, the API, an automation, or an accepted offer), a hire also withdraws
+the candidate's other active applications and closes their open offers, voiding
+any pending signature requests. Their activity history records that they were
+withdrawn because the candidate was hired for another position. Confirm any signed offer from the [document
 record](/product/offers-and-signatures) — not from an email or screenshot —
 before you mark a hire final.
+
+Rejecting or withdrawing an application closes its own open offers the same
+way, so a candidate can no longer sign an offer for a role they were rejected
+from.
+
+### Stages that hire or reject
+
+Moving a card into a stage of kind **Hired** or **Rejected** is a decision, not
+a simple move. Harly asks for the reject reason or the hire confirmation first,
+and bulk moves can't target those stages. Moving a candidate into a normal stage
+emails them only when the move is forward and that stage's candidate emails are
+on. Moving back never sends a "moving forward" email.
+
+### Reopen an application
+
+Reopening a rejected, withdrawn, or hired application returns it to the last
+open stage it was in and clears the rejection details. It doesn't email the
+candidate, so you can undo a mistaken rejection quietly. The API and MCP tools
+take a `sendEmail` option for the cases where you do want to tell them.
 
 <Tip>
   Keep irreversible actions — rejection, deletion, offer withdrawal — behind an

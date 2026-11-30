@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import {
   applications,
@@ -66,6 +66,12 @@ describe.skipIf(!runPipelineIntegration)("automation actions respect the creator
       permissions: [...RECRUITER_PERMISSIONS, "candidates:move", "candidates:edit"],
       scope: { jobAccess: "assigned", departments: [], regions: [] },
     });
+    // The unrestricted creator acts through the same transition core, which
+    // checks the permission the transition needs.
+    await db
+      .update(customRoles)
+      .set({ permissions: [...RECRUITER_PERMISSIONS, "candidates:move", "candidates:edit"] })
+      .where(and(eq(customRoles.workspaceId, fx.workspaceId), eq(customRoles.key, fx.roleKeys.full)));
     const now = new Date();
     await db.insert(user).values({
       id: moverUserId,

@@ -413,6 +413,10 @@ export function readTriggerFilterValue(
     case "toStageName":
     case "stageName":
       return payload.toStageName ?? payload.stageName ?? toStage?.name;
+    case "toStageKind":
+    case "stageKind":
+      // Stable across renames, unlike the stage name.
+      return payload.toStageKind ?? payload.stageKind ?? toStage?.kind;
     case "fromStageId":
       return payload.fromStageId;
     case "candidateId":
