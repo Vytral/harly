@@ -82,12 +82,38 @@ function MergeForm({
   other: Candidate;
   onClose: () => void;
 }) {
-  const t = useTranslations("features.candidates.merge");
-  const fields = useTranslations("features.candidates.merge.fields");
-  const router = useRouter();
   const [swapped, setSwapped] = useState(false);
   const survivor = swapped ? other : current;
   const duplicate = swapped ? current : other;
+  // Re-mounted when the roles swap, so every preview starts from fresh state.
+  return (
+    <MergeBody
+      key={`${survivor.candidateId}:${duplicate.candidateId}`}
+      survivor={survivor}
+      duplicate={duplicate}
+      swapTarget={swapped ? current : other}
+      onSwap={() => setSwapped((value) => !value)}
+      onClose={onClose}
+    />
+  );
+}
+
+function MergeBody({
+  survivor,
+  duplicate,
+  swapTarget,
+  onSwap,
+  onClose,
+}: {
+  survivor: Candidate;
+  duplicate: Candidate;
+  swapTarget: Candidate;
+  onSwap: () => void;
+  onClose: () => void;
+}) {
+  const t = useTranslations("features.candidates.merge");
+  const fields = useTranslations("features.candidates.merge.fields");
+  const router = useRouter();
   const [loaded, setLoaded] = useState<{
     preview: MergePreview;
     blockers: string[];
@@ -98,9 +124,6 @@ function MergeForm({
 
   useEffect(() => {
     let active = true;
-    setLoaded(null);
-    setChoices({});
-    setError(null);
     void previewCandidateMergeAction({
       survivorId: survivor.candidateId,
       duplicateId: duplicate.candidateId,
@@ -147,8 +170,8 @@ function MergeForm({
         </DialogDescription>
       </DialogHeader>
 
-      <Button type="button" variant="ghost" size="sm" onClick={() => setSwapped((value) => !value)} disabled={pending}>
-        {t("swap", { name: swapped ? current.fullName : other.fullName })}
+      <Button type="button" variant="ghost" size="sm" onClick={onSwap} disabled={pending}>
+        {t("swap", { name: swapTarget.fullName })}
       </Button>
 
       {preview === null && !error ? <p className="text-sm text-soft-ink">{t("loading")}</p> : null}

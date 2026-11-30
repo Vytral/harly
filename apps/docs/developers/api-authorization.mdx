@@ -80,7 +80,7 @@ either.
 | `tags:read` / `tags:write` | List, add, and remove candidate tags |
 | `files:read` | `GET /candidates/{id}/files` |
 | `applications:read` | `GET /applications`, `GET /applications/{id}` |
-| `applications:write` | Create, move, and bulk-create applications; also covers `applications:reject` and `applications:hire` for older keys |
+| `applications:write` | Create, move, and bulk-create applications, and `PATCH /applications/{id}` to set or clear its owner; also covers `applications:reject` and `applications:hire` for older keys |
 | `applications:reject` | `POST /applications/{id}/reject` |
 | `applications:hire` | `POST /applications/{id}/hire` |
 | `interviews:read` / `interviews:write` | List, read, schedule, update, cancel, and complete interviews |

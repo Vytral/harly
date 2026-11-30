@@ -3085,6 +3085,18 @@
                             ],
                             "additionalProperties": false
                           },
+                          "slaDays": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "createdAt": {
                             "type": "string"
                           },
@@ -3101,6 +3113,7 @@
                           "kind",
                           "archivedAt",
                           "emailConfig",
+                          "slaDays",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -3371,6 +3384,18 @@
                           ],
                           "additionalProperties": false
                         },
+                        "slaDays": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -3387,6 +3412,7 @@
                         "kind",
                         "archivedAt",
                         "emailConfig",
+                        "slaDays",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -3824,6 +3850,18 @@
                           ],
                           "additionalProperties": false
                         },
+                        "slaDays": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -3840,6 +3878,7 @@
                         "kind",
                         "archivedAt",
                         "emailConfig",
+                        "slaDays",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -4157,6 +4196,18 @@
                       "type": "string"
                     },
                     "additionalProperties": {}
+                  },
+                  "slaDays": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 365
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -4524,6 +4575,18 @@
                             ],
                             "additionalProperties": false
                           },
+                          "slaDays": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "createdAt": {
                             "type": "string"
                           },
@@ -4540,6 +4603,7 @@
                           "kind",
                           "archivedAt",
                           "emailConfig",
+                          "slaDays",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -4950,6 +5014,18 @@
                               ],
                               "additionalProperties": false
                             },
+                            "slaDays": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "createdAt": {
                               "type": "string"
                             },
@@ -4966,6 +5042,7 @@
                             "kind",
                             "archivedAt",
                             "emailConfig",
+                            "slaDays",
                             "createdAt",
                             "updatedAt"
                           ],
@@ -8728,6 +8805,12 @@
                           "pipelineOrder": {
                             "type": "number"
                           },
+                          "ownerId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "appliedAt": {
                             "type": [
                               "string",
@@ -8749,6 +8832,7 @@
                           "status",
                           "source",
                           "pipelineOrder",
+                          "ownerId",
                           "appliedAt",
                           "createdAt",
                           "updatedAt"
@@ -8927,6 +9011,12 @@
                         "pipelineOrder": {
                           "type": "number"
                         },
+                        "ownerId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "appliedAt": {
                           "type": [
                             "string",
@@ -8948,6 +9038,7 @@
                         "status",
                         "source",
                         "pipelineOrder",
+                        "ownerId",
                         "appliedAt",
                         "createdAt",
                         "updatedAt"
@@ -9236,6 +9327,12 @@
                         "pipelineOrder": {
                           "type": "number"
                         },
+                        "ownerId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "appliedAt": {
                           "type": [
                             "string",
@@ -9257,6 +9354,7 @@
                         "status",
                         "source",
                         "pipelineOrder",
+                        "ownerId",
                         "appliedAt",
                         "createdAt",
                         "updatedAt"
@@ -9409,6 +9507,320 @@
         "x-harly-required-scopes": [
           "applications:read"
         ]
+      },
+      "patch": {
+        "summary": "Update application",
+        "description": "Sets or clears the application's owner (`ownerId`), the recruiter accountable for it. The new owner must be an active member who can see the application's job; they are notified. The change is recorded in the activity timeline and the audit log.",
+        "operationId": "updateApplication",
+        "tags": [
+          "Applications"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "candidateId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "jobId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "currentStageId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pipelineOrder": {
+                          "type": "number"
+                        },
+                        "ownerId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "appliedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "candidateId",
+                        "jobId",
+                        "currentStageId",
+                        "status",
+                        "source",
+                        "pipelineOrder",
+                        "ownerId",
+                        "appliedAt",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "nextCursor": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "hasMore": {
+                              "type": "boolean"
+                            },
+                            "limit": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "nextCursor",
+                            "hasMore",
+                            "limit"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ownerId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "ownerId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-harly-required-scopes": [
+          "applications:write"
+        ],
+        "x-harly-key-types": [
+          "secret"
+        ]
       }
     },
     "/api/v1/applications/{id}/move": {
@@ -9481,6 +9893,12 @@
                         "pipelineOrder": {
                           "type": "number"
                         },
+                        "ownerId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "appliedAt": {
                           "type": [
                             "string",
@@ -9502,6 +9920,7 @@
                         "status",
                         "source",
                         "pipelineOrder",
+                        "ownerId",
                         "appliedAt",
                         "createdAt",
                         "updatedAt"
@@ -9813,6 +10232,12 @@
                         "pipelineOrder": {
                           "type": "number"
                         },
+                        "ownerId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "appliedAt": {
                           "type": [
                             "string",
@@ -9834,6 +10259,7 @@
                         "status",
                         "source",
                         "pipelineOrder",
+                        "ownerId",
                         "appliedAt",
                         "createdAt",
                         "updatedAt"
@@ -10098,6 +10524,12 @@
                         "pipelineOrder": {
                           "type": "number"
                         },
+                        "ownerId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "appliedAt": {
                           "type": [
                             "string",
@@ -10119,6 +10551,7 @@
                         "status",
                         "source",
                         "pipelineOrder",
+                        "ownerId",
                         "appliedAt",
                         "createdAt",
                         "updatedAt"
@@ -10353,6 +10786,12 @@
                                       "pipelineOrder": {
                                         "type": "number"
                                       },
+                                      "ownerId": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
                                       "appliedAt": {
                                         "type": [
                                           "string",
@@ -10374,6 +10813,7 @@
                                       "status",
                                       "source",
                                       "pipelineOrder",
+                                      "ownerId",
                                       "appliedAt",
                                       "createdAt",
                                       "updatedAt"
@@ -10568,6 +11008,12 @@
                                       "pipelineOrder": {
                                         "type": "number"
                                       },
+                                      "ownerId": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
                                       "appliedAt": {
                                         "type": [
                                           "string",
@@ -10589,6 +11035,7 @@
                                       "status",
                                       "source",
                                       "pipelineOrder",
+                                      "ownerId",
                                       "appliedAt",
                                       "createdAt",
                                       "updatedAt"

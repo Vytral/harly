@@ -10,7 +10,6 @@ import {
   isNull,
   max,
   notInArray,
-  sql,
 } from "drizzle-orm";
 
 import { db } from "@harly/db";

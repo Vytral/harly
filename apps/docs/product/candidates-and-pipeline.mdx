@@ -104,6 +104,20 @@ directory or a pipeline. In the review queue only, Harly auto-advances to the
 next candidate after you submit a scorecard or move the application. After the
 last item, Harly shows that the queue is cleared.
 
+### Ask a teammate for feedback
+
+To get a colleague's opinion on an application, open the candidate, choose
+**Request feedback** in the **...** menu, pick one or more teammates, and add an
+optional note and a due date. You can ask people who can see the job and may
+give feedback, whether or not they're on the hiring team. Each person gets an
+in-app notification, and the application appears in their review queue as
+**Feedback requested**, in any stage, until they submit a scorecard for it.
+Submitting a scorecard on that application fulfils the request, and the
+overdue reminders that chase interview feedback also nudge requests that pass
+their due date (in the app only, not by email). You can withdraw an open request
+from the same dialog. Asking someone again refreshes their open request.
+Requesting feedback needs the `collab:write` permission.
+
 ## Customize your pipeline
 
 Stages belong to each job. Select **Edit stages** on the pipeline to add,
@@ -216,6 +230,70 @@ trash.
     alt="Harly global search finding a synthetic candidate and navigation destinations."
   />
 </Frame>
+
+## Owners and "My candidates"
+
+Every application can have an **owner**: the recruiter accountable for it. A new
+application gets the job's recruiter when its hiring team has exactly one;
+a candidate you add by hand otherwise gets you as the owner; all other
+applications start without an owner. Change it from the candidate (**Set owner**
+in the **...** menu, or the owner chip beside the application) or in bulk from
+the pipeline list, the board, or the candidates directory. The new owner is
+notified, and the change is recorded in the timeline and the audit log. You can
+pick people who can see the job. Setting an owner needs the `candidates:edit`
+permission on the job.
+
+**My candidates** filters the candidates directory and the pipeline to
+applications you own, plus applications nobody owns yet on jobs where you're on
+the hiring team. Owners show on board cards, pipeline rows and the directory.
+
+## Stage time limits and "No movement"
+
+Each stage can have a time limit, or SLA, in days. Set it in **Edit stages**; a
+stage without one uses the default of 14 days. An active application that has
+sat in its stage for at least that long is **over SLA**: its card, row or
+directory entry says so, and **No movement** on the pipeline and on
+**Candidates** shows only those applications. Time in a stage counts from the
+last stage move, or from when the application was created. Hired, rejected and
+withdrawn applications are never over SLA. The dashboard lists your over-SLA
+applications, longest overdue first, under **No movement**.
+
+## Saved views
+
+The **Views** button on **Candidates** and on the pipeline saves the filters you
+have set (search, job, stage, status, source, tag, **My candidates**,
+**No movement**, sort, and the pipeline's job and view) under a name. Apply,
+rename or delete a view from the same menu. Views are private to you and apply
+through your own permissions; to share a list with a colleague, send them its
+link. You can keep up to 25 views for each screen.
+
+## Merge duplicate candidates
+
+When Harly shows possible duplicates on a candidate, a user with the
+`candidates:edit` and `candidates:delete` permissions can choose **Merge** to
+fold the other profile into the one they're viewing (or the reverse, with
+**Keep ... instead**). The dialog first shows what moves, and asks you to choose
+a value for every profile field where the two profiles disagree. Skills are
+combined, and gaps in one profile are filled from the other.
+
+Everything the duplicate has moves to the survivor in one step: applications
+with their offers, interviews and scorecards, notes, files, messages and email
+threads, tags, tasks, consent and privacy request records, portal sign-in
+details, talent pool entries, referrals and documents. Harly refuses the merge,
+and tells you why, when:
+
+- both candidates have an application to the same job that is active or hired;
+- either has an open privacy request, or has already been anonymized;
+- you can't see one of them, or one of them has applications on jobs outside
+  your role's scope.
+
+The merged duplicate moves to the trash as a stub that points to the surviving
+candidate, so old links open the survivor. It can't be restored. Its name,
+contact details and other profile data are erased in the same step, so a later
+erasure request for the survivor leaves no second copy of the person's data;
+the consent and privacy records move to the survivor and are kept. The other
+email address is not kept as an alias. A merge cannot be undone, and it's
+recorded on the survivor's timeline and in the audit log.
 
 ## Talent pool
 
