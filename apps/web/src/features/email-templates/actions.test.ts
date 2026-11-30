@@ -17,6 +17,8 @@ vi.mock("@harly/db", () => {
     const result: Record<string, unknown> = {};
     result.from = () => result;
     result.where = () => result;
+    result.orderBy = () => result;
+    result.leftJoin = () => result;
     result.limit = () => Promise.resolve(mocks.selectQueue.shift() ?? []);
     return result;
   };
@@ -41,13 +43,18 @@ vi.mock("@harly/db", () => {
         fn: (tx: {
           select: typeof query;
           update: typeof mutation;
+          insert: typeof mutation;
+          delete: typeof mutation;
         }) => Promise<unknown>,
         options?: unknown,
       ) => {
         mocks.transactions.push(options);
-        return fn({ select: query, update: mutation });
+        return fn({ select: query, update: mutation, insert: mutation, delete: mutation });
       },
     },
+    emailTemplateVariants: {},
+    emailTemplateVersions: {},
+    user: {},
     emailTemplates: {
       id: {},
       workspaceId: {},
@@ -62,6 +69,11 @@ vi.mock("@/features/workspaces/permissions-server", () => ({
   requirePermission: mocks.requirePermission,
 }));
 vi.mock("@/lib/audit-log", () => ({ logAuditEvent: mocks.audit }));
+vi.mock("@harly/emails", () => ({ CustomTemplateEmail: () => null }));
+vi.mock("@/lib/email", () => ({ sendWorkspaceEmail: vi.fn() }));
+vi.mock("@/lib/email/branding", () => ({ getWorkspaceEmailBranding: vi.fn() }));
+vi.mock("@/server/api/ratelimit", () => ({ enforceRateLimit: vi.fn() }));
+vi.mock("@/features/workspaces/context", () => ({ getWorkspaceContext: vi.fn() }));
 vi.mock("@/lib/logger", () => ({ createLogger: () => ({ error: vi.fn() }) }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidatePath }));
 

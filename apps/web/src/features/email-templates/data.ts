@@ -12,10 +12,15 @@ import {
 } from "@/features/email-templates/interpolate";
 import { sanitizeTemplateHtml } from "@/features/email-templates/template-html.server";
 
-import type { EmailTemplateItem, TemplateType } from "./shared";
+import type { EmailTemplateItem, EmailTemplateVariantItem, TemplateType } from "./shared";
 import { SYSTEM_TEMPLATE_TYPES } from "./shared";
 
-export type { EmailTemplateItem, TemplateType } from "./shared";
+export type {
+  EmailTemplateItem,
+  EmailTemplateVariantItem,
+  EmailTemplateVersionItem,
+  TemplateType,
+} from "./shared";
 export { SYSTEM_TEMPLATE_TYPES } from "./shared";
 
 const templateColumns = {
@@ -28,19 +33,43 @@ const templateColumns = {
   updatedAt: emailTemplates.updatedAt,
 };
 
+async function variantsByTemplate(
+  workspaceId: string,
+): Promise<Map<string, EmailTemplateVariantItem[]>> {
+  const rows = await db
+    .select({
+      templateId: emailTemplateVariants.templateId,
+      locale: emailTemplateVariants.locale,
+      subject: emailTemplateVariants.subject,
+      body: emailTemplateVariants.body,
+    })
+    .from(emailTemplateVariants)
+    .where(eq(emailTemplateVariants.workspaceId, workspaceId))
+    .orderBy(emailTemplateVariants.locale);
+  const grouped = new Map<string, EmailTemplateVariantItem[]>();
+  for (const { templateId, ...variant } of rows) {
+    grouped.set(templateId, [...(grouped.get(templateId) ?? []), variant]);
+  }
+  return grouped;
+}
+
 export async function listEmailTemplates(): Promise<EmailTemplateItem[]> {
   const { organization: workspace } = await getWorkspaceContext();
 
-  const rows = await db
-    .select(templateColumns)
-    .from(emailTemplates)
-    .where(eq(emailTemplates.workspaceId, workspace.id))
-    .orderBy(desc(emailTemplates.updatedAt));
+  const [rows, variants] = await Promise.all([
+    db
+      .select(templateColumns)
+      .from(emailTemplates)
+      .where(eq(emailTemplates.workspaceId, workspace.id))
+      .orderBy(desc(emailTemplates.updatedAt)),
+    variantsByTemplate(workspace.id),
+  ]);
 
   return rows.map((row) => ({
     ...row,
     type: (row.type ?? "general") as TemplateType,
     updatedAt: row.updatedAt.toISOString(),
+    variants: variants.get(row.id) ?? [],
   }));
 }
 
@@ -60,9 +89,27 @@ export async function getEmailTemplate(
     )
     .limit(1);
 
-  return row
-    ? { ...row, type: (row.type ?? "general") as TemplateType, updatedAt: row.updatedAt.toISOString() }
-    : null;
+  if (!row) return null;
+  const variants = await db
+    .select({
+      locale: emailTemplateVariants.locale,
+      subject: emailTemplateVariants.subject,
+      body: emailTemplateVariants.body,
+    })
+    .from(emailTemplateVariants)
+    .where(
+      and(
+        eq(emailTemplateVariants.workspaceId, workspace.id),
+        eq(emailTemplateVariants.templateId, row.id),
+      ),
+    )
+    .orderBy(emailTemplateVariants.locale);
+  return {
+    ...row,
+    type: (row.type ?? "general") as TemplateType,
+    updatedAt: row.updatedAt.toISOString(),
+    variants,
+  };
 }
 
 type TemplateContent = { subject: string; body: string };

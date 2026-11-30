@@ -6255,7 +6255,27 @@
         "startWriting": "Start writing your message.",
         "unknownVariables": "{count, plural, one {Unknown variable: {variables}. It will be sent as-is.} other {Unknown variables: {variables}. They will be sent as-is.}}",
         "variablesTitle": "Variables",
-        "variablesHelp": "Place the cursor in the message, then choose a variable to insert it."
+        "variablesHelp": "Only variables this type of email can fill are listed. Place the cursor in the message, then choose one to insert it.",
+        "unavailableVariables": "{count, plural, one {{variables} has no value for this template type and would arrive blank. Remove it before saving.} other {{variables} have no value for this template type and would arrive blank. Remove them before saving.}}",
+        "sendTest": "Send me a test",
+        "testSent": "Test email sent to your address.",
+        "testFailed": "The test email could not be sent.",
+        "history": "History",
+        "historyTitle": "Earlier versions",
+        "historyHelp": "A template goes live as soon as it is saved. Each save keeps the text it replaced; restore one to put it back.",
+        "historyLoading": "Loading...",
+        "historyEmpty": "No earlier versions yet.",
+        "restore": "Restore",
+        "versionRestored": "Version restored.",
+        "languageLabel": "Language",
+        "defaultLanguage": "Default",
+        "addLanguage": "Add a language",
+        "removeLanguage": "Remove this language",
+        "languageHelpDefault": "The default text is sent to candidates whose language has no version of its own.",
+        "languageHelpVariant": "Candidates who read email in {language} receive this version.",
+        "saveLanguage": "Save {language} version",
+        "languageSaved": "{language} version saved.",
+        "languageRemoved": "{language} version removed."
       },
       "templatesManager": {
         "typeLabels": {
@@ -12573,7 +12593,21 @@
         "updateConflict": "Another template was updated at the same time. Please try again.",
         "updateFailed": "We could not update the template. Please try again.",
         "notFound": "We could not find this template.",
-        "activateConflict": "Another template was activated at the same time. Please try again."
+        "activateConflict": "Another template was activated at the same time. Please try again.",
+        "variablesUnavailable": "{variables} cannot be used in a {type} email: it has no value to fill in, so it would arrive blank. Remove it or pick another template type.",
+        "typeNames": {
+          "general": "general",
+          "interview_invite": "interview",
+          "rejection": "rejection",
+          "offer": "offer",
+          "screening": "screening",
+          "stage_change": "stage change"
+        },
+        "invalidLocale": "Choose a supported language.",
+        "testRateLimited": "You sent several test emails. Try again in a few minutes.",
+        "testSubjectPrefix": "[Test]",
+        "testNoSender": "Email sending is not configured. Set up your sender in Settings, Email, then try again.",
+        "testFailed": "The test email could not be sent. Check your email settings and try again."
       }
     },
     "emailDelivery": {
