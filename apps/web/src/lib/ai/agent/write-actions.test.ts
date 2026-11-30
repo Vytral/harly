@@ -755,7 +755,7 @@ describe("AI write results name the records they changed", () => {
       { applicationId: APP_ID, toStageId: STAGE_ID },
       { applicationId: APP_ID },
     ],
-    ["rejectCandidate", { applicationId: APP_ID }, { applicationId: APP_ID }],
+    ["rejectCandidate", { applicationId: APP_ID, reasonCode: null, note: null, sendEmail: false }, { applicationId: APP_ID }],
     [
       "createTask",
       { title: "Follow up", priority: "medium", jobId: JOB_ID, candidateId: null, applicationId: null },

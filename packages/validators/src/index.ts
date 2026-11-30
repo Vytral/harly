@@ -227,7 +227,22 @@ export const applicationCreateSchema = z.object({
   candidateId: z.uuid(),
   source: z.string().trim().min(1).max(60).optional(),
 });
-export const applicationMoveSchema = z.object({ toStageId: z.uuid() });
+/**
+ * Optional decision for `POST /applications/{id}/reject`, and for a move into a
+ * rejected stage. Every field has a default so existing integrations keep
+ * working: reason `other`; `sendEmail` true when rejecting directly and false
+ * when a stage move rejects.
+ */
+export const applicationRejectSchema = z.object({
+  reasonCode: z.string().trim().min(1).max(64).optional(),
+  note: z.string().trim().max(2000).optional(),
+  sendEmail: z.boolean().optional(),
+  templateId: z.uuid().nullable().optional(),
+});
+export const applicationMoveSchema = z.object({
+  toStageId: z.uuid(),
+  rejection: applicationRejectSchema.optional(),
+});
 export const applicationBulkCreateSchema = z.object({
   jobId: z.uuid(),
   candidateIds: z.array(z.uuid()).min(1).max(100),

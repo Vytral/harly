@@ -20,6 +20,11 @@ import {
   moveApplicationStage,
   updateApplicationStatus,
 } from "@/features/pipeline/actions";
+import { rejectionReasonLabels } from "@/features/rejection-reasons/data";
+import {
+  LEGACY_REJECTION_REASON_CODE,
+  rejectionReasonLabel,
+} from "@/features/rejection-reasons/shared";
 import {
   completeMyOpenTasks,
   createTask,
@@ -457,6 +462,22 @@ async function resolveAgentWritePreview(
           ...detail("Candidate", candidateName),
           ...detail("Role", application.jobTitle),
           ...detail("Current stage", stage?.name),
+          ...detail(
+            "Reason",
+            rejectionReasonLabel(
+              typeof input.reasonCode === "string" && input.reasonCode.trim()
+                ? input.reasonCode.trim()
+                : LEGACY_REJECTION_REASON_CODE,
+              await rejectionReasonLabels(workspaceId),
+            ),
+          ),
+          ...detail("Note", input.note),
+          ...detail(
+            "Candidate email",
+            input.sendEmail === true
+              ? "The rejection email is sent now"
+              : "No email is sent",
+          ),
         ],
       };
     }
@@ -835,6 +856,20 @@ const moveStageSchema = z.object({
 
 const rejectSchema = z.object({
   applicationId: z.string().min(1),
+  reasonCode: z
+    .string()
+    .trim()
+    .max(64)
+    .nullish()
+    .transform((value) => value || undefined),
+  note: z
+    .string()
+    .trim()
+    .max(2000)
+    .nullish()
+    .transform((value) => value || undefined),
+  /** Explicit: the model must say whether the candidate is emailed. */
+  sendEmail: z.boolean(),
 });
 
 const createTaskSchema = z.object({
@@ -1140,13 +1175,15 @@ const HANDLERS = {
       input: z.infer<typeof rejectSchema>,
       ctx: { workspaceId: string },
     ): Promise<WriteResult> => {
-      // No `rejection`: the tool contract has no reason/email fields, so the
-      // service records the legacy default reason ("Other") and sends the
-      // rejection email with the active template, as before.
       const res = await updateApplicationStatus({
         applicationIds: [input.applicationId],
         workspaceId: ctx.workspaceId,
         status: "rejected",
+        rejection: {
+          reasonCode: input.reasonCode ?? LEGACY_REJECTION_REASON_CODE,
+          note: input.note,
+          sendEmail: input.sendEmail,
+        },
       });
       return {
         success: res.success,

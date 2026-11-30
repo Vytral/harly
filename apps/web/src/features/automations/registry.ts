@@ -26,7 +26,9 @@ import {
   workspaceSettings,
   normalizeStageName,
 } from "@harly/db";
-import { actorCanActOnApplication, actorHasPermission } from "./runtime/workflow-permissions";
+import { ApiError } from "@harly/api";
+import { automationTransitionActor } from "@/features/applications/transition-actors";
+import { resolveStageByKind } from "@/features/pipeline/stage-resolver";
 
 import { decryptSecret } from "@/lib/crypto";
 import { createLogger } from "@/lib/logger";
@@ -666,20 +668,58 @@ async function loadTemplateValues(
 // move_stage — move the triggering application to a stage
 // ---------------------------------------------------------------------------
 
+const stageKindSchema = z.enum([
+  "applied",
+  "screening",
+  "interview",
+  "offer",
+  "hired",
+  "rejected",
+  "withdrawn",
+  "custom",
+]);
+
+/**
+ * How an application is sent to a rejected stage or rejected by status. Both
+ * default to reason "other"; `sendEmail` defaults differ by action (see each
+ * handler) and are documented in the automation docs.
+ */
+const rejectionConfigShape = {
+  /** Reason code from the workspace's rejection reasons. Default: "other". */
+  rejectionReasonCode: z.string().trim().min(1).max(64).optional(),
+  /** Internal note, never shown to the candidate. */
+  rejectionNote: z.string().trim().max(2000).optional(),
+  /** Whether the candidate receives the rejection email. */
+  sendEmail: z.boolean().optional(),
+};
+
 const moveStageSchema = z
   .object({
     /** Explicit target; otherwise the application from the trigger is used. */
     applicationId: z.string().min(1).optional(),
+    /** Preferred: an exact stage of the application's job. */
     toStageId: z.string().min(1).optional(),
-    /** Optional: target by stage name instead of id (resolved per job). */
+    /** Preferred over a name: the job's first active stage of this kind. */
+    toStageKind: stageKindSchema.optional(),
+    /**
+     * Legacy: target by stage name (resolved per job). Kept so existing
+     * workflows keep working; prefer `toStageId` or `toStageKind`.
+     */
     toStageName: z.string().min(1).optional(),
+    ...rejectionConfigShape,
   })
-  .refine((data) => Boolean(data.toStageId || data.toStageName), {
-    message: "Either toStageId or toStageName must be provided.",
-  });
+  .refine(
+    (data) => Boolean(data.toStageId || data.toStageKind || data.toStageName),
+    { message: "Provide toStageId, toStageKind or toStageName." },
+  );
 
 type ResolvedStage = { stageId: string } | { error: string } | null;
 
+/**
+ * Resolve the destination once, to a concrete stage id of the application's
+ * job. Precedence: id, then kind, then (legacy) name. From here on only the
+ * stage id and its stored kind decide behavior.
+ */
 async function resolveStageId(
   workspaceId: string,
   applicationId: string,
@@ -707,6 +747,25 @@ async function resolveStageId(
       )
       .limit(1);
     if (stage?.id) return { stageId: stage.id };
+  }
+  if (config.toStageKind) {
+    const [application] = await database
+      .select({ jobId: applications.jobId })
+      .from(applications)
+      .where(
+        and(
+          eq(applications.workspaceId, workspaceId),
+          eq(applications.id, applicationId),
+        ),
+      )
+      .limit(1);
+    if (!application) return null;
+    const stage = await resolveStageByKind(database, {
+      workspaceId,
+      jobId: application.jobId,
+      kind: config.toStageKind,
+    });
+    if (stage) return { stageId: stage.id };
   }
   if (config.toStageName) {
     // The name is the user's own input, so it is matched against active stages
@@ -740,7 +799,7 @@ async function resolveStageId(
     if (matches.length > 1) {
       const names = matches.map((stage) => `"${normalizeStageName(stage.name)}"`).join(", ");
       return {
-        error: `Stage name "${wanted}" is ambiguous: it matches more than one stage on this job (${names}). Use toStageId to pick one.`,
+        error: `Stage name "${wanted}" is ambiguous: it matches more than one stage on this job (${names}). Use toStageId or toStageKind to pick one.`,
       };
     }
     return null;
@@ -748,41 +807,63 @@ async function resolveStageId(
   return null;
 }
 
+/**
+ * The transition services refuse with typed errors (permission, stage, reason,
+ * conflict). An automation step reports them as a failed step instead of
+ * crashing the run.
+ */
+async function runTransitionStep<T>(
+  step: () => Promise<T>,
+): Promise<{ success: true; data: T } | { success: false; error: string }> {
+  try {
+    return { success: true, data: await step() };
+  } catch (error) {
+    if (error instanceof ApiError) return { success: false, error: error.message };
+    throw error;
+  }
+}
+
 const moveStageHandler: ActionHandler<z.infer<typeof moveStageSchema>> = {
   schema: moveStageSchema,
   requiresPermission: "candidates:move",
   label: "Move to stage",
   summarize: (input) =>
-    `Move to ${input.toStageName ?? input.toStageId}`,
+    `Move to ${input.toStageName ?? input.toStageKind ?? input.toStageId}`,
   async run(input, ctx) {
     const { applicationId } = effectiveTarget(ctx);
     if (!applicationId) return { success: false, error: "No application in trigger payload." };
-    const scope = await actorCanActOnApplication(
-      ctx.database ?? db,
-      ctx.workspaceId,
-      ctx.actorUserId,
-      applicationId,
-    );
-    if (!scope.ok) return { success: false, error: scope.reason };
 
     const resolved = await resolveStageId(ctx.workspaceId, applicationId, input, ctx.database);
     if (!resolved) return { success: false, error: "Target stage not found for this job." };
     if ("error" in resolved) return { success: false, error: resolved.error };
-    const stageId = resolved.stageId;
 
-    const updated = await moveApplicationStageForApi({
-      workspaceId: ctx.workspaceId,
-      applicationId,
-      toStageId: stageId,
-      actorId: ctx.actorUserId,
-      retryOnConflict: true,
-      automationRunId: ctx.runId,
-      database: ctx.database,
-    });
-
+    // A hired or rejected destination is a decision: the service routes it
+    // through hire / reject, which need their own permission. Rejecting here
+    // records reason "other" and sends no email unless configured.
+    const result = await runTransitionStep(() =>
+      moveApplicationStageForApi({
+        workspaceId: ctx.workspaceId,
+        applicationId,
+        toStageId: resolved.stageId,
+        rejection: {
+          reasonCode: input.rejectionReasonCode,
+          note: input.rejectionNote,
+          sendEmail: input.sendEmail,
+        },
+        actor: automationTransitionActor({
+          database: ctx.database ?? db,
+          workspaceId: ctx.workspaceId,
+          actorUserId: ctx.actorUserId,
+        }),
+        retryOnConflict: true,
+        automationRunId: ctx.runId,
+        database: ctx.database,
+      }),
+    );
+    if (!result.success) return result;
     return {
       success: true,
-      data: { applicationId: updated.id, toStageId: updated.currentStageId },
+      data: { applicationId: result.data.id, toStageId: result.data.currentStageId },
     };
   },
 };
@@ -795,6 +876,7 @@ const setStatusSchema = z.object({
   /** Explicit target; otherwise the application from the trigger is used. */
   applicationId: z.string().min(1).optional(),
   status: z.enum(["active", "hired", "rejected", "withdrawn"]),
+  ...rejectionConfigShape,
 });
 
 const setStatusHandler: ActionHandler<z.infer<typeof setStatusSchema>> = {
@@ -806,57 +888,44 @@ const setStatusHandler: ActionHandler<z.infer<typeof setStatusSchema>> = {
     const database = ctx.database ?? db;
     const { applicationId } = effectiveTarget(ctx);
     if (!applicationId) return { success: false, error: "No application in trigger payload." };
-    const scope = await actorCanActOnApplication(
-      database,
-      ctx.workspaceId,
-      ctx.actorUserId,
-      applicationId,
-    );
-    if (!scope.ok) return { success: false, error: scope.reason };
 
-    // Rejecting is its own permission; the handler-level gate is candidates:edit.
-    if (input.status === "rejected") {
-      const allowed = await actorHasPermission(
-        database,
-        ctx.workspaceId,
-        ctx.actorUserId,
-        "candidates:reject",
-      );
-      if (!allowed.ok) {
-        return {
-          success: false,
-          error: allowed.reason ?? "Workflow actor lacks permission: candidates:reject.",
-        };
-      }
-    }
-
-    if (input.status === "hired" || input.status === "rejected") {
-      const updated = await (input.status === "hired"
-        ? hireApplicationForApi
-        : rejectApplicationForApi)({
-        workspaceId: ctx.workspaceId,
-        applicationId,
-        actorId: ctx.actorUserId,
-        automationRunId: ctx.runId,
-        database: ctx.database,
-      });
-      return {
-        success: true,
-        data: { applicationId: updated.id, status: updated.status },
-      };
-    }
-
-    const updated = await setApplicationStatusForWorkflow({
+    // The core derives the permission from the transition (rejecting needs
+    // candidates:reject) and checks the creator's role and job scope.
+    const base = {
       workspaceId: ctx.workspaceId,
       applicationId,
-      status: input.status,
-      actorId: ctx.actorUserId,
+      actor: automationTransitionActor({
+        database,
+        workspaceId: ctx.workspaceId,
+        actorUserId: ctx.actorUserId,
+      }),
       automationRunId: ctx.runId,
-      retryOnConflict: true,
-      database,
+      database: ctx.database,
+    };
+    const result = await runTransitionStep(() => {
+      if (input.status === "hired") return hireApplicationForApi(base);
+      if (input.status === "rejected") {
+        return rejectApplicationForApi({
+          ...base,
+          rejection: {
+            reasonCode: input.rejectionReasonCode,
+            note: input.rejectionNote,
+            sendEmail: input.sendEmail,
+          },
+        });
+      }
+      return setApplicationStatusForWorkflow({
+        ...base,
+        status: input.status,
+        sendEmail: input.sendEmail,
+        retryOnConflict: true,
+      });
     });
-
-    return { success: true, data: { applicationId: updated.id, status: updated.status } };
+    if (!result.success) return result;
+    return {
+      success: true,
+      data: { applicationId: result.data.id, status: result.data.status },
+    };
   },
 };
 

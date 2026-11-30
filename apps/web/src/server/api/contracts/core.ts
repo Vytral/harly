@@ -16,6 +16,8 @@ export type ContractResponse<T extends z.ZodTypeAny = z.ZodTypeAny> = {
 
 export type ContractRequestBody<T extends z.ZodTypeAny = z.ZodTypeAny> = {
   description?: string;
+  /** Default true. When false, an empty body is read as `{}`. */
+  required?: boolean;
   schema: T;
   examples?: Record<string, { summary?: string; value: unknown }>;
 };
@@ -96,12 +98,27 @@ function parseObject<T extends z.ZodObject<z.ZodRawShape> | undefined>(
   return schema.parse(parsed) as z.infer<NonNullable<T>>;
 }
 
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
 async function parseBody(
   request: Request,
   bodySchema?: ContractRequestBody | z.ZodTypeAny,
 ) {
   if (!bodySchema) return undefined;
   if (request.method === "GET" || request.method === "DELETE") return undefined;
+  const optional = "required" in bodySchema && bodySchema.required === false;
+  if (optional) {
+    // Only a truly empty body counts as "not sent"; malformed JSON still fails.
+    const text = await request.text();
+    const json = text.trim() === "" ? {} : parseJson(text);
+    return unwrapSchema(bodySchema).parse(json);
+  }
   const json = await request.json().catch(() => null);
   return unwrapSchema(bodySchema).parse(json);
 }

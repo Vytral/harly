@@ -9081,6 +9081,7 @@
     "/api/v1/applications/{id}/move": {
       "post": {
         "summary": "Move application",
+        "description": "Moves the application to a stage of its job. A destination of kind `hired` or `rejected` is a decision: it needs the `applications:hire` / `applications:reject` scope and behaves like `/hire` or `/reject`. For a rejected stage the optional `rejection` carries the decision; its defaults are reason `other` and no candidate email.",
         "operationId": "moveApplication",
         "tags": [
           "Applications"
@@ -9356,6 +9357,36 @@
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "rejection": {
+                    "type": "object",
+                    "properties": {
+                      "reasonCode": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "note": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "sendEmail": {
+                        "type": "boolean"
+                      },
+                      "templateId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -9382,6 +9413,7 @@
     "/api/v1/applications/{id}/reject": {
       "post": {
         "summary": "Reject application",
+        "description": "Rejects the application and closes its open offers. The body is optional: without it the reason is `other` and the candidate receives the rejection email. Send `reasonCode` (a code from the workspace's rejection reasons), an internal `note`, `sendEmail: false` to reject silently, or `templateId` to choose the email template.",
         "operationId": "rejectApplication",
         "tags": [
           "Applications"
@@ -9613,6 +9645,43 @@
             }
           }
         },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reasonCode": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "sendEmail": {
+                    "type": "boolean"
+                  },
+                  "templateId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
         "security": [
           {
             "bearerAuth": []
@@ -9629,6 +9698,7 @@
     "/api/v1/applications/{id}/hire": {
       "post": {
         "summary": "Hire application",
+        "description": "Marks the application hired, closes its open offers and withdraws the candidate's other active applications.",
         "operationId": "hireApplication",
         "tags": [
           "Applications"

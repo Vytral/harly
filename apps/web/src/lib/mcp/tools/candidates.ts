@@ -1469,7 +1469,7 @@ const applicationsMoveStage = defineMcpTool({
   name: "applications_move_stage",
   title: "Move application to a stage",
   description:
-    "Move one application to another stage of the same job, by stageId or by exact stageName (see pipeline_list_stages or applications_get availableStages). The application's status follows the stage (moving to a hired-type stage hires, to a rejected-type stage rejects without a reason, so prefer applications_reject for rejections). If the stage has candidate update emails enabled, the candidate is emailed. Moving to the stage it is already in changes nothing. Returns the old and new stage.",
+    "Move one application to another stage of the same job, by stageId or by exact stageName (see pipeline_list_stages or applications_get availableStages). Only for stages that keep the application open: a stage that hires or rejects is refused (use applications_set_status 'hired' or applications_reject). The candidate is emailed only on a forward move into a stage with candidate update emails enabled, never on a backward move. Moving to the stage it is already in changes nothing. Returns the old and new stage.",
   group: "pipeline",
   scope: "candidates:write",
   permission: "candidates:move",
@@ -1496,7 +1496,10 @@ const applicationsMoveStage = defineMcpTool({
         workspaceId: ctx.workspaceId,
       }),
     );
-    if (!result.success) failure(result.error, "Could not move the application.");
+    if (!result.success) {
+      rejectDecisionDestination(result);
+      failure(result.error, "Could not move the application.");
+    }
     const after = await activeStagesForApplication(ctx.workspaceId, input.applicationId);
     return {
       applicationId: input.applicationId,
@@ -1509,11 +1512,25 @@ const applicationsMoveStage = defineMcpTool({
   },
 });
 
+/**
+ * A rejected or hired destination is a decision, never a plain move: tell the
+ * agent which tool records it (with the reason / confirmation it needs).
+ */
+function rejectDecisionDestination(result: { code?: string; decision?: "rejected" | "hired" }): void {
+  if (result.code !== "decisionRequired") return;
+  throw new McpToolError(
+    result.decision === "hired"
+      ? "That stage hires the candidate, so it cannot be a plain move. Use applications_set_status with status 'hired' (after the user confirmed the hire)."
+      : "That stage rejects the candidate, so it cannot be a plain move. Use applications_reject with a reason from pipeline_list_rejection_reasons and an explicit sendEmail.",
+    "invalid_input",
+  );
+}
+
 const applicationsBulkMove = defineMcpTool({
   name: "applications_bulk_move",
   title: "Move several applications to a stage",
   description:
-    "Move up to 100 applications of the SAME job to one target stage in a single step (all-or-nothing: if any application is not accessible or belongs to another job, nothing moves). Same effects as applications_move_stage, including candidate update emails and status changes for hired/rejected-type stages. Get stage ids from pipeline_list_stages and application ids from applications_search.",
+    "Move up to 100 applications of the SAME job to one target stage in a single step (all-or-nothing: if any application is not accessible or belongs to another job, nothing moves). Same effects as applications_move_stage, including candidate update emails for forward moves. Stages that hire or reject are not valid destinations: use applications_set_status / applications_reject. Get stage ids from pipeline_list_stages and application ids from applications_search.",
   group: "pipeline",
   scope: "candidates:write",
   permission: "candidates:move",
@@ -1527,7 +1544,10 @@ const applicationsBulkMove = defineMcpTool({
     const result = await guard(() =>
       bulkMoveApplications({ applicationIds, toStageId: input.stageId, workspaceId: ctx.workspaceId }),
     );
-    if (!result.success) failure(result.error, "Could not move the applications.");
+    if (!result.success) {
+      rejectDecisionDestination(result);
+      failure(result.error, "Could not move the applications.");
+    }
     return { moved: applicationIds.length, stageId: input.stageId, applicationIds, emailWarning: result.emailWarning ?? null };
   },
 });
@@ -1581,7 +1601,7 @@ const applicationsSetStatus = defineMcpTool({
   name: "applications_set_status",
   title: "Set application status",
   description:
-    "Change the outcome of up to 100 applications: 'hired' marks them hired (moves to the job's hired stage), 'withdrawn' records that the candidate dropped out, 'active' reopens a rejected, withdrawn or hired application in the pipeline. May email the candidate according to the stage's email settings. To reject, use applications_reject (it records a reason). Returns the new status for the ids.",
+    "Change the outcome of up to 100 applications: 'hired' marks them hired (moves to the job's hired stage), 'withdrawn' records that the candidate dropped out, 'active' reopens a rejected, withdrawn or hired application in the pipeline and does NOT email the candidate unless sendEmail is true. Hiring withdraws the candidate's other active applications and closes the application's open offers; withdrawing closes its open offers. To reject, use applications_reject (it records a reason). Returns the new status for the ids.",
   group: "pipeline",
   scope: "candidates:write",
   permission: "candidates:edit",
@@ -1589,11 +1609,17 @@ const applicationsSetStatus = defineMcpTool({
   input: z.object({
     applicationIds: z.array(z.uuid()).min(1).max(100).describe("Application ids to change."),
     status: z.enum(["hired", "withdrawn", "active"]).describe("New status."),
+    sendEmail: z.boolean().optional().describe("Only for status 'active': true emails the candidate the stage update (when the stage allows it). Default false."),
   }),
   async run(input, ctx) {
     const applicationIds = [...new Set(input.applicationIds)];
     const result = await guard(() =>
-      updateApplicationStatus({ applicationIds, workspaceId: ctx.workspaceId, status: input.status }),
+      updateApplicationStatus({
+        applicationIds,
+        workspaceId: ctx.workspaceId,
+        status: input.status,
+        ...(input.status === "active" ? { reactivation: { sendEmail: input.sendEmail ?? false } } : {}),
+      }),
     );
     if (!result.success) failure(result.error, "Could not change the status.");
     return { updated: applicationIds.length, applicationIds, status: input.status, emailWarning: result.emailWarning ?? null };

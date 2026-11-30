@@ -12351,7 +12351,11 @@
         "stageNotFoundOrArchived": "That stage couldn't be found, or it has been archived.",
         "unableToUpdateStatus": "Couldn't update the status. Try again.",
         "unableToUpdateStageEmail": "Couldn't update the stage email. Try again.",
-        "concurrencyConflict": "This application was changed by another recruiter. Refresh and try again."
+        "concurrencyConflict": "This application was changed by another recruiter. Refresh and try again.",
+        "permissionDenied": "You don't have permission to make this change.",
+        "decisionRequiredRejected": "That stage rejects candidates. Reject the application and choose a reason instead of moving it.",
+        "decisionRequiredHired": "That stage hires candidates. Confirm the hire instead of moving the application.",
+        "offerSigningRevocationFailed": "An open offer's signature request couldn't be revoked, so nothing was changed. Try again, or withdraw the offer first."
       },
       "emails": {
         "notQueued": "The candidate email could not be queued, so it won't be sent automatically. Send it manually, or check Settings → Email → Delivery log.",
