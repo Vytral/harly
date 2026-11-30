@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   getCareerPageData: vi.fn(),
   getWorkspaceAiStatus: vi.fn(),
   countCandidatePool: vi.fn(),
-  listJobsWithStats: vi.fn(),
+  getJobOverviewCounts: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({ notFound: mocks.notFound }));
@@ -30,12 +30,12 @@ vi.mock("@/features/workspaces/context", () => ({ getWorkspaceContext: mocks.get
 vi.mock("@/features/jobs/data", () => ({
   getDashboardJob: mocks.getDashboardJob,
   listWorkspaceDepartments: mocks.listWorkspaceDepartments,
-  listJobsWithStats: mocks.listJobsWithStats,
 }));
 vi.mock("@/features/jobs/hiring-team-data", () => ({
   listJobHiringTeam: mocks.listJobHiringTeam,
   listWorkspaceMembers: mocks.listWorkspaceMembers,
 }));
+vi.mock("@/features/jobs/overview", () => ({ getJobOverviewCounts: mocks.getJobOverviewCounts }));
 vi.mock("@/features/career-page/data", () => ({ getCareerPageData: mocks.getCareerPageData }));
 vi.mock("@/lib/ai/config", () => ({ getWorkspaceAiStatus: mocks.getWorkspaceAiStatus }));
 vi.mock("@/features/matching/data", () => ({ countCandidatePool: mocks.countCandidatePool }));
@@ -60,7 +60,7 @@ describe("job editor page (fullscreen)", () => {
     mocks.getCareerPageData.mockResolvedValue(null);
     mocks.getWorkspaceAiStatus.mockResolvedValue({});
     mocks.countCandidatePool.mockResolvedValue(0);
-    mocks.listJobsWithStats.mockResolvedValue([]);
+    mocks.getJobOverviewCounts.mockResolvedValue(null);
   });
 
   it("returns not found for a job outside the caller's scope without loading its hiring team", async () => {

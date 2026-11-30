@@ -62,6 +62,8 @@ export type OfferInboxItem = {
   requiresApproval: boolean;
   viewerCanApprove: boolean;
   expiresAt: string | null;
+  /** Still open although its respond-by date has passed (the expiry job has not run yet). */
+  pastDeadline: boolean;
   sentAt: string | null;
   createdAt: string;
   ownerId: string;
@@ -251,6 +253,8 @@ export async function listOffersInbox(filters: OfferInboxFilters = {}): Promise<
         derived.approvalStatus === "pending" &&
         history[0]?.requestedById !== actor.userId,
       expiresAt: row.expiresAt?.toISOString() ?? null,
+      pastDeadline:
+        (row.status === "draft" || row.status === "sent") && row.expiresAt !== null && row.expiresAt < now,
       sentAt: row.sentAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
       ownerId: row.ownerId,

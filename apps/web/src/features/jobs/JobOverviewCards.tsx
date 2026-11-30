@@ -3,7 +3,7 @@ import type { Route } from "next";
 import { ArrowRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { interviewTypeLabel, type UpcomingInterviewItem } from "@/features/interviews/shared";
 import { stageLabel } from "@/features/pipeline/stage-label";
@@ -44,10 +44,10 @@ export function JobOverviewPipeline({
 
   return (
     <Card className="gap-3 py-4">
-      <CardHeader className="flex-row items-center justify-between px-5">
+      <div className="flex items-center justify-between gap-3 px-5">
         <CardTitle>{tPipeline("title")}</CardTitle>
         <CardLink href={`/dashboard/pipeline?jobId=${jobId}`}>{tPipeline("open")}</CardLink>
-      </CardHeader>
+      </div>
       <CardContent className="space-y-3 px-5">
         {total === 0 ? (
           <p className="text-[13px] text-soft-ink">{tPipeline("empty")}</p>
@@ -82,10 +82,10 @@ export function JobOverviewInterviews({ interviews }: { interviews: UpcomingInte
   const tLabels = useTranslations("labels.interviews");
   return (
     <Card className="gap-3 py-4">
-      <CardHeader className="flex-row items-center justify-between px-5">
+      <div className="flex items-center justify-between gap-3 px-5">
         <CardTitle>{tInterviews("title")}</CardTitle>
         <CardLink href="/dashboard/calendars">{tInterviews("calendar")}</CardLink>
-      </CardHeader>
+      </div>
       <CardContent className="px-5">
         {interviews.length === 0 ? (
           <p className="text-[13px] text-soft-ink">{tInterviews("empty")}</p>
@@ -137,9 +137,9 @@ export function JobOverviewActivity({ items }: { items: JobActivityItem[] }) {
 
   return (
     <Card className="gap-3 py-4">
-      <CardHeader className="px-5">
+      <div className="px-5">
         <CardTitle>{tActivity("title")}</CardTitle>
-      </CardHeader>
+      </div>
       <CardContent className="px-5">
         {items.length === 0 ? (
           <p className="text-[13px] text-soft-ink">{tActivity("empty")}</p>
@@ -179,10 +179,10 @@ export function JobOverviewTeam({
   const roleLabel = { recruiter: tRoles("recruiter"), hiring_manager: tRoles("hiringManager"), interviewer: tRoles("interviewer") };
   return (
     <Card className="gap-3 py-4">
-      <CardHeader className="flex-row items-center justify-between px-4">
+      <div className="flex items-center justify-between gap-3 px-4">
         <CardTitle>{tTeam("title")}</CardTitle>
         {canManage ? <CardLink href={`/dashboard/jobs/${jobId}/edit`}>{tTeam("manage")}</CardLink> : null}
-      </CardHeader>
+      </div>
       <CardContent className="px-4">
         {team.length === 0 ? (
           <p className="text-[13px] text-soft-ink">{tTeam("empty")}</p>

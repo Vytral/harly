@@ -4,11 +4,8 @@ import { ExternalLink } from "lucide-react";
 import { JobStatusBadge } from "@/components/ui/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { updateJobAction } from "@/features/jobs/actions";
-import {
-  getDashboardJob,
-  listJobsWithStats,
-  listWorkspaceDepartments,
-} from "@/features/jobs/data";
+import { getDashboardJob, listWorkspaceDepartments } from "@/features/jobs/data";
+import { getJobOverviewCounts } from "@/features/jobs/overview";
 import { getCareerPageData } from "@/features/career-page/data";
 import {
   listJobHiringTeam,
@@ -64,7 +61,7 @@ export default async function DashboardJobEditPage({
     candidatePoolCount,
     careerPageData,
     canEditJobs,
-    allJobStats,
+    counts,
     canPublish,
     canCreate,
     canDelete,
@@ -80,7 +77,7 @@ export default async function DashboardJobEditPage({
       countCandidatePool(workspace.id),
       getCareerPageData(workspace.slug),
       can("jobs:edit"),
-      listJobsWithStats(),
+      getJobOverviewCounts(jobId),
       can("jobs:publish"),
       can("jobs:create"),
       can("jobs:delete"),
@@ -93,7 +90,6 @@ export default async function DashboardJobEditPage({
     canEditJobs && result.job.status === "draft"
       ? await listEligibleApprovers(workspace.id, result.job, user.id)
       : [];
-  const stats = allJobStats.find((row) => row.id === jobId);
 
   const { job } = result;
   const appUrl = getHarlyPublicOrigin();
@@ -123,7 +119,7 @@ export default async function DashboardJobEditPage({
           jobTitle={job.title}
           status={job.status}
           workspaceSlug={workspace.slug}
-          activeApplications={stats?.activeApplicants ?? 0}
+          activeApplications={counts?.active ?? 0}
           permissions={{ canEdit: canEditJobs, canCreate, canDelete, canReject }}
           redirectAfterTrash
         />
@@ -155,7 +151,7 @@ export default async function DashboardJobEditPage({
             canEdit={canEditJobs}
             canReject={canReject}
             hasPendingApproval={Boolean(approval.pending)}
-            activeApplications={stats?.activeApplicants ?? 0}
+            activeApplications={counts?.active ?? 0}
           />
           <JobApprovalPanel
             key="approval"

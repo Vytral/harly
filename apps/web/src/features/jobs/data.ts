@@ -5,6 +5,7 @@ import {
   asc,
   desc,
   eq,
+  exists,
   inArray,
   isNotNull,
   isNull,
@@ -17,6 +18,7 @@ import {
   applicationQuestions,
   applications,
   candidateReferrals,
+  candidates,
   defaultStageRows,
   jobHiringTeam,
   jobStages,
@@ -233,6 +235,19 @@ export async function listJobsWithStats() {
       and(
         eq(applications.workspaceId, workspace.id),
         eq(applications.jobId, jobs.id),
+        // A trashed candidate leaves the counts, as it leaves the pipeline board.
+        exists(
+          db
+            .select({ id: candidates.id })
+            .from(candidates)
+            .where(
+              and(
+                eq(candidates.id, applications.candidateId),
+                eq(candidates.workspaceId, workspace.id),
+                isNull(candidates.deletedAt),
+              ),
+            ),
+        ),
       ),
     )
     .where(

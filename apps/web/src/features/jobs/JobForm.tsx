@@ -687,6 +687,7 @@ export function JobForm({
           topBar={
           <JobEditorTopBar
             onExit={handleExit}
+            exitLabel={job ? "job" : "jobs"}
             title={title}
             eyebrow={eyebrow}
             statusBadge={statusBadge}

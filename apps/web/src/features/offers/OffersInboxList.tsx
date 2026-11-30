@@ -21,11 +21,9 @@ export function offerCandidateHref(item: Pick<OfferInboxItem, "candidateId" | "a
 export function OffersInboxList({
   items,
   showJob = true,
-  now = Date.now(),
 }: {
   items: OfferInboxItem[];
   showJob?: boolean;
-  now?: number;
 }) {
   const t = useTranslations("features.offers.inbox");
   const tStatus = useTranslations("features.offers.offersPanel.statusLabel");
@@ -33,8 +31,6 @@ export function OffersInboxList({
   return (
     <Card className="gap-0 divide-y divide-hairline overflow-hidden py-0">
       {items.map((item) => {
-        const open = item.status === "draft" || item.status === "sent";
-        const overdue = open && item.expiresAt !== null && new Date(item.expiresAt).getTime() < now;
         return (
           <div key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 sm:px-5">
             <div className="min-w-0 flex-1 basis-56">
@@ -65,7 +61,7 @@ export function OffersInboxList({
             </div>
             <p className="w-40 text-right text-[12.5px] tabular-nums text-soft-ink max-sm:w-full max-sm:text-left">
               {item.expiresAt ? (
-                <span className={overdue ? "font-medium text-warning" : undefined}>
+                <span className={item.pastDeadline ? "font-medium text-warning" : undefined}>
                   {t("respondBy")} <ShortDate value={item.expiresAt} />
                 </span>
               ) : (
