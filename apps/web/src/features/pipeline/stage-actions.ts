@@ -41,6 +41,8 @@ const createInputSchema = jobStageCreateSchema.extend({ jobId: jobIdSchema });
 const updateInputSchema = jobStageUpdateSchema.extend({
   jobId: jobIdSchema,
   stageId: z.uuid(),
+  /** What candidates see instead of the stage name. Null or blank clears it. The public API does not expose it. */
+  publicName: z.string().trim().max(120).nullish(),
 });
 const reorderInputSchema = jobStageReorderSchema.extend({ jobId: jobIdSchema });
 const archiveInputSchema = jobStageArchiveSchema.extend({
