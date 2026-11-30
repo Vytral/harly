@@ -17,14 +17,14 @@
   },
   "dependencies": {
     "@harly/config": "workspace:*",
+    "@harly/storage": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "postgres": "^3.4.10",
-    "@harly/storage": "workspace:*"
+    "postgres": "^3.4.10"
   },
   "devDependencies": {
     "dotenv": "^17.4.2",
-    "tsx": "^4.23.13",
-    "drizzle-kit": "^0.31.11"
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.15"
   },
   "exports": {
     ".": "./src/index.ts",

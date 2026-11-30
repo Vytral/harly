@@ -21,7 +21,7 @@
     "resend": "^6.41.0"
   },
   "devDependencies": {
-    "@types/node": "^22",
+    "@types/node": "^22.20.7",
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0"
