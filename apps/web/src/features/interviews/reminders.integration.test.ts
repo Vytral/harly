@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import {
   db,
@@ -122,9 +122,10 @@ describe.skipIf(!runPipelineIntegration)("interview reminders and feedback chasi
     it("asks the lead and the panel for feedback once an interview has ended, even before it is closed", async () => {
       const row = await interview({ scheduledAt: endedAgo(2) });
 
+      // The sweep is global; the test database may hold other workspaces' interviews.
       const { feedbackRequests } = await chaseInterviewFeedback();
 
-      expect(feedbackRequests).toBe(2);
+      expect(feedbackRequests).toBeGreaterThanOrEqual(2);
       const requests = await db
         .select()
         .from(interviewFeedbackRequests)
@@ -135,39 +136,56 @@ describe.skipIf(!runPipelineIntegration)("interview reminders and feedback chasi
       expect(requests[0]!.dueAt.getTime()).toBe(endedAt + 48 * HOUR);
       // Not overdue yet: nobody is nudged.
       expect(m.enqueue).not.toHaveBeenCalled();
-      expect((await chaseInterviewFeedback()).feedbackRequests).toBe(0);
+      // Running again creates nothing new for this interview.
+      await chaseInterviewFeedback();
+      const again = await db
+        .select({ id: interviewFeedbackRequests.id })
+        .from(interviewFeedbackRequests)
+        .where(eq(interviewFeedbackRequests.interviewId, row.id));
+      expect(again).toHaveLength(2);
     });
 
     it("does not ask for feedback on an interview that is still running or was canceled", async () => {
-      await interview({ scheduledAt: new Date(Date.now() - 20 * 60_000) });
-      await interview({ scheduledAt: endedAgo(5), status: "canceled" });
-      expect((await chaseInterviewFeedback()).feedbackRequests).toBe(0);
+      const running = await interview({ scheduledAt: new Date(Date.now() - 20 * 60_000) });
+      const canceled = await interview({ scheduledAt: endedAgo(5), status: "canceled" });
+      await chaseInterviewFeedback();
+      const created = await db
+        .select({ id: interviewFeedbackRequests.id })
+        .from(interviewFeedbackRequests)
+        .where(inArray(interviewFeedbackRequests.interviewId, [running.id, canceled.id]));
+      expect(created).toHaveLength(0);
     });
 
+    // The sweep is global, so these look at this workspace's rows only.
+    const nudgesFor = async (userId?: string) =>
+      (
+        await db
+          .select({ userId: notifications.userId, type: notifications.type })
+          .from(notifications)
+          .where(eq(notifications.workspaceId, fx.workspaceId))
+      ).filter((n) => !userId || n.userId === userId);
+
     it("nudges whoever is overdue, in the app and by email, then waits a day", async () => {
-      const row = await interview({ scheduledAt: endedAgo(60) });
+      await interview({ scheduledAt: endedAgo(60) });
       // The requests are created already overdue (the interview ended 60h ago,
       // feedback was due after 48h), so the same run nudges.
       const nudgedAt = new Date();
-      const first = await chaseInterviewFeedback(nudgedAt);
-      expect(first.nudged).toBe(2);
-      const inApp = await db
-        .select({ userId: notifications.userId, type: notifications.type, href: notifications.href })
-        .from(notifications)
-        .where(eq(notifications.workspaceId, fx.workspaceId));
+      await chaseInterviewFeedback(nudgedAt);
+
+      const inApp = await nudgesFor();
       expect(inApp.map((n) => n.userId).sort()).toEqual([lead, panelist].sort());
       expect(inApp.every((n) => n.type === "interview.feedback_due")).toBe(true);
-      expect(kinds().filter((k) => k === "interview.interviewer")).toHaveLength(2);
+      const emails = m.enqueue.mock.calls.filter(
+        ([workspaceId, kind]) => workspaceId === fx.workspaceId && kind === "interview.interviewer",
+      );
+      expect(emails).toHaveLength(2);
 
       // Not again on the next run.
-      const again = await chaseInterviewFeedback(new Date(nudgedAt.getTime() + HOUR));
-      expect(again.nudged).toBe(0);
+      await chaseInterviewFeedback(new Date(nudgedAt.getTime() + HOUR));
+      expect(await nudgesFor()).toHaveLength(2);
       // A day later, once more.
-      const later = await chaseInterviewFeedback(
-        new Date(nudgedAt.getTime() + (FEEDBACK_NUDGE_EVERY_HOURS + 1) * HOUR),
-      );
-      expect(later.nudged).toBe(2);
-      expect(row.id).toBeTruthy();
+      await chaseInterviewFeedback(new Date(nudgedAt.getTime() + (FEEDBACK_NUDGE_EVERY_HOURS + 1) * HOUR));
+      expect(await nudgesFor()).toHaveLength(4);
     });
 
     it("stops nudging after the maximum, and never nudges someone who gave feedback", async () => {
@@ -181,13 +199,12 @@ describe.skipIf(!runPipelineIntegration)("interview reminders and feedback chasi
           and(eq(interviewFeedbackRequests.interviewId, row.id), eq(interviewFeedbackRequests.userId, panelist)),
         );
 
-      let total = 0;
       for (let round = 0; round < FEEDBACK_MAX_NUDGES + 2; round += 1) {
-        const at = new Date(Date.now() + round * (FEEDBACK_NUDGE_EVERY_HOURS + 1) * HOUR);
-        total += (await chaseInterviewFeedback(at)).nudged;
+        await chaseInterviewFeedback(new Date(Date.now() + round * (FEEDBACK_NUDGE_EVERY_HOURS + 1) * HOUR));
       }
       // Only the lead, and only up to the cap.
-      expect(total).toBe(FEEDBACK_MAX_NUDGES);
+      expect(await nudgesFor(panelist)).toHaveLength(0);
+      expect(await nudgesFor(lead)).toHaveLength(FEEDBACK_MAX_NUDGES);
     });
   });
 });

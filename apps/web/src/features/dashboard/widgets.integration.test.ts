@@ -124,19 +124,31 @@ describe.skipIf(!runPipelineIntegration)("dashboard widgets: permission and scop
     expect(full).toEqual(expect.arrayContaining([fx.candidateA, fx.candidateB]));
   });
 
-  it("interviews widget: unauthorized gets nothing, scoped sees interviews on assigned jobs", async () => {
+  it("interviews widget: unauthorized gets nothing, an interviewer sees only their own on assigned jobs, a manager sees all", async () => {
     actAs("plain");
     await expect(getTodayInterviews()).resolves.toMatchObject({ total: 0, items: [] });
 
+    // An interviewer (feedback permission only) sees the interviews they are on.
     actAs("scoped");
-    await expect(getTodayInterviews()).resolves.toMatchObject({ total: 1 });
+    await expect(getTodayInterviews()).resolves.toMatchObject({ total: 0, mine: true });
+    await db
+      .update(interviews)
+      .set({ interviewerId: fx.users.scoped })
+      .where(eq(interviews.workspaceId, fx.workspaceId));
+    try {
+      // Both interviews are theirs, but only the one on their assigned job is in scope.
+      await expect(getTodayInterviews()).resolves.toMatchObject({ total: 1 });
+    } finally {
+      await db.update(interviews).set({ interviewerId: null }).where(eq(interviews.workspaceId, fx.workspaceId));
+    }
 
-    actAs("full");
-    await expect(getTodayInterviews()).resolves.toMatchObject({ total: 2 });
+    // Someone who manages interviews sees the whole workspace.
+    actAs("owner");
+    await expect(getTodayInterviews()).resolves.toMatchObject({ total: 2, mine: false });
   });
 
   it("interviews widget: canceled interviews are not counted", async () => {
-    actAs("full");
+    actAs("owner");
     const rows = await db.select({ id: interviews.id }).from(interviews).where(eq(interviews.workspaceId, fx.workspaceId));
     await db.update(interviews).set({ status: "canceled" }).where(eq(interviews.workspaceId, fx.workspaceId));
     try {
