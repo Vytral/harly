@@ -1,7 +1,7 @@
 "use client";
 
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { useEffect, useId, useMemo, useState, useTransition } from "react";
+import { useId, useMemo, useState, useTransition } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -10,8 +10,12 @@ import { stageLabel } from "@/features/pipeline/stage-label";
 import {
   ArrowRightLeft,
   CheckCircle2,
+  Mail,
+  MoreHorizontal,
   RotateCcw,
   Search,
+  User,
+  UserMinus,
   XCircle,
 } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
@@ -20,7 +24,10 @@ import {
   bulkMoveApplications,
   updateApplicationStatus,
 } from "@/features/pipeline/actions";
-import { bulkDecisionConfirmCopy } from "@/features/pipeline/confirmation";
+import { decisionConfirmCopy, type DecisionStatus } from "@/features/pipeline/confirmation";
+import { terminalOutcomeOfStage } from "@/features/pipeline/terminal-stage";
+import { matchesSearch } from "@/features/pipeline/board-state";
+import { useMirrorToUrl } from "@/features/pipeline/url-state";
 import {
   RejectDialog,
   type RejectTarget,
@@ -41,6 +48,10 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
@@ -89,23 +100,14 @@ export function PipelineList({
     [jobId, activeStage, query],
   );
 
-  // Mirror the filters into the URL without a server round trip (the native
-  // history API keeps the Next router and useSearchParams in sync).
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (origin.stage) params.set("stage", origin.stage);
-    else params.delete("stage");
-    if (origin.q) params.set("q", origin.q);
-    else params.delete("q");
-    const next = params.toString();
-    if (next === window.location.search.replace(/^\?/, "")) return;
-    const handle = window.setTimeout(() => {
-      window.history.replaceState(null, "", `${window.location.pathname}${next ? `?${next}` : ""}`);
-    }, 250);
-    return () => window.clearTimeout(handle);
-  }, [origin]);
+  // Mirror the filters into the URL without a server round trip.
+  useMirrorToUrl({ stage: origin.stage ?? null, q: origin.q ?? null });
   const stageById = useMemo(
     () => new Map(stages.map((s) => [s.id, s])),
+    [stages],
+  );
+  const orderedStages = useMemo(
+    () => stages.slice().sort((a, b) => a.order - b.order),
     [stages],
   );
   const orderedSpineStages = useMemo(
@@ -126,17 +128,11 @@ export function PipelineList({
   }, [applications]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return applications.filter((a) => {
-      if (activeStage !== ALL && a.currentStageId !== activeStage) return false;
-      if (!q) return true;
-      const name = `${a.candidateFirstName} ${a.candidateLastName}`.toLowerCase();
-      return (
-        name.includes(q) ||
-        a.candidateEmail.toLowerCase().includes(q) ||
-        (a.source ?? "").toLowerCase().includes(q)
-      );
-    });
+    // The same word-by-word match as the board and the candidate's pager.
+    return applications.filter(
+      (a) =>
+        (activeStage === ALL || a.currentStageId === activeStage) && matchesSearch(a, query),
+    );
   }, [applications, activeStage, query]);
 
   const allVisibleSelected =
@@ -165,12 +161,30 @@ export function PipelineList({
     [filtered, selected],
   );
 
-  function afterBulk(result: { success: boolean; error?: string }, kind: "moved" | "updated") {
+  const applicationsById = useMemo(
+    () => new Map(applications.map((application) => [application.id, application])),
+    [applications],
+  );
+
+  function rejectTargetsFor(ids: string[]): RejectTarget[] {
+    return ids.flatMap((id) => {
+      const application = applicationsById.get(id);
+      return application
+        ? [
+            {
+              applicationId: application.id,
+              candidateName: `${application.candidateFirstName} ${application.candidateLastName}`,
+              jobTitle: application.jobTitle,
+            },
+          ]
+        : [];
+    });
+  }
+
+  function finish(result: { success: boolean; error?: string }, kind: "moved" | "updated", count: number) {
     if (result.success) {
       toast.success(
-        kind === "moved"
-          ? t("movedCount", { count: selectedIds.length })
-          : t("updatedCount", { count: selectedIds.length }),
+        kind === "moved" ? t("movedCount", { count }) : t("updatedCount", { count }),
       );
       setSelected(new Set());
       router.refresh();
@@ -179,56 +193,71 @@ export function PipelineList({
     }
   }
 
-  function moveToStage(toStageId: string) {
-    if (selectedIds.length === 0) return;
-    startTransition(async () => {
-      const result = await bulkMoveApplications({
-        applicationIds: selectedIds,
-        toStageId,
-        workspaceId,
-      });
-      afterBulk(result, "moved");
-    });
-  }
-
-  async function setStatus(status: "hired" | "rejected" | "active") {
-    if (selectedIds.length === 0) return;
-    // Rejecting, one candidate or many, always goes through RejectDialog.
+  /**
+   * Hire, reject, withdraw or reactivate. Rejecting, one candidate or many,
+   * always goes through RejectDialog (reason, email choice); every other
+   * decision is confirmed the same way wherever it starts.
+   */
+  async function applyStatus(ids: string[], status: DecisionStatus | "rejected") {
+    if (ids.length === 0) return;
     if (status === "rejected") {
-      const byId = new Map(applications.map((a) => [a.id, a]));
-      setRejectTargets(
-        selectedIds.flatMap((id) => {
-          const application = byId.get(id);
-          return application
-            ? [
-                {
-                  applicationId: application.id,
-                  candidateName: `${application.candidateFirstName} ${application.candidateLastName}`,
-                  jobTitle: application.jobTitle,
-                },
-              ]
-            : [];
-        }),
-      );
+      setRejectTargets(rejectTargetsFor(ids));
       setRejectOpen(true);
       return;
     }
+    const first = ids.length === 1 ? applicationsById.get(ids[0]) : undefined;
     if (
-      status === "hired" &&
-      selectedIds.length > 1 &&
-      !(await confirm(bulkDecisionConfirmCopy(confirmMessages, status, selectedIds.length)))
+      !(await confirm(
+        decisionConfirmCopy(
+          confirmMessages,
+          status,
+          ids.length,
+          first
+            ? {
+                name: `${first.candidateFirstName} ${first.candidateLastName}`,
+                job: first.jobTitle,
+              }
+            : undefined,
+        ),
+      ))
     ) {
       return;
     }
     startTransition(async () => {
       const result = await updateApplicationStatus({
-        applicationIds: selectedIds,
+        applicationIds: ids,
         workspaceId,
         status,
       });
-      afterBulk(result, "updated");
+      finish(result, "updated", ids.length);
     });
   }
+
+  /**
+   * Move to a stage. A hired, rejected or withdrawn destination is a decision,
+   * not a move: it goes through the status path with its dialog or
+   * confirmation instead of silently closing the application.
+   */
+  function moveToStage(ids: string[], stage: PipelineStage) {
+    if (ids.length === 0) return;
+    const outcome = terminalOutcomeOfStage(stage);
+    if (outcome) {
+      void applyStatus(ids, outcome);
+      return;
+    }
+    startTransition(async () => {
+      const result = await bulkMoveApplications({
+        applicationIds: ids,
+        toStageId: stage.id,
+        workspaceId,
+      });
+      finish(result, "moved", ids.length);
+    });
+  }
+
+  const selectedAllActive =
+    selectedIds.length > 0 &&
+    selectedIds.every((id) => applicationsById.get(id)?.status === "active");
 
   return (
     <Card className="gap-0 py-0">
@@ -245,10 +274,7 @@ export function PipelineList({
             active={activeStage === ALL}
             onClick={() => setActiveStage(ALL)}
           />
-          {stages
-            .slice()
-            .sort((a, b) => a.order - b.order)
-            .map((stage) => (
+          {orderedStages.map((stage) => (
               <StageTab
                 key={stage.id}
                 label={stageLabel(stage.name, tStages)}
@@ -284,25 +310,22 @@ export function PipelineList({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>{t("moveTo")}</DropdownMenuLabel>
-                {stages
-                  .slice()
-                  .sort((a, b) => a.order - b.order)
-                  .map((stage) => (
-                    <DropdownMenuItem key={stage.id} onClick={() => moveToStage(stage.id)}>
+                {orderedStages.map((stage) => (
+                    <DropdownMenuItem key={stage.id} onSelect={() => moveToStage(selectedIds, stage)}>
                       {stageLabel(stage.name, tStages)}
                     </DropdownMenuItem>
                   ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            <Button size="sm" variant="outline" disabled={isPending} onClick={() => setStatus("hired")}>
+            <Button size="sm" variant="outline" disabled={isPending} onClick={() => void applyStatus(selectedIds, "hired")}>
               <CheckCircle2 className="size-4 text-success-olive" />
               {t("hire")}
             </Button>
-            <Button size="sm" variant="outline" disabled={isPending} onClick={() => setStatus("rejected")}>
+            <Button size="sm" variant="outline" disabled={isPending} onClick={() => void applyStatus(selectedIds, "rejected")}>
               <XCircle className="size-4 text-destructive" />
               {t("reject")}
             </Button>
-            <Button size="sm" variant="outline" disabled={isPending} onClick={() => setStatus("active")}>
+            <Button size="sm" variant="outline" disabled={isPending || selectedAllActive} onClick={() => void applyStatus(selectedIds, "active")}>
               <RotateCcw className="size-4" />
               {t("reactivate")}
             </Button>
@@ -389,8 +412,23 @@ export function PipelineList({
                     {t.rich("applied", { date: () => <ShortDate value={a.appliedAt} /> })}
                   </p>
                 </div>
-                <div className="col-start-2 sm:col-auto sm:self-center">
+                <div
+                  className="col-start-2 flex items-center gap-1 sm:col-auto sm:self-center"
+                  onClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => e.stopPropagation()}
+                >
                   <ApplicationStatusBadge status={a.status} />
+                  <RowActions
+                    name={fullName}
+                    status={a.status}
+                    stages={orderedStages}
+                    currentStageId={a.currentStageId}
+                    profileHref={href}
+                    emailHref={candidateHref(a.candidateId, origin, a.id, "communication")}
+                    disabled={isPending}
+                    onMove={(stage) => moveToStage([a.id], stage)}
+                    onStatus={(status) => void applyStatus([a.id], status)}
+                  />
                 </div>
               </div>
             );
@@ -413,6 +451,102 @@ export function PipelineList({
         onRejected={() => setSelected(new Set())}
       />
     </Card>
+  );
+}
+
+function RowActions({
+  name,
+  status,
+  stages,
+  currentStageId,
+  profileHref,
+  emailHref,
+  disabled,
+  onMove,
+  onStatus,
+}: {
+  name: string;
+  status: PipelineApplication["status"];
+  stages: PipelineStage[];
+  currentStageId: string;
+  profileHref: string;
+  emailHref: string;
+  disabled: boolean;
+  onMove: (stage: PipelineStage) => void;
+  onStatus: (status: DecisionStatus | "rejected") => void;
+}) {
+  const t = useTranslations("features.pipeline.PipelineList");
+  const tStages = useTranslations("labels.pipeline.stages");
+  const active = status === "active";
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8 text-soft-ink"
+          aria-label={t("actionsFor", { name })}
+          disabled={disabled}
+        >
+          <MoreHorizontal className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-52">
+        <DropdownMenuItem asChild>
+          <Link href={profileHref as Route}>
+            <User className="size-4" />
+            {t("viewProfile")}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href={emailHref as Route}>
+            <Mail className="size-4" />
+            {t("sendEmail")}
+          </Link>
+        </DropdownMenuItem>
+        {active ? (
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <ArrowRightLeft className="size-4" />
+              {t("moveToStageItem")}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              {stages.map((stage) => (
+                <DropdownMenuItem
+                  key={stage.id}
+                  disabled={stage.id === currentStageId}
+                  onSelect={() => onMove(stage)}
+                >
+                  {stageLabel(stage.name, tStages)}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        ) : null}
+        <DropdownMenuSeparator />
+        {active ? (
+          <>
+            <DropdownMenuItem onSelect={() => onStatus("hired")}>
+              <CheckCircle2 className="size-4 text-success-olive" />
+              {t("hireItem")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => onStatus("withdrawn")}>
+              <UserMinus className="size-4" />
+              {t("withdrawItem")}
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onSelect={() => onStatus("rejected")}>
+              <XCircle className="size-4" />
+              {t("rejectItem")}
+            </DropdownMenuItem>
+          </>
+        ) : (
+          <DropdownMenuItem onSelect={() => onStatus("active")}>
+            <RotateCcw className="size-4" />
+            {t("reactivateItem")}
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

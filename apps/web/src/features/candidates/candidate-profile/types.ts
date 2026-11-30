@@ -116,7 +116,8 @@ export type CandidateProfileTabsProps = {
   candidateSummary: string | null;
   candidateEducationEntries: CandidateEducationEntry[];
   candidateExperienceEntries: CandidateExperienceEntry[];
-  stageName: string | null;
+  /** The application the whole profile acts on (`?application=`). */
+  focusedApplicationId: string | null;
   applications: CandidateProfileApplication[];
   notes: CandidateNoteItem[];
   files: CandidateFile[];
@@ -137,7 +138,9 @@ export type CandidateProfileTabsProps = {
   scheduleApplications: ScheduleApplicationOption[];
   scheduleMembers: ScheduleMemberOption[];
   scheduleCal: ScheduleCalConfig;
-  currentUserId?: string;
+  currentUserId: string;
+  /** Workspace owners and admins may edit and delete any note. */
+  canModerateNotes: boolean;
   privacyRequests?: CandidatePrivacyRow[];
   canFulfilErasure?: boolean;
 };

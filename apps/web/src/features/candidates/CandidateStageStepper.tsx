@@ -1,66 +1,63 @@
 import { useTranslations } from "next-intl";
 import { Check } from "lucide-react";
-import type { StageKind } from "@harly/db/stage-kind";
 
-import { buildSpine, type StageSource } from "@/lib/stage-visuals";
+import { applicationStatusForStageKind } from "@harly/db/stage-kind";
+
 import { cn } from "@/lib/utils";
-import { stageLabel } from "@/features/pipeline/stage-label";
-
-const STEPPER_STAGES: readonly (StageSource & { kind: StageKind })[] = [
-  { name: "Applied", kind: "applied" },
-  { name: "Screening", kind: "screening" },
-  { name: "Interview", kind: "interview" },
-  { name: "Offer", kind: "offer" },
-];
+import type { JobStageOption } from "@/features/pipeline/stage-options";
+import { useStageLabel } from "@/features/pipeline/use-labels";
 
 /**
- * Compact Applied → Screening → Interview → Offer stepper for the decision
- * bar. Past steps carry an olive check, the current one is ink/semibold and
- * future ones go quiet. Renders nothing for terminal outcomes or stages that
- * are not on the canonical path (the spine elsewhere still covers those).
+ * Progress through the job's real open stages, in pipeline order: past steps
+ * carry an olive check, the current one is ink/semibold and future ones go
+ * quiet. Built from the stored stages of the focused application's job, so a
+ * customised pipeline shows its own stages. Renders nothing when the
+ * application is not in an open stage (hired, rejected, withdrawn).
  */
 export function CandidateStageStepper({
-  stageName,
+  stages,
+  currentStageId,
   className,
 }: {
-  stageName: string | null;
+  stages: readonly JobStageOption[];
+  currentStageId: string | null;
   className?: string;
 }) {
   const t = useTranslations("features.candidates.stageStepper");
-  const tStages = useTranslations("labels.pipeline.stages");
-  if (!stageName) return null;
-  const model = buildSpine({
-    current: { name: stageName },
-    stages: STEPPER_STAGES,
-  });
-  if (model.terminal !== null || model.position === 0) return null;
+  const stageLabel = useStageLabel();
+  const open = [...stages]
+    .sort((a, b) => a.order - b.order)
+    .filter((stage) => applicationStatusForStageKind(stage.kind) === "active");
+  const currentIndex = open.findIndex((stage) => stage.id === currentStageId);
+  if (currentIndex < 0) return null;
 
   return (
     <ol
-      aria-label={t("progress", { label: stageLabel(model.label, tStages) })}
-      className={cn("flex min-w-0 items-center gap-1.5 text-xs", className)}
+      aria-label={t("progress", { label: stageLabel(open[currentIndex].name) })}
+      className={cn("flex min-w-0 items-center gap-1.5 overflow-x-auto text-xs", className)}
     >
-      {model.segments.map((segment, index) => (
-        <li key={segment.key} className="flex items-center gap-1.5">
-          {index > 0 ? (
-            <span aria-hidden className="h-px w-3 bg-border" />
-          ) : null}
-          <span
-            aria-current={segment.isCurrent ? "step" : undefined}
-            className={cn(
-              "inline-flex items-center gap-1 whitespace-nowrap transition-colors duration-150",
-              segment.state === "current" && "font-semibold text-near-ink",
-              segment.state === "done" && "font-medium text-soft-ink",
-              segment.state === "todo" && "text-quiet-mist",
-            )}
-          >
-            {segment.state === "done" ? (
-              <Check className="size-3 text-success-olive" strokeWidth={2.4} />
-            ) : null}
-            {stageLabel(segment.name, tStages)}
-          </span>
-        </li>
-      ))}
+      {open.map((stage, index) => {
+        const state = index < currentIndex ? "done" : index === currentIndex ? "current" : "todo";
+        return (
+          <li key={stage.id} className="flex shrink-0 items-center gap-1.5">
+            {index > 0 ? <span aria-hidden className="h-px w-3 bg-border" /> : null}
+            <span
+              aria-current={state === "current" ? "step" : undefined}
+              className={cn(
+                "inline-flex items-center gap-1 whitespace-nowrap transition-colors duration-150",
+                state === "current" && "font-semibold text-near-ink",
+                state === "done" && "font-medium text-soft-ink",
+                state === "todo" && "text-quiet-mist",
+              )}
+            >
+              {state === "done" ? (
+                <Check className="size-3 text-success-olive" strokeWidth={2.4} />
+              ) : null}
+              {stageLabel(stage.name)}
+            </span>
+          </li>
+        );
+      })}
     </ol>
   );
 }

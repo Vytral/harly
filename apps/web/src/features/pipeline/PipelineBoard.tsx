@@ -21,7 +21,8 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
@@ -47,7 +48,16 @@ import {
   type BoardOperation,
   type Settlement,
 } from "@/features/pipeline/board-state";
-import { bulkDecisionConfirmCopy } from "@/features/pipeline/confirmation";
+import { decisionConfirmCopy } from "@/features/pipeline/confirmation";
+import { terminalOutcomeOfStage } from "@/features/pipeline/terminal-stage";
+import {
+  boardFilterParams,
+  parseBoardFilters,
+  type BoardStatusFilter,
+} from "@/features/pipeline/board-filters";
+import { useMirrorToUrl } from "@/features/pipeline/url-state";
+import { pipelineOrigin } from "@/features/candidates/origin";
+import { useUndoRejection } from "@/features/candidates/use-application-decisions";
 import { RejectDialog } from "@/features/rejection-reasons/RejectDialog";
 import type { RejectionDecision } from "@/features/rejection-reasons/shared";
 import {
@@ -93,8 +103,6 @@ type PipelineBoardProps = {
   stages: PipelineStage[];
   applications: PipelineApplication[];
 };
-
-type StatusFilter = "all" | PipelineApplication["status"];
 
 /**
  * A successful write refreshes the server data, which remounts the board (the
@@ -150,6 +158,7 @@ export function PipelineBoard({
 }: PipelineBoardProps) {
   const router = useRouter();
   const confirm = useConfirm();
+  const undoRejection = useUndoRejection();
   const t = useTranslations("features.pipeline.PipelineBoard");
   const boardMessages = useTranslations("labels.pipeline.board");
   const confirmMessages = useTranslations("labels.pipeline.confirmation");
@@ -185,9 +194,16 @@ export function PipelineBoard({
   // rollback or a keyboard move, the card may have changed column).
   const focusRequestRef = useRef<string | null>(null);
   const [limits, setLimits] = useState<Record<string, number>>({});
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [hideEmptyColumns, setHideEmptyColumns] = useState(false);
+  // Search, status and "hide empty" live in the URL, so coming back from a
+  // candidate (or a refresh after a write) shows the same board.
+  const searchParams = useSearchParams();
+  const [initialFilters] = useState(() => parseBoardFilters(searchParams));
+  const [statusFilter, setStatusFilter] = useState<BoardStatusFilter>(initialFilters.status);
+  const [searchQuery, setSearchQuery] = useState(initialFilters.query);
+  const [hideEmptyColumns, setHideEmptyColumns] = useState(initialFilters.hideEmptyColumns);
+  useMirrorToUrl(
+    boardFilterParams({ query: searchQuery, status: statusFilter, hideEmptyColumns }),
+  );
   const [mobileStage, setMobileStage] = useState<string>(
     initialStages[0]?.id ?? "",
   );
@@ -204,6 +220,19 @@ export function PipelineBoard({
       },
     }),
     useSensor(KeyboardSensor),
+  );
+
+  // Profiles opened from a card walk (and go Back to) the board with its filters.
+  const cardOrigin = useMemo(
+    () =>
+      pipelineOrigin({
+        jobId: selectedJob.id,
+        view: "board",
+        q: searchQuery,
+        status: statusFilter === "all" ? null : statusFilter,
+        hideEmpty: hideEmptyColumns,
+      }),
+    [selectedJob.id, searchQuery, statusFilter, hideEmptyColumns],
   );
 
   const selectedApplications = useMemo(() => {
@@ -324,7 +353,20 @@ export function PipelineBoard({
   // so the handler always sees current state; a remount attaches its own.
   useEffect(() => {
     return queue.attach({
-      onSettled: (_operation, settlement) => handleSettled(settlement),
+      onSettled: (operation, settlement) => {
+        handleSettled(settlement);
+        // A saved rejection can be undone right away (reactivates, no email).
+        if (
+          operation.kind === "status" &&
+          operation.status === "rejected" &&
+          settlement.error === null
+        ) {
+          undoRejection(
+            operation.applicationIds,
+            boardMessages("successStatus", { count: operation.applicationIds.length }),
+          );
+        }
+      },
     });
   });
 
@@ -346,6 +388,15 @@ export function PipelineBoard({
     pendingFocusHandoff = null;
     focusHandle(applicationId);
   }, []);
+
+  /** Selects every card in a column (after filters), not only the ones shown. */
+  function handleSelectColumn(stageId: string) {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      for (const application of filteredColumns.get(stageId) ?? []) next.add(application.id);
+      return next;
+    });
+  }
 
   function handleSelect(applicationId: string, selected: boolean) {
     setSelectedIds((current) => {
@@ -383,13 +434,16 @@ export function PipelineBoard({
 
     if (!operation) return;
 
-    // A drop that rejects goes through the same reason + email dialog as the
-    // Reject action; cancelling leaves the card where it was.
-    if (operation.outcome === "rejected") {
+    // A drop on a hired, rejected or withdrawn column is a decision, not a
+    // move: rejecting asks for a reason and an email choice, the others ask
+    // for a confirmation, and all of them go through the status path.
+    // Cancelling leaves the card where it was.
+    const toStage = stages.find((stage) => stage.id === operation.toStageId);
+    const outcome = toStage ? terminalOutcomeOfStage(toStage) : null;
+    if (outcome) {
       const dragged = findApplicationStage(columns, operation.applicationId)?.application;
-      if (dragged && dragged.status !== "rejected") {
-        setRejectTargets([dragged]);
-        setRejectOpen(true);
+      if (dragged && dragged.status !== outcome) {
+        void handleStatusChange([dragged.id], outcome);
         return;
       }
     }
@@ -420,10 +474,17 @@ export function PipelineBoard({
       return;
     }
 
+    // Hire, reactivate and withdraw are confirmed the same way on every screen.
+    const first = targets.length === 1 ? targets[0] : undefined;
     if (
-      targets.length > 1 &&
-      status === "hired" &&
-      !(await confirm(bulkDecisionConfirmCopy(confirmMessages, status, targets.length)))
+      !(await confirm(
+        decisionConfirmCopy(
+          confirmMessages,
+          status,
+          targets.length,
+          first ? { name: displayName(first), job: first.jobTitle } : undefined,
+        ),
+      ))
     ) {
       return;
     }
@@ -458,6 +519,14 @@ export function PipelineBoard({
     }
 
     const applicationIds = selectedApplications.map((application) => application.id);
+
+    // A hired, rejected or withdrawn stage is a decision: it asks for its
+    // reason or confirmation and takes the status path, never a silent move.
+    const outcome = terminalOutcomeOfStage(toStage);
+    if (outcome) {
+      void handleStatusChange(applicationIds, outcome);
+      return;
+    }
 
     enqueueOperation({
       kind: "bulkMove",
@@ -542,7 +611,7 @@ export function PipelineBoard({
       <Select
         value={statusFilter}
         onValueChange={(value) => {
-          setStatusFilter(value as StatusFilter);
+          setStatusFilter(value as BoardStatusFilter);
           setSelectedIds(new Set());
         }}
       >
@@ -584,7 +653,7 @@ export function PipelineBoard({
             {stages.map((stage) => (
               <DropdownMenuItem
                 key={stage.id}
-                onClick={() => handleBulkMove(stage.id)}
+                onSelect={() => handleBulkMove(stage.id)}
               >
                 {localizeStageName(stage.name, stageNames)}
               </DropdownMenuItem>
@@ -615,6 +684,20 @@ export function PipelineBoard({
         >
           <XIcon className="size-4" />
           {t("reject")}
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={selectedApplications.every((application) => application.status === "active")}
+          onClick={() =>
+            handleStatusChange(
+              selectedApplications.map((application) => application.id),
+              "active",
+            )
+          }
+        >
+          <RotateCcw className="size-4" />
+          {t("reactivate")}
         </Button>
         <Button
           size="sm"
@@ -678,6 +761,7 @@ export function PipelineBoard({
               selected={selectedIds.has(application.id)}
               pending={pendingIds.has(application.id)}
               onSelect={handleSelect}
+              origin={cardOrigin}
             />
           ))}
           {mobileAll.length > mobileLimit ? (
@@ -725,6 +809,8 @@ export function PipelineBoard({
                   index={index}
                   total={visibleStages.length}
                   onSelect={handleSelect}
+                  onSelectColumn={handleSelectColumn}
+                  cardOrigin={cardOrigin}
                   onShowMore={showMore}
                   onToggleStageEmail={(stageId, enabled) => {
                     void handleToggleStageEmail(stageId, enabled);

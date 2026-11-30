@@ -15,6 +15,8 @@ type CandidateStickyHeaderProps = {
   avatarUrl: string | null;
   fallbackSrcs?: string[];
   stageName: string | null;
+  /** The application the bar acts on, so a pinned bar never acts blindly. */
+  jobTitle?: string | null;
   phone: string | null;
   actions: ReactNode;
   children: ReactNode;
@@ -25,6 +27,7 @@ export function CandidateStickyHeader({
   avatarUrl,
   fallbackSrcs,
   stageName,
+  jobTitle = null,
   phone,
   actions,
   children,
@@ -93,6 +96,11 @@ export function CandidateStickyHeader({
 
             <div className="flex min-w-0 items-center gap-2">
               <span className="truncate text-sm font-semibold text-near-ink">{name}</span>
+              {jobTitle ? (
+                <span className="hidden min-w-0 max-w-40 truncate text-xs text-soft-ink sm:inline">
+                  {jobTitle}
+                </span>
+              ) : null}
               {stageName ? (
                 <Badge variant="info" className="hidden shrink-0 sm:inline-flex">
                   {stageLabel(stageName, tStages)}

@@ -221,6 +221,7 @@ export async function fulfilDsarErasureAction(
 
   const trashed = await trashCandidate(parsed.data.candidateId, {
     bypassRoleScope: true,
+    allowHired: true,
   });
   if (!trashed.ok) {
     const [alreadyTrashed] = await db

@@ -167,6 +167,7 @@ const initialImportSource: ImportSource | undefined =
       appliedAt: applied ? applied.getTime() : null,
       appliedLabel: applied ? appliedLabel(applied, locale) : null,
       applicationId: candidate.latestApplication?.applicationId ?? null,
+      applications: candidate.applications,
       updatedAt: candidate.updatedAt.getTime(),
     };
   });

@@ -2143,7 +2143,11 @@
       "hired": "Hired",
       "edit": "Edit",
       "download": "Download",
-      "resumePreviewFor": "Resume preview for {name}"
+      "resumePreviewFor": "Resume preview for {name}",
+      "createOffer": "Create offer",
+      "reviewOffer": "Review offer",
+      "hire": "Hire",
+      "addFollowUp": "Add follow-up"
     },
     "editInterview": {
       "title": "Edit interview",
@@ -3005,7 +3009,11 @@
     "statusBadge": {
       "draft": "Draft",
       "open": "Open",
-      "closed": "Closed"
+      "closed": "Closed",
+      "active": "Active",
+      "hired": "Hired",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
     },
     "command": {
       "title": "Command Palette",
@@ -4303,7 +4311,19 @@
         "you": "You",
         "saveError": "Unable to save note.",
         "emptyTitle": "No notes on this candidate",
-        "emptyDescription": "Write what you noticed above. Mention a teammate with @ and they get notified."
+        "emptyDescription": "Write what you noticed above. Mention a teammate with @ and they get notified.",
+        "noteActions": "Note actions",
+        "edit": "Edit",
+        "delete": "Delete",
+        "save": "Save",
+        "cancel": "Cancel",
+        "edited": "edited",
+        "editLabel": "Edit note",
+        "updateError": "Unable to update note.",
+        "deleteError": "Unable to delete note.",
+        "noteDeleted": "Note deleted.",
+        "confirmDeleteTitle": "Delete this note?",
+        "confirmDeleteDescription": "The note is removed for everyone. This cannot be undone."
       },
       "pdfViewer": {
         "loading": "Loading résumé…",
@@ -4736,7 +4756,9 @@
         "addedToPool": "{name} added to pool.",
         "bulkMovedToTrash": "Moved {count, plural, one {# candidate} other {# candidates}} to trash.",
         "nounSingular": "candidate",
-        "nounPlural": "candidates"
+        "nounPlural": "candidates",
+        "selectCandidate": "Select {name}",
+        "bulkMovedToTrashSkipped": "{count, plural, one {# candidate} other {# candidates}} moved to trash. {skipped, plural, one {# was left out (hired, or outside your access).} other {# were left out (hired, or outside your access).}}"
       },
       "scorecardList": {
         "rating": {
@@ -4750,6 +4772,57 @@
         "email": "Email",
         "phone": "Phone",
         "website": "Website"
+      },
+      "decisions": {
+        "noApplication": "This candidate has no application to update.",
+        "stageUpdated": "Stage updated. {warning}",
+        "movedTo": "Moved to {stage}.",
+        "movedName": "Moved {name} to {stage}",
+        "couldNotMove": "Could not move candidate.",
+        "hired": "{name} was hired.",
+        "hiredName": "Hired {name}",
+        "reactivated": "{name} was reactivated.",
+        "reactivatedName": "Reactivated {name}",
+        "withdrawn": "{name} was withdrawn.",
+        "withdrawnName": "Withdrawn {name}",
+        "withWarning": "{message} {warning}",
+        "couldNotUpdate": "Could not update candidate status.",
+        "undo": "Undo",
+        "undone": "Rejection undone. The application is active again.",
+        "couldNotUndo": "Could not undo the rejection."
+      },
+      "moveStageMenu": {
+        "moveTo": "Move to {stage}",
+        "moveToStage": "Move to stage",
+        "chooseStage": "Choose a stage",
+        "currentStage": "Current stage",
+        "moving": "Moving…"
+      },
+      "applicationFocus": {
+        "label": "Application in focus",
+        "option": "{job} · {stage}",
+        "hint": "Every action on this page applies to this application."
+      },
+      "followUp": {
+        "title": "Add follow-up",
+        "description": "A task linked to {name}{job, select, none {} other { and {job}}}, so it shows up on their profile and in your tasks.",
+        "taskTitleLabel": "What needs doing",
+        "defaultTitle": "Follow up with {name}",
+        "dueLabel": "Due date",
+        "assigneeLabel": "Assigned to",
+        "me": "{name} (you)",
+        "create": "Add follow-up",
+        "creating": "Adding…",
+        "cancel": "Cancel",
+        "created": "Follow-up added.",
+        "error": "Could not add the follow-up."
+      },
+      "applicationChoice": {
+        "title": "Which application?",
+        "description": "{count, plural, one {This candidate has} other {These candidates have}} more than one application. Choose the one this applies to.",
+        "continue": "Continue",
+        "cancel": "Cancel",
+        "selectFor": "Application for {name}"
       }
     },
     "careerPage": {
@@ -6930,7 +7003,8 @@
         "showMoreHidden": "Show {count} more of {remaining} hidden candidates in {name}",
         "showMore": "Show {count} more",
         "dropToMove": "Drop to move here",
-        "empty": "Empty"
+        "empty": "Empty",
+        "selectColumn": "Select all in this column"
       },
       "AddStageForm": {
         "heading": "Add a stage",
@@ -6963,7 +7037,15 @@
         "unknownStage": "Unknown stage",
         "applied": "Applied <date></date>",
         "emailVia": "{email} · via {source}",
-        "noCandidates": "No candidates in this view."
+        "noCandidates": "No candidates in this view.",
+        "actionsFor": "Actions for {name}",
+        "viewProfile": "View profile",
+        "sendEmail": "Send email",
+        "moveToStageItem": "Move to stage",
+        "hireItem": "Mark as hired",
+        "rejectItem": "Reject",
+        "reactivateItem": "Reactivate",
+        "withdrawItem": "Mark withdrawn"
       },
       "PipelineBoard": {
         "showMoreAria": "Show {count} more candidates in {stage}",
@@ -6990,7 +7072,8 @@
         "reject": "Reject",
         "clear": "Clear",
         "selectStage": "Select stage",
-        "noCandidatesInStage": "No candidates in this stage"
+        "noCandidatesInStage": "No candidates in this stage",
+        "reactivate": "Reactivate"
       },
       "StageDialogs": {
         "stageFallback": "stage",
@@ -7388,7 +7471,8 @@
         "rejecting": "Rejecting…",
         "description": "They leave the active pipeline. You can reactivate them later.",
         "cancel": "Cancel",
-        "successWithWarning": "{message} {warning}"
+        "successWithWarning": "{message} {warning}",
+        "rejectedName": "Rejected {name}"
       },
       "rejectionReasonTag": {
         "rejectedWithReason": "Rejected · {reason}",
@@ -10549,7 +10633,19 @@
         "hireDescription": "All {count, plural, one {# selected application} other {# selected applications}} will be marked as hired.",
         "rejectDescription": "All {count, plural, one {# selected application} other {# selected applications}} will be marked as rejected. Candidates may be notified depending on your stage emails.",
         "hireConfirm": "Hire {count, plural, one {# application} other {# applications}}",
-        "rejectConfirm": "Reject {count, plural, one {# application} other {# applications}}"
+        "rejectConfirm": "Reject {count, plural, one {# application} other {# applications}}",
+        "hireSingleTitle": "Mark {name}’s application for {job} as hired?",
+        "hireSingleDescription": "The application is marked as hired and {name}’s other open applications are withdrawn.",
+        "reactivateTitle": "Reactivate {count, plural, one {# application} other {# applications}}?",
+        "reactivateDescription": "{count, plural, one {The selected application returns} other {The # selected applications return}} to an open stage. Candidates may be notified depending on your stage emails.",
+        "reactivateSingleTitle": "Reactivate {name}’s application for {job}?",
+        "reactivateSingleDescription": "It returns to an open stage of the pipeline. You can reject it again later.",
+        "reactivateConfirm": "Reactivate",
+        "withdrawTitle": "Mark {count, plural, one {# application} other {# applications}} as withdrawn?",
+        "withdrawDescription": "{count, plural, one {The selected application is} other {The # selected applications are}} closed as withdrawn. No rejection email is sent.",
+        "withdrawSingleTitle": "Mark {name}’s application for {job} as withdrawn?",
+        "withdrawSingleDescription": "The candidate withdrew. No rejection email is sent.",
+        "withdrawConfirm": "Mark withdrawn"
       },
       "stages": {
         "applied": "Applied",
@@ -11043,6 +11139,14 @@
       "documentDeclined": {
         "title": "Document needs another upload",
         "body": "Your upload for \"{title}\" was declined. Please upload it again."
+      },
+      "taskDueToday": {
+        "title": "Task due today: {title}",
+        "body": "This task is due today."
+      },
+      "taskOverdue": {
+        "title": "Task overdue: {title}",
+        "body": "This task was due on {dueDate}."
       }
     },
     "onboarding": {
@@ -11820,7 +11924,11 @@
         "noJobForCandidate": "No job found for this candidate.",
         "suggestionFailed": "Suggestion failed. Check your AI settings.",
         "invalidInput": "Invalid input.",
-        "exportTooLarge": "This export contains {total, number} rows. Narrow the filters to {max, number} or fewer candidates."
+        "exportTooLarge": "This export contains {total, number} rows. Narrow the filters to {max, number} or fewer candidates.",
+        "noteNotFound": "This note no longer exists.",
+        "noteNotYours": "Only the author or a workspace admin can change this note.",
+        "unableToUpdateNote": "Unable to update the note.",
+        "unableToDeleteNote": "Unable to delete the note."
       },
       "validation": {
         "noteBodyRequired": "Note body is required.",
@@ -11879,7 +11987,8 @@
         "eraseStorageFailed": "Could not erase every stored candidate file. Please retry.",
         "signatureProviderUnreachable": "Could not reach the external signature provider. Please retry.",
         "cancelSignatureFailed": "Could not cancel every external signature request. Please retry.",
-        "cancelInterviewFailed": "Could not cancel every external interview resource. Please retry."
+        "cancelInterviewFailed": "Could not cancel every external interview resource. Please retry.",
+        "candidateHired": "A hired candidate cannot be moved to the trash."
       },
       "import": {
         "importDisabledInDemo": "Importing from other ATS providers is disabled in the demo.",

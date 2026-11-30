@@ -121,6 +121,8 @@ const bulkStatusSchema = z.object({
   applicationIds: z.array(z.string().min(1)).min(1).max(200),
   status: z.enum(["active", "hired", "rejected", "withdrawn"]),
   rejection: rejectionDecisionSchema.optional(),
+  /** Only read for "active": whether the candidate is told about the reactivation. */
+  reactivation: z.object({ sendEmail: z.boolean() }).optional(),
 });
 
 const emailLog = createLogger("candidate-email");
@@ -199,6 +201,8 @@ export async function bulkUpdateCandidateStatusAction(input: {
   applicationIds: string[];
   status: "active" | "hired" | "rejected" | "withdrawn";
   rejection?: RejectionDecision;
+  /** `sendEmail: false` reactivates quietly (the undo of a rejection). */
+  reactivation?: { sendEmail: boolean };
 }): Promise<{ success: boolean; error?: string; emailWarning?: string }> {
   const t = await getTranslations("server.candidates.actions");
   const parsed = bulkStatusSchema.safeParse(input);
@@ -211,14 +215,21 @@ export async function bulkUpdateCandidateStatusAction(input: {
   );
 
   const { organization: workspace } = await getWorkspaceContext();
-  const result = await updateApplicationStatus({
+  const statusInput = {
     workspaceId: workspace.id,
     applicationIds: parsed.data.applicationIds,
     status: parsed.data.status,
     ...(parsed.data.status === "rejected" && parsed.data.rejection
       ? { rejection: parsed.data.rejection }
       : {}),
-  });
+    // CONTRACT #2 (stream A1): `reactivation.sendEmail` is the no-email
+    // reactivation option of updateApplicationStatus. Until it exists the
+    // field is ignored and the reactivation behaves as before.
+    ...(parsed.data.status === "active" && parsed.data.reactivation
+      ? { reactivation: parsed.data.reactivation }
+      : {}),
+  };
+  const result = await updateApplicationStatus(statusInput);
 
   if (result.success) {
     revalidatePath("/dashboard/candidates");
@@ -334,6 +345,8 @@ export async function createCandidateNote(input: {
     id: string;
     body: string;
     createdAt: string;
+    updatedAt: string;
+    authorId: string;
     authorName: string;
     authorEmail: string;
     mentions: NoteMention[];
@@ -410,6 +423,7 @@ export async function createCandidateNote(input: {
           id: candidateNotes.id,
           body: candidateNotes.body,
           createdAt: candidateNotes.createdAt,
+          updatedAt: candidateNotes.updatedAt,
         });
 
       if (!note) {
@@ -476,6 +490,8 @@ export async function createCandidateNote(input: {
           id: note.id,
           body: note.body,
           createdAt: note.createdAt.toISOString(),
+          updatedAt: note.updatedAt.toISOString(),
+          authorId: user.id,
           authorName: user.name,
           authorEmail: user.email,
           mentions,
@@ -497,6 +513,205 @@ export async function createCandidateNote(input: {
       success: false,
       error: message,
     };
+  }
+}
+
+type NoteWriteContext = Awaited<ReturnType<typeof getWorkspaceContext>>;
+
+/** The note's author, or a workspace owner or admin, may change or delete it. */
+function mayModifyNote(context: NoteWriteContext, authorId: string) {
+  return (
+    context.user.id === authorId ||
+    context.roleKey === "owner" ||
+    context.roleKey === "admin"
+  );
+}
+
+/**
+ * Edit a note's text. The author or a workspace admin may; the note then shows
+ * as edited (its updated time moves past its created time) and the change is
+ * audited. Teammates newly mentioned by the edit are notified.
+ */
+export async function updateCandidateNote(input: {
+  candidateId: string;
+  workspaceId: string;
+  noteId: string;
+  body: string;
+  mentions?: NoteMention[];
+}): Promise<{
+  success: boolean;
+  error?: string;
+  note?: { id: string; body: string; updatedAt: string; mentions: NoteMention[] };
+}> {
+  const t = await getTranslations("server.candidates.actions");
+  try {
+    const parsed = candidateNoteSchema.safeParse({
+      body: input.body,
+      mentions: input.mentions ?? [],
+    });
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: await issueMessage(parsed.error.issues[0]?.message, "invalidNote"),
+      };
+    }
+
+    const context = await getWorkspaceContext();
+    const { organization: workspace, user } = context;
+    if (workspace.id !== input.workspaceId) {
+      return { success: false, error: t("workspaceAccessDenied") };
+    }
+    await requireCandidatePermission("collab:write", input.candidateId);
+
+    const [existing] = await db
+      .select({
+        id: candidateNotes.id,
+        authorId: candidateNotes.authorId,
+        mentions: candidateNotes.mentions,
+      })
+      .from(candidateNotes)
+      .where(
+        and(
+          eq(candidateNotes.id, input.noteId),
+          eq(candidateNotes.candidateId, input.candidateId),
+          eq(candidateNotes.workspaceId, workspace.id),
+        ),
+      )
+      .limit(1);
+    if (!existing) return { success: false, error: t("noteNotFound") };
+    if (!mayModifyNote(context, existing.authorId)) {
+      return { success: false, error: t("noteNotYours") };
+    }
+
+    const memberRows = await db
+      .select({ userId: authMembers.userId })
+      .from(authMembers)
+      .where(eq(authMembers.organizationId, workspace.id));
+    const memberIds = new Set(memberRows.map((member) => member.userId));
+    const seen = new Set<string>();
+    const mentions = parsed.data.mentions.filter((mention) => {
+      if (!memberIds.has(mention.userId) || seen.has(mention.userId)) return false;
+      seen.add(mention.userId);
+      return true;
+    });
+    const alreadyMentioned = new Set(
+      (Array.isArray(existing.mentions) ? (existing.mentions as NoteMention[]) : []).map(
+        (mention) => mention.userId,
+      ),
+    );
+
+    const updated = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(candidateNotes)
+        .set({ body: parsed.data.body, mentions })
+        .where(eq(candidateNotes.id, existing.id))
+        .returning({ id: candidateNotes.id, updatedAt: candidateNotes.updatedAt });
+      if (!row) throw new Error("Note could not be updated.");
+
+      const newlyMentioned = mentions.filter(
+        (mention) => mention.userId !== user.id && !alreadyMentioned.has(mention.userId),
+      );
+      if (newlyMentioned.length > 0) {
+        const [candidate] = await tx
+          .select({ firstName: candidates.firstName, lastName: candidates.lastName })
+          .from(candidates)
+          .where(eq(candidates.id, input.candidateId))
+          .limit(1);
+        const candidateName = candidate ? `${candidate.firstName} ${candidate.lastName}` : "";
+        await tx.insert(notifications).values(
+          newlyMentioned.map((mention) => ({
+            workspaceId: workspace.id,
+            userId: mention.userId,
+            actorId: user.id,
+            type: "note.mentioned",
+            title: `${user.name} mentioned you on ${candidateName}`,
+            body: parsed.data.body.slice(0, 200),
+            href: `/dashboard/candidates/${input.candidateId}`,
+            metadata: withNotificationCopy(
+              { noteId: existing.id },
+              { key: "noteMentioned", values: { actor: user.name, candidate: candidateName } },
+            ),
+          })),
+        );
+      }
+      return row;
+    });
+
+    await logAuditEvent({
+      workspaceId: workspace.id,
+      actorId: user.id,
+      actorEmail: user.email,
+      action: "candidate.note_edited",
+      resourceType: "candidate_note",
+      resourceId: existing.id,
+      metadata: { candidateId: input.candidateId, byAuthor: existing.authorId === user.id },
+    });
+
+    revalidatePath(`/dashboard/candidates/${input.candidateId}`);
+    return {
+      success: true,
+      note: {
+        id: updated.id,
+        body: parsed.data.body,
+        updatedAt: updated.updatedAt.toISOString(),
+        mentions,
+      },
+    };
+  } catch (error) {
+    console.error("Failed to update candidate note", error);
+    return { success: false, error: t("unableToUpdateNote") };
+  }
+}
+
+/** Delete a note. The author or a workspace admin may; the deletion is audited. */
+export async function deleteCandidateNote(input: {
+  candidateId: string;
+  workspaceId: string;
+  noteId: string;
+}): Promise<CandidateActionState> {
+  const t = await getTranslations("server.candidates.actions");
+  try {
+    const context = await getWorkspaceContext();
+    const { organization: workspace, user } = context;
+    if (workspace.id !== input.workspaceId) {
+      return { success: false, error: t("workspaceAccessDenied") };
+    }
+    await requireCandidatePermission("collab:write", input.candidateId);
+
+    const [existing] = await db
+      .select({ id: candidateNotes.id, authorId: candidateNotes.authorId })
+      .from(candidateNotes)
+      .where(
+        and(
+          eq(candidateNotes.id, input.noteId),
+          eq(candidateNotes.candidateId, input.candidateId),
+          eq(candidateNotes.workspaceId, workspace.id),
+        ),
+      )
+      .limit(1);
+    if (!existing) return { success: false, error: t("noteNotFound") };
+    if (!mayModifyNote(context, existing.authorId)) {
+      return { success: false, error: t("noteNotYours") };
+    }
+
+    await db.delete(candidateNotes).where(eq(candidateNotes.id, existing.id));
+
+    await logAuditEvent({
+      workspaceId: workspace.id,
+      actorId: user.id,
+      actorEmail: user.email,
+      action: "candidate.note_deleted",
+      resourceType: "candidate_note",
+      resourceId: existing.id,
+      severity: "warning",
+      metadata: { candidateId: input.candidateId, byAuthor: existing.authorId === user.id },
+    });
+
+    revalidatePath(`/dashboard/candidates/${input.candidateId}`);
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to delete candidate note", error);
+    return { success: false, error: t("unableToDeleteNote") };
   }
 }
 
@@ -1951,7 +2166,7 @@ export async function trashCandidateAction(
 /** Move multiple candidates to trash. Does not enqueue durable purge jobs. */
 export async function bulkTrashCandidatesAction(
   candidateIds: string[],
-): Promise<CandidateActionState & { count?: number }> {
+): Promise<CandidateActionState & { count?: number; skipped?: number }> {
   const t = await getTranslations("server.candidates.actions");
   const parsed = candidateIdsSchema.safeParse(candidateIds);
   if (!parsed.success) {
@@ -1959,12 +2174,30 @@ export async function bulkTrashCandidatesAction(
   }
 
   await requirePermission("candidates:delete");
+  const { user, organization } = await getWorkspaceContext();
   const result = await trashCandidates(parsed.data);
+
+  // One audit entry per candidate, like the single-candidate path.
+  await Promise.all(
+    result.ids.map((candidateId) =>
+      logAuditEvent({
+        workspaceId: organization.id,
+        actorId: user.id,
+        actorEmail: user.email,
+        action: "candidate.trashed",
+        resourceType: "candidate",
+        resourceId: candidateId,
+        severity: "warning",
+        metadata: { bulk: true },
+      }),
+    ),
+  );
 
   revalidatePath("/dashboard/candidates");
   revalidatePath("/dashboard/pipeline");
   revalidatePath("/dashboard");
-  return { success: true, count: result.count };
+  // Out of scope, already trashed or hired candidates are left alone.
+  return { success: true, count: result.count, skipped: parsed.data.length - result.count };
 }
 
 /** Restore a candidate out of the trash. */
@@ -1972,11 +2205,22 @@ export async function restoreCandidateAction(
   candidateId: string,
 ): Promise<CandidateActionState> {
   await requireCandidatePermission("candidates:delete", candidateId);
+  const { user, organization } = await getWorkspaceContext();
   const result = await restoreCandidate(candidateId);
 
   if (!result.ok) {
     return { success: false, error: result.error };
   }
+
+  await logAuditEvent({
+    workspaceId: organization.id,
+    actorId: user.id,
+    actorEmail: user.email,
+    action: "candidate.restored",
+    resourceType: "candidate",
+    resourceId: candidateId,
+    severity: "info",
+  });
 
   revalidatePath("/dashboard/candidates");
   revalidatePath(`/dashboard/candidates/${candidateId}`);

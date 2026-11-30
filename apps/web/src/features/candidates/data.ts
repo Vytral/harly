@@ -6,10 +6,9 @@ import {
   asc,
   count,
   eq,
-  exists,
   inArray,
-  ilike,
   isNotNull,
+  notExists,
   isNull,
   or,
   sql,
@@ -17,7 +16,7 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 
 import { getTranslations } from "@/i18n/server";
-import { db } from "@harly/db";
+import { db, effectiveStageKind } from "@harly/db";
 import {
   activityEvents,
   aiEvaluations,
@@ -72,6 +71,13 @@ import {
   type WorkspaceSearchActor,
 } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
+import {
+  directoryApplicationWhere,
+  directoryOrder,
+  directoryPredicates,
+  latestMatchingApplication,
+  type DirectoryQueryFilters,
+} from "@/features/candidates/directory-query";
 import { escapeLikePattern } from "@/features/search/patterns";
 import { rejectionReasonLabels } from "@/features/rejection-reasons/data";
 import { rejectionReasonLabel } from "@/features/rejection-reasons/shared";
@@ -102,6 +108,14 @@ export type CandidateApplicationStatus =
   | "hired"
   | "rejected"
   | "withdrawn";
+
+/** One application a directory row can act on. */
+export type DirectoryApplicationOption = {
+  applicationId: string;
+  jobTitle: string;
+  stageName: string | null;
+  status: CandidateApplicationStatus;
+};
 
 export type CandidateListItem = {
   id: string;
@@ -145,7 +159,15 @@ export type CandidateDirectoryFilters = {
 };
 
 export type CandidateDirectoryPage = {
-  rows: (CandidateListItem & { tags: string[] })[];
+  rows: (CandidateListItem & {
+    tags: string[];
+    /**
+     * Applications the row's actions can target: those passing the application
+     * filters (all of them when none is set), newest first. More than one
+     * means the recruiter has to choose before acting.
+     */
+    applications: DirectoryApplicationOption[];
+  })[];
   total: number;
   page: number;
   pageSize: number;
@@ -206,6 +228,9 @@ export type CandidateNoteItem = {
   id: string;
   body: string;
   createdAt: string;
+  /** Moves past `createdAt` when the note is edited. */
+  updatedAt: string;
+  authorId: string;
   authorName: string;
   authorEmail: string;
   mentions: NoteMention[];
@@ -621,28 +646,16 @@ export async function listCandidateDirectory(
   const applicationScope = scopedApplicationJobPredicate(actor);
   const pageSize = Math.min(Math.max(input.pageSize ?? 50, 10), 100);
   const page = Math.max(Math.floor(input.page ?? 1), 1);
-  const query = input.query?.trim().replace(/\s+/g, " ").slice(0, 100) ?? "";
-  const escapedQuery = query.replace(/[\\%_]/g, "\\$&");
-  const like = `%${escapedQuery}%`;
+  const filters: DirectoryQueryFilters = {
+    ...input,
+    query: input.query?.trim().replace(/\s+/g, " ").slice(0, 100) ?? "",
+  };
 
-  const latestApplication = db
-    .selectDistinctOn([applications.candidateId], {
-      id: applications.id,
-      candidateId: applications.candidateId,
-      jobId: applications.jobId,
-      status: applications.status,
-      source: applications.source,
-      appliedAt: applications.appliedAt,
-      currentStageId: applications.currentStageId,
-    })
-    .from(applications)
-    .where(and(eq(applications.workspaceId, workspace.id), applicationScope))
-    .orderBy(
-      asc(applications.candidateId),
-      desc(applications.appliedAt),
-      desc(applications.id),
-    )
-    .as("latest_application");
+  const latestApplication = latestMatchingApplication(
+    actor,
+    filters,
+    "latest_application",
+  );
 
   const applicationCounts = db
     .select({
@@ -654,50 +667,7 @@ export async function listCandidateDirectory(
     .groupBy(applications.candidateId)
     .as("application_counts");
 
-  const predicates = [
-    eq(candidates.workspaceId, workspace.id),
-    isNull(candidates.deletedAt),
-  ];
-  // A restricted actor only sees candidates with an application in scope.
-  const visibleCandidate = candidateScopeSql(actor, candidates.id);
-  if (visibleCandidate) predicates.push(visibleCandidate);
-
-  if (query) {
-    predicates.push(
-      or(
-        ilike(candidates.firstName, like),
-        ilike(candidates.lastName, like),
-        ilike(candidates.email, like),
-        ilike(candidates.phone, like),
-        ilike(candidates.headline, like),
-        ilike(candidates.location, like),
-        ilike(jobs.title, like),
-        ilike(jobs.department, like),
-      )!,
-    );
-  }
-  if (input.department) predicates.push(eq(jobs.department, input.department));
-  if (input.role) predicates.push(eq(jobs.title, input.role));
-  if (input.stage) predicates.push(eq(jobStages.name, input.stage));
-  if (input.status) predicates.push(eq(latestApplication.status, input.status));
-  if (input.source) predicates.push(eq(latestApplication.source, input.source));
-  if (input.tag) {
-    predicates.push(
-      exists(
-        db
-          .select({ id: candidateTags.id })
-          .from(candidateTags)
-          .where(
-            and(
-              eq(candidateTags.workspaceId, workspace.id),
-              eq(candidateTags.candidateId, candidates.id),
-              eq(candidateTags.label, input.tag),
-            ),
-          ),
-      ),
-    );
-  }
-  const where = and(...predicates);
+  const where = and(...directoryPredicates(actor, filters, latestApplication));
 
   const [totalRow, rows] = await Promise.all([
     db
@@ -707,90 +677,45 @@ export async function listCandidateDirectory(
         latestApplication,
         eq(latestApplication.candidateId, candidates.id),
       )
-      .leftJoin(
-        jobs,
-        and(
-          eq(jobs.id, latestApplication.jobId),
-          eq(jobs.workspaceId, workspace.id),
-          isNull(jobs.deletedAt),
-        ),
-      )
-      .leftJoin(
-        jobStages,
-        and(
-          eq(jobStages.id, latestApplication.currentStageId),
-          eq(jobStages.workspaceId, workspace.id),
-        ),
-      )
-      .leftJoin(
-        applicationCounts,
-        eq(applicationCounts.candidateId, candidates.id),
-      )
       .where(where),
     db
       .select({
-          id: candidates.id,
-          firstName: candidates.firstName,
-          lastName: candidates.lastName,
-          email: candidates.email,
-          phone: candidates.phone,
-          location: sql<string | null>`coalesce(${candidates.address}, ${candidates.location})`,
-          avatarUrl: candidates.avatarUrl,
-          githubUrl: candidates.githubUrl,
-          updatedAt: candidates.updatedAt,
-          applicationCount: sql<number>`coalesce(${applicationCounts.value}, 0)::int`,
-          applicationId: latestApplication.id,
-          applicationJobId: latestApplication.jobId,
-          applicationStatus: latestApplication.status,
-          applicationSource: latestApplication.source,
-          appliedAt: latestApplication.appliedAt,
-          jobTitle: jobs.title,
-          jobDepartment: jobs.department,
-          currentStageName: jobStages.name,
-        })
+        id: candidates.id,
+        firstName: candidates.firstName,
+        lastName: candidates.lastName,
+        email: candidates.email,
+        phone: candidates.phone,
+        location: sql<string | null>`coalesce(${candidates.address}, ${candidates.location})`,
+        avatarUrl: candidates.avatarUrl,
+        githubUrl: candidates.githubUrl,
+        updatedAt: candidates.updatedAt,
+        applicationCount: sql<number>`coalesce(${applicationCounts.value}, 0)::int`,
+        applicationId: latestApplication.id,
+        applicationJobId: latestApplication.jobId,
+        applicationStatus: latestApplication.status,
+        applicationSource: latestApplication.source,
+        appliedAt: latestApplication.appliedAt,
+        jobTitle: latestApplication.jobTitle,
+        jobDepartment: latestApplication.jobDepartment,
+        currentStageName: latestApplication.stageName,
+      })
       .from(candidates)
       .leftJoin(
         latestApplication,
         eq(latestApplication.candidateId, candidates.id),
       )
       .leftJoin(
-        jobs,
-        and(
-          eq(jobs.id, latestApplication.jobId),
-          eq(jobs.workspaceId, workspace.id),
-          isNull(jobs.deletedAt),
-        ),
-      )
-      .leftJoin(
-        jobStages,
-        and(
-          eq(jobStages.id, latestApplication.currentStageId),
-          eq(jobStages.workspaceId, workspace.id),
-        ),
-      )
-      .leftJoin(
         applicationCounts,
         eq(applicationCounts.candidateId, candidates.id),
       )
       .where(where)
-      .orderBy(
-        ...(input.sort === "name"
-          ? [asc(candidates.lastName), asc(candidates.firstName), asc(candidates.id)]
-          : input.sort === "oldest"
-            ? [asc(latestApplication.appliedAt), asc(candidates.id)]
-            : input.sort === "modified"
-              ? [desc(candidates.updatedAt), desc(candidates.id)]
-              : [
-                  desc(sql`greatest(${candidates.updatedAt}, coalesce(${latestApplication.appliedAt}, ${candidates.updatedAt}))`),
-                  desc(candidates.id),
-                ]),
-      )
+      .orderBy(...directoryOrder(filters.sort, latestApplication))
       .limit(pageSize)
       .offset((page - 1) * pageSize),
   ]);
 
   const candidateIds = rows.map((row) => row.id);
-  const [tagRows, poolRows, privacyRows, referralRows] = candidateIds.length
+  const [tagRows, poolRows, privacyRows, referralRows, optionRows] = candidateIds.length
     ? await Promise.all([
         db
           .select({ candidateId: candidateTags.candidateId, label: candidateTags.label })
@@ -832,8 +757,39 @@ export async function listCandidateDirectory(
             ),
           )
           .groupBy(candidateReferrals.candidateId),
+        db
+          .select({
+            candidateId: applications.candidateId,
+            applicationId: applications.id,
+            jobTitle: jobs.title,
+            stageName: jobStages.name,
+            status: applications.status,
+          })
+          .from(applications)
+          .innerJoin(
+            jobs,
+            and(
+              eq(jobs.id, applications.jobId),
+              eq(jobs.workspaceId, workspace.id),
+              isNull(jobs.deletedAt),
+            ),
+          )
+          .leftJoin(
+            jobStages,
+            and(
+              eq(jobStages.id, applications.currentStageId),
+              eq(jobStages.workspaceId, workspace.id),
+            ),
+          )
+          .where(
+            and(
+              directoryApplicationWhere(actor, filters),
+              inArray(applications.candidateId, candidateIds),
+            ),
+          )
+          .orderBy(desc(applications.appliedAt), desc(applications.id)),
       ])
-    : [[], [], [], []];
+    : [[], [], [], [], []];
 
   const tagsByCandidate = new Map<string, string[]>();
   for (const row of tagRows) {
@@ -847,6 +803,17 @@ export async function listCandidateDirectory(
       .map((row) => row.candidateId)
       .filter((id): id is string => Boolean(id)),
   );
+  const optionsByCandidate = new Map<string, DirectoryApplicationOption[]>();
+  for (const row of optionRows) {
+    const list = optionsByCandidate.get(row.candidateId) ?? [];
+    list.push({
+      applicationId: row.applicationId,
+      jobTitle: row.jobTitle,
+      stageName: row.stageName,
+      status: row.status,
+    });
+    optionsByCandidate.set(row.candidateId, list);
+  }
   const referredIds = new Set(referralRows.map((row) => row.candidateId));
   const featuredReferralIds = new Set(
     referralRows.filter((row) => row.featured).map((row) => row.candidateId),
@@ -869,6 +836,7 @@ export async function listCandidateDirectory(
       isReferred: referredIds.has(row.id),
       isFeaturedReferral: featuredReferralIds.has(row.id),
       tags: tagsByCandidate.get(row.id) ?? [],
+      applications: optionsByCandidate.get(row.id) ?? [],
       latestApplication:
         row.applicationId && row.applicationJobId && row.jobTitle && row.appliedAt && row.applicationStatus
           ? {
@@ -1005,8 +973,10 @@ export async function getCandidateProfile(candidateId: string) {
       workspaceId: applications.workspaceId,
       jobId: applications.jobId,
       jobTitle: jobs.title,
+      jobDeletedAt: jobs.deletedAt,
       currentStageId: applications.currentStageId,
       currentStageName: jobStages.name,
+      storedStageKind: jobStages.kind,
       status: applications.status,
       appliedAt: applications.appliedAt,
       source: applications.source,
@@ -1112,6 +1082,8 @@ export async function getCandidateProfile(candidateId: string) {
       id: candidateNotes.id,
       body: candidateNotes.body,
       createdAt: candidateNotes.createdAt,
+      updatedAt: candidateNotes.updatedAt,
+      authorId: candidateNotes.authorId,
       authorName: authUsers.name,
       authorEmail: authUsers.email,
       mentions: candidateNotes.mentions,
@@ -1755,8 +1727,21 @@ export async function getCandidateProfile(candidateId: string) {
     inPool,
     referrals,
     applications: candidateApplications.map(
-      ({ rejectionReasonCode, rejectionNote, rejectedAt, ...application }) => ({
+      ({
+        rejectionReasonCode,
+        rejectionNote,
+        rejectedAt,
+        storedStageKind,
+        jobDeletedAt,
+        ...application
+      }) => ({
         ...application,
+        /** The job is in the trash: its applications are not offered for decisions. */
+        jobTrashed: jobDeletedAt !== null,
+        /** What the current stage means; decisions follow it, never the name. */
+        currentStageKind: application.currentStageName
+          ? effectiveStageKind({ kind: storedStageKind, name: application.currentStageName })
+          : null,
         rejection:
           application.status === "rejected"
             ? {
@@ -1772,6 +1757,8 @@ export async function getCandidateProfile(candidateId: string) {
       id: note.id,
       body: note.body,
       createdAt: note.createdAt.toISOString(),
+      updatedAt: note.updatedAt.toISOString(),
+      authorId: note.authorId,
       authorName: note.authorName,
       authorEmail: note.authorEmail,
       mentions: Array.isArray(note.mentions)
@@ -1914,7 +1901,30 @@ export async function listTrashedCandidates(): Promise<TrashedCandidateItem[]> {
  * `bypassRoleScope` is for system flows that act on a request rather than on a
  * person's scope (DSAR erasure, the deletion worker).
  */
-export type CandidateLifecycleOptions = { bypassRoleScope?: boolean };
+export type CandidateLifecycleOptions = {
+  bypassRoleScope?: boolean;
+  /**
+   * Trashing refuses a candidate who has a hired application: a hire is part of
+   * the company's record. Only a legal erasure (DSAR) may override that.
+   */
+  allowHired?: boolean;
+};
+
+/** SQL: the candidate has no hired application. Applied to every trash path. */
+function hasNoHiredApplication(workspaceId: string) {
+  return notExists(
+    db
+      .select({ id: applications.id })
+      .from(applications)
+      .where(
+        and(
+          eq(applications.workspaceId, workspaceId),
+          eq(applications.candidateId, candidates.id),
+          eq(applications.status, "hired"),
+        ),
+      ),
+  );
+}
 
 async function lifecycleScopeSql(
   options: CandidateLifecycleOptions | undefined,
@@ -1941,13 +1951,31 @@ export async function trashCandidate(
         eq(candidates.workspaceId, workspace.id),
         isNull(candidates.deletedAt),
         scope,
+        options?.allowHired ? undefined : hasNoHiredApplication(workspace.id),
       ),
     )
     .returning({ id: candidates.id });
+  if (candidate) return { ok: true } as const;
 
-  return candidate
-    ? ({ ok: true } as const)
-    : ({ ok: false, error: t("candidateNotFound") } as const);
+  // Nothing changed: say why when it was the hire that blocked it.
+  const [hired] = await db
+    .select({ id: applications.id })
+    .from(applications)
+    .innerJoin(candidates, eq(candidates.id, applications.candidateId))
+    .where(
+      and(
+        eq(applications.workspaceId, workspace.id),
+        eq(applications.candidateId, candidateId),
+        eq(applications.status, "hired"),
+        isNull(candidates.deletedAt),
+        scope,
+      ),
+    )
+    .limit(1);
+  return {
+    ok: false,
+    error: hired && !options?.allowHired ? t("candidateHired") : t("candidateNotFound"),
+  } as const;
 }
 
 /** Move multiple candidates to the trash (soft delete) , reversible. */
@@ -1966,11 +1994,12 @@ export async function trashCandidates(candidateIds: string[]) {
         eq(candidates.workspaceId, workspace.id),
         isNull(candidates.deletedAt),
         candidateScopeSql(actor, candidates.id),
+        hasNoHiredApplication(workspace.id),
       ),
     )
     .returning({ id: candidates.id });
 
-  return { ok: true, count: rows.length } as const;
+  return { ok: true, count: rows.length, ids: rows.map((row) => row.id) } as const;
 }
 
 /** Restore a candidate out of the trash. */

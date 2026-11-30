@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { Route } from "next";
@@ -24,6 +25,14 @@ import { GenerateDocumentDialog } from "@/features/documents/GenerateDocumentDia
 import { OffersPanel } from "@/features/offers/OffersPanel";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+import { focusFirst } from "@/features/candidates/application-focus";
+import {
+  isProfileTab,
+  PROFILE_TAB_PARAM,
+  writeProfileTab,
+  type ProfileTab,
+} from "@/features/candidates/profile-tab";
 
 import { ActivityTimeline } from "./candidate-profile/ActivityTimeline";
 import { ConversationThread } from "./candidate-profile/ConversationThread";
@@ -65,7 +74,7 @@ export function CandidateProfileTabs({
   candidateSummary,
   candidateEducationEntries,
   candidateExperienceEntries,
-  stageName,
+  focusedApplicationId,
   applications,
   notes,
   files,
@@ -86,6 +95,7 @@ export function CandidateProfileTabs({
   scheduleMembers,
   scheduleCal,
   currentUserId,
+  canModerateNotes,
   privacyRequests = [],
   canFulfilErasure = false,
 }: CandidateProfileTabsProps) {
@@ -93,16 +103,29 @@ export function CandidateProfileTabs({
   const showOffers = offerAccess
     ? offerAccess.canManage || offerAccess.canDecide
     : true;
-  const [tab, setTab] = useState("profile");
+  // The tab is in the URL (?tab=), so a link and the decision bar can land on it.
+  const searchParams = useSearchParams();
+  const urlTab = searchParams.get(PROFILE_TAB_PARAM);
+  const tab: ProfileTab = isProfileTab(urlTab) ? urlTab : "profile";
+  function changeTab(next: string) {
+    if (isProfileTab(next)) writeProfileTab(next);
+  }
   const [generateOpen, setGenerateOpen] = useState(false);
   const conversations = groupIntoConversations(messages);
-  const jobOptions = applications.map((application) => ({
+  // The application in focus leads every per-application control on the tabs.
+  const orderedApplications = focusFirst(
+    applications,
+    focusedApplicationId,
+    (application) => application.id,
+  );
+  const jobOptions = orderedApplications.map((application) => ({
     id: application.id,
     jobTitle: application.jobTitle,
   }));
+  const focusedApplication = orderedApplications[0] ?? null;
 
   return (
-    <Tabs value={tab} onValueChange={setTab}>
+    <Tabs id="candidate-profile-tabs" value={tab} onValueChange={changeTab}>
       {/*
         Flat, exclusive tabs, one module per tab (DESIGN.md , Candidate Focus:
         complex-workspace exception). Each tab is its own independent
@@ -154,7 +177,7 @@ export function CandidateProfileTabs({
           evaluations={aiEvaluations}
           aiConfigured={aiConfigured}
           variant="condensed"
-          onViewDetailsAction={() => setTab("evaluation")}
+          onViewDetailsAction={() => changeTab("evaluation")}
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] bg-card px-5 py-4 shadow-[var(--shadow-card)]">
@@ -187,7 +210,7 @@ export function CandidateProfileTabs({
           candidateId={candidateId}
           workspaceId={workspaceId}
           files={files}
-          applications={applications}
+          applications={orderedApplications}
           email={candidateEmail}
           phone={candidatePhone}
           address={candidateAddress}
@@ -297,12 +320,12 @@ export function CandidateProfileTabs({
               ? t("noEvaluations")
               : t("evaluationCount", { count: scorecards.length })}
           </p>
-          {applications[0] ? (
+          {focusedApplication ? (
             <EvaluationDrawer
               candidateId={candidateId}
               workspaceId={workspaceId}
-              applicationId={applications[0].id}
-              stageName={stageName}
+              applicationId={focusedApplication.id}
+              stageName={focusedApplication.currentStageName}
               trigger={
                 <Button size="sm">
                   <ClipboardCheck className="size-4" />
@@ -345,6 +368,8 @@ export function CandidateProfileTabs({
             workspaceId={workspaceId}
             initialNotes={notes}
             members={members}
+            currentUserId={currentUserId}
+            canModerateNotes={canModerateNotes}
           />
         </div>
 

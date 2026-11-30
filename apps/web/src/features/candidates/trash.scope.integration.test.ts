@@ -37,6 +37,7 @@ import {
   permanentlyDeleteCandidate,
   restoreCandidate,
   trashCandidate,
+  trashCandidates,
 } from "./data";
 
 describe.skipIf(!runPipelineIntegration)("trashed candidates respect candidate scope (database)", () => {
@@ -136,5 +137,54 @@ describe.skipIf(!runPipelineIntegration)("trashed candidates respect candidate s
     actAs("scoped");
     expect(await trashCandidate(fx.candidateB, { bypassRoleScope: true })).toEqual({ ok: true });
     expect(await isTrashed(fx.candidateB)).toBe(true);
+  });
+
+  describe("hired candidates", () => {
+    let hiredId: string;
+    let activeId: string;
+
+    beforeAll(async () => {
+      for (const status of ["hired", "active"] as const) {
+        const [row] = await db
+          .insert(candidates)
+          .values({
+            workspaceId: fx.workspaceId,
+            firstName: `Hire${status}`,
+            lastName: `Guard ${randomUUID().slice(0, 6)}`,
+            email: `${randomUUID()}@example.test`,
+          })
+          .returning({ id: candidates.id });
+        await db.insert(applications).values({
+          workspaceId: fx.workspaceId,
+          candidateId: row.id,
+          jobId: fx.jobA,
+          currentStageId: fx.stagesA.screening!.id,
+          status,
+        });
+        if (status === "hired") hiredId = row.id;
+        else activeId = row.id;
+      }
+    });
+
+    it("refuses to trash a candidate with a hired application, one at a time", async () => {
+      actAs("full");
+      const result = await trashCandidate(hiredId);
+      expect(result).toMatchObject({ ok: false });
+      expect(await isTrashed(hiredId)).toBe(false);
+    });
+
+    it("skips hired candidates in a bulk trash and trashes the rest", async () => {
+      actAs("full");
+      const result = await trashCandidates([hiredId, activeId]);
+      expect(result).toMatchObject({ ok: true, count: 1, ids: [activeId] });
+      expect(await isTrashed(hiredId)).toBe(false);
+      expect(await isTrashed(activeId)).toBe(true);
+    });
+
+    it("lets a legal erasure trash a hired candidate explicitly", async () => {
+      actAs("full");
+      expect(await trashCandidate(hiredId, { allowHired: true })).toEqual({ ok: true });
+      expect(await isTrashed(hiredId)).toBe(true);
+    });
   });
 });
