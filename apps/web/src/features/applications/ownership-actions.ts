@@ -8,6 +8,7 @@ import { ApiError } from "@harly/api";
 import { applications, db } from "@harly/db";
 
 import {
+  jobsAccessibleToMember,
   listMembersWithJobAccess,
   loadJobAccessTargets,
   type EligibleMember,
@@ -67,7 +68,7 @@ export async function listOwnerOptionsAction(
   const parsed = z.array(z.uuid()).min(1).max(MAX_OWNER_BULK).safeParse(applicationIds);
   if (!parsed.success) return { success: false, error: "Invalid request." };
   try {
-    const { organization: workspace } = await requirePermission("candidates:edit");
+    const { organization: workspace, user } = await requirePermission("candidates:edit");
     if (parsed.data.length === 1) {
       await requireApplicationPermission("candidates:edit", parsed.data[0]!);
     }
@@ -83,6 +84,17 @@ export async function listOwnerOptionsAction(
     const jobIds = [...new Set(rows.map((row) => row.jobId))];
     const targets = await loadJobAccessTargets(workspace.id, jobIds);
     if (targets.length === 0) return { success: true, members: [] };
+    // Every application must be one the caller may edit, so the list cannot
+    // reveal who may open a job the caller cannot.
+    const reachable = await jobsAccessibleToMember({
+      workspaceId: workspace.id,
+      userId: user.id,
+      permission: "candidates:edit",
+      targets,
+    });
+    if (rows.length !== parsed.data.length || targets.some((job) => !reachable.has(job.id))) {
+      return { success: false, error: "Application not found." };
+    }
     const perJob = await Promise.all(
       targets.map((job) =>
         listMembersWithJobAccess({ workspaceId: workspace.id, job, permission: "candidates:view" }),

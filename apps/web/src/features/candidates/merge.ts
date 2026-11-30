@@ -216,9 +216,14 @@ async function loadPair(
   return { survivor, duplicate };
 }
 
+/**
+ * The candidate's applications as the actor may see them: a role limited to
+ * some jobs sees nothing about the others (the `outOfScope` blocker says that
+ * a merge is not possible, without naming the jobs).
+ */
 async function summarise(
   executor: Executor,
-  workspaceId: string,
+  actor: WorkspaceSearchActor,
   candidate: LoadedCandidate,
 ): Promise<MergeCandidateSummary> {
   const rows = await executor
@@ -233,8 +238,9 @@ async function summarise(
     .leftJoin(jobStages, eq(jobStages.id, applications.currentStageId))
     .where(
       and(
-        eq(applications.workspaceId, workspaceId),
+        eq(applications.workspaceId, actor.workspaceId),
         eq(applications.candidateId, candidate.id),
+        jobScopeSql(actor),
       ),
     )
     .orderBy(applications.appliedAt);
@@ -300,6 +306,8 @@ async function findBlockers(
         eq(applications.workspaceId, actor.workspaceId),
         inArray(applications.candidateId, ids),
         inArray(applications.status, ["active", "hired"]),
+        // Jobs outside the actor's scope are never named; they block the merge as `outOfScope`.
+        jobScopeSql(actor),
       ),
     );
   const survivorJobs = new Map(
@@ -435,8 +443,8 @@ export async function previewCandidateMerge(input: {
   }
   const pair = await loadPair(db, actor, input.survivorId, input.duplicateId, false);
   const [survivor, duplicate, moves, blockers] = await Promise.all([
-    summarise(db, input.workspaceId, pair.survivor),
-    summarise(db, input.workspaceId, pair.duplicate),
+    summarise(db, actor, pair.survivor),
+    summarise(db, actor, pair.duplicate),
     countMoves(db, input.workspaceId, pair.duplicate.id),
     findBlockers(db, actor, pair),
   ]);

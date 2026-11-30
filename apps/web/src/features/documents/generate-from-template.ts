@@ -24,6 +24,7 @@ import {
 import { sanitizeTemplateHtml } from "@/features/email-templates/template-html.server";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { getWorkspaceTimeZone } from "@/features/offers/core";
+import { actorHoldsPermission, resolveActorAccess } from "@/features/workspaces/actor-access";
 import { formatOfferComp } from "@/features/offers/shared";
 
 function escapeHtml(value: string) {
@@ -73,7 +74,10 @@ async function loadApplicationValues(input: {
   const [[workspace], [actor], offer] = await Promise.all([
     db.select({ name: organization.name }).from(organization).where(eq(organization.id, input.workspaceId)).limit(1),
     db.select({ name: authUsers.name }).from(authUsers).where(eq(authUsers.id, input.actorId)).limit(1),
-    loadOfferForTemplate(input),
+    // Offer terms (salary, equity, notes) are only for members who may manage offers.
+    resolveActorAccess(input.workspaceId, input.actorId).then((access) =>
+      access && actorHoldsPermission(access, "offers:manage") ? loadOfferForTemplate(input) : null,
+    ),
   ]);
   const timeZone = await getWorkspaceTimeZone(input.workspaceId);
   const origin = getHarlyPublicOrigin();
