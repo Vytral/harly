@@ -87,6 +87,13 @@ export type SmtpProviderConfig = {
   secure: boolean;
   user?: string;
   pass?: string;
+  /**
+   * Resolves `host` to the address to connect to (and the name to check TLS
+   * against) and may refuse it. The host is workspace-supplied, so the app uses
+   * this to block internal addresses and to pin the connection to the validated
+   * one, closing the DNS-rebinding window.
+   */
+  resolveHost?: (host: string) => Promise<{ host: string; servername: string }>;
 };
 
 export type EmailProviderConfig = ResendProviderConfig | SmtpProviderConfig;
@@ -147,8 +154,13 @@ function createSmtpSender(config: SmtpProviderConfig): EmailSender {
   async function transporter() {
     const { default: nodemailer } = await import("nodemailer");
 
+    const target = config.resolveHost
+      ? await config.resolveHost(config.host)
+      : { host: config.host, servername: undefined };
+
     return nodemailer.createTransport({
-      host: config.host,
+      host: target.host,
+      ...(target.servername ? { tls: { servername: target.servername } } : {}),
       port: config.port,
       secure: config.secure,
       auth: config.user ? { user: config.user, pass: config.pass } : undefined,
