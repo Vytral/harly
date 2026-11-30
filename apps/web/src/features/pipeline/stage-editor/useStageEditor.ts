@@ -178,6 +178,15 @@ export function useStageEditor({
     [jobId, runOperation],
   );
 
+  const setSla = useCallback(
+    (stageId: string, slaDays: number | null) =>
+      runOperation({
+        pending: { kind: "save", stageId },
+        work: () => updateJobStageAction({ jobId, stageId, slaDays }),
+      }),
+    [jobId, runOperation],
+  );
+
   const recolor = useCallback(
     (stageId: string, color: string | null) =>
       runOperation({
@@ -249,6 +258,7 @@ export function useStageEditor({
     reorder,
     rename,
     setPublicName,
+    setSla,
     recolor,
     changeKind,
     setEmailEnabled,

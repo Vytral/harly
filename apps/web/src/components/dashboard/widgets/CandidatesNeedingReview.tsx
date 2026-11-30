@@ -62,7 +62,7 @@ export function CandidatesNeedingReview({
                       {stageLabel(c.stage, tStages)}
                     </Badge>
                     <div className="hidden w-36 shrink-0 text-right md:block">
-                      <p className="truncate text-sm font-medium">{t(c.action === "interviewFeedback" ? "interviewFeedback" : "resumeReview")}</p>
+                      <p className="truncate text-sm font-medium">{t(c.action)}</p>
                       <p
                         className={cn(
                           "truncate text-xs",

@@ -36,7 +36,7 @@ export async function PipelineSummaryCard({ jobId }: { jobId: string }) {
       ) : null}
       {summary.stalledCandidates > 0 ? (
         <Stat
-          label={t("stuckDays", { days: summary.stalledDays })}
+          label={t("overSla")}
           value={summary.stalledCandidates}
           warning
         />

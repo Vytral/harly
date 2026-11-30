@@ -18,6 +18,8 @@ export const DIRECTORY_FILTER_KEYS = [
   "status",
   "source",
   "tag",
+  "mine",
+  "stalled",
   "sort",
 ] as const;
 export type DirectoryFilterKey = (typeof DIRECTORY_FILTER_KEYS)[number];
@@ -41,6 +43,10 @@ export type CandidateOrigin =
       status?: "active" | "hired" | "rejected" | "withdrawn";
       /** Board "hide empty columns", restored on Back. */
       hideEmpty?: true;
+      /** "My candidates": only applications the user owns. */
+      mine?: true;
+      /** "No movement": only applications past their stage's SLA. */
+      stalled?: true;
     };
 
 export type PipelineOrigin = Extract<CandidateOrigin, { kind: "pipeline" }>;
@@ -99,6 +105,7 @@ export function cleanDirectoryFilters(
     if (!value) continue;
     if (key === "status" && !(DIRECTORY_STATUSES as readonly string[]).includes(value)) continue;
     if (key === "sort" && !(DIRECTORY_SORTS as readonly string[]).includes(value)) continue;
+    if ((key === "mine" || key === "stalled") && value !== "1") continue;
     filters[key] = value;
   }
   return filters;
@@ -125,6 +132,8 @@ export function pipelineOrigin(input: {
   view?: string | null;
   status?: string | null;
   hideEmpty?: boolean | string | null;
+  mine?: boolean | string | null;
+  stalled?: boolean | string | null;
 }): PipelineOrigin {
   const origin: PipelineOrigin = {
     kind: "pipeline",
@@ -142,6 +151,8 @@ export function pipelineOrigin(input: {
     origin.status = input.status as NonNullable<PipelineOrigin["status"]>;
   }
   if (input.hideEmpty === true || input.hideEmpty === "1") origin.hideEmpty = true;
+  if (input.mine === true || input.mine === "1") origin.mine = true;
+  if (input.stalled === true || input.stalled === "1") origin.stalled = true;
   return origin;
 }
 
@@ -164,6 +175,8 @@ export function parseCandidateNavigation(params: ParamSource): CandidateNavigati
           view: read(params, "view"),
           status: read(params, "status"),
           hideEmpty: read(params, "hideEmpty"),
+          mine: read(params, "mine"),
+          stalled: read(params, "stalled"),
         }),
         applicationId,
       };
@@ -198,6 +211,8 @@ export function candidateNavigationParams(
       if (origin.view) params.set("view", origin.view);
       if (origin.status) params.set("status", origin.status);
       if (origin.hideEmpty) params.set("hideEmpty", "1");
+      if (origin.mine) params.set("mine", "1");
+      if (origin.stalled) params.set("stalled", "1");
       if (application) params.set("application", application);
       break;
     case "candidates": {
@@ -247,6 +262,8 @@ export function originHref(origin: CandidateOrigin): string {
       if (origin.q) params.set("q", origin.q);
       if (origin.status) params.set("status", origin.status);
       if (origin.hideEmpty) params.set("hideEmpty", "1");
+      if (origin.mine) params.set("mine", "1");
+      if (origin.stalled) params.set("stalled", "1");
       return withQuery("/dashboard/pipeline", params);
     }
     case "candidates": {

@@ -29,13 +29,11 @@ export function JobOverviewPipeline({
   jobId,
   stages,
   stalled,
-  stalledDays,
 }: {
   jobId: string;
   stages: JobOverviewStage[];
-  /** Active applications with no stage movement for `stalledDays`; null when not known. */
+  /** Active applications past their stage's SLA; null when not known. */
   stalled: number | null;
-  stalledDays: number;
 }) {
   const tPipeline = useTranslations("jobs.overview.pipeline");
   const tStages = useTranslations("labels.pipeline.stages");
@@ -70,7 +68,7 @@ export function JobOverviewPipeline({
           </ul>
         )}
         {stalled !== null && stalled > 0 ? (
-          <p className="text-[12.5px] font-medium text-warning">{tPipeline("stalled", { count: stalled, days: stalledDays })}</p>
+          <p className="text-[12.5px] font-medium text-warning">{tPipeline("stalled", { count: stalled })}</p>
         ) : null}
       </CardContent>
     </Card>

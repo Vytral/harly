@@ -78,6 +78,7 @@ import {
   resumeInputSchema,
   storePreparedResume,
 } from "./candidates/resume-input";
+import { assignApplicationOwners } from "@/features/applications/ownership";
 
 // Candidate and pipeline tools. Each one calls the same server actions and data
 // loaders as the dashboard, so the signed-in user's role, permissions and scope
@@ -1349,6 +1350,7 @@ const applicationsSearch = defineMcpTool({
         stage: { id: row.stageId, name: row.stageName, kind: row.stageKind },
         status: row.status,
         source: row.source,
+        ownerId: row.ownerId,
         appliedAt: iso(row.appliedAt),
         updatedAt: iso(row.updatedAt),
         aiScore: row.score ?? null,
@@ -1636,6 +1638,32 @@ const applicationsSetStatus = defineMcpTool({
   },
 });
 
+const applicationsSetOwner = defineMcpTool({
+  name: "applications_set_owner",
+  title: "Set application owner",
+  description:
+    "Set or clear the owner (the recruiter accountable) of up to 100 applications. The new owner must be an active workspace member who can see every one of those applications' jobs, and is notified. Pass ownerId null to clear the owner. Find member ids with workspace_members_list. The change is recorded in the application timeline and the audit log.",
+  group: "pipeline",
+  scope: "candidates:write",
+  permission: "candidates:edit",
+  annotations: WRITE_IDEMPOTENT,
+  input: z.object({
+    applicationIds: z.array(z.uuid()).min(1).max(100).describe("Application ids to assign."),
+    ownerId: z.string().min(1).max(200).nullable().describe("User id of the new owner, or null to clear the owner."),
+  }),
+  async run(input, ctx) {
+    const result = await guard(() =>
+      assignApplicationOwners({
+        workspaceId: ctx.workspaceId,
+        actorUserId: ctx.userId,
+        applicationIds: input.applicationIds,
+        ownerId: input.ownerId,
+      }),
+    );
+    return { changed: result.changed.length, unchanged: result.unchanged.length, ownerId: input.ownerId };
+  },
+});
+
 export const candidatesTools: McpToolDefinition[] = [
   candidatesSearch,
   candidatesListFacets,
@@ -1671,6 +1699,7 @@ export const candidatesTools: McpToolDefinition[] = [
   applicationsBulkMove,
   applicationsReject,
   applicationsSetStatus,
+  applicationsSetOwner,
   pipelineListStages,
   pipelineListRejectionReasons,
 ];

@@ -68,6 +68,7 @@ function stageSummary(overrides: Record<string, unknown> = {}) {
     archivedAt: null,
     applicationCount: 4,
     emailConfig: { candidateUpdatesEnabled: true },
+    slaDays: null,
     createdAt: new Date("2026-01-10T14:00:00.000Z"),
     updatedAt: new Date("2026-01-10T14:00:00.000Z"),
     ...overrides,

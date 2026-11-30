@@ -52,6 +52,7 @@ describe("contract key-type policy", () => {
       "hireApplication",
       "moveApplication",
       "rejectApplication",
+      "updateApplication",
     ]);
     for (const contract of stateChanging) {
       expect(contract.auth?.keyTypes, contract.operationId).toEqual(["secret"]);

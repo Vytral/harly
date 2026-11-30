@@ -212,6 +212,7 @@ export async function updateJobStageAction(input: {
   name?: string;
   publicName?: string | null;
   color?: string | null;
+  slaDays?: number | null;
   kind?: z.infer<typeof jobStageUpdateSchema>["kind"];
   emailConfig?: { candidateUpdatesEnabled: boolean };
 }) {
@@ -225,6 +226,7 @@ export async function updateJobStageAction(input: {
       patch: {
         name: values.name,
         publicName: values.publicName,
+        slaDays: values.slaDays,
         color: values.color,
         kind: values.kind,
         emailConfig: parseStageEmailConfig(values.emailConfig),

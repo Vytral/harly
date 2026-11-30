@@ -15,11 +15,13 @@ import {
   Download,
   FileText,
   Mail,
+  MessageSquarePlus,
   MoreHorizontal,
   Pencil,
   RotateCcw,
   Trash2,
   UserMinus,
+  UserPlus,
 } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 
@@ -30,7 +32,9 @@ import {
   type JobStageOption,
   type ProfileApplicationOption,
 } from "@/features/candidates/application-focus";
+import { AssignOwnerDialog } from "@/features/candidates/AssignOwnerDialog";
 import { FollowUpDialog } from "@/features/candidates/FollowUpDialog";
+import { RequestFeedbackDialog } from "@/features/candidates/RequestFeedbackDialog";
 import { MoveStageMenu } from "@/features/candidates/MoveStageMenu";
 import { resolvePrimaryAction } from "@/features/candidates/primary-action";
 import { openProfileTab } from "@/features/candidates/profile-tab";
@@ -206,7 +210,12 @@ export function CandidateActionBar({
   variant?: "full" | "compact";
   aiConfigured?: boolean;
   /** What the viewer may do. Omitted means everything (the server still checks). */
-  access?: { canReject?: boolean; canDelete?: boolean };
+  access?: {
+    canReject?: boolean;
+    canDelete?: boolean;
+    canEdit?: boolean;
+    canRequestFeedback?: boolean;
+  };
   /** Full variant only: the identity block rendered at the left of row 1. */
   identity?: ReactNode;
 }) {
@@ -244,6 +253,8 @@ export function CandidateActionBar({
   const [rejectOpen, setRejectOpen] = useState(false);
   const [offerOpen, setOfferOpen] = useState(false);
   const [followUpOpen, setFollowUpOpen] = useState(false);
+  const [ownerOpen, setOwnerOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [moveMenuOpen, setMoveMenuOpen] = useState(false);
   const decisions = useApplicationDecisions({
     name,
@@ -403,6 +414,10 @@ export function CandidateActionBar({
 
   const mayReject = access?.canReject !== false;
   const mayDelete = access?.canDelete !== false;
+  const mayAssignOwner = access?.canEdit !== false;
+  const mayRequestFeedback = access?.canRequestFeedback !== false;
+  const tOwner = useTranslations("features.candidates.ownership");
+  const tFeedback = useTranslations("features.candidates.requestFeedback");
   const reject =
     !isActive || !mayReject ? null : (
       <RejectButton
@@ -616,6 +631,18 @@ export function CandidateActionBar({
                   {t("addFollowUp")}
                 </DropdownMenuItem>
               ) : null}
+              {focused && mayAssignOwner ? (
+                <DropdownMenuItem onSelect={() => queueAfterMenu(() => setOwnerOpen(true))}>
+                  <UserPlus className="size-4" />
+                  {tOwner("menuItem")}
+                </DropdownMenuItem>
+              ) : null}
+              {focused && mayRequestFeedback ? (
+                <DropdownMenuItem onSelect={() => queueAfterMenu(() => setFeedbackOpen(true))}>
+                  <MessageSquarePlus className="size-4" />
+                  {tFeedback("menuItem")}
+                </DropdownMenuItem>
+              ) : null}
               {isActive ? (
                 <>
                   <DropdownMenuItem
@@ -691,6 +718,19 @@ export function CandidateActionBar({
         <div className="flex min-w-0 items-center gap-3 max-sm:w-full">
           <span className="sr-only">{t("decideFor")}</span>
           {applicationSelector}
+          {focused ? (
+            <button
+              type="button"
+              disabled={!mayAssignOwner}
+              onClick={() => setOwnerOpen(true)}
+              title={tOwner("changeOwner")}
+              className="hidden shrink-0 rounded-full bg-pure-snow px-2.5 py-1 text-[12.5px] text-soft-ink outline-none transition-colors enabled:hover:text-near-ink focus-visible:ring-2 focus-visible:ring-near-ink disabled:cursor-default lg:inline-flex"
+            >
+              {focused.ownerName
+                ? tOwner("ownerChip", { name: focused.ownerName })
+                : tOwner("noOwner")}
+            </button>
+          ) : null}
           <CandidateStageStepper
             stages={stages}
             currentStageId={focused?.currentStageId ?? null}
@@ -715,6 +755,23 @@ export function CandidateActionBar({
       {rejectDialog}
       {offerDrawer}
       {followUpDialog}
+      {focused ? (
+        <>
+          <AssignOwnerDialog
+            open={ownerOpen}
+            onOpenChange={setOwnerOpen}
+            applicationIds={[focused.applicationId]}
+            subject={`${name} (${focused.jobTitle})`}
+            currentOwnerId={focused.ownerId}
+          />
+          <RequestFeedbackDialog
+            open={feedbackOpen}
+            onOpenChange={setFeedbackOpen}
+            applicationId={focused.applicationId}
+            candidateName={name}
+          />
+        </>
+      ) : null}
 
       {/* Hidden triggers driven from the ⋯ menu and the E shortcut */}
       {stageActionKey !== "evaluate" ? (

@@ -85,6 +85,11 @@ outcomes (hired, rejected, withdrawn) below them.
   happens to candidates in the stage; the name is only a label. A stage that
   holds candidates cannot become an outcome or stop being one. Archive it and
   merge its candidates into a stage of the same kind instead.
+- Set a stage's **time limit (SLA)** in days. Active candidates who stay in it
+  that long are flagged as no movement (see
+  [Stage time limits](/product/candidates-and-pipeline#stage-time-limits-and-no-movement)).
+  Leave it empty for the default of 14 days. The REST API and MCP accept
+  `slaDays` when updating a stage.
 - **Reorder** the active stages with the drag handle or the arrow buttons.
   Outcomes stay last.
 - **Archive** a stage. If it holds candidates, choose where they move. Their

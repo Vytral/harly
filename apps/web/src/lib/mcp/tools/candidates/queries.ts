@@ -104,6 +104,7 @@ export async function searchApplications(actor: WorkspaceSearchActor, filters: A
       stageKind: jobStages.kind,
       status: applications.status,
       source: applications.source,
+      ownerId: applications.ownerId,
       appliedAt: applications.appliedAt,
       updatedAt: applications.updatedAt,
       score: aiEvaluations.score,

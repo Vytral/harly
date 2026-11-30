@@ -206,7 +206,9 @@ export async function chaseInterviewFeedback(
   for (const request of overdue) {
     try {
       await nudgeOverdueFeedback(request, now);
-      if (request.userEmail) {
+      // Feedback a teammate asked for from the profile is nudged in the app only;
+      // the reminder email is written around an interview.
+      if (request.userEmail && request.interviewId && request.interviewType && request.scheduledAt) {
         const tl = await getTranslations("labels.interviews");
         const outboxId = await enqueueEmailOutbox(
           request.workspaceId,

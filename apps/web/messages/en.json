@@ -300,7 +300,8 @@
       "empty": "No reviews pending. Your team is on top of feedback.",
       "more": "{count, plural, one {# more in your queue} other {# more in your queue}}",
       "interviewFeedback": "Interview feedback",
-      "resumeReview": "Resume review"
+      "resumeReview": "Resume review",
+      "requestedFeedback": "Feedback requested"
     },
     "forYouToday": {
       "title": "For you today",
@@ -769,6 +770,13 @@
         "schedule": "Schedule an interview with {name}.",
         "email": "Draft an email to {name}."
       }
+    },
+    "noMovement": {
+      "title": "No movement",
+      "viewAll": "View all",
+      "empty": "Nothing is stuck. Your candidates are moving.",
+      "days": "{days}d in stage (SLA {sla}d)",
+      "more": "{count, plural, one {# more over SLA} other {# more over SLA}}"
     }
   },
   "accessLogin": {
@@ -2004,7 +2012,7 @@
       "newThisWeek": "{count, plural, one {# new this week} other {# new this week}}",
       "totalApplications": "{count, plural, one {# application in total} other {# applications in total}}",
       "stalled": "No movement",
-      "stalledHint": "active for {days}+ days in one stage",
+      "stalledHint": "past their stage's time limit",
       "openOffers": "Open offers",
       "openOffersHint": "drafts and sent, not yet answered",
       "offersTitle": "Open offers",
@@ -2016,7 +2024,7 @@
         "title": "Pipeline",
         "open": "Open pipeline",
         "empty": "No active applications in this job yet.",
-        "stalled": "{count, plural, one {# application has} other {# applications have}} not moved in {days}+ days."
+        "stalled": "{count, plural, one {# application is} other {# applications are}} past their stage's time limit."
       },
       "interviews": {
         "title": "Upcoming interviews",
@@ -5054,6 +5062,97 @@
         "label": "Interviewer {number}",
         "add": "Add an interviewer",
         "remove": "Remove interviewer"
+      },
+      "ownership": {
+        "title": "Set owner",
+        "description": "Choose who is accountable for {subject}.",
+        "ownerLabel": "Owner",
+        "unassigned": "No owner",
+        "help": "Only people who can see the job are listed. The new owner gets a notification.",
+        "cancel": "Cancel",
+        "save": "Save owner",
+        "saving": "Saving...",
+        "assigned": "{count, plural, one {Owner set for # application} other {Owner set for # applications}}",
+        "cleared": "{count, plural, one {Owner removed from # application} other {Owner removed from # applications}}",
+        "ownerChip": "Owner: {name}",
+        "noOwner": "No owner",
+        "changeOwner": "Change owner",
+        "menuItem": "Set owner",
+        "mineFilter": "My candidates",
+        "ownerColumn": "Owner",
+        "bulkAction": "Set owner",
+        "bulkSubject": "{count, plural, one {# selected application} other {# selected applications}}"
+      },
+      "requestFeedback": {
+        "title": "Request feedback",
+        "description": "Ask teammates for their feedback on {name}. They get a notification and find it in their review queue until they submit a scorecard.",
+        "alreadyAsked": "Already asked",
+        "dueOn": "due {date}",
+        "cancelRequest": "Withdraw",
+        "whoLabel": "Who should give feedback?",
+        "loading": "Loading teammates...",
+        "nobody": "No other teammate can see this job and give feedback.",
+        "noteLabel": "Note (optional)",
+        "notePlaceholder": "What are you looking for?",
+        "dueLabel": "Due by",
+        "cancel": "Cancel",
+        "send": "{count, plural, =0 {Request feedback} one {Ask # person} other {Ask # people}}",
+        "sending": "Sending...",
+        "sent": "{count, plural, one {Feedback requested from # person} other {Feedback requested from # people}}",
+        "menuItem": "Request feedback"
+      },
+      "merge": {
+        "action": "Merge",
+        "title": "Merge duplicate candidates",
+        "description": "{merge} will be merged into {keep}. Everything {merge} has moves to {keep}.",
+        "swap": "Keep {name} instead",
+        "loading": "Checking what would move...",
+        "movesTitle": "What moves from {name}",
+        "nothingToMove": "Nothing besides the profile itself.",
+        "conflictsTitle": "These details differ. Choose which to keep.",
+        "entries": "{count, plural, one {# entry} other {# entries}}",
+        "irreversible": "{name} is removed from the candidate list and their profile details are erased. Old links to them open the merged candidate. Consent and privacy records are kept. This cannot be undone.",
+        "cancel": "Cancel",
+        "confirm": "Merge candidates",
+        "merging": "Merging...",
+        "merged": "Merged into {name}",
+        "moves": {
+          "applications": "Applications",
+          "offers": "Offers",
+          "interviews": "Interviews",
+          "scorecards": "Scorecards",
+          "notes": "Notes",
+          "files": "Files",
+          "messages": "Messages",
+          "mailThreads": "Email threads",
+          "tags": "Tags",
+          "tasks": "Tasks",
+          "consentRecords": "Consent records",
+          "privacyRequests": "Privacy requests",
+          "portal": "Portal account items",
+          "poolEntries": "Talent pool entries",
+          "referrals": "Referrals",
+          "documents": "Documents"
+        },
+        "fields": {
+          "firstName": "First name",
+          "lastName": "Last name",
+          "email": "Email",
+          "phone": "Phone",
+          "address": "Address",
+          "location": "Location",
+          "linkedinUrl": "LinkedIn",
+          "githubUrl": "GitHub",
+          "websiteUrl": "Website",
+          "avatarUrl": "Photo",
+          "headline": "Headline",
+          "summary": "Summary",
+          "timezone": "Time zone",
+          "preferredEmailLocale": "Email language",
+          "experienceYears": "Years of experience",
+          "educationEntries": "Education",
+          "experienceEntries": "Work experience"
+        }
       }
     },
     "careerPage": {
@@ -7338,7 +7437,7 @@
         "fitWeak": "Weak fit",
         "scored": "Scored",
         "fitTooltip": "{engine} gives this a {score}/100 fit. It is a suggestion, not a decision.",
-        "stuckDays": "Stuck {days}d",
+        "stuckDays": "Over SLA: {days}d",
         "days": "{days}d",
         "openProfile": "Open {name} profile",
         "featuredReferral": "Featured referral",
@@ -7426,7 +7525,8 @@
         "hireItem": "Mark as hired",
         "rejectItem": "Reject",
         "reactivateItem": "Reactivate",
-        "withdrawItem": "Mark withdrawn"
+        "withdrawItem": "Mark withdrawn",
+        "overSla": "No movement: over the stage SLA"
       },
       "PipelineBoard": {
         "showMoreAria": "Show {count} more applications in {stage}",
@@ -7505,17 +7605,25 @@
         "emailToggleLabel": "Email candidates when they reach {name}",
         "emailCandidates": "Email candidates",
         "publicNameLabel": "Shown to candidates as",
-        "publicNameHelp": "Candidates see this name in the portal and in emails. Leave it empty to show the stage name."
+        "publicNameHelp": "Candidates see this name in the portal and in emails. Leave it empty to show the stage name.",
+        "slaLabel": "Time limit (SLA)",
+        "slaPlaceholder": "14",
+        "slaUnit": "days",
+        "slaHelp": "An active candidate who stays here this long is flagged as no movement. Leave it empty for the default of 14 days."
       },
       "PipelineSummaryCard": {
         "active": "active",
         "ratedGoodFit": "rated a good fit",
         "notRated": "not rated",
-        "stuckDays": "stuck {days}+ days"
+        "overSla": "Over SLA"
       },
       "PipelineViewToggle": {
         "list": "List",
         "board": "Board"
+      },
+      "ownershipFilters": {
+        "mine": "My candidates",
+        "overSla": "No movement"
       }
     },
     "pool": {
@@ -9887,6 +9995,21 @@
       "useWorkspaceSearch": {
         "timeout": "Search took too long. Try again."
       }
+    },
+    "savedViews": {
+      "trigger": "Views",
+      "empty": "No saved views yet. Set your filters, then save them here.",
+      "saveCurrent": "Save the current filters as a view",
+      "namePlaceholder": "For example: My open candidates",
+      "save": "Save",
+      "help": "Views are private to you. To share a list, send its link.",
+      "saved": "Saved view \"{name}\"",
+      "deleted": "Deleted view \"{name}\"",
+      "renameLabel": "View name",
+      "confirmRename": "Save name",
+      "cancel": "Cancel",
+      "renameView": "Rename {name}",
+      "deleteView": "Delete {name}"
     }
   },
   "labels": {
@@ -10842,7 +10965,13 @@
         "interviewUpdated": "Interview updated",
         "interviewNoShow": "Candidate did not show up",
         "interviewConfirmed": "Candidate confirmed the interview",
-        "interviewRescheduleRequested": "Candidate asked to reschedule"
+        "interviewRescheduleRequested": "Candidate asked to reschedule",
+        "ownerChanged": "Owner set to {name}",
+        "ownerCleared": "Owner removed",
+        "feedbackRequested": "Feedback requested",
+        "feedbackRequestedFrom": "Feedback requested from {names}",
+        "mergedDuplicate": "Merged duplicate profile {name} into this candidate",
+        "mergedDuplicateUnnamed": "Merged a duplicate profile into this candidate"
       },
       "origin": {
         "review": "Review queue",
@@ -11098,7 +11227,8 @@
     "review": {
       "queueAction": {
         "interviewFeedback": "Interview feedback",
-        "resumeReview": "Resume review"
+        "resumeReview": "Resume review",
+        "requestedFeedback": "Feedback requested"
       }
     },
     "rejectionReasons": {
@@ -11638,6 +11768,21 @@
       "interviewFeedbackDue": {
         "title": "Feedback needed: {candidateName}",
         "body": "Your feedback on the {job} interview is overdue."
+      },
+      "feedbackRequestDue": {
+        "title": "Feedback needed: {candidateName}",
+        "body": "The feedback you were asked for on the {job} application is overdue."
+      },
+      "feedbackRequested": {
+        "title": "{actor} asked for your feedback on {candidateName}",
+        "body": "{job}"
+      },
+      "applicationAssigned": {
+        "title": "You now own {candidateName}",
+        "body": "{job}"
+      },
+      "applicationsAssigned": {
+        "title": "{count, plural, one {You now own # candidate} other {You now own # candidates}}"
       },
       "interviewRescheduleRequested": {
         "title": "{candidateName} asked to reschedule",

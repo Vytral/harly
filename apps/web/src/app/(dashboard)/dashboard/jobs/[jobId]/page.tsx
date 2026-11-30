@@ -195,7 +195,7 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
               label={t("stalled")}
               value={pipelineSummary?.stalledCandidates ?? 0}
               muted={!pipelineSummary?.stalledCandidates}
-              hint={t("stalledHint", { days: pipelineSummary?.stalledDays ?? 14 })}
+              hint={t("stalledHint")}
             />
           ) : null}
           {offerInbox ? (
@@ -216,7 +216,6 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
               jobId={job.id}
               stages={stages}
               stalled={pipelineSummary ? pipelineSummary.stalledCandidates : null}
-              stalledDays={pipelineSummary?.stalledDays ?? 14}
             />
           ) : null}
           {canSeeInterviews ? <JobOverviewInterviews interviews={interviews.slice(0, 5)} /> : null}

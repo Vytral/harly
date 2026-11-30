@@ -145,6 +145,10 @@ export type CandidateListItem = {
     status: CandidateApplicationStatus;
     source: string | null;
     appliedAt: Date;
+    ownerId: string | null;
+    ownerName: string | null;
+    /** Active and past the stage's SLA. */
+    overSla: boolean;
   } | null;
 };
 
@@ -156,6 +160,10 @@ export type CandidateDirectoryFilters = {
   status?: CandidateApplicationStatus;
   source?: string;
   tag?: string;
+  /** Only applications the viewer owns. */
+  mine?: boolean;
+  /** Only active applications past their stage's SLA. */
+  overSla?: boolean;
   sort?: "recent" | "oldest" | "modified" | "name";
   page?: number;
   pageSize?: number;
@@ -527,6 +535,10 @@ export async function listCandidates() {
           status: row.applicationStatus,
           source: row.applicationSource ?? null,
           appliedAt: row.appliedAt,
+          // This legacy list does not read ownership or SLA.
+          ownerId: null,
+          ownerName: null,
+          overSla: false,
         };
       }
     }
@@ -698,6 +710,9 @@ export async function listCandidateDirectory(
         applicationStatus: latestApplication.status,
         applicationSource: latestApplication.source,
         appliedAt: latestApplication.appliedAt,
+        applicationOwnerId: latestApplication.ownerId,
+        applicationOwnerName: authUsers.name,
+        applicationOverSla: latestApplication.overSla,
         jobTitle: latestApplication.jobTitle,
         jobDepartment: latestApplication.jobDepartment,
         currentStageName: latestApplication.stageName,
@@ -711,6 +726,7 @@ export async function listCandidateDirectory(
         applicationCounts,
         eq(applicationCounts.candidateId, candidates.id),
       )
+      .leftJoin(authUsers, eq(authUsers.id, latestApplication.ownerId))
       .where(where)
       .orderBy(...directoryOrder(filters.sort, latestApplication))
       .limit(pageSize)
@@ -851,6 +867,9 @@ export async function listCandidateDirectory(
               status: row.applicationStatus,
               source: row.applicationSource ?? null,
               appliedAt: row.appliedAt,
+              ownerId: row.applicationOwnerId ?? null,
+              ownerName: row.applicationOwnerName ?? null,
+              overSla: row.applicationOverSla === true,
             }
           : null,
       updatedAt: row.updatedAt,
@@ -986,6 +1005,8 @@ export async function getCandidateProfile(candidateId: string) {
       rejectionReasonCode: applications.rejectionReasonCode,
       rejectionNote: applications.rejectionNote,
       rejectedAt: applications.rejectedAt,
+      ownerId: applications.ownerId,
+      ownerName: authUsers.name,
     })
     .from(applications)
     .innerJoin(
@@ -996,6 +1017,7 @@ export async function getCandidateProfile(candidateId: string) {
         jobScopeSql(actor),
       ),
     )
+    .leftJoin(authUsers, eq(authUsers.id, applications.ownerId))
     .leftJoin(
       jobStages,
       and(
@@ -1674,6 +1696,41 @@ export async function getCandidateProfile(candidateId: string) {
       };
     }
 
+    if (event.type === "application.owner_changed") {
+      const ownerName = textFromMetadata(event.metadata, "toOwnerName");
+      return {
+        id: event.id,
+        type: event.type,
+        label: ownerName ? tl("ownerChanged", { name: ownerName }) : tl("ownerCleared"),
+        actorName: event.actorName,
+        createdAt: event.createdAt,
+      };
+    }
+
+    if (event.type === "feedback.requested") {
+      const names = isRecord(event.metadata) && Array.isArray(event.metadata.reviewerNames)
+        ? event.metadata.reviewerNames.filter((name): name is string => typeof name === "string" && name.length > 0)
+        : [];
+      return {
+        id: event.id,
+        type: event.type,
+        label: names.length > 0 ? tl("feedbackRequestedFrom", { names: names.join(", ") }) : tl("feedbackRequested"),
+        actorName: event.actorName,
+        createdAt: event.createdAt,
+      };
+    }
+
+    if (event.type === "candidate.merged") {
+      const name = textFromMetadata(event.metadata, "mergedCandidateName");
+      return {
+        id: event.id,
+        type: event.type,
+        label: name ? tl("mergedDuplicate", { name }) : tl("mergedDuplicateUnnamed"),
+        actorName: event.actorName,
+        createdAt: event.createdAt,
+      };
+    }
+
     if (event.type === "candidate.anonymized") {
       return {
         id: event.id,
@@ -1959,6 +2016,8 @@ export async function listTrashedCandidates(): Promise<TrashedCandidateItem[]> {
       and(
         eq(candidates.workspaceId, workspace.id),
         isNotNull(candidates.deletedAt),
+        // A merged duplicate is a redirect stub, not something to restore.
+        isNull(candidates.mergedIntoId),
         candidateScopeSql(actor, candidates.id),
       ),
     )
@@ -2080,7 +2139,7 @@ export async function trashCandidates(candidateIds: string[]) {
   return { ok: true, count: rows.length, ids: rows.map((row) => row.id) } as const;
 }
 
-/** Restore a candidate out of the trash. */
+/** Restore a candidate out of the trash. A merged duplicate cannot be restored: its data moved to the survivor. */
 export async function restoreCandidate(
   candidateId: string,
   options?: CandidateLifecycleOptions,
@@ -2096,6 +2155,7 @@ export async function restoreCandidate(
       and(
         eq(candidates.id, candidateId),
         eq(candidates.workspaceId, workspace.id),
+        isNull(candidates.mergedIntoId),
         scope,
       ),
     )

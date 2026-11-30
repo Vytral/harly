@@ -94,6 +94,7 @@ describe.skipIf(!runPipelineIntegration)("dashboard widgets: permission and scop
       todayInterviews: false,
       scheduling: false,
       pipeline: false,
+      noMovement: false,
       approvals: false,
       tasks: false,
       performance: false,
@@ -105,6 +106,7 @@ describe.skipIf(!runPipelineIntegration)("dashboard widgets: permission and scop
       todayInterviews: true,
       scheduling: false,
       pipeline: true,
+      noMovement: true,
       approvals: true,
       tasks: true,
       // Canonical metrics are workspace-wide, so a restricted caller never sees them.

@@ -78,4 +78,6 @@ export type ProfileApplicationOption = {
   /** Kind of the current stage; decisions follow it, never the name. */
   stageKind: StageKind | null;
   status: FocusableApplication["status"];
+  ownerId: string | null;
+  ownerName: string | null;
 };

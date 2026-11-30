@@ -13,6 +13,7 @@ import { HomeGreeting } from "@/components/dashboard/widgets/HomeGreeting";
 import { InboxCard } from "@/components/dashboard/widgets/InboxCard";
 import { IntegrationAttentionCard } from "@/components/dashboard/widgets/IntegrationAttentionCard";
 import { MyTasksCard } from "@/components/dashboard/widgets/MyTasksCard";
+import { NoMovementCard } from "@/components/dashboard/widgets/NoMovementCard";
 import { PipelineOverviewCard } from "@/components/dashboard/widgets/PipelineOverviewCard";
 import { SetupChecklistCard } from "@/components/dashboard/widgets/SetupChecklistCard";
 import { TodayInterviews } from "@/components/dashboard/widgets/TodayInterviews";
@@ -23,6 +24,7 @@ import {
   getInbox,
   getInterviewsToSchedule,
   getMyDashboardTasks,
+  getNoMovementApplications,
   getPipelineOverview,
   getTodayInterviews,
 } from "@/features/dashboard/widgets";
@@ -65,13 +67,14 @@ export default async function DashboardPage({
   // function also gates itself and returns nothing for a caller without access;
   // hiring performance is not requested at all, since it has no empty form.
   const access = await getDashboardWidgetAccess();
-  const [inbox, interviews, scheduling, pipeline, review, myTasks, performance, setup, sampleStatus] =
+  const [inbox, interviews, scheduling, pipeline, review, noMovement, myTasks, performance, setup, sampleStatus] =
     await Promise.all([
       getInbox(),
       getTodayInterviews(),
       access.scheduling ? getInterviewsToSchedule() : null,
       getPipelineOverview(job),
       getCandidatesNeedingReview(),
+      access.noMovement ? getNoMovementApplications() : null,
       getMyDashboardTasks(),
       access.performance ? getHiringPerformance() : null,
       setupReads.checklist ? getSetupChecklist() : null,
@@ -114,7 +117,7 @@ export default async function DashboardPage({
     interviews.total > 0 ? t("interviewCount", { count: interviews.total }) : null,
   ].filter(Boolean).join(" · ");
 
-  const hasLeftColumn = forYou.length > 0 || access.reviewCandidates || access.pipeline || access.tasks;
+  const hasLeftColumn = forYou.length > 0 || access.reviewCandidates || access.pipeline || access.tasks || Boolean(noMovement && noMovement.total > 0);
   const showApprovals = access.approvals && inbox.total > 0;
   const hasRightColumn = access.todayInterviews || showApprovals || performance;
 
@@ -155,6 +158,7 @@ export default async function DashboardPage({
           <div className="stagger-in flex min-w-0 flex-col gap-4">
             {forYou.length > 0 ? <ForYouTodayCard items={forYou} /> : null}
             {access.reviewCandidates ? <CandidatesNeedingReview review={review} /> : null}
+            {noMovement && noMovement.total > 0 ? <NoMovementCard data={noMovement} /> : null}
             {access.pipeline ? <PipelineOverviewCard data={pipeline} /> : null}
             {access.tasks ? <MyTasksCard tasks={myTasks} /> : null}
           </div>

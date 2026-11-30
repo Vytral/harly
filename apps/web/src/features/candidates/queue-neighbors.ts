@@ -22,6 +22,8 @@ import {
   latestMatchingApplication,
   type DirectoryQueryFilters,
 } from "@/features/candidates/directory-query";
+import { myApplicationSql } from "@/features/applications/mine";
+import { overSlaSql } from "@/features/pipeline/sla-sql";
 import { candidateFullName, lowerLike, tokensMatch } from "@/features/search/match";
 import { normalizeSearchQuery } from "@/features/search/query";
 import {
@@ -112,6 +114,8 @@ function rankedDirectory(actor: WorkspaceSearchActor, origin: DirectoryOriginFil
     status: origin.status as DirectoryQueryFilters["status"],
     source: origin.source,
     tag: origin.tag,
+    mine: origin.mine === "1",
+    overSla: origin.stalled === "1",
     sort: origin.sort as DirectoryQueryFilters["sort"],
   };
   const latestApplication = latestMatchingApplication(actor, filters, "nav_latest_application");
@@ -163,6 +167,10 @@ function rankedPipeline(
   ];
   if (origin.stage) predicates.push(eq(applications.currentStageId, origin.stage));
   if (origin.status) predicates.push(eq(applications.status, origin.status));
+  if (origin.mine) {
+    predicates.push(myApplicationSql({ workspaceId, userId: actor.userId }));
+  }
+  if (origin.stalled) predicates.push(overSlaSql());
   const query = normalizeSearchQuery(origin.q, { minLength: 1 });
   if (query) {
     predicates.push(

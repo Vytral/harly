@@ -25,6 +25,7 @@ export type JobStageApiInput = {
   kind?: StageKind;
   /** Already validated by the caller (see parseStageEmailConfig). */
   emailConfig?: StageEmailConfig;
+  slaDays?: number | null;
 };
 
 type ApiActorScope = { workspaceId: string; jobId: string; actorUserId: string };
@@ -66,6 +67,7 @@ export function serializeJobStage(stage: JobStage) {
     kind: effectiveStageKind(stage),
     archivedAt: stage.archivedAt ? stage.archivedAt.toISOString() : null,
     emailConfig: normalizeEmailConfig(stage.emailConfig),
+    slaDays: stage.slaDays,
     createdAt: stage.createdAt.toISOString(),
     updatedAt: stage.updatedAt.toISOString(),
   };
@@ -100,6 +102,7 @@ export async function updateJobStageForApi(
     color: input.patch.color,
     kind: input.patch.kind,
     emailConfig: input.patch.emailConfig,
+    slaDays: input.patch.slaDays,
   };
   return updateStage({
     workspaceId: input.workspaceId,

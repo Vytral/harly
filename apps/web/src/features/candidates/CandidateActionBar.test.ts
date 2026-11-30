@@ -36,6 +36,8 @@ vi.mock("lucide-react", () => ({
   RotateCcw: () => null,
   Trash2: () => null,
   UserMinus: () => null,
+  UserPlus: () => null,
+  MessageSquarePlus: () => null,
 }));
 vi.mock("@/lib/notification-island/toast", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@/features/candidates/EditCandidateDrawer", () => ({ EditCandidateDrawer: () => null }));
@@ -43,6 +45,8 @@ vi.mock("@/features/candidates/EmailDrawer", () => ({ EmailDrawer: () => null })
 vi.mock("@/features/candidates/EvaluationDrawer", () => ({ EvaluationDrawer: () => null }));
 vi.mock("@/features/candidates/MoveStageMenu", () => ({ MoveStageMenu: () => null }));
 vi.mock("@/features/candidates/FollowUpDialog", () => ({ FollowUpDialog: () => null }));
+vi.mock("@/features/candidates/AssignOwnerDialog", () => ({ AssignOwnerDialog: () => null }));
+vi.mock("@/features/candidates/RequestFeedbackDialog", () => ({ RequestFeedbackDialog: () => null }));
 vi.mock("@/features/candidates/use-application-decisions", () => ({
   useApplicationDecisions: () => ({
     isPending: false,
@@ -106,6 +110,8 @@ const applications = [
     currentStageName: "Screening",
     stageKind: "screening" as const,
     status: "active" as const,
+    ownerId: null,
+    ownerName: null,
   },
   {
     applicationId: "application-b",
@@ -116,6 +122,8 @@ const applications = [
     currentStageName: "Interview",
     stageKind: "interview" as const,
     status: "active" as const,
+    ownerId: null,
+    ownerName: null,
   },
 ];
 

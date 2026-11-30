@@ -161,6 +161,7 @@ function serializeStage(stage: {
   archivedAt: Date | null;
   emailConfig: unknown;
   applicationCount: number;
+  slaDays?: number | null;
 }) {
   const config = stage.emailConfig as { candidateUpdatesEnabled?: boolean } | null;
   return {
@@ -170,6 +171,7 @@ function serializeStage(stage: {
     color: stage.color,
     order: stage.order,
     applications: stage.applicationCount,
+    slaDays: stage.slaDays ?? null,
     candidateUpdateEmailsEnabled: config?.candidateUpdatesEnabled !== false,
     archived: stage.archivedAt !== null,
   };
@@ -873,7 +875,7 @@ const jobsCreateStage = defineMcpTool({
 const jobsUpdateStage = defineMcpTool({
   name: "jobs_update_stage",
   title: "Update a pipeline stage",
-  description: "Rename a stage, change its color or kind, or turn the automatic candidate-update emails for that stage on or off. Only passed fields change. Position is changed with jobs_reorder_stages.",
+  description: "Rename a stage, change its color, kind or SLA, or turn the automatic candidate-update emails for that stage on or off. Only passed fields change. Position is changed with jobs_reorder_stages.",
   group: "jobs",
   scope: "jobs:write",
   permission: "jobs:edit",
@@ -885,6 +887,7 @@ const jobsUpdateStage = defineMcpTool({
     color: z.string().trim().max(32).nullish().describe("New color; null clears it."),
     kind: stageKind,
     candidateUpdateEmailsEnabled: z.boolean().optional().describe("Send candidates an automatic email when they enter this stage."),
+    slaDays: z.number().int().min(1).max(365).nullish().describe("Days an active application may sit in this stage before it counts as over SLA (no movement); null uses the workspace default of 14."),
   }),
   async run(input) {
     const { candidateUpdateEmailsEnabled, ...rest } = input;

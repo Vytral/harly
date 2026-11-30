@@ -252,6 +252,10 @@ export const applicationMoveSchema = z.object({
   toStageId: z.uuid(),
   rejection: applicationRejectSchema.optional(),
 });
+/** The one editable field of an application: who owns it. Null clears the owner. */
+export const applicationUpdateSchema = z.object({
+  ownerId: z.string().min(1).max(200).nullable(),
+});
 export const applicationBulkCreateSchema = z.object({
   jobId: z.uuid(),
   candidateIds: z.array(z.uuid()).min(1).max(100),
@@ -422,6 +426,10 @@ export const jobStageCreateSchema = z.object({
 /** Position is not patchable: moving a stage goes through the reorder endpoint. */
 export const jobStageUpdateSchema = jobStageCreateSchema
   .omit({ position: true })
+  .extend({
+    /** Days an active application may sit in the stage before it counts as over SLA. Null uses the default. */
+    slaDays: z.number().int().min(1).max(365).nullish(),
+  })
   .partial();
 export const jobStageReorderSchema = z.object({
   stageIds: z.array(z.uuid()).min(1).max(100),
