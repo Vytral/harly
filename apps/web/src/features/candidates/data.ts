@@ -1005,6 +1005,8 @@ export async function getCandidateProfile(candidateId: string) {
       rejectionReasonCode: applications.rejectionReasonCode,
       rejectionNote: applications.rejectionNote,
       rejectedAt: applications.rejectedAt,
+      ownerId: applications.ownerId,
+      ownerName: authUsers.name,
     })
     .from(applications)
     .innerJoin(
@@ -1015,6 +1017,7 @@ export async function getCandidateProfile(candidateId: string) {
         jobScopeSql(actor),
       ),
     )
+    .leftJoin(authUsers, eq(authUsers.id, applications.ownerId))
     .leftJoin(
       jobStages,
       and(

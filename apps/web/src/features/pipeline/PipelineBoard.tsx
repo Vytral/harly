@@ -22,7 +22,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { useRouter, useSearchParams } from "next/navigation";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
@@ -48,10 +48,13 @@ import {
   type BoardOperation,
   type Settlement,
 } from "@/features/pipeline/board-state";
+import { AssignOwnerDialog } from "@/features/candidates/AssignOwnerDialog";
+import { OwnershipFilterToggles } from "@/features/pipeline/OwnershipFilterToggles";
 import { decisionConfirmCopy } from "@/features/pipeline/confirmation";
 import { terminalOutcomeOfStage } from "@/features/pipeline/terminal-stage";
 import {
   boardFilterParams,
+  matchesOwnership,
   parseBoardFilters,
   type BoardStatusFilter,
 } from "@/features/pipeline/board-filters";
@@ -102,6 +105,10 @@ type PipelineBoardProps = {
   selectedJob: PipelineJobOption;
   stages: PipelineStage[];
   applications: PipelineApplication[];
+  /** The signed-in user, for the "My candidates" filter. */
+  currentUserId: string;
+  /** May set owners (candidates:edit); the server checks again. */
+  canAssignOwner: boolean;
 };
 
 /**
@@ -155,7 +162,11 @@ export function PipelineBoard({
   selectedJob,
   stages: initialStages,
   applications,
+  currentUserId,
+  canAssignOwner,
 }: PipelineBoardProps) {
+  const [ownerOpen, setOwnerOpen] = useState(false);
+  const tOwner = useTranslations("features.candidates.ownership");
   const router = useRouter();
   const confirm = useConfirm();
   const undoRejection = useUndoRejection();
@@ -201,8 +212,16 @@ export function PipelineBoard({
   const [statusFilter, setStatusFilter] = useState<BoardStatusFilter>(initialFilters.status);
   const [searchQuery, setSearchQuery] = useState(initialFilters.query);
   const [hideEmptyColumns, setHideEmptyColumns] = useState(initialFilters.hideEmptyColumns);
+  const [mineFilter, setMineFilter] = useState(initialFilters.mine);
+  const [overSlaFilter, setOverSlaFilter] = useState(initialFilters.overSla);
   useMirrorToUrl(
-    boardFilterParams({ query: searchQuery, status: statusFilter, hideEmptyColumns }),
+    boardFilterParams({
+      query: searchQuery,
+      status: statusFilter,
+      hideEmptyColumns,
+      mine: mineFilter,
+      overSla: overSlaFilter,
+    }),
   );
   const [mobileStage, setMobileStage] = useState<string>(
     initialStages[0]?.id ?? "",
@@ -231,8 +250,10 @@ export function PipelineBoard({
         q: searchQuery,
         status: statusFilter === "all" ? null : statusFilter,
         hideEmpty: hideEmptyColumns,
+        mine: mineFilter,
+        stalled: overSlaFilter,
       }),
-    [selectedJob.id, searchQuery, statusFilter, hideEmptyColumns],
+    [selectedJob.id, searchQuery, statusFilter, hideEmptyColumns, mineFilter, overSlaFilter],
   );
 
   const selectedApplications = useMemo(() => {
@@ -257,11 +278,16 @@ export function PipelineBoard({
           stageApplications.filter(
             (application) =>
               (statusFilter === "all" || application.status === statusFilter) &&
-              matchesSearch(application, searchQuery),
+              matchesSearch(application, searchQuery) &&
+              matchesOwnership(
+                application,
+                { mine: mineFilter, overSla: overSlaFilter },
+                currentUserId,
+              ),
           ),
         ]),
       ),
-    [columns, searchQuery, statusFilter],
+    [columns, searchQuery, statusFilter, mineFilter, overSlaFilter, currentUserId],
   );
   const visibleStages = hideEmptyColumns
     ? stages.filter((stage) => (filteredColumns.get(stage.id)?.length ?? 0) > 0)
@@ -626,6 +652,18 @@ export function PipelineBoard({
           <SelectItem value="withdrawn">{t("statusWithdrawn")}</SelectItem>
         </SelectContent>
       </Select>
+      <OwnershipFilterToggles
+        mine={mineFilter}
+        overSla={overSlaFilter}
+        onMineChange={(value) => {
+          setMineFilter(value);
+          setSelectedIds(new Set());
+        }}
+        onOverSlaChange={(value) => {
+          setOverSlaFilter(value);
+          setSelectedIds(new Set());
+        }}
+      />
       <label className="hidden items-center gap-2 h-9 rounded-full bg-soft-kraft px-3.5 text-[13px] font-medium text-soft-ink sm:flex">
         <Checkbox
           checked={hideEmptyColumns}
@@ -699,6 +737,12 @@ export function PipelineBoard({
           <RotateCcw className="size-4" />
           {t("reactivate")}
         </Button>
+        {canAssignOwner ? (
+          <Button size="sm" variant="outline" onClick={() => setOwnerOpen(true)}>
+            <UserPlus className="size-4" />
+            {tOwner("bulkAction")}
+          </Button>
+        ) : null}
         <Button
           size="sm"
           variant="ghost"
@@ -714,6 +758,13 @@ export function PipelineBoard({
     <Card className="gap-3 p-4">
       {filterBar}
       {bulkBar}
+      <AssignOwnerDialog
+        open={ownerOpen}
+        onOpenChange={setOwnerOpen}
+        applicationIds={selectedApplications.map((application) => application.id)}
+        subject={tOwner("bulkSubject", { count: selectedApplications.length })}
+        onDone={() => setSelectedIds(new Set())}
+      />
 
       {/* Polite live region for moves and saves; errors use the alert below. */}
       <div role="status" aria-live="polite" className="sr-only">

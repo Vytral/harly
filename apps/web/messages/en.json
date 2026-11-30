@@ -5010,6 +5010,44 @@
         "label": "Interviewer {number}",
         "add": "Add an interviewer",
         "remove": "Remove interviewer"
+      },
+      "ownership": {
+        "title": "Set owner",
+        "description": "Choose who is accountable for {subject}.",
+        "ownerLabel": "Owner",
+        "unassigned": "No owner",
+        "help": "Only people who can see the job are listed. The new owner gets a notification.",
+        "cancel": "Cancel",
+        "save": "Save owner",
+        "saving": "Saving...",
+        "assigned": "{count, plural, one {Owner set for # application} other {Owner set for # applications}}",
+        "cleared": "{count, plural, one {Owner removed from # application} other {Owner removed from # applications}}",
+        "ownerChip": "Owner: {name}",
+        "noOwner": "No owner",
+        "changeOwner": "Change owner",
+        "menuItem": "Set owner",
+        "mineFilter": "My candidates",
+        "ownerColumn": "Owner",
+        "bulkAction": "Set owner",
+        "bulkSubject": "{count, plural, one {# selected application} other {# selected applications}}"
+      },
+      "requestFeedback": {
+        "title": "Request feedback",
+        "description": "Ask teammates for their feedback on {name}. They get a notification and find it in their review queue until they submit a scorecard.",
+        "alreadyAsked": "Already asked",
+        "dueOn": "due {date}",
+        "cancelRequest": "Withdraw",
+        "whoLabel": "Who should give feedback?",
+        "loading": "Loading teammates...",
+        "nobody": "No other teammate can see this job and give feedback.",
+        "noteLabel": "Note (optional)",
+        "notePlaceholder": "What are you looking for?",
+        "dueLabel": "Due by",
+        "cancel": "Cancel",
+        "send": "{count, plural, =0 {Request feedback} one {Ask # person} other {Ask # people}}",
+        "sending": "Sending...",
+        "sent": "{count, plural, one {Feedback requested from # person} other {Feedback requested from # people}}",
+        "menuItem": "Request feedback"
       }
     },
     "careerPage": {
@@ -7349,7 +7387,8 @@
         "hireItem": "Mark as hired",
         "rejectItem": "Reject",
         "reactivateItem": "Reactivate",
-        "withdrawItem": "Mark withdrawn"
+        "withdrawItem": "Mark withdrawn",
+        "overSla": "No movement: over the stage SLA"
       },
       "PipelineBoard": {
         "showMoreAria": "Show {count} more candidates in {stage}",
@@ -7439,6 +7478,10 @@
       "PipelineViewToggle": {
         "list": "List",
         "board": "Board"
+      },
+      "ownershipFilters": {
+        "mine": "My candidates",
+        "overSla": "No movement"
       }
     },
     "pool": {
@@ -9810,6 +9853,21 @@
       "useWorkspaceSearch": {
         "timeout": "Search took too long. Try again."
       }
+    },
+    "savedViews": {
+      "trigger": "Views",
+      "empty": "No saved views yet. Set your filters, then save them here.",
+      "saveCurrent": "Save the current filters as a view",
+      "namePlaceholder": "For example: My open candidates",
+      "save": "Save",
+      "help": "Views are private to you. To share a list, send its link.",
+      "saved": "Saved view \"{name}\"",
+      "deleted": "Deleted view \"{name}\"",
+      "renameLabel": "View name",
+      "confirmRename": "Save name",
+      "cancel": "Cancel",
+      "renameView": "Rename {name}",
+      "deleteView": "Delete {name}"
     }
   },
   "labels": {

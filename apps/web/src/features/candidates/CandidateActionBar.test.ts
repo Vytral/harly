@@ -106,6 +106,8 @@ const applications = [
     currentStageName: "Screening",
     stageKind: "screening" as const,
     status: "active" as const,
+    ownerId: null,
+    ownerName: null,
   },
   {
     applicationId: "application-b",
@@ -116,6 +118,8 @@ const applications = [
     currentStageName: "Interview",
     stageKind: "interview" as const,
     status: "active" as const,
+    ownerId: null,
+    ownerName: null,
   },
 ];
 

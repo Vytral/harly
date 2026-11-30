@@ -201,6 +201,8 @@ export default async function CandidateDetailPage({
     currentStageName: application.currentStageName,
     stageKind: application.currentStageKind,
     status: application.status,
+    ownerId: application.ownerId,
+    ownerName: application.ownerName,
   }));
   // Pickers that default to their first entry default to the application in focus.
   const scheduleApplications = focusFirst(
@@ -346,7 +348,12 @@ export default async function CandidateDetailPage({
     emailTemplateValues: actionTemplateValues,
     inPool,
     aiConfigured,
-    access: { canReject: canRejectCandidates, canDelete: canDeleteCandidates },
+    access: {
+      canReject: canRejectCandidates,
+      canDelete: canDeleteCandidates,
+      canEdit: canEditCandidates,
+      canRequestFeedback: canCollaborate,
+    },
   };
 
   const queueNavigation = {

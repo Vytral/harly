@@ -16,6 +16,7 @@ import {
   Search,
   User,
   UserMinus,
+  UserPlus,
   XCircle,
 } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
@@ -27,6 +28,10 @@ import {
 import { decisionConfirmCopy, type DecisionStatus } from "@/features/pipeline/confirmation";
 import { terminalOutcomeOfStage } from "@/features/pipeline/terminal-stage";
 import { matchesSearch } from "@/features/pipeline/board-state";
+import { matchesOwnership } from "@/features/pipeline/board-filters";
+import { OwnershipFilterToggles } from "@/features/pipeline/OwnershipFilterToggles";
+import { AssignOwnerDialog } from "@/features/candidates/AssignOwnerDialog";
+import { isOverSla } from "@/features/pipeline/sla";
 import { useMirrorToUrl } from "@/features/pipeline/url-state";
 import {
   RejectDialog,
@@ -61,6 +66,10 @@ import { cn } from "@/lib/utils";
 type PipelineListProps = {
   stages: PipelineStage[];
   applications: PipelineApplication[];
+  /** The signed-in user, for the "My candidates" filter. */
+  currentUserId: string;
+  /** May set owners (candidates:edit); the server checks again. */
+  canAssignOwner: boolean;
 };
 
 const ALL = "__all__";
@@ -68,6 +77,8 @@ const ALL = "__all__";
 export function PipelineList({
   stages,
   applications,
+  currentUserId,
+  canAssignOwner,
 }: PipelineListProps) {
   const router = useRouter();
   const confirm = useConfirm();
@@ -79,6 +90,10 @@ export function PipelineList({
     return fromUrl && stages.some((stage) => stage.id === fromUrl) ? fromUrl : ALL;
   });
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
+  const [mine, setMine] = useState(() => searchParams.get("mine") === "1");
+  const [overSla, setOverSla] = useState(() => searchParams.get("stalled") === "1");
+  const [ownerOpen, setOwnerOpen] = useState(false);
+  const tOwner = useTranslations("features.candidates.ownership");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectTargets, setRejectTargets] = useState<RejectTarget[]>([]);
@@ -96,12 +111,19 @@ export function PipelineList({
         jobId,
         stage: activeStage === ALL ? null : activeStage,
         q: query,
+        mine,
+        stalled: overSla,
       }),
-    [jobId, activeStage, query],
+    [jobId, activeStage, query, mine, overSla],
   );
 
   // Mirror the filters into the URL without a server round trip.
-  useMirrorToUrl({ stage: origin.stage ?? null, q: origin.q ?? null });
+  useMirrorToUrl({
+    stage: origin.stage ?? null,
+    q: origin.q ?? null,
+    mine: mine ? "1" : null,
+    stalled: overSla ? "1" : null,
+  });
   const stageById = useMemo(
     () => new Map(stages.map((s) => [s.id, s])),
     [stages],
@@ -131,9 +153,11 @@ export function PipelineList({
     // The same word-by-word match as the board and the candidate's pager.
     return applications.filter(
       (a) =>
-        (activeStage === ALL || a.currentStageId === activeStage) && matchesSearch(a, query),
+        (activeStage === ALL || a.currentStageId === activeStage) &&
+        matchesSearch(a, query) &&
+        matchesOwnership(a, { mine, overSla }, currentUserId),
     );
-  }, [applications, activeStage, query]);
+  }, [applications, activeStage, query, mine, overSla, currentUserId]);
 
   const allVisibleSelected =
     filtered.length > 0 && filtered.every((a) => selected.has(a.id));
@@ -284,6 +308,18 @@ export function PipelineList({
               />
             ))}
         </div>
+        <OwnershipFilterToggles
+          mine={mine}
+          overSla={overSla}
+          onMineChange={(value) => {
+            setMine(value);
+            setSelected(new Set());
+          }}
+          onOverSlaChange={(value) => {
+            setOverSla(value);
+            setSelected(new Set());
+          }}
+        />
         <div className="relative w-full sm:w-64">
           <Search aria-hidden className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-soft-ink" />
           <Input
@@ -329,6 +365,12 @@ export function PipelineList({
               <RotateCcw className="size-4" />
               {t("reactivate")}
             </Button>
+            {canAssignOwner ? (
+              <Button size="sm" variant="outline" disabled={isPending} onClick={() => setOwnerOpen(true)}>
+                <UserPlus className="size-4" />
+                {tOwner("bulkAction")}
+              </Button>
+            ) : null}
             <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
               {t("clear")}
             </Button>
@@ -410,7 +452,15 @@ export function PipelineList({
                   />
                   <p className="mt-1 text-xs text-soft-ink">
                     {t.rich("applied", { date: () => <ShortDate value={a.appliedAt} /> })}
+                    {a.ownerName ? ` · ${tOwner("ownerChip", { name: a.ownerName })}` : ""}
                   </p>
+                  {isOverSla({
+                    status: a.status,
+                    enteredAt: a.lastStageMovedAt ?? a.createdAt,
+                    slaDays: a.slaDays,
+                  }) ? (
+                    <p className="mt-0.5 text-xs font-medium text-warning-clay">{t("overSla")}</p>
+                  ) : null}
                 </div>
                 <div
                   className="col-start-2 flex items-center gap-1 sm:col-auto sm:self-center"
@@ -443,6 +493,14 @@ export function PipelineList({
           ) : null}
         </div>
       </div>
+
+      <AssignOwnerDialog
+        open={ownerOpen}
+        onOpenChange={setOwnerOpen}
+        applicationIds={selectedIds}
+        subject={tOwner("bulkSubject", { count: selectedIds.length })}
+        onDone={() => setSelected(new Set())}
+      />
 
       <RejectDialog
         open={rejectOpen}

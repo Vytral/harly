@@ -16,9 +16,11 @@ import {
   ShieldAlert,
   Trash2,
   User,
+  UserPlus,
   Users,
   XCircle,
 } from "lucide-react";
+import { AssignOwnerDialog } from "@/features/candidates/AssignOwnerDialog";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -100,6 +102,11 @@ export type CandidateRow = {
   /** Pre-formatted label (computed server-side to avoid hydration drift). */
   appliedLabel: string | null;
   applicationId: string | null;
+  /** Owner of the application the row stands for. */
+  ownerId: string | null;
+  ownerName: string | null;
+  /** That application is active and past its stage's SLA. */
+  overSla: boolean;
   /**
    * Applications the row's actions can target: those passing the active
    * application filters (all of them with none), newest first. More than one
@@ -167,7 +174,12 @@ export function CandidatesTable({
   access,
 }: {
   /** What the viewer may do. Omitted means everything (the server still checks). */
-  access?: { canReject?: boolean; canDelete?: boolean; canExport?: boolean };
+  access?: {
+    canReject?: boolean;
+    canDelete?: boolean;
+    canExport?: boolean;
+    canAssignOwner?: boolean;
+  };
   rows: CandidateRow[];
   pageInfo?: { page: number; pageSize: number; total: number; hasNextPage: boolean };
   filterOptions?: {
@@ -185,6 +197,10 @@ export function CandidatesTable({
     status: string;
     source: string;
     tag: string;
+    /** `1` when "My candidates" is on. */
+    mine: string;
+    /** `1` when "No movement" is on. */
+    stalled: string;
     sort: string;
   };
   emailTemplates?: EmailTemplateOption[];
@@ -207,6 +223,12 @@ export function CandidatesTable({
   const canReject = access?.canReject !== false;
   const canDelete = access?.canDelete !== false;
   const canExport = access?.canExport !== false;
+  const canAssignOwner = access?.canAssignOwner !== false;
+  const tOwner = useTranslations("features.candidates.ownership");
+  const tOwnership = useTranslations("features.pipeline.ownershipFilters");
+  const [ownerOpen, setOwnerOpen] = useState(false);
+  const mineOn = initialFilters?.mine === "1";
+  const stalledOn = initialFilters?.stalled === "1";
   const [query, setQuery] = useState(initialFilters?.query ?? "");
   const [sortKey, setSortKey] = useState<SortKey>((initialFilters?.sort as SortKey) ?? "recent");
   const [dept, setDept] = useState(initialFilters?.dept ?? FILTER_ALL);
@@ -239,6 +261,8 @@ export function CandidatesTable({
         status: initialFilters?.status,
         source: initialFilters?.source,
         tag: initialFilters?.tag,
+        mine: initialFilters?.mine,
+        stalled: initialFilters?.stalled,
         sort: initialFilters?.sort,
       }),
     [initialFilters],
@@ -297,9 +321,8 @@ export function CandidatesTable({
 
   // With a job, stage, status or source filter a row stands for the matching
   // application, so its profile opens on that one.
-  const applicationFilterActive = [dept, role, stage, status, source].some(
-    (value) => value !== FILTER_ALL,
-  );
+  const applicationFilterActive =
+    mineOn || stalledOn || [dept, role, stage, status, source].some((value) => value !== FILTER_ALL);
   const profileHref = (row: CandidateRow) =>
     candidateHref(row.id, origin, applicationFilterActive ? row.applicationId : null);
 
@@ -310,6 +333,8 @@ export function CandidatesTable({
     status !== FILTER_ALL ||
     source !== FILTER_ALL ||
     tag !== FILTER_ALL ||
+    mineOn ||
+    stalledOn ||
     query.trim() !== "";
 
   function clearFilters() {
@@ -579,9 +604,10 @@ export function CandidatesTable({
   }
 
   const total = pageInfo?.total ?? filtered.length;
-  const activeFilterCount = [dept, role, stage, status, source, tag].filter(
-    (v) => v !== FILTER_ALL,
-  ).length;
+  const activeFilterCount =
+    [dept, role, stage, status, source, tag].filter((v) => v !== FILTER_ALL).length +
+    (mineOn ? 1 : 0) +
+    (stalledOn ? 1 : 0);
 
   return (
     <>
@@ -641,6 +667,28 @@ export function CandidatesTable({
               options={tagOptions}
             />
           ) : null}
+          <button
+            type="button"
+            aria-pressed={mineOn}
+            onClick={() => navigateWithFilter("mine", mineOn ? "" : "1")}
+            className={cn(
+              "h-9 shrink-0 rounded-full px-3.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-near-ink",
+              mineOn ? "bg-near-ink text-pure-snow" : "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink",
+            )}
+          >
+            {tOwnership("mine")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={stalledOn}
+            onClick={() => navigateWithFilter("stalled", stalledOn ? "" : "1")}
+            className={cn(
+              "h-9 shrink-0 rounded-full px-3.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-near-ink",
+              stalledOn ? "bg-near-ink text-pure-snow" : "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink",
+            )}
+          >
+            {tOwnership("overSla")}
+          </button>
           <FilterChip
             label={t("sort")}
             showValue
@@ -710,6 +758,7 @@ export function CandidatesTable({
                   <th scope="col" className={dirTh}>{t("candidate")}</th>
                   <th scope="col" className={cn(dirTh, "hidden md:table-cell")}>{t("department")}</th>
                   <th scope="col" className={cn(dirTh, "hidden md:table-cell")}>{t("stage")}</th>
+                  <th scope="col" className={cn(dirTh, "hidden xl:table-cell")}>{tOwner("ownerColumn")}</th>
                   <th scope="col" className={cn(dirTh, "hidden lg:table-cell")}>{t("applied")}</th>
                   <th scope="col" className={dirTh}>{t("status")}</th>
                   <th scope="col" className={cn(dirTh, "w-14")}>
@@ -811,6 +860,15 @@ export function CandidatesTable({
                             {t("noApplication")}
                           </span>
                         )}
+                        {row.overSla ? (
+                          <p className="mt-1 text-[12px] font-medium text-warning-clay">
+                            {tOwnership("overSla")}
+                          </p>
+                        ) : null}
+                      </td>
+
+                      <td className={cn(dirTd, "hidden text-[13px] text-near-ink xl:table-cell")}>
+                        {row.ownerName ?? <span className="text-quiet-mist">{tOwner("noOwner")}</span>}
                       </td>
 
                       <td className={cn(dirTd, "hidden whitespace-nowrap text-[13px] text-soft-ink lg:table-cell")}>
@@ -870,6 +928,12 @@ export function CandidatesTable({
           <Mail />
           {t("email")}
         </BulkAction>
+        {canAssignOwner ? (
+          <BulkAction disabled={isPending} onClick={() => setOwnerOpen(true)}>
+            <UserPlus />
+            {tOwner("bulkAction")}
+          </BulkAction>
+        ) : null}
         <BulkAction disabled={isPending} onClick={() => runBulk("hired")}>
           <CheckCircle2 />
           {t("markHired")}
@@ -891,6 +955,18 @@ export function CandidatesTable({
           </BulkAction>
         ) : null}
       </BulkActionBar>
+
+      <AssignOwnerDialog
+        open={ownerOpen}
+        onOpenChange={setOwnerOpen}
+        applicationIds={filtered
+          .filter((r) => selected.has(r.id) && r.applicationId)
+          .map((r) => r.applicationId as string)}
+        subject={tOwner("bulkSubject", {
+          count: filtered.filter((r) => selected.has(r.id) && r.applicationId).length,
+        })}
+        onDone={() => setSelected(new Set())}
+      />
 
       <BulkEmailDrawer
         open={bulkEmailOpen}
