@@ -1525,6 +1525,29 @@ export async function getCandidateProfile(candidateId: string) {
       };
     }
 
+    if (event.type === "application.withdrawn") {
+      return {
+        id: event.id,
+        type: event.type,
+        label:
+          textFromMetadata(event.metadata, "reason") === "hired_for_another_role"
+            ? tl("withdrawnHiredElsewhere")
+            : tl("markedAsWithdrawn"),
+        actorName: event.actorName,
+        createdAt: event.createdAt,
+      };
+    }
+
+    if (event.type === "application.reactivated") {
+      return {
+        id: event.id,
+        type: event.type,
+        label: tl("reopened"),
+        actorName: event.actorName,
+        createdAt: event.createdAt,
+      };
+    }
+
     if (
       event.type === "evaluation.ai_generated" ||
       event.type === "evaluation.rules_generated"

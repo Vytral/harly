@@ -31,7 +31,7 @@ const mail = vi.hoisted(() => ({
   >(async () => ({ queued: 0, sent: 0, failed: 0 })),
 }));
 vi.mock("@/features/pipeline/emails", () => mail);
-const esign = vi.hoisted(() => ({ archiveSubmissionIdempotent: vi.fn(async (_ctx: unknown, _id: string) => true) }));
+const esign = vi.hoisted(() => ({ archiveSubmissionIdempotent: vi.fn<(ctx: unknown, id: string) => Promise<boolean>>(async () => true) }));
 vi.mock("@/lib/esign/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/esign/client")>()),
   freshEsignContext: vi.fn(async () => ({})),

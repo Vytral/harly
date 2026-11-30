@@ -22,7 +22,7 @@ import {
 
 const webhookMock = vi.hoisted(() => ({ emitWebhookEvent: vi.fn(async () => undefined) }));
 vi.mock("@/server/webhooks/emit", () => webhookMock);
-const esignMock = vi.hoisted(() => ({ archiveSubmissionIdempotent: vi.fn(async (_ctx: unknown, _id: string) => true) }));
+const esignMock = vi.hoisted(() => ({ archiveSubmissionIdempotent: vi.fn<(ctx: unknown, id: string) => Promise<boolean>>(async () => true) }));
 vi.mock("@/lib/esign/client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/esign/client")>()),
   freshEsignContext: vi.fn(async () => ({})),
@@ -33,12 +33,9 @@ vi.mock("@/lib/email/outbox-processor", () => ({
   processEmailOutbox: vi.fn(async () => ({ processed: 0, sent: 0, failed: 0 })),
 }));
 
-import {
-  publishSiblingWithdrawals,
-  withdrawSiblingApplicationsForHire,
-} from "./withdraw-siblings";
+import { applyTransitionInTx, finishTransitionEffects } from "@/features/applications/transitions";
 
-describe.skipIf(!runPipelineIntegration)("withdrawSiblingApplicationsForHire", () => {
+describe.skipIf(!runPipelineIntegration)("a hire withdraws the candidate's other applications", () => {
   let fx: PipelineFixture;
 
   beforeAll(async () => {
@@ -87,15 +84,10 @@ describe.skipIf(!runPipelineIntegration)("withdrawSiblingApplicationsForHire", (
   }
 
   it("places each sibling in its job's withdrawn stage with history and an outcome event", async () => {
-    const { candidateId, hiredId, siblingId, otherJob } = await setup();
+    const { hiredId, siblingId, otherJob } = await setup();
 
     await db.transaction((tx) =>
-      withdrawSiblingApplicationsForHire(tx, {
-        workspaceId: fx.workspaceId,
-        candidateId,
-        hiredApplicationId: hiredId,
-        actorUserId: fx.userId,
-      }),
+      applyTransitionInTx(tx, { workspaceId: fx.workspaceId, applicationId: hiredId, actorUserId: fx.userId, transition: { kind: "hire" } }),
     );
 
     const [sibling] = await db
@@ -153,25 +145,22 @@ describe.skipIf(!runPipelineIntegration)("withdrawSiblingApplicationsForHire", (
   });
 
   it("publishes a webhook for each sibling only after the hire commits", async () => {
-    const { candidateId, hiredId, siblingId } = await setup();
-    const withdrawals = await db.transaction((tx) =>
-      withdrawSiblingApplicationsForHire(tx, {
-        workspaceId: fx.workspaceId,
-        candidateId,
-        hiredApplicationId: hiredId,
-        actorUserId: fx.userId,
-      }),
+    const { hiredId, siblingId } = await setup();
+    const hire = await db.transaction((tx) =>
+      applyTransitionInTx(tx, { workspaceId: fx.workspaceId, applicationId: hiredId, actorUserId: fx.userId, transition: { kind: "hire" } }),
     );
     expect(webhookMock.emitWebhookEvent).not.toHaveBeenCalled();
 
-    await publishSiblingWithdrawals({
+    await finishTransitionEffects({
       workspaceId: fx.workspaceId,
       actorUserId: fx.userId,
-      withdrawals,
+      effects: [hire.effects],
     });
-    const calls = webhookMock.emitWebhookEvent.mock.calls as unknown as Array<
+    const allCalls = webhookMock.emitWebhookEvent.mock.calls as unknown as Array<
       [string, string, { application: { id: string; status: string; jobId: string }; toStageId?: string; eventId: string }, { skipDomainEvent: boolean; eventId: string }]
     >;
+    // The hired application's own events come with it; the sibling's follow.
+    const calls = allCalls.filter((call) => call[2].application?.id === siblingId);
     expect(calls.map((call) => call[1])).toEqual([
       "application.stage_changed",
       "application.status_changed",
@@ -182,8 +171,11 @@ describe.skipIf(!runPipelineIntegration)("withdrawSiblingApplicationsForHire", (
       expect(options.skipDomainEvent).toBe(true);
       expect(options.eventId).toBe(data.eventId);
     }
-    expect(calls[0]![2].toStageId).toBe(withdrawals[0].toStageId);
-    expect(calls[0]![3].eventId).toBe(withdrawals[0].event?.eventId);
+    const [sibling] = await db
+      .select({ stageId: applications.currentStageId })
+      .from(applications)
+      .where(eq(applications.id, siblingId));
+    expect(calls[0]![2].toStageId).toBe(sibling!.stageId);
   });
 
   it("closes the sibling's open offers: withdrawn, envelope voided, recipients and document reset, e-sign revoked after commit", async () => {
@@ -225,13 +217,8 @@ describe.skipIf(!runPipelineIntegration)("withdrawSiblingApplicationsForHire", (
       })
       .returning({ id: signatureRecipients.id });
 
-    const withdrawals = await db.transaction((tx) =>
-      withdrawSiblingApplicationsForHire(tx, {
-        workspaceId: fx.workspaceId,
-        candidateId,
-        hiredApplicationId: hiredId,
-        actorUserId: fx.userId,
-      }),
+    const hire = await db.transaction((tx) =>
+      applyTransitionInTx(tx, { workspaceId: fx.workspaceId, applicationId: hiredId, actorUserId: fx.userId, transition: { kind: "hire" } }),
     );
     // Provider calls never happen inside the hire transaction.
     expect(esignMock.archiveSubmissionIdempotent).not.toHaveBeenCalled();
@@ -248,7 +235,7 @@ describe.skipIf(!runPipelineIntegration)("withdrawSiblingApplicationsForHire", (
       .from(activityEvents)
       .where(and(eq(activityEvents.entityId, siblingId), eq(activityEvents.type, "offer.withdrawn")));
     expect(offerActivity).toHaveLength(1);
-    expect(withdrawals[0].effects.closedOffers).toHaveLength(1);
+    expect(hire.effects.closedOffers).toHaveLength(1);
   });
 
   it("archives a DocuSeal request only after the hire commits, and tolerates a provider failure", async () => {
@@ -263,44 +250,26 @@ describe.skipIf(!runPipelineIntegration)("withdrawSiblingApplicationsForHire", (
       createdById: fx.userId,
       esignSubmissionId: "ds-123",
     });
-    const withdrawals = await db.transaction((tx) =>
-      withdrawSiblingApplicationsForHire(tx, {
-        workspaceId: fx.workspaceId,
-        candidateId,
-        hiredApplicationId: hiredId,
-        actorUserId: fx.userId,
-      }),
+    const hire = await db.transaction((tx) =>
+      applyTransitionInTx(tx, { workspaceId: fx.workspaceId, applicationId: hiredId, actorUserId: fx.userId, transition: { kind: "hire" } }),
     );
     expect(esignMock.archiveSubmissionIdempotent).not.toHaveBeenCalled();
 
     esignMock.archiveSubmissionIdempotent.mockRejectedValueOnce(new Error("provider down"));
     await expect(
-      publishSiblingWithdrawals({ workspaceId: fx.workspaceId, actorUserId: fx.userId, withdrawals }),
-    ).resolves.toBeUndefined();
+      finishTransitionEffects({ workspaceId: fx.workspaceId, actorUserId: fx.userId, effects: [hire.effects] }),
+    ).resolves.toEqual({ emailWarning: undefined });
     expect(esignMock.archiveSubmissionIdempotent).toHaveBeenCalledWith(expect.anything(), "ds-123");
     const [offer] = await db.select({ status: offers.status }).from(offers).where(eq(offers.applicationId, siblingId));
     expect(offer.status).toBe("withdrawn");
   });
 
-  it("does nothing when the candidate has no other active application", async () => {
-    const [candidate] = await db
-      .insert(candidates)
-      .values({
-        workspaceId: fx.workspaceId,
-        firstName: "Solo",
-        lastName: crypto.randomUUID().slice(0, 6),
-        email: `solo-${crypto.randomUUID()}@example.test`,
-      })
-      .returning({ id: candidates.id });
-    const { applicationId } = await fx.addApplication({ stageId: fx.stages.hired!.id, status: "hired" });
-    const result = await db.transaction((tx) =>
-      withdrawSiblingApplicationsForHire(tx, {
-        workspaceId: fx.workspaceId,
-        candidateId: candidate.id,
-        hiredApplicationId: applicationId,
-        actorUserId: fx.userId,
-      }),
+  it("withdraws nothing when the candidate has no other active application", async () => {
+    const { applicationId } = await fx.addApplication({ stageId: fx.stages.interview!.id });
+    const hire = await db.transaction((tx) =>
+      applyTransitionInTx(tx, { workspaceId: fx.workspaceId, applicationId, actorUserId: fx.userId, transition: { kind: "hire" } }),
     );
-    expect(result).toEqual([]);
+    expect(hire.effects.closedOffers).toEqual([]);
+    expect(hire.effects.events.every((pending) => pending.event.aggregateId === applicationId)).toBe(true);
   });
 });

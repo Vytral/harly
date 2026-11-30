@@ -11,7 +11,7 @@ import {
 } from "@harly/db";
 
 import { getTranslations } from "@/i18n/server";
-import { getInboundReplyTo } from "@/lib/email/inbound-token";
+import { resolveCandidateReplyTo } from "@/lib/email/reply-to";
 import {
   enqueueEmailOutbox,
   processEmailOutbox,
@@ -154,7 +154,7 @@ async function queueReminderEmails(
         location,
         durationMins: interview.durationMins,
         candidateMessage: interview.candidateMessage ?? undefined,
-        replyTo: await getInboundReplyTo(workspaceId, interview.applicationId),
+        replyTo: await resolveCandidateReplyTo({ workspaceId, applicationId: interview.applicationId }),
       },
       `interview:${interview.id}:reminder:${scheduledAt}`,
     ),

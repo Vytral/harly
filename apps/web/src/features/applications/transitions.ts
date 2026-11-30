@@ -756,8 +756,8 @@ async function applyToApplication(
             jobId: application.jobId,
           });
     for (const withdrawn of siblings) {
-      effects.events.push(...withdrawn.effects.events);
-      effects.closedOffers.push(...withdrawn.effects.closedOffers);
+      effects.events.push(...withdrawn.events);
+      effects.closedOffers.push(...withdrawn.closedOffers);
     }
   }
 
@@ -833,17 +833,6 @@ function activityMetadata(
 // Hiring withdraws the candidate's other applications
 // ---------------------------------------------------------------------------
 
-/** One sibling application withdrawn because the candidate was hired. */
-export type SiblingWithdrawal = {
-  application: Application;
-  fromStageId: string | null;
-  toStageId: string;
-  toStageName: string;
-  /** The stage-changed event, when the sibling changed stage. */
-  event: PersistedDomainEvent | null;
-  effects: TransitionEffects;
-};
-
 async function lockSiblingApplicationIds(
   tx: Tx,
   input: { workspaceId: string; candidateId: string; hiredApplicationId: string },
@@ -871,7 +860,7 @@ async function withdrawLockedSiblings(
   ctx: ApplyContext,
   siblingIds: readonly string[],
   hired: { applicationId: string; jobId: string | null },
-): Promise<SiblingWithdrawal[]> {
+): Promise<TransitionEffects[]> {
   const rows = await loadContextRows(tx, ctx.workspaceId, siblingIds);
   // Siblings are a consequence of the hire, not decisions of the actor: they
   // are recorded without an actor, regardless of the actor's job scope, and
@@ -881,7 +870,7 @@ async function withdrawLockedSiblings(
     actorUserId: null,
     reorder: undefined,
   };
-  const withdrawals: SiblingWithdrawal[] = [];
+  const withdrawals: TransitionEffects[] = [];
   for (const row of rows) {
     const applied = await applyToApplication(
       tx,
@@ -891,17 +880,7 @@ async function withdrawLockedSiblings(
       null,
       { hiredApplicationId: hired.applicationId, hiredJobId: hired.jobId },
     );
-    withdrawals.push({
-      application: applied.application,
-      fromStageId: applied.fromStageId,
-      toStageId: applied.toStageId,
-      toStageName: applied.toStageName,
-      event:
-        applied.effects.events.find(
-          (pending) => pending.name === "application.stage_changed",
-        )?.event ?? null,
-      effects: applied.effects,
-    });
+    withdrawals.push(applied.effects);
   }
   return withdrawals;
 }
@@ -945,41 +924,6 @@ export async function applyTransitionInTx(
     automationRunId: input.automationRunId,
   });
   return applyToApplication(tx, ctx, row, input.transition, null, null, input.extras);
-}
-
-/**
- * Withdraw every other active application of a candidate who was just hired,
- * inside the caller's transaction (offer acceptance, native signing). Each
- * sibling follows the ordinary withdrawal: moved to its job's withdrawn stage
- * with history, activity, events and its open offers closed. The outcome is
- * distinct and honest: activity `application.withdrawn` with reason
- * `hired_for_another_role` and the hired application, no actor (pass the
- * actor only so events can name who triggered the hire), no candidate email.
- * Provider e-sign revocation of closed offers happens in
- * `publishSiblingWithdrawals`, after the caller's commit.
- */
-export async function withdrawSiblingApplicationsForHireInTx(
-  tx: Tx,
-  input: {
-    workspaceId: string;
-    candidateId: string;
-    hiredApplicationId: string;
-    hiredJobId?: string;
-    automationRunId?: string;
-  },
-): Promise<SiblingWithdrawal[]> {
-  const siblingIds = await lockSiblingApplicationIds(tx, input);
-  if (siblingIds.length === 0) return [];
-  const ctx = await buildApplyContext(tx, {
-    workspaceId: input.workspaceId,
-    actorUserId: null,
-    database: db,
-    automationRunId: input.automationRunId,
-  });
-  return withdrawLockedSiblings(tx, ctx, siblingIds, {
-    applicationId: input.hiredApplicationId,
-    jobId: input.hiredJobId ?? null,
-  });
 }
 
 async function buildApplyContext(

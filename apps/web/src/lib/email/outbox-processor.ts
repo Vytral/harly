@@ -1234,14 +1234,22 @@ function deliveryOptions(row: OutboxRow) {
  */
 async function candidateDeliveryOptions(
   row: OutboxRow,
-  recipient: { email: string; applicationId?: string | null; candidateId?: string | null },
+  recipient: {
+    email: string;
+    applicationId?: string | null;
+    candidateId?: string | null;
+    /** A Reply-To already resolved when the row was queued; wins over a fresh lookup. */
+    replyTo?: string | null;
+  },
 ) {
   const base = deliveryOptions(row);
-  const replyTo = await resolveCandidateReplyTo({
-    workspaceId: row.workspaceId,
-    applicationId: recipient.applicationId,
-    candidateId: recipient.candidateId,
-  });
+  const replyTo =
+    recipient.replyTo ??
+    (await resolveCandidateReplyTo({
+      workspaceId: row.workspaceId,
+      applicationId: recipient.applicationId,
+      candidateId: recipient.candidateId,
+    }));
   return {
     ...base,
     ...(replyTo ? { replyTo } : {}),
@@ -2243,7 +2251,7 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
   const recipientLabels = translatorFor(recipientLocale, "labels.interviews");
   const interviewTypeLabel = payload.interviewTypeId
     ? interviewTypeTitle(recipientLabels, payload.interviewTypeId)
-    : (payload.interviewType ?? "Interview");
+    : (payload.interviewType ?? interviewTypeTitle(recipientLabels, ""));
   const interviewModeLabel = payload.modeId
     ? interviewModeTitle(recipientLabels, payload.modeId)
     : payload.mode;
@@ -2322,7 +2330,6 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
           ? {
               to: payload.candidateEmail,
               subject: interviewSubject,
-              replyTo: payload.replyTo ?? undefined,
               react: createElement(CustomTemplateEmail, {
                 bodyHtml: custom.bodyHtml,
                 companyName: payload.companyName,
@@ -2332,18 +2339,17 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
                 socialLinks: branding.socialLinks,
               }),
               attachments: calendarAttachments("REQUEST"),
-              ...deliveryOptions(row),
+              ...(await candidateDeliveryOptions(row, { email: payload.candidateEmail, replyTo: payload.replyTo })),
             }
           : {
               to: payload.candidateEmail,
               subject: interviewSubject,
-              replyTo: payload.replyTo ?? undefined,
               attachments: calendarAttachments("REQUEST"),
               react: createElement(InterviewScheduled, {
                 ...common,
                 interviewType: interviewTypeLabel,
                 when: whenLabel,
-                mode: interviewModeLabel ?? "Video call",
+                mode: interviewModeLabel ?? interviewModeTitle(recipientLabels, "video"),
                 location: payload.location,
                 duration,
                 startIso: when.toISOString(),
@@ -2353,7 +2359,7 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
                 candidateMessage: payload.candidateMessage,
                 locale: recipientLocale,
               }),
-              ...deliveryOptions(row),
+              ...(await candidateDeliveryOptions(row, { email: payload.candidateEmail, replyTo: payload.replyTo })),
             },
         row.actorId,
       );
@@ -2369,13 +2375,12 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
         {
           to: payload.candidateEmail,
           subject: interviewSubject,
-          replyTo: payload.replyTo ?? undefined,
           attachments: calendarAttachments("REQUEST"),
           react: createElement(InterviewRescheduled, {
             ...common,
             interviewType: interviewTypeLabel,
             when: whenLabel,
-            mode: interviewModeLabel ?? "Video call",
+            mode: interviewModeLabel ?? interviewModeTitle(recipientLabels, "video"),
             location: payload.location,
             duration,
             startIso: when.toISOString(),
@@ -2384,7 +2389,7 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
             sequence: calendarSequence,
             candidateMessage: payload.candidateMessage,
           }),
-          ...deliveryOptions(row),
+          ...(await candidateDeliveryOptions(row, { email: payload.candidateEmail, replyTo: payload.replyTo })),
         },
         row.actorId,
       );
@@ -2400,17 +2405,16 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
         {
           to: payload.candidateEmail,
           subject: interviewSubject,
-          replyTo: payload.replyTo ?? undefined,
           react: createElement(InterviewReminder, {
             ...common,
             interviewType: interviewTypeLabel,
             when: whenLabel,
-            mode: interviewModeLabel ?? "Video call",
+            mode: interviewModeLabel ?? interviewModeTitle(recipientLabels, "video"),
             location: payload.location,
             duration,
             candidateMessage: payload.candidateMessage,
           }),
-          ...deliveryOptions(row),
+          ...(await candidateDeliveryOptions(row, { email: payload.candidateEmail, replyTo: payload.replyTo })),
         },
         row.actorId,
       );
@@ -2426,14 +2430,13 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
         {
           to: payload.candidateEmail,
           subject: interviewSubject,
-          replyTo: payload.replyTo ?? undefined,
           attachments: calendarAttachments("CANCEL"),
           react: createElement(InterviewCanceled, {
             ...common,
             interviewType: interviewTypeLabel,
             when: whenLabel,
           }),
-          ...deliveryOptions(row),
+          ...(await candidateDeliveryOptions(row, { email: payload.candidateEmail, replyTo: payload.replyTo })),
         },
         row.actorId,
       );
@@ -2451,14 +2454,20 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
     return false;
   }
   await markSent(row.id, delivered, database);
-  const summary =
+  const summary = [
+    `${interviewSubject} — ${whenLabel}`,
     row.kind === "interview.scheduled"
-      ? `Interview scheduled — ${whenLabel}.\nType: ${payload.interviewType ?? "Interview"}\nMode: ${payload.mode ?? "Video call"}${payload.location ? `\nLocation: ${payload.location}` : ""}`
-      : row.kind === "interview.rescheduled"
-        ? `Interview rescheduled — ${whenLabel}.`
-        : row.kind === "interview.reminder"
-          ? `Interview reminder — ${whenLabel}.`
-          : `Interview canceled — ${whenLabel}.`;
+      ? [
+          interviewTypeLabel,
+          interviewModeLabel ?? interviewModeTitle(recipientLabels, "video"),
+          payload.location,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : null,
+  ]
+    .filter(Boolean)
+    .join("\n");
   await recordOutboundConversation({
     workspaceId: row.workspaceId,
     toEmail: payload.candidateEmail,
@@ -2531,7 +2540,7 @@ async function deliverInterviewerEmail(row: OutboxRow, database: typeof db = db)
   const labels = translatorFor(locale, "labels.interviews");
   const interviewType = payload.interviewTypeId
     ? interviewTypeTitle(labels, payload.interviewTypeId)
-    : (payload.interviewType ?? "Interview");
+    : (payload.interviewType ?? interviewTypeTitle(labels, ""));
   const mode = payload.modeId ? interviewModeTitle(labels, payload.modeId) : payload.mode;
   const duration = payload.durationMins ? `${payload.durationMins} min` : undefined;
   const subject = interviewTeamNoticeSubject({

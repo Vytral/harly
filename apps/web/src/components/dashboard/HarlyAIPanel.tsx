@@ -49,6 +49,7 @@ import {
   undoAgentWriteAction,
   type AgentWritePreview,
 } from "@/lib/ai/agent/write-actions";
+import { LEGACY_REJECTION_REASON_CODE, rejectionReasonLabel } from "@/features/rejection-reasons/shared";
 import { isAgentWriteTool } from "@/lib/ai/agent/write-tool-names";
 import {
   listConversationsAction,
@@ -1506,7 +1507,20 @@ function useWriteActionPreview(
         ],
       };
     case "rejectCandidate":
-      return { title: t("writeActions.rejectCandidate"), details: [] };
+      return {
+        title: t("writeActions.rejectCandidate"),
+        details: [
+          ...detail(
+            t("detailReason"),
+            rejectionReasonLabel(optionalText(input.reasonCode) ?? LEGACY_REJECTION_REASON_CODE),
+          ),
+          ...detail(t("detailNote"), optionalText(input.note)),
+          ...detail(
+            t("detailCandidateEmail"),
+            input.sendEmail === true ? t("rejectionEmailSent") : t("rejectionEmailNotSent"),
+          ),
+        ],
+      };
     case "createTask":
       return {
         title: t("writeActions.createTask"),

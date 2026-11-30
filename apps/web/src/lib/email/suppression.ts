@@ -30,6 +30,7 @@ export const SUPPRESSIBLE_OUTBOX_KINDS: ReadonlySet<string> = new Set([
   "interview.scheduled",
   "interview.rescheduled",
   "interview.canceled",
+  "interview.reminder",
   "offer.withdrawn",
   "application.received.candidate",
   "automation.email",
