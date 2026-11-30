@@ -494,7 +494,7 @@ export async function mergeCandidates(input: {
     // foreign keys are checked at the end of it, never in between.
     await tx.execute(sql`
       with moved_applications as (
-        update applications set candidate_id = ${survivorId}, updated_at = ${now}
+        update applications set candidate_id = ${survivorId}, updated_at = ${now.toISOString()}
         where workspace_id = ${workspaceId} and candidate_id = ${duplicateId}
         returning id
       ), moved_offers as (
@@ -592,7 +592,7 @@ export async function mergeCandidates(input: {
     // A candidate sits in the talent pool once: the duplicate's open entry is
     // closed when the survivor already has one.
     await tx.execute(sql`
-      update pool_entries set removed_at = ${now}
+      update pool_entries set removed_at = ${now.toISOString()}
       where workspace_id = ${workspaceId} and candidate_id = ${duplicateId} and removed_at is null
         and exists (select 1 from pool_entries kept where kept.workspace_id = ${workspaceId} and kept.candidate_id = ${survivorId} and kept.removed_at is null)
     `);
