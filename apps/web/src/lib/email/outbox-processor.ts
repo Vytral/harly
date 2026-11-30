@@ -68,7 +68,7 @@ import {
   suppressionNote,
   suppressionScopeForKind,
 } from "@/lib/email/suppression";
-import { unsubscribeHeaders } from "@/lib/email/unsubscribe-token";
+import { unsubscribeFooterHtml, unsubscribeHeaders } from "@/lib/email/unsubscribe-token";
 import { notifyEmailDeliveryProblem } from "@/server/notify/inbox";
 import {
   formatInterviewWhen,
@@ -748,7 +748,7 @@ async function deliverAutomationEmail(row: OutboxRow, database: typeof db = db):
     to: payload.to,
     subject: payload.subject,
     react: createElement(CustomTemplateEmail, {
-      bodyHtml,
+      bodyHtml: `${bodyHtml}${unsubscribeFooterHtml({ workspaceId: row.workspaceId, email: payload.to, locale: payload.recipientLocale })}`,
       locale: payload.recipientLocale,
       companyName: payload.companyName || branding.name || "Harly",
       companyLogoUrl: branding.logoUrl ?? undefined,
@@ -863,7 +863,7 @@ async function deliverCandidateBulk(row: OutboxRow, database: typeof db = db): P
       to: payload.candidateEmail,
       subject: payload.subject,
       react: createElement(CustomTemplateEmail, {
-        bodyHtml,
+        bodyHtml: `${bodyHtml}${unsubscribeFooterHtml({ workspaceId: row.workspaceId, email: payload.candidateEmail, locale: payload.recipientLocale })}`,
         locale: resolveEmailLocale(payload.recipientLocale),
         companyName: branding.name || "Harly",
         companyLogoUrl: branding.logoUrl ?? undefined,

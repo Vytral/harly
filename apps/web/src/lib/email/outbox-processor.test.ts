@@ -769,6 +769,19 @@ describe("candidate email delivery guarantees", () => {
     const headers = (mocks.sendWorkspaceEmail.mock.calls[0][1] as { headers: Record<string, string> }).headers;
     expect(headers["List-Unsubscribe"]).toMatch(/^<https:\/\/ci\.example\.invalid\/api\/webhooks\/email-unsubscribe\?token=/);
     expect(headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+    // The same link is visible at the foot of the message for people reading it.
+    const react = (mocks.sendWorkspaceEmail.mock.calls[0][1] as { react: { props: { bodyHtml: string } } }).react;
+    expect(react.props.bodyHtml).toMatch(/<a href="https:\/\/ci\.example\.invalid\/api\/webhooks\/email-unsubscribe\?token=/);
+  });
+
+  it("does not add unsubscribe headers to a message about the candidate's own application", async () => {
+    mocks.selectQueue.push([stageRow()], [LOCKED], [{ id: "cand-1" }]);
+    mocks.sendWorkspaceEmail.mockResolvedValue(true);
+
+    await processEmailOutbox({ workerId: WORKER });
+
+    const headers = (mocks.sendWorkspaceEmail.mock.calls[0][1] as { headers: Record<string, string> }).headers;
+    expect(headers["List-Unsubscribe"]).toBeUndefined();
   });
 
   it("does not send an automation email to a candidate who is no longer active", async () => {

@@ -6,7 +6,8 @@
     "greeting": "Hi {name},",
     "ignore": "Didn't request this? You can safely ignore it.",
     "signIn": "Sign in",
-    "logo": "{name} logo"
+    "logo": "{name} logo",
+    "unsubscribe": "Unsubscribe from bulk and automated emails"
   },
   "reset": {
     "subject": "Reset your password",

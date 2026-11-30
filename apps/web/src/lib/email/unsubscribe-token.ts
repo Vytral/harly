@@ -2,6 +2,9 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { emailTranslator } from "@harly/emails";
+
+import { escapeHtml } from "@/features/email-templates/interpolate";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 
 const CONTEXT = "email-unsubscribe:v1";
@@ -60,4 +63,18 @@ export function unsubscribeHeaders(input: {
     "List-Unsubscribe": `<${unsubscribeUrl(input)}>`,
     "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
   };
+}
+
+/**
+ * The visible unsubscribe link at the foot of a bulk or automated email, in the
+ * recipient's language. Mail apps show their own button from the headers; this
+ * is for people reading the message itself.
+ */
+export function unsubscribeFooterHtml(input: {
+  workspaceId: string;
+  email: string;
+  locale?: string | null;
+}): string {
+  const label = emailTranslator(input.locale)("common.unsubscribe");
+  return `<p><a href="${escapeHtml(unsubscribeUrl(input))}">${escapeHtml(label)}</a></p>`;
 }
