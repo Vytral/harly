@@ -30,6 +30,7 @@ import { getWorkspaceContext } from "@/features/workspaces/context";
 import { jobScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { STALE_AFTER_DAYS } from "@/features/pipeline/stale";
+import type { JobStageOption } from "@/features/pipeline/stage-options";
 import { candidateAvatarFallbackSrcs } from "@/lib/candidate-avatar";
 import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
 
@@ -260,8 +261,6 @@ export async function getNextStage(
 
   return stages[currentIndex + 1] ?? null;
 }
-
-export type JobStageOption = NextStage;
 
 /**
  * Active stages of several jobs in one query, in pipeline order, keyed by job.

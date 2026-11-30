@@ -70,6 +70,12 @@ export const baseJobs: Job[] = [
     intervalMs: 60_000,
   },
   {
+    // In-app reminder when a task becomes due; idempotent per task and due date.
+    name: "task-reminders",
+    path: "/api/cron/task-reminders",
+    intervalMs: 15 * 60_000,
+  },
+  {
     name: "candidate-deletions",
     path: "/api/cron/candidate-deletions",
     intervalMs: 60_000,

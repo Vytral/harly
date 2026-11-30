@@ -121,6 +121,8 @@ const bulkStatusSchema = z.object({
   applicationIds: z.array(z.string().min(1)).min(1).max(200),
   status: z.enum(["active", "hired", "rejected", "withdrawn"]),
   rejection: rejectionDecisionSchema.optional(),
+  /** Only read for "active": whether the candidate is told about the reactivation. */
+  reactivation: z.object({ sendEmail: z.boolean() }).optional(),
 });
 
 const emailLog = createLogger("candidate-email");
@@ -199,6 +201,8 @@ export async function bulkUpdateCandidateStatusAction(input: {
   applicationIds: string[];
   status: "active" | "hired" | "rejected" | "withdrawn";
   rejection?: RejectionDecision;
+  /** `sendEmail: false` reactivates quietly (the undo of a rejection). */
+  reactivation?: { sendEmail: boolean };
 }): Promise<{ success: boolean; error?: string; emailWarning?: string }> {
   const t = await getTranslations("server.candidates.actions");
   const parsed = bulkStatusSchema.safeParse(input);
@@ -211,14 +215,21 @@ export async function bulkUpdateCandidateStatusAction(input: {
   );
 
   const { organization: workspace } = await getWorkspaceContext();
-  const result = await updateApplicationStatus({
+  const statusInput = {
     workspaceId: workspace.id,
     applicationIds: parsed.data.applicationIds,
     status: parsed.data.status,
     ...(parsed.data.status === "rejected" && parsed.data.rejection
       ? { rejection: parsed.data.rejection }
       : {}),
-  });
+    // CONTRACT #2 (stream A1): `reactivation.sendEmail` is the no-email
+    // reactivation option of updateApplicationStatus. Until it exists the
+    // field is ignored and the reactivation behaves as before.
+    ...(parsed.data.status === "active" && parsed.data.reactivation
+      ? { reactivation: parsed.data.reactivation }
+      : {}),
+  };
+  const result = await updateApplicationStatus(statusInput);
 
   if (result.success) {
     revalidatePath("/dashboard/candidates");

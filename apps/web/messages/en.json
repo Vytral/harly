@@ -4754,6 +4754,36 @@
         "email": "Email",
         "phone": "Phone",
         "website": "Website"
+      },
+      "decisions": {
+        "noApplication": "This candidate has no application to update.",
+        "stageUpdated": "Stage updated. {warning}",
+        "movedTo": "Moved to {stage}.",
+        "movedName": "Moved {name} to {stage}",
+        "couldNotMove": "Could not move candidate.",
+        "hired": "{name} was hired.",
+        "hiredName": "Hired {name}",
+        "reactivated": "{name} was reactivated.",
+        "reactivatedName": "Reactivated {name}",
+        "withdrawn": "{name} was withdrawn.",
+        "withdrawnName": "Withdrawn {name}",
+        "withWarning": "{message} {warning}",
+        "couldNotUpdate": "Could not update candidate status.",
+        "undo": "Undo",
+        "undone": "Rejection undone. {name} is active again.",
+        "couldNotUndo": "Could not undo the rejection."
+      },
+      "moveStageMenu": {
+        "moveTo": "Move to {stage}",
+        "moveToStage": "Move to stage",
+        "chooseStage": "Choose a stage",
+        "currentStage": "Current stage",
+        "moving": "Moving…"
+      },
+      "applicationFocus": {
+        "label": "Application in focus",
+        "option": "{job} · {stage}",
+        "hint": "Every action on this page applies to this application."
       }
     },
     "careerPage": {
@@ -11059,6 +11089,14 @@
       "documentDeclined": {
         "title": "Document needs another upload",
         "body": "Your upload for \"{title}\" was declined. Please upload it again."
+      },
+      "taskDueToday": {
+        "title": "Task due today: {title}",
+        "body": "This task is due today."
+      },
+      "taskOverdue": {
+        "title": "Task overdue: {title}",
+        "body": "This task was due on {dueDate}."
       }
     },
     "onboarding": {

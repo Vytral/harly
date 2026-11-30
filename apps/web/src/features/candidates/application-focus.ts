@@ -1,5 +1,9 @@
 import type { StageKind } from "@harly/db/stage-kind";
 
+import type { JobStageOption } from "@/features/pipeline/stage-options";
+
+export type { JobStageOption };
+
 /**
  * The profile acts on ONE application at a time: the "application in focus".
  * It lives in the URL (`?application=<id>`) so the header, the decision bar,
@@ -74,12 +78,4 @@ export type ProfileApplicationOption = {
   /** Kind of the current stage; decisions follow it, never the name. */
   stageKind: StageKind | null;
   status: FocusableApplication["status"];
-};
-
-/** An active stage of a job's pipeline. */
-export type JobStageOption = {
-  id: string;
-  name: string;
-  kind: StageKind;
-  order: number;
 };

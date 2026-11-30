@@ -1,6 +1,6 @@
 import { applicationStatusForStageKind } from "@harly/db/stage-kind";
 
-import type { JobStageOption } from "@/features/candidates/application-focus";
+import type { JobStageOption } from "@/features/pipeline/stage-options";
 
 /**
  * What the decision bar offers as THE next step for the application in focus.
