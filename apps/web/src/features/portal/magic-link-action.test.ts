@@ -8,11 +8,17 @@ const m = vi.hoisted(() => ({
   createElement: vi.fn(),
   portalMagicLinkSubject: vi.fn(() => "localized-subject"),
   hasSender: true,
+  pending: [] as Promise<unknown>[],
   passesRateLimit: vi.fn<(key: string, tiers: unknown) => Promise<boolean>>(async () => true),
 }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({}),
   headers: async () => new Headers(),
+}));
+vi.mock("next/server", () => ({
+  after: (task: () => Promise<void>) => {
+    m.pending.push(new Promise((resolve) => setTimeout(resolve, 0)).then(task));
+  },
 }));
 vi.mock("react", async (orig) => ({ ...(await orig<typeof import("react")>()), createElement: m.createElement }));
 vi.mock("drizzle-orm", () => ({
@@ -76,6 +82,7 @@ vi.mock("next-intl/server", async () => (await import("@/test-support/intl-serve
 beforeEach(() => {
   vi.clearAllMocks();
   vi.unstubAllEnvs();
+  m.pending.length = 0;
   m.hasSender = true;
   m.passesRateLimit.mockReset();
   m.passesRateLimit.mockResolvedValue(true);
@@ -87,6 +94,7 @@ describe("sendPortalMagicLinkAction server-side gating", () => {
   it("refuses and creates no token when magic link is not available", async () => {
     m.magicLink = false;
     const r = await sendPortalMagicLinkAction("a@example.com");
+    await Promise.all(m.pending);
     expect(r.ok).toBe(false);
     expect(m.createMagicLinkToken).not.toHaveBeenCalled();
   });
@@ -95,6 +103,7 @@ describe("sendPortalMagicLinkAction server-side gating", () => {
     m.magicLink = true;
     m.findActiveCandidateByEmail.mockResolvedValue({ firstName: "Casey", preferredEmailLocale: "fr" });
     const r = await sendPortalMagicLinkAction("a@example.com");
+    await Promise.all(m.pending);
     expect(r.ok).toBe(true);
     expect(m.createMagicLinkToken).toHaveBeenCalledWith("ws1", "a@example.com");
     expect(m.portalMagicLinkSubject).toHaveBeenCalledWith("fr");
@@ -111,15 +120,29 @@ describe("sendPortalMagicLinkAction server-side gating", () => {
     m.magicLink = true;
     m.findActiveCandidateByEmail.mockResolvedValue(null);
     const r = await sendPortalMagicLinkAction("unknown@example.com");
+    await Promise.all(m.pending);
     expect(r).toEqual({ ok: true });
     expect(m.createMagicLinkToken).not.toHaveBeenCalled();
     expect(m.send).not.toHaveBeenCalled();
+  });
+
+  it("answers before looking the address up, so response time does not reveal whether it applied", async () => {
+    m.magicLink = true;
+    m.findActiveCandidateByEmail.mockResolvedValue({ firstName: "Casey", preferredEmailLocale: null });
+    const r = await sendPortalMagicLinkAction("a@example.com");
+    expect(r).toEqual({ ok: true });
+    // The lookup, token and email are deferred to after().
+    expect(m.findActiveCandidateByEmail).not.toHaveBeenCalled();
+    expect(m.createMagicLinkToken).not.toHaveBeenCalled();
+    await Promise.all(m.pending);
+    expect(m.createMagicLinkToken).toHaveBeenCalled();
   });
 
   it("uses English when the candidate has no saved email language", async () => {
     m.magicLink = true;
     m.findActiveCandidateByEmail.mockResolvedValue({ firstName: "Casey", preferredEmailLocale: null });
     const r = await sendPortalMagicLinkAction("a@example.com");
+    await Promise.all(m.pending);
     expect(r).toEqual({ ok: true });
     expect(m.portalMagicLinkSubject).toHaveBeenCalledWith(null);
   });
@@ -130,6 +153,7 @@ describe("sendPortalMagicLinkAction server-side gating", () => {
     vi.stubEnv("NODE_ENV", "production");
     m.findActiveCandidateByEmail.mockResolvedValue({ firstName: "Casey", preferredEmailLocale: null });
     const r = await sendPortalMagicLinkAction("a@example.com");
+    await Promise.all(m.pending);
     expect(r.ok).toBe(false);
     expect(m.send).not.toHaveBeenCalled();
   });
@@ -140,6 +164,7 @@ describe("sendPortalMagicLinkAction per-recipient throttle", () => {
     m.magicLink = true;
     m.passesRateLimit.mockResolvedValue(false);
     const r = await sendPortalMagicLinkAction("Victim@Example.com");
+    await Promise.all(m.pending);
     expect(r).toEqual({ ok: true });
     expect(m.passesRateLimit).toHaveBeenCalledWith(
       "magicmail:ws1:h(email:victim@example.com)",
@@ -153,6 +178,7 @@ describe("sendPortalMagicLinkAction per-recipient throttle", () => {
     m.magicLink = true;
     m.passesRateLimit.mockRejectedValue(new Error("db down"));
     const r = await sendPortalMagicLinkAction("a@example.com");
+    await Promise.all(m.pending);
     expect(r.ok).toBe(false);
     expect(m.send).not.toHaveBeenCalled();
   });
