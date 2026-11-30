@@ -106,6 +106,10 @@ export function PipelineList({
     () => new Map(stages.map((s) => [s.id, s])),
     [stages],
   );
+  const orderedStages = useMemo(
+    () => stages.slice().sort((a, b) => a.order - b.order),
+    [stages],
+  );
   const orderedSpineStages = useMemo(
     () =>
       stages
@@ -270,10 +274,7 @@ export function PipelineList({
             active={activeStage === ALL}
             onClick={() => setActiveStage(ALL)}
           />
-          {stages
-            .slice()
-            .sort((a, b) => a.order - b.order)
-            .map((stage) => (
+          {orderedStages.map((stage) => (
               <StageTab
                 key={stage.id}
                 label={stageLabel(stage.name, tStages)}
@@ -309,10 +310,7 @@ export function PipelineList({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>{t("moveTo")}</DropdownMenuLabel>
-                {stages
-                  .slice()
-                  .sort((a, b) => a.order - b.order)
-                  .map((stage) => (
+                {orderedStages.map((stage) => (
                     <DropdownMenuItem key={stage.id} onSelect={() => moveToStage(selectedIds, stage)}>
                       {stageLabel(stage.name, tStages)}
                     </DropdownMenuItem>
@@ -423,7 +421,7 @@ export function PipelineList({
                   <RowActions
                     name={fullName}
                     status={a.status}
-                    stages={orderedSpineStages.map((stage) => stageById.get(stage.id)!)}
+                    stages={orderedStages}
                     currentStageId={a.currentStageId}
                     profileHref={href}
                     emailHref={candidateHref(a.candidateId, origin, a.id, "communication")}

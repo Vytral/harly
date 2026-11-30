@@ -30,10 +30,7 @@ import {
   type JobStageOption,
   type ProfileApplicationOption,
 } from "@/features/candidates/application-focus";
-import {
-  FollowUpDialog,
-  type FollowUpMember,
-} from "@/features/candidates/FollowUpDialog";
+import { FollowUpDialog } from "@/features/candidates/FollowUpDialog";
 import { MoveStageMenu } from "@/features/candidates/MoveStageMenu";
 import { resolvePrimaryAction } from "@/features/candidates/primary-action";
 import { openProfileTab } from "@/features/candidates/profile-tab";
@@ -520,7 +517,7 @@ export function CandidateActionBar({
         jobId: focused.jobId,
         jobTitle: focused.jobTitle,
       }}
-      members={members as FollowUpMember[]}
+      members={members}
       currentUserId={currentUserId}
     />
   ) : null;
