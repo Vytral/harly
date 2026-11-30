@@ -258,7 +258,7 @@ export async function scoreCandidateWithAI(
     try {
       const result = await generateText({
         model: getModel(config),
-        system: withOutputLanguage(SYSTEM_PROMPT, "the job posting"),
+        instructions: withOutputLanguage(SYSTEM_PROMPT, "the job posting"),
         prompt,
         // Scoring should be repeatable, so temperature 0 where the model takes
         // it. Claude 5 and OpenAI reasoning models reject `temperature`, which

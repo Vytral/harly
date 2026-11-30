@@ -56,7 +56,7 @@ export async function suggestScorecardAttributesWithAI(
 
   const result = await generateText({
     model: getModel(config),
-    system: withOutputLanguage(SYSTEM_PROMPT, "the job posting"),
+    instructions: withOutputLanguage(SYSTEM_PROMPT, "the job posting"),
     prompt: `Suggest scorecard attributes for this role:\n\n${facts}`,
     output: Output.object({
       schema: scorecardAttributeSuggestionsSchema,

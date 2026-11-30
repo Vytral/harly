@@ -126,8 +126,8 @@ describe("AI surfaces (IA-07)", () => {
       candidate: { fullName: "A B", headline: null, location: null, resumeText: null, answers: [] },
     });
 
-    const call = vi.mocked(generateText).mock.calls[0]?.[0] as { system?: string };
-    expect(call?.system).toContain(UNTRUSTED_DATA_GUARDRAIL);
+    const call = vi.mocked(generateText).mock.calls[0]?.[0] as { instructions?: string };
+    expect(call?.instructions).toContain(UNTRUSTED_DATA_GUARDRAIL);
   });
 
   it("refineScorecardTextWithAI returns trimmed refined text", async () => {
@@ -143,8 +143,8 @@ describe("AI surfaces (IA-07)", () => {
 
     expect(result.refined).toBe("Clear, corrected comment.");
 
-    const call = vi.mocked(generateText).mock.calls[0]?.[0] as { system?: string };
-    expect(call?.system).toContain(UNTRUSTED_DATA_GUARDRAIL);
+    const call = vi.mocked(generateText).mock.calls[0]?.[0] as { instructions?: string };
+    expect(call?.instructions).toContain(UNTRUSTED_DATA_GUARDRAIL);
   });
 
   it("suggestScorecardAttributesWithAI caps the list to 6", async () => {

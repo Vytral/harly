@@ -55,8 +55,8 @@ const RESUME = [
 ].join("\n");
 
 function sentPrompt(): string {
-  const call = vi.mocked(generateText).mock.calls.at(-1)?.[0] as { prompt?: string; system?: string } | undefined;
-  return `${call?.system ?? ""}\n${call?.prompt ?? ""}`;
+  const call = vi.mocked(generateText).mock.calls.at(-1)?.[0] as { prompt?: string; instructions?: string } | undefined;
+  return `${call?.instructions ?? ""}\n${call?.prompt ?? ""}`;
 }
 
 function expectNoIdentity(prompt: string) {

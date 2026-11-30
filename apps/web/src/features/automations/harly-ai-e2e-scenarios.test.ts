@@ -61,6 +61,7 @@ describe("Harly AI × Automations End-to-End Scenarios", () => {
       const result = await tools.listAutomationTools.execute!({} as never, {
         toolCallId: "call-1",
         messages: [],
+        context: {},
       });
       expect(result).toBeDefined();
       const aiScoreManifest = (

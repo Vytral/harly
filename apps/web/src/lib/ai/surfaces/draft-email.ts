@@ -115,7 +115,7 @@ export async function draftEmailWithAI(
 
   const result = await generateText({
     model: getModel(config),
-    system: withOutputLanguage(SYSTEM_PROMPT, "the candidate's previous messages, or the job posting when there are none"),
+    instructions: withOutputLanguage(SYSTEM_PROMPT, "the candidate's previous messages, or the job posting when there are none"),
     prompt,
     output: Output.object({
       schema: emailDraftSchema,
