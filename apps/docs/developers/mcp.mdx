@@ -72,6 +72,12 @@ to hire and `applications_reject` (with a reason and an explicit `sendEmail`)
 to reject. `sendEmail` on `applications_set_status` only applies when reopening
 an application (`active`): it emails the stage update, and defaults to false.
 
+Hiring follows the pipeline. `applications_set_status` with `hired` needs an
+accepted offer on each application; without one it fails unless you pass
+`withoutOfferReason` with the reason the user gave, which is recorded in the
+application's history. `offers_create` works only for an application at an
+Offer stage that has no draft or sent offer: move it there first.
+
 Tools that change data or reach outside Harly (sending email, rejecting a
 candidate, sending an offer) are marked as such. Most clients ask you to
 confirm them before they run, which is the safest way to use an agent. If you

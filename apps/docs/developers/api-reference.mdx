@@ -181,6 +181,37 @@ body. Its defaults are reason `other` and no candidate email.
 `/hire` also withdraws the candidate's other active applications and closes the
 application's open offers.
 
+### Hiring needs an accepted offer
+
+<Warning>
+  Changed in 0.6.0. Before 0.6.0, `/hire` (and a `/move` into a `hired` stage)
+  hired any application. Integrations that hire without recording an offer now
+  receive an error until they send a reason.
+</Warning>
+
+An application is hired once its offer was accepted. Without an accepted offer
+on the application, `/hire` and a `/move` into a `hired` stage fail with
+`422` and `error.details.code` `offer_required`. To hire anyway (a paper
+contract, an internal transfer), send the reason in `withoutOfferReason` (1 to
+500 characters):
+
+```json
+{ "withoutOfferReason": "Internal transfer, no offer letter" }
+```
+
+The reason is stored in the application's timeline and sent in the
+`application.hired` webhook as `hiredWithoutOffer.reason`. Accepting an offer
+(`POST /api/v1/offers/{id}/decision` with `accepted`) still hires the
+application in the same step.
+
+### Offers follow the pipeline
+
+`POST /api/v1/offers` creates a draft only for an active application at a stage
+of kind `offer` (or a `custom` stage that comes after one) that has no draft or
+sent offer. Otherwise it fails with `409` and `error.details.code`
+`application_not_active`, `offer_stage_required` or `offer_already_open`. Move
+the application to the Offer stage first.
+
 ### Rotate an API key
 
 ```bash

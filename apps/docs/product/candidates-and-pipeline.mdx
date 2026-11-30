@@ -41,10 +41,44 @@ details card, evaluations, offers and scheduling all follow it, and a shared
 link opens on the same application. Without a choice, the profile opens on the
 most recent active application.
 
-The primary action follows the stage kind. In an offer stage it is **Create
-offer**, then **Review offer**, then **Hire** once the offer is accepted. In
-other stages it is a stage menu: the main button moves to the next open stage,
-and the menu lists every stage of the job.
+The primary action is the application's next step, decided from the stage
+kind, the status, the offers and the interviews (never from a stage's name):
+
+1. A rejected or withdrawn application offers **Reactivate**. A hired one has
+   nothing left to decide.
+2. An interview whose time has passed without an outcome asks you to **Record
+   outcome** (completed or no-show).
+3. At the Offer stage it follows the offer: **Create offer**, **Send offer** for
+   a draft, **Request approval** when approval is needed, a disabled **Awaiting
+   approval** while an approver decides, **Record decision** once it is sent,
+   **Mark as hired** once it is accepted, and **Create new offer** after a
+   decline or expiry.
+4. At the Interview stage with no upcoming interview, it is **Schedule
+   interview**.
+5. Otherwise the stage menu: the main button moves to the next open stage, and
+   the menu lists every stage of the job.
+
+A custom stage behaves like the nearest stage before it that is not custom.
+
+### What each step allows
+
+Actions that belong to a later step, or to an open application, are hidden.
+Actions that belong to this step but are not ready yet stay visible, disabled,
+with the reason on hover. The server applies the same rules, so the API, MCP,
+Harly AI and automations follow them too.
+
+| Action | Available when |
+| --- | --- |
+| Create an offer | The application is active, at the Offer stage or later, and has no draft or sent offer |
+| Mark as hired | The application has an accepted offer |
+| Hire without an offer | The application is active and has no accepted offer. A reason is required and is kept in its history |
+| Schedule, evaluate, request feedback, reject, withdraw | The application is active |
+| Interview feedback | The interview has ended or is completed |
+| Reactivate | The application is rejected or withdrawn |
+| Offers tab | An offer exists, or the application reached the Offer stage |
+
+Bulk **Hire** (pipeline and candidates list) works only when every selected
+application has an accepted offer; otherwise it is disabled and says why.
 
 <Warning>
   Candidate records are personal data. Do not export or forward resumes to
@@ -180,7 +214,11 @@ its label everywhere, while each timeline entry keeps the label used at the time
 </Note>
 
 Hiring an application marks the role filled for that candidate and closes the
-loop for the hiring team. Whatever starts it (the candidate record, the
+loop for the hiring team. It needs an accepted offer: accepting the offer hires
+the application, or **Mark as hired** does once the offer is accepted. When the
+candidate is hired without an offer in Harly (a paper contract, an internal
+transfer), use **Hire without an offer** from the ⋯ menu and give the reason;
+it is recorded in the application's history. Whatever starts it (the candidate record, the
 pipeline, the API, an automation, or an accepted offer), a hire also withdraws
 the candidate's other active applications and closes their open offers, voiding
 any pending signature requests. Their activity history records that they were
