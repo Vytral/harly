@@ -26,3 +26,14 @@ export function stageLabel(name: string, t: StageLabelTranslator): string {
   const id = name.trim().toLowerCase();
   return DEFAULT_STAGE_IDS.has(id) ? t(id) : name;
 }
+
+/** Application statuses that have a label under `ui.statusBadge`. */
+export type ApplicationStatusKey = "active" | "hired" | "rejected" | "withdrawn";
+
+/** Display label for an application status, in the viewer's language. */
+export function applicationStatusLabel(
+  status: ApplicationStatusKey,
+  t: StageLabelTranslator,
+): string {
+  return t(status);
+}

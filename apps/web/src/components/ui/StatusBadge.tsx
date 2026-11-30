@@ -2,11 +2,8 @@ import type { ApplicationOutcome } from "@harly/db/stage-kind";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
-import {
-  isApplicationOutcome,
-  outcomeLabel,
-  type StageTone,
-} from "@/lib/stage-visuals";
+import { useApplicationStatusLabel } from "@/features/pipeline/use-labels";
+import { isApplicationOutcome, type StageTone } from "@/lib/stage-visuals";
 
 type BadgeVariant = React.ComponentProps<typeof Badge>["variant"];
 
@@ -37,12 +34,11 @@ export function toneBadgeVariant(tone: StageTone): BadgeVariant {
 }
 
 export function ApplicationStatusBadge({ status }: { status: string }) {
+  const label = useApplicationStatusLabel();
   if (!isApplicationOutcome(status)) {
     return <Badge variant="neutral">{status}</Badge>;
   }
-  return (
-    <Badge variant={applicationStatusVariant[status]}>{outcomeLabel(status)}</Badge>
-  );
+  return <Badge variant={applicationStatusVariant[status]}>{label(status)}</Badge>;
 }
 
 export function JobStatusBadge({

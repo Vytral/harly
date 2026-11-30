@@ -3005,7 +3005,11 @@
     "statusBadge": {
       "draft": "Draft",
       "open": "Open",
-      "closed": "Closed"
+      "closed": "Closed",
+      "active": "Active",
+      "hired": "Hired",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
     },
     "command": {
       "title": "Command Palette",
@@ -10549,7 +10553,19 @@
         "hireDescription": "All {count, plural, one {# selected application} other {# selected applications}} will be marked as hired.",
         "rejectDescription": "All {count, plural, one {# selected application} other {# selected applications}} will be marked as rejected. Candidates may be notified depending on your stage emails.",
         "hireConfirm": "Hire {count, plural, one {# application} other {# applications}}",
-        "rejectConfirm": "Reject {count, plural, one {# application} other {# applications}}"
+        "rejectConfirm": "Reject {count, plural, one {# application} other {# applications}}",
+        "hireSingleTitle": "Mark {name}’s application for {job} as hired?",
+        "hireSingleDescription": "The application is marked as hired and {name}’s other open applications are withdrawn.",
+        "reactivateTitle": "Reactivate {count, plural, one {# application} other {# applications}}?",
+        "reactivateDescription": "{count, plural, one {The selected application returns} other {The # selected applications return}} to an open stage. Candidates may be notified depending on your stage emails.",
+        "reactivateSingleTitle": "Reactivate {name}’s application for {job}?",
+        "reactivateSingleDescription": "It returns to an open stage of the pipeline. You can reject it again later.",
+        "reactivateConfirm": "Reactivate",
+        "withdrawTitle": "Mark {count, plural, one {# application} other {# applications}} as withdrawn?",
+        "withdrawDescription": "{count, plural, one {The selected application is} other {The # selected applications are}} closed as withdrawn. No rejection email is sent.",
+        "withdrawSingleTitle": "Mark {name}’s application for {job} as withdrawn?",
+        "withdrawSingleDescription": "The candidate withdrew. No rejection email is sent.",
+        "withdrawConfirm": "Mark withdrawn"
       },
       "stages": {
         "applied": "Applied",

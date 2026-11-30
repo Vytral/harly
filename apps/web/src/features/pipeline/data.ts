@@ -261,6 +261,58 @@ export async function getNextStage(
   return stages[currentIndex + 1] ?? null;
 }
 
+export type JobStageOption = NextStage;
+
+/**
+ * Active stages of several jobs in one query, in pipeline order, keyed by job.
+ * Jobs outside the actor's role scope are left out, so callers never learn
+ * about a pipeline they cannot see. Replaces a `getNextStage` call per job.
+ */
+export async function listActiveStagesForJobs(
+  jobIds: readonly string[],
+): Promise<Record<string, JobStageOption[]>> {
+  const uniqueJobIds = [...new Set(jobIds)];
+  if (uniqueJobIds.length === 0) return {};
+  const { organization: workspace } = await getWorkspaceContext();
+  const actor = await resolveSearchActor();
+
+  const rows = await db
+    .select({
+      jobId: jobStages.jobId,
+      id: jobStages.id,
+      name: jobStages.name,
+      kind: jobStages.kind,
+      order: jobStages.order,
+    })
+    .from(jobStages)
+    .innerJoin(
+      jobs,
+      and(
+        eq(jobs.workspaceId, workspace.id),
+        eq(jobs.id, jobStages.jobId),
+        isNull(jobs.deletedAt),
+        jobScopeSql(actor),
+      ),
+    )
+    .where(
+      and(
+        eq(jobStages.workspaceId, workspace.id),
+        inArray(jobStages.jobId, uniqueJobIds),
+        isNull(jobStages.archivedAt),
+      ),
+    )
+    .orderBy(asc(jobStages.order));
+
+  const byJob: Record<string, JobStageOption[]> = {};
+  for (const { jobId, kind, ...stage } of rows) {
+    (byJob[jobId] ??= []).push({
+      ...stage,
+      kind: effectiveStageKind({ kind, name: stage.name }),
+    });
+  }
+  return byJob;
+}
+
 export async function getPipelineData(
   requestedJobId: string | undefined,
 ): Promise<PipelineData> {
