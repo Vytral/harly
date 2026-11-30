@@ -32,6 +32,7 @@ export async function withdrawSiblingApplicationsForHire(
     workspaceId: string;
     candidateId: string;
     hiredApplicationId: string;
+    hiredJobId?: string;
     actorUserId?: string | null;
   },
 ): Promise<SiblingWithdrawal[]> {
@@ -39,6 +40,7 @@ export async function withdrawSiblingApplicationsForHire(
     workspaceId: input.workspaceId,
     candidateId: input.candidateId,
     hiredApplicationId: input.hiredApplicationId,
+    hiredJobId: input.hiredJobId,
   });
 }
 

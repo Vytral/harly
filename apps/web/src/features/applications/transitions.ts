@@ -290,6 +290,15 @@ type ResolvedRejection = {
   templateId: string | null | undefined;
 };
 
+/**
+ * Extra detail a caller that already knows more (offer acceptance) adds to the
+ * status activity entry and to the `application.hired` event payload.
+ */
+export type TransitionExtras = {
+  activity?: Record<string, unknown>;
+  hiredPayload?: Record<string, unknown>;
+};
+
 /** Internal: a withdrawal caused by the candidate being hired elsewhere. */
 type SiblingOrigin = { hiredApplicationId: string; hiredJobId: string | null };
 
@@ -440,6 +449,7 @@ async function applyToApplication(
   transition: PlannedTransition,
   rejection: ResolvedRejection | null,
   sibling: SiblingOrigin | null,
+  extras: TransitionExtras = {},
 ): Promise<AppliedTransition> {
   const { application } = row;
   const effects: TransitionEffects = { events: [], emails: [], closedOffers: [] };
@@ -561,7 +571,10 @@ async function applyToApplication(
       entityType: "application",
       entityId: application.id,
       type: activityTypeForStatus(nextStatus),
-      metadata: activityMetadata(nextStatus, rejection, sibling),
+      metadata: {
+        ...activityMetadata(nextStatus, rejection, sibling),
+        ...extras.activity,
+      },
     });
   }
 
@@ -598,7 +611,7 @@ async function applyToApplication(
       toStatus: nextStatus,
     });
     if (nextStatus === "hired") {
-      await persist("application.hired", {});
+      await persist("application.hired", { ...extras.hiredPayload });
     } else if (nextStatus === "rejected") {
       await persist("application.rejected", {
         rejection: { reasonCode: rejection?.reasonCode ?? null },
@@ -854,6 +867,47 @@ async function withdrawLockedSiblings(
     });
   }
   return withdrawals;
+}
+
+/**
+ * Apply a hire, withdrawal, reactivation or move inside the caller's own
+ * transaction, for flows that must commit it together with their own writes
+ * (offer acceptance). Locks the application, writes exactly what
+ * `transitionApplications` writes (history, activity, events, portal
+ * notification, closing open offers, withdrawing siblings on a hire) and
+ * returns the effects: pass them to `finishTransitionEffects` after commit.
+ * Authorization is the caller's: nothing here checks permissions.
+ */
+export async function applyTransitionInTx(
+  tx: Tx,
+  input: {
+    workspaceId: string;
+    applicationId: string;
+    actorUserId: string | null;
+    transition: Exclude<ApplicationTransition, { kind: "reject" }>;
+    extras?: TransitionExtras;
+    automationRunId?: string;
+  },
+): Promise<AppliedTransition> {
+  await tx
+    .select({ id: applications.id })
+    .from(applications)
+    .where(
+      and(
+        eq(applications.workspaceId, input.workspaceId),
+        eq(applications.id, input.applicationId),
+      ),
+    )
+    .for("update");
+  const [row] = await loadContextRows(tx, input.workspaceId, [input.applicationId]);
+  if (!row) throw new TransitionError("notFound", "Application not found.");
+  const ctx = await buildApplyContext(tx, {
+    workspaceId: input.workspaceId,
+    actorUserId: input.actorUserId,
+    database: db,
+    automationRunId: input.automationRunId,
+  });
+  return applyToApplication(tx, ctx, row, input.transition, null, null, input.extras);
 }
 
 /**
