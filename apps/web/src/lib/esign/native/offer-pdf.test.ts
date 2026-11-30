@@ -23,7 +23,9 @@ async function pageCount(bytes: Buffer) {
   return (await PDFDocument.load(bytes)).getPageCount();
 }
 
-describe("buildOfferPdf", () => {
+// Each render embeds and subsets the bundled Unicode font, which is slow when the
+// whole suite runs in parallel.
+describe("buildOfferPdf", { timeout: 30_000 }, () => {
   it("fits a short letter on one page", async () => {
     expect(await pageCount(await buildOfferPdf(content()))).toBe(1);
   });
