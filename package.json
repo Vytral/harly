@@ -67,7 +67,7 @@
       "sanitize-html": "2.18.2",
       "tar": "7.5.22",
       "vite": "7.3.8",
-      "vitest": "4.1.12",
+      "vitest": "5.1.2",
       "source-map-js": "1.2.2",
       "follow-redirects": "1.16.2",
       "prosemirror-view": "1.42.3",

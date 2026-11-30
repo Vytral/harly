@@ -97,7 +97,7 @@ describe("Tasks actions , RBAC (F2-04 / readiness)", () => {
 
   it.each([
     ["createTask", () => createTask({ title: "T", ownerId: "u2" })],
-    ["updateTask", () => updateTask({ taskId: "x", title: "T2" })],
+    ["updateTask", () => updateTask({ taskId: "55555555-5555-4555-8555-555555555555", title: "T2" })],
     ["deleteTask", () => deleteTask("x")],
   ])("%s requires tasks:write", async (_name, run) => {
     await run();
