@@ -46,6 +46,7 @@ export const GET = withApi(
     const limit = q.limit ?? parseLimit(null);
     const rows = await listInterviewsForApi({
       workspaceId: auth.workspaceId,
+      viewer: auth.access,
       candidateId: q.candidateId,
       applicationId: q.applicationId,
       jobId: q.jobId,

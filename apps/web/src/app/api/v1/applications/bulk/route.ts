@@ -33,6 +33,7 @@ export const POST = withApi(
 
       const items = await createApplicationsBulkForApi({
         workspaceId: auth.workspaceId,
+        viewer: auth.access,
         ...values,
       });
       const bodyResult = {

@@ -23,6 +23,7 @@ import {
 import type { MeetingProvider } from "./delivery";
 import { serializeInterview } from "./serialize";
 import { InterviewProviderReconciliationError } from "@/lib/interviews/sync-ledger";
+import { jobInScopeSql, type ActorAccess } from "@/features/workspaces/actor-access";
 
 export { serializeInterview };
 
@@ -122,6 +123,8 @@ function cursorWhere(cursor: Cursor | null) {
 
 export async function listInterviewsForApi(input: {
   workspaceId: string;
+  /** The member the key acts as; records outside their role scope are left out. */
+  viewer: ActorAccess;
   candidateId?: string;
   applicationId?: string;
   jobId?: string;
@@ -136,6 +139,7 @@ export async function listInterviewsForApi(input: {
     .where(
       and(
         eq(interviews.workspaceId, input.workspaceId),
+        jobInScopeSql(input.viewer, interviews.jobId),
         input.candidateId ? eq(interviews.candidateId, input.candidateId) : undefined,
         input.applicationId
           ? eq(interviews.applicationId, input.applicationId)

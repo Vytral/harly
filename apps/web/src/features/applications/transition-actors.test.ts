@@ -1,7 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("@/server/api/actor", () => ({
-  resolveWorkspaceActorUserId: vi.fn(async () => "creator-1"),
+vi.mock("@/features/workspaces/actor-access", () => ({
+  actorCanAccess: vi.fn(async () => true),
+  actorHoldsPermission: (
+    actor: { permissions: string[] },
+    permission: string,
+  ) => actor.permissions.includes(permission),
 }));
 vi.mock("@/features/automations/runtime/workflow-permissions", () => ({
   actorHasPermission: vi.fn(),
@@ -12,12 +16,20 @@ import {
   actorCanActOnApplication,
   actorHasPermission,
 } from "@/features/automations/runtime/workflow-permissions";
+import { actorCanAccess } from "@/features/workspaces/actor-access";
 import type { db } from "@harly/db";
 
 import { apiKeyTransitionActor, automationTransitionActor } from "./transition-actors";
 
 describe("apiKeyTransitionActor", () => {
-  const auth = { workspaceId: "ws", createdById: "creator-1" };
+  const auth = {
+    access: {
+      workspaceId: "ws",
+      userId: "creator-1",
+      permissions: ["candidates:edit", "candidates:reject", "candidates:move"],
+      scope: { jobAccess: "all", departments: [], regions: [] },
+    },
+  } as never as { access: import("@/features/workspaces/actor-access").ActorAccess };
 
   it("attributes writes to the key's creator", async () => {
     const actor = await apiKeyTransitionActor({ ...auth, scopes: ["applications:write"] });
@@ -48,6 +60,30 @@ describe("apiKeyTransitionActor", () => {
         writer.authorize({ permission: "candidates:move", kind, applicationId: "a" }),
       ).resolves.toBeUndefined();
     }
+  });
+});
+
+describe("apiKeyTransitionActor creator limits", () => {
+  const access = {
+    workspaceId: "ws",
+    userId: "creator-1",
+    permissions: ["candidates:move"],
+    scope: { jobAccess: "assigned", departments: [], regions: [] },
+  } as never as import("@/features/workspaces/actor-access").ActorAccess;
+
+  it("refuses when the creator no longer holds the permission the core derived", async () => {
+    const actor = await apiKeyTransitionActor({ scopes: ["applications:reject"], access });
+    await expect(
+      actor.authorize({ permission: "candidates:reject", kind: "reject", applicationId: "a" }),
+    ).rejects.toMatchObject({ code: "permissionDenied" });
+  });
+
+  it("reports an application outside the creator's role scope as not found", async () => {
+    vi.mocked(actorCanAccess).mockResolvedValueOnce(false);
+    const actor = await apiKeyTransitionActor({ scopes: ["applications:write"], access });
+    await expect(
+      actor.authorize({ permission: "candidates:move", kind: "move", applicationId: "a" }),
+    ).rejects.toMatchObject({ code: "notFound" });
   });
 });
 

@@ -31,6 +31,7 @@ export const GET = withApi(
     };
     const rows = await listOffersForApi({
       workspaceId: auth.workspaceId,
+      viewer: auth.access,
       candidateId: q.candidateId,
       applicationId: q.applicationId,
       status: q.status as never,

@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { candidates, db, jobs } from "@harly/db";
 
 import { createApplicationForApi } from "@/features/applications/service";
+import { testApiAccess } from "@/test-support/api-access";
 import {
   createPipelineFixture,
   runPipelineIntegration,
@@ -51,6 +52,7 @@ describe.skipIf(!runPipelineIntegration)(
     it("lists only public jobs when publicOnly is set", async () => {
       const publicRows = await listJobsForApi({
         workspaceId: fx.workspaceId,
+        viewer: testApiAccess(fx.workspaceId, fx.userId),
         publicOnly: true,
         cursor: null,
         limit: 50,
@@ -59,6 +61,7 @@ describe.skipIf(!runPipelineIntegration)(
 
       const allRows = await listJobsForApi({
         workspaceId: fx.workspaceId,
+        viewer: testApiAccess(fx.workspaceId, fx.userId),
         cursor: null,
         limit: 50,
       });

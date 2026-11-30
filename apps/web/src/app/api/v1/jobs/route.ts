@@ -28,6 +28,7 @@ export const GET = withApi(
     const status = publicOnly ? undefined : (q.status as JobStatus | undefined);
     const rows = await listJobsForApi({
       workspaceId: auth.workspaceId,
+      viewer: auth.access,
       publicOnly,
       status,
       cursor: decodeCursor(q.cursor ?? null),

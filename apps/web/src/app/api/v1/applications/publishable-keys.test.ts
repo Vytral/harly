@@ -23,6 +23,9 @@ vi.mock("@/server/api/auth", () => ({
   requireScope: vi.fn(),
   getRequestRateLimit: () => null,
 }));
+vi.mock("@/features/workspaces/actor-access", () => ({
+  actorCanAccess: vi.fn(async () => true),
+}));
 vi.mock("@/server/api/idempotency", () => ({
   reserveIdempotencyKey: vi.fn(async () => ({ kind: "not_requested" })),
   releaseIdempotencyReservation: vi.fn(async () => undefined),
@@ -52,6 +55,7 @@ vi.mock("@/features/applications/auto-resume-parse", () => ({
   scheduleApplicationResumeParse: mocks.scheduleApplicationResumeParse,
 }));
 
+import { testApiAccess } from "@/test-support/api-access";
 import { POST as createPost } from "./route";
 import { POST as movePost } from "./[id]/move/route";
 import { POST as rejectPost } from "./[id]/reject/route";
@@ -71,6 +75,7 @@ function asKey(type: "publishable" | "secret", scopes = ["applications:write"]) 
     type,
     environment: "test",
     scopes,
+    access: testApiAccess(),
     rateLimit: { limit: 1000, remaining: 999, resetAt: 0 },
   });
 }

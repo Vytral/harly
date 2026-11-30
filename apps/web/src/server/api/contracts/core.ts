@@ -2,7 +2,12 @@ import { z } from "zod";
 import { NextResponse } from "next/server";
 
 import { ApiError, type ApiKeyType, type ApiScope } from "@harly/api";
-import { authenticateApiKey, hasApiScope, type ApiKeyContext } from "@/server/api/auth";
+import { authenticateApiKey, requireScope, type ApiKeyContext } from "@/server/api/auth";
+import {
+  actorCanAccess,
+  type ScopedResource,
+} from "@/features/workspaces/actor-access";
+import { isUnrestrictedScope } from "@/features/search/scope";
 import {
   reserveIdempotencyKey,
   releaseIdempotencyReservation,
@@ -22,6 +27,39 @@ export type ContractRequestBody<T extends z.ZodTypeAny = z.ZodTypeAny> = {
   examples?: Record<string, { summary?: string; value: unknown }>;
 };
 
+/** A request field that names a record the key's creator must be able to see. */
+export type AccessRef = {
+  from: "path" | "body" | "query";
+  field: string;
+  resource: ScopedResource;
+};
+
+/**
+ * How an operation relates to the creator's role scope. Every operation says so
+ * explicitly, so a new route cannot ship without deciding.
+ *
+ * - `none`: touches no job-scoped records (keys, webhooks, automations, `/me`).
+ * - `unrestricted-only`: workspace-wide data; refused for a creator whose role
+ *   is limited to departments, regions or assigned jobs.
+ * - `scoped`: records named by `refs` are checked before the handler runs (a
+ *   record outside the scope answers 404, like a missing one); handlers that
+ *   list records filter them through `auth.access`.
+ */
+export type ContractAccess =
+  | { records: "none" }
+  | { records: "unrestricted-only" }
+  | { records: "scoped"; refs?: readonly AccessRef[] };
+
+const RESOURCE_LABEL: Record<ScopedResource, string> = {
+  job: "Job",
+  candidate: "Candidate",
+  application: "Application",
+  interview: "Interview",
+  offer: "Offer",
+  task: "Task",
+  poolEntry: "Pool entry",
+};
+
 export type ContractDefinition = {
   method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   path: string;
@@ -38,6 +76,8 @@ export type ContractDefinition = {
      */
     keyTypes?: ApiKeyType[];
   };
+  /** Role-scope behavior; see {@link ContractAccess}. */
+  access: ContractAccess;
   idempotent?: boolean;
   parameters?: {
     path?: z.ZodObject<z.ZodRawShape>;
@@ -123,6 +163,48 @@ async function parseBody(
   return unwrapSchema(bodySchema).parse(json);
 }
 
+function refValues(
+  ref: AccessRef,
+  input: { params: unknown; query: unknown; body: unknown },
+): string[] {
+  const source = (
+    ref.from === "path" ? input.params : ref.from === "query" ? input.query : input.body
+  ) as Record<string, unknown> | undefined | null;
+  const value = source?.[ref.field];
+  if (value === undefined || value === null) return [];
+  return (Array.isArray(value) ? value : [value]).filter(
+    (item): item is string => typeof item === "string",
+  );
+}
+
+/**
+ * Apply the contract's role-scope declaration for the key's creator. Runs after
+ * the request is parsed and before the handler, so no service sees a record
+ * the creator could not open in the app.
+ */
+async function enforceContractAccess(
+  access: ContractAccess,
+  auth: ApiKeyContext,
+  input: { params: unknown; query: unknown; body: unknown },
+): Promise<void> {
+  if (access.records === "none") return;
+  if (access.records === "unrestricted-only") {
+    if (!isUnrestrictedScope(auth.access.scope)) {
+      throw ApiError.forbidden(
+        "This endpoint is workspace-wide and needs a key created by a member whose role is not limited to specific jobs.",
+      );
+    }
+    return;
+  }
+  for (const ref of access.refs ?? []) {
+    for (const id of refValues(ref, input)) {
+      if (!(await actorCanAccess(auth.access, ref.resource, id))) {
+        throw ApiError.notFound(`${RESOURCE_LABEL[ref.resource]} not found.`);
+      }
+    }
+  }
+}
+
 export function buildRouteHandler<
   TContract extends ContractDefinition,
   TParams extends Record<string, string> = Record<string, string>,
@@ -148,11 +230,7 @@ export function buildRouteHandler<
       }
       if (contract.auth?.scopes) {
         for (const scope of contract.auth.scopes.slice(1)) {
-          if (!hasApiScope(auth.scopes, scope)) {
-            throw ApiError.forbidden(
-              `This key is missing the \`${scope}\` scope.`,
-            );
-          }
+          requireScope(auth, scope);
         }
       }
 
@@ -175,6 +253,7 @@ export function buildRouteHandler<
         Object.fromEntries(new URL(request.url).searchParams.entries()),
       );
       const body = (await parseBody(request, contract.requestBody)) as TBody;
+      await enforceContractAccess(contract.access, auth, { params, query, body });
 
       const response = await handler({
         request,

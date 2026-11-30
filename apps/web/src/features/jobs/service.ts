@@ -23,6 +23,8 @@ import {
   type JobStatusFailureCode,
 } from "./lifecycle";
 import { getPublishBlockers, publishBlockerMessage, type JobStatus } from "./validation";
+import { jobScopeSql } from "@/features/search/scope";
+import { type ActorAccess } from "@/features/workspaces/actor-access";
 
 /**
  * Workspace-scoped job service consumed by the REST API. Session-free: every
@@ -69,6 +71,8 @@ function cursorWhere(cursor: Cursor | null) {
 
 export async function listJobsForApi(input: {
   workspaceId: string;
+  /** The member the key acts as; records outside their role scope are left out. */
+  viewer: ActorAccess;
   /** Publishable keys only see jobs that are public on the career page. */
   publicOnly?: boolean;
   status?: JobStatus;
@@ -82,6 +86,7 @@ export async function listJobsForApi(input: {
       and(
         eq(jobs.workspaceId, input.workspaceId),
         isNull(jobs.deletedAt),
+        jobScopeSql(input.viewer),
         input.publicOnly ? publicJobVisibilityConditions() : undefined,
         input.status ? eq(jobs.status, input.status) : undefined,
         cursorWhere(input.cursor),

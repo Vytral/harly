@@ -1,10 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, generateApiKey, hashApiKey } from "@harly/api";
 
 const mocks = vi.hoisted(() => ({
   selectRows: [] as Record<string, unknown>[],
-  memberRows: [{ id: "member-1" }] as Record<string, unknown>[],
-  memberTable: { __table: "member" },
+  access: null as Record<string, unknown> | null,
   enforceRateLimit: vi.fn(),
   rateLimitResultFromError: vi.fn(() => null),
 }));
@@ -12,24 +11,37 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@harly/db", () => ({
   db: {
     select: vi.fn(() => ({
-      from: (table: unknown) => ({
+      from: () => ({
         where: () => ({
-          limit: async () =>
-            table === mocks.memberTable ? mocks.memberRows : mocks.selectRows,
+          limit: async () => mocks.selectRows,
         }),
       }),
     })),
     update: vi.fn(() => ({ set: () => ({ where: () => Promise.resolve() }) })),
   },
   apiKeys: {},
-  member: mocks.memberTable,
+}));
+vi.mock("@/features/workspaces/actor-access", () => ({
+  resolveActorAccess: vi.fn(async () => mocks.access),
 }));
 vi.mock("@/server/api/ratelimit", () => ({
   enforceRateLimit: mocks.enforceRateLimit,
   rateLimitResultFromError: mocks.rateLimitResultFromError,
 }));
 
+import type { ActorAccess } from "@/features/workspaces/actor-access";
 import { authenticateApiKey, requireScope as requireApiScope } from "./auth";
+
+const recruiterAccess: ActorAccess = {
+  workspaceId: "ws-1",
+  userId: "user-key-creator",
+  permissions: ["candidates:view", "jobs:view"],
+  scope: { jobAccess: "assigned", departments: [], regions: [] },
+};
+
+beforeEach(() => {
+  mocks.access = recruiterAccess;
+});
 
 function makeKey() {
   return generateApiKey({ type: "secret", environment: "test" });
@@ -94,6 +106,7 @@ describe("authenticateApiKey , per-key rate limit (F2-07)", () => {
   it("accepts legacy webhooks:manage for split webhook scopes", async () => {
     const key = makeKey();
     mocks.selectRows = [dbRow(key.raw, "key-webhooks", ["webhooks:manage"])];
+    mocks.access = { ...recruiterAccess, permissions: ["integrations:manage"] };
     mocks.enforceRateLimit.mockResolvedValue({
       limit: 1000,
       remaining: 999,
@@ -112,7 +125,7 @@ describe("authenticateApiKey creator membership", () => {
   it("rejects a key whose creator is no longer an active member", async () => {
     const key = makeKey();
     mocks.selectRows = [dbRow(key.raw, "key-left")];
-    mocks.memberRows = [];
+    mocks.access = null;
     mocks.enforceRateLimit.mockClear();
     mocks.enforceRateLimit.mockResolvedValue(okLimit);
 
@@ -120,7 +133,6 @@ describe("authenticateApiKey creator membership", () => {
       "no longer an active member",
     );
     expect(mocks.enforceRateLimit).not.toHaveBeenCalled();
-    mocks.memberRows = [{ id: "member-1" }];
   });
 
   it("rejects a key whose creator account was deleted", async () => {
@@ -134,6 +146,60 @@ describe("authenticateApiKey creator membership", () => {
   });
 });
 
+describe("authenticateApiKey acts as the creator", () => {
+  const okLimit = { limit: 1000, remaining: 999, resetAt: 0 };
+
+  it("exposes the creator's current permissions and role scope", async () => {
+    const key = makeKey();
+    mocks.selectRows = [dbRow(key.raw, "key-scope")];
+    mocks.enforceRateLimit.mockResolvedValue(okLimit);
+
+    const ctx = await authenticateApiKey(buildRequest(key.raw));
+
+    expect(ctx.access).toEqual(recruiterAccess);
+  });
+
+  it("refuses a scope whose permission the creator no longer holds", async () => {
+    const key = makeKey();
+    mocks.selectRows = [dbRow(key.raw, "key-demoted", ["candidates:write"])];
+    mocks.enforceRateLimit.mockResolvedValue(okLimit);
+
+    await expect(
+      authenticateApiKey(buildRequest(key.raw), "candidates:write"),
+    ).rejects.toThrow("no longer holds the `candidates:edit` permission");
+  });
+
+  it("lets a publishable key bypass the creator's role scope and permissions", async () => {
+    const key = generateApiKey({ type: "publishable", environment: "test" });
+    mocks.selectRows = [
+      {
+        ...dbRow(key.raw, "key-public", ["jobs:read"]),
+        type: "publishable",
+      },
+    ];
+    mocks.access = { ...recruiterAccess, permissions: [] };
+    mocks.enforceRateLimit.mockResolvedValue(okLimit);
+
+    const ctx = await authenticateApiKey(buildRequest(key.raw), "jobs:read");
+
+    expect(ctx.access.scope).toEqual({
+      jobAccess: "all",
+      departments: [],
+      regions: [],
+    });
+  });
+
+  it("explains that deleting a candidate needs its own scope", async () => {
+    const key = makeKey();
+    mocks.selectRows = [dbRow(key.raw, "key-write", ["candidates:write"])];
+    mocks.enforceRateLimit.mockResolvedValue(okLimit);
+
+    await expect(
+      authenticateApiKey(buildRequest(key.raw), "candidates:delete"),
+    ).rejects.toThrow("no longer comes with `candidates:write`");
+  });
+});
+
 describe("requireScope webhook legacy compatibility", () => {
   it("accepts webhooks:manage for split webhook scopes only", () => {
     const context = {
@@ -143,6 +209,10 @@ describe("requireScope webhook legacy compatibility", () => {
       type: "secret" as const,
       environment: "test" as const,
       scopes: ["webhooks:manage"] as ["webhooks:manage"],
+      access: {
+        ...recruiterAccess,
+        permissions: ["integrations:manage"],
+      },
       rateLimit: { limit: 1000, remaining: 999, resetAt: 0 },
     };
 

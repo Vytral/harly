@@ -36,6 +36,7 @@ export const GET = withApi(
     const limit = q.limit ?? parseLimit(null);
     const rows = await listScorecardsForApi({
       workspaceId: auth.workspaceId,
+      viewer: auth.access,
       candidateId: q.candidateId,
       applicationId: q.applicationId,
       cursor: decodeCursor(q.cursor ?? null),

@@ -40,6 +40,7 @@ export const listActivityEventsContract = defineContract({
   summary: "List activity events",
   tags: ["Activity"],
   auth: { scopes: ["activity:read"] },
+  access: { records: "unrestricted-only" },
   parameters: { query: activityQuery },
   responses: {
     200: successEnvelopeSchema(z.array(activityEventSchema)),

@@ -43,6 +43,7 @@ import { hasPendingApproval } from "./approval-policy";
 import { deriveApproval, type DerivedApproval } from "./approval-state";
 import { OPEN_OFFER_STATUSES, type OfferDeclineReasonCode } from "./shared";
 import { discardOfferLetter } from "@/lib/esign/offer-cycle";
+import { jobInScopeSql, type ActorAccess } from "@/features/workspaces/actor-access";
 
 /** Workspace-scoped offer service for REST API. Never reads session state. */
 
@@ -214,6 +215,8 @@ function approvalApiError(error: OfferApprovalError): ApiError {
 
 export async function listOffersForApi(input: {
   workspaceId: string;
+  /** The member the key acts as; records outside their role scope are left out. */
+  viewer: ActorAccess;
   candidateId?: string;
   applicationId?: string;
   status?: Offer["status"];
@@ -226,6 +229,7 @@ export async function listOffersForApi(input: {
     .where(
       and(
         eq(offers.workspaceId, input.workspaceId),
+        jobInScopeSql(input.viewer, offers.jobId),
         exists(
           db
             .select({ id: candidates.id })

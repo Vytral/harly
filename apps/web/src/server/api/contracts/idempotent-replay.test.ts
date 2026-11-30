@@ -27,6 +27,7 @@ describe("buildRouteHandler idempotent replay", () => {
       operationId: "testReplay",
       summary: "test",
       auth: { scopes: ["jobs:write"] },
+      access: { records: "none" },
       idempotent: true,
       requestBody: z.object({}),
       responses: { 201: z.object({}) },

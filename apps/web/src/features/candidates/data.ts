@@ -1,5 +1,7 @@
 import "server-only";
 
+import { hasNoHiredApplication } from "@/features/candidates/lifecycle-sql";
+
 import {
   and,
   desc,
@@ -1964,22 +1966,6 @@ export type CandidateLifecycleOptions = {
    */
   allowHired?: boolean;
 };
-
-/** SQL: the candidate has no hired application. Applied to every trash path. */
-function hasNoHiredApplication(workspaceId: string) {
-  return notExists(
-    db
-      .select({ id: applications.id })
-      .from(applications)
-      .where(
-        and(
-          eq(applications.workspaceId, workspaceId),
-          eq(applications.candidateId, candidates.id),
-          eq(applications.status, "hired"),
-        ),
-      ),
-  );
-}
 
 async function lifecycleScopeSql(
   options: CandidateLifecycleOptions | undefined,

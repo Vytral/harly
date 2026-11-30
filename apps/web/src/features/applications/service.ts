@@ -24,6 +24,11 @@ import {
   type ApplicationChannel,
   type CreateApplicationFailureCode,
 } from "@/features/applications/create-application";
+import {
+  actorCanAccess,
+  jobInScopeSql,
+  type ActorAccess,
+} from "@/features/workspaces/actor-access";
 import { serializeApplication } from "./application-events";
 
 /** Workspace-scoped application service for the REST API. */
@@ -40,6 +45,8 @@ function cursorWhere(cursor: Cursor | null) {
 
 export async function listApplicationsForApi(input: {
   workspaceId: string;
+  /** The member the key acts as; records outside their role scope are left out. */
+  viewer: ActorAccess;
   jobId?: string;
   status?: Application["status"];
   cursor: Cursor | null;
@@ -51,6 +58,7 @@ export async function listApplicationsForApi(input: {
     .where(
       and(
         eq(applications.workspaceId, input.workspaceId),
+        jobInScopeSql(input.viewer, applications.jobId),
         exists(
           db
             .select({ id: jobs.id })
@@ -202,11 +210,16 @@ function isUniqueViolation(error: unknown): boolean {
 
 async function createBulkItem(input: {
   workspaceId: string;
+  viewer: ActorAccess;
   jobId: string;
   candidateId: string;
   source?: string;
 }): Promise<BulkApplicationItem> {
   try {
+    // A candidate the key's creator cannot open is reported like a missing one.
+    if (!(await actorCanAccess(input.viewer, "candidate", input.candidateId))) {
+      throw ApiError.notFound("Candidate not found.");
+    }
     const application = await createApplicationForApi(input);
     return { candidateId: input.candidateId, outcome: "created", application };
   } catch (error) {
@@ -243,6 +256,8 @@ async function createBulkItem(input: {
  */
 export async function createApplicationsBulkForApi(input: {
   workspaceId: string;
+  /** The member the key acts as; candidates outside their role scope fail like missing ones. */
+  viewer: ActorAccess;
   jobId: string;
   candidateIds: string[];
   source?: string;
@@ -254,6 +269,7 @@ export async function createApplicationsBulkForApi(input: {
     results.push(
       await createBulkItem({
         workspaceId: input.workspaceId,
+        viewer: input.viewer,
         jobId: input.jobId,
         candidateId,
         source: input.source,

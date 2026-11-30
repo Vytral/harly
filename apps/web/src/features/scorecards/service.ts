@@ -20,6 +20,7 @@ import {
 } from "@harly/db";
 
 import { findActiveJobStage } from "./stage";
+import { scorecardScopeSql, type ActorAccess } from "@/features/workspaces/actor-access";
 
 /** Workspace-scoped scorecard service for REST API. Never reads session state. */
 
@@ -63,6 +64,8 @@ function cursorWhere(cursor: Cursor | null) {
 
 export async function listScorecardsForApi(input: {
   workspaceId: string;
+  /** The member the key acts as; records outside their role scope are left out. */
+  viewer: ActorAccess;
   candidateId?: string;
   applicationId?: string;
   cursor: Cursor | null;
@@ -74,6 +77,11 @@ export async function listScorecardsForApi(input: {
     .where(
       and(
         eq(scorecards.workspaceId, input.workspaceId),
+        scorecardScopeSql(input.viewer, {
+          interviewId: scorecards.interviewId,
+          applicationId: scorecards.applicationId,
+          candidateId: scorecards.candidateId,
+        }),
         exists(
           db
             .select({ id: candidates.id })

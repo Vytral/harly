@@ -35,6 +35,7 @@ export const listPoolEntriesContract = defineContract({
   summary: "List pool entries",
   tags: ["Pool"],
   auth: { scopes: ["pool:read"] },
+  access: { records: "scoped" },
   parameters: { query: poolQuery },
   responses: {
     200: successEnvelopeSchema(z.array(poolEntrySchema)),
@@ -50,6 +51,13 @@ export const createPoolEntryContract = defineContract({
   summary: "Create pool entry",
   tags: ["Pool"],
   auth: { scopes: ["pool:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "body", field: "candidateId", resource: "candidate" },
+      { from: "body", field: "jobId", resource: "job" },
+    ],
+  },
   idempotent: true,
   requestBody: poolEntryCreateSchema,
   responses: {
@@ -68,6 +76,12 @@ export const deletePoolEntryContract = defineContract({
   summary: "Remove pool entry",
   tags: ["Pool"],
   auth: { scopes: ["pool:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "poolEntry" },
+    ],
+  },
   parameters: { path: poolIdPath },
   responses: {
     200: successEnvelopeSchema(z.object({ deleted: z.boolean() })),
@@ -84,6 +98,13 @@ export const assignPoolEntryContract = defineContract({
   summary: "Assign pool entry",
   tags: ["Pool"],
   auth: { scopes: ["pool:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "poolEntry" },
+      { from: "body", field: "jobId", resource: "job" },
+    ],
+  },
   idempotent: true,
   parameters: { path: poolIdPath },
   requestBody: z.object({ jobId: z.string().uuid() }),

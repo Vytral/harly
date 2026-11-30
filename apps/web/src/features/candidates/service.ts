@@ -9,6 +9,9 @@ import type {
   CandidateExperienceEntry,
 } from "@harly/db";
 
+import { hasNoHiredApplication } from "@/features/candidates/lifecycle-sql";
+import { candidateScopeSql } from "@/features/search/scope";
+import { type ActorAccess } from "@/features/workspaces/actor-access";
 import { emitWebhookEvent } from "@/server/webhooks/emit";
 import {
   persistDomainEvent,
@@ -66,6 +69,8 @@ function cursorWhere(cursor: Cursor | null) {
 
 export async function listCandidatesForApi(input: {
   workspaceId: string;
+  /** The member the key acts as; records outside their role scope are left out. */
+  viewer: ActorAccess;
   cursor: Cursor | null;
   limit: number;
 }): Promise<Candidate[]> {
@@ -76,6 +81,7 @@ export async function listCandidatesForApi(input: {
       and(
         eq(candidates.workspaceId, input.workspaceId),
         isNull(candidates.deletedAt),
+        candidateScopeSql(input.viewer, candidates.id),
         cursorWhere(input.cursor),
       ),
     )
@@ -104,6 +110,8 @@ export async function getCandidateForApi(input: {
 
 export async function createCandidateForApi(input: {
   workspaceId: string;
+  /** The member the key acts as. Recorded as the creator, which keeps the new candidate visible to a role limited to specific jobs. */
+  actorUserId: string;
   values: CandidateApiInput;
 }): Promise<Candidate> {
   const email = input.values.email.trim().toLowerCase();
@@ -160,6 +168,7 @@ export async function createCandidateForApi(input: {
   }, { skipDomainEvent: true, eventId: event.eventId });
   await logAuditEvent({
     workspaceId: input.workspaceId,
+    actorId: input.actorUserId,
     action: "candidate.created",
     resourceType: "candidate",
     resourceId: candidate.id,
@@ -171,6 +180,7 @@ export async function createCandidateForApi(input: {
 
 export async function updateCandidateForApi(input: {
   workspaceId: string;
+  actorUserId: string;
   candidateId: string;
   values: Partial<CandidateApiInput>;
 }): Promise<Candidate> {
@@ -225,6 +235,7 @@ export async function updateCandidateForApi(input: {
   }, { skipDomainEvent: true, eventId: event.eventId });
   await logAuditEvent({
     workspaceId: input.workspaceId,
+    actorId: input.actorUserId,
     action: "candidate.updated",
     resourceType: "candidate",
     resourceId: input.candidateId,
@@ -234,26 +245,41 @@ export async function updateCandidateForApi(input: {
   return updated;
 }
 
+/**
+ * Move a candidate to the trash, like the dashboard: it is reversible, refused
+ * while the candidate has a hired application, and recorded as
+ * `candidate.trashed`. Permanent erasure stays a dashboard operation.
+ */
 export async function deleteCandidateForApi(input: {
   workspaceId: string;
+  actorUserId: string;
   candidateId: string;
 }): Promise<void> {
   await getCandidateForApi({
     workspaceId: input.workspaceId,
     candidateId: input.candidateId,
   });
-  await db
+  const trashed = await db
     .update(candidates)
     .set({ deletedAt: new Date(), updatedAt: new Date() })
     .where(
       and(
         eq(candidates.id, input.candidateId),
         eq(candidates.workspaceId, input.workspaceId),
+        isNull(candidates.deletedAt),
+        hasNoHiredApplication(input.workspaceId),
       ),
+    )
+    .returning({ id: candidates.id });
+  if (trashed.length === 0) {
+    throw ApiError.conflict(
+      "This candidate has a hired application and cannot be deleted.",
     );
+  }
   await logAuditEvent({
     workspaceId: input.workspaceId,
-    action: "candidate.deleted",
+    actorId: input.actorUserId,
+    action: "candidate.trashed",
     resourceType: "candidate",
     resourceId: input.candidateId,
     severity: "warning",

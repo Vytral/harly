@@ -9,6 +9,7 @@ export const getMeContract = defineContract({
   summary: "Get current API key context",
   tags: ["Auth"],
   auth: { scopes: [] },
+  access: { records: "none" },
   responses: {
     200: successEnvelopeSchema(
       z.object({

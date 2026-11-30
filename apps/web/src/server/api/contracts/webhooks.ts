@@ -54,6 +54,7 @@ export const listWebhooksContract = defineContract({
   summary: "List webhooks",
   tags: ["Webhooks"],
   auth: { scopes: ["webhooks:read"] },
+  access: { records: "unrestricted-only" },
   responses: {
     200: successEnvelopeSchema(z.array(webhookSchema)),
     401: errorEnvelopeSchema,
@@ -68,6 +69,7 @@ export const createWebhookContract = defineContract({
   summary: "Create webhook",
   tags: ["Webhooks"],
   auth: { scopes: ["webhooks:write"] },
+  access: { records: "unrestricted-only" },
   idempotent: true,
   requestBody: webhookCreateSchema,
   responses: {
@@ -91,6 +93,7 @@ export const updateWebhookContract = defineContract({
   summary: "Update webhook",
   tags: ["Webhooks"],
   auth: { scopes: ["webhooks:write"] },
+  access: { records: "unrestricted-only" },
   parameters: { path: webhookIdPath },
   requestBody: webhookUpdateSchema,
   responses: {
@@ -109,6 +112,7 @@ export const deleteWebhookContract = defineContract({
   summary: "Delete webhook",
   tags: ["Webhooks"],
   auth: { scopes: ["webhooks:write"] },
+  access: { records: "unrestricted-only" },
   parameters: { path: webhookIdPath },
   responses: {
     200: successEnvelopeSchema(z.object({ deleted: z.boolean() })),
@@ -125,6 +129,7 @@ export const testWebhookContract = defineContract({
   summary: "Test webhook",
   tags: ["Webhooks"],
   auth: { scopes: ["webhooks:write"] },
+  access: { records: "unrestricted-only" },
   idempotent: true,
   parameters: { path: webhookIdPath },
   responses: {
@@ -148,6 +153,7 @@ export const listWebhookDeliveriesContract = defineContract({
   summary: "List webhook deliveries",
   tags: ["Webhooks"],
   auth: { scopes: ["webhooks:read"] },
+  access: { records: "unrestricted-only" },
   parameters: { path: webhookIdPath, query: deliveryQuery },
   responses: {
     200: successEnvelopeSchema(z.array(deliverySchema)),
@@ -164,6 +170,7 @@ export const replayWebhookDeliveryContract = defineContract({
   summary: "Replay webhook delivery",
   tags: ["Webhooks"],
   auth: { scopes: ["webhooks:write"] },
+  access: { records: "unrestricted-only" },
   idempotent: true,
   parameters: { path: webhookDeliveryPath },
   responses: {
@@ -181,6 +188,7 @@ export const listWebhookDeliveryAttemptsContract = defineContract({
   summary: "List webhook delivery attempts",
   tags: ["Webhooks"],
   auth: { scopes: ["webhooks:read"] },
+  access: { records: "unrestricted-only" },
   parameters: { path: webhookDeliveryPath },
   responses: {
     200: successEnvelopeSchema(z.array(attemptSchema)),

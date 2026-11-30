@@ -20,6 +20,9 @@ vi.mock("@/server/api/auth", () => ({
   authenticateApiKey: mocks.authenticate,
   getRequestRateLimit: vi.fn(() => null),
 }));
+vi.mock("@/features/workspaces/actor-access", () => ({
+  actorCanAccess: vi.fn(async () => true),
+}));
 vi.mock("@/server/api/idempotency", () => ({
   reserveIdempotencyKey: mocks.reserve,
   releaseIdempotencyReservation: vi.fn(async () => undefined),
@@ -38,6 +41,7 @@ vi.mock("@harly/db", () => ({
   webhookDeliveries: {},
 }));
 
+import { testApiAccess } from "@/test-support/api-access";
 import { POST } from "./route";
 
 const ENDPOINT_ID = "22222222-2222-4222-8222-222222222222";
@@ -53,7 +57,7 @@ function buildRequest() {
 describe("POST /api/v1/webhooks/{id}/test", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.authenticate.mockResolvedValue({ workspaceId: "ws-1", keyId: "k" });
+    mocks.authenticate.mockResolvedValue({ workspaceId: "ws-1", keyId: "k", access: testApiAccess() });
     mocks.reserve.mockResolvedValue({
       kind: "reserved",
       key: "idem-1",

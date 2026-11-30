@@ -65,6 +65,7 @@ export const listApplicationsContract = defineContract({
   summary: "List applications",
   tags: ["Applications"],
   auth: { scopes: ["applications:read"] },
+  access: { records: "scoped" },
   parameters: { query: applicationQuery },
   responses: {
     200: successEnvelopeSchema(z.array(applicationSchema)),
@@ -80,6 +81,13 @@ export const createApplicationContract = defineContract({
   summary: "Create application",
   tags: ["Applications"],
   auth: { scopes: ["applications:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "body", field: "jobId", resource: "job" },
+      { from: "body", field: "candidateId", resource: "candidate" },
+    ],
+  },
   idempotent: true,
   requestBody: applicationCreateSchema,
   responses: {
@@ -98,6 +106,12 @@ export const getApplicationContract = defineContract({
   summary: "Get application",
   tags: ["Applications"],
   auth: { scopes: ["applications:read"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "application" },
+    ],
+  },
   parameters: { path: applicationPath },
   responses: {
     200: successEnvelopeSchema(applicationSchema),
@@ -116,6 +130,12 @@ export const moveApplicationContract = defineContract({
     "Moves the application to a stage of its job. A destination of kind `hired` or `rejected` is a decision: it needs the `applications:hire` / `applications:reject` scope and behaves like `/hire` or `/reject`. For a rejected stage the optional `rejection` carries the decision; its defaults are reason `other` and no candidate email.",
   tags: ["Applications"],
   auth: { scopes: ["applications:write"], keyTypes: ["secret"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "application" },
+    ],
+  },
   idempotent: true,
   parameters: { path: applicationPath },
   requestBody: applicationMoveSchema,
@@ -137,6 +157,12 @@ export const rejectApplicationContract = defineContract({
     "Rejects the application and closes its open offers. The body is optional: without it the reason is `other` and the candidate receives the rejection email. Send `reasonCode` (a code from the workspace's rejection reasons), an internal `note`, `sendEmail: false` to reject silently, or `templateId` to choose the email template.",
   tags: ["Applications"],
   auth: { scopes: ["applications:reject"], keyTypes: ["secret"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "application" },
+    ],
+  },
   idempotent: true,
   parameters: { path: applicationPath },
   requestBody: { schema: applicationRejectSchema, required: false },
@@ -157,6 +183,12 @@ export const hireApplicationContract = defineContract({
     "Marks the application hired, closes its open offers and withdraws the candidate's other active applications.",
   tags: ["Applications"],
   auth: { scopes: ["applications:hire"], keyTypes: ["secret"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "application" },
+    ],
+  },
   idempotent: true,
   parameters: { path: applicationPath },
   responses: {
@@ -174,6 +206,12 @@ export const bulkApplicationsContract = defineContract({
   summary: "Bulk create applications",
   tags: ["Applications"],
   auth: { scopes: ["applications:write"], keyTypes: ["secret"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "body", field: "jobId", resource: "job" },
+    ],
+  },
   idempotent: true,
   requestBody: applicationBulkCreateSchema,
   responses: {

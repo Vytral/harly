@@ -15,6 +15,7 @@ export const API_SCOPE_PERMISSION: Record<ApiScope, Permission> = {
   "jobs:delete": "jobs:delete",
   "candidates:read": "candidates:view",
   "candidates:write": "candidates:edit",
+  "candidates:delete": "candidates:delete",
   "applications:read": "candidates:view",
   "applications:write": "candidates:move",
   "applications:reject": "candidates:reject",

@@ -33,6 +33,7 @@ export const listScorecardsContract = defineContract({
   summary: "List scorecards",
   tags: ["Scorecards"],
   auth: { scopes: ["scorecards:read"] },
+  access: { records: "scoped" },
   parameters: { query: scorecardQuery },
   responses: {
     200: successEnvelopeSchema(z.array(scorecardSchema)),
@@ -48,6 +49,14 @@ export const createScorecardContract = defineContract({
   summary: "Create scorecard",
   tags: ["Scorecards"],
   auth: { scopes: ["scorecards:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "body", field: "candidateId", resource: "candidate" },
+      { from: "body", field: "applicationId", resource: "application" },
+      { from: "body", field: "interviewId", resource: "interview" },
+    ],
+  },
   idempotent: true,
   requestBody: scorecardCreateSchema,
   responses: {

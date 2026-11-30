@@ -13,7 +13,11 @@ vi.mock("@/server/api/auth", () => ({
   authenticateApiKey: mocks.authenticate,
   getRequestRateLimit: mocks.getRequestRateLimit,
 }));
+vi.mock("@/features/workspaces/actor-access", () => ({
+  actorCanAccess: vi.fn(async () => true),
+}));
 
+import { testApiAccess } from "@/test-support/api-access";
 import { GET } from "./route";
 
 describe("GET /api/v1/candidates/:id/files", () => {
@@ -21,7 +25,7 @@ describe("GET /api/v1/candidates/:id/files", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.authenticate.mockResolvedValue({ workspaceId: "ws-1" });
+    mocks.authenticate.mockResolvedValue({ workspaceId: "ws-1", access: testApiAccess() });
   });
 
   it("requires files:read and returns safe service metadata", async () => {

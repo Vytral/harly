@@ -66,6 +66,7 @@ describe("buildRouteHandler enforces keyTypes", () => {
     operationId: "testSecretOnly",
     summary: "test",
     auth: { scopes: ["applications:write"], keyTypes: ["secret"] },
+    access: { records: "none" },
     requestBody: z.object({}),
     responses: { 200: z.object({}) },
   });
