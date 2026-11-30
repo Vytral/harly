@@ -40,11 +40,71 @@ From:     recruiting@example.com
 Use port `465` for implicit TLS or `587` for STARTTLS. Never test with a real
 candidate address until the sender domain passes authentication.
 
+### Where candidate replies go
+
+Every email Harly sends to a candidate carries a `Reply-To` address, so a reply
+never goes to a no-reply sender:
+
+1. When **Inbound** is enabled, it is the application's `reply+token@domain`
+   address, and the reply lands on that application's thread.
+2. Otherwise, when a shared mailbox is connected, it is the mailbox address,
+   and the reply syncs into the Inbox.
+3. Otherwise there is no `Reply-To`, and replies go to the sender address.
+   Set up one of the first two before you email real candidates.
+
+Every message is also sent with a plain-text part next to the HTML, and its
+`Message-ID` is on your Harly host name.
+
+### Bounces, spam complaints, and the suppression list
+
+An email counts as **Sent** when the provider accepts it, which is not the same
+as delivered. With Resend, Harly can learn what happened next:
+
+1. In Resend, add a webhook for the events `email.bounced` and
+   `email.complained` that posts to:
+
+   ```text
+   https://hiring.example.com/api/webhooks/email-events/resend?ws=<workspace-id>
+   ```
+
+2. Sign it with either the **inbound webhook secret** from **Settings → Email →
+   Inbound** (use the `?ws=` form), or set one deployment-wide secret in the
+   `RESEND_WEBHOOK_SECRET` environment variable and drop `?ws=`.
+
+When an event arrives, Harly marks the email **Bounced** (or **Marked as
+spam**) in the Delivery log and on the candidate's conversation, tells the
+sender and the workspace admins in the app, and adds a permanent failure to the
+**Suppressed addresses** list at **Settings → Email**. A suppressed address is
+not emailed again: bounces and spam complaints block every email; an
+unsubscribe blocks bulk and automated email only. A transient bounce, such as
+a full mailbox, is recorded without suppressing the address. An admin can
+remove an address from the list.
+
+<Info>
+  SMTP gives Harly no delivery events, so bounces are not detected for an SMTP
+  sender. Bounce messages arrive in the sending mailbox instead. If you connect
+  that mailbox, they appear in the Inbox.
+</Info>
+
+### Unsubscribe
+
+Bulk email and automation emails carry a one-click `List-Unsubscribe` header
+and a working unsubscribe page. A recipient who unsubscribes is added to the
+suppression list for bulk and automated email, and still receives messages
+about their own application.
+
 ## Inbound replies
 
 Inbound replies route candidate responses back to the application thread
 automatically. Harly generates a unique `reply+token@domain` address for each
 application. Supported providers: **Resend** and **Postmark**.
+
+A message that arrives without a valid token is never dropped. If its sender is
+the one candidate with that email address, it is linked to that candidate
+(and to their application when they have only one). Otherwise it is kept as an
+unlinked thread in the Inbox so a person can link it to a candidate. The hiring
+team is notified in the app in every case: a reply on a job goes to that job's
+hiring team, anything else to the owners and admins.
 
 ### Inbound endpoint
 
@@ -103,7 +163,10 @@ in the settings screen.
 | --- | --- | --- |
 | No outbound delivery | Invalid sender domain or credentials | Open **Settings → Email → Delivery log**. Failed rows show the provider's reason in *Last error*; fix the sender, then *Retry* the row |
 | Email shows "Queued" for a long time | The worker is not running or the provider is slow | Check the scheduler with the doctor (see [operations](/self-hosting/operations#candidate-email-retries-and-attempts)); queued emails are retried automatically |
-| Email shows "Failed" in the Delivery log | Five attempts did not succeed | Fix the cause in *Last error*, then *Retry* it, or *Cancel* it if it is no longer wanted. Cancelled and failed emails are never sent automatically |
+| Email shows "Failed" in the Delivery log | Six attempts over about nine hours did not succeed | Harly retries after 1, 5, 30 minutes, then 2 and 6 hours. When the last attempt fails it stops and alerts the sender and the admins in the app. Fix the cause in *Last error*, then *Retry* it, or *Cancel* it if it is no longer wanted. Cancelled and failed emails are never sent automatically |
+| Email shows "Bounced" or "Marked as spam" | The provider reported it through the delivery webhook | The address is on **Suppressed addresses**. Correct the candidate's address, then remove the old one from the list |
+| Email shows "Cancelled": the candidate moved on | A queued stage or rejection email stopped being true before it went out | Nothing to fix. Harly checks the application again at delivery and does not send an update the candidate has already moved past |
+| Reply from a candidate is in the Inbox but not on their record | It arrived without the `reply+token` address and the sender could not be matched to exactly one candidate | Open the thread and link it to the candidate |
 | Stage change saved but email warning appeared | The candidate email was not sent right now | The warning says whether a retry is scheduled. If it says it will not be retried, review it in the Delivery log. A warning that says delivery is taking longer than usual means the email is still queued and will finish in the background |
 | Email says "Delivery outcome unknown" | The mail server stopped responding after it received the message | Check the sent folder. Harly does not resend it automatically; *Retry* it from the Delivery log only if the recipient did not get it |
 | Interview time looks wrong to the candidate | The interview zone was not recorded | Emails show the zone in brackets, for example `(Europe/Madrid)`. Reschedule and cancel emails keep the zone of the original invite. Older queued emails without a zone show `(UTC)` |

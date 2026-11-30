@@ -8,18 +8,20 @@ import {
 } from "@/lib/email/config";
 import { getMailboxStatus } from "@/lib/mailbox/config";
 import { DeliveryLog } from "@/features/email-outbox/DeliveryLog";
-import { listDeliveryLog } from "@/features/email-outbox/service";
+import { SuppressionList } from "@/features/email-outbox/SuppressionList";
+import { listDeliveryLog, listSuppressions } from "@/features/email-outbox/service";
 
 export const dynamic = "force-dynamic";
 
 export default async function EmailSettingsPage() {
   await requirePagePermission("settings:edit");
   const { organization, role } = await getWorkspaceContext();
-  const [status, inboundStatus, mailboxStatus, deliveryLog] = await Promise.all([
+  const [status, inboundStatus, mailboxStatus, deliveryLog, suppressions] = await Promise.all([
     getWorkspaceEmailStatus(organization.id),
     getWorkspaceInboundEmailStatus(organization.id),
     getMailboxStatus(organization.id),
     listDeliveryLog({ workspaceId: organization.id, filter: "all", page: 1 }),
+    listSuppressions(organization.id),
   ]);
   const canEdit = role === "owner" || role === "admin";
 
@@ -32,6 +34,7 @@ export default async function EmailSettingsPage() {
         canEdit={canEdit}
       />
       <DeliveryLog initial={deliveryLog} />
+      <SuppressionList initial={suppressions} />
     </div>
   );
 }

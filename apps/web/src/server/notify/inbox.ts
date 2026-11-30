@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
 
-import { db, notifications, member, jobHiringTeam } from "@harly/db";
+import { db, notifications, member, jobHiringTeam, mailThreads } from "@harly/db";
 
 import {
   WEBHOOK_EVENT_LABELS,
@@ -109,27 +109,52 @@ async function getJobTeamMemberIds(
   return rows.map((r) => r.userId);
 }
 
+/** The member a thread is assigned to, if any. */
+async function getThreadOwnerId(workspaceId: string, threadId: string): Promise<string | null> {
+  const [row] = await db
+    .select({ ownerId: mailThreads.ownerId })
+    .from(mailThreads)
+    .where(and(eq(mailThreads.id, threadId), eq(mailThreads.workspaceId, workspaceId)))
+    .limit(1);
+  return row?.ownerId ?? null;
+}
+
 /**
- * Notify the hiring team when a candidate reply reaches the workspace.
+ * Notify the team when a reply reaches the workspace, whichever way it arrived
+ * (provider webhook or the connected mailbox).
+ *
+ * - A reply tied to a job goes to that job's hiring team (or every member when
+ *   the job has no team), plus the thread's owner when someone is assigned.
+ * - A reply from a known candidate with no job, or an unlinked message from an
+ *   unknown sender, goes to the owners and admins, who triage the Inbox.
+ *
  * This bypasses the outbound-webhook event registry deliberately: inbound
  * email is a first-class mailbox concern, not an externally delivered event.
+ * It is in-app only: there is no per-user email notification preference to
+ * honor yet.
  */
 export async function notifyInboundEmail(params: {
   workspaceId: string;
-  jobId: string;
-  candidateId: string;
+  jobId: string | null;
+  candidateId: string | null;
   candidateName: string;
   subject: string;
   messageId?: string;
   threadId?: string;
 }): Promise<void> {
   try {
-    let recipientIds = await getJobTeamMemberIds(
-      params.workspaceId,
-      params.jobId,
-    );
-    if (recipientIds.length === 0) {
-      recipientIds = await getWorkspaceMemberIds(params.workspaceId);
+    let recipientIds: string[];
+    if (params.jobId) {
+      recipientIds = await getJobTeamMemberIds(params.workspaceId, params.jobId);
+      if (recipientIds.length === 0) {
+        recipientIds = await getWorkspaceMemberIds(params.workspaceId);
+      }
+    } else {
+      recipientIds = await getWorkspaceAdminIds(params.workspaceId);
+    }
+    if (params.threadId) {
+      const ownerId = await getThreadOwnerId(params.workspaceId, params.threadId);
+      if (ownerId) recipientIds.push(ownerId);
     }
 
     await createNotification({
@@ -140,7 +165,9 @@ export async function notifyInboundEmail(params: {
       body: params.subject || "New candidate reply",
       href: params.threadId
         ? `/dashboard/inbox?thread=${params.threadId}`
-        : `/dashboard/candidates/${params.candidateId}`,
+        : params.candidateId
+          ? `/dashboard/candidates/${params.candidateId}`
+          : "/dashboard/inbox",
       metadata: {
         candidateId: params.candidateId,
         jobId: params.jobId,
@@ -153,6 +180,87 @@ export async function notifyInboundEmail(params: {
     });
   } catch (error) {
     console.error("[notify] inbound email notify failed", {
+      workspaceId: params.workspaceId,
+      error,
+    });
+  }
+}
+
+/**
+ * Tell the owners and admins that a candidate asked, from the portal, for their
+ * data to be erased. The request has a legal deadline, so nobody should find
+ * out by chance.
+ */
+export async function notifyPrivacyRequest(params: {
+  workspaceId: string;
+  candidateId: string;
+  candidateName: string;
+  requestId: string;
+}): Promise<void> {
+  try {
+    await createNotification({
+      workspaceId: params.workspaceId,
+      recipientIds: await getWorkspaceAdminIds(params.workspaceId),
+      type: "privacy.request",
+      title: `${params.candidateName} asked to erase their data`,
+      body: "Review the request on the candidate's profile.",
+      href: `/dashboard/candidates/${params.candidateId}`,
+      metadata: { candidateId: params.candidateId, requestId: params.requestId },
+      copy: { key: "privacyRequestReceived", values: { candidateName: params.candidateName } },
+      dedupeKey: `privacy-request:${params.requestId}`,
+    });
+  } catch (error) {
+    console.error("[notify] privacy request notify failed", {
+      workspaceId: params.workspaceId,
+      error,
+    });
+  }
+}
+
+/**
+ * Tell the sender and the workspace admins that a candidate email did not
+ * arrive: it ran out of retries, the address bounced, or the recipient marked
+ * it as spam. Candidate email that fails silently is the worst outcome for a
+ * hiring team, so this always creates an in-app notification (there is no
+ * per-user email preference to consult).
+ */
+export async function notifyEmailDeliveryProblem(params: {
+  workspaceId: string;
+  outboxId: string;
+  problem: "failed" | "bounced" | "complained";
+  recipientEmail: string | null;
+  actorId?: string | null;
+  detail?: string | null;
+}): Promise<void> {
+  try {
+    const recipientIds = [
+      ...(params.actorId ? [params.actorId] : []),
+      ...(await getWorkspaceAdminIds(params.workspaceId)),
+    ];
+    const recipient = params.recipientEmail ?? "";
+    const titles = {
+      failed: `Email to ${recipient} could not be delivered`,
+      bounced: `Email to ${recipient} bounced`,
+      complained: `${recipient} marked an email as spam`,
+    } as const;
+    const copyKeys = {
+      failed: "emailDeliveryFailed",
+      bounced: "emailBounced",
+      complained: "emailComplained",
+    } as const;
+    await createNotification({
+      workspaceId: params.workspaceId,
+      recipientIds,
+      type: `email.${params.problem}`,
+      title: titles[params.problem],
+      body: params.detail ?? undefined,
+      href: "/settings/email",
+      metadata: { outboxId: params.outboxId, problem: params.problem },
+      copy: { key: copyKeys[params.problem], values: { recipient } },
+      dedupeKey: `email-${params.problem}:${params.outboxId}`,
+    });
+  } catch (error) {
+    console.error("[notify] email delivery problem notify failed", {
       workspaceId: params.workspaceId,
       error,
     });

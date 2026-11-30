@@ -1,5 +1,6 @@
 import { applicationStatusForStageKind } from "@harly/db/stage-kind";
 
+import { OPEN_OFFER_STATUSES, type OfferStatus } from "@/features/offers/shared";
 import type { JobStageOption } from "@/features/pipeline/stage-options";
 
 /**
@@ -25,7 +26,7 @@ export type PrimaryAction =
 export type PrimaryActionInput = {
   status: "active" | "hired" | "rejected" | "withdrawn";
   stageKind: JobStageOption["kind"] | null;
-  offers: ReadonlyArray<{ status: "draft" | "sent" | "accepted" | "declined" | "withdrawn" }>;
+  offers: ReadonlyArray<{ status: OfferStatus }>;
   canManageOffers: boolean;
   /** Active stages of the job in pipeline order. */
   stages: readonly JobStageOption[];
@@ -50,10 +51,14 @@ export function resolvePrimaryAction(input: PrimaryActionInput): PrimaryAction {
   }
   if (input.stageKind === "offer") {
     if (input.offers.some((offer) => offer.status === "accepted")) return { kind: "hire" };
-    if (input.offers.some((offer) => offer.status === "draft" || offer.status === "sent")) {
+    if (input.offers.some((offer) => isOpenOfferStatus(offer.status))) {
       return { kind: "reviewOffer" };
     }
     if (input.canManageOffers) return { kind: "createOffer" };
   }
   return { kind: "advance", stage: nextOpenStage(input.stages, input.currentStageId) };
+}
+
+function isOpenOfferStatus(status: OfferStatus): boolean {
+  return (OPEN_OFFER_STATUSES as readonly OfferStatus[]).includes(status);
 }

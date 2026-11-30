@@ -58,6 +58,7 @@ type StageRowProps = {
   onRecolor: (color: string | null) => void;
   onChangeKind: (kind: StageKind) => void;
   onToggleEmail: (enabled: boolean) => void;
+  onChangePublicName: (publicName: string | null) => void;
   onArchive: () => void;
   onDelete: () => void;
 };
@@ -81,6 +82,7 @@ export function StageRow({
   onRecolor,
   onChangeKind,
   onToggleEmail,
+  onChangePublicName,
   onArchive,
   onDelete,
 }: StageRowProps) {
@@ -104,6 +106,17 @@ export function StageRow({
   const hasCandidates = stage.applicationCount > 0;
   const nameInputId = `stage-name-${stage.id}`;
   const emailId = `stage-email-${stage.id}`;
+  const publicNameId = `stage-public-name-${stage.id}`;
+  const [publicNameDraft, setPublicNameDraft] = useState<{ value: string; base: string | null } | null>(null);
+  const editingPublicName = publicNameDraft !== null && publicNameDraft.base === stage.publicName;
+  const shownPublicName = editingPublicName ? publicNameDraft.value : (stage.publicName ?? "");
+
+  function commitPublicName() {
+    if (!editingPublicName || busy) return;
+    const next = publicNameDraft.value.trim() || null;
+    setPublicNameDraft(null);
+    if (next !== stage.publicName) onChangePublicName(next);
+  }
 
   function commitName() {
     if (!editingName || busy) return;
@@ -333,6 +346,32 @@ export function StageRow({
           </Label>
         </div>
 
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-2 pl-[4.5rem]">
+        <Label htmlFor={publicNameId} className="text-xs font-normal text-muted-foreground">
+          {t("publicNameLabel")}
+        </Label>
+        <Input
+          id={publicNameId}
+          value={shownPublicName}
+          maxLength={120}
+          disabled={busy}
+          placeholder={stage.name}
+          onChange={(event) => setPublicNameDraft({ value: event.target.value, base: stage.publicName })}
+          onBlur={commitPublicName}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              commitPublicName();
+            } else if (event.key === "Escape" && editingPublicName) {
+              event.preventDefault();
+              setPublicNameDraft(null);
+            }
+          }}
+          className="h-7 w-56 text-xs"
+        />
+        <p className="basis-full text-xs text-muted-foreground">{t("publicNameHelp")}</p>
       </div>
 
       <div className="mt-1.5 space-y-1 pl-[4.5rem] text-xs leading-5 text-muted-foreground">

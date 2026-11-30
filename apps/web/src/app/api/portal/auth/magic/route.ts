@@ -1,11 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import {
-  consumeMagicLinkToken,
-  findOrCreateCandidateByEmail,
-  isPortalEnabled,
-} from "@/lib/portal-auth";
-import { auditPortalEvent } from "@/lib/portal-credentials";
+import { consumeMagicLinkToken, isPortalEnabled } from "@/lib/portal-auth";
+import { auditPortalEvent, findActiveCandidateByEmail } from "@/lib/portal-credentials";
 import { establishPortalSession } from "@/lib/portal-session";
 import { getPortalAuthMethods } from "@/lib/portal-auth-methods";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
@@ -56,9 +52,13 @@ export async function POST(request: NextRequest) {
     return redirectTo("/portal/login?error=method_disabled");
   }
 
+  // A link is only ever issued to an existing candidate. If the candidate has
+  // been removed since, the link is dead: signing in must not recreate them.
   let candidateId: string;
   try {
-    candidateId = await findOrCreateCandidateByEmail(workspaceId, result.email);
+    const candidate = await findActiveCandidateByEmail(workspaceId, result.email);
+    if (!candidate) return redirectTo("/portal/login?error=invalid_token");
+    candidateId = candidate.id;
   } catch {
     return redirectTo("/portal/login?error=unavailable");
   }

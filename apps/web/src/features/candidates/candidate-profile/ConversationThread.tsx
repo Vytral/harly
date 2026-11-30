@@ -48,15 +48,15 @@ export function ConversationThread({
         </div>
         <Badge
           variant={
-            last.status === "failed"
+            last.status === "failed" || last.status === "bounced" || last.status === "complained"
               ? "danger"
               : last.read
                 ? "neutral"
                 : "secondary"
           }
         >
-          {last.status === "failed"
-            ? t("status.failed")
+          {last.status === "failed" || last.status === "bounced" || last.status === "complained"
+            ? t(`status.${last.status}`)
             : last.read
               ? t("status.read")
               : t("status.unread")}
@@ -98,6 +98,11 @@ export function ConversationThread({
                 >
                   <p className="whitespace-pre-line">{message.body}</p>
                 </div>
+                {message.status === "bounced" || message.status === "complained" ? (
+                  <p role="status" className="text-xs text-destructive">
+                    {t(`deliveryProblem.${message.status}`)}
+                  </p>
+                ) : null}
                 {message.attachments.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
                     {message.attachments.map((attachment, index) => (

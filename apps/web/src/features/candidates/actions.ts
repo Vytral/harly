@@ -1,10 +1,9 @@
 "use server";
 
-import { createElement } from "react";
 import { randomUUID } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
-import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
 
@@ -26,19 +25,25 @@ import {
 } from "@harly/db";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { isAiAnonymizationBlockedError } from "@/lib/ai/candidate-context";
-import { isSampleEmailAddress } from "@/features/sample-data/constants";
 import {
   composerAttachmentsSchema,
   decodeComposerAttachments,
-  richBodyReact,
 } from "@/features/mailbox/compose-shared";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { logAuditEvent } from "@/lib/audit-log";
 import { getWorkspaceEmailSender } from "@/lib/email";
-import { getInboundReplyTo } from "@/lib/email/inbound-token";
-import { insertCanonicalMessage } from "@/lib/mail/canonical";
-import { sendCanonicalEmail } from "@/lib/mail/send-canonical-email";
-import { isMailUnificationEnabled } from "@/lib/mail/feature-flag";
+import { withDeliveryBudget } from "@/lib/email/delivery-budget";
+import { enqueueEmailOutbox, processEmailOutbox } from "@/lib/email/outbox-processor";
+import {
+  canonicalSendFailureMessage,
+  deliveryConflictMessage,
+  isMailDeliveryConflictError,
+} from "@/lib/mail/delivery-state";
+import {
+  sendCanonicalEmail,
+  SampleRecipientError,
+  SuppressedRecipientError,
+} from "@/lib/mail/send-canonical-email";
 import {
   requireApplicationPermission,
   requireCandidatePermission,
@@ -50,6 +55,8 @@ import {
   persistDomainEvent,
   publishPersistedDomainEvents,
 } from "@/server/events/emit";
+import { findUnavailableVariables } from "@/features/email-templates/interpolate";
+import { prepareBulkEmail } from "./bulk-email";
 import { serializeCandidate } from "./service";
 import { EMAIL_DRAFT_TYPES, type EmailDraftType } from "./email-draft-types";
 import { createScorecardForApi } from "@/features/scorecards/service";
@@ -70,7 +77,6 @@ import {
   type RejectApplicationsInput,
   type RejectionDecision,
 } from "@/features/rejection-reasons/shared";
-import { candidateScopeSql, jobScopeSql } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import {
   permanentlyDeleteCandidate,
@@ -1521,214 +1527,212 @@ const bulkEmailSchema = z.object({
   candidateIds: z.array(z.uuid()).min(1).max(50),
   subject: z.string().trim().min(1, "subjectRequired").max(300),
   body: z.string().trim().min(1, "messageBodyRequired").max(10_000),
+  /** One per open composer, so a double click queues the batch once. */
+  batchId: z.uuid().optional(),
+  previewCandidateId: z.uuid().optional(),
 });
 
+export type BulkEmailSkipped = { sample: number; suppressed: number; missingValue: number };
+
+type BulkEmailContext = {
+  workspace: { id: string; name: string };
+  userName: string;
+  prepared: Awaited<ReturnType<typeof prepareBulkEmail>>;
+};
+
+/** Validate a bulk email request and render it per recipient. Shared by preview and send. */
+async function loadBulkEmail(
+  input: z.infer<typeof bulkEmailSchema>,
+): Promise<{ ok: true; context: BulkEmailContext } | { ok: false; error: string }> {
+  const t = await getTranslations("server.candidates.actions");
+  await requirePermission("collab:write");
+  const unavailable = findUnavailableVariables(`${input.subject}\n${input.body}`, "general");
+  if (unavailable.length > 0) {
+    return {
+      ok: false,
+      error: t("bulkEmailVariableUnavailable", {
+        variables: unavailable.map((name) => `{{${name}}}`).join(", "),
+      }),
+    };
+  }
+  const { organization: workspace, user } = await getWorkspaceContext();
+  const prepared = await prepareBulkEmail({
+    workspaceId: workspace.id,
+    actor: await resolveSearchActor(),
+    candidateIds: input.candidateIds,
+    subject: input.subject,
+    body: input.body,
+    companyName: workspace.name,
+    senderName: user.name,
+  });
+  return { ok: true, context: { workspace, userName: user.name, prepared } };
+}
+
+export type BulkEmailPreview =
+  | {
+      ok: true;
+      /** Who will receive the email. */
+      recipients: Array<{ id: string; name: string; email: string }>;
+      /** The email as the chosen recipient will read it. Null when nobody can receive it. */
+      sample: { candidateId: string; name: string; email: string; subject: string; body: string } | null;
+      skipped: BulkEmailSkipped;
+      unavailable: number;
+    }
+  | { ok: false; error: string };
+
 /**
- * Send a (template-interpolated) email to up to 50 candidates. Subject/body
- * may contain {{variables}}; they are filled per candidate server-side.
- * Sequential sends , Resend rate limits , each recorded in candidate_messages.
+ * Show a bulk email exactly as it will be sent to one real recipient, and
+ * count who will be skipped and why. Nothing is queued.
+ */
+export async function previewBulkCandidateEmail(input: {
+  candidateIds: string[];
+  subject: string;
+  body: string;
+  previewCandidateId?: string;
+}): Promise<BulkEmailPreview> {
+  const t = await getTranslations("server.candidates.actions");
+  const parsed = bulkEmailSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: await issueMessage(parsed.error.issues[0]?.message, "invalidBulkEmail") };
+  }
+  const loaded = await loadBulkEmail(parsed.data);
+  if (!loaded.ok) return loaded;
+  const { recipients, skipped, unavailable } = loaded.context.prepared;
+  const chosen =
+    recipients.find((recipient) => recipient.candidateId === parsed.data.previewCandidateId) ??
+    recipients[0] ??
+    null;
+  if (recipients.length === 0 && unavailable === parsed.data.candidateIds.length) {
+    return { ok: false, error: t("noMatchingCandidates") };
+  }
+  return {
+    ok: true,
+    recipients: recipients.map((recipient) => ({
+      id: recipient.candidateId,
+      name: recipient.name,
+      email: recipient.email,
+    })),
+    sample: chosen
+      ? {
+          candidateId: chosen.candidateId,
+          name: chosen.name,
+          email: chosen.email,
+          subject: chosen.subject,
+          body: chosen.bodyText,
+        }
+      : null,
+    skipped,
+    unavailable,
+  };
+}
+
+/**
+ * Queue a (template-interpolated) email for up to 50 candidates through the
+ * outbox: each row is retried with backoff, honors the suppression list, adds
+ * an unsubscribe link and a Reply-To, and is recorded in the candidate's
+ * conversation only once the provider accepted it. Subject and body may
+ * contain the variables of the "general" template type; they are filled per
+ * candidate server-side. The request waits a few seconds for delivery, then
+ * returns while the outbox finishes the rest.
  */
 export async function sendBulkCandidateEmail(input: {
   candidateIds: string[];
   subject: string;
   body: string;
+  batchId?: string;
 }): Promise<{
   success: boolean;
   error?: string;
+  /** Emails queued. */
+  queued: number;
+  /** Of those, how many the provider had accepted when the request returned. */
   sent: number;
+  /** Rows that ended in a terminal failure, or could not be queued. */
   failed: number;
+  skipped: BulkEmailSkipped;
 }> {
   const t = await getTranslations("server.candidates.actions");
+  const none: BulkEmailSkipped = { sample: 0, suppressed: 0, missingValue: 0 };
   const parsed = bulkEmailSchema.safeParse(input);
   if (!parsed.success) {
     return {
       success: false,
       error: await issueMessage(parsed.error.issues[0]?.message, "invalidBulkEmail"),
+      queued: 0,
       sent: 0,
       failed: 0,
+      skipped: none,
     };
   }
-
-  await requirePermission("collab:write");
-
-  const { interpolateTemplate } =
-    await import("@/features/email-templates/interpolate");
-  const { organization: workspace, user } = await getWorkspaceContext();
-  const actor = await resolveSearchActor();
-
-  // Workspace-scoped fetch , ids from the client are never trusted directly.
-  // Candidates outside the caller's scope are dropped here, so they are never
-  // emailed and never reveal a name or address in the result.
-  const rows = await db
-    .select({
-      id: candidates.id,
-      firstName: candidates.firstName,
-      lastName: candidates.lastName,
-      email: candidates.email,
-    })
-    .from(candidates)
-    .where(
-      and(
-        eq(candidates.workspaceId, workspace.id),
-        inArray(candidates.id, parsed.data.candidateIds),
-        candidateScopeSql(actor, candidates.id),
-      ),
-    );
-
-  if (rows.length === 0) {
-    return {
-      success: false,
-      error: t("noMatchingCandidates"),
-      sent: 0,
-      failed: 0,
-    };
+  const loaded = await loadBulkEmail(parsed.data);
+  if (!loaded.ok) {
+    return { success: false, error: loaded.error, queued: 0, sent: 0, failed: 0, skipped: none };
   }
-
-  // Latest application per candidate , job title for {{job_title}}, and the
-  // application id for inbound reply routing.
-  const jobTitleRows = await db
-    .select({
-      applicationId: applications.id,
-      candidateId: applications.candidateId,
-      jobTitle: jobs.title,
-      appliedAt: applications.appliedAt,
-    })
-    .from(applications)
-    .innerJoin(
-      jobs,
-      and(
-        eq(jobs.workspaceId, workspace.id),
-        eq(jobs.id, applications.jobId),
-        jobScopeSql(actor),
-      ),
-    )
-    .where(
-      and(
-        eq(applications.workspaceId, workspace.id),
-        inArray(
-          applications.candidateId,
-          rows.map((r) => r.id),
-        ),
-      ),
-    )
-    .orderBy(desc(applications.appliedAt));
-  const jobTitleByCandidate = new Map<string, string>();
-  const latestApplicationByCandidate = new Map<string, string>();
-  for (const row of jobTitleRows) {
-    if (!jobTitleByCandidate.has(row.candidateId)) {
-      jobTitleByCandidate.set(row.candidateId, row.jobTitle);
-      latestApplicationByCandidate.set(row.candidateId, row.applicationId);
-    }
-  }
-
-  const canonicalEnabled = await isMailUnificationEnabled(workspace.id);
-  const sender = canonicalEnabled
-    ? null
-    : await getWorkspaceEmailSender(workspace.id);
-  if (!sender && !canonicalEnabled) {
+  const { workspace, prepared } = loaded.context;
+  if (prepared.recipients.length === 0) {
     return {
       success: false,
       error:
-        t("emailNotConfigured"),
+        prepared.unavailable === parsed.data.candidateIds.length
+          ? t("noMatchingCandidates")
+          : t("bulkEmailNoRecipients"),
+      queued: 0,
       sent: 0,
       failed: 0,
+      skipped: prepared.skipped,
     };
   }
-  let sent = 0;
-  let failed = 0;
+  if (!(await getWorkspaceEmailSender(workspace.id))) {
+    return { success: false, error: t("emailNotConfigured"), queued: 0, sent: 0, failed: 0, skipped: prepared.skipped };
+  }
 
-  for (const candidate of rows) {
-    // Sample candidates use a reserved domain that cannot receive mail. They are
-    // skipped here, so they are neither sent nor reported as failures.
-    if (isSampleEmailAddress(candidate.email)) continue;
-    const values = {
-      candidate_first_name: candidate.firstName,
-      candidate_last_name: candidate.lastName,
-      candidate_full_name: `${candidate.firstName} ${candidate.lastName}`,
-      job_title: jobTitleByCandidate.get(candidate.id) ?? "",
-      company_name: workspace.name,
-      sender_name: user.name,
-    };
-    const subject = interpolateTemplate(parsed.data.subject, values);
-    const body = interpolateTemplate(parsed.data.body, values);
-    const applicationId = latestApplicationByCandidate.get(candidate.id);
-    const replyTo = applicationId
-      ? await getInboundReplyTo(workspace.id, applicationId)
-      : undefined;
-    const messageId = `<${randomUUID()}@harly.local>`;
-
-    let status: "sent" | "queued" | "failed" = "sent";
-    if (canonicalEnabled) {
-      try {
-        await sendCanonicalEmail({
-          workspaceId: workspace.id,
-          idempotencyKey: `bulk-candidate:${candidate.id}:${subject}:${body}`,
-          candidateId: candidate.id,
-          applicationId: applicationId ?? null,
-          toEmail: candidate.email,
-          subject,
-          textBody: body,
-          replyTo,
-        });
-      } catch (sendError) {
-        emailLog.error(
+  const { user } = await getWorkspaceContext();
+  const batchId = parsed.data.batchId ?? randomUUID();
+  const ids: string[] = [];
+  let unqueued = 0;
+  for (const recipient of prepared.recipients) {
+    try {
+      ids.push(
+        await enqueueEmailOutbox(
+          workspace.id,
+          "candidate.bulk",
           {
-            err: sendError,
-            workspaceId: workspace.id,
-            candidateId: candidate.id,
+            candidateId: recipient.candidateId,
+            candidateEmail: recipient.email,
+            candidateName: recipient.name,
+            applicationId: recipient.applicationId,
+            subject: recipient.subject,
+            bodyHtml: recipient.bodyHtml,
           },
-          "bulk canonical email failed",
-        );
-        status = "failed";
-      }
-    } else if (sender) {
-      try {
-        await sender.send({
-          to: candidate.email,
-          subject,
-          replyTo,
-          messageId,
-          react: createElement(
-            "div",
-            { style: { whiteSpace: "pre-wrap", fontFamily: "sans-serif" } },
-            body,
-          ),
-        });
-      } catch (sendError) {
-        emailLog.error(
-          {
-            err: sendError,
-            workspaceId: workspace.id,
-            candidateId: candidate.id,
-          },
-          "bulk candidate email provider rejected message",
-        );
-        status = "failed";
-      }
+          `bulk-candidate:${batchId}:${recipient.candidateId}`,
+          user.id,
+        ),
+      );
+    } catch (error) {
+      emailLog.error(
+        { err: error, workspaceId: workspace.id, candidateId: recipient.candidateId },
+        "bulk candidate email could not be queued",
+      );
+      unqueued += 1;
     }
+  }
 
-    if (!canonicalEnabled)
-      await insertCanonicalMessage({
-        workspaceId: workspace.id,
-        source: "provider",
-        candidateId: candidate.id,
-        applicationId: applicationId ?? null,
-        participantEmail: candidate.email,
-        subject,
-        receivedAt: new Date(),
-        messageId,
-        direction: "outbound",
-        fromEmail: process.env.EMAIL_FROM ?? "noreply@harly.local",
-        toEmails: [candidate.email],
-        textBody: body,
-      });
-
-    if (status === "failed") failed += 1;
-    else sent += 1;
+  let sent = 0;
+  let failed = unqueued;
+  try {
+    const outcome = await withDeliveryBudget(processEmailOutbox({ ids, workspaceId: workspace.id }));
+    if (!outcome.timedOut) {
+      sent = outcome.value.sent;
+      failed += outcome.value.failed;
+    }
+  } catch (error) {
+    // The rows exist, so the outbox owns them now and will retry.
+    emailLog.error({ err: error, workspaceId: workspace.id }, "bulk candidate email processing failed after queueing");
   }
 
   revalidatePath("/dashboard/candidates");
-  return { success: true, sent, failed };
+  revalidatePath("/dashboard/inbox");
+  return { success: true, queued: ids.length, sent, failed, skipped: prepared.skipped };
 }
 
 // ── AI email draft ──────────────────────────────────────────────────────────
@@ -1962,6 +1966,8 @@ export async function sendCandidateMessage(input: {
     base64: string;
   }>;
   threadId?: string | null;
+  /** One per compose: a retry of the same compose reuses it, a new compose gets a new one. */
+  idempotencyKey?: string;
 }): Promise<{ success: boolean; error?: string; delivered?: boolean }> {
   const t = await getTranslations("server.candidates.actions");
   try {
@@ -1972,7 +1978,7 @@ export async function sendCandidateMessage(input: {
         error: await issueMessage(parsed.error.issues[0]?.message, "invalidMessage"),
       };
     }
-    const { organization: workspace } = await getWorkspaceContext();
+    const { organization: workspace, user } = await getWorkspaceContext();
     if (workspace.id !== input.workspaceId) {
       return { success: false, error: t("workspaceAccessDenied") };
     }
@@ -2026,104 +2032,56 @@ export async function sendCandidateMessage(input: {
     ) {
       return { success: false, error: t("threadNotFound") };
     }
-    const replyTo = latestApplication
-      ? await getInboundReplyTo(workspace.id, latestApplication.id)
-      : undefined;
-    if (await isMailUnificationEnabled(input.workspaceId)) {
-      const canonical = await sendCanonicalEmail({
-        workspaceId: input.workspaceId,
-        idempotencyKey:
-          parsed.data.idempotencyKey ??
-          `candidate-message:${input.candidateId}:${parsed.data.subject}:${parsed.data.body}`,
-        candidateId: input.candidateId,
-        applicationId:
-          explicitThread?.applicationId ?? latestApplication?.id ?? null,
-        threadId: explicitThread?.id ?? null,
-        toEmail: parsed.data.toEmail,
-        subject: parsed.data.subject,
-        textBody: parsed.data.body,
-        htmlBody: parsed.data.html ?? null,
-        replyTo,
-        attachments: (
-          decodeComposerAttachments(parsed.data.attachments) ?? []
-        ).map((attachment) => ({
-          filename: attachment.filename,
-          contentType: attachment.contentType ?? "application/octet-stream",
-          content: attachment.content!,
-        })),
-      });
-      revalidatePath(`/dashboard/candidates/${input.candidateId}`);
-      revalidatePath("/dashboard/candidates");
-      revalidatePath("/dashboard/inbox");
-      return {
-        success: true,
-        delivered: canonical.delivered,
-        ...(canonical.legacyWriteWarning
-          ? { error: canonical.legacyWriteWarning }
-          : {}),
-      };
-    }
-    const messageId = `<${randomUUID()}@harly.local>`;
-
-    // Send via the workspace's configured provider (or platform default);
-    // otherwise persist as queued.
-    const sender = await getWorkspaceEmailSender(workspace.id);
-    let status: "sent" | "queued" | "failed" = sender ? "sent" : "queued";
-    if (sender) {
-      try {
-        await sender.send({
-          to: parsed.data.toEmail,
-          subject: parsed.data.subject,
-          replyTo,
-          messageId,
-          react: richBodyReact(parsed.data.body, parsed.data.html),
-          attachments: decodeComposerAttachments(parsed.data.attachments),
-        });
-      } catch (sendError) {
-        emailLog.error(
-          {
-            err: sendError,
-            workspaceId: workspace.id,
-            candidateId: input.candidateId,
-          },
-          "candidate email provider rejected message",
-        );
-        status = "failed";
-      }
-    }
-
-    await insertCanonicalMessage({
+    // One sending path: every composer email goes through the canonical sender,
+    // which reserves the idempotency key, sends from the real sender identity,
+    // adds the Reply-To and records the message only once the provider accepted it.
+    // The key is per compose (the composer rotates it after each send); without
+    // one, every call is a distinct send, never a replay of an identical earlier one.
+    const canonical = await sendCanonicalEmail({
       workspaceId: input.workspaceId,
-      source: "provider",
+      idempotencyKey: parsed.data.idempotencyKey ?? randomUUID(),
       candidateId: input.candidateId,
-      applicationId: latestApplication?.id ?? null,
-      participantEmail: parsed.data.toEmail,
+      applicationId:
+        explicitThread?.applicationId ?? latestApplication?.id ?? null,
+      threadId: explicitThread?.id ?? null,
+      toEmail: parsed.data.toEmail,
       subject: parsed.data.subject,
-      receivedAt: new Date(),
-      messageId,
-      direction: "outbound",
-      fromEmail: process.env.EMAIL_FROM ?? "noreply@harly.local",
-      toEmails: [parsed.data.toEmail],
       textBody: parsed.data.body,
+      htmlBody: parsed.data.html ?? null,
+      authorId: user.id,
+      attachments: (
+        decodeComposerAttachments(parsed.data.attachments) ?? []
+      ).map((attachment) => ({
+        filename: attachment.filename,
+        contentType: attachment.contentType ?? "application/octet-stream",
+        content: attachment.content!,
+      })),
     });
     revalidatePath(`/dashboard/candidates/${input.candidateId}`);
-
-    if (status === "failed") {
-      return {
-        success: false,
-        error: t("emailFailedToSend"),
-        delivered: false,
-      };
-    }
-    return { success: true, delivered: status === "sent" };
+    revalidatePath("/dashboard/candidates");
+    revalidatePath("/dashboard/inbox");
+    return {
+      success: true,
+      delivered: canonical.delivered,
+      ...(canonical.legacyWriteWarning
+        ? { error: canonical.legacyWriteWarning }
+        : {}),
+    };
   } catch (error) {
+    const tMailbox = await getTranslations("server.mailbox");
+    if (isMailDeliveryConflictError(error)) {
+      return { success: false, error: deliveryConflictMessage(error.code, tMailbox) };
+    }
     emailLog.error(
       error,
       "candidate email action failed before delivery completed",
     );
     return {
       success: false,
-      error: t("unableToSendMessage"),
+      error:
+        error instanceof SampleRecipientError || error instanceof SuppressedRecipientError
+          ? canonicalSendFailureMessage(error, tMailbox)
+          : t("unableToSendMessage"),
     };
   }
 }

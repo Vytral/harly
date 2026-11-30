@@ -13,6 +13,7 @@ function stage(id: string, order: number, extra: Partial<EditorStage> = {}): Edi
   return {
     id,
     name: id.toUpperCase(),
+    publicName: null,
     color: null,
     kind: "custom",
     order,

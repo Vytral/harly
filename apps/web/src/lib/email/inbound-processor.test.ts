@@ -169,6 +169,100 @@ describe("processInboundEmail", () => {
     );
   });
 
+  it("keeps a message without a reply token as an unlinked thread instead of dropping it", async () => {
+    // The sender lookup finds nobody.
+    mocks.selectResults.push([]);
+
+    await processInboundEmail(
+      { ...email, from: "Stranger <stranger@example.org>", to: ["hiring@updates.example.com"] },
+      "workspace-1",
+    );
+
+    expect(mocks.values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: "workspace-1",
+        candidateId: null,
+        applicationId: null,
+        participantEmail: "stranger@example.org",
+      }),
+    );
+    expect(mocks.values).toHaveBeenCalledWith(
+      expect.objectContaining({
+        candidateId: null,
+        applicationId: null,
+        direction: "inbound",
+        fromEmail: "Stranger <stranger@example.org>",
+      }),
+    );
+    expect(mocks.notifyInboundEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        workspaceId: "workspace-1",
+        jobId: null,
+        candidateId: null,
+        candidateName: "Stranger <stranger@example.org>",
+      }),
+    );
+  });
+
+  it("links a message without a token to the one candidate who sent it", async () => {
+    mocks.selectResults.push(
+      [{ id: "candidate-1", firstName: "Ava", lastName: "Thompson" }],
+      [{ id: "application-1", jobId: "job-1" }],
+    );
+
+    await processInboundEmail({ ...email, to: ["hiring@updates.example.com"] }, "workspace-1");
+
+    expect(mocks.values).toHaveBeenCalledWith(
+      expect.objectContaining({ candidateId: "candidate-1", applicationId: "application-1", direction: "inbound" }),
+    );
+    expect(mocks.notifyInboundEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ candidateId: "candidate-1", jobId: "job-1", candidateName: "Ava Thompson" }),
+    );
+  });
+
+  it("links only the candidate, not a guessed job, when the sender has several applications", async () => {
+    mocks.selectResults.push(
+      [{ id: "candidate-1", firstName: "Ava", lastName: "Thompson" }],
+      [
+        { id: "application-1", jobId: "job-1" },
+        { id: "application-2", jobId: "job-2" },
+      ],
+    );
+
+    await processInboundEmail({ ...email, to: ["hiring@updates.example.com"] }, "workspace-1");
+
+    expect(mocks.values).toHaveBeenCalledWith(
+      expect.objectContaining({ candidateId: "candidate-1", applicationId: null, direction: "inbound" }),
+    );
+  });
+
+  it("does not guess when two candidates share the sender address", async () => {
+    mocks.selectResults.push([
+      { id: "candidate-1", firstName: "Ava", lastName: "Thompson" },
+      { id: "candidate-2", firstName: "Ava", lastName: "Thomson" },
+    ]);
+
+    await processInboundEmail({ ...email, to: ["hiring@updates.example.com"] }, "workspace-1");
+
+    expect(mocks.values).toHaveBeenCalledWith(
+      expect.objectContaining({ candidateId: null, applicationId: null, direction: "inbound" }),
+    );
+  });
+
+  it("falls back to the sender when the token matches no application", async () => {
+    mocks.selectResults.push(
+      [],
+      [{ id: "candidate-1", firstName: "Ava", lastName: "Thompson" }],
+      [],
+    );
+
+    await processInboundEmail(email, "workspace-1");
+
+    expect(mocks.values).toHaveBeenCalledWith(
+      expect.objectContaining({ candidateId: "candidate-1", applicationId: null, direction: "inbound" }),
+    );
+  });
+
   it("does not duplicate a provider retry already recorded for the workspace", async () => {
     mocks.selectResults.push(
       [{ id: "application-1", candidateId: "candidate-1", jobId: "job-1" }],

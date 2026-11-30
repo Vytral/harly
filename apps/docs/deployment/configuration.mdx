@@ -232,6 +232,7 @@ installation-wide fallback.
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `RESEND_API_KEY` | empty | Resend API key. Without a provider, emails are skipped. |
+| `RESEND_WEBHOOK_SECRET` | empty | Signing secret of a Resend webhook for `email.bounced` and `email.complained`, posted to `/api/webhooks/email-events/resend`. Optional: without it, only workspaces whose inbound webhook secret signs the webhook (`?ws=<workspace-id>`) receive delivery events. See [email](/integrations/email#bounces-spam-complaints-and-the-suppression-list). |
 | `EMAIL_FROM` | `noreply@harly.local` | Sender address, for example `Harly <noreply@mail.example.com>`. Use an address on a domain you verified with your provider. |
 | `AUTH_EMAIL_CONSOLE_FALLBACK` | `false` | Development only. Prints one-time sign-in links to the terminal instead of sending them. Ignored in production. |
 

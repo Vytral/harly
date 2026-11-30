@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
   sendCanonicalEmail: vi.fn(),
   reserveLegacy: vi.fn(),
   resolveUnknown: vi.fn(),
-  flagEnabled: true,
 }));
 
 vi.mock("server-only", () => ({}));
@@ -77,9 +76,6 @@ vi.mock("@/lib/audit-log", () => ({ logAuditEvent: vi.fn() }));
 vi.mock("@/lib/email", () => ({ getWorkspaceEmailSender: async () => ({ send: vi.fn() }) }));
 vi.mock("@/lib/email/inbound-token", () => ({ getInboundReplyTo: async () => undefined }));
 vi.mock("@/lib/mail/canonical", () => ({ insertCanonicalMessage: vi.fn() }));
-vi.mock("@/lib/mail/feature-flag", () => ({
-  isMailUnificationEnabled: async () => mocks.flagEnabled,
-}));
 vi.mock("@/lib/mail/send-canonical-email", () => ({
   sendCanonicalEmail: (...args: unknown[]) => mocks.sendCanonicalEmail(...args),
 }));
@@ -114,7 +110,6 @@ beforeEach(() => {
   mocks.sendCanonicalEmail.mockReset();
   mocks.reserveLegacy.mockReset();
   mocks.resolveUnknown.mockReset();
-  mocks.flagEnabled = true;
 });
 
 describe("mailbox actions and delivery conflicts", () => {
@@ -134,8 +129,7 @@ describe("mailbox actions and delivery conflicts", () => {
   });
 
   it("maps an in-progress conflict on create to a typed result", async () => {
-    mocks.flagEnabled = true;
-    mocks.queue.push([]); // candidate lookup is skipped without a candidate id
+      mocks.queue.push([]); // candidate lookup is skipped without a candidate id
     mocks.sendCanonicalEmail.mockRejectedValue(new MailDeliveryConflictError("delivery_in_progress"));
 
     const result = await createMailboxThreadAction({

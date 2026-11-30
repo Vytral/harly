@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 
 const m = vi.hoisted(() => ({
   consume: vi.fn(),
-  findOrCreate: vi.fn(),
+  findActive: vi.fn(),
   enabled: vi.fn(),
   methods: vi.fn(),
   establish: vi.fn(),
@@ -12,10 +12,12 @@ const m = vi.hoisted(() => ({
 
 vi.mock("@/lib/portal-auth", () => ({
   consumeMagicLinkToken: m.consume,
-  findOrCreateCandidateByEmail: m.findOrCreate,
   isPortalEnabled: m.enabled,
 }));
-vi.mock("@/lib/portal-credentials", () => ({ auditPortalEvent: m.audit }));
+vi.mock("@/lib/portal-credentials", () => ({
+  auditPortalEvent: m.audit,
+  findActiveCandidateByEmail: m.findActive,
+}));
 vi.mock("@/lib/portal-session", () => ({ establishPortalSession: m.establish }));
 vi.mock("@/lib/portal-auth-methods", () => ({ getPortalAuthMethods: m.methods }));
 vi.mock("@/lib/public-origin", () => ({
@@ -38,7 +40,7 @@ beforeEach(() => {
   m.consume.mockResolvedValue({ workspaceId: "ws1", email: "a@example.test" });
   m.enabled.mockResolvedValue(true);
   m.methods.mockResolvedValue({ magicLink: true });
-  m.findOrCreate.mockResolvedValue("cand1");
+  m.findActive.mockResolvedValue({ id: "cand1" });
 });
 
 describe("portal magic link route", () => {
@@ -68,6 +70,13 @@ describe("portal magic link route", () => {
     expect(res.headers.get("location")).toBe(
       "https://ats.example.test/portal/dashboard",
     );
+  });
+
+  it("POST never creates a candidate: a link for someone who is not (or no longer) a candidate is dead", async () => {
+    m.findActive.mockResolvedValue(null);
+    const res = await POST(post("abc"));
+    expect(m.establish).not.toHaveBeenCalled();
+    expect(res.headers.get("location")).toContain("error=invalid_token");
   });
 
   it("POST with an invalid token does not start a session", async () => {

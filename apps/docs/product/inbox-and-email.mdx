@@ -77,7 +77,42 @@ and **Assigned**.
 </Steps>
 
 Replies sent from the Inbox and from a candidate record share the same mailbox
-store, so the timeline does not diverge.
+store, so the timeline does not diverge. Every composer email is sent once per
+compose: the composer uses a new idempotency key for each message, so sending
+two identical messages on purpose sends two, and a double click sends one. A
+send that fails is not recorded as sent.
+
+## Email many candidates
+
+Select candidates on **Candidates** and choose **Email**. Write the subject and
+message with the candidate, job and company variables, then **Preview** the
+email for a real recipient (you can switch recipient) before **Send**. Harly
+queues one email per candidate through the delivery queue, so a slow provider
+does not hold the page, each email is retried with growing delays, and each
+candidate can answer you. Candidates are skipped, and counted, when they are
+sample data, their address bounced or opted out, or a variable has no value for
+them (for example no job for `{{job_title}}`).
+
+## Email templates
+
+Templates for stage changes, rejections, offers and interviews replace the
+built-in email once they are made **active**, so a template goes live the moment
+it is saved:
+
+- The editor lists only the variables that type of email can fill, and refuses
+  to save a template that uses another one, because it would arrive blank.
+- Write other-language versions under **Language**. A candidate who reads email
+  in that language receives it; everyone else receives the default text.
+- **Send me a test** emails the current, unsaved text to you with example values.
+- **History** keeps what each save replaced; restore any earlier version.
+
+## Candidate-facing stage names
+
+Each pipeline stage has an optional **Shown to candidates as** name in the stage
+editor. The portal and every candidate email use it, and fall back to the stage
+name when it is empty. Give internal working names a public name. If the
+workspace hides application status from candidates (**Settings → Candidate
+portal**), stage-update emails are not sent either.
 
 ## Troubleshooting
 

@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -58,8 +59,33 @@ describe("Resend email sender", () => {
       from: "Harly <noreply@harly.dev>",
     });
 
-    await expect(sender?.send(options)).resolves.toEqual({
+    await expect(sender?.send(options)).resolves.toMatchObject({
       messageId: "resend-message-1",
+      from: "Harly <noreply@harly.dev>",
     });
+  });
+
+  it("sends a plain-text part and returns it", async () => {
+    mocks.send.mockResolvedValue({ data: { id: "resend-message-2" }, error: null });
+    const sender = createEmailSender({
+      provider: "resend",
+      apiKey: "re_test",
+      from: "Harly <noreply@harly.dev>",
+    });
+
+    const result = await sender?.send({
+      ...options,
+      react: createElement("p", null, "Hello there"),
+      headers: { "List-Unsubscribe": "<https://example.com/u>" },
+    });
+
+    const sent = mocks.send.mock.calls.at(-1)?.[0] as { html: string; text: string };
+    expect(sent.html).toContain("<p>Hello there</p>");
+    expect(sent.text).toContain("Hello there");
+    expect(sent.text).not.toContain("<p>");
+    expect(mocks.send.mock.calls.at(-1)?.[0]).toMatchObject({
+      headers: { "List-Unsubscribe": "<https://example.com/u>" },
+    });
+    expect(result?.text).toBe(sent.text);
   });
 });

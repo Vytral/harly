@@ -41,6 +41,8 @@ const createInputSchema = jobStageCreateSchema.extend({ jobId: jobIdSchema });
 const updateInputSchema = jobStageUpdateSchema.extend({
   jobId: jobIdSchema,
   stageId: z.uuid(),
+  /** What candidates see instead of the stage name. Null or blank clears it. The public API does not expose it. */
+  publicName: z.string().trim().max(120).nullish(),
 });
 const reorderInputSchema = jobStageReorderSchema.extend({ jobId: jobIdSchema });
 const archiveInputSchema = jobStageArchiveSchema.extend({
@@ -208,6 +210,7 @@ export async function updateJobStageAction(input: {
   jobId: string;
   stageId: string;
   name?: string;
+  publicName?: string | null;
   color?: string | null;
   kind?: z.infer<typeof jobStageUpdateSchema>["kind"];
   emailConfig?: { candidateUpdatesEnabled: boolean };
@@ -221,6 +224,7 @@ export async function updateJobStageAction(input: {
       stageId: values.stageId,
       patch: {
         name: values.name,
+        publicName: values.publicName,
         color: values.color,
         kind: values.kind,
         emailConfig: parseStageEmailConfig(values.emailConfig),

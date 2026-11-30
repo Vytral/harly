@@ -4136,10 +4136,10 @@
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Email # candidate} other {Email # candidates}}",
-        "variablesHint": "Variables like {example} are filled in per candidate when sending.",
+        "variablesHint": "Variables like {example} are filled in per candidate. Preview the email for a real recipient before sending.",
         "sendFailed": "Could not send the emails.",
         "partialSend": "{sent} sent, {failed} failed.",
-        "queued": "{count, plural, one {Email queued for # candidate.} other {Email queued for # candidates.}}",
+        "queued": "{count, plural, one {Email queued for # candidate; it is sending now.} other {Email queued for # candidates; they are sending now.}}",
         "startFromTemplate": "Start from a template",
         "templateLoaded": "Loaded into this email",
         "chooseTemplate": "Choose a template (optional)",
@@ -4149,7 +4149,19 @@
         "messagePlaceholder": "Hi {variable},\n\n…",
         "cancel": "Cancel",
         "sending": "Sending…",
-        "sendToAll": "Send to all"
+        "sendToAll": "Send to all",
+        "sent": "{count, plural, one {Email sent to # candidate.} other {Email sent to # candidates.}}",
+        "preview": "Preview",
+        "previewTitle": "Preview",
+        "previewRecipient": "Preview as",
+        "previewTo": "To {name} ({email})",
+        "previewNobody": "Nobody in this selection can receive the email.",
+        "previewCount": "{count, plural, =0 {No candidate will receive this email.} one {# candidate will receive this email.} other {# candidates will receive this email.}}",
+        "previewStale": "You changed the email after this preview. Preview it again to send.",
+        "sendToCount": "{count, plural, =0 {Send} one {Send to #} other {Send to #}}",
+        "skippedSample": "{count} sample candidates skipped.",
+        "skippedSuppressed": "{count} skipped because their address bounced or opted out.",
+        "skippedMissingValue": "{count} skipped because a variable has no value for them."
       },
       "CandidateActionBar": {
         "resumeTitle": "{name}’s resume"
@@ -4508,12 +4520,18 @@
         "status": {
           "failed": "Failed",
           "read": "Read",
-          "unread": "Unread"
+          "unread": "Unread",
+          "bounced": "Bounced",
+          "complained": "Marked as spam"
         },
         "candidateFallback": "Candidate",
         "you": "You",
         "openInInbox": "Open in Inbox",
-        "reply": "Reply"
+        "reply": "Reply",
+        "deliveryProblem": {
+          "bounced": "This email bounced. The address does not accept mail, so Harly will not email it again.",
+          "complained": "The recipient marked this email as spam, so Harly will not email this address again."
+        }
       },
       "interviewBriefSheet": {
         "title": "Interview Brief",
@@ -6256,17 +6274,20 @@
           "all": "All",
           "failed": "Failed",
           "pending": "Pending",
-          "sent": "Sent"
+          "sent": "Sent",
+          "bounced": "Bounced"
         },
         "statuses": {
           "pending": "Queued",
           "processing": "Sending",
           "sent": "Sent",
           "failed": "Failed",
-          "cancelled": "Cancelled"
+          "cancelled": "Cancelled",
+          "bounced": "Bounced",
+          "complained": "Marked as spam"
         },
         "title": "Delivery log",
-        "description": "Recent candidate and recruiter emails. Failed emails are not retried automatically. Retry or cancel them here. Recipients are visible only to people who can manage email settings.",
+        "description": "Recent candidate and recruiter emails. A failed email is retried with growing delays over several hours, then stops and alerts the sender and the admins. Retry or cancel it here. Bounces and spam complaints reported by Resend appear here too. Recipients are visible only to people who can manage email settings.",
         "filterAria": "Filter deliveries",
         "retryNotice": "Retry attempted. Check the status below. A failed retry stays in the log.",
         "cancelNotice": "Email cancelled. It will not be sent.",
@@ -6279,7 +6300,8 @@
           "lastError": "Last error",
           "nextRetry": "Next retry",
           "sent": "Sent",
-          "actions": "Actions"
+          "actions": "Actions",
+          "nextAttempt": "Next attempt"
         },
         "empty": "No emails match this filter.",
         "retry": "Retry",
@@ -6287,6 +6309,25 @@
         "previous": "Previous",
         "next": "Next",
         "page": "Page {page}"
+      },
+      "suppressions": {
+        "title": "Suppressed addresses",
+        "description": "Harly does not email these addresses. Addresses that bounced or marked a message as spam are blocked for every email; unsubscribed addresses only for bulk and automated email. Remove an address to try it again.",
+        "empty": "No suppressed addresses.",
+        "remove": "Remove",
+        "reasons": {
+          "bounce": "Bounced",
+          "complaint": "Marked an email as spam",
+          "unsubscribe": "Unsubscribed from bulk email",
+          "manual": "Blocked by an admin"
+        }
+      },
+      "rejectionDelay": {
+        "label": "Send the rejection email",
+        "now": "Now",
+        "afterHours": "{hours, plural, one {In # hour} other {In # hours}}",
+        "helpNow": "The candidate is emailed right away.",
+        "helpDeferred": "The email waits in the delivery log. It is cancelled if you reopen the application first, and you can cancel it there."
       }
     },
     "emailTemplates": {
@@ -6324,7 +6365,27 @@
         "startWriting": "Start writing your message.",
         "unknownVariables": "{count, plural, one {Unknown variable: {variables}. It will be sent as-is.} other {Unknown variables: {variables}. They will be sent as-is.}}",
         "variablesTitle": "Variables",
-        "variablesHelp": "Place the cursor in the message, then choose a variable to insert it."
+        "variablesHelp": "Only variables this type of email can fill are listed. Place the cursor in the message, then choose one to insert it.",
+        "unavailableVariables": "{count, plural, one {{variables} has no value for this template type and would arrive blank. Remove it before saving.} other {{variables} have no value for this template type and would arrive blank. Remove them before saving.}}",
+        "sendTest": "Send me a test",
+        "testSent": "Test email sent to your address.",
+        "testFailed": "The test email could not be sent.",
+        "history": "History",
+        "historyTitle": "Earlier versions",
+        "historyHelp": "A template goes live as soon as it is saved. Each save keeps the text it replaced; restore one to put it back.",
+        "historyLoading": "Loading...",
+        "historyEmpty": "No earlier versions yet.",
+        "restore": "Restore",
+        "versionRestored": "Version restored.",
+        "languageLabel": "Language",
+        "defaultLanguage": "Default",
+        "addLanguage": "Add a language",
+        "removeLanguage": "Remove this language",
+        "languageHelpDefault": "The default text is sent to candidates whose language has no version of its own.",
+        "languageHelpVariant": "Candidates who read email in {language} receive this version.",
+        "saveLanguage": "Save {language} version",
+        "languageSaved": "{language} version saved.",
+        "languageRemoved": "{language} version removed."
       },
       "templatesManager": {
         "typeLabels": {
@@ -7217,7 +7278,9 @@
         "deleteStage": "Delete stage",
         "kindOf": "Kind of {name}",
         "emailToggleLabel": "Email candidates when they reach {name}",
-        "emailCandidates": "Email candidates"
+        "emailCandidates": "Email candidates",
+        "publicNameLabel": "Shown to candidates as",
+        "publicNameHelp": "Candidates see this name in the portal and in emails. Leave it empty to show the stage name."
       },
       "PipelineSummaryCard": {
         "active": "active",
@@ -8894,7 +8957,8 @@
         "csvEmpty": "The CSV file is empty.",
         "noValidCsvEmails": "No valid emails found in the CSV file.",
         "csvImported": "Imported {count} from CSV",
-        "addValidEmail": "Add at least one valid email."
+        "addValidEmail": "Add at least one valid email.",
+        "emailNotSent": "{count, plural, one {The email to # person could not be sent. Resend it from the pending invitations once email works.} other {The emails to # people could not be sent. Resend them from the pending invitations once email works.}}"
       },
       "jitsiConnectPanel": {
         "addInstanceUrlFirst": "Add an instance URL first.",
@@ -10837,7 +10901,8 @@
         "nativeSignatureInvitation": "Signature request",
         "nativeSignatureOtp": "Signature code",
         "reportScheduled": "Scheduled report",
-        "automationEmail": "Automation email"
+        "automationEmail": "Automation email",
+        "candidateBulk": "Message to candidate"
       },
       "summary": {
         "applicationFallback": "Application",
@@ -11296,6 +11361,22 @@
       },
       "offerSignatureNotApplied": {
         "title": "Signed offer couldn't be applied, {offerTitle}"
+      },
+      "emailDeliveryFailed": {
+        "title": "Email to {recipient} could not be delivered",
+        "body": "Harly tried several times over several hours and gave up. Check the delivery log."
+      },
+      "emailBounced": {
+        "title": "Email to {recipient} bounced",
+        "body": "The address does not accept mail. Harly will not email it again until you remove it from the suppression list."
+      },
+      "emailComplained": {
+        "title": "{recipient} marked an email as spam",
+        "body": "Harly will not email this address again."
+      },
+      "privacyRequestReceived": {
+        "title": "{candidateName} asked to erase their data",
+        "body": "Review the request on the candidate's profile."
       }
     },
     "onboarding": {
@@ -11354,6 +11435,55 @@
       "imageType": "Upload a PNG, JPG, SVG, or WEBP image.",
       "imageTooLarge": "Image must be 5MB or smaller.",
       "imageRequired": "Image is required."
+    },
+    "portalNotifications": {
+      "applicationReceived": {
+        "title": "We received your application for {jobTitle}",
+        "body": "We will let you know when there is an update."
+      },
+      "applicationRejected": {
+        "title": "Application for {jobTitle} not selected",
+        "body": "We appreciate your interest and encourage you to apply for other roles."
+      },
+      "applicationHired": {
+        "title": "Congratulations! You've been hired for {jobTitle}",
+        "body": "We're excited to have you on the team!"
+      },
+      "stageChanged": {
+        "title": "Your application for {jobTitle} moved to {stageName}"
+      },
+      "interviewScheduled": {
+        "title": "Interview scheduled",
+        "body": "Your interview is scheduled for {when}."
+      },
+      "interviewRescheduled": {
+        "title": "Interview rescheduled",
+        "body": "Your interview is now scheduled for {when}."
+      },
+      "interviewCanceled": {
+        "title": "Interview canceled",
+        "body": "Your interview has been canceled."
+      },
+      "offerSent": {
+        "title": "You have a new offer",
+        "body": "{offerTitle}"
+      },
+      "documentRequested": {
+        "title": "{count, plural, one {A document was requested} other {# documents were requested}}",
+        "body": "{count, plural, one {Please upload: {title}.} other {Please upload the requested documents.}}"
+      },
+      "documentAccepted": {
+        "title": "Document accepted",
+        "body": "Your upload for \"{title}\" was accepted."
+      },
+      "documentDeclined": {
+        "title": "Document needs another upload",
+        "body": "Your upload for \"{title}\" was declined. Please upload it again."
+      },
+      "documentExpired": {
+        "title": "Document request expired",
+        "body": "A document request passed its deadline. Contact the recruiting team if you need more time."
+      }
     }
   },
   "server": {
@@ -11587,7 +11717,9 @@
         "roleNoLongerExists": "That role no longer exists.",
         "ownersCannotBeCreatedHere": "Owner accounts can't be created here.",
         "userAlreadyExists": "A user with that email already exists. Invite them instead.",
-        "unableToCreateMember": "Unable to create member."
+        "unableToCreateMember": "Unable to create member.",
+        "addedBackSubject": "You've been added back to {workspace}",
+        "invitationEmailNotSent": "The invitation was created, but its email could not be sent. Check Settings, Email, then resend it from the pending invitations."
       },
       "permissions": {
         "noPermission": "You do not have permission to perform this action.",
@@ -12078,7 +12210,9 @@
         "noteNotFound": "This note no longer exists.",
         "noteNotYours": "Only the author or a workspace admin can change this note.",
         "unableToUpdateNote": "Unable to update the note.",
-        "unableToDeleteNote": "Unable to delete the note."
+        "unableToDeleteNote": "Unable to delete the note.",
+        "bulkEmailVariableUnavailable": "{variables} cannot be used in a bulk email because it has no value to fill in. Use the candidate, job and company variables.",
+        "bulkEmailNoRecipients": "Nobody in this selection can receive the email: they are sample data, opted out, or a variable has no value for them."
       },
       "validation": {
         "noteBodyRequired": "Note body is required.",
@@ -12751,7 +12885,8 @@
       },
       "sendFailure": {
         "sampleRecipient": "This is a sample-data address and can't receive email.",
-        "generic": "Unable to send. Please try again."
+        "generic": "Unable to send. Please try again.",
+        "suppressed": "This address bounced or opted out earlier, so Harly will not email it. An admin can lift the block in Settings, Email."
       }
     },
     "emailOutbox": {
@@ -12787,7 +12922,21 @@
         "updateConflict": "Another template was updated at the same time. Please try again.",
         "updateFailed": "We could not update the template. Please try again.",
         "notFound": "We could not find this template.",
-        "activateConflict": "Another template was activated at the same time. Please try again."
+        "activateConflict": "Another template was activated at the same time. Please try again.",
+        "variablesUnavailable": "{variables} cannot be used in a {type} email: it has no value to fill in, so it would arrive blank. Remove it or pick another template type.",
+        "typeNames": {
+          "general": "general",
+          "interview_invite": "interview",
+          "rejection": "rejection",
+          "offer": "offer",
+          "screening": "screening",
+          "stage_change": "stage change"
+        },
+        "invalidLocale": "Choose a supported language.",
+        "testRateLimited": "You sent several test emails. Try again in a few minutes.",
+        "testSubjectPrefix": "[Test]",
+        "testNoSender": "Email sending is not configured. Set up your sender in Settings, Email, then try again.",
+        "testFailed": "The test email could not be sent. Check your email settings and try again."
       }
     },
     "emailDelivery": {

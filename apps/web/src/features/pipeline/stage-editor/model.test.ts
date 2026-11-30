@@ -31,6 +31,7 @@ function stage(overrides: Partial<EditorStage> & Pick<EditorStage, "name" | "kin
   counter += 1;
   return {
     id: overrides.id ?? `stage-${counter}`,
+    publicName: null,
     color: null,
     order: counter - 1,
     archivedAt: null,
@@ -427,6 +428,7 @@ describe("email config normalization", () => {
     const converted = toEditorStage({
       id: "x",
       name: "X",
+      publicName: null,
       color: null,
       kind: "custom",
       order: 0,

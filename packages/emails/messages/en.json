@@ -6,7 +6,8 @@
     "greeting": "Hi {name},",
     "ignore": "Didn't request this? You can safely ignore it.",
     "signIn": "Sign in",
-    "logo": "{name} logo"
+    "logo": "{name} logo",
+    "unsubscribe": "Unsubscribe from bulk and automated emails"
   },
   "reset": {
     "subject": "Reset your password",
@@ -179,5 +180,12 @@
   },
   "customTemplate": {
     "preview": "An update from {company}."
+  },
+  "privacyRequest": {
+    "subject": "We received your data request - {company}",
+    "preview": "{company} received your request to erase your personal data.",
+    "heading": "We received your request",
+    "body": "{company} received your request to erase your personal data. A member of the team will review it and confirm once it is complete.",
+    "next": "If you did not make this request, or you have a question, reply to this email."
   }
 }

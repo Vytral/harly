@@ -124,19 +124,25 @@ export function InviteTeammatesSheet({
             : added
               ? t("added", { count: added })
               : t("done");
-      const skippedDescription = skippedList.length
-        ? t("skipped", {
-            count: skippedList.length,
-            reason: skippedList[0]?.reason ?? "",
-          })
-        : undefined;
+      const emailFailed = state.emailFailed ?? [];
+      const skippedDescription = [
+        skippedList.length
+          ? t("skipped", {
+              count: skippedList.length,
+              reason: skippedList[0]?.reason ?? "",
+            })
+          : null,
+        emailFailed.length ? t("emailNotSent", { count: emailFailed.length }) : null,
+      ]
+        .filter((line): line is string => line !== null)
+        .join(" ") || undefined;
       if (skippedList.length && sent + added === 0) {
         // Nothing went out: this is a failure, not a "Done".
         toast.error(t("noneSent"), {
           description: skippedDescription,
           duration: 10_000,
         });
-      } else if (skippedList.length) {
+      } else if (skippedList.length || emailFailed.length) {
         toast.warning(summary, {
           description: skippedDescription,
           duration: 10_000,
