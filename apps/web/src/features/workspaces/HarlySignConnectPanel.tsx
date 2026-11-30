@@ -24,13 +24,13 @@ import { Card } from "@/components/ui/card";
 export function HarlySignConnectPanel({
   status,
   canEdit,
-  tileClassName,
+  tileSurface,
   description,
   docusealConnected,
 }: {
   status: WorkspaceEsignStatus;
   canEdit: boolean;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
   docusealConnected: boolean;
 }) {
@@ -72,7 +72,7 @@ export function HarlySignConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
       logo={PencilIcon}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Harly Sign"
         description={description}
         statusLabel={t("connected")}

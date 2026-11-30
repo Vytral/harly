@@ -437,7 +437,7 @@ export function DocumentDetailView({
 
       <PageHeader
         title={document.name}
-        titleBadge={
+        status={
           <StatusPill tone={state.tone}>{state.label}</StatusPill>
         }
         description={headerDescription}

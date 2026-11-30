@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { Route } from "next";
-import { Hourglass } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import type { NoMovementItem } from "@/features/dashboard/no-movement";
 import { candidateHref, DIRECTORY_ORIGIN } from "@/features/candidates/origin";
 import { stageLabel } from "@/features/pipeline/stage-label";
-import { Tile, TileHeader, TileLink, EmptyHint } from "./primitives";
+import { Tile, TileLink} from "./primitives";
+import { CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export const NO_MOVEMENT_HREF = "/dashboard/candidates?mine=1&stalled=1";
 
@@ -28,8 +29,7 @@ export function NoMovementCard({
   const tStages = useTranslations("labels.pipeline.stages");
   return (
     <Tile className={className}>
-      <TileHeader
-        icon={Hourglass}
+      <CardHeader className="pt-5"
         title={t("title")}
         count={data.total}
         action={<TileLink href={NO_MOVEMENT_HREF as Route}>{t("viewAll")}</TileLink>}
@@ -67,7 +67,7 @@ export function NoMovementCard({
             ))}
           </ul>
         ) : (
-          <EmptyHint icon={Hourglass} text={t("empty")} />
+          <EmptyState variant="inline" className="px-3" title={t("empty")} />
         )}
         {data.total > data.items.length ? (
           <Link

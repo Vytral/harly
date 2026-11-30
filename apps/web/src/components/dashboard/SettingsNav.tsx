@@ -24,6 +24,7 @@ import {
   SealCheckDuotoneIcon,
 } from "@/components/ui/icons/phosphor";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 type SettingsSection = {
   href: Route;
@@ -247,13 +248,10 @@ export function SettingsSectionHeading() {
   // Detail pages below a section (e.g. one integration) bring their own title.
   if (section && pathname !== section.href) return null;
   return (
-    <div className="mb-5 min-w-0">
-      <h1 className="font-display break-words text-2xl sm:text-[28px] leading-tight text-near-ink">
-        {section ? t(section.label) : t("settings")}
-      </h1>
-      {section ? (
-        <p className="mt-1 text-[14px] text-soft-ink">{t(section.hint)}</p>
-      ) : null}
-    </div>
+    <PageHeader
+      className="mb-5"
+      title={section ? t(section.label) : t("settings")}
+      description={section ? t(section.hint) : undefined}
+    />
   );
 }

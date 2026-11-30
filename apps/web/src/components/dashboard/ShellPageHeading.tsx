@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { allNavItems } from "@/components/dashboard/nav-items";
 import { usePageTitle } from "@/components/dashboard/PageTitleContext";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 /**
  * Page title for routes that don't render their own heading. The old top bar
@@ -12,7 +13,7 @@ import { usePageTitle } from "@/components/dashboard/PageTitleContext";
  * navigation, this keeps every page titled. A page can supply a title through
  * `<PageTitle>`; otherwise the leaf nav item flagged `shellTitle` whose href
  * matches the route exactly provides it. Pages that ship their own PageHeader
- * are untouched.
+ * are untouched. Renders the shared PageHeader, so the title looks the same.
  */
 export function ShellPageHeading() {
   const t = useTranslations("shell.nav");
@@ -25,9 +26,5 @@ export function ShellPageHeading() {
   const title = contextTitle || (navTitle ? t(navTitle) : undefined);
   if (!title) return null;
 
-  return (
-    <h1 className="font-display mb-5 break-words text-2xl sm:text-[28px] leading-9 tracking-tight text-near-ink">
-      {title}
-    </h1>
-  );
+  return <PageHeader title={title} className="mb-5" />;
 }

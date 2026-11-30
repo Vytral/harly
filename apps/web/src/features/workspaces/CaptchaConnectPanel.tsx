@@ -81,13 +81,13 @@ export function CaptchaConnectPanel({
   provider,
   status,
   canEdit,
-  tileClassName,
+  tileSurface,
   description,
 }: {
   provider: CaptchaProvider;
   status: WorkspaceCaptchaStatus;
   canEdit: boolean;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.captchaConnectPanel");
@@ -129,7 +129,7 @@ export function CaptchaConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={meta.logo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name={meta.name}
         description={description}
         statusLabel={statusLabel}

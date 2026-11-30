@@ -43,7 +43,7 @@ export function MicrosoftTeamsConnectPanel({
   status,
   canEdit,
   workspaceId,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
@@ -51,7 +51,7 @@ export function MicrosoftTeamsConnectPanel({
   status: WorkspaceOutlookStatus;
   canEdit: boolean;
   workspaceId: string;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.microsoftTeamsConnectPanel");
@@ -97,7 +97,7 @@ export function MicrosoftTeamsConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={MicrosoftTeamsLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Microsoft Teams"
         description={description}
         statusLabel={statusLabel}

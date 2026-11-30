@@ -6,8 +6,10 @@ import { CalendarClock, CalendarPlus, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import type { InterviewsToSchedule, TodayInterview } from "@/features/dashboard/widgets";
-import { Tile, TileHeader, TileLink, EmptyHint } from "./primitives";
+import { Tile, TileLink} from "./primitives";
 import { StatusPill } from "@/components/ui/status-pill";
+import { CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 
 /** Google Calendar's day view for a `YYYY-MM-DD` date (no per-event deep link is stored). */
 function googleDayUrl(date: string) {
@@ -42,8 +44,7 @@ export function TodayInterviews({
 
   return (
     <Tile className={className}>
-      <TileHeader
-        icon={CalendarClock}
+      <CardHeader className="pt-5"
         title={t("title")}
         count={interviews.total}
         action={<TileLink href={calendarHref}>{interviews.mine ? t("myCalendar") : t("calendar")}</TileLink>}
@@ -98,10 +99,7 @@ export function TodayInterviews({
             ))}
           </ul>
         ) : (
-          <EmptyHint
-            icon={CalendarClock}
-            text={t("empty")}
-          />
+          <EmptyState variant="inline" className="px-3" title={t("empty")} />
         )}
         {interviews.total > interviews.items.length ? (
           <Link

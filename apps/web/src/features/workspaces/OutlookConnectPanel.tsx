@@ -47,7 +47,7 @@ export function OutlookConnectPanel({
   canEdit,
   workspaceId,
   name,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
@@ -57,7 +57,7 @@ export function OutlookConnectPanel({
   canEdit: boolean;
   workspaceId: string;
   name: string;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.outlookConnectPanel");
@@ -115,7 +115,7 @@ export function OutlookConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={MicrosoftOutlookLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name={name}
         description={description}
         statusLabel={statusLabel}

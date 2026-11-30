@@ -5,6 +5,8 @@ import { getTranslations } from "next-intl/server";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { LinkTabs } from "@/components/ui/tabs";
 import {
   listOffersInbox,
   OFFER_INBOX_STATUSES,
@@ -14,7 +16,6 @@ import {
 import { OffersInboxFilters } from "@/features/offers/OffersInboxFilters";
 import { OffersInboxList } from "@/features/offers/OffersInboxList";
 import { requireAnyPagePermission } from "@/features/workspaces/permissions-server";
-import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -70,24 +71,18 @@ export default async function OffersPage({ searchParams }: OffersPageProps) {
 
   return (
     <div className="space-y-5">
-      <h1 className="font-display text-[28px] leading-9 tracking-tight text-near-ink">{t("title")}</h1>
-
-      <nav aria-label={t("views.label")} className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto pb-1">
-        {tabs.map((tab) => (
-          <Link
-            key={tab.key}
-            href={tab.to}
-            aria-current={tab.active ? "page" : undefined}
-            className={cn(
-              "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
-              tab.active ? "bg-near-ink text-pure-snow" : "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink",
-            )}
-          >
-            {tab.label}
-            <span className="tabular-nums opacity-70">{tab.count}</span>
-          </Link>
-        ))}
-      </nav>
+      <PageHeader
+        title={t("title")}
+        tabs={
+          <LinkTabs
+            aria-label={t("views.label")}
+            // Statuses with nothing in them stay out of the row (unless selected).
+            items={tabs
+              .filter((tab, index) => index === 0 || tab.active || tab.count > 0)
+              .map((tab) => ({ href: tab.to, label: tab.label, count: tab.count, active: tab.active }))}
+          />
+        }
+      />
 
       <OffersInboxFilters jobs={inbox.jobs} owners={inbox.owners} jobId={jobId} ownerId={ownerId} />
 

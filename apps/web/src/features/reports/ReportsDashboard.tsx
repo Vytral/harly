@@ -22,7 +22,7 @@ import { motion, useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Tile } from "@/components/dashboard/widgets/primitives";
-import { FilterPill } from "@/components/ui/FilterPill";
+import { FilterChip } from "@/components/ui/data-table";
 import { ValueSwap } from "@/components/ui/value-swap";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -40,6 +40,7 @@ import {
 import type { ReportsData } from "./data";
 import { REPORT_RANGE_DAYS } from "./ranges";
 import { monthLabel } from "./window";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
@@ -409,15 +410,12 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-[28px] leading-tight text-near-ink">{t("title")}</h1>
-          <p className="mt-1 text-sm text-soft-ink">
-            {t("subtitle", { range: rangeLower })}
-          </p>
-        </div>
+      <PageHeader
+        title={t("title")}
+        meta={t("subtitle", { range: rangeLower })}
+        actions={
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("filtersLabel")}>
-          <FilterPill
+          <FilterChip
             label={t("period")}
             value={String(comparison.rangeDays)}
             onChange={(v) => router.push(`/dashboard/reports?range=${v}`)}
@@ -430,7 +428,8 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
             {t("exportCsv")}
           </Button>
         </div>
-      </div>
+        }
+      />
 
       <Card className="flex-row items-center gap-2.5 py-3.5 px-5">
         <Info className="size-4 shrink-0 text-quiet-mist" strokeWidth={1.8} />

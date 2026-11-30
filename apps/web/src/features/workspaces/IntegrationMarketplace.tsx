@@ -11,6 +11,7 @@ import {
   PlusIcon,
 } from "@/components/ui/icons/phosphor";
 import { cn } from "@/lib/utils";
+import { BrandTile } from "@/components/ui/brand-tile";
 
 type Logo = ComponentType<{ className?: string }>;
 
@@ -20,7 +21,7 @@ export type MarketplaceIntegration = {
   description: string;
   logo: Logo;
   logoClassName?: string;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   href?: string;
   /**
    * `attention` = connected but degraded or erroring; `reconnect` = the stored
@@ -98,14 +99,7 @@ function IntegrationRow({
 
   const inner = (
     <>
-      <span
-        className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-lg shadow-sm ring-1 ring-black/5 dark:ring-white/10",
-          integration.tileClassName,
-        )}
-      >
-        <Logo className={cn("size-5", integration.logoClassName)} />
-      </span>
+      <BrandTile logo={Logo} logoClassName={integration.logoClassName} surface={integration.tileSurface} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className="truncate text-sm font-medium text-foreground">

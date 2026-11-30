@@ -47,14 +47,14 @@ type TestState =
 export function JitsiConnectPanel({
   status,
   canEdit,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
   health?: IntegrationHealthView;
   status: WorkspaceJitsiStatus;
   canEdit: boolean;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.jitsiConnectPanel");
@@ -98,7 +98,7 @@ export function JitsiConnectPanel({
       <IntegrationHeader
         logo={JitsiLogo}
         logoClassName="size-9"
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Jitsi Meet"
         description={description}
         statusLabel={statusLabel}

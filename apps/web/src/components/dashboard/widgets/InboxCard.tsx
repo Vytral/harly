@@ -4,8 +4,9 @@ import type { Route } from "next";
 import { FileCheck, FileSignature } from "lucide-react";
 
 import type { InboxItem } from "@/features/dashboard/widgets";
-import { Tile, TileHeader, TileLink } from "./primitives";
+import { Tile, TileLink } from "./primitives";
 import { StatusPill } from "@/components/ui/status-pill";
+import { CardHeader } from "@/components/ui/card";
 
 /**
  * Approval requests waiting on the viewer: jobs assigned to them to approve
@@ -24,8 +25,7 @@ export function InboxCard({
   const viewAllHref = offersOnly ? "/dashboard/offers?status=awaiting_approval" : "/dashboard/jobs";
   return (
     <Tile className={className}>
-      <TileHeader
-        icon={FileCheck}
+      <CardHeader className="pt-5"
         title={t("title")}
         count={inbox.total}
         action={<TileLink href={viewAllHref}>{offersOnly ? t("offers") : t("jobs")}</TileLink>}

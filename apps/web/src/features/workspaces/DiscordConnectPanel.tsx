@@ -44,13 +44,13 @@ export function DiscordConnectPanel({
   status,
   events,
   canEdit,
-  tileClassName,
+  tileSurface,
   description,
 }: {
   status: WorkspaceChatStatus;
   events: EventOption[];
   canEdit: boolean;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.discordConnectPanel");
@@ -91,7 +91,7 @@ export function DiscordConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={DiscordLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Discord"
         description={description}
         statusLabel={statusLabel}

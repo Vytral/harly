@@ -83,7 +83,6 @@ type Importer = {
   name?: string;
   logo: Logo;
   logoClassName?: string;
-  tileClassName: string;
   href: string;
 };
 
@@ -91,16 +90,12 @@ const IMPORTERS: Importer[] = [
   {
     id: "csv",
     logo: FileSpreadsheet,
-    tileClassName:
-      "bg-gradient-to-br from-lime-500 via-lime-300 to-emerald-300 text-white",
     href: "/dashboard/candidates?import=csv",
   },
   {
     id: "greenhouse",
     name: "Greenhouse",
     logo: GreenhouseImportLogo,
-    tileClassName:
-      "bg-gradient-to-br from-lime-300 via-yellow-300 to-emerald-200",
     href: "/dashboard/candidates?import=greenhouse",
   },
   {
@@ -108,8 +103,6 @@ const IMPORTERS: Importer[] = [
     name: "Workable",
     logo: WorkableLogo,
     logoClassName: "size-6",
-    tileClassName:
-      "bg-gradient-to-br from-emerald-100 via-teal-200 to-cyan-300",
     href: "/dashboard/candidates?import=workable",
   },
   {
@@ -117,8 +110,6 @@ const IMPORTERS: Importer[] = [
     name: "Ashby",
     logo: AshbyLogo,
     logoClassName: "size-6",
-    tileClassName:
-      "bg-muted text-foreground ring-1 ring-border",
     href: "/dashboard/candidates?import=ashby",
   },
   {
@@ -126,8 +117,6 @@ const IMPORTERS: Importer[] = [
     name: "Lever",
     logo: LeverLogo,
     logoClassName: "size-6",
-    tileClassName:
-      "bg-gradient-to-br from-slate-950 via-slate-800 to-slate-600",
     href: "/dashboard/candidates?import=lever",
   },
   {
@@ -135,7 +124,6 @@ const IMPORTERS: Importer[] = [
     name: "JOIN.com",
     logo: JoinLogo,
     logoClassName: "size-6",
-    tileClassName: "bg-gradient-to-br from-zinc-100 via-stone-200 to-neutral-300",
     href: "/dashboard/candidates?import=join",
   },
 ];
@@ -165,7 +153,7 @@ export default async function IntegrationsSettingsPage() {
           description: i.description,
           logo: INTEGRATION_LOGOS[i.slug],
           logoClassName: i.logoClassName,
-          tileClassName: i.tileClassName,
+          tileSurface: i.tileSurface,
           href: i.externalHref ?? `/settings/integrations/${i.slug}`,
           status: i.comingSoon
             ? "coming-soon"
@@ -192,7 +180,6 @@ export default async function IntegrationsSettingsPage() {
         description: t(`importers.${i.id}.description`),
         logo: i.logo,
         logoClassName: i.logoClassName,
-        tileClassName: i.tileClassName,
         href: i.href,
         actionLabel: importAction,
         status: "available",
@@ -206,8 +193,6 @@ export default async function IntegrationsSettingsPage() {
     description: t("joinMarketplace.description"),
     logo: JoinLogo,
     logoClassName: "size-6",
-    tileClassName:
-      "bg-gradient-to-br from-zinc-100 via-stone-200 to-neutral-300",
     href: "/dashboard/candidates?import=join",
     actionLabel: importAction,
     status: "available",

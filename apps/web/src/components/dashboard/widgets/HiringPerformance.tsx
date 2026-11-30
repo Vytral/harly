@@ -15,6 +15,8 @@ import type { HiringPerformance as PerfData } from "@/features/dashboard/widgets
 import { cn } from "@/lib/utils";
 import { Tile } from "./primitives";
 import { PerformanceChart } from "./PerformanceChart";
+import { CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 
 type ChartMetric = "applications" | "interviews" | "hires";
 
@@ -44,13 +46,10 @@ export function HiringPerformance({
 
   return (
     <Tile className={className}>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5">
-        <h2 className="flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.01em] text-near-ink">
-          <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow">
-            <BarChart3 className="size-4" strokeWidth={1.8} />
-          </span>
-          {t("title")}
-        </h2>
+      <CardHeader
+        className="pt-5"
+        title={t("title")}
+        action={
         <div className="flex items-center gap-2">
           {empty ? null : (
             <Select
@@ -70,7 +69,8 @@ export function HiringPerformance({
             </Select>
           )}
         </div>
-      </div>
+        }
+      />
 
       <div className="grid gap-5 px-5 pb-5 pt-4 2xl:grid-cols-[minmax(260px,0.9fr)_1.3fr]">
         <div className="grid grid-cols-2 gap-3">
@@ -134,15 +134,13 @@ export function HiringPerformance({
 
         <div className="flex min-w-0 items-center">
           {empty ? (
-            <div className="flex min-h-[184px] w-full flex-col items-center justify-center gap-2 rounded-[var(--radius-inner)] bg-warm-paper px-6 py-8 text-center">
-              <BarChart3 className="size-5 text-quiet-mist" strokeWidth={1.6} />
-              <p className="text-[14px] font-medium text-near-ink">
-                {t("emptyTitle")}
-              </p>
-              <p className="max-w-[34ch] text-pretty text-[13px] text-soft-ink">
-                {t("emptyText")}
-              </p>
-            </div>
+            <EmptyState
+              variant="filtered"
+              className="w-full py-8"
+              icon={BarChart3}
+              title={t("emptyTitle")}
+              description={t("emptyText")}
+            />
           ) : (
             <PerformanceChart points={data.series[metric]} ariaLabel={t("trend")} />
           )}

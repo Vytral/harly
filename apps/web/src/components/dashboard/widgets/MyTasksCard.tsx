@@ -14,7 +14,9 @@ import { updateTask } from "@/features/tasks/actions";
 import { toast } from "@/lib/notification-island/toast";
 import { taskPriorityTone, TONE_TEXT_CLASS } from "@/lib/status-tone";
 import type { MyDashboardTask } from "@/features/dashboard/widgets";
-import { Tile, TileHeader, TileLink, EmptyHint } from "./primitives";
+import { Tile, TileLink} from "./primitives";
+import { CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const dueStateClass: Record<string, string> = {
   overdue: TONE_TEXT_CLASS.danger,
@@ -61,8 +63,7 @@ export function MyTasksCard({
 
   return (
     <Tile className={className}>
-      <TileHeader
-        icon={CheckSquare}
+      <CardHeader className="pt-5"
         title={t("title")}
         count={total}
         action={<TileLink href={OPEN_TASKS_HREF}>{t("viewAll")}</TileLink>}
@@ -108,7 +109,7 @@ export function MyTasksCard({
             })}
           </ul>
         ) : (
-          <EmptyHint icon={CheckSquare} text={t("empty")} />
+          <EmptyState variant="inline" className="px-3" title={t("empty")} />
         )}
         {total > items.length ? (
           <Link

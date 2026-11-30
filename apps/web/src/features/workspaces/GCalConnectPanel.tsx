@@ -36,7 +36,7 @@ export function GCalConnectPanel({
   status,
   canEdit,
   workspaceId,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
@@ -44,7 +44,7 @@ export function GCalConnectPanel({
   status: WorkspaceGCalStatus;
   canEdit: boolean;
   workspaceId: string;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.gcalConnectPanel");
@@ -94,7 +94,7 @@ export function GCalConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={GoogleCalendarLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Google Calendar"
         description={description}
         statusLabel={statusLabel}

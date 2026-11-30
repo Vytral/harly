@@ -33,6 +33,7 @@ import type { SerializedWorkflow } from "./builder/types";
 import { restoreAtIndex } from "./list-restore";
 import { PendingApprovalsPanel } from "./PendingApprovalsPanel";
 import type { PendingWorkflowApproval } from "./data";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 export function AutomationsManager({
   initialWorkflows,
@@ -173,16 +174,11 @@ export function AutomationsManager({
 function Header({ count, onCreate }: { count: number; onCreate: () => void }) {
   const t = useTranslations("features.automations.AutomationsManager");
   return (
-    <div className="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 className="font-display text-[28px] leading-tight text-near-ink">
-          {t("title")}
-        </h1>
-        <p className="mt-1 text-sm text-soft-ink">
-          {t("countSummary", { count })}
-        </p>
-      </div>
-      <div className="flex items-center gap-2">
+    <PageHeader
+      title={t("title")}
+      meta={t("countSummary", { count })}
+      actions={
+      <>
         <Button asChild variant="outline">
           <Link href={"/dashboard/automations/new" as Route}>
             <PlusIcon className="size-4" /> {t("startFromScratch")}
@@ -191,8 +187,9 @@ function Header({ count, onCreate }: { count: number; onCreate: () => void }) {
         <Button type="button" onClick={onCreate}>
           <MagicWandDuotoneIcon className="size-4" /> {t("templates")}
         </Button>
-      </div>
-    </div>
+      </>
+      }
+    />
   );
 }
 

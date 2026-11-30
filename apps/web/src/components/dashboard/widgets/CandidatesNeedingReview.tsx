@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { Route } from "next";
-import { ClipboardCheck } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,7 +9,9 @@ import { cn } from "@/lib/utils";
 import type { ReviewCandidates } from "@/features/dashboard/widgets";
 import { REVIEW_QUEUE_HREF, reviewApplicationHref } from "@/features/review/rules";
 import { stageLabel } from "@/features/pipeline/stage-label";
-import { Tile, TileHeader, TileLink, EmptyHint } from "./primitives";
+import { Tile, TileLink} from "./primitives";
+import { CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 
 /**
  * My pending reviews, longest-waiting first. The header count is the real
@@ -28,8 +29,7 @@ export function CandidatesNeedingReview({
   const tStages = useTranslations("labels.pipeline.stages");
   return (
     <Tile className={className}>
-      <TileHeader
-        icon={ClipboardCheck}
+      <CardHeader className="pt-5"
         title={t("title")}
         count={review.total}
         action={<TileLink href={REVIEW_QUEUE_HREF as Route}>{t("viewAll")}</TileLink>}
@@ -81,10 +81,7 @@ export function CandidatesNeedingReview({
             })}
           </ul>
         ) : (
-          <EmptyHint
-            icon={ClipboardCheck}
-            text={t("empty")}
-          />
+          <EmptyState variant="inline" className="px-3" title={t("empty")} />
         )}
         {review.total > review.items.length ? (
           <Link

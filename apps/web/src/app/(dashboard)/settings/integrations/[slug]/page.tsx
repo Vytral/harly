@@ -12,7 +12,6 @@ import {
   ReCaptchaLogo,
 } from "@/components/ui/icons/brands";
 import { CaretLeftIcon, SealCheckDuotoneIcon } from "@/components/ui/icons/phosphor";
-import { cn } from "@/lib/utils";
 import { DemoLockedNotice } from "@/features/demo/DemoLockedNotice";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { integrationHealthKeyForSlug } from "@/features/integrations/health/registry-mapping";
@@ -57,6 +56,9 @@ import {
   WEBHOOK_EVENTS,
   webhookEventLabelKey,
 } from "@/server/webhooks/events";
+import { BrandTile } from "@/components/ui/brand-tile";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -137,6 +139,7 @@ export default async function IntegrationDetailPage({
   const statuses = await getIntegrationStatuses(organization.id);
   const healthKey = integrationHealthKeyForSlug(integration.slug);
   const t = await getTranslations("pages.settingsIntegrationsSlug.page");
+  const tNav = await getTranslations("shell.settingsNav");
 
   const panel = await renderPanel(integration, {
     organizationId: organization.id,
@@ -165,6 +168,7 @@ export default async function IntegrationDetailPage({
           integration={integration}
           title={t("comingSoon")}
           description={t("comingSoonDescription")}
+          backLabel={tNav("integrations")}
         />
       )}
     </div>
@@ -175,38 +179,28 @@ function ComingSoon({
   integration,
   title,
   description,
+  backLabel,
 }: {
   integration: IntegrationDefinition;
   title: string;
   description: string;
+  backLabel: string;
 }) {
   const Logo = DETAIL_LOGOS[integration.slug];
   return (
     <>
-      <div className="flex items-start gap-4 border-b border-border/70 pb-6">
-        <span
-          className={cn(
-            "flex size-14 shrink-0 items-center justify-center rounded-2xl shadow-sm ring-1 ring-black/5 dark:ring-white/10",
-            integration.tileClassName,
-          )}
-        >
-          <Logo className={cn("size-7", integration.logoClassName)} />
-        </span>
-        <div className="min-w-0 space-y-1.5 pt-0.5">
-          <h1 className="font-display text-2xl font-semibold tracking-tight">
+      <PageHeader
+        className="border-b border-hairline pb-6"
+        back={{ href: "/settings/integrations", label: backLabel }}
+        title={
+          <span className="flex items-center gap-3">
+            <BrandTile logo={Logo} logoClassName={integration.logoClassName} surface={integration.tileSurface} />
             {integration.name}
-          </h1>
-          <p className="max-w-prose text-sm leading-relaxed text-muted-foreground">
-            {integration.detail}
-          </p>
-        </div>
-      </div>
-      <div className="rounded-2xl border border-dashed border-border/70 bg-muted/20 px-6 py-10 text-center">
-        <p className="text-sm font-medium text-foreground">{title}</p>
-        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-          {description}
-        </p>
-      </div>
+          </span>
+        }
+        description={integration.detail}
+      />
+      <EmptyState variant="filtered" title={title} description={description} />
     </>
   );
 }
@@ -229,7 +223,7 @@ async function renderPanel(
           status={status}
           canEdit={ctx.canEdit}
           webhookUrl={ctx.webhookUrl}
-          tileClassName={integration.tileClassName}
+          tileSurface={integration.tileSurface}
           description={integration.detail}
         />
       );
@@ -242,7 +236,7 @@ async function renderPanel(
           status={status}
           canEdit={ctx.canEdit}
           workspaceId={ctx.organizationId}
-          tileClassName={integration.tileClassName}
+          tileSurface={integration.tileSurface}
           description={integration.detail}
         />
       );
@@ -255,7 +249,7 @@ async function renderPanel(
           status={status}
           canEdit={ctx.canEdit}
           workspaceId={ctx.organizationId}
-          tileClassName={integration.tileClassName}
+          tileSurface={integration.tileSurface}
           description={integration.detail}
         />
       );
@@ -267,7 +261,7 @@ async function renderPanel(
           health={ctx.health}
           status={status}
           canEdit={ctx.canEdit}
-          tileClassName={integration.tileClassName}
+          tileSurface={integration.tileSurface}
           description={integration.detail}
         />
       );
@@ -281,7 +275,7 @@ async function renderPanel(
           events={ctx.eventOptions}
           canEdit={ctx.canEdit}
           workspaceId={ctx.organizationId}
-          tileClassName={integration.tileClassName}
+          tileSurface={integration.tileSurface}
           description={integration.detail}
         />
       );
@@ -293,7 +287,7 @@ async function renderPanel(
           status={status}
           events={ctx.eventOptions}
           canEdit={ctx.canEdit}
-          tileClassName={integration.tileClassName}
+          tileSurface={integration.tileSurface}
           description={integration.detail}
         />
       );
@@ -306,7 +300,7 @@ async function renderPanel(
           status={status}
           events={ctx.eventOptions}
           canEdit={ctx.canEdit}
-          tileClassName={integration.tileClassName}
+          tileSurface={integration.tileSurface}
           description={integration.detail}
         />
       );
@@ -322,7 +316,7 @@ async function renderPanel(
           canEdit={ctx.canEdit}
           workspaceId={ctx.organizationId}
           name={integration.name}
-          tileClassName={integration.tileClassName}
+          tileSurface={integration.tileSurface}
           description={integration.detail}
         />
       );
@@ -335,7 +329,7 @@ async function renderPanel(
           status={status}
           canEdit={ctx.canEdit}
           workspaceId={ctx.organizationId}
-          tileClassName={integration.tileClassName}
+          tileSurface={integration.tileSurface}
           description={integration.detail}
         />
       );
@@ -348,7 +342,7 @@ async function renderPanel(
           config={config}
           canEdit={ctx.canEdit}
           workspaceId={ctx.organizationId}
-          tileClassName={integration.tileClassName}
+          tileSurface={integration.tileSurface}
           description={integration.detail}
         />
       );
@@ -359,7 +353,7 @@ async function renderPanel(
         <HarlySignConnectPanel
           status={status}
           canEdit={ctx.canEdit}
-          tileClassName={integration.tileClassName}
+          tileSurface={integration.tileSurface}
           description={integration.detail}
           docusealConnected={status.enabled && status.hasToken}
         />
@@ -377,7 +371,7 @@ async function renderPanel(
           canEdit={ctx.canEdit}
           webhookUrl={webhookUrl}
           webhookSecret={status.webhookSecret}
-          tileClassName={integration.tileClassName}
+          tileSurface={integration.tileSurface}
           description={integration.detail}
         />
       );
@@ -391,7 +385,7 @@ async function renderPanel(
           provider={integration.slug}
           status={status}
           canEdit={ctx.canEdit}
-          tileClassName={integration.tileClassName}
+          tileSurface={integration.tileSurface}
           description={integration.detail}
         />
       );

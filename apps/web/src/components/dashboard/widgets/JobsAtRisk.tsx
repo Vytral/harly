@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { Route } from "next";
-import { TriangleAlert } from "lucide-react";
 
 import type { RiskJob } from "@/features/dashboard/widgets";
-import { Tile, TileHeader, TileLink, EmptyHint } from "./primitives";
+import { Tile, TileLink} from "./primitives";
 import { StatusPill } from "@/components/ui/status-pill";
+import { CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 
 const severityVariant: Record<
   RiskJob["severity"],
@@ -26,8 +27,7 @@ export function JobsAtRisk({
   const t = useTranslations("shell.jobsAtRisk");
   return (
     <Tile className={className}>
-      <TileHeader
-        icon={TriangleAlert}
+      <CardHeader className="pt-5"
         title={t("title")}
         action={<TileLink href="/dashboard/jobs">{t("viewAll")}</TileLink>}
       />
@@ -54,10 +54,7 @@ export function JobsAtRisk({
             ))}
           </ul>
         ) : (
-          <EmptyHint
-            icon={TriangleAlert}
-            text={t("empty")}
-          />
+          <EmptyState variant="inline" className="px-3" title={t("empty")} />
         )}
       </div>
     </Tile>

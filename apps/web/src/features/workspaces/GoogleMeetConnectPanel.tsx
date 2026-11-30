@@ -40,7 +40,7 @@ export function GoogleMeetConnectPanel({
   status,
   canEdit,
   workspaceId,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
@@ -48,7 +48,7 @@ export function GoogleMeetConnectPanel({
   status: WorkspaceGCalStatus;
   canEdit: boolean;
   workspaceId: string;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.googleMeetConnectPanel");
@@ -97,7 +97,7 @@ export function GoogleMeetConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={GoogleMeetLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Google Meet"
         description={description}
         statusLabel={statusLabel}

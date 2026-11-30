@@ -46,13 +46,13 @@ export function CalConnectPanel({
   status,
   canEdit,
   webhookUrl,
-  tileClassName,
+  tileSurface,
   description,
 }: {
   status: WorkspaceCalStatus;
   canEdit: boolean;
   webhookUrl: string | null;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.calConnectPanel");
@@ -93,7 +93,7 @@ export function CalConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={CalcomLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Cal.com"
         description={description}
         statusLabel={statusLabel}

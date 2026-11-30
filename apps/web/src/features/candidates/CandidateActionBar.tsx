@@ -25,7 +25,6 @@ import {
 } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 
-import { Badge } from "@/components/ui/badge";
 import { ApplicationFocusSelector } from "@/features/candidates/ApplicationFocusSelector";
 import {
   focusFirst,

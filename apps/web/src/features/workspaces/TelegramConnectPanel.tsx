@@ -47,7 +47,7 @@ export function TelegramConnectPanel({
   status,
   events,
   canEdit,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
@@ -55,7 +55,7 @@ export function TelegramConnectPanel({
   status: WorkspaceTelegramStatus;
   events: EventOption[];
   canEdit: boolean;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.telegramConnectPanel");
@@ -98,7 +98,7 @@ export function TelegramConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={TelegramLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Telegram"
         description={description}
         statusLabel={statusLabel}

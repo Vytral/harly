@@ -43,7 +43,7 @@ export function EsignConnectPanel({
   canEdit,
   webhookUrl,
   webhookSecret,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
@@ -54,7 +54,7 @@ export function EsignConnectPanel({
   webhookUrl: string | null;
   /** Shared secret sent as X-DocuSeal-Secret, never put in the URL. */
   webhookSecret: string | null;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.esignConnectPanel");
@@ -78,7 +78,7 @@ export function EsignConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={DocuSealLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="DocuSeal"
         description={description}
         statusLabel={providerStatusLabel(health, connected ? t("connected") : t("notConnected"))}

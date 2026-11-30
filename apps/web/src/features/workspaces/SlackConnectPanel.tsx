@@ -52,7 +52,7 @@ export function SlackConnectPanel({
   events,
   canEdit,
   workspaceId,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
@@ -61,7 +61,7 @@ export function SlackConnectPanel({
   events: EventOption[];
   canEdit: boolean;
   workspaceId: string;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.slackConnectPanel");
@@ -118,7 +118,7 @@ export function SlackConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={SlackLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Slack"
         description={description}
         statusLabel={statusLabel}

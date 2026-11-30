@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { Route } from "next";
-import { ListTodo, type LucideIcon } from "lucide-react";
+import { type LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Tile, TileHeader, EmptyHint } from "./primitives";
+import { Tile} from "./primitives";
+import { CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export type ForYouItem = {
   label: string;
@@ -29,7 +31,7 @@ export function ForYouTodayCard({
   const pending = items.filter((item) => item.count > 0);
   return (
     <Tile className={className}>
-      <TileHeader icon={ListTodo} title={t("title")} />
+      <CardHeader className="pt-5" title={t("title")} />
       {pending.length > 0 ? (
         <ul className="flex flex-col gap-1 px-2 pb-3 pt-3">
           {pending.map((item) => {
@@ -56,7 +58,7 @@ export function ForYouTodayCard({
           })}
         </ul>
       ) : (
-        <EmptyHint icon={ListTodo} text={t("empty")} />
+        <EmptyState variant="inline" className="px-3" title={t("empty")} />
       )}
     </Tile>
   );

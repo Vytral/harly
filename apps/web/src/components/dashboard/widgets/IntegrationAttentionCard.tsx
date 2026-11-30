@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Route } from "next";
-import { PlugZap } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { isDemoMode } from "@harly/config";
@@ -14,7 +13,8 @@ import { getIntegrationAttention } from "@/features/integrations/health/reposito
 import { can } from "@/features/workspaces/permissions-server";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 
-import { Tile, TileHeader, TileLink } from "./primitives";
+import { Tile, TileLink } from "./primitives";
+import { CardHeader } from "@/components/ui/card";
 
 /**
  * Quiet notice for integrations that stopped working. Renders nothing when
@@ -33,8 +33,7 @@ export async function IntegrationAttentionCard() {
   return (
     <div className="mt-4">
       <Tile>
-        <TileHeader
-          icon={PlugZap}
+        <CardHeader className="pt-5"
           title={t("title")}
           count={items.length}
           action={<TileLink href={"/settings/integrations" as Route}>{t("open")}</TileLink>}

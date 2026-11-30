@@ -36,7 +36,7 @@ export function ZoomConnectPanel({
   config,
   canEdit,
   workspaceId,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
@@ -44,7 +44,7 @@ export function ZoomConnectPanel({
   config: ZoomConfig;
   canEdit: boolean;
   workspaceId: string;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.zoomConnectPanel");
@@ -90,7 +90,7 @@ export function ZoomConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={ZoomLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Zoom"
         description={description}
         statusLabel={statusLabel}
