@@ -10,6 +10,7 @@ export function serializeApplication(application: Application) {
     status: application.status,
     source: application.source,
     pipelineOrder: application.pipelineOrder,
+    ownerId: application.ownerId,
     appliedAt: application.appliedAt?.toISOString() ?? null,
     createdAt: application.createdAt.toISOString(),
     updatedAt: application.updatedAt.toISOString(),

@@ -22,6 +22,7 @@ import {
   latestMatchingApplication,
   type DirectoryQueryFilters,
 } from "@/features/candidates/directory-query";
+import { myApplicationSql } from "@/features/applications/mine";
 import { overSlaSql } from "@/features/pipeline/sla-sql";
 import { candidateFullName, lowerLike, tokensMatch } from "@/features/search/match";
 import { normalizeSearchQuery } from "@/features/search/query";
@@ -166,7 +167,9 @@ function rankedPipeline(
   ];
   if (origin.stage) predicates.push(eq(applications.currentStageId, origin.stage));
   if (origin.status) predicates.push(eq(applications.status, origin.status));
-  if (origin.mine) predicates.push(eq(applications.ownerId, actor.userId));
+  if (origin.mine) {
+    predicates.push(myApplicationSql({ workspaceId, userId: actor.userId }));
+  }
   if (origin.stalled) predicates.push(overSlaSql());
   const query = normalizeSearchQuery(origin.q, { minLength: 1 });
   if (query) {

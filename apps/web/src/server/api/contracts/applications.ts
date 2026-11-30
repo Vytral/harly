@@ -5,6 +5,7 @@ import {
   applicationCreateSchema,
   applicationMoveSchema,
   applicationRejectSchema,
+  applicationUpdateSchema,
 } from "@/server/api/schemas";
 
 import { defineContract } from "./core";
@@ -18,6 +19,8 @@ const applicationSchema = z.object({
   status: z.string(),
   source: z.string().nullable(),
   pipelineOrder: z.number(),
+  /** The user accountable for the application; null when nobody owns it. */
+  ownerId: z.string().nullable(),
   appliedAt: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -107,6 +110,26 @@ export const getApplicationContract = defineContract({
   },
 });
 
+export const updateApplicationContract = defineContract({
+  method: "PATCH",
+  path: "/api/v1/applications/{id}",
+  operationId: "updateApplication",
+  summary: "Update application",
+  description:
+    "Sets or clears the application's owner (`ownerId`), the recruiter accountable for it. The new owner must be an active member who can see the application's job; they are notified. The change is recorded in the activity timeline and the audit log.",
+  tags: ["Applications"],
+  auth: { scopes: ["applications:write"], keyTypes: ["secret"] },
+  parameters: { path: applicationPath },
+  requestBody: applicationUpdateSchema,
+  responses: {
+    200: successEnvelopeSchema(applicationSchema),
+    401: errorEnvelopeSchema,
+    403: errorEnvelopeSchema,
+    404: errorEnvelopeSchema,
+    422: errorEnvelopeSchema,
+  },
+});
+
 export const moveApplicationContract = defineContract({
   method: "POST",
   path: "/api/v1/applications/{id}/move",
@@ -190,6 +213,7 @@ export const applicationsContracts = [
   listApplicationsContract,
   createApplicationContract,
   getApplicationContract,
+  updateApplicationContract,
   moveApplicationContract,
   rejectApplicationContract,
   hireApplicationContract,

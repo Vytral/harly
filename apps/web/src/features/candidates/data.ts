@@ -1673,6 +1673,41 @@ export async function getCandidateProfile(candidateId: string) {
       };
     }
 
+    if (event.type === "application.owner_changed") {
+      const ownerName = textFromMetadata(event.metadata, "toOwnerName");
+      return {
+        id: event.id,
+        type: event.type,
+        label: ownerName ? tl("ownerChanged", { name: ownerName }) : tl("ownerCleared"),
+        actorName: event.actorName,
+        createdAt: event.createdAt,
+      };
+    }
+
+    if (event.type === "feedback.requested") {
+      const names = isRecord(event.metadata) && Array.isArray(event.metadata.reviewerNames)
+        ? event.metadata.reviewerNames.filter((name): name is string => typeof name === "string" && name.length > 0)
+        : [];
+      return {
+        id: event.id,
+        type: event.type,
+        label: names.length > 0 ? tl("feedbackRequestedFrom", { names: names.join(", ") }) : tl("feedbackRequested"),
+        actorName: event.actorName,
+        createdAt: event.createdAt,
+      };
+    }
+
+    if (event.type === "candidate.merged") {
+      const name = textFromMetadata(event.metadata, "mergedCandidateName");
+      return {
+        id: event.id,
+        type: event.type,
+        label: name ? tl("mergedDuplicate", { name }) : tl("mergedDuplicateUnnamed"),
+        actorName: event.actorName,
+        createdAt: event.createdAt,
+      };
+    }
+
     if (event.type === "candidate.anonymized") {
       return {
         id: event.id,

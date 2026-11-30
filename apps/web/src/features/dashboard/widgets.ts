@@ -40,6 +40,7 @@ import {
   type WorkspaceSearchActor,
 } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
+import { getNoMovement } from "@/features/dashboard/no-movement";
 import { getNeedsScheduling, getReviewQueue } from "@/features/review/queue";
 import { interviewIsMineSql } from "@/features/interviews/data";
 import { interviewTypeLabel } from "@/features/interviews/shared";
@@ -72,6 +73,8 @@ export type DashboardWidgetAccess = {
   /** Interview-stage candidates that still need an interview booked. */
   scheduling: boolean;
   pipeline: boolean;
+  /** My applications past their stage's SLA. */
+  noMovement: boolean;
   /** Job descriptions awaiting this actor's approval. */
   approvals: boolean;
   tasks: boolean;
@@ -87,6 +90,7 @@ export const getDashboardWidgetAccess = cache(async (): Promise<DashboardWidgetA
     todayInterviews: hasAnyPermission(actor, ["interviews:manage", "interviews:feedback"]),
     scheduling: has("candidates:view") && has("interviews:manage"),
     pipeline: has("candidates:view"),
+    noMovement: has("candidates:view"),
     approvals: has("jobs:approve"),
     tasks: has("tasks:read"),
     performance: has("reports:read") && isUnrestrictedScope(actor.scope),
@@ -343,6 +347,7 @@ export const getTodayInterviews = cache(async () => {
 
 const REVIEW_SHOWN = 5;
 const SCHEDULING_SHOWN = 4;
+const NO_MOVEMENT_SHOWN = 5;
 
 /**
  * MY pending reviews (see `@/features/review/queue`): `total` is the real
@@ -350,6 +355,11 @@ const SCHEDULING_SHOWN = 4;
  */
 export const getCandidatesNeedingReview = cache(async () =>
   getReviewQueue(await widgetActor(), { limit: REVIEW_SHOWN }),
+);
+
+/** My active applications past their stage's SLA (see `no-movement.ts`). */
+export const getNoMovementApplications = cache(async () =>
+  getNoMovement(await widgetActor(), { limit: NO_MOVEMENT_SHOWN }),
 );
 
 /** Interview-stage candidates with no interview scheduled yet. */

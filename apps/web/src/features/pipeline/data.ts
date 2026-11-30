@@ -22,6 +22,7 @@ import {
   candidateReferrals,
   candidates,
   effectiveStageKind,
+  jobHiringTeam,
   jobs,
   jobStages,
   user as authUsers,
@@ -99,6 +100,8 @@ export type PipelineData =
       selectedJob: PipelineJobOption;
       stages: PipelineStage[];
       applications: PipelineApplication[];
+      /** The viewer is on the selected job's hiring team ("My candidates" includes its unowned applications). */
+      onHiringTeam: boolean;
     };
 
 /**
@@ -458,11 +461,23 @@ export async function getPipelineData(
   );
   const gravatarEnabled = await getWorkspaceGravatarEnabled(workspace.id);
   const stageSla = new Map(stages.map((stage) => [stage.id, stage.slaDays]));
+  const [teamRow] = await db
+    .select({ id: jobHiringTeam.id })
+    .from(jobHiringTeam)
+    .where(
+      and(
+        eq(jobHiringTeam.workspaceId, workspace.id),
+        eq(jobHiringTeam.jobId, selectedJob.id),
+        eq(jobHiringTeam.userId, actor.userId),
+      ),
+    )
+    .limit(1);
 
   return {
     kind: "ready",
     jobs: jobOptions,
     selectedJob,
+    onHiringTeam: Boolean(teamRow),
     applications: jobApplications.map(({ candidateGithubUrl, ...application }) => ({
       ...application,
       isFeaturedReferral: featuredReferralCandidateIds.has(application.candidateId),

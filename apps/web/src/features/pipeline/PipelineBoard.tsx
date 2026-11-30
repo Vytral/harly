@@ -107,6 +107,8 @@ type PipelineBoardProps = {
   applications: PipelineApplication[];
   /** The signed-in user, for the "My candidates" filter. */
   currentUserId: string;
+  /** The viewer is on this job's hiring team. */
+  onHiringTeam: boolean;
   /** May set owners (candidates:edit); the server checks again. */
   canAssignOwner: boolean;
 };
@@ -163,6 +165,7 @@ export function PipelineBoard({
   stages: initialStages,
   applications,
   currentUserId,
+  onHiringTeam,
   canAssignOwner,
 }: PipelineBoardProps) {
   const [ownerOpen, setOwnerOpen] = useState(false);
@@ -283,11 +286,12 @@ export function PipelineBoard({
                 application,
                 { mine: mineFilter, overSla: overSlaFilter },
                 currentUserId,
+                { onHiringTeam },
               ),
           ),
         ]),
       ),
-    [columns, searchQuery, statusFilter, mineFilter, overSlaFilter, currentUserId],
+    [columns, searchQuery, statusFilter, mineFilter, overSlaFilter, currentUserId, onHiringTeam],
   );
   const visibleStages = hideEmptyColumns
     ? stages.filter((stage) => (filteredColumns.get(stage.id)?.length ?? 0) > 0)

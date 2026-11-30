@@ -22,6 +22,7 @@ import {
   jobs,
 } from "@harly/db";
 
+import { myApplicationSql } from "@/features/applications/mine";
 import { overSlaSql } from "@/features/pipeline/sla-sql";
 import { candidateFullName, lowerLike, tokensMatch } from "@/features/search/match";
 import { normalizeSearchQuery } from "@/features/search/query";
@@ -98,7 +99,9 @@ export function directoryApplicationWhere(
   return and(
     eq(applications.workspaceId, actor.workspaceId),
     jobScopeSql(actor),
-    filters.mine ? eq(applications.ownerId, actor.userId) : undefined,
+    filters.mine
+      ? myApplicationSql({ workspaceId: actor.workspaceId, userId: actor.userId })
+      : undefined,
     ...applicationFilterPredicates(filters),
   );
 }

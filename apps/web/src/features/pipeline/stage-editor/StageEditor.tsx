@@ -75,7 +75,7 @@ export function StageEditor({
   const router = useRouter();
   const motionSafe = useMotionSafe();
   const editor = useStageEditor({ jobId, onMutated: () => router.refresh() });
-  const { load, announce, reorder, rename, setPublicName, recolor, changeKind, setEmailEnabled, create, archive, remove } =
+  const { load, announce, reorder, rename, setPublicName, setSla, recolor, changeKind, setEmailEnabled, create, archive, remove } =
     editor;
   const { state, busy } = editor;
 
@@ -228,6 +228,7 @@ export function StageEditor({
                             }}
                             onToggleEmail={(enabled) => void setEmailEnabled(stage.id, enabled)}
                             onChangePublicName={(publicName) => void setPublicName(stage.id, publicName)}
+                            onChangeSla={(slaDays) => void setSla(stage.id, slaDays)}
                             onArchive={() => setArchiveId(stage.id)}
                             onDelete={() => setDeleteId(stage.id)}
                           />

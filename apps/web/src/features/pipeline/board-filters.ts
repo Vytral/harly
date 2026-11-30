@@ -1,4 +1,5 @@
 import type { PipelineApplication } from "@/features/pipeline/data";
+import { isMyApplication } from "@/features/pipeline/ownership-match";
 import { isOverSla } from "@/features/pipeline/sla";
 
 export type BoardStatusFilter = "all" | PipelineApplication["status"];
@@ -62,9 +63,9 @@ export function matchesOwnership(
   >,
   filters: Pick<BoardFilters, "mine" | "overSla">,
   currentUserId: string,
-  now: Date = new Date(),
+  { onHiringTeam = false, now = new Date() }: { onHiringTeam?: boolean; now?: Date } = {},
 ): boolean {
-  if (filters.mine && application.ownerId !== currentUserId) return false;
+  if (filters.mine && !isMyApplication(application, currentUserId, onHiringTeam)) return false;
   if (
     filters.overSla &&
     !isOverSla({

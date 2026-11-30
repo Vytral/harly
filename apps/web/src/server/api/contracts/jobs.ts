@@ -58,6 +58,7 @@ const jobStageSchema = z.object({
   kind: jobStageKindSchema,
   archivedAt: z.string().nullable(),
   emailConfig: z.object({ candidateUpdatesEnabled: z.boolean() }),
+  slaDays: z.number().int().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

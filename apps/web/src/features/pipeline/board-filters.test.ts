@@ -57,19 +57,28 @@ describe("ownership and SLA filters", () => {
   };
 
   it("keeps everything when no filter is on", () => {
-    expect(matchesOwnership(base, { mine: false, overSla: false }, "user-2", now)).toBe(true);
+    expect(matchesOwnership(base, { mine: false, overSla: false }, "user-2", { now })).toBe(true);
   });
 
   it("'My candidates' keeps only the viewer's applications", () => {
-    expect(matchesOwnership(base, { mine: true, overSla: false }, "user-1", now)).toBe(true);
-    expect(matchesOwnership(base, { mine: true, overSla: false }, "user-2", now)).toBe(false);
-    expect(matchesOwnership({ ...base, ownerId: null }, { mine: true, overSla: false }, "user-1", now)).toBe(false);
+    expect(matchesOwnership(base, { mine: true, overSla: false }, "user-1", { now })).toBe(true);
+    expect(matchesOwnership(base, { mine: true, overSla: false }, "user-2", { now })).toBe(false);
+    expect(matchesOwnership({ ...base, ownerId: null }, { mine: true, overSla: false }, "user-1", { now })).toBe(false);
+  });
+
+  it("'My candidates' also holds unowned applications of a job the viewer is hired onto", () => {
+    const unowned = { ...base, ownerId: null };
+    expect(matchesOwnership(unowned, { mine: true, overSla: false }, "user-1", { now, onHiringTeam: true })).toBe(true);
+    expect(matchesOwnership(unowned, { mine: true, overSla: false }, "user-1", { now, onHiringTeam: false })).toBe(false);
+    expect(
+      matchesOwnership({ ...base, ownerId: "user-9" }, { mine: true, overSla: false }, "user-1", { now, onHiringTeam: true }),
+    ).toBe(false);
   });
 
   it("'No movement' counts from the last stage move against the stage SLA", () => {
-    expect(matchesOwnership(base, { mine: false, overSla: true }, "user-1", now)).toBe(true);
-    expect(matchesOwnership({ ...base, slaDays: 30 }, { mine: false, overSla: true }, "user-1", now)).toBe(false);
-    expect(matchesOwnership({ ...base, lastStageMovedAt: null }, { mine: false, overSla: true }, "user-1", now)).toBe(true);
-    expect(matchesOwnership({ ...base, status: "hired" }, { mine: false, overSla: true }, "user-1", now)).toBe(false);
+    expect(matchesOwnership(base, { mine: false, overSla: true }, "user-1", { now })).toBe(true);
+    expect(matchesOwnership({ ...base, slaDays: 30 }, { mine: false, overSla: true }, "user-1", { now })).toBe(false);
+    expect(matchesOwnership({ ...base, lastStageMovedAt: null }, { mine: false, overSla: true }, "user-1", { now })).toBe(true);
+    expect(matchesOwnership({ ...base, status: "hired" }, { mine: false, overSla: true }, "user-1", { now })).toBe(false);
   });
 });

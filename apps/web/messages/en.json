@@ -763,6 +763,13 @@
         "schedule": "Schedule an interview with {name}.",
         "email": "Draft an email to {name}."
       }
+    },
+    "noMovement": {
+      "title": "No movement",
+      "viewAll": "View all",
+      "empty": "Nothing is stuck. Your candidates are moving.",
+      "days": "{days}d in stage (SLA {sla}d)",
+      "more": "{count, plural, one {# more over SLA} other {# more over SLA}}"
     }
   },
   "accessLogin": {
@@ -7467,7 +7474,11 @@
         "emailToggleLabel": "Email candidates when they reach {name}",
         "emailCandidates": "Email candidates",
         "publicNameLabel": "Shown to candidates as",
-        "publicNameHelp": "Candidates see this name in the portal and in emails. Leave it empty to show the stage name."
+        "publicNameHelp": "Candidates see this name in the portal and in emails. Leave it empty to show the stage name.",
+        "slaLabel": "Time limit (SLA)",
+        "slaPlaceholder": "14",
+        "slaUnit": "days",
+        "slaHelp": "An active candidate who stays here this long is flagged as no movement. Leave it empty for the default of 14 days."
       },
       "PipelineSummaryCard": {
         "active": "active",
@@ -10820,7 +10831,13 @@
         "interviewUpdated": "Interview updated",
         "interviewNoShow": "Candidate did not show up",
         "interviewConfirmed": "Candidate confirmed the interview",
-        "interviewRescheduleRequested": "Candidate asked to reschedule"
+        "interviewRescheduleRequested": "Candidate asked to reschedule",
+        "ownerChanged": "Owner set to {name}",
+        "ownerCleared": "Owner removed",
+        "feedbackRequested": "Feedback requested",
+        "feedbackRequestedFrom": "Feedback requested from {names}",
+        "mergedDuplicate": "Merged duplicate profile {name} into this candidate",
+        "mergedDuplicateUnnamed": "Merged a duplicate profile into this candidate"
       },
       "origin": {
         "review": "Review queue",

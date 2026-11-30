@@ -120,6 +120,7 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
           stages={data.stages}
           applications={data.applications}
           currentUserId={currentUser.id}
+          onHiringTeam={data.onHiringTeam}
           canAssignOwner={canAssignOwner}
         />
       ) : (
@@ -130,6 +131,7 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
           stages={data.stages}
           applications={data.applications}
           currentUserId={currentUser.id}
+          onHiringTeam={data.onHiringTeam}
           canAssignOwner={canAssignOwner}
         />
       )}

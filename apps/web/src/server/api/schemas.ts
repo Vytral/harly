@@ -5,6 +5,7 @@ export {
   applicationCreateSchema,
   applicationMoveSchema,
   applicationRejectSchema,
+  applicationUpdateSchema,
   candidateCreateSchema,
   candidateFileConfirmSchema,
   candidateFileUploadIntentSchema,

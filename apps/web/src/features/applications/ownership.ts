@@ -20,6 +20,8 @@ import {
 import { withNotificationCopy } from "@/features/notifications/copy";
 import { logAuditEvent } from "@/lib/audit-log";
 
+import { getApplicationForApi } from "./service";
+
 /**
  * Application owner: the recruiter accountable for an application. One
  * function behind the profile, the bulk bars, REST and MCP, so permission,
@@ -222,3 +224,22 @@ export async function assignApplicationOwners(
   };
 }
 
+
+/** REST: set or clear one application's owner and return the application. */
+export async function updateApplicationOwnerForApi(input: {
+  workspaceId: string;
+  applicationId: string;
+  actorUserId: string;
+  ownerId: string | null;
+}) {
+  await assignApplicationOwners({
+    workspaceId: input.workspaceId,
+    actorUserId: input.actorUserId,
+    applicationIds: [input.applicationId],
+    ownerId: input.ownerId,
+  });
+  return getApplicationForApi({
+    workspaceId: input.workspaceId,
+    applicationId: input.applicationId,
+  });
+}

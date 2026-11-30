@@ -55,6 +55,8 @@ export type StagePatch = {
   color?: string | null;
   kind?: StageKind;
   emailConfig?: StageEmailConfig;
+  /** Days before an active application in this stage counts as over SLA. Null clears it. */
+  slaDays?: number | null;
 };
 
 export type ArchiveStageResult = {
@@ -507,7 +509,8 @@ export async function updateStage(
     patch.publicName === undefined &&
     patch.color === undefined &&
     patch.kind === undefined &&
-    patch.emailConfig === undefined
+    patch.emailConfig === undefined &&
+    patch.slaDays === undefined
   ) {
     throw ApiError.badRequest("Provide at least one stage field to update.");
   }
@@ -570,6 +573,7 @@ export async function updateStage(
     if (patch.color !== undefined && patch.color !== stage.color) changes.push("color");
     if (nextKind !== currentKind) changes.push("kind");
     if (patch.emailConfig !== undefined) changes.push("emailConfig");
+    if (patch.slaDays !== undefined && patch.slaDays !== stage.slaDays) changes.push("slaDays");
 
     await tx
       .update(jobStages)
@@ -580,6 +584,7 @@ export async function updateStage(
         kind: nextKind,
         ...(patch.color !== undefined ? { color: patch.color } : {}),
         ...(nextPublicName !== undefined ? { publicName: nextPublicName } : {}),
+        ...(patch.slaDays !== undefined ? { slaDays: patch.slaDays } : {}),
         ...(patch.emailConfig !== undefined
           ? { emailConfig: patch.emailConfig }
           : {}),

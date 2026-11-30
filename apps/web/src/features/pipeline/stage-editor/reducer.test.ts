@@ -14,6 +14,7 @@ function stage(id: string, order: number, extra: Partial<EditorStage> = {}): Edi
     id,
     name: id.toUpperCase(),
     publicName: null,
+    slaDays: null,
     color: null,
     kind: "custom",
     order,

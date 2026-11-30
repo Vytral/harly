@@ -68,6 +68,8 @@ type PipelineListProps = {
   applications: PipelineApplication[];
   /** The signed-in user, for the "My candidates" filter. */
   currentUserId: string;
+  /** The viewer is on this job's hiring team. */
+  onHiringTeam: boolean;
   /** May set owners (candidates:edit); the server checks again. */
   canAssignOwner: boolean;
 };
@@ -78,6 +80,7 @@ export function PipelineList({
   stages,
   applications,
   currentUserId,
+  onHiringTeam,
   canAssignOwner,
 }: PipelineListProps) {
   const router = useRouter();
@@ -155,9 +158,9 @@ export function PipelineList({
       (a) =>
         (activeStage === ALL || a.currentStageId === activeStage) &&
         matchesSearch(a, query) &&
-        matchesOwnership(a, { mine, overSla }, currentUserId),
+        matchesOwnership(a, { mine, overSla }, currentUserId, { onHiringTeam }),
     );
-  }, [applications, activeStage, query, mine, overSla, currentUserId]);
+  }, [applications, activeStage, query, mine, overSla, currentUserId, onHiringTeam]);
 
   const allVisibleSelected =
     filtered.length > 0 && filtered.every((a) => selected.has(a.id));
