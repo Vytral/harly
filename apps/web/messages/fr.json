@@ -18,8 +18,6 @@
     "title": "Interface language",
     "description": "Choose the language Harly uses for menus, pages and messages in this browser.",
     "label": "Langue",
-    "save": "Save language",
-    "saving": "Saving…",
     "error": "Impossible d’enregistrer la langue. Réessayez."
   },
   "shell": {
@@ -94,11 +92,9 @@
       "moreActions": "Autres actions de notification",
       "filter": "Filtrer les notifications",
       "all": "Toutes",
-      "unreadCount": "Non lues ({count})",
       "unread": "Non lues",
       "noUnread": "Aucune notification non lue",
       "caughtUp": "Vous êtes à jour",
-      "emptyDescription": "Les mentions, attributions et actualités des candidats apparaissent ici.",
       "today": "Aujourd’hui",
       "earlier": "Plus tôt",
       "markUnread": "Marquer comme non lue",
@@ -113,9 +109,11 @@
       "securityGroup": "Sécurité et conformité",
       "installation": "Installation",
       "company": "Entreprise et marque",
-      "companyHint": "Logo, couleurs, page carrière et autres paramètres de l’organisation.",
+      "companyHint": "Logo, nom, couleur de marque et liens utilisés dans Harly et sur votre page carrière.",
       "members": "Membres et rôles",
       "membersHint": "Équipe, autorisations et contrôle des accès.",
+      "hiring": "Recrutement",
+      "hiringHint": "Avis à l’aveugle, motifs de refus et photos de profil des candidats.",
       "portal": "Portail candidat",
       "portalHint": "Portail permettant aux candidats de consulter leurs candidatures et de modifier leur profil.",
       "email": "E-mail",
@@ -252,28 +250,37 @@
       "eveningAnonymous": "Bonsoir"
     },
     "todayInterviews": {
-      "title": "Entretiens du jour",
+      "cardTitle": "Entretiens",
       "calendar": "Calendrier",
       "googleTitle": "Ouvrir le jour dans Google Agenda",
       "googleAria": "Ouvrir le jour de {candidate} dans Google Agenda",
-      "empty": "Aucun entretien aujourd’hui. Les entretiens planifiés apparaissent ici.",
       "more": "{count, plural, one {# autre dans le calendrier} other {# autres dans le calendrier}}",
       "needsScheduling": "À planifier",
       "today": "Aujourd’hui",
       "days": "{count, plural, one {# jour} other {# jours}}",
       "myCalendar": "Mon calendrier",
-      "needsClosing": "À clôturer",
-      "needsClosingHint": "Ces entretiens sont terminés. Marquez chacun comme effectué ou comme absence du candidat."
+      "needsOutcome": "Résultat à saisir",
+      "noMoreToday": "Plus aucun entretien aujourd’hui.",
+      "ended": "Terminé {date}"
     },
     "inboxCard": {
-      "title": "Approbations en attente",
-      "jobs": "Postes",
+      "waitingTitle": "En attente de votre approbation",
       "newToday": "Nouveau aujourd’hui",
       "waiting": "{count, plural, one {En attente depuis # jour} other {En attente depuis # jours}}",
       "more": "{count, plural, one {# autre en attente} other {# autres en attente}}",
       "offers": "Offres",
-      "jobAwaitingApproval": "Poste en attente de votre approbation",
-      "offerAwaitingApproval": "Offre en attente de votre approbation : {title}"
+      "jobApprovalLine": "Approbation de poste",
+      "offerApprovalLine": "Approbation d’offre · {title}"
+    },
+    "offersOut": {
+      "title": "Offres en cours",
+      "viewAll": "Tout voir",
+      "sentOn": "{job} · envoyée {date}",
+      "daysLeft": "{count, plural, one {# jour restant} other {# jours restants}}",
+      "dueToday": "À répondre aujourd’hui",
+      "pastDeadline": "Date de réponse dépassée",
+      "noDeadline": "Aucune date de réponse",
+      "more": "{count, plural, one {# autre offre en cours} other {# autres offres en cours}}"
     },
     "myTasks": {
       "completeError": "Impossible de terminer la tâche.",
@@ -287,40 +294,38 @@
       "high": "Haute",
       "medium": "Moyenne",
       "low": "Basse",
-      "empty": "Aucune tâche en attente. Vous êtes à jour.",
-      "more": "{count, plural, one {# autre tâche en cours} other {# autres tâches en cours}}",
-      "goToTasks": "Voir les tâches"
+      "noOpenTasks": "Aucune tâche ouverte.",
+      "more": "{count, plural, one {# autre tâche en cours} other {# autres tâches en cours}}"
     },
     "candidateReview": {
-      "title": "Candidats à examiner",
+      "resumesTitle": "CV à examiner",
       "viewAll": "Tout voir",
-      "today": "Demandé aujourd’hui",
-      "ago": "{count, plural, one {Demandé il y a # jour} other {Demandé il y a # jours}}",
+      "newToday": "Nouveaux aujourd’hui",
       "review": "Examiner",
-      "empty": "Aucun examen en attente. Votre équipe est à jour.",
       "more": "{count, plural, one {# autre dans votre file} other {# autres dans votre file}}",
       "interviewFeedback": "Retour sur l’entretien",
-      "resumeReview": "Examen du CV",
-      "requestedFeedback": "Avis demandé"
-    },
-    "forYouToday": {
-      "title": "Pour vous aujourd’hui",
-      "empty": "Rien ne nécessite votre attention pour le moment."
+      "requestedFeedback": "Avis demandé",
+      "feedbackTitle": "Avis en attente de votre part",
+      "giveFeedback": "Donner un avis",
+      "waitingDays": "{count, plural, one {En attente depuis # jour} other {En attente depuis # jours}}"
     },
     "homePage": {
-      "candidatesToReview": "Candidats à examiner",
-      "review": "Examiner",
-      "jobsToApprove": "Approbations à examiner",
-      "open": "Ouvrir",
-      "tasksDue": "Tâches à échéance",
-      "view": "Voir",
-      "interviewsToday": "Entretiens du jour",
-      "reviewCount": "{count, plural, one {# candidat à examiner} other {# candidats à examiner}}",
-      "waitingCount": "{count} en attente depuis plus d’une semaine",
-      "interviewCount": "{count, plural, one {# entretien aujourd’hui} other {# entretiens aujourd’hui}}",
+      "resumeCount": "{count, plural, one {# CV à examiner} other {# CV à examiner}}",
+      "interviewsAheadCount": "{count, plural, one {# entretien encore prévu aujourd’hui} other {# entretiens encore prévus aujourd’hui}}",
       "firstRun": "Mettons en ligne votre premier poste. Le reste suivra naturellement.",
       "summary": "{summary}.",
-      "nothingPending": "Aucune décision en attente pour le moment."
+      "nothingPending": "Aucune décision en attente pour le moment.",
+      "approvalCount": "{count, plural, one {# approbation en attente} other {# approbations en attente}}",
+      "feedbackCount": "{count, plural, one {# avis à donner} other {# avis à donner}}",
+      "reviewTitle": "CV à examiner",
+      "noReviews": "Rien n’attend votre examen.",
+      "openQueue": "File de revue",
+      "tasksTitle": "Mes tâches",
+      "noTasks": "Aucune tâche ouverte.",
+      "openTasks": "Tâches",
+      "interviewsTitle": "Entretiens",
+      "noInterviews": "Plus aucun entretien aujourd’hui, et aucun en attente de résultat.",
+      "openCalendar": "Calendrier"
     },
     "firstRun": {
       "describe": "Décrivez le poste",
@@ -355,7 +360,6 @@
       "critical": "Critique",
       "danger": "À risque",
       "warning": "À surveiller",
-      "empty": "Tous les postes ouverts sont dans les temps. Bon travail.",
       "noApplications": "Aucune candidature pour le moment",
       "noApplicationsWeek": "Aucune candidature depuis 7 jours",
       "noHires": "Aucune embauche depuis plus de 30 jours",
@@ -396,8 +400,7 @@
       "offerAcceptance": "Acceptation des offres",
       "vsPrevious": "par rapport aux 14 jours précédents",
       "emptyTitle": "Les tendances apparaîtront avec vos premières candidatures",
-      "emptyText": "Dès que des personnes auront postulé, vous verrez les candidatures, entretiens et recrutements des 14 derniers jours.",
-      "trend": "Tendance du recrutement"
+      "emptyText": "Dès que des personnes auront postulé, vous verrez les candidatures, entretiens et recrutements des 14 derniers jours."
     },
     "harlyAI": {
       "candidateHeading": "Que souhaitez-vous savoir sur {name} ?",
@@ -772,10 +775,9 @@
       }
     },
     "noMovement": {
-      "title": "Sans mouvement",
+      "pastSlaTitle": "SLA d’étape dépassé",
       "viewAll": "Tout voir",
-      "empty": "Rien n’est bloqué. Vos candidats avancent.",
-      "days": "{days} j dans l’étape (SLA {sla} j)",
+      "daysOverSla": "{days} j / SLA {sla} j",
       "more": "{count, plural, one {# autre hors délai} other {# autres hors délai}}"
     }
   },
@@ -823,6 +825,7 @@
   "accessReset": {
     "back": "Retour à la connexion",
     "title": "Réinitialiser le mot de passe",
+    "invalidTitle": "Lien expiré",
     "subtitle": "Choisissez un nouveau mot de passe pour votre compte.",
     "minLength": "Le mot de passe doit contenir au moins 8 caractères.",
     "mismatch": "Les mots de passe ne correspondent pas.",
@@ -840,10 +843,10 @@
   "accessSignup": {
     "signIn": "Se connecter",
     "title": "Créer votre compte",
-    "subtitle": "Configurez votre ATS en quelques minutes, sans carte bancaire.",
+    "inviteOnlyTitle": "Demandez une invitation",
+    "subtitle": "Créez le premier compte. Il sera propriétaire de cet espace de travail Harly.",
     "joinSubtitle": "Create your account to join {name}.",
     "already": "Vous avez déjà un compte ? <link>Connectez-vous</link>",
-    "inviteOnly": "L'inscription se fait sur invitation uniquement.",
     "inviteHelp": "Cet espace Harly est déjà configuré. Demandez une invitation à un administrateur : le lien vous attribuera le rôle approprié.",
     "nameRequired": "Saisissez votre nom complet.",
     "emailRequired": "Saisissez votre adresse e-mail.",
@@ -914,6 +917,7 @@
     },
     "interview": {
       "with": "Avec {name}",
+      "withHiringTeam": "Avec l’équipe de recrutement",
       "addToCalendar": "Ajouter au calendrier",
       "duration": "{count, plural, one {# min} other {# min}}",
       "phone": "Appel téléphonique",
@@ -1015,8 +1019,6 @@
     }
   },
   "accessTwoFactor": {
-    "workspace": "Espace de travail",
-    "securityRequired": "Sécurité requise",
     "heading": "Configurer l'authentification à deux facteurs",
     "intro": "Votre espace de travail exige la 2FA. Configurez-la pour accéder au tableau de bord.",
     "invalidPassword": "Mot de passe incorrect",
@@ -1042,7 +1044,6 @@
     "showPassword": "Afficher le mot de passe"
   },
   "accessChangePassword": {
-    "required": "Action requise",
     "heading": "Choisissez un nouveau mot de passe",
     "intro": "Votre compte a été créé avec un mot de passe temporaire. Choisissez-en un nouveau pour continuer.",
     "failed": "Impossible de changer le mot de passe.",
@@ -1116,7 +1117,6 @@
     "password": "Mot de passe",
     "minLength": "Au moins 8 caractères",
     "signIn": "Se connecter",
-    "invitation": "Invitation",
     "joinName": "Rejoindre {name}",
     "joinRole": "Vous rejoindrez l'espace en tant que <strong>{role}</strong>.",
     "signInJoin": "Connectez-vous pour rejoindre",
@@ -1213,7 +1213,7 @@
     "useColor": "Utiliser {color}",
     "companyLogo": "Logo de l'entreprise",
     "tagline": "Slogan de la page carrière",
-    "accent": "Couleur d'accent",
+    "accent": "Couleur de marque",
     "custom": "Personnalisée",
     "photo": "Photo de profil",
     "jobTitle": "Votre poste",
@@ -1270,7 +1270,8 @@
       "returns": "Redirection vers {host}",
       "allow": "Autoriser {client} à utiliser {workspace} ?",
       "signed_in": "Connecté en tant que {email}. L’application agit en votre nom et ne peut effectuer que les actions autorisées par votre rôle dans Harly.",
-      "unverified_warning": "Harly ne reconnaît pas cette application. Ne continuez que si vous avez démarré cette connexion vous-même et faites confiance à {host} avec vos données d'embauche."
+      "unverified_warning": "Harly ne reconnaît pas cette application. Ne continuez que si vous avez démarré cette connexion vous-même et faites confiance à {host} avec vos données d'embauche.",
+      "unverified_write_warning": "Cette application non vérifiée demande l’autorisation de modifier des données (l’accès en écriture indiqué ci-dessous). N’importe qui peut enregistrer une application sous le nom de son choix : n’approuvez que si vous connaissez et contrôlez cette application. Elle pourra agir en votre nom."
     },
     "scope": {
       "read": "Lecture",
@@ -1357,7 +1358,8 @@
       "deny": "Refuser",
       "allow": "Autoriser l'accès",
       "security": "Continuer vers la configuration de la sécurité",
-      "password": "Changer le mot de passe"
+      "password": "Changer le mot de passe",
+      "back": "Retour à Harly"
     },
     "block": {
       "mcp_disabled": {
@@ -1424,10 +1426,9 @@
         "description": "Commencez par l’impact et l’équipe. Résumez les critères indispensables.",
         "compensation": "Une fourchette de salaire augmente souvent le nombre de candidatures.",
         "application": "Demandez uniquement les informations utiles à votre décision. Moins de champs obligatoires facilitent l’envoi.",
-        "advanced": "Les mots-clés améliorent la recherche sur votre page carrière. Un slug personnalisé simplifie les URL.",
+        "advanced": "Les mots-clés aident Harly à associer et à noter les candidats ; ils ne sont pas affichés sur la page du poste. Un slug personnalisé garde des URL propres.",
         "review": "Attribuez une équipe de recrutement, puis vérifiez l’annonce telle que les candidats la verront."
       },
-      "viewJob": "Voir l’emploi",
       "sectionRequirements": "Exigences",
       "sectionBenefits": "Avantages",
       "saveError": "Impossible d’enregistrer le poste. Réessayez.",
@@ -1446,8 +1447,6 @@
       "mostApplicants": "Le plus de candidatures",
       "titleAZ": "Titre A–Z",
       "clear": "Effacer",
-      "total": "Total",
-      "items": "{count, plural, one {# élément} other {# éléments}}",
       "jobTitle": "Intitulé du poste",
       "created": "Créé le",
       "pendingCandidates": "Candidatures en attente",
@@ -1463,22 +1462,20 @@
       "draft": "Brouillon",
       "open": "Ouvert",
       "closed": "Fermé",
-      "hired": "{hired}/{openings} embauchés"
+      "hired": "{hired}/{openings} embauchés",
+      "jobSingular": "poste",
+      "jobPlural": "postes"
     },
     "list": {
       "title": "Emplois",
       "create": "Créer un emploi",
       "overview": "Vue d’ensemble des emplois",
-      "draft": "Brouillon",
       "notPublished": "non publié",
-      "open": "Ouvert",
       "acceptingApplicants": "accepte les candidatures",
-      "closed": "Fermé",
       "noLongerHiring": "recrutement terminé",
       "candidates": "Candidatures",
       "newThisWeek": "{count, plural, one {# nouveau cette semaine} other {# nouveaux cette semaine}}",
       "acrossAllRoles": "tous postes confondus",
-      "view": "Vue des emplois",
       "active": "Actifs",
       "trash": "Corbeille",
       "trashEmptyTitle": "La corbeille est vide",
@@ -1487,8 +1484,7 @@
       "emptyDescription": "Créez votre premier poste. Harly ajoute automatiquement les étapes de recrutement par défaut.",
       "loadError": "Impossible de charger les emplois",
       "loading": "Chargement…",
-      "applications": "Candidatures",
-      "allJobs": "Tous les postes"
+      "applications": "Candidatures"
     },
     "actions": {
       "publicLinkCopied": "Lien public copié.",
@@ -1509,7 +1505,6 @@
     "status": {
       "moveToDraft": "Repasser en brouillon",
       "publish": "Publier",
-      "close": "Clôturer",
       "draft": "Brouillon",
       "open": "Ouvert",
       "closed": "Fermé",
@@ -1547,13 +1542,6 @@
       "embedDescription": "Copiez le code du widget pour cet emploi"
     },
     "essentials": {
-      "fullTime": "Temps plein",
-      "partTime": "Temps partiel",
-      "contract": "Contrat",
-      "internship": "Stage",
-      "remote": "À distance",
-      "hybrid": "Hybride",
-      "onsite": "Sur site",
       "jobName": "Intitulé du poste",
       "titleError": "Saisissez un intitulé d’au moins 3 caractères pour continuer.",
       "titlePlaceholder": "Ingénieur·e Full Stack senior",
@@ -1595,7 +1583,7 @@
       "balanced": "Équilibré · recommandé",
       "strict": "Strict · critères indispensables",
       "keywords": "Mots-clés",
-      "keywordHint": "Aidez les candidats à trouver ce poste grâce à la recherche.",
+      "keywordHint": "Servent à associer et à noter les candidats. Non affichés sur la page du poste.",
       "addKeyword": "Ajouter un mot-clé",
       "keywordPlaceholder": "react, remote, fintech…",
       "add": "Ajouter",
@@ -1704,17 +1692,6 @@
       "department": "Service",
       "notSet": "Non renseigné",
       "location": "Lieu",
-      "employment": {
-        "full_time": "Temps plein",
-        "part_time": "Temps partiel",
-        "contract": "Contrat",
-        "internship": "Stage"
-      },
-      "workplace": {
-        "remote": "À distance",
-        "hybrid": "Hybride",
-        "onsite": "Sur site"
-      },
       "experience": "Expérience",
       "remoteEligibility": "Pays autorisés pour le télétravail",
       "worldwide": "Partout dans le monde",
@@ -1867,9 +1844,6 @@
       "customContent": "Contenu personnalisé du formulaire"
     },
     "review": {
-      "remote": "À distance",
-      "hybrid": "Hybride",
-      "onsite": "Sur site",
       "newJob": "Nouvel emploi",
       "readyToSave": "Prêt à enregistrer",
       "readyTo": "Prêt à {action}",
@@ -2015,11 +1989,7 @@
       "stalledHint": "au-delà du délai de leur étape",
       "openOffers": "Offres ouvertes",
       "openOffersHint": "brouillons et envoyées, sans réponse pour l’instant",
-      "offersTitle": "Offres ouvertes",
-      "allOffers": "Toutes les offres",
       "noOpenOffers": "Aucune offre ouverte pour ce poste.",
-      "actions": "Actions du poste",
-      "viewPublic": "Voir la page publique",
       "pipeline": {
         "title": "Pipeline",
         "open": "Ouvrir le pipeline",
@@ -2044,7 +2014,58 @@
         "title": "Équipe de recrutement",
         "manage": "Gérer",
         "empty": "Personne n’est encore assigné à ce poste."
+      },
+      "createdOn": "Créé le {date}",
+      "timeOpen": "Ouvert depuis",
+      "timeSinceCreated": "Créé",
+      "days": "{count, plural, one {# jour} other {# jours}}",
+      "since": "Depuis le {date}",
+      "tabsLabel": "Sections du poste",
+      "noApplications": "Aucune candidature pour l’instant.",
+      "tabs": {
+        "applications": "Candidatures",
+        "pipeline": "Pipeline",
+        "offers": "Offres",
+        "details": "Détails",
+        "team": "Équipe de recrutement",
+        "activity": "Activité"
       }
+    },
+    "applicationsTab": {
+      "groupsLabel": "Candidatures par étape",
+      "groups": {
+        "review": "En cours d’examen",
+        "interview": "En entretien",
+        "offer": "Offre",
+        "hired": "Embauchés",
+        "closed": "Refusés ou retirés"
+      },
+      "search": "Rechercher des candidats",
+      "stage": "Étape",
+      "candidate": "Candidat",
+      "owner": "Responsable",
+      "nextInterview": "Prochain entretien",
+      "applied": "Date de candidature",
+      "lastActivity": "Dernière activité",
+      "applicationSingular": "candidature",
+      "applicationPlural": "candidatures",
+      "empty": "Aucune candidature pour l’instant.",
+      "noMatches": "Aucune candidature ne correspond à ces filtres."
+    },
+    "detailsTab": {
+      "edit": "Modifier",
+      "department": "Service",
+      "location": "Lieu",
+      "employmentType": "Type de contrat",
+      "openings": "Postes à pourvoir",
+      "salary": "Salaire",
+      "perYear": "par an",
+      "perMonth": "par mois",
+      "none": "Non renseigné",
+      "notShared": "Non communiqué",
+      "noDescription": "Aucune description pour l’instant.",
+      "applicationHint": "Les questions auxquelles les candidats répondent en postulant, et les champs obligatoires.",
+      "advancedHint": "Mots-clés, photos du bureau et autres paramètres de la page du poste."
     }
   },
   "emailPreference": {
@@ -2052,8 +2073,6 @@
     "description": "Choisissez la langue des e-mails système Harly que vous recevez.",
     "label": "Envoyer les e-mails système en",
     "noPreference": "Aucune préférence (anglais par défaut)",
-    "save": "Enregistrer la préférence",
-    "saving": "Enregistrement…",
     "saved": "La langue des e-mails a été enregistrée.",
     "saveError": "Impossible d’enregistrer la langue des e-mails.",
     "demoLocked": "La langue des e-mails ne peut pas être modifiée dans la démo.",
@@ -2088,42 +2107,10 @@
       "emptyTitle": "Aucune candidature pour le moment",
       "emptyDescription": "Partagez votre page d’offres ou importez des candidatures depuis un autre ATS."
     },
-    "directoryChrome": {
-      "filters": "Filtres",
-      "total": "Total",
-      "noActiveFilters": "Aucun filtre actif",
-      "clearActiveFilters": "{count, plural, one {Effacer # filtre actif} other {Effacer # filtres actifs}}",
-      "clearFilters": "Effacer les filtres",
-      "all": "Tout",
-      "bulkActions": "Actions groupées",
-      "selectedCount": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
-      "clearSelection": "Effacer la sélection",
-      "clear": "Effacer"
-    },
     "summaryCard": {
       "details": "Détails",
-      "job": "Poste",
-      "stage": "Étape",
-      "rejection": "Refus",
-      "source": "Source",
-      "applied": "Candidature déposée",
-      "applications": "Candidatures",
       "tags": "Étiquettes",
-      "noTags": "Aucune étiquette",
-      "added": "Ajouté",
-      "sources": {
-        "jobBoard": "Page d’offres",
-        "csvImport": "Import CSV",
-        "referral": "Recommandation",
-        "linkedin": "LinkedIn",
-        "careerPage": "Page carrière",
-        "agency": "Agence",
-        "directApply": "Candidature directe",
-        "internal": "Interne",
-        "email": "E-mail",
-        "event": "Événement",
-        "manual": "Manuel"
-      }
+      "added": "Ajouté"
     },
     "addCandidate": {
       "title": "Ajouter une candidature",
@@ -2282,16 +2269,10 @@
       "notesAndComments": "Notes et commentaires",
       "timeline": "Chronologie",
       "nothingYet": "Aucune activité pour le moment",
-      "nothingYetDescription": "Les changements d’étape, notes, e-mails et entretiens apparaîtront ici dans l’ordre."
-    },
-    "activityRail": {
-      "activity": "Activité",
-      "emptyTitle": "Aucune activité pour le moment",
-      "emptyDescription": "Les changements d’étape, commentaires, messages et événements IA apparaîtront ici."
+      "nothingYetDescription": "Les changements d’étape, notes, e-mails et entretiens apparaîtront ici dans l’ordre.",
+      "generateOfferLetter": "Générer la lettre d’offre"
     },
     "detailsPanel": {
-      "pipeline": "Pipeline",
-      "answerCount": "{count, plural, one {# réponse} other {# réponses}}",
       "yearsExperience": "{count}+ ans d’expérience",
       "profile": "Profil",
       "resume": "CV",
@@ -2302,31 +2283,11 @@
       "workExperience": "Expérience professionnelle",
       "education": "Formation",
       "skills": "Compétences",
-      "contactDetails": "Coordonnées",
-      "email": "E-mail",
-      "phone": "Téléphone",
-      "address": "Adresse",
-      "website": "Site web",
       "applicationCount": "{count, plural, one {# candidature} other {# candidatures}}",
-      "applications": "Candidatures",
-      "applicationAnswers": "Réponses à la candidature",
-      "sources": {
-        "jobBoard": "Site d’emploi",
-        "csvImport": "Import CSV",
-        "referral": "Recommandation",
-        "linkedin": "LinkedIn",
-        "careerPage": "Page carrière",
-        "agency": "Agence",
-        "directApply": "Candidature directe",
-        "internal": "Interne",
-        "email": "E-mail",
-        "event": "Événement",
-        "manual": "Saisie manuelle"
-      }
+      "applicationAnswers": "Réponses à la candidature"
     },
     "actionBar": {
       "jobTitle": "Poste : {job}",
-      "decideFor": "Décider pour",
       "applicationToUpdate": "Candidature à modifier",
       "noApplicationToUpdate": "Cette personne n’a aucune candidature à modifier.",
       "confirmWithdrawTitle": "Retirer la candidature de {name} ?",
@@ -2349,7 +2310,6 @@
       "confirmHire": "Embaucher {name} pour le poste {job} ?",
       "confirmReactivate": "Réactiver la candidature de {name} pour {job} ?",
       "markHired": "Marquer comme embauché",
-      "reactivate": "Réactiver",
       "email": "E-mail",
       "schedule": "Planifier",
       "evaluate": "Évaluer",
@@ -2367,10 +2327,8 @@
       "edit": "Modifier",
       "download": "Télécharger",
       "resumePreviewFor": "Aperçu du CV de {name}",
-      "createOffer": "Créer une offre",
-      "reviewOffer": "Examiner l’offre",
-      "hire": "Embaucher",
-      "addFollowUp": "Ajouter un suivi"
+      "addFollowUp": "Ajouter un suivi",
+      "viewHistory": "Voir l’historique"
     },
     "editInterview": {
       "title": "Modifier l’entretien",
@@ -2542,7 +2500,6 @@
     "people": {
       "page": {
         "title": "Équipe",
-        "description": "Tous les membres de l’équipe, avec leurs coordonnées, spécialités et disponibilités.",
         "emptyTitle": "Aucun coéquipier pour le moment",
         "emptyDescription": "Invitez des personnes depuis Paramètres → Membres pour les voir ici."
       }
@@ -2605,7 +2562,6 @@
         "loading": "Chargement…"
       },
       "page": {
-        "integrations": "Intégrations",
         "metaTitle": "{name} · Intégrations",
         "demoLocked": "Les identifiants d’intégration et les webhooks de chat sortants sont verrouillés dans la démo.",
         "comingSoon": "Bientôt disponible",
@@ -2617,14 +2573,9 @@
         "label": "Chargement…"
       },
       "page": {
-        "title": "Intégrations",
-        "configured": "Configurée",
-        "notConfigured": "Non configurée",
-        "description": "Connectez vos agendas, outils de communication et automatisations à votre espace de travail. Sélectionnez une intégration pour la configurer.",
         "importAction": "Importer",
         "groups": {
-          "sources": "Sources",
-          "candidateSources": "Sources de candidats"
+          "sources": "Sources"
         },
         "importers": {
           "csv": {
@@ -2647,11 +2598,7 @@
             "description": "Migrez les profils de candidats avec un jeton en lecture seule."
           }
         },
-        "joinMarketplace": {
-          "description": "Importez des profils de candidats avec un jeton en lecture seule."
-        },
         "migration": {
-          "eyebrow": "Migration de données",
           "title": "Importer des candidats",
           "description": "Migrations ponctuelles depuis un tableur ou un autre ATS. Elles lancent un import, et non une connexion en direct."
         }
@@ -2778,7 +2725,6 @@
         "activityInterviewScheduled": "{title} planifié",
         "activityOffer": "Offre reçue !",
         "activityRejected": "Candidature non retenue",
-        "stepOf": "Étape {step} sur {total}",
         "interviewsHeading": "Entretiens",
         "noUpcoming": "Rien n’est encore planifié. Lorsque {company} organisera un entretien, il apparaîtra ici, avec un lien pour le rejoindre et une invitation d’agenda en un clic.",
         "noInterviews": "Aucun entretien pour cette candidature.",
@@ -2792,18 +2738,7 @@
         "type": "Type",
         "viewJob": "Voir la description du poste",
         "latestUpdates": "Dernières mises à jour",
-        "questions": "Une question sur cette candidature ? Répondez à n’importe quel e-mail de {company} : il parviendra à l’équipe de recrutement.",
-        "workplaceOptions": {
-          "remote": "Télétravail",
-          "hybrid": "Hybride",
-          "onsite": "Sur site"
-        },
-        "employmentOptions": {
-          "fullTime": "Temps plein",
-          "partTime": "Temps partiel",
-          "contract": "Contrat",
-          "internship": "Stage"
-        }
+        "questions": "Une question sur cette candidature ? Répondez à n’importe quel e-mail de {company} : il parviendra à l’équipe de recrutement."
       }
     },
     "portalJobDetail": {
@@ -2811,28 +2746,7 @@
         "backToJobs": "Retour aux postes",
         "aboutRole": "À propos du poste",
         "alreadyApplied": "Vous avez déjà postulé à ce poste",
-        "viewApplication": "Voir votre candidature",
-        "salary": {
-          "from": "À partir de {amount}{period}",
-          "upTo": "Jusqu’à {amount}{period}",
-          "range": "De {min} à {max}{period}",
-          "amount": "{currency} {value}",
-          "thousandAmount": "{currency} {value} k",
-          "perMonth": "/mois",
-          "perYear": "/an",
-          "perHour": "/h"
-        },
-        "workplaceOptions": {
-          "remote": "Télétravail",
-          "hybrid": "Hybride",
-          "onsite": "Sur site"
-        },
-        "employmentOptions": {
-          "fullTime": "Temps plein",
-          "partTime": "Temps partiel",
-          "contract": "Contrat",
-          "internship": "Stage"
-        }
+        "viewApplication": "Voir votre candidature"
       }
     },
     "portalJobs": {
@@ -2843,45 +2757,16 @@
         "emptyTitle": "Aucun poste ouvert pour le moment",
         "emptyDescription": "Revenez bientôt. Votre profil reste enregistré : postuler plus tard ne prend qu’une minute.",
         "otherDepartment": "Autre",
-        "applied": "Postulé",
-        "salary": {
-          "from": "À partir de {amount}{period}",
-          "upTo": "Jusqu’à {amount}{period}",
-          "range": "De {min} à {max}{period}",
-          "amount": "{currency} {value}",
-          "thousandAmount": "{currency} {value} k",
-          "perMonth": "/mois",
-          "perYear": "/an",
-          "perHour": "/h"
-        },
-        "workplaceOptions": {
-          "remote": "Télétravail",
-          "hybrid": "Hybride",
-          "onsite": "Sur site"
-        },
-        "employmentOptions": {
-          "fullTime": "Temps plein",
-          "partTime": "Temps partiel",
-          "contract": "Contrat",
-          "internship": "Stage"
-        }
+        "applied": "Postulé"
       }
     },
     "portalLogin": {
       "page": {
         "metadataTitle": "Portail candidat {orgName}",
-        "fallbackOrgName": "Portail carrières",
-        "fallbackTagline": "Connectez-vous pour suivre vos candidatures et découvrir les opportunités ouvertes.",
-        "fallbackDepartments": {
-          "engineering": "Ingénierie",
-          "design": "Design",
-          "product": "Produit"
-        },
         "unavailableTitle": "Portail candidat indisponible",
         "unavailableBody": "Rendez-vous sur la page carrières de l’entreprise à laquelle vous avez postulé, puis ouvrez son portail candidat.",
         "welcomeBack": "Bon retour",
-        "signInSubtitle": "Connectez-vous à votre portail candidat",
-        "poweredBy": "Propulsé par <b>Harly</b>"
+        "signInSubtitle": "Connectez-vous pour suivre l’avancement de vos candidatures."
       }
     },
     "portalMagic": {
@@ -2890,8 +2775,7 @@
         "title": "Confirm sign-in",
         "description": "Select the button to sign in to the candidate portal. This link works once.",
         "missingToken": "This sign-in link is incomplete. Request a new one.",
-        "confirm": "Sign in",
-        "backToLogin": "Back to sign in"
+        "confirm": "Sign in"
       }
     },
     "portalNotifications": {
@@ -3083,9 +2967,6 @@
       "dropToUpload": "Déposez pour téléverser",
       "dragAndDropOrBrowse": "Glissez-déposez ou parcourez"
     },
-    "filterPill": {
-      "all": "Tous"
-    },
     "phoneInput": {
       "selectCountry": "Choisir le pays",
       "searchPlaceholder": "Rechercher un pays ou un indicatif",
@@ -3172,7 +3053,7 @@
       "apply": "Appliquer",
       "remove": "Supprimer",
       "cancel": "Annuler",
-      "embedHelp": "Collez du HTML brut, un iframe, une image, une vidéo ou tout autre balisage. Le contenu est inséré à l’emplacement du curseur.",
+      "embedHelp": "Collez une image, une vidéo ou un iframe YouTube, Vimeo ou Loom. Les autres iframes et scripts sont supprimés à l’affichage de la page. Inséré à l’emplacement du curseur.",
       "insert": "Insérer"
     },
     "breadcrumb": {
@@ -3192,9 +3073,6 @@
     },
     "sheet": {
       "close": "Fermer"
-    },
-    "sidePanel": {
-      "closePanel": "Fermer le panneau"
     },
     "fileUpload": {
       "title": "Déposez les fichiers ici",
@@ -3254,6 +3132,17 @@
       "title": "Glissez un fichier ici ou cliquez pour parcourir",
       "dropTitle": "Déposez pour joindre"
     },
+    "datePicker": {
+      "placeholder": "Choisir une date",
+      "dialogLabel": "Choisir une date",
+      "previousMonth": "Mois précédent",
+      "nextMonth": "Mois suivant",
+      "today": "Aujourd’hui",
+      "clear": "Effacer"
+    },
+    "timeSelect": {
+      "placeholder": "Choisir une heure"
+    },
     "formFooter": {
       "save": "Enregistrer les modifications",
       "discard": "Abandonner",
@@ -3277,6 +3166,17 @@
     "confirmDialog": {
       "confirm": "Confirmer",
       "cancel": "Annuler"
+    },
+    "dataTable": {
+      "filters": "Filtres",
+      "all": "Tous",
+      "noActiveFilters": "Aucun filtre actif",
+      "clearActiveFilters": "{count, plural, one {Effacer # filtre actif} other {Effacer # filtres actifs}}",
+      "clearFilters": "Effacer les filtres",
+      "bulkActions": "Actions groupées",
+      "selectedCount": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
+      "clearSelection": "Effacer la sélection",
+      "clear": "Effacer"
     }
   },
   "features": {
@@ -3383,9 +3283,10 @@
         "sessionRevoked": "Session révoquée.",
         "sessionRevokeFailed": "Impossible de révoquer la session.",
         "otherSessionsRevoked": "Autres sessions révoquées.",
-        "accountIdCopied": "Identifiant du compte copié.",
         "uploadPrepareFailed": "Impossible de préparer l’envoi.",
-        "uploadRetryFailed": "Échec de l’envoi. Réessayez."
+        "uploadRetryFailed": "Échec de l’envoi. Réessayez.",
+        "tabPreferences": "Préférences",
+        "availabilityOff": "Non disponible"
       }
     },
     "applications": {
@@ -3540,6 +3441,48 @@
           "submitting": "Envoi…",
           "submit": "Envoyer la candidature"
         }
+      },
+      "gating": {
+        "reasons": {
+          "applicationClosed": "Cette candidature est clôturée.",
+          "beforeOfferStage": "Les offres commencent à l’étape Offre.",
+          "openOfferExists": "Cette candidature a déjà une offre en cours.",
+          "needsAcceptedOffer": "Nécessite une offre acceptée.",
+          "awaitingApproval": "En attente d’un approbateur.",
+          "afterInterviewEnds": "Disponible une fois l’entretien terminé.",
+          "interviewNotHeld": "L’entretien n’a pas eu lieu.",
+          "noReviewers": "Personne d’autre sur ce poste ne peut donner d’avis.",
+          "noPermission": "Vous n’avez pas l’autorisation d’effectuer cette action."
+        },
+        "nextStep": {
+          "recordOutcome": "Saisir le résultat",
+          "createOffer": "Créer l’offre",
+          "createNewOffer": "Créer une nouvelle offre",
+          "sendOffer": "Envoyer l’offre",
+          "requestApproval": "Demander l’approbation",
+          "awaitingApproval": "En attente d’approbation",
+          "recordDecision": "Enregistrer la décision",
+          "hire": "Marquer comme embauché",
+          "schedule": "Planifier un entretien",
+          "reactivate": "Réactiver"
+        },
+        "hireWithoutOffer": "Embaucher sans offre…",
+        "moveToOfferAndDraft": "Passer à l’étape Offre et créer un brouillon d’offre",
+        "bulkHireNeedsOffers": "Seules les candidatures avec une offre acceptée peuvent être embauchées ensemble.",
+        "bulkSomeClosed": "Certaines candidatures sélectionnées sont déjà clôturées.",
+        "hireDialog": {
+          "title": "Embaucher {name} sans offre ?",
+          "description": "Ce candidat n’a aucune offre acceptée pour {job}. L’embauche est consignée dans l’historique de la candidature avec votre motif.",
+          "descriptionNoJob": "Cette candidature n’a aucune offre acceptée. L’embauche est consignée dans l’historique de la candidature avec votre motif.",
+          "reasonLabel": "Motif",
+          "reasonHelp": "Par exemple : contrat papier signé ou mutation interne.",
+          "reasonRequired": "Indiquez un motif pour embaucher sans offre.",
+          "confirm": "Embaucher sans offre",
+          "hiring": "Embauche en cours…",
+          "cancel": "Annuler",
+          "hired": "Embauche de {name} enregistrée.",
+          "failed": "Impossible d’embaucher le candidat."
+        }
       }
     },
     "automations": {
@@ -3571,9 +3514,8 @@
       },
       "AutomationsManager": {
         "title": "Automatisations",
-        "countSummary": "{count, plural, one {# scénario} other {# scénarios}} · quand un événement se produit, Harly peut envoyer un e-mail, ajouter un tag, créer une tâche ou déplacer un candidat.",
+        "recipeCount": "{count, plural, one {# scénario} other {# scénarios}}",
         "startFromScratch": "Partir de zéro",
-        "templates": "Modèles",
         "createdToast": "Scénario « {name} » créé.",
         "toggleError": "Impossible de modifier l’automatisation.",
         "deleteError": "Suppression impossible.",
@@ -3594,14 +3536,12 @@
           "draft": "Brouillon"
         },
         "workflowMeta": "{trigger} · {count, plural, one {# action} other {# actions}} · <edited>modifiée</edited>",
-        "emptyTitle": "Automatisez les tâches répétitives du recrutement",
+        "noRecipesTitle": "Aucune automatisation pour l’instant",
         "emptyBody": "Créez un scénario simple : <b>quand</b> un candidat postule ou change d’étape, <b>si</b> il correspond à un filtre, <b>alors</b> envoyez un e-mail, créez une tâche ou ajoutez un tag au profil.",
-        "chooseTemplate": "Choisir un modèle",
-        "chooseTemplateHint": "Partez d’un scénario prêt à l’emploi et ajustez chaque détail.",
-        "buildOwnHint": "Créez votre propre scénario dans l’éditeur.",
         "pickTemplateHint": "Choisissez-en un pour commencer. Vous pouvez modifier chaque détail dans l’éditeur.",
         "starterRecipes": "Scénarios de démarrage",
-        "close": "Fermer"
+        "close": "Fermer",
+        "browseTemplates": "Parcourir les modèles"
       },
       "PendingApprovalsPanel": {
         "needsApproval": "En attente de votre approbation",
@@ -4576,14 +4516,14 @@
       },
       "pdfViewer": {
         "loading": "Chargement du CV…",
-        "loadError": "Impossible de charger ce PDF",
         "zoomOut": "Zoom arrière",
         "zoomIn": "Zoom avant",
         "fit": "Ajuster",
         "download": "Télécharger",
         "fullscreen": "Plein écran",
         "pages": "{count, plural, one {# page} other {# pages}}",
-        "downloadInstead": "Télécharger le fichier à la place"
+        "previewUnavailable": "Aperçu du CV indisponible.",
+        "downloadFile": "Télécharger le fichier"
       },
       "rescheduleDrawer": {
         "pickDateTime": "Choisissez une date et une heure.",
@@ -4963,9 +4903,6 @@
         "notSet": "Non renseigné",
         "fallbackTitle": "Formation"
       },
-      "stageStepper": {
-        "progress": "Progression du pipeline : {label}"
-      },
       "candidatesTable": {
         "noApplicationSelected": "Les candidats sélectionnés n’ont aucune candidature à mettre à jour.",
         "couldNotUpdateCandidates": "Impossible de mettre à jour les candidats.",
@@ -5080,8 +5017,6 @@
         "cleared": "{count, plural, one {Responsable retiré de # candidature} other {Responsable retiré de # candidatures}}",
         "ownerChip": "Responsable : {name}",
         "noOwner": "Aucun responsable",
-        "changeOwner": "Changer de responsable",
-        "menuItem": "Définir le responsable",
         "mineFilter": "Mes candidats",
         "ownerColumn": "Responsable",
         "bulkAction": "Définir le responsable",
@@ -5157,6 +5092,46 @@
           "educationEntries": "Formation",
           "experienceEntries": "Expérience professionnelle"
         }
+      },
+      "summaryStrip": {
+        "label": "Résumé de la candidature",
+        "application": "Candidature",
+        "applied": "Reçue le <date></date>",
+        "stage": "Étape",
+        "daysInStage": "{days, plural, one {# jour} other {# jours}} dans l’étape · SLA {sla} j",
+        "overSlaTitle": "Délai de {days} j de cette étape dépassé",
+        "outcome": "Résultat",
+        "by": "par {name}",
+        "noReason": "Aucun motif enregistré",
+        "owner": "Responsable",
+        "changeOwner": "Responsable : {name}. Changer de responsable",
+        "assignOwner": "Attribuer un responsable",
+        "noOwner": "Aucun responsable",
+        "interview": "Entretien",
+        "nextInterview": "Prochain entretien",
+        "needsOutcome": "{count, plural, one {Résultat à saisir} other {# résultats à saisir}}",
+        "endedOn": "Terminé le <date></date>",
+        "with": "Avec {name}",
+        "noneScheduled": "Aucun planifié",
+        "feedback": "Avis",
+        "feedbackCount": "{submitted} sur {expected}",
+        "feedbackComplete": "Tous reçus",
+        "feedbackMissing": "{count, plural, one {# à donner} other {# à donner}}",
+        "noFeedbackAsked": "Non demandé",
+        "offer": "Offre",
+        "openOffer": "Ouvrir l’offre",
+        "respondBy": "Répondre avant le <date></date>",
+        "noOffer": "Aucune offre pour l’instant",
+        "lastActivity": "Dernière activité",
+        "noActivity": "Aucune pour l’instant",
+        "otherApplications": "{count, plural, one {A aussi postulé à} other {A aussi postulé à}}"
+      },
+      "progress": {
+        "title": "Avancement de la candidature",
+        "label": "Avancement dans le pipeline : {label}",
+        "done": "(terminée)",
+        "current": "(étape actuelle)",
+        "todo": "(pas encore atteinte)"
       }
     },
     "careerPage": {
@@ -5223,7 +5198,6 @@
         "viewLive": "Voir en ligne",
         "publish": "Publier les modifications",
         "publishing": "Publication…",
-        "published": "Publiée",
         "publishShortcutTitle": "Publier les modifications ({shortcut})",
         "publishedJustNow": "Publiée à l’instant",
         "status": {
@@ -5337,7 +5311,7 @@
         "backgroundHintDark": "Le mode sombre garde un fond sombre ; les couleurs claires sont remplacées.",
         "backgroundHintLight": "Le mode clair garde un fond clair ; les couleurs sombres sont remplacées.",
         "accent": "Accent",
-        "accentHint": "Boutons, liens et éléments mis en avant.",
+        "accentHint": "Remplace, sur la page carrière, la couleur de marque définie dans les paramètres. Effacez-la pour utiliser la couleur de marque.",
         "accentHintEmpty": "Vide : utilise la couleur de marque définie dans les paramètres.",
         "typography": "Typographie",
         "font": "Police",
@@ -5537,7 +5511,6 @@
         "tabsOverview": "Aperçu",
         "tabsApplication": "Candidature",
         "applyForRole": "Postuler à ce poste",
-        "position": "Poste",
         "interested": "Ce poste vous intéresse ?",
         "applyNow": "Postuler",
         "backToJob": "Retour à l’offre",
@@ -6130,6 +6103,7 @@
         "download": "Télécharger",
         "downloadSigned": "Télécharger la copie signée",
         "signMyself": "Me signer",
+        "setUpSigning": "Configurer la signature",
         "sendForSignature": "Envoyer pour signature",
         "sendAgain": "Renvoyer",
         "sendWithDocuSeal": "Envoyer avec DocuSeal",
@@ -6214,11 +6188,11 @@
           "legalHoldReleased": "Conservation légale levée",
           "evidenceExported": "Preuves exportées",
           "expired": "Expiré"
-        }
+        },
+        "previewFailed": "Ce fichier ne peut pas être affiché ici. Téléchargez-le pour l’ouvrir."
       },
       "documentsHub": {
         "title": "Documents",
-        "description": "Un espace sécurisé pour les fichiers qui font avancer les candidats, les offres et les décisions de recrutement.",
         "categories": "Catégories",
         "generateDocument": "Générer un document",
         "uploadDocument": "Importer un document",
@@ -6234,7 +6208,8 @@
           "awaitingSignature": "En attente de signature",
           "expiring": "Expire dans 30 jours",
           "datePassed": "Date dépassée",
-          "archived": "Archivés"
+          "archived": "Archivés",
+          "label": "Aperçu des documents"
         },
         "filters": {
           "category": "Catégorie",
@@ -6315,12 +6290,14 @@
           "documentsArchived": "Documents archivés",
           "categoryUpdated": "Catégorie mise à jour",
           "archivedSkipped": "{archived} archivé(s), {skipped} ignoré(s) (conservation légale)"
-        }
+        },
+        "moreActions": "Plus d’actions",
+        "ownerLabel": "Propriétaire : {name}"
       },
       "documentsWorkspaceTabs": {
         "label": "Espace documents",
         "files": "Fichiers",
-        "workflowTemplates": "Modèles de workflow"
+        "templates": "Modèles"
       },
       "generateDocumentDialog": {
         "title": "Générer un document",
@@ -6719,13 +6696,8 @@
         "useStarter": "Utiliser un modèle de départ",
         "newTemplate": "Nouveau modèle",
         "automaticNotice": "Une fois activés, les modèles automatiques peuvent remplacer les e-mails d’événement de Harly. Vérifiez l’aperçu avant de les activer. Les modèles généraux et de présélection servent aux envois manuels.",
-        "startFromTemplate": "Partir d’un modèle",
-        "startFromTemplateHelp": "Choisissez un point de départ, puis personnalisez-le pour votre espace de travail.",
-        "emptyTitle": "Rédigez une fois, envoyez souvent",
-        "emptyDescription": "Partez d’un modèle de départ ou créez le vôtre avec des variables comme <code>{variable}</code>.",
         "noMatchTitle": "Aucun modèle ne correspond à ces filtres",
         "noMatchDescription": "Essayez une autre étape ou catégorie, ou recherchez le nom du modèle.",
-        "updatedAgo": "Mis à jour <time></time>",
         "deleteTitle": "Supprimer le modèle « {name} » ?",
         "deleteDescription": "Les e-mails qui l’utilisent reviendront au texte par défaut. Cette action est irréversible.",
         "deleteConfirm": "Supprimer le modèle",
@@ -6739,11 +6711,7 @@
         "activatedNotice": "Désormais utilisé pour chaque e-mail de type {type}",
         "stopUsingAria": "Arrêter d’utiliser « {name} » pour les e-mails automatiques",
         "useForAria": "Utiliser « {name} » pour chaque e-mail de type {type}",
-        "activeTitle": "Actif. Utilisé pour les e-mails automatiques de cet espace de travail",
-        "useTitle": "Utiliser pour les e-mails automatiques de cet espace de travail",
         "deleteAria": "Supprimer {name}",
-        "active": "Actif",
-        "automatic": "Automatique",
         "manualOnly": "Manuel uniquement",
         "discardChangesTitle": "Abandonner les modifications non enregistrées ?",
         "discardChangesDescription": "Vos modifications de ce modèle seront perdues.",
@@ -6767,7 +6735,26 @@
         "preview": "Aperçu",
         "bodyPlaceholder": "Bonjour '{{candidate_first_name}}',\n\nRédigez votre message ici…",
         "unknownVariables": "{count, plural, one {Variable inconnue : {variables}, sera envoyée telle quelle.} other {Variables inconnues : {variables}, seront envoyées telles quelles.}}",
-        "nothingToPreview": "Rien à prévisualiser pour le moment."
+        "nothingToPreview": "Rien à prévisualiser pour le moment.",
+        "pageTitle": "Modèles d’e-mail",
+        "startersTitle": "Modèles de départ",
+        "startersHelp": "Pas encore enregistrés. Choisissez-en un pour le modifier, ou rédigez le vôtre avec des variables comme <code>{variable}</code>.",
+        "templateNoun": "modèle",
+        "templatesNoun": "modèles",
+        "activeAutomatic": "Envoyé automatiquement",
+        "automaticOff": "Automatique, désactivé",
+        "stopUsing": "Ne plus utiliser",
+        "useAutomatically": "Utiliser automatiquement",
+        "languagesCount": "{count, plural, one {# langue} other {# langues}}",
+        "defaultLanguageOnly": "Langue par défaut",
+        "columns": {
+          "name": "Nom",
+          "type": "Type",
+          "sending": "Envoi",
+          "languages": "Langues",
+          "updated": "Mis à jour",
+          "actions": "Actions"
+        }
       }
     },
     "inboundEmail": {
@@ -6848,7 +6835,10 @@
         "viewWeek": "Semaine",
         "previousWeek": "Semaine précédente",
         "nextWeek": "Semaine suivante",
-        "weekGridLabel": "Calendrier des entretiens de la semaine du {week}"
+        "weekGridLabel": "Calendrier des entretiens de la semaine du {week}",
+        "summaryWeek": "{count, plural, one {# entretien} other {# entretiens}} cette semaine.",
+        "summaryWeekFiltered": "{count, plural, one {# entretien} other {# entretiens}} cette semaine (filtrage appliqué).",
+        "needsOutcome": "Terminé, résultat à saisir"
       }
     },
     "legal": {
@@ -7266,10 +7256,12 @@
         "supersedes": "Remplace",
         "supersedesNone": "Une nouvelle offre",
         "supersedesOption": "{title} ({status})",
-        "salaryRangeHint": "Fourchette du poste : {range}"
+        "salaryRangeHint": "Fourchette du poste : {range}",
+        "sectionTerms": "Conditions",
+        "sectionDates": "Dates",
+        "sectionLetter": "Lettre et documents"
       },
       "offersPanel": {
-        "countSummary": "{count, plural, =0 {Aucune offre pour l’instant.} one {# offre.} other {# offres.}}",
         "newOffer": "Nouvelle offre",
         "edit": "Modifier",
         "sendOffer": "Envoyer l’offre",
@@ -7277,7 +7269,6 @@
         "declined": "Refusée",
         "withdraw": "Retirer",
         "emptyTitle": "Aucune offre faite",
-        "emptyHelp": "Rédigez une offre avec la rémunération et une date de début. Envoyez-la ensuite et suivez ici la décision du candidat.",
         "updateFailed": "Impossible de mettre à jour l’offre.",
         "sent": "Offre envoyée",
         "accepted": "Offre acceptée. Candidat marqué comme recruté",
@@ -7316,7 +7307,9 @@
         "approvalCancelled": "Demande d’approbation retirée",
         "deadlineExtended": "Délai prolongé et candidat informé",
         "declineNoteLine": "« {note} »",
-        "waitingForApproval": "En attente d’approbation"
+        "waitingForApproval": "En attente d’approbation",
+        "discardDraft": "Supprimer le brouillon",
+        "draftDiscarded": "Brouillon supprimé"
       },
       "offerFieldPlacementDialog": {
         "signerLabel": "Candidat",
@@ -7348,8 +7341,7 @@
       "inbox": {
         "title": "Offres",
         "views": {
-          "label": "Vues des offres",
-          "all": "Toutes",
+          "overviewLabel": "Aperçu des offres",
           "expiring": "Bientôt expirées",
           "draft": "Brouillon",
           "awaiting_approval": "En attente d’approbation",
@@ -7365,18 +7357,51 @@
           "pending": "En attente d’approbation",
           "approved": "Approuvée",
           "rejected": "Approbation refusée",
-          "notRequested": "Approbation requise"
+          "notRequested": "Approbation requise",
+          "approvedBy": "Approuvée par {name}",
+          "requestedBy": "Demandée par {name}, {date}",
+          "by": "Par {name}"
         },
         "respondBy": "Répondre avant le",
         "noDeadline": "Aucune échéance",
+        "notSent": "Non envoyée",
         "pageOf": "Page {page} sur {pages}",
         "previous": "Précédent",
         "next": "Suivant",
         "emptyTitle": "Aucune offre pour l’instant",
         "emptyDescription": "Les offres que vous rédigez depuis le profil d’un candidat apparaissent ici, tous postes confondus.",
         "emptyFilteredTitle": "Aucune offre ne correspond",
-        "emptyFilteredDescription": "Essayez une autre vue ou effacez les filtres de poste et de responsable.",
-        "loadError": "Impossible de charger les offres"
+        "emptyFilteredHint": "Essayez une autre vue ou effacez les filtres.",
+        "loadError": "Impossible de charger les offres",
+        "status": "Statut",
+        "offer": "offre",
+        "offers": "offres",
+        "perYear": "/an",
+        "perMonth": "/mois",
+        "equity": "Participation au capital",
+        "noTerms": "Aucune condition pour l’instant",
+        "starts": "Début le {date}",
+        "none": "—",
+        "respondByDate": "Réponse avant le {date}",
+        "sentOn": "Envoyée {date}",
+        "createdOn": "Brouillon créé {date}",
+        "clearFilters": "Effacer les filtres",
+        "columns": {
+          "candidate": "Candidat",
+          "terms": "Conditions",
+          "status": "Statut",
+          "approval": "Approbation",
+          "owner": "Responsable",
+          "dates": "Répondre avant le",
+          "action": "Prochaine étape"
+        },
+        "actions": {
+          "requestApproval": "Demander l’approbation",
+          "send": "Envoyer",
+          "extend": "Prolonger le délai",
+          "view": "Voir",
+          "waiting": "En attente de l’approbateur"
+        }
       }
     },
     "people": {
@@ -7419,11 +7444,10 @@
         }
       },
       "PersonProfile": {
-        "backToPeople": "Retour aux personnes",
+        "backToTeam": "Retour à l’équipe",
         "nothingHereYet": "Rien pour l’instant",
         "emptyProfile": "{name} n’a pas encore ajouté de biographie et ne fait partie d’aucun poste ni d’aucune équipe de recrutement.",
         "notOnAnyJobs": "Ne fait partie d’aucun poste ni d’aucune équipe de recrutement pour l’instant.",
-        "nothingElse": "Rien d’autre à afficher ici.",
         "about": "À propos",
         "contact": "Contact",
         "email": "E-mail",
@@ -7460,7 +7484,6 @@
         "scoredOnly": "{count, plural, one {# candidat noté} other {# candidats notés}}",
         "scoredWithFailures": "{count, plural, one {# candidat noté · {failed} en échec} other {# candidats notés · {failed} en échec}}",
         "everyoneScored": "Tous les candidats sont déjà notés.",
-        "heading": "Harly peut proposer un classement",
         "allRated": "{count, plural, one {Le # candidat actif a été évalué. C’est vous qui tranchez.} other {Les # candidats actifs ont été évalués. C’est vous qui tranchez.}}",
         "notRatedYet": "{unscored} sur {total} pas encore évalués pour {jobTitle}.",
         "evaluating": "Évaluation en cours…",
@@ -7474,7 +7497,9 @@
         "scoreTitle": "{source}. {basis}",
         "basedOnResume": "Fondé sur le CV et le profil",
         "profileOnly": "Profil uniquement. Aucun CV lisible",
-        "basisNote": "Fondé sur le CV et les réponses de chaque candidat pour ce poste. Harly peut se tromper. C’est vous qui décidez."
+        "basisNote": "Fondé sur le CV et les réponses de chaque candidat pour ce poste. Harly peut se tromper. C’est vous qui décidez.",
+        "dismiss": "Masquer jusqu’à ce que d’autres candidats aient besoin d’une évaluation",
+        "heading": "Ordre suggéré"
       },
       "PipelineJobSelect": {
         "switchJob": "Changer de poste"
@@ -7488,7 +7513,9 @@
         "showMore": "Afficher {count} de plus",
         "dropToMove": "Déposer ici pour déplacer",
         "empty": "Vide",
-        "selectColumn": "Tout sélectionner dans cette colonne"
+        "selectColumn": "Tout sélectionner dans cette colonne",
+        "expandColumn": "Afficher {name}",
+        "collapseColumn": "Réduire"
       },
       "AddStageForm": {
         "heading": "Ajouter une étape",
@@ -7500,8 +7527,6 @@
         "submit": "Ajouter l’étape"
       },
       "PipelineList": {
-        "filterByStage": "Filtrer par étape",
-        "all": "Tous",
         "searchPlaceholder": "Rechercher des candidats…",
         "searchLabel": "Rechercher des candidats",
         "selectedCount": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
@@ -7520,7 +7545,6 @@
         "openProfile": "Ouvrir le profil de {name}",
         "unknownStage": "Étape inconnue",
         "applied": "Candidature le <date></date>",
-        "emailVia": "{email} · via {source}",
         "noCandidates": "Aucun candidat dans cette vue.",
         "actionsFor": "Actions pour {name}",
         "viewProfile": "Voir le profil",
@@ -7530,7 +7554,14 @@
         "rejectItem": "Refuser",
         "reactivateItem": "Réactiver",
         "withdrawItem": "Marquer comme retiré",
-        "overSla": "Sans mouvement : hors du SLA de l’étape"
+        "stageFilter": "Étape",
+        "allCount": "Toutes ({count})",
+        "stageCount": "{stage} ({count})",
+        "candidateHeader": "Candidat",
+        "ownerHeader": "Responsable",
+        "nextInterviewHeader": "Prochain entretien",
+        "lastActivityHeader": "Dernière activité",
+        "actionsHeader": "Actions"
       },
       "PipelineBoard": {
         "showMoreAria": "Afficher {count} candidatures de plus dans {stage}",
@@ -7544,12 +7575,12 @@
         "stageFallback": "étape",
         "searchPlaceholder": "Rechercher des candidats…",
         "searchLabel": "Rechercher des candidats",
-        "allStatuses": "Tous les statuts",
+        "allStatuses": "Tous",
         "statusActive": "Actif",
         "statusHired": "Embauché",
         "statusRejected": "Rejeté",
         "statusWithdrawn": "Retiré",
-        "filterByStatus": "Filtrer par statut",
+        "filterByStatus": "Statut",
         "hideEmpty": "Masquer les vides",
         "selectedCount": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
         "moveToStage": "Déplacer vers l’étape",
@@ -7583,7 +7614,6 @@
         "loadErrorTitle": "Impossible de charger les étapes",
         "tryAgain": "Réessayer",
         "loadingStages": "Chargement des étapes",
-        "noActiveStages": "Aucune étape active",
         "noActiveStagesDescription": "Ajoutez une étape ci-dessous. Les nouveaux candidats entrent dans la première étape active.",
         "activeStagesLabel": "Étapes actives, dans l’ordre du pipeline",
         "outcomes": "Résultats",
@@ -7616,10 +7646,12 @@
         "slaHelp": "Un candidat actif qui reste aussi longtemps ici est signalé comme sans mouvement. Laissez vide pour la valeur par défaut de 14 jours."
       },
       "PipelineSummaryCard": {
-        "active": "actives",
-        "ratedGoodFit": "jugés bien adaptés",
-        "notRated": "non évalués",
-        "overSla": "Hors SLA"
+        "active": "Actives",
+        "ratedGoodFit": "Jugées bien adaptées",
+        "notRated": "Non évaluées",
+        "overSla": "Délai d’étape dépassé",
+        "label": "Résumé du pipeline",
+        "overSlaHint": "À trancher ou à faire avancer"
       },
       "PipelineViewToggle": {
         "list": "Liste",
@@ -7628,6 +7660,12 @@
       "ownershipFilters": {
         "mine": "Mes candidats",
         "overSla": "Sans mouvement"
+      },
+      "cells": {
+        "daysShort": "{days} j",
+        "overSla": "Délai de {days} j de cette étape dépassé",
+        "slaHint": "Délai de l’étape : {days} j",
+        "needsOutcome": "Résultat à saisir"
       }
     },
     "pool": {
@@ -7699,7 +7737,8 @@
         "remove": "Retirer",
         "nounSingular": "candidat",
         "nounPlural": "candidats",
-        "bulkCandidates": "{count, plural, one {# candidat} other {# candidats}}"
+        "bulkCandidates": "{count, plural, one {# candidat} other {# candidats}}",
+        "browseCandidates": "Parcourir les candidats"
       }
     },
     "portal": {
@@ -7736,8 +7775,7 @@
       },
       "PortalApplicationRow": {
         "applied": "Candidature le {date}",
-        "metaApplied": "{meta} · Candidature le {date}",
-        "stepProgress": "{stage} · {step}/{total}"
+        "metaApplied": "{meta} · Candidature le {date}"
       },
       "PortalAvatarEdit": {
         "viewPhoto": "Voir la photo",
@@ -7927,11 +7965,15 @@
       },
       "PortalShellServer": {
         "orgFallback": "Carrières"
+      },
+      "authShell": {
+        "fallbackName": "Portail candidat",
+        "backToSignIn": "Retour à la connexion",
+        "poweredBy": "Propulsé par <b>Harly</b>"
       }
     },
     "publicJob": {
       "components": {
-        "remote": "À distance",
         "overview": "Aperçu",
         "application": "Candidature",
         "viewWebsite": "Voir le site",
@@ -7992,9 +8034,10 @@
         "reasonRestored": "Motif restauré",
         "reasonAdded": "Motif ajouté",
         "addReasonTitle": "Ajouter un motif",
-        "addReasonDescription": "Affiché aux recruteurs dans la fenêtre de rejet.",
         "addReasonPlaceholder": "p. ex. Apport culturel",
-        "addReason": "Ajouter un motif"
+        "addReason": "Ajouter un motif",
+        "archiveSr": "Archiver {label}",
+        "restoreSr": "Restaurer {label}"
       }
     },
     "reports": {
@@ -8013,27 +8056,30 @@
         "viewCandidates": "Voir les candidats",
         "viewJobs": "Voir les offres",
         "title": "Rapports",
-        "subtitle": "Performance de recrutement et santé du pipeline, {range}.",
         "filtersLabel": "Filtres du rapport",
         "period": "Période",
         "exportCsv": "Exporter en CSV",
-        "displayingResults": "Résultats affichés pour {range}",
         "stats": {
           "applications": "Candidatures",
           "hires": "Embauches",
           "avgTimeToHire": "Délai moyen de recrutement",
           "offerAcceptance": "Acceptation des offres",
-          "receivedHint": "Reçues {range}",
-          "hiredHint": "Embauchés {range}",
-          "noHiresHint": "Aucune embauche {range}",
-          "applyToHireHint": "Du dépôt à l’embauche, pour les embauches {range}",
-          "offersDecidedHint": "{accepted} offres sur {decided} ayant reçu une décision, {range}",
-          "noOffersDecidedHint": "Aucune offre ayant reçu une décision {range}"
+          "noHires": "Aucune embauche sur cette période",
+          "offersDecided": "{accepted} sur {decided} offres décidées",
+          "noOffersDecided": "Aucune offre décidée",
+          "label": "Chiffres clés",
+          "previousHint": "{label} : {value}",
+          "previousPeriod": "Période précédente",
+          "medianHint": "Médiane : {median}"
         },
         "trend": {
           "title": "Tendance de recrutement",
-          "subtitle": "Candidatures reçues et embauches réalisées, par mois. Période : 12 derniers mois.",
-          "caption": "Candidatures et embauches par mois, 12 derniers mois",
+          "scope": {
+            "day": "Candidatures reçues et embauches réalisées sur la période sélectionnée, par jour.",
+            "week": "Candidatures reçues et embauches réalisées sur la période sélectionnée, par semaine.",
+            "month": "Candidatures reçues et embauches réalisées sur la période sélectionnée, par mois."
+          },
+          "periodCaption": "Candidatures et embauches, {range}",
           "empty": "La tendance apparaît dès l’arrivée des premières candidatures."
         },
         "funnel": {
@@ -8055,16 +8101,16 @@
           "empty": "Aucune candidature {range}. Les sources apparaissent dès que des candidats postulent."
         },
         "table": {
-          "month": "Mois",
           "applications": "Candidatures",
           "hires": "Embauches",
           "stage": "Étape",
           "reached": "Atteint",
           "shareOfApplications": "Part des candidatures reçues",
           "activeNow": "Actifs maintenant",
-          "daysToHire": "Jours avant embauche"
+          "daysToHire": "Jours avant embauche",
+          "period": "Période"
         },
-        "footer": "{openRoles} postes ouverts (actuellement) · {candidates} candidats suivis (depuis le début) · {applications} candidatures et {hires} embauches au cours des 12 derniers mois.",
+        "footerTotals": "{openRoles} postes ouverts (actuellement) · {candidates} candidats suivis (depuis le début).",
         "csv": {
           "title": "Rapport de recrutement Harly",
           "range": "Période",
@@ -8112,12 +8158,16 @@
         "funnelShareFooter": "Part des candidatures reçues ayant atteint chaque étape",
         "activeNow": "{count} actif(s) maintenant",
         "applicationsCount": "{count, plural, one {# candidature} other {# candidatures}}",
-        "hiredCount": "{count} embauché(s)",
+        "hiredTotal": "{count, plural, one {# embauché} other {# embauchés}}",
         "sortBy": {
           "candidates": "candidatures",
           "hires": "embauches",
           "conversion": "conversion"
-        }
+        },
+        "legend": "Séries",
+        "legendApplications": "Candidatures",
+        "legendHires": "Embauches",
+        "sortByLabel": "Trier par"
       }
     },
     "review": {
@@ -8166,9 +8216,7 @@
         "suspiciousSession": "Détection des sessions suspectes",
         "suspiciousSessionHint": "Signale les changements simultanés d’IP et de famille de navigateur.",
         "requirePasskey": "Exiger une clé d’accès",
-        "requirePasskeyHint": "Politique prête pour l’avenir : les membres doivent enregistrer une clé d’accès avant d’accéder à l’espace de travail.",
-        "saving": "Enregistrement…",
-        "save": "Enregistrer la politique de sécurité",
+        "requirePasskeyHint": "Les membres doivent enregistrer une clé d’accès avant de pouvoir ouvrir le tableau de bord.",
         "ownersOnly": "Seuls les propriétaires de l’espace de travail peuvent modifier ces contrôles."
       },
       "auditLogsCard": {
@@ -8538,14 +8586,18 @@
         "actionsLabel": "Actions de la tâche",
         "edit": "Modifier",
         "delete": "Supprimer",
-        "application": "Candidature",
-        "interview": "Entretien",
         "statusAction": "Statut : {status}. Passer à l’étape suivante.",
         "statuses": {
           "pending": "À faire",
           "in_progress": "En cours",
           "completed": "Terminée",
           "canceled": "Annulée"
+        },
+        "priorities": {
+          "low": "Basse",
+          "medium": "Moyenne",
+          "high": "Haute",
+          "urgent": "Urgente"
         }
       },
       "taskLinkFields": {
@@ -8577,7 +8629,6 @@
         }
       },
       "taskRow": {
-        "application": "Candidature",
         "interview": "Entretien",
         "statusAction": "Statut : {status}. Passer à l’étape suivante.",
         "statuses": {
@@ -8676,7 +8727,6 @@
         "pickDay": "Sélectionnez au moins un jour.",
         "nextWindow": "La prochaine plage s’ouvre {when} ({timeZone}).",
         "nothingInstalled": "Aucune mise à jour n’est installée automatiquement tant que cette option est désactivée.",
-        "save": "Enregistrer",
         "saved": "Paramètres de mise à jour automatique enregistrés."
       },
       "updatesPanel": {
@@ -8748,7 +8798,6 @@
         "resumeParsingDescription": "Transforme les CV importés en profils candidats structurés.",
         "jobDescriptionDrafting": "Rédaction des descriptions de poste",
         "jobDescriptionDraftingDescription": "Rédige une annonce à partir d’un bref descriptif.",
-        "alwaysOn": "Toujours active",
         "autoScore": "Notation automatique des candidatures",
         "autoScoreDescription": "Note chaque nouvelle candidature dès son arrivée.",
         "autoScoreEnabled": "Notation automatique activée",
@@ -8804,7 +8853,9 @@
         "endpointLocalEnabled": "Les points de terminaison locaux et du réseau local sont activés sur ce serveur (<code>HARLY_ALLOW_LOCAL_LLM=1</code>).",
         "endpointLocalDisabled": "Les points de terminaison locaux et du réseau local sont désactivés sur ce serveur. Définissez <code>HARLY_ALLOW_LOCAL_LLM=1</code> dans l’environnement du serveur, puis redémarrez Harly pour utiliser Ollama, LM Studio ou vLLM.",
         "endpointProxyOnly": "À utiliser pour une passerelle ou un proxy (LiteLLM, Azure API Management) ou pour un serveur de modèles comme Ollama, LM Studio ou vLLM.",
-        "endpointProviderProxy": "À utiliser pour votre propre proxy ou passerelle devant {provider}. Les hôtes situés hors du domaine de {provider} sont refusés ; choisissez « Compatible OpenAI » pour ceux-là."
+        "endpointProviderProxy": "À utiliser pour votre propre proxy ou passerelle devant {provider}. Les hôtes situés hors du domaine de {provider} sont refusés ; choisissez « Compatible OpenAI » pour ceux-là.",
+        "onWithModel": "Activée",
+        "onWithHeuristics": "Activée (heuristiques)"
       },
       "assistantBrandingCard": {
         "saved": "Assistant enregistré",
@@ -8907,20 +8958,15 @@
         "providerDisconnected": "{provider} déconnecté",
         "couldNotSave": "Enregistrement impossible.",
         "couldNotDisconnect": "Impossible de déconnecter.",
-        "active": "Actif",
-        "disabled": "Désactivé",
         "on": "Activé",
         "off": "Désactivé",
         "enablePortalAria": "Activer le portail",
         "portalTitle": "Portail candidat",
         "portalDescription": "Un espace en libre-service où les candidats peuvent se connecter, suivre leurs candidatures et mettre à jour leur profil.",
         "portalUrlLabel": "URL du portail :",
-        "authenticationLabel": "Authentification",
-        "authenticationMethods": "Mot de passe · Code d’accès · Lien magique · OAuth · Clés d’accès",
         "candidateViewsLabel": "Vues candidat",
         "candidateViews": "Candidatures · Postes · Profil",
         "signInMethodsLabel": "Méthodes de connexion",
-        "signInMethodsValue": "Choisies ci-dessous",
         "oauthHeading": "Identifiants du fournisseur OAuth",
         "connected": "Connecté",
         "notConfigured": "Non configuré",
@@ -8943,7 +8989,8 @@
         "showStatusTitle": "Afficher l’état de la candidature",
         "showStatusDescription": "Les candidats peuvent voir à quelle étape du processus de sélection ils se trouvent, par exemple « Présélection » ou « Entretien ».",
         "showTeamTitle": "Afficher l’équipe de recrutement",
-        "showTeamDescription": "Affiche aux candidats les noms, rôles et photos de profil des membres de votre espace de travail. Désactivé par défaut, pour protéger la vie privée."
+        "showTeamDescription": "Affiche aux candidats les noms, rôles et photos de profil des membres de votre espace de travail. Désactivé par défaut, pour protéger la vie privée.",
+        "noSignInMethods": "Aucune"
       },
       "captchaConnectPanel": {
         "providers": {
@@ -9006,10 +9053,8 @@
         "darkMode": "Mode sombre",
         "wideLogoHint": "Logo large · PNG ou SVG transparent",
         "darkLogoHint": "Facultatif · reprend le logo clair si absent",
-        "saving": "Enregistrement…",
-        "saveIdentity": "Enregistrer l’identité",
         "brandTitle": "Marque et liens",
-        "brandDescription": "Couleur, site web et bannière par défaut utilisés sur vos pages carrières, dans les e-mails de candidature et dans vos offres d’emploi. <link>Personnaliser votre page carrières</link>",
+        "brandDescription": "Couleur, site web et bannière de repli pour les e-mails de candidature, les offres d’emploi, le portail candidat et la page carrière. La page carrière peut remplacer la couleur dans le <link>créateur de page carrière</link>.",
         "website": "Site web",
         "primaryColor": "Couleur principale",
         "pickPrimaryColor": "Choisir la couleur principale",
@@ -9019,8 +9064,7 @@
         "defaultBanner": "Bannière par défaut",
         "defaultBannerHint": "Bannière de secours pour votre page carrières · 1500×500",
         "hideHarlyTitle": "Retirer la mention Harly des e-mails",
-        "hideHarlyDescription": "Masque le crédit « Propulsé par Harly » en pied de page des e-mails d’invitation, de notification et des e-mails destinés aux candidats.",
-        "saveBrand": "Enregistrer la marque"
+        "hideHarlyDescription": "Masque le crédit « Propulsé par Harly » en pied de page des e-mails d’invitation, de notification et des e-mails destinés aux candidats."
       },
       "discordConnectPanel": {
         "connected": "Connecté",
@@ -9171,8 +9215,6 @@
         "hideSettings": "Masquer les paramètres",
         "manage": "Gérer",
         "connectGoogle": "Connecter Google",
-        "credentialsNotSet": "Identifiants non définis",
-        "credentialsHelp": "Définissez <code>GOOGLE_CLIENT_ID</code> et <code>GOOGLE_CLIENT_SECRET</code> sur le serveur pour activer Google Agenda.",
         "account": "Compte",
         "calendar": "Agenda",
         "primaryCalendar": "Agenda principal",
@@ -9205,8 +9247,6 @@
         "hideSettings": "Masquer les paramètres",
         "manage": "Gérer",
         "connectGoogle": "Connecter Google",
-        "credentialsNotSet": "Identifiants non définis",
-        "credentialsHelp": "Définissez <code>GOOGLE_CLIENT_ID</code> et <code>GOOGLE_CLIENT_SECRET</code> sur le serveur pour activer Google Meet.",
         "account": "Compte",
         "meet": "Meet",
         "ready": "Prêt",
@@ -9374,14 +9414,11 @@
         "templateApplied": "Modèle {jurisdiction} appliqué. Vérifiez-le et personnalisez-le.",
         "saveFailed": "Impossible d’enregistrer.",
         "saved": "Paramètres juridiques enregistrés",
-        "draftDiscarded": "Brouillon abandonné",
         "title": "Juridique et conformité",
         "statusConfigured": "Configuré",
         "statusIncomplete": "Incomplet",
         "statusNotConfigured": "Non configuré",
         "intro": "Informations sur l’entité juridique, politiques de conservation des données et pages juridiques personnalisables pour votre page carrières et vos formulaires de candidature.",
-        "discardDraft": "Abandonner le brouillon",
-        "saveChanges": "Enregistrer les modifications",
         "legalEntity": "Entité juridique",
         "legalEntityDescription": "Informations de base sur l’organisation responsable des données des candidats.",
         "entityName": "Nom de l’entité",
@@ -9414,7 +9451,8 @@
         "legalPages": "Pages juridiques",
         "legalPagesDescription": "Rédigez vos contenus juridiques. Les pages sont publiées sur <code>/legal/privacy-policy</code>, <code>/legal/terms-of-service</code>, etc.",
         "templatePlaceholder": "Modèle…",
-        "applyTemplate": "Appliquer le modèle"
+        "applyTemplate": "Appliquer le modèle",
+        "unsavedChanges": "Modifications non enregistrées"
       },
       "membersSection": {
         "tabMembers": "Membres",
@@ -9423,10 +9461,9 @@
         "createMember": "Créer un membre",
         "invite": "Inviter",
         "searchPlaceholder": "Rechercher un nom ou un e-mail…",
-        "showingMembers": "{count, plural, one {# membre affiché} other {# membres affichés}}",
-        "memberCount": "{count, plural, one {# membre} other {# membres}}",
         "allRoles": "Tous les rôles",
         "roleColumn": "Rôle",
+        "memberColumn": "Membre",
         "discard": "Abandonner",
         "saveChanges": "Enregistrer les modifications",
         "saving": "Enregistrement…",
@@ -9556,8 +9593,6 @@
         "hideSettings": "Masquer les paramètres",
         "manage": "Gérer",
         "connectMicrosoft": "Connecter Microsoft",
-        "credentialsNotSet": "Identifiants non définis",
-        "credentialsHint": "Définissez <code>MICROSOFT_CLIENT_ID</code> et <code>MICROSOFT_CLIENT_SECRET</code> sur le serveur pour activer Microsoft Teams.",
         "accountLabel": "Compte",
         "statusLabel": "Statut",
         "ready": "Prêt",
@@ -9686,7 +9721,6 @@
         "statusNotConnected": "Non connecté",
         "manage": "Gérer",
         "connect": "Connecter",
-        "encryptionKeyNotice": "Définissez <code>AI_ENCRYPTION_KEY</code> sur le serveur pour stocker les identifiants de réponse.",
         "mode": "Mode",
         "modeBothActive": "Deux modes actifs",
         "modeSharedMailbox": "Boîte partagée",
@@ -9746,7 +9780,6 @@
         "autoReceiveDescription": "Les réponses sont acheminées directement vers la chronologie du candidat."
       },
       "rolesManager": {
-        "builtIn": "Intégré",
         "custom": "Personnalisé",
         "memberCount": "{count, plural, one {# membre} other {# membres}}",
         "edit": "Modifier",
@@ -9756,8 +9789,9 @@
         "scopeAssignedJobs": "postes assignés",
         "scopeSelectedFilters": "filtres sélectionnés",
         "scopedSummary": "Limité à {access}{departments, plural, =0 {} other { · {departments, plural, one {# service} other {# services}}}}{regions, plural, =0 {} other { · {regions, plural, one {# région} other {# régions}}}}",
-        "membersWithRole": "Membres avec ce rôle",
-        "roleFallback": "Rôle"
+        "roleFallback": "Rôle",
+        "roleColumn": "Rôle",
+        "membersColumn": "Membres"
       },
       "roleEditor": {
         "newRole": "Nouveau rôle",
@@ -9993,6 +10027,15 @@
         "enabled": "Les avis à l’aveugle sont activés.",
         "disabled": "Les avis à l’aveugle sont désactivés. Toutes les personnes ayant accès voient toutes les grilles d’évaluation.",
         "updateFailed": "Impossible de mettre à jour le paramètre."
+      },
+      "integrationSetupGuide": {
+        "title": "Comment l’activer",
+        "description": "Cette intégration se configure sur le serveur, pas dans le navigateur. La personne qui administre cette installation de Harly peut l’activer.",
+        "stepVariables": "Définissez ces variables d’environnement :",
+        "stepCallback": "Enregistrez cette URL de redirection auprès du fournisseur :",
+        "stepRestart": "Redémarrez Harly. Cette page affichera alors le bouton de connexion.",
+        "copy": "Copier {value}",
+        "docs": "Référence de configuration"
       }
     },
     "search": {
@@ -10193,7 +10236,8 @@
               "toStageName": "Nom de l’étape cible",
               "rejectionReasonCode": "Code du motif de refus",
               "rejectionNote": "Note de refus (interne)",
-              "sendEmail": "Envoyer au candidat l’e-mail de refus"
+              "sendEmail": "Envoyer au candidat l’e-mail de refus",
+              "withoutOfferReason": "Motif d’embauche sans offre acceptée"
             },
             "options": {
               "toStageKind": {
@@ -10208,7 +10252,8 @@
               }
             },
             "placeholders": {
-              "rejectionNote": "Pourquoi le candidat a été refusé"
+              "rejectionNote": "Pourquoi le candidat a été refusé",
+              "withoutOfferReason": "Nécessaire uniquement si la candidature n’a aucune offre acceptée"
             }
           },
           "setStatus": {
@@ -10218,7 +10263,8 @@
               "status": "Statut",
               "rejectionReasonCode": "Code du motif de refus",
               "rejectionNote": "Note de refus (interne)",
-              "sendEmail": "Envoyer un e-mail au candidat"
+              "sendEmail": "Envoyer un e-mail au candidat",
+              "withoutOfferReason": "Motif d’embauche sans offre acceptée"
             },
             "options": {
               "status": {
@@ -10229,7 +10275,8 @@
               }
             },
             "placeholders": {
-              "rejectionNote": "Pourquoi le candidat a été refusé"
+              "rejectionNote": "Pourquoi le candidat a été refusé",
+              "withoutOfferReason": "Nécessaire uniquement si la candidature n’a aucune offre acceptée"
             }
           },
           "addNote": {
@@ -11061,8 +11108,16 @@
         "reviewLabel": "En cours d’examen",
         "reviewBody": "{org} a bien reçu votre candidature. Vous serez informé ici et par e-mail en cas de mise à jour.",
         "inProgressLabel": "En cours",
-        "firstStepBody": "{org} a bien reçu votre candidature et l’examine. Vous serez informé ici et par e-mail.",
-        "laterStepBody": "Vous êtes à l’étape {step} sur {total}. {org} vous contactera pour la suite."
+        "stepApplied": "Candidature reçue",
+        "stepScreening": "En cours d’examen",
+        "stepInterview": "En entretien",
+        "stepOffer": "Offre",
+        "stepHired": "Embauche",
+        "appliedBody": "{org} a bien reçu votre candidature et l’examine. Vous aurez des nouvelles ici et par e-mail.",
+        "screeningBody": "{org} étudie votre candidature plus en détail. Vous aurez des nouvelles ici et par e-mail.",
+        "interviewBody": "Vous êtes en phase d’entretiens. {org} vous contactera pour planifier le prochain échange ou vous donner des nouvelles.",
+        "offerBody": "{org} vous a envoyé une offre. Lisez-la ci-dessous et répondez quand vous serez prêt(e).",
+        "laterStepBody": "{org} vous contactera pour la suite."
       }
     },
     "careerPage": {
@@ -11244,7 +11299,8 @@
         "withdrawDescription": "{count, plural, one {La candidature sélectionnée est clôturée comme retirée.} other {Les # candidatures sélectionnées sont clôturées comme retirées.}} Aucun e-mail de refus n’est envoyé.",
         "withdrawSingleTitle": "Marquer la candidature de {name} pour {job} comme retirée ?",
         "withdrawSingleDescription": "Le candidat s’est retiré. Aucun e-mail de refus n’est envoyé.",
-        "withdrawConfirm": "Marquer comme retirée"
+        "withdrawConfirm": "Marquer comme retirée",
+        "hireSingleConfirm": "Marquer comme embauché"
       },
       "stages": {
         "applied": "Candidature",
@@ -11978,6 +12034,36 @@
         "title": "Le délai de réponse à votre offre a été prolongé",
         "body": "{offerTitle}"
       }
+    },
+    "enums": {
+      "employmentType": {
+        "full_time": "Temps plein",
+        "part_time": "Temps partiel",
+        "contract": "Contrat",
+        "internship": "Stage"
+      },
+      "workplaceType": {
+        "remote": "À distance",
+        "hybrid": "Hybride",
+        "onsite": "Sur site"
+      },
+      "applicationSource": {
+        "public_form": "Page carrière",
+        "career_page": "Page carrière",
+        "portal": "Portail candidat",
+        "api": "API",
+        "sourced": "Sourcé",
+        "csv_import": "Import CSV",
+        "manual": "Ajouté manuellement",
+        "referral": "Recommandation",
+        "linkedin": "LinkedIn",
+        "indeed": "Indeed",
+        "agency": "Agence",
+        "direct_apply": "Candidature directe",
+        "internal": "Interne",
+        "email": "E-mail",
+        "event": "Événement"
+      }
     }
   },
   "server": {
@@ -12313,6 +12399,7 @@
         "invalidSettings": "Paramètres invalides.",
         "resendKeyRequired": "Ajoutez une clé API Resend avant d’activer.",
         "webhookSecretRequired": "Ajoutez un secret de webhook avant d’activer.",
+        "webhookSecretTooShort": "Le secret du webhook doit comporter au moins {min} caractères.",
         "invalidReplyDomain": "Saisissez un domaine de réponse valide, par exemple replies.example.com.",
         "enterApiKeyToTest": "Saisissez une clé API à tester.",
         "enterSmtpHostAndPortToTest": "Saisissez un hôte et un port SMTP à tester.",
@@ -12386,6 +12473,7 @@
         "localPartRequired": "Saisissez une partie locale.",
         "localPartTooLong": "Limitez-la à 64 caractères.",
         "localPartFormat": "Lettres minuscules, chiffres et points uniquement.",
+        "invalidDisplayName": "Le nom d’affichage ne peut pas contenir < > \" @ ni de sauts de ligne, et doit comporter moins de 100 caractères.",
         "invalidLocalPart": "Partie locale invalide.",
         "memberNotFound": "Membre introuvable.",
         "localPartTaken": "Cette partie locale est déjà utilisée.",
@@ -12592,7 +12680,15 @@
         "invalidEncoding": "Encodage de la signature vectorielle invalide."
       },
       "data": {
-        "workspaceAssociation": "Espace de travail"
+        "workspaceAssociation": "Espace de travail",
+        "associationType": {
+          "candidate": "Candidat",
+          "job": "Poste",
+          "application": "Candidature",
+          "offer": "Offre",
+          "workspace": "Espace de travail",
+          "other": "Élément lié"
+        }
       }
     },
     "esign": {
@@ -12661,6 +12757,8 @@
         "reminderPending": "Un rappel est déjà en cours d’envoi.",
         "otpNotRequired": "Le code à usage unique n’est pas requis pour ce lien de signature.",
         "codeRecentlySent": "Un code vient d’être envoyé. Patientez un instant avant d’en demander un autre.",
+        "tooManyCodes": "Trop de codes ont été demandés. Réessayez dans une heure.",
+        "tooManyAttempts": "Trop de tentatives de vérification. Réessayez dans une heure.",
         "challengeFailed": "Impossible de créer la vérification.",
         "invalidCode": "Code de vérification invalide.",
         "invalidOrExpired": "Code de vérification invalide ou expiré."
@@ -12683,6 +12781,8 @@
         "applicationNotFound": "Candidature introuvable.",
         "stageUnavailable": "Cette étape est archivée ou n’appartient pas à cette candidature.",
         "unableToSaveEvaluation": "Impossible d’enregistrer l’évaluation.",
+        "interviewFeedbackNotYet": "Les avis sur cet entretien s’ouvrent une fois celui-ci terminé.",
+        "interviewFeedbackNotHeld": "Cet entretien a été annulé ou le candidat ne s’est pas présenté : il n’y a pas d’avis à donner.",
         "unableToAddTag": "Impossible d’ajouter l’étiquette.",
         "unableToRemoveTag": "Impossible de retirer l’étiquette.",
         "noMatchingCandidates": "Aucun candidat correspondant.",
@@ -13000,6 +13100,7 @@
         "invalidDecline": "Choisissez une raison pour refuser cette offre.",
         "offerNotFound": "Offre introuvable.",
         "offerNotWaiting": "Cette offre n’attend plus votre réponse.",
+        "offerExpired": "La date limite de réponse à cette offre est dépassée. Contactez l’équipe si vous souhaitez tout de même répondre.",
         "declineFailed": "Impossible de refuser l’offre. Réessayez."
       },
       "interviewActions": {
@@ -13152,6 +13253,7 @@
         "applicationNotFound": "Candidature introuvable.",
         "applicationNotActive": "Seules les candidatures actives peuvent recevoir une offre.",
         "activeOfferExists": "Cette candidature a déjà une offre active.",
+        "offerStageRequired": "Une offre ne peut être créée que lorsque la candidature est à l’étape Offre. Faites d’abord passer la candidature à l’étape Offre.",
         "offerNotDraft": "Cette offre n’est plus un brouillon.",
         "documentsNotAccessible": "Un ou plusieurs documents sélectionnés sont inaccessibles.",
         "invalidOffer": "Cette offre n’est pas valide.",
@@ -13310,7 +13412,8 @@
         "permissionDenied": "Vous n’avez pas l’autorisation d’effectuer cette modification.",
         "decisionRequiredRejected": "Cette étape refuse les candidats. Refusez la candidature et choisissez un motif au lieu de la déplacer.",
         "decisionRequiredHired": "Cette étape embauche les candidats. Confirmez l’embauche au lieu de déplacer la candidature.",
-        "offerSigningRevocationFailed": "La demande de signature d’une offre ouverte n’a pas pu être révoquée ; rien n’a donc été modifié. Réessayez, ou retirez d’abord l’offre."
+        "offerSigningRevocationFailed": "La demande de signature d’une offre ouverte n’a pas pu être révoquée ; rien n’a donc été modifié. Réessayez, ou retirez d’abord l’offre.",
+        "hireNeedsAcceptedOffer": "L’embauche nécessite une offre acceptée. Enregistrez d’abord l’acceptation du candidat, ou utilisez « Embaucher sans offre » en indiquant un motif."
       },
       "emails": {
         "notQueued": "L’e-mail au candidat n’a pas pu être mis en file d’attente, il ne sera donc pas envoyé automatiquement. Envoyez-le manuellement ou consultez Paramètres → E-mail → Journal de livraison.",
