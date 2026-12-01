@@ -39,12 +39,19 @@ const MODE_ICON: Record<
 };
 
 /**
- * One neutral fill for every interview: the mode icon already says video,
- * phone or on-site, and clay is the warning colour. What the style does
- * carry is the state: past interviews are muted, canceled ones struck
- * through, and one that ended without an outcome gets a warning dot.
+ * Each interview mode keeps its own soft fill, as Harly always had, so a month
+ * reads at a glance: video on the lime wash, phone on the cool quiet fill,
+ * on-site on warm kraft. None of them is a status colour (clay is the warning
+ * tone, so on-site no longer uses it). The mode icon repeats the meaning for
+ * anyone who cannot tell the fills apart. The state is carried on top: past
+ * interviews are muted, canceled ones struck through, and one that ended
+ * without an outcome gets a warning dot.
  */
-const EVENT_FILL = "bg-card-inset text-near-ink";
+const MODE_FILL: Record<InterviewMode, string> = {
+  video: "bg-lime-wash text-near-ink",
+  phone: "bg-status-quiet text-status-quiet-ink",
+  onsite: "bg-soft-kraft text-near-ink",
+};
 
 type EventState = "upcoming" | "past" | "needsOutcome" | "canceled";
 
@@ -58,9 +65,9 @@ function eventState(
   return "past";
 }
 
-function eventClass(state: EventState) {
+function eventClass(state: EventState, mode: InterviewMode) {
   return cn(
-    EVENT_FILL,
+    MODE_FILL[mode],
     state === "past" && "opacity-60",
     state === "canceled" && "line-through opacity-50",
   );
@@ -424,7 +431,7 @@ export function CalendarBoard({
                             <span
                               className={cn(
                                 "inline-flex size-7 shrink-0 items-center justify-center rounded-full",
-                                eventClass(eventState(iv, now)),
+                                eventClass(eventState(iv, now), iv.mode),
                               )}
                             >
                               <ModeIcon className="size-3.5" />
@@ -470,7 +477,7 @@ export function CalendarBoard({
                         href={`/dashboard/candidates/${iv.candidateId}`}
                         className={cn(
                           "block rounded-[var(--radius-inner)] px-2 py-1.5 text-xs transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
-                          eventClass(eventState(iv, now)),
+                          eventClass(eventState(iv, now), iv.mode),
                         )}
                       >
                         <span className="flex items-center gap-1 font-medium tabular-nums">
@@ -574,7 +581,7 @@ export function CalendarBoard({
                           key={iv.id}
                           className={cn(
                             "flex items-center gap-1 truncate rounded-full px-2 py-0.5 text-micro font-medium",
-                            eventClass(eventState(iv, now)),
+                            eventClass(eventState(iv, now), iv.mode),
                           )}
                         >
                           <ModeIcon className="size-3 shrink-0" />
@@ -663,7 +670,7 @@ export function CalendarBoard({
                             <span
                               className={cn(
                                 "inline-flex size-7 shrink-0 items-center justify-center rounded-full",
-                                eventClass(eventState(iv, now)),
+                                eventClass(eventState(iv, now), iv.mode),
                               )}
                             >
                               <ModeIcon className="size-3.5" />
