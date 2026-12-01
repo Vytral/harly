@@ -201,11 +201,13 @@ export function CandidateCard({
         pending && "opacity-70",
       )}
     >
-      <div className="flex items-center gap-2.5">
+      <div className="relative flex items-center gap-2.5">
+        {/* The checkbox sits over the avatar (on hover, focus or once
+            selected), so it reserves no space of its own. */}
         <span
           onClick={(event) => event.stopPropagation()}
           className={cn(
-            "shrink-0 transition-opacity",
+            "absolute left-0 top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-pure-snow transition-opacity",
             selected
               ? "opacity-100"
               : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
@@ -231,7 +233,7 @@ export function CandidateCard({
             size="sm"
           />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[14px] font-medium leading-tight text-near-ink">
+            <p className="truncate text-body font-medium leading-tight text-near-ink">
               {fullName}
             </p>
             <div className="mt-1 flex min-w-0 items-center gap-2 overflow-hidden">

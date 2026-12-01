@@ -7480,7 +7480,6 @@
         "scoredOnly": "{count, plural, one {Scored # candidate} other {Scored # candidates}}",
         "scoredWithFailures": "{count, plural, one {Scored # candidate · {failed} failed} other {Scored # candidates · {failed} failed}}",
         "everyoneScored": "Everyone is already scored.",
-        "heading": "Harly can suggest an order",
         "allRated": "{count, plural, one {All # active applicant rated. Yours to overrule.} other {All # active applicants rated. Yours to overrule.}}",
         "notRatedYet": "{unscored} of {total} not rated yet for {jobTitle}.",
         "evaluating": "Evaluating…",
@@ -7494,7 +7493,9 @@
         "scoreTitle": "{source}. {basis}",
         "basedOnResume": "Based on resume + profile",
         "profileOnly": "Profile only. No readable resume",
-        "basisNote": "Based on each candidate's resume and answers against this job. Harly can be wrong. You decide."
+        "basisNote": "Based on each candidate's resume and answers against this job. Harly can be wrong. You decide.",
+        "dismiss": "Hide until more candidates need a rating",
+        "heading": "Suggested order"
       },
       "PipelineJobSelect": {
         "switchJob": "Switch job"
@@ -7508,7 +7509,9 @@
         "showMore": "Show {count} more",
         "dropToMove": "Drop to move here",
         "empty": "Empty",
-        "selectColumn": "Select all in this column"
+        "selectColumn": "Select all in this column",
+        "expandColumn": "Show {name}",
+        "collapseColumn": "Fold"
       },
       "AddStageForm": {
         "heading": "Add a stage",
@@ -7520,8 +7523,6 @@
         "submit": "Add stage"
       },
       "PipelineList": {
-        "filterByStage": "Filter by stage",
-        "all": "All",
         "searchPlaceholder": "Search candidates…",
         "searchLabel": "Search candidates",
         "selectedCount": "{count, plural, one {# selected} other {# selected}}",
@@ -7540,7 +7541,6 @@
         "openProfile": "Open {name} profile",
         "unknownStage": "Unknown stage",
         "applied": "Applied <date></date>",
-        "emailVia": "{email} · via {source}",
         "noCandidates": "No candidates in this view.",
         "actionsFor": "Actions for {name}",
         "viewProfile": "View profile",
@@ -7550,7 +7550,14 @@
         "rejectItem": "Reject",
         "reactivateItem": "Reactivate",
         "withdrawItem": "Mark withdrawn",
-        "overSla": "No movement: over the stage SLA"
+        "stageFilter": "Stage",
+        "allCount": "All ({count})",
+        "stageCount": "{stage} ({count})",
+        "candidateHeader": "Candidate",
+        "ownerHeader": "Owner",
+        "nextInterviewHeader": "Next interview",
+        "lastActivityHeader": "Last activity",
+        "actionsHeader": "Actions"
       },
       "PipelineBoard": {
         "showMoreAria": "Show {count} more applications in {stage}",
@@ -7564,12 +7571,12 @@
         "stageFallback": "stage",
         "searchPlaceholder": "Search candidates…",
         "searchLabel": "Search candidates",
-        "allStatuses": "All statuses",
+        "allStatuses": "All",
         "statusActive": "Active",
         "statusHired": "Hired",
         "statusRejected": "Rejected",
         "statusWithdrawn": "Withdrawn",
-        "filterByStatus": "Filter by status",
+        "filterByStatus": "Status",
         "hideEmpty": "Hide empty",
         "selectedCount": "{count, plural, one {# selected} other {# selected}}",
         "moveToStage": "Move to stage",
@@ -7635,10 +7642,12 @@
         "slaHelp": "An active candidate who stays here this long is flagged as no movement. Leave it empty for the default of 14 days."
       },
       "PipelineSummaryCard": {
-        "active": "active",
-        "ratedGoodFit": "rated a good fit",
-        "notRated": "not rated",
-        "overSla": "Over SLA"
+        "active": "Active",
+        "ratedGoodFit": "Rated a good fit",
+        "notRated": "Not rated",
+        "overSla": "Past stage limit",
+        "label": "Pipeline summary",
+        "overSlaHint": "Need a decision or a move"
       },
       "PipelineViewToggle": {
         "list": "List",

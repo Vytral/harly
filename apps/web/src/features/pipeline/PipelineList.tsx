@@ -11,11 +11,8 @@ import { stageLabel } from "@/features/pipeline/stage-label";
 import {
   ArrowRightLeft,
   CheckCircle2,
-  Mail,
   MoreHorizontal,
   RotateCcw,
-  Search,
-  User,
   UserMinus,
   UserPlus,
   XCircle,
@@ -32,7 +29,6 @@ import { matchesSearch } from "@/features/pipeline/board-state";
 import { matchesOwnership } from "@/features/pipeline/board-filters";
 import { OwnershipFilterToggles } from "@/features/pipeline/OwnershipFilterToggles";
 import { AssignOwnerDialog } from "@/features/candidates/AssignOwnerDialog";
-import { isOverSla } from "@/features/pipeline/sla";
 import { useMirrorToUrl } from "@/features/pipeline/url-state";
 import {
   RejectDialog,
@@ -43,8 +39,16 @@ import type {
   PipelineApplication,
   PipelineStage,
 } from "@/features/pipeline/data";
-import { ApplicationStatusBadge } from "@/components/ui/StatusBadge";
-import { PipelineSpine } from "@/components/ui/PipelineSpine";
+import { StatusPill } from "@/components/ui/status-pill";
+import { EmptyState } from "@/components/ui/empty-state";
+import { FilterBar, FilterChip, SearchPill } from "@/components/ui/data-table";
+import {
+  DaysInStageCell,
+  LastActivityCell,
+  NextInterviewCell,
+} from "@/features/pipeline/application-cells";
+import { useApplicationStatusLabel } from "@/features/pipeline/use-labels";
+import { applicationTone } from "@/lib/status-tone";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -60,7 +64,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { ShortDate } from "@/lib/date-hydration";
 import { bulkHireBlock } from "@/features/applications/next-steps";
 import { WithGateReason } from "@/features/applications/gate-ui";
@@ -69,6 +72,10 @@ import {
   type HireWithoutOfferTarget,
 } from "@/features/applications/HireWithoutOfferDialog";
 import { cn } from "@/lib/utils";
+
+/** Checkbox · candidate · stage · owner · next interview · last activity · actions. */
+const ROW_GRID =
+  "grid items-center gap-x-4 px-4 sm:px-5 grid-cols-[1rem_minmax(0,1fr)_2rem] md:grid-cols-[1rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_2rem] lg:grid-cols-[1rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1fr)_2rem] xl:grid-cols-[1rem_minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1fr)_minmax(0,0.8fr)_2rem]";
 
 type PipelineListProps = {
   stages: PipelineStage[];
@@ -109,6 +116,7 @@ export function PipelineList({
   const [rejectTargets, setRejectTargets] = useState<RejectTarget[]>([]);
   const [hireWithoutOffer, setHireWithoutOffer] = useState<HireWithoutOfferTarget | null>(null);
   const t = useTranslations("features.pipeline.PipelineList");
+  const statusLabel = useApplicationStatusLabel();
   const labels = useEnumLabels();
   const tGate = useTranslations("features.applications.gating");
   const confirmMessages = useTranslations("labels.pipeline.confirmation");
@@ -143,14 +151,6 @@ export function PipelineList({
   );
   const orderedStages = useMemo(
     () => stages.slice().sort((a, b) => a.order - b.order),
-    [stages],
-  );
-  const orderedSpineStages = useMemo(
-    () =>
-      stages
-        .slice()
-        .sort((a, b) => a.order - b.order)
-        .map((s) => ({ id: s.id, name: s.name, kind: s.kind })),
     [stages],
   );
 
@@ -320,29 +320,24 @@ export function PipelineList({
 
   return (
     <Card className="gap-0 py-0">
-      {/* Toolbar: pill stage tabs + search */}
-      <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
-        <div
-          role="tablist"
-          aria-label={t("filterByStage")}
-          className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto"
-        >
-          <StageTab
-            label={t("all")}
-            count={applications.length}
-            active={activeStage === ALL}
-            onClick={() => setActiveStage(ALL)}
-          />
-          {orderedStages.map((stage) => (
-              <StageTab
-                key={stage.id}
-                label={stageLabel(stage.name, tStages)}
-                count={counts.get(stage.id) ?? 0}
-                active={activeStage === stage.id}
-                onClick={() => setActiveStage(stage.id)}
-              />
-            ))}
-        </div>
+      {/* Toolbar: stage filter, ownership toggles, search */}
+      <FilterBar>
+        <FilterChip
+          label={t("stageFilter")}
+          value={activeStage}
+          onChange={setActiveStage}
+          allValue={ALL}
+          options={[ALL, ...orderedStages.map((stage) => stage.id)]}
+          labelMap={{
+            [ALL]: t("allCount", { count: applications.length }),
+            ...Object.fromEntries(
+              orderedStages.map((stage) => [
+                stage.id,
+                t("stageCount", { stage: stageLabel(stage.name, tStages), count: counts.get(stage.id) ?? 0 }),
+              ]),
+            ),
+          }}
+        />
         <OwnershipFilterToggles
           mine={mine}
           overSla={overSla}
@@ -355,17 +350,14 @@ export function PipelineList({
             setSelected(new Set());
           }}
         />
-        <div className="relative w-full sm:w-64">
-          <Search aria-hidden className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-soft-ink" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t("searchPlaceholder")}
-            aria-label={t("searchLabel")}
-            className="h-9 rounded-full border-transparent bg-card-inset pl-9 shadow-none"
-          />
-        </div>
-      </div>
+        <SearchPill
+          value={query}
+          onChange={setQuery}
+          placeholder={t("searchPlaceholder")}
+          label={t("searchLabel")}
+          className="sm:ml-auto"
+        />
+      </FilterBar>
 
       {/* Bulk bar */}
       {selectedIds.length > 0 ? (
@@ -439,17 +431,21 @@ export function PipelineList({
         </div>
       ) : null}
 
-      {/* Rows */}
-      <div className="overflow-hidden rounded-b-[var(--radius-card)]">
-        <div className="flex items-center gap-3 border-y border-hairline px-4 py-2.5 sm:px-5">
+      {/* Rows: candidate · stage and days there · owner · next interview · last activity */}
+      <div className="overflow-hidden rounded-b-[var(--radius-card)] border-t border-hairline">
+        <div className={cn(ROW_GRID, "h-10 bg-card-inset text-caption font-medium text-soft-ink")}>
           <Checkbox
             id={selectAllId}
             checked={allVisibleSelected}
             onCheckedChange={toggleAll}
             aria-label={t("selectAllVisible", { count: filtered.length })}
           />
-          <label htmlFor={selectAllId} className="text-[12.5px] font-medium text-soft-ink">{t("selectAllVisible", { count: filtered.length })}</label>
-          <span className="type-col-head ml-auto hidden uppercase sm:block">{t("stageHeader")}</span>
+          <span>{t("candidateHeader")}</span>
+          <span className="hidden md:block">{t("stageHeader")}</span>
+          <span className="hidden lg:block">{t("ownerHeader")}</span>
+          <span className="hidden md:block">{t("nextInterviewHeader")}</span>
+          <span className="hidden xl:block">{t("lastActivityHeader")}</span>
+          <span className="sr-only">{t("actionsHeader")}</span>
         </div>
         <div className="divide-y divide-hairline">
           {filtered.map((a) => {
@@ -458,6 +454,7 @@ export function PipelineList({
             const currentStage = stageById.get(a.currentStageId);
             const href = candidateHref(a.candidateId, origin, a.id);
             const stageName = currentStage?.name ?? t("unknownStage");
+            const active = a.status === "active";
             return (
               <div
                 key={a.id}
@@ -473,7 +470,10 @@ export function PipelineList({
                     router.push(href as Route);
                   }
                 }}
-                className="group grid cursor-pointer grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3.5 transition-colors hover:bg-row-wash/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-near-ink data-[state=selected]:bg-lime-wash sm:px-5 sm:grid-cols-[auto_minmax(0,1.4fr)_minmax(0,1fr)_auto]"
+                className={cn(
+                  ROW_GRID,
+                  "group min-h-16 cursor-pointer py-2.5 transition-colors hover:bg-row-wash/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-near-ink data-[state=selected]:bg-lime-wash",
+                )}
               >
                 <div onClick={(e) => e.stopPropagation()}>
                   <Checkbox
@@ -494,41 +494,55 @@ export function PipelineList({
                     size="sm"
                   />
                   <div className="min-w-0">
-                    <p className="truncate font-medium text-near-ink">
-                      {fullName}
-                    </p>
-                    <p className="truncate text-xs text-soft-ink">
-                      {a.source ? t("emailVia", { email: a.candidateEmail, source: labels.applicationSource(a.source) }) : a.candidateEmail}
+                    <p className="truncate text-body font-medium text-near-ink">{fullName}</p>
+                    <p className="truncate text-caption text-soft-ink">
+                      {a.source ? labels.applicationSource(a.source) : a.candidateEmail}
+                      {" · "}
+                      {t.rich("applied", { date: () => <ShortDate value={a.appliedAt} /> })}
                     </p>
                   </div>
                 </Link>
-                <div className="col-start-2 min-w-0 sm:col-auto">
-                  <p className="text-xs font-medium text-near-ink">{stageLabel(stageName, tStages)}</p>
-                  <PipelineSpine
-                    current={stageName}
-                    currentId={a.currentStageId}
-                    currentKind={currentStage?.kind ?? null}
-                    stages={orderedSpineStages}
-                    className="mt-1.5 max-w-40"
-                  />
-                  <p className="mt-1 text-xs text-soft-ink">
-                    {t.rich("applied", { date: () => <ShortDate value={a.appliedAt} /> })}
-                    {a.ownerName ? ` · ${tOwner("ownerChip", { name: a.ownerName })}` : ""}
-                  </p>
-                  {isOverSla({
-                    status: a.status,
-                    enteredAt: a.lastStageMovedAt ?? a.createdAt,
-                    slaDays: a.slaDays,
-                  }) ? (
-                    <p className="mt-0.5 text-xs font-medium text-warning-clay">{t("overSla")}</p>
-                  ) : null}
+                <div className="hidden min-w-0 md:block">
+                  {active ? (
+                    <>
+                      <p className="truncate text-body text-near-ink">{stageLabel(stageName, tStages)}</p>
+                      <DaysInStageCell
+                        enteredAt={a.lastStageMovedAt ?? a.createdAt}
+                        slaDays={a.slaDays}
+                        className="text-caption"
+                      />
+                    </>
+                  ) : (
+                    <StatusPill tone={applicationTone(a.status) ?? "neutral"} size="sm">
+                      {statusLabel(a.status)}
+                    </StatusPill>
+                  )}
+                </div>
+                <div className="hidden min-w-0 truncate text-small lg:block">
+                  {a.ownerName ? (
+                    <span className="text-near-ink">{a.ownerName}</span>
+                  ) : (
+                    <span className="text-faint-ink">—</span>
+                  )}
+                </div>
+                <div className="hidden min-w-0 md:block">
+                  {active ? (
+                    <NextInterviewCell
+                      nextInterviewAt={a.nextInterviewAt}
+                      needsOutcome={a.interviewNeedsOutcome}
+                    />
+                  ) : (
+                    <span className="text-small text-faint-ink">—</span>
+                  )}
+                </div>
+                <div className="hidden min-w-0 xl:block">
+                  <LastActivityCell at={a.lastActivityAt} />
                 </div>
                 <div
-                  className="col-start-2 flex items-center gap-1 sm:col-auto sm:self-center"
+                  className="flex items-center justify-end"
                   onClick={(e) => e.stopPropagation()}
                   onKeyDown={(e) => e.stopPropagation()}
                 >
-                  <ApplicationStatusBadge status={a.status} />
                   <RowActions
                     name={fullName}
                     status={a.status}
@@ -546,11 +560,8 @@ export function PipelineList({
             );
           })}
           {filtered.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 px-6 py-14 text-center">
-              <Search className="size-5 text-faint-ink" />
-              <p className="text-sm text-soft-ink">
-                {t("noCandidates")}
-              </p>
+            <div className="px-5 py-4">
+              <EmptyState variant="inline" title={t("noCandidates")} />
             </div>
           ) : null}
         </div>
@@ -631,20 +642,17 @@ function RowActions({
       <DropdownMenuContent align="end" className="min-w-52">
         <DropdownMenuItem asChild>
           <Link href={profileHref as Route}>
-            <User className="size-4" />
             {t("viewProfile")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href={emailHref as Route}>
-            <Mail className="size-4" />
             {t("sendEmail")}
           </Link>
         </DropdownMenuItem>
         {active ? (
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>
-              <ArrowRightLeft className="size-4" />
               {t("moveToStageItem")}
             </DropdownMenuSubTrigger>
             <DropdownMenuSubContent>
@@ -678,7 +686,6 @@ function RowActions({
           </>
         ) : reopenable ? (
           <DropdownMenuItem onSelect={() => onStatus("active")}>
-            <RotateCcw className="size-4" />
             {t("reactivateItem")}
           </DropdownMenuItem>
         ) : null}
@@ -687,39 +694,3 @@ function RowActions({
   );
 }
 
-function StageTab({
-  label,
-  count,
-  active,
-  onClick,
-}: {
-  label: string;
-  count: number;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={cn(
-        "flex h-9 shrink-0 items-center gap-2 rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
-        active
-          ? "bg-near-ink text-pure-snow"
-          : "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink",
-      )}
-    >
-      {label}
-      <span
-        className={cn(
-          "min-w-5 rounded-full px-1.5 text-center text-[11px] tabular-nums",
-          active ? "bg-pure-snow/20 text-pure-snow" : "bg-pure-snow text-soft-ink",
-        )}
-      >
-        {count}
-      </span>
-    </button>
-  );
-}
