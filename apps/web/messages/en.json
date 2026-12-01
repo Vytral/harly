@@ -11279,7 +11279,8 @@
         "withdrawDescription": "{count, plural, one {The selected application is} other {The # selected applications are}} closed as withdrawn. No rejection email is sent.",
         "withdrawSingleTitle": "Mark {name}’s application for {job} as withdrawn?",
         "withdrawSingleDescription": "The candidate withdrew. No rejection email is sent.",
-        "withdrawConfirm": "Mark withdrawn"
+        "withdrawConfirm": "Mark withdrawn",
+        "hireSingleConfirm": "Mark as hired"
       },
       "stages": {
         "applied": "Applied",

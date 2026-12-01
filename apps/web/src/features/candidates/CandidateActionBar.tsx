@@ -295,6 +295,7 @@ export function CandidateActionBar({
     onRequestReject: () => setRejectOpen(true),
     hireNeedsReason: gates?.hire.state !== "allowed" && gates?.hireWithoutOffer.state === "allowed",
     onRequestHireWithoutOffer: () => setHireWithoutOfferOpen(true),
+    avatarUrl: candidate.avatarUrl ?? null,
   });
   const scheduleRef = useRef<HTMLSpanElement>(null);
   const editRef = useRef<HTMLSpanElement>(null);
@@ -747,6 +748,8 @@ export function CandidateActionBar({
             applicationId: focused.applicationId,
             candidateName: name,
             jobTitle: focused.jobTitle,
+            avatarUrl: candidate.avatarUrl ?? null,
+            stageName: focused.currentStageName,
           }}
           onHired={() => router.refresh()}
         />
