@@ -72,6 +72,13 @@ to hire and `applications_reject` (with a reason and an explicit `sendEmail`)
 to reject. `sendEmail` on `applications_set_status` only applies when reopening
 an application (`active`): it emails the stage update, and defaults to false.
 
+`applications_move_stage` and `applications_bulk_move` email the candidate the
+stage update when the move is forward and the destination stage has candidate
+updates on, the same rule as the REST API. They have no option to turn it off,
+so tell the user before moving someone into such a stage. Moves made in the
+Harly dashboard (and by Harly's built-in assistant) are quiet unless the person
+chooses to email the candidate.
+
 Hiring follows the pipeline. `applications_set_status` with `hired` needs an
 accepted offer on each application; without one it fails unless you pass
 `withoutOfferReason` with the reason the user gave, which is recorded in the

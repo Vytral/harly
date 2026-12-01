@@ -58,6 +58,8 @@ import { AssignOwnerDialog } from "@/features/candidates/AssignOwnerDialog";
 import { OwnershipFilterToggles } from "@/features/pipeline/OwnershipFilterToggles";
 import { decisionConfirmCopy } from "@/features/pipeline/confirmation";
 import { terminalOutcomeOfStage } from "@/features/pipeline/terminal-stage";
+import { stageMoveOffersEmail } from "@/features/pipeline/stage-email-offer";
+import { StageEmailMoveDialog } from "@/features/pipeline/StageEmailMoveDialog";
 import {
   boardFilterParams,
   matchesOwnership,
@@ -208,6 +210,7 @@ export function PipelineBoard({
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectTargets, setRejectTargets] = useState<PipelineApplication[]>([]);
   const [hireWithoutOffer, setHireWithoutOffer] = useState<HireWithoutOfferTarget | null>(null);
+  const [emailMove, setEmailMove] = useState<{ stageId: string; applicationIds: string[] } | null>(null);
   const tGate = useTranslations("features.applications.gating");
   const [error, setError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -595,16 +598,43 @@ export function PipelineBoard({
       return;
     }
 
+    // Quiet unless the recruiter opts in; a stage that suggests an email
+    // (forward move for anyone selected) asks first.
+    const offersEmail = selectedApplications.some((application) =>
+      stageMoveOffersEmail({
+        fromOrder: stages.find((stage) => stage.id === application.currentStageId)?.order ?? null,
+        toStage: {
+          order: toStage.order,
+          candidateUpdatesEnabled: toStage.emailConfig.candidateUpdatesEnabled,
+        },
+      }),
+    );
+    if (offersEmail) {
+      setEmailMove({ stageId: toStageId, applicationIds });
+      return;
+    }
+    enqueueBulkMove(toStageId, applicationIds, false);
+  }
+
+  function enqueueBulkMove(
+    toStageId: string,
+    applicationIds: string[],
+    notifyCandidate: boolean,
+  ) {
+    const toStage = stages.find((stage) => stage.id === toStageId);
+    const first = selectedApplications.find((application) => applicationIds.includes(application.id));
+    if (!toStage || !first) return;
     enqueueOperation({
       kind: "bulkMove",
       id: newOperationId(),
-      workspaceId: selectedApplications[0].workspaceId,
+      workspaceId: first.workspaceId,
       subject: boardMessages("candidateCount", { count: applicationIds.length }),
       issuedAt: new Date().toISOString(),
       applicationIds,
       toStageId,
       toStageName: toStage.name,
       outcome: outcomeForStage(toStage),
+      notifyCandidate,
     });
     revealUpTo(
       toStageId,
@@ -943,6 +973,27 @@ export function PipelineBoard({
           jobTitle: application.jobTitle,
         }))}
         onConfirm={(decision) => enqueueStatus(rejectTargets, "rejected", decision)}
+      />
+
+      <StageEmailMoveDialog
+        open={emailMove !== null}
+        onOpenChange={(open) => {
+          if (!open) setEmailMove(null);
+        }}
+        workspaceId={applications[0]?.workspaceId ?? ""}
+        stageId={emailMove?.stageId ?? ""}
+        stageName={
+          emailMove
+            ? localizeStageName(stages.find((stage) => stage.id === emailMove.stageId)?.name ?? "", stageNames)
+            : ""
+        }
+        applicationIds={emailMove?.applicationIds ?? []}
+        pending={false}
+        onConfirm={(notify) => {
+          if (!emailMove) return;
+          enqueueBulkMove(emailMove.stageId, emailMove.applicationIds, notify);
+          setEmailMove(null);
+        }}
       />
 
       <HireWithoutOfferDialog

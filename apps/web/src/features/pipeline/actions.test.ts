@@ -4,6 +4,8 @@ const mocks = vi.hoisted(() => ({
   getWorkspaceContext: vi.fn(),
   sessionTransitionActor: vi.fn(),
   transitionApplications: vi.fn(),
+  requireApplicationPermission: vi.fn(),
+  sendStageUpdateForLastMove: vi.fn(),
 }));
 
 vi.mock("@/features/workspaces/context", () => ({
@@ -12,6 +14,11 @@ vi.mock("@/features/workspaces/context", () => ({
 vi.mock("@/features/workspaces/permissions-server", () => ({
   requirePermission: vi.fn(),
   requireJobPermission: vi.fn(),
+  requireApplicationPermission: mocks.requireApplicationPermission,
+}));
+vi.mock("@/features/pipeline/stage-notify", () => ({
+  sendStageUpdateForLastMove: mocks.sendStageUpdateForLastMove,
+  previewStageUpdateEmail: vi.fn(),
 }));
 vi.mock("@/features/pipeline/session-actor", () => ({
   sessionTransitionActor: mocks.sessionTransitionActor,
@@ -28,6 +35,7 @@ import { TransitionError } from "@/features/applications/transitions";
 
 import {
   bulkMoveApplications,
+  emailCandidateStageUpdate,
   moveApplicationInPipeline,
   updateApplicationStatus,
 } from "./actions";
@@ -187,5 +195,84 @@ describe("updateApplicationStatus", () => {
       success: false,
       code: "offerSigningRevocationFailed",
     });
+  });
+});
+
+describe("who is emailed by a move", () => {
+  it("passes the recruiter's choice to the core for a single move", async () => {
+    await moveApplicationInPipeline({
+      workspaceId: WORKSPACE_ID,
+      applicationId: "a1",
+      fromStageId: "s1",
+      toStageId: "s2",
+      orderedApplicationIds: [],
+      notifyCandidate: false,
+    });
+    expect(lastTransition().transition.notifyCandidate).toBe(false);
+
+    await moveApplicationInPipeline({
+      workspaceId: WORKSPACE_ID,
+      applicationId: "a1",
+      fromStageId: "s1",
+      toStageId: "s2",
+      orderedApplicationIds: [],
+      notifyCandidate: true,
+    });
+    expect(lastTransition().transition.notifyCandidate).toBe(true);
+  });
+
+  it("passes the choice for a bulk move", async () => {
+    await bulkMoveApplications({
+      workspaceId: WORKSPACE_ID,
+      applicationIds: ["a", "b"],
+      toStageId: "s",
+      notifyCandidate: true,
+    });
+    expect(lastTransition().transition.notifyCandidate).toBe(true);
+  });
+
+  it("leaves the stage setting in charge when a caller sends no choice (MCP, assistant defaults)", async () => {
+    await moveApplicationInPipeline({
+      workspaceId: WORKSPACE_ID,
+      applicationId: "a1",
+      fromStageId: null,
+      toStageId: "s2",
+      orderedApplicationIds: [],
+    });
+    expect("notifyCandidate" in lastTransition().transition).toBe(false);
+    await bulkMoveApplications({ workspaceId: WORKSPACE_ID, applicationIds: ["a"], toStageId: "s" });
+    expect("notifyCandidate" in lastTransition().transition).toBe(false);
+  });
+});
+
+describe("emailCandidateStageUpdate", () => {
+  const input = { workspaceId: WORKSPACE_ID, applicationId: "a1", stageId: "s2" };
+
+  it("sends the update for the move the toast is about", async () => {
+    mocks.requireApplicationPermission.mockResolvedValue(undefined);
+    mocks.sendStageUpdateForLastMove.mockResolvedValue({ sent: true });
+    expect(await emailCandidateStageUpdate(input)).toEqual({ success: true, emailWarning: undefined });
+    expect(mocks.requireApplicationPermission).toHaveBeenCalledWith("candidates:move", "a1");
+    expect(mocks.sendStageUpdateForLastMove).toHaveBeenCalledWith({ ...input, actorUserId: "user-1" });
+  });
+
+  it("refuses without the move permission and sends nothing", async () => {
+    mocks.requireApplicationPermission.mockRejectedValue(new Error("nope"));
+    expect(await emailCandidateStageUpdate(input)).toMatchObject({ success: false, code: "permissionDenied" });
+    expect(mocks.sendStageUpdateForLastMove).not.toHaveBeenCalled();
+  });
+
+  it("refuses another workspace", async () => {
+    expect(await emailCandidateStageUpdate({ ...input, workspaceId: "other" })).toMatchObject({
+      success: false,
+      code: "permissionDenied",
+    });
+    expect(mocks.sendStageUpdateForLastMove).not.toHaveBeenCalled();
+  });
+
+  it("tells the recruiter when the candidate moved on", async () => {
+    mocks.requireApplicationPermission.mockResolvedValue(undefined);
+    mocks.sendStageUpdateForLastMove.mockResolvedValue({ sent: false, reason: "notCurrent" });
+    expect(await emailCandidateStageUpdate(input)).toMatchObject({ success: false, code: "invalid" });
   });
 });

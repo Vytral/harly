@@ -7,4 +7,6 @@ export type JobStageOption = {
   /** What the stage means; decisions follow it, never the name. */
   kind: StageKind;
   order: number;
+  /** The stage suggests emailing the candidate who moves into it. */
+  candidateUpdatesEnabled?: boolean;
 };

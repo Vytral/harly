@@ -7,9 +7,15 @@ import { and, eq, isNull } from "drizzle-orm";
 import { db, jobStages } from "@harly/db";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import {
+  requireApplicationPermission,
   requireJobPermission,
   requirePermission,
 } from "@/features/workspaces/permissions-server";
+import {
+  previewStageUpdateEmail,
+  sendStageUpdateForLastMove,
+  type StageUpdatePreview,
+} from "@/features/pipeline/stage-notify";
 import { sessionTransitionActor } from "@/features/pipeline/session-actor";
 import {
   TransitionError,
@@ -29,6 +35,12 @@ type MoveApplicationStageInput = {
   fromStageId: string | null;
   toStageId: string;
   workspaceId: string;
+  /**
+   * Whether this move emails the candidate the stage update. The dashboard
+   * always sends the recruiter's choice (quiet unless they opted in). Omitted:
+   * the stage's own setting decides, as for REST, MCP and automations.
+   */
+  notifyCandidate?: boolean;
 };
 
 type MoveApplicationInPipelineInput = MoveApplicationStageInput & {
@@ -39,6 +51,8 @@ type BulkMoveApplicationsInput = {
   applicationIds: string[];
   toStageId: string;
   workspaceId: string;
+  /** See `MoveApplicationStageInput.notifyCandidate`. */
+  notifyCandidate?: boolean;
 };
 
 type UpdateApplicationStatusInput = {
@@ -101,6 +115,7 @@ type PipelineActionFailureKey =
   | "unableToMoveApplication"
   | "invalidApplicationMove"
   | "unableToMoveApplications"
+  | "stageEmailNotSent"
   | "invalidApplicationStatus"
   | "applicationsNotFound"
   | "invalidRejectionDetails"
@@ -215,6 +230,9 @@ export async function moveApplicationInPipeline(
           input.orderedApplicationIds.length > 0
             ? input.orderedApplicationIds
             : undefined,
+        ...(input.notifyCandidate !== undefined
+          ? { notifyCandidate: input.notifyCandidate }
+          : {}),
       },
     },
     "unableToMoveApplication",
@@ -247,11 +265,77 @@ export async function bulkMoveApplications(
     {
       workspaceId: input.workspaceId,
       applicationIds: input.applicationIds,
-      transition: { kind: "move", toStageId: input.toStageId },
+      transition: {
+        kind: "move",
+        toStageId: input.toStageId,
+        ...(input.notifyCandidate !== undefined
+          ? { notifyCandidate: input.notifyCandidate }
+          : {}),
+      },
     },
     "unableToMoveApplications",
     "bulkMoveApplications",
   );
+}
+
+/**
+ * Email the candidate the stage update for a move that was made quietly (the
+ * "Email candidate" action on the board's toast). Only while the candidate is
+ * still in that stage after a forward move into a stage that offers candidate
+ * emails; it never sends the same update twice.
+ */
+export async function emailCandidateStageUpdate(input: {
+  workspaceId: string;
+  applicationId: string;
+  stageId: string;
+}): Promise<PipelineActionResult> {
+  try {
+    const { organization: workspace, user } = await getWorkspaceContext();
+    if (workspace.id !== input.workspaceId) {
+      return failure("workspaceAccessDenied", { code: "permissionDenied" });
+    }
+    try {
+      await requireApplicationPermission("candidates:move", input.applicationId);
+    } catch {
+      return failure("permissionDenied", { code: "permissionDenied" });
+    }
+    const result = await sendStageUpdateForLastMove({
+      workspaceId: input.workspaceId,
+      applicationId: input.applicationId,
+      stageId: input.stageId,
+      actorUserId: user.id,
+    });
+    if (!result.sent) {
+      return result.reason === "notFound"
+        ? failure("applicationsNotFound", { code: "notFound" })
+        : failure("stageEmailNotSent", { code: "invalid" });
+    }
+    return { success: true, emailWarning: result.emailWarning };
+  } catch (error) {
+    log.error(error, "emailCandidateStageUpdate failed");
+    return failure("stageEmailNotSent", { code: "failed" });
+  }
+}
+
+/**
+ * The subject and template of the stage-update email for this application and
+ * stage, shown before the recruiter chooses to email the candidate. Null when
+ * the application or stage cannot be read.
+ */
+export async function getStageUpdateEmailPreview(input: {
+  workspaceId: string;
+  applicationId: string;
+  stageId: string;
+}): Promise<StageUpdatePreview | null> {
+  try {
+    const { organization: workspace } = await getWorkspaceContext();
+    if (workspace.id !== input.workspaceId) return null;
+    await requireApplicationPermission("candidates:move", input.applicationId);
+    return await previewStageUpdateEmail(input);
+  } catch (error) {
+    log.error(error, "getStageUpdateEmailPreview failed");
+    return null;
+  }
 }
 
 /**

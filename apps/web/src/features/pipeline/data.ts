@@ -304,6 +304,7 @@ export async function listActiveStagesForJobs(
       name: jobStages.name,
       kind: jobStages.kind,
       order: jobStages.order,
+      emailConfig: jobStages.emailConfig,
     })
     .from(jobStages)
     .innerJoin(
@@ -325,10 +326,11 @@ export async function listActiveStagesForJobs(
     .orderBy(asc(jobStages.order));
 
   const byJob: Record<string, JobStageOption[]> = {};
-  for (const { jobId, kind, ...stage } of rows) {
+  for (const { jobId, kind, emailConfig, ...stage } of rows) {
     (byJob[jobId] ??= []).push({
       ...stage,
       kind: effectiveStageKind({ kind, name: stage.name }),
+      candidateUpdatesEnabled: normalizeStageEmailConfig(emailConfig).candidateUpdatesEnabled,
     });
   }
   return byJob;

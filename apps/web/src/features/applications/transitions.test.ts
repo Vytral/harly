@@ -54,6 +54,18 @@ describe("candidateEmailKind", () => {
     expect(candidateEmailKind({ ...move, notifyCandidate: false })).toBeNull();
   });
 
+  it("lets the caller choose: true sends, false suppresses, omitted follows the stage setting", () => {
+    expect(candidateEmailKind({ ...move, notifyCandidate: true })).toBe("stage");
+    expect(candidateEmailKind({ ...move, notifyCandidate: false })).toBeNull();
+    expect(candidateEmailKind({ ...move })).toBe("stage");
+  });
+
+  it("still never says 'moving forward' on a backward move, even when asked", () => {
+    expect(
+      candidateEmailKind({ ...move, fromStageOrder: 4, toStageOrder: 2, notifyCandidate: true }),
+    ).toBeNull();
+  });
+
   it("emails a rejection only when the decision says so, and only for a new rejection", () => {
     const reject = { ...move, nextStatus: "rejected" as const };
     expect(candidateEmailKind({ ...reject, rejectionSendEmail: true })).toBe("rejected");

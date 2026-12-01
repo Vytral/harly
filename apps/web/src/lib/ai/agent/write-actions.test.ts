@@ -387,6 +387,7 @@ describe("Harly AI task updates", () => {
       fromStageId: null,
       toStageId,
       workspaceId: "workspace-1",
+      notifyCandidate: false,
     });
   });
 
@@ -522,6 +523,7 @@ describe("Harly AI task updates", () => {
       fromStageId: "22222222-2222-4222-8222-222222222222",
       toStageId: "11111111-1111-4111-8111-111111111111",
       workspaceId: "workspace-1",
+      notifyCandidate: false,
     });
     expect(complete).toHaveBeenCalledWith({
       success: true,
@@ -620,6 +622,7 @@ describe("Harly AI task updates", () => {
       fromStageId: "stage-2",
       toStageId: "stage-1",
       workspaceId: "workspace-1",
+      notifyCandidate: false,
     });
     expect(innerComplete).toHaveBeenCalled();
     expect(outerComplete).toHaveBeenCalled();

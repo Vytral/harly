@@ -7507,8 +7507,8 @@
       "StageColumn": {
         "columnLabel": "{name}, {count, plural, one {# Bewerbung} other {# Bewerbungen}}",
         "stageSettings": "Einstellungen für {name}",
-        "stopEmailing": "Kandidaten hier nicht mehr per E-Mail informieren",
-        "emailWhenReached": "Kandidaten, die hier ankommen, per E-Mail informieren",
+        "stopEmailing": "E-Mails hier nicht mehr vorschlagen",
+        "emailWhenReached": "E-Mail an Kandidaten vorschlagen, die hierher wechseln",
         "showMoreHidden": "Weitere {count} von {remaining} ausgeblendeten Kandidaten in {name} anzeigen",
         "showMore": "{count} weitere anzeigen",
         "dropToMove": "Zum Verschieben hier ablegen",
@@ -7636,14 +7636,15 @@
         "archive": "Archivieren…",
         "deleteStage": "Phase löschen",
         "kindOf": "Art von {name}",
-        "emailToggleLabel": "Kandidaten per E-Mail informieren, wenn sie {name} erreichen",
-        "emailCandidates": "Kandidaten per E-Mail informieren",
+        "emailToggleLabel": "E-Mail an Kandidaten vorschlagen, wenn sie nach {name} wechseln",
+        "emailCandidates": "E-Mail an Kandidaten vorschlagen, wenn sie hierher wechseln",
         "publicNameLabel": "Kandidaten angezeigt als",
         "publicNameHelp": "Kandidaten sehen diesen Namen im Portal und in E-Mails. Lass das Feld leer, um den Phasennamen anzuzeigen.",
         "slaLabel": "Zeitlimit (SLA)",
         "slaPlaceholder": "14",
         "slaUnit": "Tage",
-        "slaHelp": "Ein aktiver Kandidat, der so lange hier bleibt, wird als „keine Bewegung“ markiert. Lass das Feld leer für den Standard von 14 Tagen."
+        "slaHelp": "Ein aktiver Kandidat, der so lange hier bleibt, wird als „keine Bewegung“ markiert. Lass das Feld leer für den Standard von 14 Tagen.",
+        "emailCandidatesHelp": "Verschieben sendet nie von selbst eine E-Mail. Wechselt jemand hierher, kann die verschiebende Person dieses Phasen-Update senden."
       },
       "PipelineSummaryCard": {
         "active": "Aktiv",
@@ -7666,6 +7667,23 @@
         "overSla": "Über dem {days}-Tage-Limit dieser Phase",
         "slaHint": "Phasenlimit: {days} Tage",
         "needsOutcome": "Ergebnis fehlt"
+      },
+      "stageEmailMove": {
+        "title": "Nach {stage} verschieben",
+        "descriptionOne": "{name} wird nach {stage} verschoben.",
+        "descriptionMany": "{count, plural, one {# Kandidat wird} other {# Kandidaten werden}} nach {stage} verschoben.",
+        "emailOne": "Kandidat per E-Mail informieren",
+        "emailMany": "Kandidaten per E-Mail informieren",
+        "hintOne": "Standardmäßig aus. Es wird nichts gesendet, solange Sie das nicht einschalten.",
+        "hintMany": "Standardmäßig aus. Es wird nichts gesendet, solange Sie das nicht ankreuzen.",
+        "templateLabel": "Vorlage",
+        "builtInTemplate": "Harly-E-Mail zur Phasenänderung",
+        "subjectLabel": "Betreff",
+        "subjectExampleLabel": "Betreff (erster Kandidat)",
+        "cancel": "Abbrechen",
+        "confirm": "Verschieben",
+        "confirmAndEmail": "Verschieben und E-Mail senden",
+        "moving": "Wird verschoben…"
       }
     },
     "pool": {
@@ -11279,7 +11297,11 @@
         "successStatus": "{count, plural, one {Status für # Bewerbung aktualisiert.} other {Status für # Bewerbungen aktualisiert.}}",
         "warningStatus": "Status aktualisiert. {warning}",
         "warningStage": "Phase aktualisiert. {warning}",
-        "candidateCount": "{count, plural, one {# Bewerbung} other {# Bewerbungen}}"
+        "candidateCount": "{count, plural, one {# Bewerbung} other {# Bewerbungen}}",
+        "movedToast": "Nach {stage} verschoben",
+        "emailCandidateAction": "Kandidat informieren",
+        "emailCandidateSent": "Update an {subject} gesendet.",
+        "emailCandidateFailed": "Die E-Mail an den Kandidaten konnte nicht gesendet werden."
       },
       "confirmation": {
         "hireTitle": "{count, plural, one {# Bewerbung einstellen?} other {# Bewerbungen einstellen?}}",
@@ -11291,7 +11313,7 @@
         "hireSingleTitle": "Bewerbung von {name} für {job} als eingestellt markieren?",
         "hireSingleDescription": "Die Bewerbung wird als eingestellt markiert, und die übrigen offenen Bewerbungen von {name} werden zurückgezogen.",
         "reactivateTitle": "{count, plural, one {# Bewerbung} other {# Bewerbungen}} reaktivieren?",
-        "reactivateDescription": "{count, plural, one {Die ausgewählte Bewerbung kehrt} other {Die # ausgewählten Bewerbungen kehren}} in eine offene Phase zurück. Kandidaten werden je nach deinen Phasen-E-Mails möglicherweise benachrichtigt.",
+        "reactivateDescription": "{count, plural, one {Die ausgewählte Bewerbung kehrt} other {Die # ausgewählten Bewerbungen kehren}} in eine offene Phase zurück. Kandidaten erhalten keine E-Mail.",
         "reactivateSingleTitle": "Bewerbung von {name} für {job} reaktivieren?",
         "reactivateSingleDescription": "Sie kehrt in eine offene Phase der Pipeline zurück. Du kannst sie später erneut ablehnen.",
         "reactivateConfirm": "Reaktivieren",
@@ -13413,7 +13435,8 @@
         "decisionRequiredRejected": "Diese Phase lehnt Kandidaten ab. Lehne die Bewerbung ab und wähle einen Grund, statt sie zu verschieben.",
         "decisionRequiredHired": "Diese Phase stellt Kandidaten ein. Bestätige die Einstellung, statt die Bewerbung zu verschieben.",
         "offerSigningRevocationFailed": "Die Unterschriftsanfrage eines offenen Angebots konnte nicht widerrufen werden, daher wurde nichts geändert. Versuche es erneut oder ziehe zuerst das Angebot zurück.",
-        "hireNeedsAcceptedOffer": "Für die Einstellung ist ein angenommenes Angebot nötig. Erfasse zuerst die Zusage der Person oder nutze „Ohne Angebot einstellen“ und gib eine Begründung an."
+        "hireNeedsAcceptedOffer": "Für die Einstellung ist ein angenommenes Angebot nötig. Erfasse zuerst die Zusage der Person oder nutze „Ohne Angebot einstellen“ und gib eine Begründung an.",
+        "stageEmailNotSent": "Der Kandidat wurde nicht per E-Mail informiert. Möglicherweise wurde er weiterverschoben oder diese Phase sendet keine Updates."
       },
       "emails": {
         "notQueued": "Die E-Mail an Kandidat:in konnte nicht in die Warteschlange gestellt werden und wird deshalb nicht automatisch gesendet. Sende sie manuell oder prüfe unter Einstellungen → E-Mail → Zustellverlauf.",

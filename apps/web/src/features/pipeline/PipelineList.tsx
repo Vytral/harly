@@ -25,6 +25,8 @@ import {
 } from "@/features/pipeline/actions";
 import { decisionConfirmCopy, type DecisionStatus } from "@/features/pipeline/confirmation";
 import { terminalOutcomeOfStage } from "@/features/pipeline/terminal-stage";
+import { stageMoveOffersEmail } from "@/features/pipeline/stage-email-offer";
+import { StageEmailMoveDialog } from "@/features/pipeline/StageEmailMoveDialog";
 import { matchesSearch } from "@/features/pipeline/board-state";
 import { matchesOwnership } from "@/features/pipeline/board-filters";
 import { OwnershipFilterToggles } from "@/features/pipeline/OwnershipFilterToggles";
@@ -115,6 +117,7 @@ export function PipelineList({
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectTargets, setRejectTargets] = useState<RejectTarget[]>([]);
   const [hireWithoutOffer, setHireWithoutOffer] = useState<HireWithoutOfferTarget | null>(null);
+  const [emailMove, setEmailMove] = useState<{ ids: string[]; stage: PipelineStage } | null>(null);
   const t = useTranslations("features.pipeline.PipelineList");
   const statusLabel = useApplicationStatusLabel();
   const labels = useEnumLabels();
@@ -299,13 +302,31 @@ export function PipelineList({
       void applyStatus(ids, outcome);
       return;
     }
+    // A move never emails the candidate unless the recruiter opts in; a stage
+    // that suggests an email (forward move) asks first.
+    const offersEmail = ids.some((id) =>
+      stageMoveOffersEmail({
+        fromOrder: stages.find((s) => s.id === applicationsById.get(id)?.currentStageId)?.order ?? null,
+        toStage: { order: stage.order, candidateUpdatesEnabled: stage.emailConfig.candidateUpdatesEnabled },
+      }),
+    );
+    if (offersEmail) {
+      setEmailMove({ ids, stage });
+      return;
+    }
+    runMove(ids, stage, false);
+  }
+
+  function runMove(ids: string[], stage: PipelineStage, notifyCandidate: boolean) {
     startTransition(async () => {
       const result = await bulkMoveApplications({
         applicationIds: ids,
         toStageId: stage.id,
         workspaceId,
+        notifyCandidate,
       });
       finish(result, "moved", ids.length);
+      setEmailMove(null);
     });
   }
 
@@ -580,6 +601,27 @@ export function PipelineList({
         onOpenChange={setRejectOpen}
         targets={rejectTargets}
         onRejected={() => setSelected(new Set())}
+      />
+
+      <StageEmailMoveDialog
+        open={emailMove !== null}
+        onOpenChange={(open) => {
+          if (!open) setEmailMove(null);
+        }}
+        workspaceId={workspaceId}
+        stageId={emailMove?.stage.id ?? ""}
+        stageName={emailMove ? stageLabel(emailMove.stage.name, tStages) : ""}
+        applicationIds={emailMove?.ids ?? []}
+        candidateName={
+          emailMove?.ids.length === 1
+            ? (() => {
+                const target = applicationsById.get(emailMove.ids[0]);
+                return target ? `${target.candidateFirstName} ${target.candidateLastName}` : "";
+              })()
+            : undefined
+        }
+        pending={isPending}
+        onConfirm={(notify) => emailMove && runMove(emailMove.ids, emailMove.stage, notify)}
       />
 
       <HireWithoutOfferDialog

@@ -648,3 +648,92 @@ describe("settleWrite", () => {
     expect(result.handoffFocusApplicationId).toBeNull();
   });
 });
+
+describe("quiet board moves", () => {
+  function running(operations: BoardOperation[]): QueueEntry[] {
+    let entries: QueueEntry[] = [];
+    for (const operation of operations) entries = enqueue(entries, operation);
+    return markRunning(entries, operations[0].id);
+  }
+
+  it("flags a forward drop into a stage with candidate updates on as one that offers the email", () => {
+    const columns = sampleColumns([application("a", "s-applied")]);
+    const operation = planDropOperation({
+      id: "op-1",
+      columns,
+      stages,
+      applicationId: "a",
+      overId: "s-screen",
+      issuedAt: ISSUED,
+      keyboard: false,
+    });
+    expect(operation?.offersEmail).toBe(true);
+  });
+
+  it("does not offer it for a backward drop, or when the stage has updates off", () => {
+    const backward = planDropOperation({
+      id: "op-1",
+      columns: sampleColumns([application("a", "s-screen")]),
+      stages,
+      applicationId: "a",
+      overId: "s-applied",
+      issuedAt: ISSUED,
+      keyboard: false,
+    });
+    expect(backward?.offersEmail).toBe(false);
+
+    const quietStages = stages.map((item) =>
+      item.id === "s-screen" ? { ...item, emailConfig: { candidateUpdatesEnabled: false } } : item,
+    );
+    const off = planDropOperation({
+      id: "op-2",
+      columns: sampleColumns([application("a", "s-applied")]),
+      stages: quietStages,
+      applicationId: "a",
+      overId: "s-screen",
+      issuedAt: ISSUED,
+      keyboard: false,
+    });
+    expect(off?.offersEmail).toBe(false);
+  });
+
+  it("settles an offering move with a toast that carries the email action", () => {
+    const operation = {
+      ...planDropOperation({
+        id: "op-1",
+        columns: sampleColumns([application("a", "s-applied")]),
+        stages,
+        applicationId: "a",
+        overId: "s-screen",
+        issuedAt: ISSUED,
+        keyboard: false,
+      })!,
+    };
+    const result = settleWrite(running([operation]), operation, { ok: true });
+    expect(result.toasts).toEqual([
+      expect.objectContaining({
+        tone: "moved",
+        message: "Moved to Screening",
+        emailAction: expect.objectContaining({
+          label: "Email candidate",
+          workspaceId: WORKSPACE,
+          applicationId: "a",
+          stageId: "s-screen",
+        }),
+      }),
+    ]);
+  });
+
+  it("adds no email action to a move that does not offer one", () => {
+    const operation = planDropOperation({
+      id: "op-1",
+      columns: sampleColumns([application("a", "s-screen")]),
+      stages,
+      applicationId: "a",
+      overId: "s-applied",
+      issuedAt: ISSUED,
+      keyboard: false,
+    })!;
+    expect(settleWrite(running([operation]), operation, { ok: true }).toasts).toEqual([]);
+  });
+});

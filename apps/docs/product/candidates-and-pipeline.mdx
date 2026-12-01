@@ -92,6 +92,23 @@ From the pipeline, drag an application to the next stage, or open it and choose
 a stage. Each move is recorded on the timeline and can trigger an
 [automation](/developers/automations) such as a notification or a task.
 
+Moving a candidate never emails them on its own. When the stage you move them
+into suggests an update email (a forward move into a stage that has **Suggest
+emailing candidates when they move here** on), Harly offers it:
+
+- From the candidate page or a pipeline row, choosing that stage opens a
+  confirmation with an **Email the candidate** switch, off by default. It names
+  the template and the subject the candidate would receive.
+- In a bulk move, the confirmation has an **Email the candidates** checkbox,
+  also off by default.
+- When you drag a card on the board, the move happens right away and a toast
+  says **Moved to** the stage with an **Email candidate** action. Choosing it
+  sends that stage's update for that move. It does nothing if the candidate has
+  moved again since, and it never sends the same update twice.
+
+Stages without a suggested email, and moves backward, go straight through.
+Undoing or reopening an application doesn't email the candidate either.
+
 Hired, rejected and withdrawn stages are decisions, not moves. Choosing one from
 the stage menu, the bulk **Move to stage** menu or by dragging a card opens the
 reject dialog (with a required reason) or asks you to confirm the hire or
@@ -235,8 +252,9 @@ from.
 Moving a card into a stage of kind **Hired** or **Rejected** is a decision, not
 a simple move. Harly asks for the reject reason or the hire confirmation first,
 and bulk moves can't target those stages. Moving a candidate into a normal stage
-emails them only when the move is forward and that stage's candidate emails are
-on. Moving back never sends a "moving forward" email.
+emails them only when you choose to (see [Move an
+application](#move-an-application)), the move is forward, and that stage's
+suggested email is on. Moving back never sends a "moving forward" email.
 
 ### Reopen an application
 

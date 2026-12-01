@@ -7507,8 +7507,8 @@
       "StageColumn": {
         "columnLabel": "{name}, {count, plural, one {# candidature} other {# candidatures}}",
         "stageSettings": "Paramètres de {name}",
-        "stopEmailing": "Ne plus envoyer d’e-mails aux candidats ici",
-        "emailWhenReached": "Envoyer un e-mail aux candidats qui arrivent ici",
+        "stopEmailing": "Ne plus suggérer d’e-mail ici",
+        "emailWhenReached": "Suggérer un e-mail aux candidats qui arrivent ici",
         "showMoreHidden": "Afficher {count} de plus sur {remaining} candidats masqués dans {name}",
         "showMore": "Afficher {count} de plus",
         "dropToMove": "Déposer ici pour déplacer",
@@ -7636,14 +7636,15 @@
         "archive": "Archiver…",
         "deleteStage": "Supprimer l’étape",
         "kindOf": "Type de {name}",
-        "emailToggleLabel": "Envoyer un e-mail aux candidats qui atteignent {name}",
-        "emailCandidates": "Envoyer un e-mail aux candidats",
+        "emailToggleLabel": "Suggérer un e-mail aux candidats qui arrivent à l’étape {name}",
+        "emailCandidates": "Suggérer un e-mail aux candidats qui arrivent ici",
         "publicNameLabel": "Affiché aux candidats sous le nom",
         "publicNameHelp": "Les candidats voient ce nom dans le portail et dans les e-mails. Laissez vide pour afficher le nom de l’étape.",
         "slaLabel": "Délai limite (SLA)",
         "slaPlaceholder": "14",
         "slaUnit": "jours",
-        "slaHelp": "Un candidat actif qui reste aussi longtemps ici est signalé comme sans mouvement. Laissez vide pour la valeur par défaut de 14 jours."
+        "slaHelp": "Un candidat actif qui reste aussi longtemps ici est signalé comme sans mouvement. Laissez vide pour la valeur par défaut de 14 jours.",
+        "emailCandidatesHelp": "Un déplacement n’envoie jamais d’e-mail seul. Quand quelqu’un arrive ici, la personne qui le déplace peut choisir d’envoyer cette mise à jour d’étape."
       },
       "PipelineSummaryCard": {
         "active": "Actives",
@@ -7666,6 +7667,23 @@
         "overSla": "Délai de {days} j de cette étape dépassé",
         "slaHint": "Délai de l’étape : {days} j",
         "needsOutcome": "Résultat à saisir"
+      },
+      "stageEmailMove": {
+        "title": "Déplacer vers {stage}",
+        "descriptionOne": "{name} sera déplacé(e) vers {stage}.",
+        "descriptionMany": "{count, plural, one {# candidat sera déplacé} other {# candidats seront déplacés}} vers {stage}.",
+        "emailOne": "Envoyer un e-mail au candidat",
+        "emailMany": "Envoyer un e-mail aux candidats",
+        "hintOne": "Désactivé par défaut. Rien n’est envoyé si vous ne l’activez pas.",
+        "hintMany": "Désactivé par défaut. Rien n’est envoyé si vous ne cochez pas cette case.",
+        "templateLabel": "Modèle",
+        "builtInTemplate": "E-mail de mise à jour d’étape Harly",
+        "subjectLabel": "Objet",
+        "subjectExampleLabel": "Objet (premier candidat)",
+        "cancel": "Annuler",
+        "confirm": "Déplacer",
+        "confirmAndEmail": "Déplacer et envoyer l’e-mail",
+        "moving": "Déplacement…"
       }
     },
     "pool": {
@@ -11279,7 +11297,11 @@
         "successStatus": "{count, plural, one {Statut mis à jour pour # candidature.} other {Statut mis à jour pour # candidatures.}}",
         "warningStatus": "Statut mis à jour. {warning}",
         "warningStage": "Étape mise à jour. {warning}",
-        "candidateCount": "{count, plural, one {# candidature} other {# candidatures}}"
+        "candidateCount": "{count, plural, one {# candidature} other {# candidatures}}",
+        "movedToast": "Déplacé vers {stage}",
+        "emailCandidateAction": "Envoyer un e-mail au candidat",
+        "emailCandidateSent": "Mise à jour envoyée à {subject}.",
+        "emailCandidateFailed": "Impossible d’envoyer l’e-mail au candidat."
       },
       "confirmation": {
         "hireTitle": "Recruter {count, plural, one {# candidature} other {# candidatures}} ?",
@@ -11291,7 +11313,7 @@
         "hireSingleTitle": "Marquer la candidature de {name} pour {job} comme embauchée ?",
         "hireSingleDescription": "La candidature est marquée comme embauchée et les autres candidatures ouvertes de {name} sont retirées.",
         "reactivateTitle": "Réactiver {count, plural, one {# candidature} other {# candidatures}} ?",
-        "reactivateDescription": "{count, plural, one {La candidature sélectionnée revient} other {Les # candidatures sélectionnées reviennent}} à une étape ouverte. Les candidats peuvent être notifiés selon vos e-mails d’étape.",
+        "reactivateDescription": "{count, plural, one {La candidature sélectionnée revient} other {Les # candidatures sélectionnées reviennent}} à une étape ouverte. Les candidats ne reçoivent pas d’e-mail.",
         "reactivateSingleTitle": "Réactiver la candidature de {name} pour {job} ?",
         "reactivateSingleDescription": "Elle revient à une étape ouverte du pipeline. Vous pourrez la refuser à nouveau plus tard.",
         "reactivateConfirm": "Réactiver",
@@ -13413,7 +13435,8 @@
         "decisionRequiredRejected": "Cette étape refuse les candidats. Refusez la candidature et choisissez un motif au lieu de la déplacer.",
         "decisionRequiredHired": "Cette étape embauche les candidats. Confirmez l’embauche au lieu de déplacer la candidature.",
         "offerSigningRevocationFailed": "La demande de signature d’une offre ouverte n’a pas pu être révoquée ; rien n’a donc été modifié. Réessayez, ou retirez d’abord l’offre.",
-        "hireNeedsAcceptedOffer": "L’embauche nécessite une offre acceptée. Enregistrez d’abord l’acceptation du candidat, ou utilisez « Embaucher sans offre » en indiquant un motif."
+        "hireNeedsAcceptedOffer": "L’embauche nécessite une offre acceptée. Enregistrez d’abord l’acceptation du candidat, ou utilisez « Embaucher sans offre » en indiquant un motif.",
+        "stageEmailNotSent": "Le candidat n’a pas reçu d’e-mail. Il a peut-être changé d’étape, ou cette étape n’envoie pas de mises à jour."
       },
       "emails": {
         "notQueued": "L’e-mail au candidat n’a pas pu être mis en file d’attente, il ne sera donc pas envoyé automatiquement. Envoyez-le manuellement ou consultez Paramètres → E-mail → Journal de livraison.",
