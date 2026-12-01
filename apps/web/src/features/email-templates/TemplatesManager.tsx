@@ -25,7 +25,8 @@ import {
   valuesForType,
   variablesForType,
 } from "@/features/email-templates/interpolate";
-import { ChevronRightIcon, FileTextIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { ChevronRightIcon, FileTextIcon, MailIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { IconTile } from "@/components/ui/icon-tile";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { Badge } from "@/components/ui/badge";
@@ -299,14 +300,17 @@ export function TemplatesManager({
 
       {templates.length === 0 || showStarters ? (
         <Card className="gap-2 p-4">
-          <div className="px-2">
-            <p className="text-title font-semibold text-near-ink">{t("startersTitle")}</p>
-            <p className="text-small text-soft-ink">
-              {t.rich("startersHelp", {
-                variable: "{{candidate_first_name}}",
-                code: (chunks) => <code className="rounded bg-card-inset px-1 py-0.5 text-caption">{chunks}</code>,
-              })}
-            </p>
+          <div className="flex items-center gap-3 rounded-[var(--radius-inner)] bg-lime-wash px-3 py-3">
+            <IconTile icon={MailIcon} size="lg" />
+            <div className="min-w-0">
+              <p className="text-title font-semibold text-near-ink">{t("startersTitle")}</p>
+              <p className="text-small text-soft-ink">
+                {t.rich("startersHelp", {
+                  variable: "{{candidate_first_name}}",
+                  code: (chunks) => <code className="rounded bg-pure-snow px-1 py-0.5 text-caption">{chunks}</code>,
+                })}
+              </p>
+            </div>
           </div>
           <div className="space-y-0.5">{STARTER_TEMPLATES.map(renderStarter)}</div>
         </Card>
