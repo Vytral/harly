@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useTransition } from "react";
+import { createElement, useCallback, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { SubjectRow } from "@/components/ui/subject-row";
 import { toast } from "@/lib/notification-island/toast";
 import { withKeyLock } from "@/lib/client-mutex";
 import { bulkUpdateCandidateStatusAction } from "@/features/candidates/actions";
@@ -68,6 +69,7 @@ export function useApplicationDecisions({
   onRequestReject,
   hireNeedsReason = false,
   onRequestHireWithoutOffer,
+  avatarUrl = null,
 }: {
   name: string;
   application: ProfileApplicationOption | null;
@@ -79,6 +81,8 @@ export function useApplicationDecisions({
    */
   hireNeedsReason?: boolean;
   onRequestHireWithoutOffer?: () => void;
+  /** The candidate's photo, for the subject row of the confirmation. */
+  avatarUrl?: string | null;
 }) {
   const t = useTranslations("features.candidates.decisions");
   const tConfirm = useTranslations("labels.pipeline.confirmation");
@@ -138,9 +142,17 @@ export function useApplicationDecisions({
         toast.error(t("noApplication"));
         return;
       }
-      const confirmed = await confirm(
-        decisionConfirmCopy(tConfirm, status, 1, { name, job: application.jobTitle }),
-      );
+      const confirmed = await confirm({
+        ...decisionConfirmCopy(tConfirm, status, 1, { name, job: application.jobTitle }),
+        // Who and what the decision is about, as in every application overlay.
+        children: createElement(SubjectRow, {
+          name,
+          avatarUrl: avatarUrl ?? null,
+          jobTitle: application.jobTitle,
+          stageName: application.currentStageName,
+          className: "rounded-[var(--radius-inner)] bg-card-inset p-3",
+        }),
+      });
       if (!confirmed) return;
 
       const copy = STATUS_COPY[status];
@@ -166,7 +178,7 @@ export function useApplicationDecisions({
         if (!advanced && !result.emailWarning) toast.success(message);
       });
     },
-    [advance, application, confirm, name, t, tConfirm],
+    [advance, application, avatarUrl, confirm, name, t, tConfirm],
   );
 
   /** Route a chosen stage: decisions go through their own path, the rest move. */

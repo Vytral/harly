@@ -1,19 +1,16 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
   BadgeCheck,
-  BadgeDollarSign,
   CalendarClock,
-  CalendarDays,
   Check,
   RotateCcw,
   Send,
   ShieldCheck,
   ThumbsDown,
-  Undo2,
   X,
 } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
@@ -41,6 +38,7 @@ import {
 import { StatusPill } from "@/components/ui/status-pill";
 import { offerApprovalTone, offerTone, TONE_DOT_CLASS } from "@/lib/status-tone";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ShortDate, RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 
@@ -58,6 +56,8 @@ export function OffersPanel({
   documents,
   offerSignatureChannel,
   access,
+  subject,
+  documentsAction,
 }: {
   /** What the viewer may do. Omitted means everything (the server still checks). */
   access?: { canManage: boolean; canDecide: boolean };
@@ -66,6 +66,10 @@ export function OffersPanel({
   applications: Array<{ id: string; jobTitle: string }>;
   documents: Array<{ id: string; name: string; mimeType: string }>;
   offerSignatureChannel: "email" | "esign" | "native";
+  /** Who the offers are for, shown at the top of the offer sheet. */
+  subject?: { name: string; avatarUrl?: string | null; stageName?: string | null };
+  /** Secondary action next to "New offer" (e.g. generate an offer letter). */
+  documentsAction?: ReactNode;
 }) {
   const router = useRouter();
   const t = useTranslations("features.offers.offersPanel");
@@ -115,26 +119,19 @@ export function OffersPanel({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-muted-foreground">
-          {t("countSummary", { count: offers.length })}
-        </p>
-        {canManage && applications.length > 0 ? (
-          <Button size="sm" onClick={() => setCreateOpen(true)}>
-            <BadgeDollarSign className="size-4" />
-            {t("newOffer")}
-          </Button>
-        ) : null}
-      </div>
+      {(canManage && applications.length > 0) || documentsAction ? (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {documentsAction}
+          {canManage && applications.length > 0 ? (
+            <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)}>
+              {t("newOffer")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
 
       {offers.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-12 text-center">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-            <BadgeDollarSign className="size-5" />
-          </span>
-          <p className="text-sm font-medium">{t("emptyTitle")}</p>
-          <p className="max-w-sm text-sm text-muted-foreground">{t("emptyHelp")}</p>
-        </div>
+        <EmptyState variant="inline" title={t("emptyTitle")} />
       ) : (
         <div className="space-y-4 duration-300 animate-in fade-in slide-in-from-bottom-1">
           {offers.map((offer) => {
@@ -154,7 +151,7 @@ export function OffersPanel({
             return (
               <div
                 key={offer.id}
-                className="relative overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm"
+                className="relative overflow-hidden rounded-[var(--radius-card)] bg-card shadow-[var(--shadow-card)]"
               >
                 <span
                   aria-hidden
@@ -163,9 +160,11 @@ export function OffersPanel({
                 <div className="space-y-4 p-5 pl-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-sm text-muted-foreground">{offer.jobTitle}</p>
+                      {offer.title.trim() !== offer.jobTitle.trim() ? (
+                        <p className="text-small text-soft-ink">{offer.jobTitle}</p>
+                      ) : null}
                       <div className="mt-0.5 flex flex-wrap items-center gap-2">
-                        <p className="text-base font-semibold tracking-tight">{offer.title}</p>
+                        <p className="text-title font-semibold text-near-ink">{offer.title}</p>
                         <StatusPill tone={approvalPending ? offerApprovalTone("pending") : tone}>
                           {approvalPending ? t("waitingForApproval") : t(`statusLabel.${offer.status}`)}
                         </StatusPill>
@@ -188,6 +187,7 @@ export function OffersPanel({
                           {needsApproval ? (
                             <Button
                               size="sm"
+                              variant="outline"
                               disabled={isPending}
                               onClick={() => setDialog({ kind: "request", offer })}
                             >
@@ -197,6 +197,7 @@ export function OffersPanel({
                           ) : (
                             <Button
                               size="sm"
+                              variant="outline"
                               disabled={isPending}
                               onClick={() =>
                                 offerSignatureChannel === "native"
@@ -216,6 +217,7 @@ export function OffersPanel({
                             <>
                               <Button
                                 size="sm"
+                                variant="outline"
                                 disabled={isPending}
                                 onClick={() =>
                                   run(
@@ -260,6 +262,7 @@ export function OffersPanel({
                         <>
                           <Button
                             size="sm"
+                            variant="outline"
                             disabled={isPending}
                             onClick={() =>
                               run(
@@ -311,10 +314,14 @@ export function OffersPanel({
                           variant="ghost"
                           className="text-muted-foreground"
                           disabled={isPending}
-                          onClick={() => run(() => withdrawOffer({ offerId: offer.id }), t("withdrawn"))}
+                          onClick={() =>
+                            run(
+                              () => withdrawOffer({ offerId: offer.id }),
+                              offer.status === "draft" ? t("draftDiscarded") : t("withdrawn"),
+                            )
+                          }
                         >
-                          <Undo2 className="size-4" />
-                          {t("withdraw")}
+                          {offer.status === "draft" ? t("discardDraft") : t("withdraw")}
                         </Button>
                       ) : null}
                     </div>
@@ -328,14 +335,10 @@ export function OffersPanel({
 
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
                     {offer.equity ? (
-                      <span className="inline-flex items-center gap-1.5">
-                        <BadgeDollarSign className="size-4" />
-                        {t("equity", { value: offer.equity })}
-                      </span>
+                      <span>{t("equity", { value: offer.equity })}</span>
                     ) : null}
                     {startDate ? (
-                      <span className="inline-flex items-center gap-1.5">
-                        <CalendarDays className="size-4" />
+                      <span>
                         {t.rich("starts", { date: () => <ShortDate value={startDate} /> })}
                       </span>
                     ) : null}
@@ -419,6 +422,7 @@ export function OffersPanel({
         documents={documents}
         offer={editing}
         reissueFrom={reissuing}
+        subject={subject}
       />
 
       {placingFieldsFor ? (

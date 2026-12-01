@@ -7,6 +7,7 @@ import {
   Archive,
   Copy,
   ExternalLink,
+  FileEdit,
   Link2,
   MoreHorizontal,
   Pencil,
@@ -16,6 +17,7 @@ import { toast } from "@/lib/notification-island/toast";
 import { copyText } from "@/lib/utils";
 
 import {
+  changeJobStatusAction,
   duplicateJobAction,
   getJobTrashImpactAction,
   restoreJobAction,
@@ -26,6 +28,7 @@ import { CloseJobDialog } from "./CloseJobDialog";
 import { TrashJobDialog } from "./TrashJobDialog";
 import { jobTrashImpactIsEmpty, type JobTrashImpact } from "./lifecycle-constants";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -52,6 +55,11 @@ type JobActionsMenuProps = {
   /** When true, redirect to the jobs list after trashing (used on the detail page). */
   redirectAfterTrash?: boolean;
   align?: "start" | "end";
+  /**
+   * The job page header: the menu also holds Unpublish, leaves Edit to the
+   * header's own button and uses the header's outline icon button.
+   */
+  variant?: "row" | "header";
 };
 
 export function JobActionsMenu({
@@ -64,8 +72,12 @@ export function JobActionsMenu({
   permissions,
   redirectAfterTrash = false,
   align = "end",
+  variant = "row",
 }: JobActionsMenuProps) {
   const t = useTranslations("jobs.actions");
+  const tStatus = useTranslations("jobs.status");
+  const [unpublishOpen, setUnpublishOpen] = useState(false);
+  const header = variant === "header";
   const tErrors = useTranslations("jobs.errors");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -128,6 +140,19 @@ export function JobActionsMenu({
     });
   }
 
+  function unpublish() {
+    startTransition(async () => {
+      const result = await changeJobStatusAction({ jobId, status: "draft" });
+      if (!result.success) {
+        const errorKey = getJobActionErrorKey(result.code);
+        toast.error(errorKey ? tErrors(errorKey) : tStatus("updateError"));
+        return;
+      }
+      toast.success(tStatus("updated", { status: tStatus("draft") }));
+      router.refresh();
+    });
+  }
+
   function duplicate() {
     startTransition(async () => {
       const result = await duplicateJobAction(jobId);
@@ -147,9 +172,10 @@ export function JobActionsMenu({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
-            variant="ghost"
-            size="icon"
-            className="size-8 rounded-full text-soft-ink data-[state=open]:bg-row-wash"
+            variant={header ? "outline" : "ghost"}
+            size={header ? "icon-sm" : "icon"}
+            className={header ? undefined : "size-8 rounded-full text-soft-ink data-[state=open]:bg-row-wash"}
+            title={header ? t("jobActions") : undefined}
             aria-label={t("jobActions")}
             disabled={isPending}
             onClick={(event) => event.stopPropagation()}
@@ -158,10 +184,12 @@ export function JobActionsMenu({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align={align} className="w-52">
-          <DropdownMenuItem onClick={() => router.push(`/dashboard/jobs/${jobId}/edit`)}>
-            <Pencil />
-            {t("edit")}
-          </DropdownMenuItem>
+          {header ? null : (
+            <DropdownMenuItem onClick={() => router.push(`/dashboard/jobs/${jobId}/edit`)}>
+              <Pencil />
+              {t("edit")}
+            </DropdownMenuItem>
+          )}
           {isPublic ? (
             <>
               <DropdownMenuItem asChild>
@@ -188,6 +216,12 @@ export function JobActionsMenu({
               {t("close")}
             </DropdownMenuItem>
           ) : null}
+          {header && permissions.canEdit && status === "open" ? (
+            <DropdownMenuItem onClick={() => setUnpublishOpen(true)}>
+              <FileEdit />
+              {tStatus("unpublish")}
+            </DropdownMenuItem>
+          ) : null}
           {permissions.canDelete ? (
             <>
               <DropdownMenuSeparator />
@@ -200,6 +234,15 @@ export function JobActionsMenu({
         </DropdownMenuContent>
       </DropdownMenu>
 
+      <ConfirmDialog
+        open={unpublishOpen}
+        onOpenChange={setUnpublishOpen}
+        tone="warning"
+        title={tStatus("unpublishTitle", { title: jobTitle })}
+        description={tStatus("unpublishDescription")}
+        confirmLabel={tStatus("unpublishConfirm")}
+        onConfirm={unpublish}
+      />
       <CloseJobDialog
         open={closeOpen}
         onOpenChange={setCloseOpen}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Search } from "lucide-react";
@@ -19,8 +19,9 @@ import {
   startOfWorkDay,
 } from "@/features/offers/dates";
 import type { CandidateOfferItem } from "@/features/offers/shared";
-import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -30,7 +31,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Sheet, SheetClose } from "@/components/ui/sheet";
+import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet";
+import { SubjectRow } from "@/components/ui/subject-row";
 import { Textarea } from "@/components/ui/textarea";
 
 const CURRENCIES = ["USD", "EUR", "GBP", "CLP", "MXN", "ARS", "BRL", "CAD", "AUD", "JPY"];
@@ -44,6 +46,7 @@ export function OfferDrawer({
   offer,
   reissueFrom,
   documents,
+  subject,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -53,6 +56,8 @@ export function OfferDrawer({
   /** A closed offer to start a replacement from (terms copied, dates left to set). */
   reissueFrom?: CandidateOfferItem | null;
   documents: Array<{ id: string; name: string; mimeType: string }>;
+  /** Who the offer is for, shown at the top (the job follows the selected application). */
+  subject?: { name: string; avatarUrl?: string | null; stageName?: string | null };
 }) {
   const t = useTranslations("features.offers.offerDrawer");
   const router = useRouter();
@@ -185,9 +190,14 @@ export function OfferDrawer({
     document.name.toLowerCase().includes(documentQuery.trim().toLowerCase()),
   );
 
+  const subjectApplication =
+    applications.find((application) => application.id === applicationId) ?? null;
+  const subjectJobTitle = offer?.jobTitle ?? subjectApplication?.jobTitle ?? null;
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange} mobilePresentation="bottom-on-mobile">
-      <DrawerLayout
+      <SheetContent
+        size="wide"
         title={offer ? t("editTitle") : t("newTitle")}
         description={offer ? t("editDescription") : t("newDescription")}
         footer={
@@ -203,7 +213,16 @@ export function OfferDrawer({
           </>
         }
       >
-        <div className="space-y-5">
+        <div className="space-y-6">
+          {subject ? (
+            <SubjectRow
+              name={subject.name}
+              avatarUrl={subject.avatarUrl}
+              jobTitle={subjectJobTitle}
+              stageName={subject.stageName}
+            />
+          ) : null}
+
           {!offer && applications.length > 1 ? (
             <div className="space-y-2">
               <Label>{t("application")}</Label>
@@ -228,162 +247,194 @@ export function OfferDrawer({
             </div>
           ) : null}
 
-          <div className="space-y-2">
-            <Label htmlFor="offer-title">{t("roleTitle")}</Label>
-            <Input
-              id="offer-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder={t("rolePlaceholder")}
-            />
-          </div>
-
-          {!offer && documents.length > 0 ? (
+          <FormSection title={t("sectionTerms")}>
             <div className="space-y-2">
-              <Label>{t("attachDocuments")}</Label>
-              <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={documentQuery} onChange={(event) => setDocumentQuery(event.target.value)} placeholder={t("searchDocuments")} className="pl-9" aria-label={t("searchDocumentsLabel")} /></div>
-              <div className="max-h-48 divide-y overflow-y-auto rounded-lg border">
-                {matchingDocuments.length === 0 ? <p className="px-3 py-4 text-xs text-muted-foreground">{t("noMatchingDocuments")}</p> : matchingDocuments.map((document) => {
-                  const checked = documentIds.includes(document.id);
-                  return (
-                    <label key={document.id} className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-muted/30">
-                      <input type="checkbox" checked={checked} onChange={() => setDocumentIds((current) => checked ? current.filter((id) => id !== document.id) : [...current, document.id])} />
-                      <span className="min-w-0 flex-1 truncate">{document.name}</span>
-                      <span className="text-xs text-muted-foreground">{document.mimeType === "application/pdf" ? t("pdf") : t("file")}</span>
-                    </label>
-                  );
-                })}
+              <Label htmlFor="offer-title">{t("roleTitle")}</Label>
+              <Input
+                id="offer-title"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={t("rolePlaceholder")}
+              />
+            </div>
+
+            <div className="grid grid-cols-[minmax(0,1fr)_6rem_8rem] gap-3 max-sm:grid-cols-2 max-sm:[&>:first-child]:col-span-2">
+              <div className="space-y-2">
+                <Label htmlFor="offer-salary">{t("salary")}</Label>
+                <Input
+                  id="offer-salary"
+                  inputMode="numeric"
+                  value={salary}
+                  onChange={(e) => setSalary(e.target.value.replace(/[^0-9]/g, ""))}
+                  placeholder="120000"
+                  aria-describedby={defaults?.salaryRange ? "offer-salary-range" : undefined}
+                />
               </div>
-              <p className="text-xs text-muted-foreground">{t("attachHelp")}</p>
+              <div className="space-y-2">
+                <Label>{t("currency")}</Label>
+                <Select value={currency} onValueChange={setCurrency}>
+                  <SelectTrigger className="w-full" aria-label={t("currency")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(CURRENCIES.includes(currency) ? CURRENCIES : [currency, ...CURRENCIES]).map((code) => (
+                      <SelectItem key={code} value={code}>
+                        {code}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label>{t("period")}</Label>
+                <Select
+                  value={period}
+                  onValueChange={(v) => setPeriod(v as "annual" | "monthly")}
+                >
+                  <SelectTrigger className="w-full" aria-label={t("period")}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="annual">{t("annual")}</SelectItem>
+                    <SelectItem value="monthly">{t("monthly")}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-          ) : null}
+            {defaults?.salaryRange ? (
+              <p id="offer-salary-range" className="-mt-2 text-caption text-soft-ink">
+                {t("salaryRangeHint", {
+                  range: [defaults.salaryRange.min, defaults.salaryRange.max]
+                    .filter((value) => value !== null)
+                    .map((value) => new Intl.NumberFormat().format(value as number))
+                    .join(" – "),
+                })}
+              </p>
+            ) : null}
 
-          <div className="grid grid-cols-[minmax(0,1fr)_5rem] gap-2 sm:grid-cols-[minmax(0,1fr)_6rem_7.5rem] [&>:nth-child(3)]:col-span-2 sm:[&>:nth-child(3)]:col-span-1">
             <div className="space-y-2">
-              <Label htmlFor="offer-salary">{t("salary")}</Label>
+              <Label htmlFor="offer-equity">{t("equity")}</Label>
               <Input
-                id="offer-salary"
-                inputMode="numeric"
-                value={salary}
-                onChange={(e) => setSalary(e.target.value.replace(/[^0-9]/g, ""))}
-                placeholder="120000"
+                id="offer-equity"
+                value={equity}
+                onChange={(e) => setEquity(e.target.value)}
+                placeholder={t("equityPlaceholder")}
               />
             </div>
-            <div className="space-y-2">
-              <Label>{t("currency")}</Label>
-              <Select value={currency} onValueChange={setCurrency}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {(CURRENCIES.includes(currency) ? CURRENCIES : [currency, ...CURRENCIES]).map((code) => (
-                    <SelectItem key={code} value={code}>
-                      {code}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-2">
-              <Label>{t("period")}</Label>
-              <Select
-                value={period}
-                onValueChange={(v) => setPeriod(v as "annual" | "monthly")}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="annual">{t("annual")}</SelectItem>
-                  <SelectItem value="monthly">{t("monthly")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </div>
+          </FormSection>
 
-          {defaults?.salaryRange ? (
-            <p className="-mt-3 text-xs text-muted-foreground">
-              {t("salaryRangeHint", {
-                range: [defaults.salaryRange.min, defaults.salaryRange.max]
-                  .filter((value) => value !== null)
-                  .map((value) => new Intl.NumberFormat().format(value as number))
-                  .join(" – "),
-              })}
+          <FormSection title={t("sectionDates")}>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="offer-start">{t("startDate")}</Label>
+                <DatePicker id="offer-start" value={startDate} onChange={setStartDate} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="offer-expires">{t("offerExpires")}</Label>
+                <DatePicker
+                  id="offer-expires"
+                  value={expiresAt}
+                  max={startDate || undefined}
+                  onChange={setExpiresAt}
+                  aria-describedby="offer-expires-help"
+                />
+              </div>
+            </div>
+            <p id="offer-expires-help" className="-mt-2 text-caption text-soft-ink">
+              {t("respondByHelp", { timeZone })}
             </p>
-          ) : null}
+          </FormSection>
 
-          <div className="space-y-2">
-            <Label htmlFor="offer-equity">{t("equity")}</Label>
-            <Input
-              id="offer-equity"
-              value={equity}
-              onChange={(e) => setEquity(e.target.value)}
-              placeholder={t("equityPlaceholder")}
-            />
-          </div>
+          {(defaults && defaults.templates.length > 0) ||
+          (!offer && documents.length > 0) ||
+          (!offer && defaults && defaults.supersedable.length > 0) ? (
+            <FormSection title={t("sectionLetter")}>
+              {defaults && defaults.templates.length > 0 ? (
+                <div className="space-y-2">
+                  <Label>{t("letterTemplate")}</Label>
+                  <Select value={letterTemplateId} onValueChange={setLetterTemplateId}>
+                    <SelectTrigger className="w-full" aria-label={t("letterTemplate")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={DEFAULT_TEMPLATE}>{t("defaultLetter")}</SelectItem>
+                      {defaults.templates.map((template) => (
+                        <SelectItem key={template.id} value={template.id}>
+                          {template.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-caption text-soft-ink">{t("letterTemplateHelp")}</p>
+                </div>
+              ) : null}
 
-          <div className="grid grid-cols-2 gap-2">
-            <div className="space-y-2">
-              <Label htmlFor="offer-start">{t("startDate")}</Label>
-              <Input
-                id="offer-start"
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="offer-expires">{t("offerExpires")}</Label>
-              <Input
-                id="offer-expires"
-                type="date"
-                value={expiresAt}
-                max={startDate || undefined}
-                onChange={(e) => setExpiresAt(e.target.value)}
-              />
-            </div>
-          </div>
-          <p className="-mt-3 text-xs text-muted-foreground">
-            {t("respondByHelp", { timeZone })}
-          </p>
+              {!offer && documents.length > 0 ? (
+                <div className="space-y-2">
+                  <Label>{t("attachDocuments")}</Label>
+                  <div className="relative">
+                    <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-soft-ink" />
+                    <Input
+                      value={documentQuery}
+                      onChange={(event) => setDocumentQuery(event.target.value)}
+                      placeholder={t("searchDocuments")}
+                      className="pl-9"
+                      aria-label={t("searchDocumentsLabel")}
+                    />
+                  </div>
+                  <div className="max-h-48 divide-y divide-hairline overflow-y-auto rounded-[var(--radius-inner)] border border-hairline">
+                    {matchingDocuments.length === 0 ? (
+                      <p className="px-3 py-4 text-caption text-soft-ink">{t("noMatchingDocuments")}</p>
+                    ) : (
+                      matchingDocuments.map((document) => {
+                        const checked = documentIds.includes(document.id);
+                        return (
+                          <label
+                            key={document.id}
+                            className="flex cursor-pointer items-center gap-3 px-3 py-2 text-body hover:bg-row-wash/60"
+                          >
+                            <Checkbox
+                              checked={checked}
+                              onCheckedChange={() =>
+                                setDocumentIds((current) =>
+                                  checked
+                                    ? current.filter((id) => id !== document.id)
+                                    : [...current, document.id],
+                                )
+                              }
+                            />
+                            <span className="min-w-0 flex-1 truncate">{document.name}</span>
+                            <span className="text-caption text-soft-ink">
+                              {document.mimeType === "application/pdf" ? t("pdf") : t("file")}
+                            </span>
+                          </label>
+                        );
+                      })
+                    )}
+                  </div>
+                  <p className="text-caption text-soft-ink">{t("attachHelp")}</p>
+                </div>
+              ) : null}
 
-          {defaults && defaults.templates.length > 0 ? (
-            <div className="space-y-2">
-              <Label>{t("letterTemplate")}</Label>
-              <Select value={letterTemplateId} onValueChange={setLetterTemplateId}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={DEFAULT_TEMPLATE}>{t("defaultLetter")}</SelectItem>
-                  {defaults.templates.map((template) => (
-                    <SelectItem key={template.id} value={template.id}>
-                      {template.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground">{t("letterTemplateHelp")}</p>
-            </div>
-          ) : null}
-
-          {!offer && defaults && defaults.supersedable.length > 0 ? (
-            <div className="space-y-2">
-              <Label>{t("supersedes")}</Label>
-              <Select value={supersedesId} onValueChange={setSupersedesId}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NO_PREVIOUS}>{t("supersedesNone")}</SelectItem>
-                  {defaults.supersedable.map((previous) => (
-                    <SelectItem key={previous.id} value={previous.id}>
-                      {t("supersedesOption", { title: previous.title, status: previous.status })}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+              {!offer && defaults && defaults.supersedable.length > 0 ? (
+                <div className="space-y-2">
+                  <Label>{t("supersedes")}</Label>
+                  <Select value={supersedesId} onValueChange={setSupersedesId}>
+                    <SelectTrigger className="w-full" aria-label={t("supersedes")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_PREVIOUS}>{t("supersedesNone")}</SelectItem>
+                      {defaults.supersedable.map((previous) => (
+                        <SelectItem key={previous.id} value={previous.id}>
+                          {t("supersedesOption", { title: previous.title, status: previous.status })}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : null}
+            </FormSection>
           ) : null}
 
           <div className="space-y-2">
@@ -397,7 +448,17 @@ export function OfferDrawer({
             />
           </div>
         </div>
-      </DrawerLayout>
+      </SheetContent>
     </Sheet>
+  );
+}
+
+/** A titled group of fields inside the sheet (terms, dates, letter). */
+function FormSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-4 border-t border-hairline pt-5 first:border-t-0 first:pt-0">
+      <h3 className="text-title font-semibold text-near-ink">{title}</h3>
+      {children}
+    </section>
   );
 }

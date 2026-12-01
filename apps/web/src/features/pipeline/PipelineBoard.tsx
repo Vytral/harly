@@ -26,7 +26,6 @@ import {
   CheckIcon,
   ChevronDownIcon,
   RotateCcw,
-  SearchIcon,
   UserPlus,
   XIcon,
 } from "lucide-react";
@@ -90,14 +89,13 @@ import { stageLabel as localizeStageName } from "@/features/pipeline/stage-label
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { FilterBar, FilterChip, SearchPill, ToggleChip } from "@/components/ui/data-table";
 import {
   Select,
   SelectContent,
@@ -302,6 +300,20 @@ export function PipelineBoard({
       ),
     [columns, searchQuery, statusFilter, mineFilter, overSlaFilter, currentUserId, onHiringTeam],
   );
+  // Terminal columns start folded unless the status filter is about them.
+  const [unfolded, setUnfolded] = useState<Set<string>>(new Set());
+  const isCollapsed = (stage: PipelineStage) =>
+    terminalOutcomeOfStage(stage) !== null &&
+    !unfolded.has(stage.id) &&
+    (statusFilter === "active" || statusFilter === "all");
+  function toggleCollapsed(stageId: string) {
+    setUnfolded((current) => {
+      const next = new Set(current);
+      if (next.has(stageId)) next.delete(stageId);
+      else next.add(stageId);
+      return next;
+    });
+  }
   const visibleStages = hideEmptyColumns
     ? stages.filter((stage) => (filteredColumns.get(stage.id)?.length ?? 0) > 0)
     : stages;
@@ -648,39 +660,34 @@ export function PipelineBoard({
   }
 
   const filterBar = (
-    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-      <div className="relative">
-        <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-soft-ink" />
-        <Input
-          type="search"
-          aria-label={t("searchLabel")}
-          value={searchQuery}
-          onChange={(event) => {
-            setSearchQuery(event.target.value);
-            setSelectedIds(new Set());
-          }}
-          placeholder={t("searchPlaceholder")}
-          className="h-9 w-full rounded-full border-transparent bg-card-inset pl-9 shadow-none sm:w-56"
-        />
-      </div>
-      <Select
+    <FilterBar className="px-0 py-0">
+      <SearchPill
+        value={searchQuery}
+        onChange={(value) => {
+          setSearchQuery(value);
+          setSelectedIds(new Set());
+        }}
+        placeholder={t("searchPlaceholder")}
+        label={t("searchLabel")}
+        className="sm:w-56"
+      />
+      <FilterChip
+        label={t("filterByStatus")}
         value={statusFilter}
-        onValueChange={(value) => {
+        allValue="all"
+        onChange={(value) => {
           setStatusFilter(value as BoardStatusFilter);
           setSelectedIds(new Set());
         }}
-      >
-        <SelectTrigger className="h-9 w-full rounded-full border-transparent bg-soft-kraft shadow-none hover:bg-row-wash sm:w-36" aria-label={t("filterByStatus")}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">{t("allStatuses")}</SelectItem>
-          <SelectItem value="active">{t("statusActive")}</SelectItem>
-          <SelectItem value="hired">{t("statusHired")}</SelectItem>
-          <SelectItem value="rejected">{t("statusRejected")}</SelectItem>
-          <SelectItem value="withdrawn">{t("statusWithdrawn")}</SelectItem>
-        </SelectContent>
-      </Select>
+        options={["all", "active", "hired", "rejected", "withdrawn"]}
+        labelMap={{
+          all: t("allStatuses"),
+          active: t("statusActive"),
+          hired: t("statusHired"),
+          rejected: t("statusRejected"),
+          withdrawn: t("statusWithdrawn"),
+        }}
+      />
       <OwnershipFilterToggles
         mine={mineFilter}
         overSla={overSlaFilter}
@@ -693,14 +700,12 @@ export function PipelineBoard({
           setSelectedIds(new Set());
         }}
       />
-      <label className="hidden items-center gap-2 h-9 rounded-full bg-soft-kraft px-3.5 text-[13px] font-medium text-soft-ink sm:flex">
-        <Checkbox
-          checked={hideEmptyColumns}
-          onCheckedChange={(checked) => setHideEmptyColumns(checked === true)}
-        />
-        {t("hideEmpty")}
-      </label>
-    </div>
+      <span className="hidden sm:contents">
+        <ToggleChip pressed={hideEmptyColumns} onPressedChange={setHideEmptyColumns}>
+          {t("hideEmpty")}
+        </ToggleChip>
+      </span>
+    </FilterBar>
   );
 
   // A bulk hire runs only when every selected application qualifies.
@@ -882,15 +887,25 @@ export function PipelineBoard({
           onDragEnd={handleDragEnd}
           onDragCancel={() => setActiveApplication(null)}
         >
-          {/* 17rem, not 15: a name plus the fit note plus the stage age has to
-              fit on one line, or every card truncates its own meta. */}
-          <div className="group/board grid grid-flow-col auto-cols-[minmax(17rem,1fr)] gap-3 overflow-x-auto overscroll-x-contain">
+          {/* Open stages share the width (12rem minimum: four open stages
+              and the rails fit at 1024); terminal stages fold into
+              3.5rem rails so Hired and Rejected stay in view as drop targets. */}
+          <div
+            className="group/board grid gap-3 overflow-x-auto overscroll-x-contain"
+            style={{
+              gridTemplateColumns: visibleStages
+                .map((stage) => (isCollapsed(stage) ? "3.5rem" : "minmax(12rem,1fr)"))
+                .join(" "),
+            }}
+          >
             {visibleStages.map((stage, index) => {
               const stageApplications = filteredColumns.get(stage.id) ?? [];
               const limit = limits[stage.id] ?? CARD_PAGE_SIZE;
               return (
                 <StageColumn
                   key={stage.id}
+                  collapsed={isCollapsed(stage)}
+                  onToggleCollapsed={() => toggleCollapsed(stage.id)}
                   stage={stage}
                   applications={visibleApplications(stageApplications, limit)}
                   totalCount={stageApplications.length}

@@ -2,15 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { useEnumLabels } from "@/lib/enum-labels";
-import Link from "next/link";
-import type { Route } from "next";
-import {
-  ChevronDown,
-  ChevronUp,
-  ExternalLink,
-  MessageSquareText,
-} from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 
 import type {
   CandidateEducationEntry,
@@ -25,17 +17,9 @@ import {
 } from "@/features/candidates/CandidateFileUpload";
 import { EducationList } from "@/features/candidates/EducationList";
 import { ExperienceTimeline } from "@/features/candidates/ExperienceTimeline";
-import { ApplicationStatusBadge } from "@/components/ui/StatusBadge";
-import { useStageLabel } from "@/features/pipeline/use-labels";
-import {
-  RejectionReasonTag,
-  type ApplicationRejectionSummary,
-} from "@/features/rejection-reasons/RejectionReasonTag";
+import type { ApplicationRejectionSummary } from "@/features/rejection-reasons/RejectionReasonTag";
 import { Card } from "@/components/ui/card";
-import { InfoRow, InfoRows } from "@/components/ui/info-row";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { ShortDate } from "@/lib/date-hydration";
 
 type Application = {
   id: string;
@@ -57,14 +41,10 @@ function SectionLabel({
   meta?: React.ReactNode;
 }) {
   return (
-    <p className="flex items-baseline gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+    <h3 className="flex items-baseline gap-2 text-small font-semibold text-near-ink">
       <span>{children}</span>
-      {meta ? (
-        <span className="font-medium normal-case tracking-normal text-muted-foreground">
-          {meta}
-        </span>
-      ) : null}
-    </p>
+      {meta ? <span className="font-normal text-soft-ink">{meta}</span> : null}
+    </h3>
   );
 }
 
@@ -107,121 +87,11 @@ function ExperienceHeadline({ years }: { years: number | null }) {
   );
 }
 
-/** One fact in an application's meta line; facts after the first get a dot separator. */
-function ApplicationMetaItem({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="text-xs text-muted-foreground [&:not(:first-child)]:before:mr-1.5 [&:not(:first-child)]:before:content-['·']">
-      {children}
-    </span>
-  );
-}
-
-
-function ApplicationDisclosure({
-  application,
-}: {
-  application: Application;
-}) {
-  const t = useTranslations("candidates.detailsPanel");
-  const stageLabel = useStageLabel();
-  const [open, setOpen] = useState(false);
-  const hasAnswers = application.answers.length > 0;
-  const labels = useEnumLabels();
-
-  return (
-    <div className="group/app space-y-0 py-4 first:pt-0 last:pb-0">
-      <div className="flex items-center gap-3">
-        <div className="flex min-w-0 flex-1 items-center gap-2.5">
-          <h3 className="truncate text-sm font-medium text-foreground">
-            {application.jobTitle}
-          </h3>
-          <ApplicationStatusBadge status={application.status as never} />
-          <RejectionReasonTag
-            rejection={application.rejection}
-            showStatus={false}
-            className="truncate"
-          />
-        </div>
-        <Button
-          asChild
-          variant="ghost"
-          size="sm"
-          className="h-7 shrink-0 gap-1 px-2 text-xs font-medium text-muted-foreground hover:text-foreground"
-        >
-          <Link href={`/dashboard/pipeline?job=${application.jobId}` as Route}>
-            <ExternalLink className="size-3.5" />
-            {t("pipeline")}
-          </Link>
-        </Button>
-      </div>
-
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
-        {application.currentStageName ? (
-          <ApplicationMetaItem>
-            {stageLabel(application.currentStageName)}
-          </ApplicationMetaItem>
-        ) : null}
-        <ApplicationMetaItem>
-          <ShortDate value={application.appliedAt} />
-        </ApplicationMetaItem>
-        {application.source ? (
-          <ApplicationMetaItem>
-            {labels.applicationSource(application.source)}
-          </ApplicationMetaItem>
-        ) : null}
-        {hasAnswers ? (
-          <button
-            type="button"
-            onClick={() => setOpen((value) => !value)}
-            aria-expanded={open}
-            className="inline-flex items-center gap-1 rounded text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
-          >
-            <MessageSquareText className="size-3 shrink-0" />
-            {t("answerCount", { count: application.answers.length })}
-            {open ? (
-              <ChevronUp className="size-3 shrink-0" />
-            ) : (
-              <ChevronDown className="size-3 shrink-0" />
-            )}
-          </button>
-        ) : null}
-      </div>
-
-      <div
-        className="grid transition-[grid-template-rows] duration-200 ease-out"
-        style={{ gridTemplateRows: open && hasAnswers ? "1fr" : "0fr" }}
-        aria-hidden={!open}
-      >
-        <div className="overflow-hidden">
-          <dl className="mt-3 space-y-3 rounded-[var(--radius-inner)] bg-card-inset p-4">
-            {application.answers.map((answer) => (
-              <div key={answer.id} className="space-y-1">
-                <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {answer.label}
-                </dt>
-                <dd className="whitespace-pre-line text-sm leading-6 text-foreground/90">
-                  {answer.answer}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export type CandidateDetailsPanelProps = {
   candidateId: string;
   workspaceId: string;
   files: CandidateFileItem[];
   applications: Application[];
-  email: string;
-  phone: string | null;
-  address: string | null;
-  linkedinUrl: string | null;
-  githubUrl: string | null;
-  websiteUrl: string | null;
   summary: string | null;
   educationEntries: CandidateEducationEntry[];
   experienceEntries: CandidateExperienceEntry[];
@@ -232,12 +102,6 @@ export function CandidateDetailsPanel({
   workspaceId,
   files,
   applications,
-  email,
-  phone,
-  address,
-  linkedinUrl,
-  githubUrl,
-  websiteUrl,
   summary,
   educationEntries,
   experienceEntries,
@@ -257,9 +121,6 @@ export function CandidateDetailsPanel({
   const educationFallback = latestFile?.parsedEducation ?? null;
   const applicationsWithAnswers = applications.filter(
     (application) => application.answers.length > 0,
-  );
-  const hasContactDetails = Boolean(
-    email || phone || address || linkedinUrl || githubUrl || websiteUrl,
   );
 
   return (
@@ -337,112 +198,6 @@ export function CandidateDetailsPanel({
               <SkillsList skills={skills} />
             </div>
           </Section>
-
-          <Section hidden={!hasContactDetails}>
-            <SectionLabel>{t("contactDetails")}</SectionLabel>
-            <InfoRows className="mt-4">
-              <InfoRow
-                label={t("email")}
-                value={
-                  <a
-                    href={`mailto:${email}`}
-                    className="text-near-ink transition-colors hover:underline"
-                  >
-                    {email}
-                  </a>
-                }
-              />
-              {phone ? (
-                <InfoRow
-                  label={t("phone")}
-                  value={
-                    <a
-                      href={`tel:${phone}`}
-                      className="text-near-ink transition-colors hover:underline"
-                    >
-                      {phone}
-                    </a>
-                  }
-                />
-              ) : null}
-              {address ? (
-                <InfoRow
-                  label={t("address")}
-                  value={
-                    <a
-                      href={`https://maps.google.com/?q=${encodeURIComponent(address)}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-near-ink transition-colors hover:underline"
-                    >
-                      {address}
-                    </a>
-                  }
-                />
-              ) : null}
-              {linkedinUrl ? (
-                <InfoRow
-                  label="LinkedIn"
-                  value={
-                    <a
-                      href={linkedinUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-near-ink transition-colors hover:underline"
-                    >
-                      <ExternalLink className="size-3.5 shrink-0 text-soft-ink" />
-                      {linkedinUrl}
-                    </a>
-                  }
-                />
-              ) : null}
-              {githubUrl ? (
-                <InfoRow
-                  label="GitHub"
-                  value={
-                    <a
-                      href={githubUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-near-ink transition-colors hover:underline"
-                    >
-                      <ExternalLink className="size-3.5 shrink-0 text-soft-ink" />
-                      {githubUrl}
-                    </a>
-                  }
-                />
-              ) : null}
-              {websiteUrl ? (
-                <InfoRow
-                  label={t("website")}
-                  value={
-                    <a
-                      href={websiteUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-near-ink transition-colors hover:underline"
-                    >
-                      <ExternalLink className="size-3.5 shrink-0 text-soft-ink" />
-                      {websiteUrl}
-                    </a>
-                  }
-                />
-              ) : null}
-            </InfoRows>
-          </Section>
-
-          {applications.length > 0 ? (
-            <section className="px-5 py-5">
-              <SectionLabel meta={t("applicationCount", { count: applications.length })}>
-                {t("applications")}
-              </SectionLabel>
-              <div className="mt-4 divide-y divide-border/60">
-                {applications.map((application) => (
-                  <ApplicationDisclosure key={application.id} application={application} />
-                ))}
-              </div>
-            </section>
-          ) : null}
 
           <Section hidden={applicationsWithAnswers.length === 0}>
             <SectionLabel

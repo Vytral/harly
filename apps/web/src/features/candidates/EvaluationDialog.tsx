@@ -20,7 +20,16 @@ import {
 } from "@/features/candidates/actions";
 import { useAdvanceAfterDecision } from "@/features/candidates/queue-navigation-context";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { SubjectRow } from "@/components/ui/subject-row";
 import { Textarea } from "@/components/ui/textarea";
 import { useAiEnabled } from "@/components/ai/AiAvailability";
 import { cn } from "@/lib/utils";
@@ -33,7 +42,12 @@ const RATINGS = [
 
 type RatingKey = (typeof RATINGS)[number]["key"];
 
-export function EvaluationDrawer({
+/**
+ * Quick evaluation of an application, or feedback on one interview: a rating
+ * and a comment, so a centred Dialog (DESIGN.md, Overlays: decisions with up
+ * to five fields), opened with the subject row.
+ */
+export function EvaluationDialog({
   candidateId,
   workspaceId,
   applicationId,
@@ -42,6 +56,7 @@ export function EvaluationDrawer({
   interviewId,
   interviewLabel,
   initial,
+  subject,
   trigger,
 }: {
   candidateId: string;
@@ -55,6 +70,8 @@ export function EvaluationDrawer({
   interviewLabel?: string | null;
   /** The author's saved scorecard for this interview, to edit instead of retyping. */
   initial?: { rating: RatingKey; comment: string | null } | null;
+  /** Who the evaluation is about, shown under the title. */
+  subject?: { name: string; avatarUrl?: string | null; jobTitle?: string | null };
   trigger: ReactNode;
 }) {
   const t = useTranslations("features.candidates.EvaluationDrawer");
@@ -156,42 +173,31 @@ export function EvaluationDrawer({
     });
   }
 
+  const title = interviewLabel
+    ? t("titleWithInterview", { interview: interviewLabel })
+    : stageName
+      ? t("titleWithStage", { stage: stageLabel(stageName, tStages) })
+      : t("title");
+
   return (
-    <Sheet
-      open={open}
-      onOpenChange={setOpen}
-      mobilePresentation="bottom-on-mobile"
-    >
-      {trigger ? <SheetTrigger asChild>{trigger}</SheetTrigger> : null}
-      <SheetContent
-        title={
-          interviewLabel
-            ? t("titleWithInterview", { interview: interviewLabel })
-            : stageName
-              ? t("titleWithStage", { stage: stageLabel(stageName, tStages) })
-              : t("title")
-        }
-        description={t("description")}
-        footer={
-          <>
-            <Button
-              variant="outline"
-              disabled={isPending}
-              onClick={() => setOpen(false)}
-            >
-              {t("cancel")}
-            </Button>
-            <Button onClick={submit} disabled={isPending}>
-              {isPending ? t("saving") : t("save")}
-            </Button>
-          </>
-        }
-      >
+    <Dialog open={open} onOpenChange={setOpen}>
+      {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
+      <DialogContent size="md">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{t("description")}</DialogDescription>
+        </DialogHeader>
+        {subject ? (
+          <SubjectRow
+            name={subject.name}
+            avatarUrl={subject.avatarUrl}
+            jobTitle={subject.jobTitle}
+            stageName={interviewLabel ? null : stageName}
+          />
+        ) : null}
       <div className="space-y-5">
         <div className="space-y-2">
-          <p className="text-[13px] font-medium tracking-tight text-foreground/90">
-            {t("overallRating")}
-          </p>
+          <p className="text-small font-medium text-near-ink">{t("overallRating")}</p>
           <div className="grid grid-cols-3 gap-2">
             {RATINGS.map((r) => {
               const active = rating === r.key;
@@ -199,12 +205,13 @@ export function EvaluationDrawer({
                 <button
                   key={r.key}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setRating(r.key)}
                   className={cn(
-                    "flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-sm font-medium transition-colors",
+                    "flex flex-col items-center gap-1.5 rounded-[var(--radius-inner)] border px-2 py-3 text-body font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
                     active
-                      ? "border-primary/40 bg-accent text-accent-foreground"
-                      : "text-muted-foreground hover:bg-muted",
+                      ? "border-near-ink bg-card-inset text-near-ink"
+                      : "border-mist-border text-soft-ink hover:bg-card-inset",
                   )}
                 >
                   <r.icon className="size-5" />
@@ -219,7 +226,7 @@ export function EvaluationDrawer({
           <div className="flex items-center justify-between gap-2">
             <label
               htmlFor="evaluation-comment"
-              className="text-[13px] font-medium tracking-tight text-foreground/90"
+              className="text-small font-medium text-near-ink"
             >
               {t("comments")}
             </label>
@@ -304,7 +311,15 @@ export function EvaluationDrawer({
 ) : null}
         </div>
       </div>
-      </SheetContent>
-    </Sheet>
+        <DialogFooter>
+          <Button variant="outline" disabled={isPending} onClick={() => setOpen(false)}>
+            {t("cancel")}
+          </Button>
+          <Button onClick={submit} disabled={isPending}>
+            {isPending ? t("saving") : t("save")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

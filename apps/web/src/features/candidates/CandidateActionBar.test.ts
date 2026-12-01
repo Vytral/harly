@@ -44,10 +44,9 @@ vi.mock("lucide-react", () => ({
 vi.mock("@/lib/notification-island/toast", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@/features/candidates/EditCandidateDrawer", () => ({ EditCandidateDrawer: () => null }));
 vi.mock("@/features/candidates/EmailDrawer", () => ({ EmailDrawer: () => null }));
-vi.mock("@/features/candidates/EvaluationDrawer", () => ({ EvaluationDrawer: () => null }));
+vi.mock("@/features/candidates/EvaluationDialog", () => ({ EvaluationDialog: () => null }));
 vi.mock("@/features/candidates/MoveStageMenu", () => ({ MoveStageMenu: () => null }));
 vi.mock("@/features/candidates/FollowUpDialog", () => ({ FollowUpDialog: () => null }));
-vi.mock("@/features/candidates/AssignOwnerDialog", () => ({ AssignOwnerDialog: () => null }));
 vi.mock("@/features/candidates/RequestFeedbackDialog", () => ({ RequestFeedbackDialog: () => null }));
 vi.mock("@/features/candidates/use-application-decisions", () => ({
   useApplicationDecisions: () => ({
@@ -162,23 +161,25 @@ function render(variant: "full" | "compact", focusedApplicationId: string | null
   );
 }
 
-describe("candidate decision bar: one application in focus", () => {
+describe("candidate sticky bar: one application in focus", () => {
   it("renders an explicit application selector when a candidate has several applications", () => {
-    const markup = render("full", "application-a");
+    const markup = render("compact", "application-a");
     expect(markup).toContain('aria-label="Application in focus"');
     expect(markup).toContain("Frontend Engineer");
     expect(markup).toContain("Product Designer");
   });
 
-  it("selects the focused application in both the full and the sticky bar", () => {
-    for (const variant of ["full", "compact"] as const) {
-      const markup = render(variant, "application-b");
-      expect(markup).toMatch(/<option value="application-b" selected/);
-      expect(markup).not.toMatch(/<option value="application-a" selected/);
-    }
+  it("selects the focused application", () => {
+    const markup = render("compact", "application-b");
+    expect(markup).toMatch(/<option value="application-b" selected/);
+    expect(markup).not.toMatch(/<option value="application-a" selected/);
   });
 
   it("falls back to the first application when the focus is stale", () => {
-    expect(render("full", "missing")).toMatch(/<option value="application-a" selected/);
+    expect(render("compact", "missing")).toMatch(/<option value="application-a" selected/);
+  });
+
+  it("leaves the application selector to the summary strip in the page header", () => {
+    expect(render("full", "application-a")).not.toContain('aria-label="Application in focus"');
   });
 });

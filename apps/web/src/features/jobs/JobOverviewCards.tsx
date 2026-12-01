@@ -16,7 +16,7 @@ function CardLink({ href, children }: { href: string; children: React.ReactNode 
   return (
     <Link
       href={href as Route}
-      className="inline-flex items-center gap-1 text-[13px] font-medium text-near-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+      className="inline-flex items-center gap-1 text-small font-medium text-near-ink underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
     >
       {children}
       <ArrowRight className="size-3.5" />
@@ -29,11 +29,14 @@ export function JobOverviewPipeline({
   jobId,
   stages,
   stalled,
+  action,
 }: {
   jobId: string;
   stages: JobOverviewStage[];
   /** Active applications past their stage's SLA; null when not known. */
   stalled: number | null;
+  /** Extra header action (e.g. edit the stages). */
+  action?: React.ReactNode;
 }) {
   const tPipeline = useTranslations("jobs.overview.pipeline");
   const tStages = useTranslations("labels.pipeline.stages");
@@ -44,15 +47,18 @@ export function JobOverviewPipeline({
     <Card className="gap-3 py-4">
       <div className="flex items-center justify-between gap-3 px-5">
         <CardTitle>{tPipeline("title")}</CardTitle>
-        <CardLink href={`/dashboard/pipeline?jobId=${jobId}`}>{tPipeline("open")}</CardLink>
+        <div className="flex items-center gap-3">
+          {action}
+          <CardLink href={`/dashboard/pipeline?jobId=${jobId}`}>{tPipeline("open")}</CardLink>
+        </div>
       </div>
       <CardContent className="space-y-3 px-5">
         {total === 0 ? (
-          <p className="text-[13px] text-soft-ink">{tPipeline("empty")}</p>
+          <p className="text-small text-soft-ink">{tPipeline("empty")}</p>
         ) : (
           <ul className="space-y-2">
             {stages.map((stage) => (
-              <li key={stage.id} className="grid grid-cols-[minmax(0,10rem)_1fr_2rem] items-center gap-3 text-[13px]">
+              <li key={stage.id} className="grid grid-cols-[minmax(0,10rem)_1fr_2rem] items-center gap-3 text-small">
                 <span className="truncate text-near-ink" title={stageLabel(stage.name, (key) => tStages(key))}>
                   {stageLabel(stage.name, (key) => tStages(key))}
                 </span>
@@ -68,7 +74,7 @@ export function JobOverviewPipeline({
           </ul>
         )}
         {stalled !== null && stalled > 0 ? (
-          <p className="text-[12.5px] font-medium text-warning">{tPipeline("stalled", { count: stalled })}</p>
+          <p className="text-caption font-medium text-warning-ink">{tPipeline("stalled", { count: stalled })}</p>
         ) : null}
       </CardContent>
     </Card>
@@ -86,11 +92,11 @@ export function JobOverviewInterviews({ interviews }: { interviews: UpcomingInte
       </div>
       <CardContent className="px-5">
         {interviews.length === 0 ? (
-          <p className="text-[13px] text-soft-ink">{tInterviews("empty")}</p>
+          <p className="text-small text-soft-ink">{tInterviews("empty")}</p>
         ) : (
           <ul className="divide-y divide-hairline">
             {interviews.map((interview) => (
-              <li key={interview.id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
+              <li key={interview.id} className="flex items-center justify-between gap-3 py-2.5 text-small">
                 <div className="min-w-0">
                   <Link
                     href={`/dashboard/candidates/${interview.candidateId}?application=${interview.applicationId}` as Route}
@@ -140,11 +146,11 @@ export function JobOverviewActivity({ items }: { items: JobActivityItem[] }) {
       </div>
       <CardContent className="px-5">
         {items.length === 0 ? (
-          <p className="text-[13px] text-soft-ink">{tActivity("empty")}</p>
+          <p className="text-small text-soft-ink">{tActivity("empty")}</p>
         ) : (
           <ul className="divide-y divide-hairline">
             {items.map((item) => (
-              <li key={item.id} className="flex items-center justify-between gap-3 py-2.5 text-[13px]">
+              <li key={item.id} className="flex items-center justify-between gap-3 py-2.5 text-small">
                 <Link
                   href={`/dashboard/candidates/${item.candidateId}?application=${item.applicationId}` as Route}
                   className="min-w-0 truncate text-near-ink hover:underline"
@@ -179,19 +185,19 @@ export function JobOverviewTeam({
     <Card className="gap-3 py-4">
       <div className="flex items-center justify-between gap-3 px-4">
         <CardTitle>{tTeam("title")}</CardTitle>
-        {canManage ? <CardLink href={`/dashboard/jobs/${jobId}/edit`}>{tTeam("manage")}</CardLink> : null}
+        {canManage ? <CardLink href={`/dashboard/jobs/${jobId}/edit#review`}>{tTeam("manage")}</CardLink> : null}
       </div>
       <CardContent className="px-4">
         {team.length === 0 ? (
-          <p className="text-[13px] text-soft-ink">{tTeam("empty")}</p>
+          <p className="text-small text-soft-ink">{tTeam("empty")}</p>
         ) : (
           <ul className="space-y-2.5">
             {team.map((member) => (
               <li key={member.id} className="flex items-center gap-2.5">
                 <UserAvatar name={member.name} src={member.image} size="sm" />
                 <div className="min-w-0">
-                  <p className="truncate text-[13px] font-medium text-near-ink">{member.name}</p>
-                  <p className="text-[12px] text-soft-ink">{roleLabel[member.role]}</p>
+                  <p className="truncate text-small font-medium text-near-ink">{member.name}</p>
+                  <p className="text-caption text-soft-ink">{roleLabel[member.role]}</p>
                 </div>
               </li>
             ))}

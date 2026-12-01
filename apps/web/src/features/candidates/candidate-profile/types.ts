@@ -113,11 +113,7 @@ export type CandidateProfileTabsProps = {
   workspaceId: string;
   candidateEmail: string;
   candidateName: string;
-  candidatePhone: string | null;
-  candidateAddress: string | null;
-  candidateLinkedinUrl: string | null;
-  candidateGithubUrl: string | null;
-  candidateWebsiteUrl: string | null;
+  candidateAvatarUrl?: string | null;
   candidateSummary: string | null;
   candidateEducationEntries: CandidateEducationEntry[];
   candidateExperienceEntries: CandidateExperienceEntry[];

@@ -23,7 +23,7 @@ type PdfViewerProps = {
 type LoadState =
   | { status: "loading" }
   | { status: "ready"; numPages: number }
-  | { status: "error"; message: string };
+  | { status: "error" };
 
 // pdfjs worker only needs wiring once per session.
 let workerConfigured = false;
@@ -88,11 +88,9 @@ export function PdfViewer({
         setState({ status: "ready", numPages: pdf.numPages });
       } catch (err) {
         if (!cancelled) {
-          setState({
-            status: "error",
-            message:
-              err instanceof Error ? err.message : t("loadError"),
-          });
+          // The raw error names the storage URL: never show it.
+          console.warn("PDF preview failed", err);
+          setState({ status: "error" });
         }
       }
     })();
@@ -198,6 +196,24 @@ export function PdfViewer({
     );
   }
 
+  // A file that cannot be previewed collapses to one line with the download.
+  if (state.status === "error") {
+    return (
+      <div
+        role="status"
+        className="flex min-h-[72px] flex-wrap items-center justify-between gap-3 rounded-[var(--radius-inner)] bg-card-inset px-4 py-3"
+      >
+        <p className="text-body text-soft-ink">{t("previewUnavailable")}</p>
+        <Button asChild size="sm" variant="outline">
+          <a href={fileUrl} target="_blank" rel="noreferrer" download={fileName ?? undefined}>
+            <Download className="size-4" />
+            {t("downloadFile")}
+          </a>
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div
       ref={rootRef}
@@ -289,18 +305,6 @@ export function PdfViewer({
           <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
             <Loader2 className="size-4 animate-spin" />
             {t("loading")}
-          </div>
-        ) : state.status === "error" ? (
-          <div className="flex h-full flex-col items-center justify-center gap-1 text-center">
-            <p className="text-sm text-muted-foreground">{state.message}</p>
-            <a
-              href={fileUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs text-primary underline-offset-2 hover:underline"
-            >
-              {t("downloadInstead")}
-            </a>
           </div>
         ) : null}
         <div ref={pagesRef} className="flex flex-col items-center gap-4" />

@@ -26,6 +26,7 @@ export function StatTile({
   selected,
   muted,
   onSelect,
+  size = "default",
   className,
 }: {
   kind?: "metric" | "status";
@@ -41,6 +42,8 @@ export function StatTile({
   muted?: boolean;
   /** Makes the tile a toggle that filters the view. Ignored while muted. */
   onSelect?: () => void;
+  /** `compact`: an 18 px value and less padding, for tiles above a table on a detail page. */
+  size?: "default" | "compact";
   className?: string;
 }) {
   const interactive = Boolean(onSelect) && !muted;
@@ -58,7 +61,8 @@ export function StatTile({
       </div>
       <div
         className={cn(
-          "font-display text-page tabular-nums",
+          "font-display tabular-nums",
+          size === "compact" ? "text-heading" : "text-page",
           muted ? "text-faint-ink" : "text-near-ink",
         )}
       >
@@ -68,7 +72,8 @@ export function StatTile({
     </>
   );
   const classes = cn(
-    "flex min-w-0 flex-col gap-1 rounded-[var(--radius-card)] bg-card px-4 py-3.5 text-left shadow-[var(--shadow-card)] transition-[background-color,box-shadow] duration-150",
+    "flex min-w-0 flex-col rounded-[var(--radius-card)] bg-card px-4 text-left shadow-[var(--shadow-card)] transition-[background-color,box-shadow] duration-150",
+    size === "compact" ? "gap-0.5 py-2.5" : "gap-1 py-3.5",
     selected && "shadow-[inset_0_0_0_1.5px_var(--near-ink)]",
     interactive && "cursor-pointer hover:bg-row-wash/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
     className,
