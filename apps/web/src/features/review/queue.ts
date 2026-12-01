@@ -73,6 +73,8 @@ export type SchedulingItem = {
   applicationId: string;
   candidateId: string;
   name: string;
+  avatarUrl: string | null;
+  avatarFallbackSrcs: string[];
   job: string;
   stage: string;
   ageDays: number;
@@ -364,7 +366,7 @@ export async function getNeedsScheduling(
   { limit }: Options = {},
 ): Promise<{ total: number; items: SchedulingItem[] }> {
   if (!actorHasPermission(actor, "candidates:view")) return { total: 0, items: [] };
-  const { rows } = await loadReviewStageRows(actor);
+  const { rows, gravatarEnabled } = await loadReviewStageRows(actor);
 
   const waiting = rows
     .filter((r) =>
@@ -384,6 +386,8 @@ export async function getNeedsScheduling(
       applicationId: r.applicationId,
       candidateId: r.candidateId,
       name: r.name,
+      avatarUrl: r.avatarUrl,
+      avatarFallbackSrcs: candidateAvatarFallbackSrcs(r.email, r.githubUrl, { gravatarEnabled }),
       job: r.jobTitle,
       stage: r.stageName,
       ageDays: r.ageDays,

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { Route } from "next";
-import { ExternalLink } from "lucide-react";
+import { CalendarCheck2, CalendarClock, CalendarPlus, ExternalLink } from "lucide-react";
 
 import { UserAvatar } from "@/components/ui/UserAvatar";
+import { stageLabel } from "@/features/pipeline/stage-label";
 import type { InterviewsToSchedule, TodayInterviews as TodayInterviewsData } from "@/features/dashboard/widgets";
 import { StatusPill } from "@/components/ui/status-pill";
 import { CardHeader } from "@/components/ui/card";
@@ -35,6 +36,7 @@ export function TodayInterviews({
 }) {
   const locale = useLocale();
   const t = useTranslations("shell.todayInterviews");
+  const tStages = useTranslations("labels.pipeline.stages");
   const timeFmt = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
   const dayFmt = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
   const { date, upcoming } = interviews;
@@ -44,6 +46,7 @@ export function TodayInterviews({
     <Tile className={className}>
       <CardHeader
         className="pt-5"
+        icon={CalendarClock}
         title={t("cardTitle")}
         count={upcoming.total}
         action={<TileLink href={calendarHref}>{interviews.mine ? t("myCalendar") : t("calendar")}</TileLink>}
@@ -60,23 +63,34 @@ export function TodayInterviews({
                   href={`/dashboard/candidates/${iv.candidateId}` as Route}
                   className="flex min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-md)] py-2.5 pl-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
                 >
-                  <span className="w-16 shrink-0 text-caption font-medium tabular-nums text-near-ink">
+                  <span className="w-16 shrink-0 self-start pt-1 text-caption font-medium tabular-nums text-near-ink">
                     {timeFmt.format(new Date(iv.scheduledAt))}
                   </span>
+                  <UserAvatar
+                    name={iv.candidate}
+                    src={iv.candidateAvatarUrl}
+                    fallbackSrcs={iv.candidateAvatarFallbackSrcs}
+                    size="sm"
+                    className="self-start"
+                  />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body font-medium text-near-ink">{iv.candidate}</p>
                     <p className="truncate text-caption text-soft-ink">
                       {iv.job} · {iv.label}
                     </p>
+                    {iv.interviewer ? (
+                      <p className="mt-1 flex min-w-0 items-center gap-1.5 text-caption text-soft-ink">
+                        <UserAvatar
+                          name={iv.interviewer}
+                          src={iv.interviewerImage}
+                          size="sm"
+                          className="size-[18px] text-[8px]"
+                        />
+                        <span className="sr-only">{t("interviewer")}: </span>
+                        <span className="truncate">{iv.interviewer}</span>
+                      </p>
+                    ) : null}
                   </div>
-                  {iv.interviewer ? (
-                    <UserAvatar
-                      name={iv.interviewer}
-                      src={iv.interviewerImage}
-                      size="sm"
-                      className="size-6 shrink-0 text-micro"
-                    />
-                  ) : null}
                 </Link>
                 {iv.inGoogleCalendar && date ? (
                   <a
@@ -104,7 +118,7 @@ export function TodayInterviews({
 
         {interviews.unclosed.total > 0 ? (
           <section aria-labelledby="home-needs-outcome" className="mt-3 border-t border-hairline pt-3">
-            <SectionHeading id="home-needs-outcome" count={interviews.unclosed.total}>
+            <SectionHeading id="home-needs-outcome" icon={CalendarCheck2} count={interviews.unclosed.total}>
               {t("needsOutcome")}
             </SectionHeading>
             <ul className="flex flex-col gap-0.5">
@@ -114,6 +128,12 @@ export function TodayInterviews({
                     href={`/dashboard/candidates/${iv.candidateId}` as Route}
                     className="flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2 transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
                   >
+                    <UserAvatar
+                      name={iv.candidate}
+                      src={iv.candidateAvatarUrl}
+                      fallbackSrcs={iv.candidateAvatarFallbackSrcs}
+                      size="sm"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-body font-medium text-near-ink">{iv.candidate}</p>
                       <p className="truncate text-caption text-soft-ink">
@@ -132,7 +152,7 @@ export function TodayInterviews({
 
         {scheduling && scheduling.total > 0 ? (
           <section aria-labelledby="home-needs-scheduling" className="mt-3 border-t border-hairline pt-3">
-            <SectionHeading id="home-needs-scheduling" count={scheduling.total}>
+            <SectionHeading id="home-needs-scheduling" icon={CalendarPlus} count={scheduling.total}>
               {t("needsScheduling")}
             </SectionHeading>
             <ul className="flex flex-col gap-0.5">
@@ -142,10 +162,11 @@ export function TodayInterviews({
                     href={`/dashboard/candidates/${c.candidateId}` as Route}
                     className="flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2 transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
                   >
+                    <UserAvatar name={c.name} src={c.avatarUrl} fallbackSrcs={c.avatarFallbackSrcs} size="sm" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-body font-medium text-near-ink">{c.name}</p>
                       <p className="truncate text-caption text-soft-ink">
-                        {c.job} · {c.stage}
+                        {c.job} · {stageLabel(c.stage, tStages)}
                       </p>
                     </div>
                     <StatusPill tone={c.ageDays > LATE_AFTER_DAYS ? "warning" : "neutral"} dot={false} className="shrink-0">
@@ -162,11 +183,24 @@ export function TodayInterviews({
   );
 }
 
-function SectionHeading({ id, count, children }: { id: string; count: number; children: React.ReactNode }) {
+function SectionHeading({
+  id,
+  icon: Icon,
+  count,
+  children,
+}: {
+  id: string;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  count: number;
+  children: React.ReactNode;
+}) {
   return (
-    <h3 id={id} className="flex items-baseline gap-2 px-3 pb-1 text-small font-semibold text-near-ink">
+    <h3 id={id} className="flex items-center gap-2 px-3 pb-1 text-small font-semibold text-near-ink">
+      <Icon className="size-3.5 text-soft-ink" strokeWidth={1.8} aria-hidden="true" />
       {children}
-      <span className="font-normal tabular-nums text-faint-ink">{count}</span>
+      <span className="rounded-full bg-soft-kraft px-1.5 text-micro leading-[18px] font-medium tabular-nums text-soft-ink">
+        {count}
+      </span>
     </h3>
   );
 }

@@ -12,7 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { HiringPerformance as PerfData } from "@/features/dashboard/widgets";
-import { cn } from "@/lib/utils";
+import { StatusPill } from "@/components/ui/status-pill";
 import { Tile } from "./primitives";
 import { TrendChart, type TrendSeries } from "@/features/reports/charts";
 import { CardHeader } from "@/components/ui/card";
@@ -71,7 +71,9 @@ export function HiringPerformance({
     <Tile className={className}>
       <CardHeader
         className="pt-5"
+        icon={BarChart3}
         title={t("title")}
+        description={empty ? undefined : t("period")}
         action={
         <div className="flex items-center gap-2">
           {empty ? null : (
@@ -96,6 +98,9 @@ export function HiringPerformance({
       />
 
       <div className="grid gap-5 px-5 pb-5 pt-4 2xl:grid-cols-[minmax(260px,0.9fr)_1.3fr]">
+        {/* Two roomy tiles per row: the label may wrap to two lines (long in
+            Spanish or German) instead of truncating, and the comparison period
+            is said once under the title rather than in every tile. */}
         <div className="grid grid-cols-2 gap-3">
           {kpis.map((kpi) => {
             // A null value or delta means "no data" (for example, no offers were
@@ -106,50 +111,30 @@ export function HiringPerformance({
             return (
               <div
                 key={kpi.key}
-                className="rounded-[var(--radius-inner)] bg-card-inset p-4"
+                className="flex min-w-0 flex-col justify-between gap-2 rounded-[var(--radius-inner)] bg-card-inset px-4 py-3.5"
               >
-                <p className="truncate text-[12.5px] font-medium text-soft-ink">
+                <p className="line-clamp-2 text-caption font-medium text-pretty text-soft-ink">
                   {t(kpi.key)}
                 </p>
-                <p className="font-display mt-1.5 text-[28px] leading-none tabular-nums text-near-ink">
-                  {empty || kpi.value == null
-                    ? "—"
-                    : kpi.isRate
-                      ? `${kpi.value}%`
-                      : kpi.value}
-                </p>
-                <p
-                  className={cn(
-                    "mt-1 flex items-center gap-1 text-xs font-medium",
-                    !hasDelta
-                      ? "text-soft-ink"
-                      : up
-                        ? "text-success-olive"
-                        : "text-danger-rust",
-                  )}
-                >
+                <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
+                  <p className="font-display text-[28px] leading-none tabular-nums text-near-ink">
+                    {empty || kpi.value == null
+                      ? "—"
+                      : kpi.isRate
+                        ? `${kpi.value}%`
+                        : kpi.value}
+                  </p>
                   {hasDelta ? (
-                    up ? (
-                      <TrendingUp className="size-3.5" />
-                    ) : (
-                      <TrendingDown className="size-3.5" />
-                    )
+                    <StatusPill tone={up ? "success" : "danger"} size="sm" icon={up ? TrendingUp : TrendingDown}>
+                      <span className="tabular-nums">
+                        {up ? "+" : ""}
+                        {kpi.deltaPct}
+                        {kpi.isRate ? "pp" : "%"}
+                      </span>
+                      <span className="sr-only"> {t("vsPrevious")}</span>
+                    </StatusPill>
                   ) : null}
-                  {hasDelta ? (
-                    <>
-                      {up ? "+" : ""}
-                      {kpi.deltaPct}
-                      {kpi.isRate ? "pp" : "%"}
-                    </>
-                  ) : (
-                    "—"
-                  )}
-                  {empty ? null : (
-                    <span className="font-normal text-soft-ink">
-                      {t("vsPrevious")}
-                    </span>
-                  )}
-                </p>
+                </div>
               </div>
             );
           })}

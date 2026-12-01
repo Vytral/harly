@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { Route } from "next";
+import { Stamp } from "lucide-react";
 
 import type { InboxItem } from "@/features/dashboard/widgets";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -30,6 +31,7 @@ export function InboxCard({
     <Tile className={className}>
       <CardHeader
         className="pt-5"
+        icon={Stamp}
         title={t("waitingTitle")}
         count={inbox.total}
         // Offer approvals have a queue of their own; job requests are decided on the job.

@@ -5,9 +5,11 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
+import { SquareCheck } from "lucide-react";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { StatusPill } from "@/components/ui/status-pill";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { updateTask } from "@/features/tasks/actions";
 import { toast } from "@/lib/notification-island/toast";
 import { taskPriorityTone, TONE_TEXT_CLASS } from "@/lib/status-tone";
@@ -63,6 +65,7 @@ export function MyTasksCard({
   return (
     <Tile className={className}>
       <CardHeader className="pt-5"
+        icon={SquareCheck}
         title={t("title")}
         count={total}
         action={<TileLink href={OPEN_TASKS_HREF}>{t("viewAll")}</TileLink>}
@@ -85,6 +88,14 @@ export function MyTasksCard({
                     href={`/dashboard/tasks?task=${task.id}` as Route}
                     className="group flex min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-md)] py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
                   >
+                    {task.candidate ? (
+                      <UserAvatar
+                        name={task.candidate.name}
+                        src={task.candidate.avatarUrl}
+                        fallbackSrcs={task.candidate.avatarFallbackSrcs}
+                        size="sm"
+                      />
+                    ) : null}
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-body font-medium text-near-ink">{task.title}</p>
                       <div className="flex items-center gap-2">

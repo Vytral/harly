@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { Route } from "next";
+import { TriangleAlert } from "lucide-react";
 
 import type { RiskJob } from "@/features/dashboard/widgets";
 import { Tile, TileLink } from "./primitives";
@@ -31,6 +32,7 @@ export function JobsAtRisk({
   return (
     <Tile className={className}>
       <CardHeader className="pt-5"
+        icon={TriangleAlert}
         title={t("title")}
         action={<TileLink href="/dashboard/jobs">{t("viewAll")}</TileLink>}
       />

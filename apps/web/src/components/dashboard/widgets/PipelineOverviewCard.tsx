@@ -44,6 +44,7 @@ export function PipelineOverviewCard({
   return (
     <Tile className={className}>
       <CardHeader className="pt-5"
+        icon={GitBranch}
         title={t("title")}
         action={<TileLink href={pipelineHref}>{t("view")}</TileLink>}
       />

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Route } from "next";
 import { getTranslations } from "next-intl/server";
 import { isDemoMode } from "@harly/config";
+import { CalendarClock, ClipboardCheck, SquareCheck } from "lucide-react";
 
 import { CandidatesNeedingReview } from "@/components/dashboard/widgets/CandidatesNeedingReview";
 import { FirstRunWelcome } from "@/components/dashboard/widgets/FirstRunWelcome";
@@ -159,6 +160,7 @@ export default async function DashboardPage({
         <CandidatesNeedingReview section="review" review={review} />
       ) : (
         <CollapsedTile
+          icon={ClipboardCheck}
           title={t("reviewTitle")}
           summary={t("noReviews")}
           action={<TileLink href={REVIEW_QUEUE_HREF as Route}>{t("openQueue")}</TileLink>}
@@ -171,6 +173,7 @@ export default async function DashboardPage({
         <MyTasksCard tasks={myTasks} />
       ) : (
         <CollapsedTile
+          icon={SquareCheck}
           title={t("tasksTitle")}
           summary={t("noTasks")}
           action={<TileLink href={"/dashboard/tasks" as Route}>{t("openTasks")}</TileLink>}
@@ -186,6 +189,7 @@ export default async function DashboardPage({
         <TodayInterviews interviews={interviews} scheduling={scheduling} />
       ) : (
         <CollapsedTile
+          icon={CalendarClock}
           title={t("interviewsTitle")}
           summary={t("noInterviews")}
           action={<TileLink href={calendarHref}>{t("openCalendar")}</TileLink>}
