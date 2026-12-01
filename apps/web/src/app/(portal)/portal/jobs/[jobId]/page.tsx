@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { eq, and, inArray, isNull } from "drizzle-orm";
 import type { Route } from "next";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { formatCompensation } from "@/features/career-page/job/jobMeta";
 import { enumLabels } from "@/lib/enum-labels";
 
 import {
@@ -27,36 +28,11 @@ type PageProps = {
   params: Promise<{ jobId: string }>;
 };
 
-type PortalT = Awaited<ReturnType<typeof getTranslations>>;
-
-function formatSalary(
-  t: PortalT,
-  min: number | null,
-  max: number | null,
-  currency: string | null,
-  period: string | null,
-): string | null {
-  if (!min && !max) return null;
-  const cur = currency ?? "USD";
-  const fmt = (v: number) =>
-    v >= 1000
-      ? t("salary.thousandAmount", { currency: cur, value: Math.round(v / 1000) })
-      : t("salary.amount", { currency: cur, value: v });
-  const suffix = t(
-    period === "monthly"
-      ? "salary.perMonth"
-      : period === "hourly"
-        ? "salary.perHour"
-        : "salary.perYear",
-  );
-  if (min && max) return t("salary.range", { min: fmt(min), max: fmt(max), period: suffix });
-  if (min) return t("salary.from", { amount: fmt(min), period: suffix });
-  return t("salary.upTo", { amount: fmt(max!), period: suffix });
-}
-
 export default async function JobDetailPage({ params }: PageProps) {
   const t = await getTranslations("pages.portalJobDetail.page");
   const labels = enumLabels(await getTranslations("labels.enums"));
+  const tMeta = await getTranslations("labels.careerPage.jobMeta");
+  const locale = await getLocale();
   const { jobId } = await params;
   const cookieStore = await cookies();
   const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
@@ -140,11 +116,11 @@ export default async function JobDetailPage({ params }: PageProps) {
     }),
   );
 
-  const salary = formatSalary(t, job.salaryMin, job.salaryMax, job.currency, job.salaryPeriod);
+  const salary = formatCompensation(job, locale, tMeta);
 
   return (
     <PortalShell>
-      <div className="mx-auto max-w-2xl space-y-6">
+      <div className="max-w-3xl space-y-6">
         <Link
           href="/portal/jobs"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"

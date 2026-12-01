@@ -66,7 +66,7 @@ export default async function PortalApplicationsPage() {
 
   return (
     <PortalShell>
-      <div className="stagger-in mx-auto max-w-3xl space-y-6">
+      <div className="stagger-in space-y-6">
         <header className="pt-2">
           <h1 className="text-[28px] font-semibold tracking-tight text-near-ink">{t("title")}</h1>
           <p className="mt-1 text-[15px] text-soft-ink">{t("description")}</p>
@@ -85,7 +85,7 @@ export default async function PortalApplicationsPage() {
           <>
             {open.length > 0 ? (
               <section aria-labelledby="open-title" className="space-y-3">
-                <h2 id="open-title" className="text-[13px] font-semibold uppercase tracking-wider text-soft-ink">
+                <h2 id="open-title" className="text-title font-semibold text-near-ink">
                   {t("openHeading", { count: open.length })}
                 </h2>
                 <ul className="space-y-2.5">
@@ -97,7 +97,7 @@ export default async function PortalApplicationsPage() {
             ) : null}
             {closed.length > 0 ? (
               <section aria-labelledby="closed-title" className="space-y-3">
-                <h2 id="closed-title" className="text-[13px] font-semibold uppercase tracking-wider text-soft-ink">
+                <h2 id="closed-title" className="text-title font-semibold text-near-ink">
                   {t("pastHeading", { count: closed.length })}
                 </h2>
                 <ul className="space-y-2.5">

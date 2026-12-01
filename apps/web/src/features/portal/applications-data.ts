@@ -4,7 +4,6 @@ import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import {
   applications,
-  candidateFacingStageName,
   candidates,
   db,
   effectiveStageKind,
@@ -104,16 +103,13 @@ export async function listPortalJobStages(jobIds: string[]): Promise<Map<string,
     .from(jobStages)
     .where(and(inArray(jobStages.jobId, jobIds), isNull(jobStages.archivedAt)))
     .orderBy(asc(jobStages.order));
-  for (const { jobId, kind, publicName, ...stage } of stageRows) {
-    const effective = effectiveStageKind({ kind, name: stage.name });
+  for (const { jobId, kind, publicName, name, id, order } of stageRows) {
+    const effective = effectiveStageKind({ kind, name });
     if (effective === "rejected" || effective === "withdrawn") continue;
     const list = stagesByJob.get(jobId) ?? [];
-    // Internal working names never reach a candidate: only the public name does.
-    list.push({
-      ...stage,
-      kind: effective,
-      name: candidateFacingStageName({ name: stage.name, publicName }),
-    });
+    // Internal working names never reach a candidate: the portal labels a
+    // step by its public name or by what the stage means (`candidateSteps`).
+    list.push({ id, order, kind: effective, publicName: publicName?.trim() || null });
     stagesByJob.set(jobId, list);
   }
   return stagesByJob;

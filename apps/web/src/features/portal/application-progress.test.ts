@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { makeT } from "@/test-support/translator";
 
-import { candidateVisibleStageId, portalApplicationProgress } from "./application-progress";
+import { candidateSteps, candidateVisibleStageId, portalApplicationProgress } from "./application-progress";
 import { buildInterviewIcs, googleCalendarUrl, icsFileName } from "./interview-calendar";
 
 const t = makeT("labels.portal.applicationProgress");
@@ -12,16 +12,53 @@ function progress(input: Parameters<typeof portalApplicationProgress>[0]) {
 }
 
 const stages = [
-  { id: "s1", name: "Applied", order: 0 },
-  { id: "s2", name: "Phone screen", order: 1 },
-  { id: "s3", name: "Onsite", order: 2 },
+  { id: "s1", order: 0, kind: "applied" as const },
+  { id: "s2", order: 1, kind: "screening" as const },
+  { id: "s3", order: 2, kind: "interview" as const },
 ];
+
+describe("candidateSteps", () => {
+  it("labels steps by stage kind, never by internal name", () => {
+    const steps = candidateSteps(
+      [
+        { id: "a", order: 0, kind: "applied" },
+        { id: "i1", order: 1, kind: "interview" },
+        { id: "i2", order: 2, kind: "interview" },
+        { id: "ref", order: 3, kind: "custom" },
+        { id: "o", order: 4, kind: "offer" },
+        { id: "h", order: 5, kind: "hired" },
+      ],
+      t,
+    );
+    expect(steps.map((step) => [step.label, step.stageIds])).toEqual([
+      ["Application received", ["a"]],
+      // Two interview rounds and a custom stage after them read as one step.
+      ["Interviewing", ["i1", "i2", "ref"]],
+      ["Offer", ["o"]],
+      ["Hired", ["h"]],
+    ]);
+  });
+
+  it("uses a public name when the recruiter set one", () => {
+    const steps = candidateSteps(
+      [
+        { id: "a", order: 0, kind: "applied" },
+        { id: "i1", order: 1, kind: "interview", publicName: "Meet the team" },
+        { id: "i2", order: 2, kind: "interview", publicName: " " },
+      ],
+      t,
+    );
+    expect(steps.map((step) => step.label)).toEqual(["Application received", "Meet the team", "Interviewing"]);
+  });
+});
 
 describe("portalApplicationProgress", () => {
   it("reports the current step for an active application", () => {
     const p = progress({ stages, currentStageId: "s2", status: "active", showStages: true, orgName: "Acme" });
-    expect(p).toMatchObject({ step: 2, total: 3, currentStageName: "Phone screen", tone: "info", headline: "Phone screen" });
-    expect(p.body).toContain("step 2 of 3");
+    expect(p).toMatchObject({ currentIndex: 1, currentStepLabel: "In review", tone: "info", headline: "In review" });
+    expect(p.steps).toHaveLength(3);
+    // The body says what happens next, not "step 2 of 3".
+    expect(p.body).not.toMatch(/step \d/i);
   });
 
   it("uses review copy on the first step", () => {
@@ -29,31 +66,50 @@ describe("portalApplicationProgress", () => {
     expect(p.body).toContain("Acme has your application");
   });
 
-  it("hides stage names when the workspace turns status off", () => {
+  it("hides the steps when the workspace turns status off", () => {
     const p = progress({ stages, currentStageId: "s2", status: "active", showStages: false });
-    expect(p).toMatchObject({ step: null, total: 0, currentStageName: null, headline: "In review" });
+    expect(p).toMatchObject({ steps: [], currentIndex: -1, currentStepLabel: null, headline: "In review" });
   });
 
   it("falls back to in review when the stage is unknown", () => {
     const p = progress({ stages, currentStageId: "missing", status: "active", showStages: true });
     expect(p.headline).toBe("In review");
-    expect(p.step).toBeNull();
+    expect(p.currentIndex).toBe(-1);
   });
 
   it("maps terminal statuses to their tone and copy", () => {
-    expect(progress({ stages, currentStageId: "s2", status: "hired", showStages: true })).toMatchObject({ tone: "success", step: 3, label: "Hired" });
-    expect(progress({ stages, currentStageId: "s2", status: "rejected", showStages: true })).toMatchObject({ tone: "danger", step: 2, label: "Not selected" });
+    expect(progress({ stages, currentStageId: "s2", status: "hired", showStages: true })).toMatchObject({ tone: "success", currentIndex: 2, label: "Hired" });
+    expect(progress({ stages, currentStageId: "s2", status: "rejected", showStages: true })).toMatchObject({ tone: "danger", currentIndex: 1, label: "Not selected" });
     expect(progress({ stages, currentStageId: null, status: "withdrawn", showStages: true })).toMatchObject({ tone: "neutral", label: "Withdrawn" });
+  });
+
+  it("does not show the offer step until an offer reaches the candidate", () => {
+    const pipeline = [
+      { id: "a", order: 0, kind: "applied" as const },
+      { id: "i", order: 1, kind: "interview" as const },
+      { id: "o", order: 2, kind: "offer" as const },
+      { id: "h", order: 3, kind: "hired" as const },
+    ];
+    const at = (offerShown: boolean) =>
+      progress({
+        stages: pipeline,
+        currentStageId: candidateVisibleStageId({ stages: pipeline, currentStageId: "o", status: "active", offerShown }),
+        status: "active",
+        showStages: true,
+        orgName: "Acme",
+      });
+    expect(at(false)).toMatchObject({ headline: "Interviewing", currentIndex: 1 });
+    expect(at(true)).toMatchObject({ headline: "Offer", currentIndex: 2 });
   });
 });
 
 describe("candidateVisibleStageId", () => {
   const typed = [
-    { id: "a", name: "Applied", order: 0, kind: "applied" as const },
-    { id: "i", name: "Interviews", order: 1, kind: "interview" as const },
-    { id: "o", name: "Offer", order: 2, kind: "offer" as const },
-    { id: "r", name: "References", order: 3, kind: "custom" as const },
-    { id: "h", name: "Hired", order: 4, kind: "hired" as const },
+    { id: "a", order: 0, kind: "applied" as const },
+    { id: "i", order: 1, kind: "interview" as const },
+    { id: "o", order: 2, kind: "offer" as const },
+    { id: "r", order: 3, kind: "custom" as const },
+    { id: "h", order: 4, kind: "hired" as const },
   ];
   const visible = (currentStageId: string, offerShown: boolean, status = "active" as const) =>
     candidateVisibleStageId({ stages: typed, currentStageId, status, offerShown });
@@ -66,7 +122,7 @@ describe("candidateVisibleStageId", () => {
     expect(visible("r", true)).toBe("r");
   });
 
-  it("leaves earlier steps, closed applications and untyped stages alone", () => {
+  it("leaves earlier steps and closed applications alone", () => {
     expect(visible("i", false)).toBe("i");
     expect(candidateVisibleStageId({ stages: typed, currentStageId: "o", status: "rejected", offerShown: false })).toBe("o");
     expect(candidateVisibleStageId({ stages, currentStageId: "s3", status: "active", offerShown: false })).toBe("s3");

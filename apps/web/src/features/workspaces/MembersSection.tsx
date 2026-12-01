@@ -317,9 +317,9 @@ function MembersPanel({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="relative w-full max-w-sm flex-1">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-56 max-w-sm flex-1 items-center gap-3">
+          <div className="relative min-w-0 flex-1">
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
@@ -328,13 +328,10 @@ function MembersPanel({
               className="pl-9"
             />
           </div>
-          <p className="hidden shrink-0 text-xs text-muted-foreground md:block">
-            {t("showingMembers", { count: visible.length })}
-          </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Select value={roleFilter} onValueChange={setRoleFilter}>
-            <SelectTrigger className="w-44">
+            <SelectTrigger className="w-44 shrink-0">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -375,13 +372,10 @@ function MembersPanel({
       </div>
 
       <Card className="gap-0 overflow-hidden py-0">
+        {/* The count lives in the tab; the band only names the columns. */}
         <div className="flex items-center justify-between border-b border-hairline bg-card-inset px-5 py-2.5">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {t("memberCount", { count: visible.length })}
-          </p>
-          <p className="hidden text-xs font-medium uppercase tracking-wide text-muted-foreground sm:block">
-            {t("roleColumn")}
-          </p>
+          <p className="text-caption font-medium text-soft-ink">{t("memberColumn")}</p>
+          <p className="hidden text-caption font-medium text-soft-ink sm:block">{t("roleColumn")}</p>
         </div>
         <CardContent className="p-0">
           <ul className="divide-y">
@@ -483,6 +477,13 @@ function MembersPanel({
                               {r.name}
                             </SelectItem>
                           ))}
+                          {assignableRoles.some((r) => r.key === member.role) ? null : (
+                            // A role that no longer exists still shows its name
+                            // instead of an empty select.
+                            <SelectItem value={member.role}>
+                              {roleName(member.role)}
+                            </SelectItem>
+                          )}
                         </SelectContent>
                       </Select>
                       {!member.isCurrentUser &&

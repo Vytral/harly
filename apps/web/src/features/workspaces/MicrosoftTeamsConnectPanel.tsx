@@ -17,6 +17,7 @@ import type { WorkspaceOutlookStatus } from "@/lib/outlook/config";
 import {
   IntegrationHeader,
   InlineReveal,
+  IntegrationSetupGuide,
 } from "@/features/workspaces/IntegrationDetailShell";
 import { StatCell } from "@/features/workspaces/settings-ui";
 import {
@@ -26,7 +27,6 @@ import {
 import {
   ArrowUpRightIcon,
   BadgeCheckIcon,
-  CircleAlertIcon,
   LoaderCircleIcon,
   SettingsIcon,
 } from "lucide-react";
@@ -120,26 +120,14 @@ export function MicrosoftTeamsConnectPanel({
                   {t("connectMicrosoft")}
                 </a>
               </Button>
-            ) : (
-              <Button disabled>
-                <MicrosoftOutlookLogo className="size-4" />
-                {t("credentialsNotSet")}
-              </Button>
-            )
+            ) : null
           ) : null
         }
       />
       {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
 
       {!status.hasCredentials && !isConnected ? (
-        <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
-          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
-          <p>
-            {t.rich("credentialsHint", {
-              code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
-            })}
-          </p>
-        </div>
+        <IntegrationSetupGuide envVars={["MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET"]} />
       ) : null}
 
       {isConnected ? (

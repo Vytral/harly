@@ -109,10 +109,12 @@
       "securityGroup": "Security & compliance",
       "installation": "Installation",
       "company": "Company & brand",
-      "companyHint": "Logo, colors, careers page, and other organization-wide settings.",
+      "companyHint": "Logo, name, brand colour and links used across Harly and your careers page.",
       "members": "Members & roles",
       "membersHint": "Teammates, permissions, and access control settings.",
-      "portal": "Candidate Portal",
+      "hiring": "Hiring",
+      "hiringHint": "Blind feedback, rejection reasons and candidate profile pictures.",
+      "portal": "Candidate portal",
       "portalHint": "Self-service portal for candidates to view applications and update their profile.",
       "email": "Email",
       "emailHint": "Email delivery and reply routing settings.",
@@ -823,6 +825,7 @@
   "accessReset": {
     "back": "Back to sign in",
     "title": "Reset password",
+    "invalidTitle": "Link expired",
     "subtitle": "Choose a new password for your account.",
     "minLength": "Password must be at least 8 characters.",
     "mismatch": "Passwords don't match.",
@@ -840,10 +843,10 @@
   "accessSignup": {
     "signIn": "Sign in",
     "title": "Create your account",
-    "subtitle": "Set up your ATS in minutes. No credit card required.",
+    "inviteOnlyTitle": "Ask for an invite",
+    "subtitle": "Create the first account. It owns this Harly workspace.",
     "joinSubtitle": "Create your account to join {name}.",
     "already": "Already have an account? <link>Sign in</link>",
-    "inviteOnly": "Signups are invite-only.",
     "inviteHelp": "This Harly workspace is already set up. Ask an admin to invite you; your invite link takes you straight to the right role.",
     "nameRequired": "Full name is required.",
     "emailRequired": "Email is required.",
@@ -914,6 +917,7 @@
     },
     "interview": {
       "with": "With {name}",
+      "withHiringTeam": "With the hiring team",
       "addToCalendar": "Add to calendar",
       "duration": "{count, plural, one {# min} other {# min}}",
       "phone": "Phone call",
@@ -1015,8 +1019,6 @@
     }
   },
   "accessTwoFactor": {
-    "workspace": "Workspace",
-    "securityRequired": "Security required",
     "heading": "Set up two-factor authentication",
     "intro": "Your workspace requires 2FA. Set it up below to continue to the dashboard.",
     "invalidPassword": "Invalid password",
@@ -1042,7 +1044,6 @@
     "showPassword": "Show password"
   },
   "accessChangePassword": {
-    "required": "Action required",
     "heading": "Choose a new password",
     "intro": "Your account was set up with a temporary password. Pick a new one to continue.",
     "failed": "Couldn't change password.",
@@ -1116,7 +1117,6 @@
     "password": "Password",
     "minLength": "At least 8 characters",
     "signIn": "Sign in",
-    "invitation": "Invitation",
     "joinName": "Join {name}",
     "joinRole": "You'll join as <strong>{role}</strong>.",
     "signInJoin": "Sign in to join",
@@ -1213,7 +1213,7 @@
     "useColor": "Use {color}",
     "companyLogo": "Company logo",
     "tagline": "Careers page tagline",
-    "accent": "Accent color",
+    "accent": "Brand colour",
     "custom": "Custom",
     "photo": "Profile photo",
     "jobTitle": "Your job title",
@@ -1358,7 +1358,8 @@
       "deny": "Deny",
       "allow": "Allow access",
       "security": "Continue to security setup",
-      "password": "Change password"
+      "password": "Change password",
+      "back": "Back to Harly"
     },
     "block": {
       "mcp_disabled": {
@@ -1425,7 +1426,7 @@
         "description": "Lead with impact and team. Keep must-haves short and scannable.",
         "compensation": "Listing a salary range measurably increases applications.",
         "application": "Ask only what you need to decide. Fewer required fields mean more completed applications.",
-        "advanced": "Keywords improve search on your careers page. A custom slug keeps URLs clean.",
+        "advanced": "Keywords help Harly match and score applicants; they are not shown on the job page. A custom slug keeps URLs clean.",
         "review": "Assign a hiring team, then preview the listing as candidates will see it."
       },
       "sectionRequirements": "Requirements",
@@ -1582,7 +1583,7 @@
       "balanced": "Balanced · recommended",
       "strict": "Strict · must-have requirements",
       "keywords": "Keywords",
-      "keywordHint": "Help candidates find this job through search.",
+      "keywordHint": "Used to match and score applicants. Not shown on the job page.",
       "addKeyword": "Add a keyword",
       "keywordPlaceholder": "react, remote, fintech…",
       "add": "Add",
@@ -2561,7 +2562,6 @@
         "loading": "Loading…"
       },
       "page": {
-        "integrations": "Integrations",
         "metaTitle": "{name} · Integrations",
         "demoLocked": "Integration credentials and outbound chat webhooks are locked in the demo.",
         "comingSoon": "Coming soon",
@@ -2573,14 +2573,9 @@
         "label": "Loading…"
       },
       "page": {
-        "title": "Integrations",
-        "configured": "Configured",
-        "notConfigured": "Not configured",
-        "description": "Connect calendars, communication tools, and automation to your workspace. Select an integration to set it up.",
         "importAction": "Import",
         "groups": {
-          "sources": "Sources",
-          "candidateSources": "Candidate sources"
+          "sources": "Sources"
         },
         "importers": {
           "csv": {
@@ -2603,11 +2598,7 @@
             "description": "Migrate candidate profiles with a read-only token."
           }
         },
-        "joinMarketplace": {
-          "description": "Import candidate profiles with a read-only token."
-        },
         "migration": {
-          "eyebrow": "Data migration",
           "title": "Import candidates",
           "description": "One-time migrations from a spreadsheet or another ATS. These run an import, not a live connection."
         }
@@ -2734,7 +2725,6 @@
         "activityInterviewScheduled": "{title} scheduled",
         "activityOffer": "Offer received!",
         "activityRejected": "Application not selected",
-        "stepOf": "Step {step} of {total}",
         "interviewsHeading": "Interviews",
         "noUpcoming": "Nothing scheduled yet. When {company} books an interview it shows up here, with a link to join and a one-click calendar invite.",
         "noInterviews": "No interviews for this application.",
@@ -2756,17 +2746,7 @@
         "backToJobs": "Back to jobs",
         "aboutRole": "About the role",
         "alreadyApplied": "You've already applied to this position",
-        "viewApplication": "View your application",
-        "salary": {
-          "from": "From {amount}{period}",
-          "upTo": "Up to {amount}{period}",
-          "range": "{min} to {max}{period}",
-          "amount": "{currency} {value}",
-          "thousandAmount": "{currency} {value}k",
-          "perMonth": "/mo",
-          "perYear": "/yr",
-          "perHour": "/hr"
-        }
+        "viewApplication": "View your application"
       }
     },
     "portalJobs": {
@@ -2777,34 +2757,16 @@
         "emptyTitle": "No open roles right now",
         "emptyDescription": "Check back soon. Your profile stays on file, so applying later takes a minute.",
         "otherDepartment": "Other",
-        "applied": "Applied",
-        "salary": {
-          "from": "From {amount}{period}",
-          "upTo": "Up to {amount}{period}",
-          "range": "{min} to {max}{period}",
-          "amount": "{currency} {value}",
-          "thousandAmount": "{currency} {value}k",
-          "perMonth": "/mo",
-          "perYear": "/yr",
-          "perHour": "/hr"
-        }
+        "applied": "Applied"
       }
     },
     "portalLogin": {
       "page": {
         "metadataTitle": "{orgName} Candidate Portal",
-        "fallbackOrgName": "Careers Portal",
-        "fallbackTagline": "Sign in to track your applications and explore open opportunities.",
-        "fallbackDepartments": {
-          "engineering": "Engineering",
-          "design": "Design",
-          "product": "Product"
-        },
         "unavailableTitle": "Candidate portal unavailable",
         "unavailableBody": "Go to the careers page of the company you applied to, then open its candidate portal.",
         "welcomeBack": "Welcome back",
-        "signInSubtitle": "Sign in to your candidate portal",
-        "poweredBy": "Powered by <b>Harly</b>"
+        "signInSubtitle": "Sign in to see where your applications stand."
       }
     },
     "portalMagic": {
@@ -2813,8 +2775,7 @@
         "title": "Confirm sign-in",
         "description": "Select the button to sign in to the candidate portal. This link works once.",
         "missingToken": "This sign-in link is incomplete. Request a new one.",
-        "confirm": "Sign in",
-        "backToLogin": "Back to sign in"
+        "confirm": "Sign in"
       }
     },
     "portalNotifications": {
@@ -5237,7 +5198,6 @@
         "viewLive": "View live",
         "publish": "Publish changes",
         "publishing": "Publishing…",
-        "published": "Published",
         "publishShortcutTitle": "Publish changes ({shortcut})",
         "publishedJustNow": "Published just now",
         "status": {
@@ -5351,7 +5311,7 @@
         "backgroundHintDark": "Dark mode keeps a dark canvas; light colours are replaced.",
         "backgroundHintLight": "Light mode keeps a light canvas; dark colours are replaced.",
         "accent": "Accent",
-        "accentHint": "Buttons, links and highlights.",
+        "accentHint": "Overrides your brand colour from Settings on the careers page. Clear it to use the brand colour.",
         "accentHintEmpty": "Empty uses your brand colour from Settings.",
         "typography": "Typography",
         "font": "Font",
@@ -5551,7 +5511,6 @@
         "tabsOverview": "Overview",
         "tabsApplication": "Application",
         "applyForRole": "Apply for this role",
-        "position": "Position",
         "interested": "Interested?",
         "applyNow": "Apply now",
         "backToJob": "Back to job",
@@ -7816,8 +7775,7 @@
       },
       "PortalApplicationRow": {
         "applied": "Applied {date}",
-        "metaApplied": "{meta} · Applied {date}",
-        "stepProgress": "{stage} · {step}/{total}"
+        "metaApplied": "{meta} · Applied {date}"
       },
       "PortalAvatarEdit": {
         "viewPhoto": "View photo",
@@ -8007,6 +7965,11 @@
       },
       "PortalShellServer": {
         "orgFallback": "Careers"
+      },
+      "authShell": {
+        "fallbackName": "Candidate portal",
+        "backToSignIn": "Back to sign in",
+        "poweredBy": "Powered by <b>Harly</b>"
       }
     },
     "publicJob": {
@@ -8071,9 +8034,10 @@
         "reasonRestored": "Reason restored",
         "reasonAdded": "Reason added",
         "addReasonTitle": "Add a reason",
-        "addReasonDescription": "Shown to recruiters in the reject dialog.",
         "addReasonPlaceholder": "e.g. Culture add",
-        "addReason": "Add reason"
+        "addReason": "Add reason",
+        "archiveSr": "Archive {label}",
+        "restoreSr": "Restore {label}"
       }
     },
     "reports": {
@@ -8252,9 +8216,7 @@
         "suspiciousSession": "Suspicious session detection",
         "suspiciousSessionHint": "Flag simultaneous IP and browser-family changes.",
         "requirePasskey": "Require passkey",
-        "requirePasskeyHint": "Future-ready policy: members must register a passkey before access.",
-        "saving": "Saving…",
-        "save": "Save security policy",
+        "requirePasskeyHint": "Members must register a passkey before they can open the dashboard.",
         "ownersOnly": "Only workspace owners can change these controls."
       },
       "auditLogsCard": {
@@ -8765,7 +8727,6 @@
         "pickDay": "Pick at least one day.",
         "nextWindow": "Next window opens {when} ({timeZone}).",
         "nothingInstalled": "Nothing is installed automatically while this is off.",
-        "save": "Save",
         "saved": "Automatic update settings saved."
       },
       "updatesPanel": {
@@ -8837,7 +8798,6 @@
         "resumeParsingDescription": "Turns uploaded CVs into structured candidate profiles.",
         "jobDescriptionDrafting": "Job-description drafting",
         "jobDescriptionDraftingDescription": "Drafts a job posting from a short brief.",
-        "alwaysOn": "Always on",
         "autoScore": "Auto-score applications",
         "autoScoreDescription": "Scores every new application as it arrives.",
         "autoScoreEnabled": "Auto-scoring enabled",
@@ -8893,7 +8853,9 @@
         "endpointLocalEnabled": "Local and LAN endpoints are enabled on this server (<code>HARLY_ALLOW_LOCAL_LLM=1</code>).",
         "endpointLocalDisabled": "Local and LAN endpoints are disabled on this server. Set <code>HARLY_ALLOW_LOCAL_LLM=1</code> in the server environment and restart Harly to use Ollama, LM Studio or vLLM.",
         "endpointProxyOnly": "Use this for a gateway or proxy (LiteLLM, Azure API Management) or a model server such as Ollama, LM Studio or vLLM.",
-        "endpointProviderProxy": "Use this for your own proxy or gateway in front of {provider}. Hosts outside {provider}'s own domain are rejected; pick OpenAI-compatible for those."
+        "endpointProviderProxy": "Use this for your own proxy or gateway in front of {provider}. Hosts outside {provider}'s own domain are rejected; pick OpenAI-compatible for those.",
+        "onWithModel": "On",
+        "onWithHeuristics": "On (heuristics)"
       },
       "assistantBrandingCard": {
         "saved": "Assistant saved",
@@ -8996,20 +8958,15 @@
         "providerDisconnected": "{provider} disconnected",
         "couldNotSave": "Could not save.",
         "couldNotDisconnect": "Could not disconnect.",
-        "active": "Active",
-        "disabled": "Disabled",
         "on": "On",
         "off": "Off",
         "enablePortalAria": "Enable portal",
         "portalTitle": "Candidate Portal",
         "portalDescription": "A self-service portal where candidates can sign in, track their applications, and update their profile.",
         "portalUrlLabel": "Portal URL:",
-        "authenticationLabel": "Authentication",
-        "authenticationMethods": "Password · Access code · Magic link · OAuth · Passkeys",
         "candidateViewsLabel": "Candidate views",
         "candidateViews": "Applications · Jobs · Profile",
         "signInMethodsLabel": "Sign-in methods",
-        "signInMethodsValue": "Chosen below",
         "oauthHeading": "OAuth provider credentials",
         "connected": "Connected",
         "notConfigured": "Not configured",
@@ -9032,7 +8989,8 @@
         "showStatusTitle": "Show application status",
         "showStatusDescription": "Candidates can see which pipeline stage they are in, such as \"Screening\" or \"Interview\".",
         "showTeamTitle": "Show hiring team",
-        "showTeamDescription": "Show candidate-facing names, roles, and profile photos of your workspace members. Off by default for privacy."
+        "showTeamDescription": "Show candidate-facing names, roles, and profile photos of your workspace members. Off by default for privacy.",
+        "noSignInMethods": "None"
       },
       "captchaConnectPanel": {
         "providers": {
@@ -9095,10 +9053,8 @@
         "darkMode": "Dark mode",
         "wideLogoHint": "Wide logo · transparent PNG/SVG",
         "darkLogoHint": "Optional · falls back to light",
-        "saving": "Saving…",
-        "saveIdentity": "Save identity",
         "brandTitle": "Brand & links",
-        "brandDescription": "Color, website and fallback banner used across your careers pages, application emails and job posts. <link>Customize your careers page</link>",
+        "brandDescription": "Colour, website and fallback banner for application emails, job posts, the candidate portal and the careers page. The careers page can override the colour in the <link>career page builder</link>.",
         "website": "Website",
         "primaryColor": "Primary color",
         "pickPrimaryColor": "Pick primary color",
@@ -9108,8 +9064,7 @@
         "defaultBanner": "Default banner",
         "defaultBannerHint": "Fallback banner for your careers page · 1500×500",
         "hideHarlyTitle": "Remove Harly branding from emails",
-        "hideHarlyDescription": "Hides the \"Powered by Harly\" footer credit on invite, notification and candidate emails.",
-        "saveBrand": "Save brand"
+        "hideHarlyDescription": "Hides the \"Powered by Harly\" footer credit on invite, notification and candidate emails."
       },
       "discordConnectPanel": {
         "connected": "Connected",
@@ -9260,8 +9215,6 @@
         "hideSettings": "Hide settings",
         "manage": "Manage",
         "connectGoogle": "Connect Google",
-        "credentialsNotSet": "Credentials not set",
-        "credentialsHelp": "Set <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> on the server to enable Google Calendar.",
         "account": "Account",
         "calendar": "Calendar",
         "primaryCalendar": "Primary calendar",
@@ -9294,8 +9247,6 @@
         "hideSettings": "Hide settings",
         "manage": "Manage",
         "connectGoogle": "Connect Google",
-        "credentialsNotSet": "Credentials not set",
-        "credentialsHelp": "Set <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> on the server to enable Google Meet.",
         "account": "Account",
         "meet": "Meet",
         "ready": "Ready",
@@ -9463,14 +9414,11 @@
         "templateApplied": "{jurisdiction} template applied. Review and customize.",
         "saveFailed": "Could not save.",
         "saved": "Legal settings saved",
-        "draftDiscarded": "Draft discarded",
         "title": "Legal & Compliance",
         "statusConfigured": "Configured",
         "statusIncomplete": "Incomplete",
         "statusNotConfigured": "Not configured",
         "intro": "Legal entity information, data retention policies, and customizable legal pages for your careers page and application forms.",
-        "discardDraft": "Discard draft",
-        "saveChanges": "Save changes",
         "legalEntity": "Legal Entity",
         "legalEntityDescription": "Basic information about the organization responsible for candidate data.",
         "entityName": "Entity name",
@@ -9503,7 +9451,8 @@
         "legalPages": "Legal Pages",
         "legalPagesDescription": "Write your legal content. Pages are published at <code>/legal/privacy-policy</code>, <code>/legal/terms-of-service</code>, etc.",
         "templatePlaceholder": "Template...",
-        "applyTemplate": "Apply template"
+        "applyTemplate": "Apply template",
+        "unsavedChanges": "Unsaved changes"
       },
       "membersSection": {
         "tabMembers": "Members",
@@ -9512,10 +9461,9 @@
         "createMember": "Create member",
         "invite": "Invite",
         "searchPlaceholder": "Search name or email…",
-        "showingMembers": "Showing {count, plural, one {# member} other {# members}}",
-        "memberCount": "{count, plural, one {# member} other {# members}}",
         "allRoles": "All roles",
         "roleColumn": "Role",
+        "memberColumn": "Member",
         "discard": "Discard",
         "saveChanges": "Save changes",
         "saving": "Saving…",
@@ -9645,8 +9593,6 @@
         "hideSettings": "Hide settings",
         "manage": "Manage",
         "connectMicrosoft": "Connect Microsoft",
-        "credentialsNotSet": "Credentials not set",
-        "credentialsHint": "Set <code>MICROSOFT_CLIENT_ID</code> and <code>MICROSOFT_CLIENT_SECRET</code> on the server to enable Microsoft Teams.",
         "accountLabel": "Account",
         "statusLabel": "Status",
         "ready": "Ready",
@@ -9775,7 +9721,6 @@
         "statusNotConnected": "Not connected",
         "manage": "Manage",
         "connect": "Connect",
-        "encryptionKeyNotice": "Set <code>AI_ENCRYPTION_KEY</code> on the server to store reply credentials.",
         "mode": "Mode",
         "modeBothActive": "Two modes active",
         "modeSharedMailbox": "Shared mailbox",
@@ -9835,7 +9780,6 @@
         "autoReceiveDescription": "Replies are routed directly to the candidate timeline."
       },
       "rolesManager": {
-        "builtIn": "Built-in",
         "custom": "Custom",
         "memberCount": "{count, plural, one {# member} other {# members}}",
         "edit": "Edit",
@@ -9845,8 +9789,9 @@
         "scopeAssignedJobs": "assigned jobs",
         "scopeSelectedFilters": "selected filters",
         "scopedSummary": "Scoped to {access}{departments, plural, =0 {} other { · {departments, plural, one {# department} other {# departments}}}}{regions, plural, =0 {} other { · {regions, plural, one {# region} other {# regions}}}}",
-        "membersWithRole": "Members with this role",
-        "roleFallback": "Role"
+        "roleFallback": "Role",
+        "roleColumn": "Role",
+        "membersColumn": "Members"
       },
       "roleEditor": {
         "newRole": "New role",
@@ -10082,6 +10027,15 @@
         "enabled": "Blind feedback is on.",
         "disabled": "Blind feedback is off. Everyone with access sees all scorecards.",
         "updateFailed": "Could not update the setting."
+      },
+      "integrationSetupGuide": {
+        "title": "How to enable",
+        "description": "This integration is configured on the server, not in the browser. Whoever runs this Harly installation can switch it on.",
+        "stepVariables": "Set these environment variables:",
+        "stepCallback": "Register this redirect URL with the provider:",
+        "stepRestart": "Restart Harly. This page then shows the connect button.",
+        "copy": "Copy {value}",
+        "docs": "Configuration reference"
       }
     },
     "search": {
@@ -11154,8 +11108,16 @@
         "reviewLabel": "In review",
         "reviewBody": "{org} has your application. You'll hear back here and by email when there's an update.",
         "inProgressLabel": "In progress",
-        "firstStepBody": "{org} has your application and is reviewing it. You'll hear back here and by email.",
-        "laterStepBody": "You're at step {step} of {total}. {org} will reach out with next steps."
+        "stepApplied": "Application received",
+        "stepScreening": "In review",
+        "stepInterview": "Interviewing",
+        "stepOffer": "Offer",
+        "stepHired": "Hired",
+        "appliedBody": "{org} has your application and is reviewing it. You'll hear back here and by email.",
+        "screeningBody": "{org} is looking at your application in more detail. You'll hear back here and by email.",
+        "interviewBody": "You're in the interviews. {org} will be in touch to schedule the next conversation or share an update.",
+        "offerBody": "{org} has sent you an offer. Read it below and reply when you're ready.",
+        "laterStepBody": "{org} will reach out with next steps."
       }
     },
     "careerPage": {

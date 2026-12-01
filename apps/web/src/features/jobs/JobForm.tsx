@@ -604,14 +604,13 @@ export function JobForm({
   // A new job offers "Save as draft" and (with permission) "Publish". An
   // existing job has one "Save": it never changes status, and unpublishing is a
   // separate, confirmed action in the rail.
-  const draftButton = (className?: string) => (
+  const draftButton = (variant?: "ghost" | "outline" | "default") => (
     <Button
       type="submit"
       name="intent"
       value="draft"
-      variant={canPublish ? "ghost" : "default"}
+      variant={variant ?? (canPublish ? "ghost" : "default")}
       size="sm"
-      className={className}
       disabled={saving}
       onClick={validateBeforeSubmit}
     >
@@ -639,16 +638,9 @@ export function JobForm({
     </>
   );
 
-  // Phones: the top bar only has room for the main save; "Save as draft"
-  // stays reachable in the wizard footer on the last step.
-  const topBarActions = job ? (
-    mainButton
-  ) : (
-    <>
-      {draftButton(canPublish ? "max-md:hidden" : undefined)}
-      {canPublish ? mainButton : null}
-    </>
-  );
+  // A new job publishes from the last step only, after every step has been
+  // seen; the top bar keeps "Save as draft". An existing job saves from the top.
+  const topBarActions = job ? mainButton : draftButton(canPublish ? "outline" : "default");
 
   /** Runs the server action and navigates on success; shows the reason on failure. */
   function handleAction(formData: FormData) {
@@ -848,23 +840,22 @@ export function JobForm({
 
           </div>
 
-          {/* Sticky bar. Creating walks the steps: Back (ghost) and Continue
-              (ink), the last step swaps Continue for the submit actions.
-              Editing is not a wizard: every section is on the page, so the bar
-              only saves. */}
-          <div className="sticky bottom-0 z-10 mt-auto flex items-center flex-wrap justify-between gap-2 border-t border-hairline bg-pure-snow/90 px-4 py-3 backdrop-blur-sm sm:px-6">
+          {/* Sticky bar. Creating walks the steps: Back (ghost, hidden on the
+              first step) and Continue (ink); the last step swaps Continue for
+              the submit actions. Editing is not a wizard: every section is on
+              the page, so the bar only saves. */}
+          <div className="sticky bottom-0 z-10 mt-auto flex items-center flex-wrap justify-between gap-2 border-t border-hairline bg-pure-snow px-4 py-3 sm:px-6">
             <div className="flex items-center gap-1">
-              {job ? null : (
+              {!job && previousSection ? (
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={() => previousSection && jumpToSection(previousSection)}
-                  disabled={!previousSection}
+                  onClick={() => jumpToSection(previousSection)}
                 >
                   <ArrowLeft className="size-4" />
                   {t("back")}
                 </Button>
-              )}
+              ) : null}
               {!previewDocked ? (
                 <Button
                   type="button"

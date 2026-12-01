@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { headers } from "next/headers";
@@ -9,6 +8,16 @@ import { AcceptInvitationButton } from "@/features/workspaces/AcceptInvitationBu
 import { InviteOnboard } from "@/features/workspaces/InviteOnboard";
 import { getInvitationById } from "@/features/workspaces/data";
 import { getAvailableLoginMethods } from "@/features/auth/login-methods.server";
+import { getAuthBranding } from "@/features/auth/branding.server";
+import { roleLabel } from "@/features/workspaces/permissions";
+import { UserAvatar } from "@/components/ui/UserAvatar";
+import { authPrimaryButtonClassName } from "@/components/ui/auth-fields";
+import {
+  AuthCard,
+  AuthNotice,
+  AuthShell,
+  authShellLinkClassName,
+} from "@/app/(auth)/_components/auth-shell";
 
 type InvitePageProps = {
   params: Promise<{
@@ -47,121 +56,97 @@ export default async function InvitePage({
   // After signing in for this invitation, come back and accept it directly.
   const acceptPath = `/invite/${invitationId}?accept=1`;
 
+  const branding = await getAuthBranding();
+  const roleName = roles[invitation.role] ?? roleLabel(invitation.role);
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="flex items-center justify-between px-8 py-6">
-        <Link href="/" className="font-display text-lg tracking-tight text-near-ink">
-          Harly
-        </Link>
-        <Link
-          href={`/login?redirect=${encodeURIComponent(`/invite/${invitationId}`)}`}
-          className="text-sm font-medium text-muted-foreground transition hover:text-foreground"
-        >
-          {t("signIn")}
-        </Link>
-      </header>
-
-      <main className="flex flex-1 flex-col items-center justify-center px-6 pb-20">
-        {invitation.organizationLogo && (
-          <div className="mb-6">
-            <Image
-              src={invitation.organizationLogo}
-              alt={invitation.organizationName}
-              width={56}
-              height={56}
-              className="h-14 w-14 rounded-xl object-cover"
-              unoptimized
-            />
-          </div>
-        )}
-
-        <div className="w-full max-w-sm">
-          <p className="text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-near-ink">
-            {t("invitation")}
-          </p>
-          <h1 className="mt-3 text-center font-display text-3xl tracking-tight text-foreground">
-            {t("joinName", {name: invitation.organizationName})}
-          </h1>
-          <p className="mt-2 text-center text-sm leading-6 text-muted-foreground">
-            {t.rich("invitedRole", {role: roles[invitation.role] ?? invitation.role.replace("_", " "), email: invitation.email, strong: (chunks) => <span className="font-semibold capitalize text-foreground">{chunks}</span>})}
-          </p>
-
-          {invitation.inviter && (
-            <div className="mt-5 flex items-center justify-center gap-3">
-              {invitation.inviter.image ? (
-                <Image
-                  src={invitation.inviter.image}
-                  alt={invitation.inviter.name}
-                  width={32}
-                  height={32}
-                  className="h-8 w-8 rounded-full object-cover"
-                  unoptimized
-                />
-              ) : (
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sage-wash text-xs font-semibold text-sage-ink">
-                  {invitation.inviter.name
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")
-                    .slice(0, 2)
-                    .toUpperCase()}
-                </div>
-              )}
-              <p className="text-sm text-muted-foreground">
-                {t.rich("invitedBy", {name: invitation.inviter.name, strong: (chunks) => <span className="font-medium text-foreground">{chunks}</span>})}
+    <AuthShell
+      branding={branding}
+      rightSlot={
+        session ? null : (
+          <Link
+            href={`/login?redirect=${encodeURIComponent(`/invite/${invitationId}`)}`}
+            className={authShellLinkClassName}
+          >
+            {t("signIn")}
+          </Link>
+        )
+      }
+    >
+      <AuthCard
+        title={t("joinName", { name: invitation.organizationName })}
+        subtitle={t.rich("invitedRole", {
+          role: roleName,
+          email: invitation.email,
+          strong: (chunks) => <span className="font-medium text-near-ink">{chunks}</span>,
+        })}
+      >
+        <div className="space-y-6">
+          {invitation.inviter ? (
+            <div className="flex items-center justify-center gap-2.5">
+              <UserAvatar name={invitation.inviter.name} src={invitation.inviter.image} size="sm" />
+              <p className="text-body text-soft-ink">
+                {t.rich("invitedBy", {
+                  name: invitation.inviter.name,
+                  strong: (chunks) => <span className="font-medium text-near-ink">{chunks}</span>,
+                })}
               </p>
             </div>
-          )}
+          ) : null}
 
-          <div className="mt-10">
-            {invitation.status !== "pending" ? (
-              <div className="rounded-lg bg-muted px-4 py-3 text-center text-sm font-medium text-muted-foreground">
-                {t("status", {status: ({ accepted: t("statusAccepted"), rejected: t("statusRejected"), canceled: t("statusCanceled") } as Record<string, string>)[invitation.status] ?? invitation.status})}
-              </div>
-            ) : isExpired ? (
-              <div className="rounded-lg bg-destructive/10 px-4 py-3 text-center text-sm font-medium text-destructive">
-                {t("expired")}
-              </div>
-            ) : !session ? (
-              hasAccount ? (
-                <div className="space-y-3">
-                  <Link
-                    href={`/login?redirect=${encodeURIComponent(acceptPath)}`}
-                    className="block w-full rounded-lg bg-primary py-3.5 text-center text-sm font-semibold text-primary-foreground transition hover:bg-near-ink-hover"
-                  >
-                    {t("signInAccept")}
-                  </Link>
-                  <p className="text-center text-xs text-muted-foreground">
-                    {t.rich("signInAs", {email: invitation.email, strong: (chunks) => <span className="font-medium text-foreground">{chunks}</span>})}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {signInError ? (
-                    <p className="rounded-lg border border-destructive/25 bg-destructive/5 px-3 py-2 text-sm text-destructive">
-                      {t("signInFailed", { email: invitation.email })}
-                    </p>
-                  ) : null}
-                  <InviteOnboard
-                    invitationId={invitation.id}
-                    email={invitation.email}
-                    methods={methods}
-                  />
-                </div>
-              )
-            ) : !isRecipient ? (
-              <div className="rounded-lg bg-destructive/10 px-4 py-3 text-center text-sm font-medium text-destructive">
-                {t("wrongAccount", {current: session.user.email, invited: invitation.email})}
+          {invitation.status !== "pending" ? (
+            <AuthNotice>
+              {t("status", {
+                status:
+                  ({
+                    accepted: t("statusAccepted"),
+                    rejected: t("statusRejected"),
+                    canceled: t("statusCanceled"),
+                  } as Record<string, string>)[invitation.status] ?? invitation.status,
+              })}
+            </AuthNotice>
+          ) : isExpired ? (
+            <AuthNotice tone="danger">{t("expired")}</AuthNotice>
+          ) : !session ? (
+            hasAccount ? (
+              <div className="space-y-3">
+                <Link
+                  href={`/login?redirect=${encodeURIComponent(acceptPath)}`}
+                  className={authPrimaryButtonClassName}
+                >
+                  {t("signInAccept")}
+                </Link>
+                <p className="text-center text-caption text-soft-ink">
+                  {t.rich("signInAs", {
+                    email: invitation.email,
+                    strong: (chunks) => <span className="font-medium text-near-ink">{chunks}</span>,
+                  })}
+                </p>
               </div>
             ) : (
-              <AcceptInvitationButton
-                invitationId={invitation.id}
-                autoAccept={accept === "1"}
-              />
-            )}
-          </div>
+              <div className="space-y-4">
+                {signInError ? (
+                  <AuthNotice tone="danger">{t("signInFailed", { email: invitation.email })}</AuthNotice>
+                ) : null}
+                <InviteOnboard
+                  invitationId={invitation.id}
+                  email={invitation.email}
+                  methods={methods}
+                />
+              </div>
+            )
+          ) : !isRecipient ? (
+            <AuthNotice tone="danger">
+              {t("wrongAccount", { current: session.user.email, invited: invitation.email })}
+            </AuthNotice>
+          ) : (
+            <AcceptInvitationButton
+              invitationId={invitation.id}
+              autoAccept={accept === "1"}
+            />
+          )}
         </div>
-      </main>
-    </div>
+      </AuthCard>
+    </AuthShell>
   );
 }

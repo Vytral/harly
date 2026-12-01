@@ -99,11 +99,10 @@ export function CalConnectPanel({
         statusLabel={statusLabel}
         statusTone={statusTone}
         action={
-          canEdit ? (
+          canEdit && status.encryptionReady ? (
             <>
               <Button
                 variant={status.hasApiKey ? "outline" : "default"}
-                disabled={!status.encryptionReady}
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
               >

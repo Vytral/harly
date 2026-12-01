@@ -101,6 +101,7 @@ export function EmailSettingsCard({
             action={
               canEdit ? (
                 <>
+                  {/* Without the server key there is nothing to connect yet; the notice above says why. */}
                   {status.encryptionReady ? (
                     <Button asChild variant={isConfigured ? "outline" : "default"}>
                       <Link href={"/settings/email/configure" as Route}>
@@ -108,12 +109,7 @@ export function EmailSettingsCard({
                         {isConfigured ? t("manage") : t("connect")}
                       </Link>
                     </Button>
-                  ) : (
-                    <Button variant="default" disabled>
-                      <KeyRoundIcon className="size-4" />
-                      {t("connect")}
-                    </Button>
-                  )}
+                  ) : null}
                   {isConfigured ? (
                     <label className="flex h-9 items-center gap-2 rounded-[var(--radius-btn)] border border-mist-border bg-pure-snow px-3 text-sm">
                       <Switch
@@ -133,6 +129,7 @@ export function EmailSettingsCard({
           />
         </div>
 
+        {status.provider ? (
         <div className="grid grid-cols-1 divide-y border-t bg-muted/20 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
           <StatCell label={t("provider")}>
             {status.provider === "resend" ? (
@@ -140,7 +137,7 @@ export function EmailSettingsCard({
             ) : (
               <MailIcon className="size-4 text-muted-foreground" />
             )}
-            {PROVIDER_LABEL[status.provider!]}
+            {PROVIDER_LABEL[status.provider]}
           </StatCell>
           <StatCell label={t("fromAddress")}>
             <span className="truncate font-mono text-[13px]">
@@ -148,6 +145,7 @@ export function EmailSettingsCard({
             </span>
           </StatCell>
         </div>
+        ) : null}
       </Card>
     </div>
   );

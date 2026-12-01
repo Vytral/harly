@@ -57,6 +57,7 @@ export async function PublicApplyPage({
         captchaProvider={captcha?.provider ?? null}
         captchaSiteKey={captcha?.siteKey ?? null}
         legalConfigured={workspace.legalConfigured}
+        phoneCountry={job.jobLocationCountry ?? null}
         consentCheckboxText={workspace.consentCheckboxText}
         legalPages={workspace.legalPages}
         legalBasePath={legalBasePath}

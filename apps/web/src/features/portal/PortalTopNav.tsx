@@ -146,7 +146,7 @@ export function PortalTopNav({
         data-scrolled={scrolled || undefined}
         className="sticky top-0 z-40 border-b border-transparent transition-[background-color,border-color] duration-[var(--motion-base)] ease-out data-[scrolled]:border-hairline data-[scrolled]:bg-warm-paper/85 data-[scrolled]:backdrop-blur-md"
       >
-        <header className="mx-auto grid h-16 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 sm:px-6 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <header className="mx-auto grid h-16 max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 sm:px-6 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <Link
             href={"/portal/dashboard" as Route}
             className="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"

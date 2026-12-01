@@ -24,6 +24,12 @@ import {
   PasskeyIcon,
   type AuthMethodDescriptor,
 } from "@/app/(auth)/_components/auth-methods";
+import {
+  authEyeButtonClassName,
+  authInputClassName,
+  authLabelClassName,
+  authPrimaryButtonClassName,
+} from "@/components/ui/auth-fields";
 import { cn } from "@/lib/utils";
 
 type ErrorKey =
@@ -96,12 +102,9 @@ const SOCIAL_META: Record<PortalSocialProvider, { label: string; icon: React.Rea
 };
 
 // Shared with the staff sign-in screen (app/(auth)/login).
-const labelClass =
-  "block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground";
-const fieldClass =
-  "auth-field mt-2 w-full border-0 border-b border-input bg-transparent pb-2.5 text-base md:text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring aria-[invalid=true]:border-destructive";
-const primaryButtonClass =
-  "flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--near-ink-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground";
+const labelClass = authLabelClassName;
+const fieldClass = cn(authInputClassName, "mt-2");
+const primaryButtonClass = authPrimaryButtonClassName;
 const wideButtonClass =
   "flex w-full items-center justify-center gap-2.5 rounded-xl border border-mist-border bg-card py-3 text-sm font-medium text-foreground transition-colors hover:bg-soft-kraft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
 const linkClass =
@@ -386,7 +389,7 @@ export function PortalLoginForm({ methods }: { methods: PortalLoginMethods }) {
       ) : null}
 
       {layout.divider ? (
-        <div className="flex items-center gap-4 text-[10px] uppercase tracking-[0.15em] text-muted-foreground" aria-hidden="true">
+        <div className="flex items-center gap-4 text-caption text-soft-ink" aria-hidden="true">
           <div className="h-px flex-1 bg-border" />
           {t("or")}
           <div className="h-px flex-1 bg-border" />
@@ -458,7 +461,7 @@ export function PortalLoginForm({ methods }: { methods: PortalLoginMethods }) {
                     <button
                       type="button"
                       onClick={() => setShowPassword((v) => !v)}
-                      className="absolute right-0 top-0 rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className={authEyeButtonClassName}
                       aria-label={showPassword ? t("hidePassword") : t("showPassword")}
                       aria-pressed={showPassword}
                     >

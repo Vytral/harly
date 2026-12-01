@@ -9,6 +9,8 @@ import { toast } from "@/lib/notification-island/toast";
 
 import { authClient } from "@/lib/auth-client";
 import { AuthSpinner } from "../../_components/auth-methods";
+import { cn } from "@/lib/utils";
+import { authInputClassName, authLabelClassName, authPrimaryButtonClassName } from "@/components/ui/auth-fields";
 
 export function ResetPasswordForm({
   token,
@@ -63,18 +65,11 @@ export function ResetPasswordForm({
   }
 
   if (invalidLink) {
+    // The card title and subtitle explain the expired link; this is the way on.
     return (
-      <div className="auth-stagger space-y-4">
-        <p className="text-sm leading-6 text-foreground">
-          {t("invalid")}
-        </p>
-        <Link
-          href="/forgot-password"
-          className="inline-block text-sm font-medium text-foreground underline-offset-4 hover:underline"
-        >
-          {t("requestNew")}
-        </Link>
-      </div>
+      <Link href="/forgot-password" className={authPrimaryButtonClassName}>
+        {t("requestNew")}
+      </Link>
     );
   }
 
@@ -83,7 +78,7 @@ export function ResetPasswordForm({
       <div>
         <label
           htmlFor="new-password"
-          className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
+          className={authLabelClassName}
         >
           {t("newPassword")}
         </label>
@@ -98,14 +93,14 @@ export function ResetPasswordForm({
             setError(null);
           }}
           placeholder={t("minLengthPlaceholder")}
-          className="auth-field mt-2 w-full border-0 border-b border-input bg-transparent pb-2.5 text-base md:text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-ring"
+          className={cn(authInputClassName, "mt-2")}
         />
       </div>
 
       <div>
         <label
           htmlFor="confirm-password"
-          className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
+          className={authLabelClassName}
         >
           {t("confirmPassword")}
         </label>
@@ -120,7 +115,7 @@ export function ResetPasswordForm({
             setError(null);
           }}
           placeholder={t("repeatPlaceholder")}
-          className="auth-field mt-2 w-full border-0 border-b border-input bg-transparent pb-2.5 text-base md:text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-ring"
+          className={cn(authInputClassName, "mt-2")}
         />
       </div>
 
@@ -130,7 +125,7 @@ export function ResetPasswordForm({
         type="submit"
         autoComplete="off"
         disabled={isPending || !password || !confirm ? true : undefined}
-        className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--near-ink-hover)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+        className={authPrimaryButtonClassName}
       >
         {isPending ? (
           <>

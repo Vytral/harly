@@ -260,7 +260,8 @@ export function JobShell({
       ) : (
         <div
           className={cn(
-            "mx-auto w-full flex-1 px-6 pb-20",
+            "mx-auto w-full flex-1 px-6",
+            activeTab === "overview" ? "pb-28 lg:pb-20" : "pb-20",
             widthClass,
             variant === "playful" ? "pt-6" : "pt-10",
           )}
@@ -283,35 +284,24 @@ export function JobShell({
               className={cn("lg:sticky lg:top-8 lg:self-start", reveal)}
               style={{ animationDelay: "80ms" }}
             >
-              <dl className="divide-y divide-hairline">
+              {/* Two columns of compact facts on small screens, one divided column beside the text on large ones. */}
+              <dl className="grid grid-cols-2 gap-x-6 gap-y-3 lg:block lg:divide-y lg:divide-hairline">
                 {meta.map((m) => (
-                  <div key={m.label} className="py-3.5 first:pt-0">
-                    <dt className="text-xs font-medium uppercase tracking-wide text-soft-ink">
+                  <div key={m.label} className="min-w-0 lg:py-3.5 lg:first:pt-0">
+                    <dt className="text-xs font-medium text-soft-ink">
                       {m.label}
                     </dt>
-                    <dd className="mt-1 text-sm font-medium leading-snug">
+                    <dd className="mt-0.5 text-sm font-medium leading-snug">
                       {m.value}
                     </dd>
                   </div>
                 ))}
               </dl>
-              {activeTab === "application" ? (
-                <dl className="pt-1">
-                  <div className="border-t border-hairline py-3.5">
-                    <dt className="text-xs font-medium uppercase tracking-wide text-soft-ink">
-                      {t("position")}
-                    </dt>
-                    <dd className="mt-1 text-sm font-medium leading-snug text-near-ink">
-                      {job.title}
-                    </dd>
-                  </div>
-                </dl>
-              ) : null}
               {activeTab === "overview" ? (
                 <Link
                   href={applyHref}
                   className={cn(
-                    "mt-6 inline-flex h-10 w-full items-center justify-center px-5 text-sm font-semibold transition-transform duration-150 active:scale-[0.98]",
+                    "mt-6 hidden h-10 w-full items-center justify-center px-5 text-sm font-semibold transition-transform duration-150 active:scale-[0.98] lg:inline-flex",
                     radius,
                   )}
                   style={{ backgroundColor: accent, color: onAccent }}
@@ -367,6 +357,21 @@ export function JobShell({
               <div className="mt-8">{children}</div>
             </main>
           </div>
+          {activeTab === "overview" ? (
+            // Small screens keep Apply in reach while reading a long posting.
+            <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-pure-snow/95 px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 backdrop-blur lg:hidden">
+              <Link
+                href={applyHref}
+                className={cn(
+                  "flex h-11 w-full items-center justify-center px-5 text-sm font-semibold active:scale-[0.98]",
+                  radius,
+                )}
+                style={{ backgroundColor: accent, color: onAccent }}
+              >
+                {t("applyForRole")}
+              </Link>
+            </div>
+          ) : null}
         </div>
       )}
 
@@ -491,7 +496,7 @@ function JoinJobContent({
         <aside className={cn("lg:sticky lg:top-8 lg:self-start", reveal)} style={{ animationDelay: "140ms" }}>
           {activeTab === "overview" ? (
             <>
-              <p className="text-xs font-semibold uppercase tracking-wide text-soft-ink">
+              <p className="text-sm font-medium text-soft-ink">
                 {t("interested")}
               </p>
               <Link
@@ -512,7 +517,7 @@ function JoinJobContent({
             </Link>
           )}
 
-          <p className="mt-6 text-xs font-semibold uppercase tracking-wide text-soft-ink">
+          <p className="mt-6 text-sm font-medium text-soft-ink">
             {t("shareThisJob")}
           </p>
           <button

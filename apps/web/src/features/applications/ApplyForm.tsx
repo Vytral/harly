@@ -78,6 +78,8 @@ type ApplyFormProps = {
   legalPages?: Record<string, string> | null;
   /** Prefix for the workspace-scoped published legal pages. */
   legalBasePath?: string;
+  /** ISO country of the job, used as the phone field's starting country. */
+  phoneCountry?: string | null;
 };
 
 type TextField =
@@ -695,6 +697,7 @@ export function ApplyForm({
   consentCheckboxText = null,
   legalPages = null,
   legalBasePath = "/legal",
+  phoneCountry = null,
 }: ApplyFormProps) {
   const t = useTranslations("features.applications.applyForm");
   const tStorage = useTranslations("labels.storageValidation");
@@ -1977,17 +1980,20 @@ export function ApplyForm({
                       </p>
                     </div>
                   </div>
-                  <label
-                    htmlFor="resumeFile"
-                    className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-transform duration-150 active:scale-[0.98]"
-                    style={{
-                      borderColor:
-                        "color-mix(in srgb, var(--board-primary) 40%, transparent)",
-                      color: "var(--board-primary)",
-                    }}
-                  >
-                    {resumeFile ? t("resume.replaceFile") : t("resume.uploadFile")}
-                  </label>
+                  {/* One way to upload: the dropzone below. Once a file is in, replacing it lives here. */}
+                  {resumeFile ? (
+                    <label
+                      htmlFor="resumeFile"
+                      className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-transform duration-150 active:scale-[0.98]"
+                      style={{
+                        borderColor:
+                          "color-mix(in srgb, var(--board-primary) 40%, transparent)",
+                        color: "var(--board-primary)",
+                      }}
+                    >
+                      {t("resume.replaceFile")}
+                    </label>
+                  ) : null}
                 </div>
 
                 {resumeFile ? (
@@ -2148,6 +2154,7 @@ export function ApplyForm({
                   autoComplete="tel"
                   value={fields.phone}
                   onChange={(v) => updateField("phone", v)}
+                  defaultCountry={phoneCountry}
                   className="mt-1.5"
                 />
                 <p className={hintClass}>
@@ -2860,6 +2867,7 @@ export function ApplyForm({
                   autoComplete="tel"
                   value={fields.phone}
                   onChange={(v) => updateField("phone", v)}
+                  defaultCountry={phoneCountry}
                   className="mt-1.5"
                 />
                 <p className={hintClass}>

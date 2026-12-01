@@ -162,7 +162,7 @@ export function InviteOnboard({
           <p className="text-center text-xs text-muted-foreground">
             {t("useInvitedEmail", { email })}
           </p>
-          <div className="flex items-center gap-4 text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+          <div className="flex items-center gap-4 text-caption text-soft-ink">
             <div className="h-px flex-1 bg-border" />
             {t("orPassword")}
             <div className="h-px flex-1 bg-border" />

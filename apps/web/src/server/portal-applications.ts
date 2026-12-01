@@ -13,6 +13,8 @@ import {
   user,
 } from "@harly/db";
 
+import { applyHiringTeamVisibility } from "@/features/portal/hiring-team-visibility";
+
 /**
  * Select shape for the interviews a candidate sees in their portal application
  * detail. Deliberately excludes `interviews.notes` , those are internal
@@ -36,8 +38,16 @@ export const portalInterviewSelect = {
   interviewerImage: user.image,
 } as const;
 
-export async function getPortalApplicationInterviews(applicationId: string) {
-  return db
+/**
+ * The interviews of one application as the candidate sees them. Interviewer
+ * names and photos are only returned when the workspace shows the hiring team
+ * in the portal (`portal_show_hiring_team`).
+ */
+export async function getPortalApplicationInterviews(
+  applicationId: string,
+  options: { showHiringTeam: boolean },
+) {
+  const rows = await db
     .select(portalInterviewSelect)
     .from(interviews)
     .innerJoin(
@@ -58,6 +68,7 @@ export async function getPortalApplicationInterviews(applicationId: string) {
     .leftJoin(user, eq(user.id, interviews.interviewerId))
     .where(eq(interviews.applicationId, applicationId))
     .orderBy(asc(interviews.scheduledAt));
+  return applyHiringTeamVisibility(rows, options.showHiringTeam);
 }
 
 export type PortalInterview = Awaited<

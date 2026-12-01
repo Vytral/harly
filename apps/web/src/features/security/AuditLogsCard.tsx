@@ -12,7 +12,6 @@ import {
   ChevronDownIcon,
   CopyIcon,
   DownloadIcon,
-  ScrollTextIcon,
   SearchIcon,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
@@ -135,9 +134,11 @@ export function AuditLogsCard({
         title={t("title")}
         description={t("description")}
         badge={
-          <StatusPill tone="neutral" dot={false}>
-            {t("lastEvents", { count: logs.length })}
-          </StatusPill>
+          logs.length > 0 ? (
+            <StatusPill tone="neutral" dot={false}>
+              {t("lastEvents", { count: logs.length })}
+            </StatusPill>
+          ) : undefined
         }
       />
 
@@ -207,8 +208,10 @@ export function AuditLogsCard({
       <div className="overflow-hidden rounded-xl border">
         <div className="max-h-[32rem] overflow-y-auto">
           <table className="w-full border-collapse text-sm">
-            <thead className="sticky top-0 z-10 bg-card/95 backdrop-blur-sm">
-              <tr className="border-b text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            {/* No column heads above an empty table. */}
+            {filtered.length > 0 ? (
+            <thead className="sticky top-0 z-10 bg-card-inset">
+              <tr className="border-b text-left text-caption font-medium text-soft-ink">
                 <th className="w-8 py-2.5 pl-4" />
                 <th className="py-2.5 pr-4">{t("when")}</th>
                 <th className="py-2.5 pr-4">{t("action")}</th>
@@ -217,13 +220,13 @@ export function AuditLogsCard({
                 <th className="py-2.5 pr-4">{t("severityColumn")}</th>
               </tr>
             </thead>
+            ) : null}
             <tbody className="divide-y">
               {filtered.length === 0 && (
                 <tr>
                   <td colSpan={6} className="py-16">
                     <div className="flex flex-col items-center gap-2 text-center">
-                      <ScrollTextIcon className="size-8 text-muted-foreground/40" />
-                      <p className="text-sm font-medium text-foreground">
+                                            <p className="text-sm font-medium text-foreground">
                         {hasFilter ? t("noMatching") : t("noEvents")}
                       </p>
                       <p className="max-w-[28ch] text-xs text-muted-foreground">

@@ -151,16 +151,12 @@ export function OutlookConnectPanel({
                   {t("connectMicrosoft")}
                 </a>
               </Button>
-            ) : (
-              <Button
-                onClick={() => setOpen((v) => !v)}
-                disabled={!status.encryptionReady}
-                aria-expanded={open}
-              >
+            ) : status.encryptionReady ? (
+              <Button onClick={() => setOpen((v) => !v)} aria-expanded={open}>
                 <MicrosoftOutlookLogo className="size-4" />
                 {t("setUp")}
               </Button>
-            )
+            ) : null
           ) : null
         }
       />

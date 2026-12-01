@@ -542,6 +542,34 @@ export function isBuiltinRole(role: string): role is BuiltinRole {
 }
 
 /**
+ * Role keys stored before built-in roles existed, and the built-in role each
+ * one means today. `member` is Better Auth's default membership role; Harly
+ * has always treated it as a recruiter (`normalizeWorkspaceRole`), so members
+ * still holding it resolve to Recruiter's permissions, scope, label and count.
+ * A custom role saved under the same key wins over the alias.
+ */
+export const LEGACY_ROLE_ALIASES: Readonly<Record<string, BuiltinRole>> = {
+  member: "recruiter",
+};
+
+/**
+ * The role a stored key stands for. Keys that name a built-in or one of the
+ * workspace's custom roles (`customRoleKeys`) are returned as is; a legacy
+ * key with no custom role of its own resolves to its built-in alias; any
+ * other key is returned unchanged (and grants nothing).
+ */
+export function effectiveRoleKey(
+  stored: string,
+  customRoleKeys: Iterable<string> = [],
+): string {
+  if (isBuiltinRole(stored)) return stored;
+  for (const key of customRoleKeys) {
+    if (key === stored) return stored;
+  }
+  return LEGACY_ROLE_ALIASES[stored] ?? stored;
+}
+
+/**
  * Only the owner is unconditionally all-powerful and non-editable , the single
  * keyholder who can never be locked out. Every other role (admin included) runs
  * on its explicit permission set, so it can be tuned.
@@ -586,6 +614,7 @@ export const SETTINGS_SECTION_PERMISSION: Record<
 > = {
   "/settings": "settings:edit",
   "/settings/members": "members:read",
+  "/settings/hiring": "settings:edit",
   "/settings/roles": "roles:manage",
   "/settings/ai": "settings:edit",
   "/settings/email": "settings:edit",
