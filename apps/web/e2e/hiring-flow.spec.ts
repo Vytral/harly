@@ -126,7 +126,8 @@ test.describe("candidate-to-hire native signing flow", () => {
     await moveTo("Interview", STAGE_IDS[2]);
 
     // Schedule the interview through the dashboard drawer, not by inserting an
-    // interview row. Date/time are local browser values, matching the UI.
+    // interview row. Date/time are local browser values, picked with the date
+    // picker (keyboard: today + 2 days) and the time select.
     const scheduleButton = page
       .getByRole("button", { name: "Schedule", exact: true })
       .last();
@@ -136,8 +137,15 @@ test.describe("candidate-to-hire native signing flow", () => {
     await expect(
       scheduleDrawer.getByRole("heading", { name: "Schedule interview" }),
     ).toBeVisible();
-    await scheduleDrawer.locator("#schedule-date").fill(localDateOffset(2));
-    await scheduleDrawer.locator("#schedule-time").fill("10:30");
+    await scheduleDrawer.locator("#schedule-date").click();
+    const calendar = page.getByRole("dialog", { name: "Choose a date" });
+    await expect(calendar).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect(calendar).toBeHidden();
+    await scheduleDrawer.locator("#schedule-time").click();
+    await page.getByRole("option", { name: /^10:30/ }).click();
     await scheduleDrawer
       .locator("#schedule-location")
       .fill("https://meet.example.test/harly-e2e");
@@ -363,15 +371,6 @@ test.describe("candidate-to-hire native signing flow", () => {
     await candidatePage.close();
   });
 });
-
-function localDateOffset(days: number) {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
 
 function captureSize() {
   try {

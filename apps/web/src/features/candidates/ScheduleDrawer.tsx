@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Link2, MapPin, Phone, Video } from "lucide-react";
+import { Link2, MapPin, Phone, Video } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 import { copyText } from "@/lib/utils";
@@ -13,6 +13,9 @@ import { unshownEmailWarning } from "@/lib/email/delivery-warning";
 import { checkAvailability } from "@/lib/gcal/availability";
 import { buildCalBookingLink } from "@/lib/cal/link";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -33,6 +36,7 @@ import {
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { SubjectRow } from "@/components/ui/subject-row";
 import { Textarea } from "@/components/ui/textarea";
+import { TimeSelect } from "@/components/ui/time-select";
 import {
   getBrowserTimeZone,
   INTERVIEW_TYPE_OPTIONS,
@@ -68,6 +72,7 @@ export function ScheduleDrawer({
   workspaceId,
   candidateName,
   candidateEmail,
+  candidateAvatarUrl = null,
   applications: allApplications,
   members,
   cal,
@@ -77,6 +82,7 @@ export function ScheduleDrawer({
   workspaceId: string;
   candidateName: string;
   candidateEmail: string;
+  candidateAvatarUrl?: string | null;
   applications: ScheduleApplicationOption[];
   members: ScheduleMemberOption[];
   cal: ScheduleCalConfig;
@@ -289,27 +295,21 @@ export function ScheduleDrawer({
       >
         <SubjectRow
           name={candidateName}
+          avatarUrl={candidateAvatarUrl}
           jobTitle={selectedApplication?.jobTitle}
           stageName={selectedApplication?.currentStageName}
           className="mb-5"
         />
         {!hasApplication ? (
-          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+          <p className="rounded-[var(--radius-inner)] bg-card-inset p-6 text-center text-body text-soft-ink">
             {t("noApplicationsDescription")}
           </p>
         ) : (
           <div className="space-y-5">
             {calLinkAvailable ? (
-              <div className="space-y-2.5 rounded-xl border border-primary/30 bg-accent/40 p-3.5">
-                <div className="flex items-center gap-2">
-                  <Link2 className="size-4 text-primary" />
-                  <p className="text-[13px] font-medium tracking-tight">
-                    {t("selfSchedule")}
-                  </p>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {t("selfScheduleDescription")}
-                </p>
+              <div className="space-y-2.5 rounded-[var(--radius-inner)] bg-card-inset p-3.5">
+                <p className="text-body font-medium text-near-ink">{t("selfSchedule")}</p>
+                <p className="text-caption text-soft-ink">{t("selfScheduleDescription")}</p>
                 <Button
                   type="button"
                   variant="outline"
@@ -320,9 +320,7 @@ export function ScheduleDrawer({
                   <Link2 className="size-4" />
                   {t("copyBookingLink")}
                 </Button>
-                <p className="text-center text-[11px] uppercase tracking-wide text-muted-foreground">
-                  {t("orLogManually")}
-                </p>
+                <p className="text-center text-caption text-soft-ink">{t("orLogManually")}</p>
               </div>
             ) : null}
 
@@ -348,11 +346,11 @@ export function ScheduleDrawer({
                 </Select>
               </Field>
             ) : (
-              <p className="text-[13px] text-muted-foreground">
+              <p className="text-small text-soft-ink">
                 {t.rich("forRole", {
                   jobTitle: applications[0]?.jobTitle ?? "",
                   strong: (chunks) => (
-                    <span className="font-medium text-foreground">{chunks}</span>
+                    <span className="font-medium text-near-ink">{chunks}</span>
                   ),
                 })}
               </p>
@@ -385,37 +383,32 @@ export function ScheduleDrawer({
 
             <div className="grid grid-cols-2 gap-3">
               <Field label={t("date")} htmlFor="schedule-date">
-                <Input
+                <DatePicker
                   id="schedule-date"
-                  type="date"
                   value={date}
-                  onChange={(e) => {
-                    setDate(e.target.value);
-                    checkTimeAvailability(e.target.value, time, durationMins);
+                  onChange={(value) => {
+                    setDate(value);
+                    checkTimeAvailability(value, time, durationMins);
                   }}
                 />
               </Field>
               <Field label={t("time")} htmlFor="schedule-time">
-                <Input
+                <TimeSelect
                   id="schedule-time"
-                  type="time"
                   value={time}
-                  onChange={(e) => {
-                    setTime(e.target.value);
-                    checkTimeAvailability(date, e.target.value, durationMins);
+                  onChange={(value) => {
+                    setTime(value);
+                    checkTimeAvailability(date, value, durationMins);
                   }}
                 />
               </Field>
             </div>
 
             {availabilityWarning ? (
-              <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2.5 text-sm text-amber-600 dark:text-amber-400">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                <span>{availabilityWarning}</span>
-              </div>
+              <Callout tone="warning">{availabilityWarning}</Callout>
             ) : null}
             {checkingAvailability ? (
-              <p className="text-xs text-muted-foreground">{t("checkingAvailability")}</p>
+              <p className="text-caption text-soft-ink">{t("checkingAvailability")}</p>
             ) : null}
 
             <div className="grid grid-cols-2 gap-3">
@@ -511,7 +504,7 @@ export function ScheduleDrawer({
                 placeholder={t("candidateMessagePlaceholder")}
                 className="min-h-16"
               />
-              <p className="text-xs text-muted-foreground">{t("candidateMessageHint")}</p>
+              <p className="text-caption text-soft-ink">{t("candidateMessageHint")}</p>
             </Field>
 
             <Field label={t("notes")} htmlFor="schedule-notes">
@@ -522,20 +515,19 @@ export function ScheduleDrawer({
                 placeholder={t("notesPlaceholder")}
                 className="min-h-20"
               />
-              <p className="text-xs text-muted-foreground">{t("notesHint")}</p>
+              <p className="text-caption text-soft-ink">{t("notesHint")}</p>
             </Field>
 
-            <label className="flex items-start gap-3 rounded-lg border bg-muted/20 px-3.5 py-3">
-              <input
-                type="checkbox"
+            <label className="flex items-start gap-3 rounded-[var(--radius-inner)] bg-card-inset px-3.5 py-3">
+              <Checkbox
                 checked={sendEmail}
-                onChange={(event) => setSendEmail(event.target.checked)}
+                onCheckedChange={(checked) => setSendEmail(checked === true)}
                 disabled={!hasCandidateEmail}
-                className="mt-0.5 size-4 accent-primary"
+                className="mt-0.5"
               />
               <span className="space-y-0.5">
-                <span className="block text-sm font-medium">{t("sendInvite")}</span>
-                <span className="block text-xs text-muted-foreground">
+                <span className="block text-body font-medium text-near-ink">{t("sendInvite")}</span>
+                <span className="block text-caption text-soft-ink">
                   {hasCandidateEmail ? t("inviteHint") : t("inviteNoEmail")}
                 </span>
               </span>
@@ -560,7 +552,7 @@ function Field({
     <div className="space-y-2">
       <label
         htmlFor={htmlFor}
-        className="text-[13px] font-medium tracking-tight text-foreground/90"
+        className="text-small font-medium text-near-ink"
       >
         {label}
       </label>

@@ -7221,7 +7221,10 @@
         "supersedes": "Replaces",
         "supersedesNone": "A new offer",
         "supersedesOption": "{title} ({status})",
-        "salaryRangeHint": "Job range: {range}"
+        "salaryRangeHint": "Job range: {range}",
+        "sectionTerms": "Terms",
+        "sectionDates": "Dates",
+        "sectionLetter": "Letter and documents"
       },
       "offersPanel": {
         "countSummary": "{count, plural, =0 {No offers yet.} one {# offer.} other {# offers.}}",
