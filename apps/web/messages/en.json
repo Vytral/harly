@@ -250,28 +250,37 @@
       "eveningAnonymous": "Good evening"
     },
     "todayInterviews": {
-      "title": "Today's interviews",
+      "title": "Interviews",
       "calendar": "Calendar",
       "googleTitle": "Open the day in Google Calendar",
       "googleAria": "Open {candidate}'s day in Google Calendar",
-      "empty": "No interviews today. Scheduled interviews show up here.",
       "more": "{count, plural, one {# more on the calendar} other {# more on the calendar}}",
       "needsScheduling": "Needs scheduling",
       "today": "Today",
       "days": "{count, plural, one {# day} other {# days}}",
       "myCalendar": "My calendar",
-      "needsClosing": "Needs closing",
-      "needsClosingHint": "These interviews have ended. Mark each one as completed or as a no-show."
+      "needsClosing": "Needs an outcome",
+      "noMoreToday": "No more interviews today.",
+      "ended": "Ended {date}"
     },
     "inboxCard": {
-      "title": "Approvals waiting",
-      "jobs": "Jobs",
+      "title": "Waiting on your approval",
       "newToday": "New today",
       "waiting": "{count, plural, one {Waiting # day} other {Waiting # days}}",
       "more": "{count, plural, one {# more waiting} other {# more waiting}}",
       "offers": "Offers",
-      "jobAwaitingApproval": "Job awaiting your approval",
-      "offerAwaitingApproval": "Offer awaiting your approval: {title}"
+      "jobAwaitingApproval": "Job approval",
+      "offerAwaitingApproval": "Offer approval · {title}"
+    },
+    "offersOut": {
+      "title": "Offers out",
+      "viewAll": "View all",
+      "sentOn": "{job} · sent {date}",
+      "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+      "dueToday": "Due today",
+      "pastDeadline": "Past respond-by",
+      "noDeadline": "No respond-by date",
+      "more": "{count, plural, one {# more out} other {# more out}}"
     },
     "myTasks": {
       "completeError": "Couldn't complete task.",
@@ -285,40 +294,38 @@
       "high": "High",
       "medium": "Medium",
       "low": "Low",
-      "empty": "No pending tasks. You're all caught up.",
-      "more": "{count, plural, one {# more open task} other {# more open tasks}}",
-      "goToTasks": "Go to tasks"
+      "empty": "No open tasks.",
+      "more": "{count, plural, one {# more open task} other {# more open tasks}}"
     },
     "candidateReview": {
-      "title": "Candidates needing your review",
+      "title": "Resumes to review",
       "viewAll": "View all",
-      "today": "Requested today",
-      "ago": "{count, plural, one {Requested # day ago} other {Requested # days ago}}",
+      "today": "New today",
       "review": "Review",
-      "empty": "No reviews pending. Your team is on top of feedback.",
       "more": "{count, plural, one {# more in your queue} other {# more in your queue}}",
       "interviewFeedback": "Interview feedback",
-      "resumeReview": "Resume review",
-      "requestedFeedback": "Feedback requested"
-    },
-    "forYouToday": {
-      "title": "For you today",
-      "empty": "Nothing needs you right now."
+      "requestedFeedback": "Feedback requested",
+      "feedbackTitle": "Feedback you owe",
+      "giveFeedback": "Give feedback",
+      "waitingDays": "{count, plural, one {Waiting # day} other {Waiting # days}}"
     },
     "homePage": {
-      "candidatesToReview": "Candidates to review",
-      "review": "Review",
-      "jobsToApprove": "Approvals to review",
-      "open": "Open",
-      "tasksDue": "Tasks due",
-      "view": "View",
-      "interviewsToday": "Interviews today",
-      "reviewCount": "{count, plural, one {# candidate to review} other {# candidates to review}}",
-      "waitingCount": "{count} waiting over a week",
-      "interviewCount": "{count, plural, one {# interview today} other {# interviews today}}",
+      "reviewCount": "{count, plural, one {# resume to review} other {# resumes to review}}",
+      "interviewCount": "{count, plural, one {# interview still ahead today} other {# interviews still ahead today}}",
       "firstRun": "Let's get your first job live. Everything else follows from there.",
       "summary": "{summary}.",
-      "nothingPending": "Nothing needs a decision right now."
+      "nothingPending": "Nothing needs a decision right now.",
+      "approvalCount": "{count, plural, one {# approval waiting} other {# approvals waiting}}",
+      "feedbackCount": "{count, plural, one {# feedback owed} other {# feedback owed}}",
+      "reviewTitle": "Resumes to review",
+      "noReviews": "Nothing waiting for your review.",
+      "openQueue": "Review queue",
+      "tasksTitle": "My tasks",
+      "noTasks": "No open tasks.",
+      "openTasks": "Tasks",
+      "interviewsTitle": "Interviews",
+      "noInterviews": "No more interviews today, and none waiting for an outcome.",
+      "openCalendar": "Calendar"
     },
     "firstRun": {
       "describe": "Describe the job",
@@ -353,7 +360,6 @@
       "critical": "Critical",
       "danger": "At risk",
       "warning": "Needs attention",
-      "empty": "Every open job is on track. Nice work.",
       "noApplications": "No applications yet",
       "noApplicationsWeek": "No applications in 7 days",
       "noHires": "No hires in 30+ days",
@@ -770,10 +776,9 @@
       }
     },
     "noMovement": {
-      "title": "No movement",
+      "title": "Past stage SLA",
       "viewAll": "View all",
-      "empty": "Nothing is stuck. Your candidates are moving.",
-      "days": "{days}d in stage (SLA {sla}d)",
+      "days": "{days}d / SLA {sla}d",
       "more": "{count, plural, one {# more over SLA} other {# more over SLA}}"
     }
   },

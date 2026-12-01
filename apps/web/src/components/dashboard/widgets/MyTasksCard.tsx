@@ -5,22 +5,21 @@ import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { CheckSquare } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { StatusPill } from "@/components/ui/status-pill";
 import { updateTask } from "@/features/tasks/actions";
 import { toast } from "@/lib/notification-island/toast";
 import { taskPriorityTone, TONE_TEXT_CLASS } from "@/lib/status-tone";
 import type { MyDashboardTask } from "@/features/dashboard/widgets";
-import { Tile, TileLink} from "./primitives";
+import { Tile, TileLink, TileMoreLink } from "./primitives";
 import { CardHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 
+// The priority chip carries the colour on a row; the due date turns red only
+// when it is overdue (DESIGN.md, Status colour).
 const dueStateClass: Record<string, string> = {
   overdue: TONE_TEXT_CLASS.danger,
-  today: TONE_TEXT_CLASS.warning,
+  today: "text-near-ink",
   soon: "text-soft-ink",
 };
 
@@ -29,7 +28,7 @@ const OPEN_TASKS_HREF = "/dashboard/tasks?owner=me&status=pending,in_progress" a
 /**
  * My open tasks. The checkbox completes a task in place (optimistic; the row
  * comes back with an error toast if the server refuses) and the row opens the
- * task on the Tasks page.
+ * task on the Tasks page. Home folds the card into one line when nothing is open.
  */
 export function MyTasksCard({
   tasks,
@@ -69,8 +68,7 @@ export function MyTasksCard({
         action={<TileLink href={OPEN_TASKS_HREF}>{t("viewAll")}</TileLink>}
       />
       <div className="flex flex-1 flex-col px-2 pb-3 pt-3">
-        {items.length > 0 ? (
-          <ul className="flex-1 flex flex-col gap-0.5">
+        <ul className="flex flex-1 flex-col gap-0.5">
             {items.map((task) => {
               const due = !task.dueDate ? null : task.dueState === "overdue" ? t("overdue") : task.dueState === "today" ? t("dueToday") : t("dueDate", { date: new Date(task.dueDate).toLocaleDateString(locale, { month: "short", day: "numeric" }) });
               return (
@@ -88,13 +86,13 @@ export function MyTasksCard({
                     className="group flex min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-md)] py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{task.title}</p>
+                      <p className="truncate text-body font-medium text-near-ink">{task.title}</p>
                       <div className="flex items-center gap-2">
                         {task.context && (
-                          <p className="truncate text-xs text-soft-ink">{task.context}</p>
+                          <p className="truncate text-caption text-soft-ink">{task.context}</p>
                         )}
                         {due && (
-                          <p className={`shrink-0 text-xs font-medium ${dueStateClass[task.dueState ?? "soon"]}`}>
+                          <p className={`shrink-0 text-caption font-medium ${dueStateClass[task.dueState ?? "soon"]}`}>
                             {due}
                           </p>
                         )}
@@ -108,23 +106,10 @@ export function MyTasksCard({
               );
             })}
           </ul>
-        ) : (
-          <EmptyState variant="inline" className="px-3" title={t("empty")} />
-        )}
+        {items.length === 0 ? <p className="px-3 py-2 text-small text-soft-ink">{t("empty")}</p> : null}
         {total > items.length ? (
-          <Link
-            href={OPEN_TASKS_HREF}
-            className="mx-3 mt-1 rounded-[var(--radius-md)] px-3 py-2.5 text-center text-xs font-medium text-soft-ink transition hover:bg-row-wash"
-          >
-            {t("more", { count: total - items.length })}
-          </Link>
+          <TileMoreLink href={OPEN_TASKS_HREF}>{t("more", { count: total - items.length })}</TileMoreLink>
         ) : null}
-        <Button asChild variant="outline" size="sm" className="mt-2 w-full">
-          <Link href={OPEN_TASKS_HREF}>
-            <CheckSquare className="size-4" />
-            {t("goToTasks")}
-          </Link>
-        </Button>
       </div>
     </Tile>
   );

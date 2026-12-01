@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { randomUUID } from "node:crypto";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import {
   customRoles,
@@ -49,8 +49,10 @@ import {
   getInbox,
   getJobsAtRisk,
   getMyDashboardTasks,
+  getOffersOut,
   getPipelineOverview,
   getTodayInterviews,
+  pctDelta,
 } from "./widgets";
 
 describe.skipIf(!runPipelineIntegration)("dashboard widgets: permission and scope (database)", () => {
@@ -96,6 +98,8 @@ describe.skipIf(!runPipelineIntegration)("dashboard widgets: permission and scop
       pipeline: false,
       noMovement: false,
       approvals: false,
+      offers: false,
+      jobsAtRisk: false,
       tasks: false,
       performance: false,
     });
@@ -108,6 +112,9 @@ describe.skipIf(!runPipelineIntegration)("dashboard widgets: permission and scop
       pipeline: true,
       noMovement: true,
       approvals: true,
+      // Recruiters without an offer permission do not see offer terms.
+      offers: false,
+      jobsAtRisk: true,
       tasks: true,
       // Canonical metrics are workspace-wide, so a restricted caller never sees them.
       performance: false,
@@ -170,6 +177,32 @@ describe.skipIf(!runPipelineIntegration)("dashboard widgets: permission and scop
     }
     expect(rows.length).toBeGreaterThan(0);
     await expect(getTodayInterviews()).resolves.toMatchObject({ total: 2 });
+  });
+
+  it("interviews widget: an ended interview moves from today's schedule to needs-an-outcome, never both", async () => {
+    actAs("owner");
+    const before = await getTodayInterviews();
+    expect(before.upcoming.total).toBe(2);
+    expect(before.unclosed.total).toBe(0);
+
+    const [first] = await db
+      .select({ id: interviews.id, scheduledAt: interviews.scheduledAt })
+      .from(interviews)
+      .where(eq(interviews.workspaceId, fx.workspaceId))
+      .limit(1);
+    // Ended a minute ago, still on today's local date for any realistic run.
+    const endedStart = new Date(Date.now() - 46 * 60_000);
+    await db.update(interviews).set({ scheduledAt: endedStart, durationMins: 45 }).where(eq(interviews.id, first!.id));
+    try {
+      const after = await getTodayInterviews();
+      const upcomingIds = after.upcoming.items.map((item) => item.id);
+      const unclosedIds = after.unclosed.items.map((item) => item.id);
+      expect(unclosedIds).toContain(first!.id);
+      expect(upcomingIds).not.toContain(first!.id);
+      expect(upcomingIds.filter((id) => unclosedIds.includes(id))).toEqual([]);
+    } finally {
+      await db.update(interviews).set({ scheduledAt: first!.scheduledAt }).where(eq(interviews.id, first!.id));
+    }
   });
 
   it("pipeline widget: unauthorized gets an empty overview, scoped sees assigned open jobs only", async () => {
@@ -333,6 +366,59 @@ describe.skipIf(!runPipelineIntegration)("dashboard widgets: permission and scop
     expect((await getInbox()).total).toBe(0);
   });
 
+  it("offers out: only sent offers, closest respond-by first, offer permission and job scope required", async () => {
+    const readerKey = `offer-reader-${fx.workspaceId.slice(0, 8)}`;
+    const scopedReaderKey = `${readerKey}-scoped`;
+    await db.insert(customRoles).values([
+      {
+        workspaceId: fx.workspaceId,
+        key: readerKey,
+        name: "Offer manager",
+        permissions: ["candidates:view", "jobs:view", "offers:manage"],
+        scope: { jobAccess: "all", departments: [], regions: [] },
+      },
+      {
+        workspaceId: fx.workspaceId,
+        key: scopedReaderKey,
+        name: "Scoped offer manager",
+        permissions: ["candidates:view", "jobs:view", "offers:manage"],
+        scope: { jobAccess: "assigned", departments: [], regions: [] },
+      },
+    ]);
+    // Start from no offers (earlier tests leave drafts on these applications).
+    await db.delete(offers).where(eq(offers.workspaceId, fx.workspaceId));
+    const day = 86_400_000;
+    const now = Date.now();
+    const created = await db
+      .insert(offers)
+      .values([
+        { workspaceId: fx.workspaceId, applicationId: fx.applicationAB.onA, candidateId: fx.candidateAB, jobId: fx.jobA, title: "Out later", status: "sent", sentAt: new Date(now - day), expiresAt: new Date(now + 10 * day), createdById: fx.users.full },
+        { workspaceId: fx.workspaceId, applicationId: fx.applicationAB.onB, candidateId: fx.candidateAB, jobId: fx.jobB, title: "Out soon", status: "sent", sentAt: new Date(now - day), expiresAt: new Date(now + 2 * day - 60_000), createdById: fx.users.full },
+        { workspaceId: fx.workspaceId, applicationId: fx.applicationAB.onA, candidateId: fx.candidateAB, jobId: fx.jobA, title: "Already accepted", status: "accepted", createdById: fx.users.full },
+      ])
+      .returning({ id: offers.id });
+    try {
+      actAs("full");
+      await expect(getOffersOut()).resolves.toEqual({ total: 0, expiringSoon: 0, items: [] });
+
+      ctx.userId = fx.users.plain;
+      ctx.roleKey = readerKey;
+      const all = await getOffersOut();
+      expect(all.total).toBe(2);
+      expect(all.expiringSoon).toBe(1);
+      const href = (applicationId: string) => `/dashboard/candidates/${fx.candidateAB}?application=${applicationId}`;
+      expect(all.items.map((item) => item.href)).toEqual([href(fx.applicationAB.onB), href(fx.applicationAB.onA)]);
+      expect(all.items[0]).toMatchObject({ daysLeft: 2, pastDeadline: false });
+
+      ctx.userId = fx.users.scoped;
+      ctx.roleKey = scopedReaderKey;
+      const scoped = await getOffersOut();
+      expect(scoped.items.map((item) => item.href)).toEqual([href(fx.applicationAB.onA)]);
+    } finally {
+      await db.delete(offers).where(inArray(offers.id, created.map((row) => row.id)));
+    }
+  });
+
   it("tasks widget: unauthorized gets nothing, the owner sees their own task", async () => {
     actAs("plain");
     await expect(getMyDashboardTasks()).resolves.toEqual({ total: 0, dueNow: 0, items: [] });
@@ -390,5 +476,14 @@ describe.skipIf(!runPipelineIntegration)("dashboard widgets: permission and scop
     expect((await getJobsAtRisk()).map((job) => job.id)).toContain(fx.jobAssignedEmpty);
     expect((await getInbox()).items.map((item) => item.id)).toContain(request!.id);
     await db.delete(jobApprovalRequests).where(eq(jobApprovalRequests.id, request!.id));
+  });
+});
+
+describe("pctDelta", () => {
+  it("compares with the previous period only when it has enough to compare with", () => {
+    expect(pctDelta(22, 2)).toBeNull();
+    expect(pctDelta(3, 0)).toBeNull();
+    expect(pctDelta(10, 5)).toBe(100);
+    expect(pctDelta(4, 8)).toBe(-50);
   });
 });
