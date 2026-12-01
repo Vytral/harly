@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "@/components/ui/UserAvatar";
+import { StatusPill } from "@/components/ui/status-pill";
 import { personProfileHref } from "./href";
 
 export type PersonListRow = {
@@ -40,6 +41,7 @@ export type PersonListRow = {
 
 export function PeopleTable({ rows }: { rows: PersonListRow[] }) {
   const t = useTranslations("features.people.peopleTable");
+  const tRoles = useTranslations("shell.userMenu.roles");
   const [query, setQuery] = useState("");
   const [role, setRole] = useState(FILTER_ALL);
   const [specialty, setSpecialty] = useState(FILTER_ALL);
@@ -91,7 +93,15 @@ export function PeopleTable({ rows }: { rows: PersonListRow[] }) {
         />
         <FilterCountButton count={activeCount} onClear={clear} />
         {roleOptions.length > 1 && (
-          <FilterChip label={t("role")} value={role} onChange={setRole} options={roleOptions} />
+          <FilterChip
+            label={t("role")}
+            value={role}
+            onChange={setRole}
+            options={roleOptions}
+            labelMap={Object.fromEntries(
+              roleOptions.map((option) => [option, tRoles.has(option) ? tRoles(option) : option]),
+            )}
+          />
         )}
         {specialtyOptions.length > 0 && (
           <FilterChip
@@ -161,6 +171,7 @@ function PersonRow({
   showTimezone: boolean;
 }) {
   const t = useTranslations("features.people.peopleTable");
+  const tRoles = useTranslations("shell.userMenu.roles");
   const router = useRouter();
   const href = personProfileHref(person) as Route;
 
@@ -171,7 +182,7 @@ function PersonRow({
           href={href}
           className="flex min-w-0 items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
         >
-          <UserAvatar name={person.name} src={person.image} size="md" />
+          <UserAvatar name={person.name} src={person.image} size="lg" className="size-10" />
           <span className="min-w-0">
             <span className="block truncate text-body font-medium text-near-ink group-hover/row:underline">
               {person.name}
@@ -182,7 +193,11 @@ function PersonRow({
           </span>
         </Link>
       </td>
-      <td className={cn(dataTd, "hidden text-small capitalize text-near-ink sm:table-cell")}>{person.role}</td>
+      <td className={cn(dataTd, "hidden sm:table-cell")}>
+        <StatusPill tone="neutral" dot={false}>
+          {tRoles.has(person.role) ? tRoles(person.role) : person.role}
+        </StatusPill>
+      </td>
       {showSpecialties ? (
       <td className={cn(dataTd, "hidden max-w-[260px] md:table-cell")}>
         {person.specialties.length > 0 ? (
