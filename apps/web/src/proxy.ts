@@ -6,6 +6,7 @@ import {
   isNoindexPath,
   NOINDEX_HEADER,
   PROTECTED_PATH_PREFIXES,
+  REQUEST_PATHNAME_HEADER,
   matchesPathPrefix,
   requiresSession,
 } from "@/lib/proxy-routes";
@@ -67,6 +68,17 @@ function isMcpPath(pathname: string) {
   );
 }
 
+/**
+ * Continue to the route, telling it which path is rendering (the career
+ * site's language is chosen per path in i18n/request.ts). A client-sent value
+ * of the header is always replaced.
+ */
+function passThrough(request: NextRequest): NextResponse {
+  const headers = new Headers(request.headers);
+  headers.set(REQUEST_PATHNAME_HEADER, request.nextUrl.pathname);
+  return NextResponse.next({ request: { headers } });
+}
+
 export async function proxy(request: NextRequest) {
   const response = await route(request);
   if (isNoindexPath(request.nextUrl.pathname)) {
@@ -102,12 +114,12 @@ async function route(request: NextRequest): Promise<NextResponse> {
       loginUrl.searchParams.set("next", pathname);
       return NextResponse.redirect(loginUrl);
     }
-    return NextResponse.next();
+    return passThrough(request);
   }
   // ────────────────────────────────────────────────────────────────────────
 
   if (!requiresSession(pathname)) {
-    return NextResponse.next();
+    return passThrough(request);
   }
 
   const sessionCookie = getSessionCookie(request);
@@ -259,7 +271,7 @@ async function route(request: NextRequest): Promise<NextResponse> {
     }
   }
 
-  return NextResponse.next();
+  return passThrough(request);
 }
 
 export const config = {

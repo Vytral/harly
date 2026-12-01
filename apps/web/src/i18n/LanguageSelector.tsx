@@ -21,11 +21,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { setLocale } from "./actions";
-import { locales } from "./config";
+import { localeNativeNames, locales } from "./config";
 
-const names: Record<string, string> = {
-  en: "English", es: "Español", "pt-BR": "Português (Brasil)", de: "Deutsch", fr: "Français", "nl-NL": "Nederlands",
-};
+const names: Record<string, string> = localeNativeNames;
 
 export function LanguageSelector({ variant = "card" }: { variant?: "card" | "compact" }) {
   return variant === "compact" ? <CompactLanguageSelector /> : <LanguageCard />;

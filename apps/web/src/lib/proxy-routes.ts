@@ -139,3 +139,10 @@ export function requiresSession(pathname: string): boolean {
 export function isNoindexPath(pathname: string): boolean {
   return NOINDEX_PATH_PREFIXES.some((prefix) => matchesPathPrefix(pathname, prefix));
 }
+
+/**
+ * Request header the proxy sets to the request's path, so server code that
+ * has no route params (the next-intl request config) can tell which page is
+ * rendering. Always overwritten: a client cannot supply its own value.
+ */
+export const REQUEST_PATHNAME_HEADER = "x-harly-pathname";

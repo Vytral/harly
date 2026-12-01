@@ -4,6 +4,9 @@ import { serializePublicJob } from "@/features/jobs/service";
 import { ApiError } from "@harly/api";
 import { resolvePublicWorkspace } from "@/server/api/public";
 import { getPublicBoardLinks } from "@/lib/public-urls";
+import { getCareerSiteLocale } from "@/features/career-page/site-locale";
+import { embedWidgetStrings } from "@/features/career-page/widget-strings";
+import { defaultLocale } from "@/i18n/config";
 import { clientIp, enforceRateLimit } from "@/server/api/ratelimit";
 import { apiOk, corsPreflight, withApi } from "@/server/api/respond";
 import { resolveCaptchaSiteKey } from "@/lib/captcha";
@@ -37,10 +40,12 @@ export const GET = withApi(async (request, context) => {
   // CAPTCHA challenge (when configured) must render there too. The site key is
   // public by design; the secret never leaves the server. `turnstileSiteKey`
   // is kept as an alias so older embedded widgets keep rendering.
-  const [captcha, links] = await Promise.all([
+  const [captcha, links, siteLocale] = await Promise.all([
     resolveCaptchaSiteKey(workspace.workspaceId),
     getPublicBoardLinks(workspace.slug),
+    getCareerSiteLocale(workspace.slug),
   ]);
+  const language = siteLocale ?? defaultLocale;
 
   return apiOk(
     {
@@ -49,6 +54,9 @@ export const GET = withApi(async (request, context) => {
       captchaProvider: captcha?.provider ?? null,
       captchaSiteKey: captcha?.siteKey ?? null,
       turnstileSiteKey: captcha?.provider === "turnstile" ? captcha.siteKey : null,
+      // The career site's language, and the embed widget's text in it.
+      language,
+      ui: embedWidgetStrings(language),
     },
     { cors: true },
   );

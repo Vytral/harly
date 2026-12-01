@@ -4,6 +4,9 @@ import { listOpenJobsForWorkspaceSlug } from "@/features/jobs/data";
 import { serializePublicJob } from "@/features/jobs/service";
 import { resolvePublicWorkspace } from "@/server/api/public";
 import { getPublicBoardLinks } from "@/lib/public-urls";
+import { getCareerSiteLocale } from "@/features/career-page/site-locale";
+import { embedWidgetStrings } from "@/features/career-page/widget-strings";
+import { defaultLocale } from "@/i18n/config";
 import { clientIp, enforceRateLimit } from "@/server/api/ratelimit";
 import { apiOk, corsPreflight, withApi } from "@/server/api/respond";
 
@@ -17,10 +20,12 @@ export const GET = withApi(async (request) => {
   });
 
   const workspace = await resolvePublicWorkspace(request, "jobs:read");
-  const [{ workspace: branding, jobs }, links] = await Promise.all([
+  const [{ workspace: branding, jobs }, links, siteLocale] = await Promise.all([
     listOpenJobsForWorkspaceSlug(workspace.slug),
     getPublicBoardLinks(workspace.slug),
+    getCareerSiteLocale(workspace.slug),
   ]);
+  const language = siteLocale ?? defaultLocale;
 
   // Light client-side filters so an embed can render facets without extra calls.
   const url = new URL(request.url);
@@ -41,6 +46,9 @@ export const GET = withApi(async (request) => {
   return apiOk(
     {
       workspace: { slug: workspace.slug },
+      // The career site's language, and the embed widget's text in it.
+      language,
+      ui: embedWidgetStrings(language),
       // Branding defaults so an embed can theme itself to the host's brand
       // without hardcoding. The host page's CSS vars still override these.
       board: {

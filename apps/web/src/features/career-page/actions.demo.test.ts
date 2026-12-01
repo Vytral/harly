@@ -77,4 +77,21 @@ describe("saveCareerPageConfigAction in the public demo", () => {
     const saved = mocks.values.mock.calls[0][0] as { careerPageConfig: { seo: { indexable: boolean } } };
     expect(saved.careerPageConfig.seo.indexable).toBe(true);
   });
+
+  it("saves the career site language the recruiter picked", async () => {
+    allow();
+    const config = CAREER_PRESETS.minimal();
+    config.language = "es";
+    expect(await saveCareerPageConfigAction(config)).toEqual({ success: true });
+    const saved = mocks.values.mock.calls[0][0] as { careerPageConfig: { language: string } };
+    expect(saved.careerPageConfig.language).toBe("es");
+  });
+
+  it("refuses a language the app does not support", async () => {
+    allow();
+    const config = { ...CAREER_PRESETS.minimal(), language: "xx" };
+    const result = await saveCareerPageConfigAction(config);
+    expect(result.success).toBe(false);
+    expect(mocks.values).not.toHaveBeenCalled();
+  });
 });

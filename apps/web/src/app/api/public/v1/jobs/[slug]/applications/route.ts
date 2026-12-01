@@ -16,6 +16,8 @@ import { verifyCaptchaToken } from "@/lib/captcha";
 import { enforceApplyThrottles } from "@/features/applications/throttle";
 import { HONEYPOT_FIELD, isHoneypotTripped } from "@/lib/honeypot";
 import { negotiateLocale } from "@/i18n/negotiate";
+import { translatorFor } from "@/i18n/translator";
+import { getCareerSiteLocale } from "@/features/career-page/site-locale";
 import { apiOk, corsPreflight, withApi } from "@/server/api/respond";
 
 export const runtime = "nodejs";
@@ -93,7 +95,13 @@ export const POST = withApi(
 
     // Validate before the challenge: a CAPTCHA token works once, so spending it
     // on a request that is then refused for a typo would waste the token.
-    const schema = createApplicationFormSchema(jobContext.applicationConfig);
+    // Field messages are shown to the applicant (the embed widget prints
+    // them next to the fields), so they use the career site's language.
+    const tValidation = translatorFor(
+      await getCareerSiteLocale(workspace.slug),
+      "server.applications.validation",
+    );
+    const schema = createApplicationFormSchema(jobContext.applicationConfig, tValidation);
     const parsed = schema.safeParse(body);
     if (!parsed.success) {
       throw ApiError.unprocessable(
@@ -105,6 +113,7 @@ export const POST = withApi(
     const questionErrors = validateApplicationQuestionAnswers(
       parsed.data.questionAnswers,
       jobContext.applicationConfig.questions,
+      tValidation,
     );
     if (Object.keys(questionErrors).length > 0) {
       throw ApiError.unprocessable("Some answers are invalid.", questionErrors);

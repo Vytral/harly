@@ -95,3 +95,30 @@ export const BOARD_PREVIEW_PARAM = "preview";
 export function staffBoardPreviewHref(base: PublicBoardBase): string {
   return base ? base : `/?${BOARD_PREVIEW_PARAM}=1`;
 }
+
+/** Which workspace's career site a request path belongs to, if any. */
+export type CareerSitePath = { kind: "root" } | { kind: "board"; workspaceSlug: string };
+
+const ROOT_CAREER_PREFIXES = ["/jobs", "/apply", "/legal"];
+
+/**
+ * Classify a request path: the site root and `/jobs`, `/apply`, `/legal` pages
+ * belong to the workspace served at the root; `/board/<slug>/...` to that
+ * workspace; anything else (the app, the portal, the API) to no career site.
+ */
+export function careerSiteForPath(pathname: string | null | undefined): CareerSitePath | null {
+  if (!pathname) return null;
+  if (pathname === "/") return { kind: "root" };
+  if (ROOT_CAREER_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) {
+    return { kind: "root" };
+  }
+  const board = /^\/board\/([^/]+)(?:\/|$)/.exec(pathname);
+  if (board?.[1]) {
+    try {
+      return { kind: "board", workspaceSlug: decodeURIComponent(board[1]) };
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}

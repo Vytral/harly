@@ -13,7 +13,15 @@ import { UnsavedChangesDialog } from "@/components/focus-mode/UnsavedChangesDial
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { PreviewFrame, PREVIEW_DEVICE_WIDTH, type PreviewDevice } from "@/components/preview/PreviewFrame";
 import { saveCareerPageConfigAction } from "@/features/career-page/actions";
-import { CAREER_PRESETS, type CareerPageConfig, type CareerTemplate } from "@/features/career-page/config";
+import {
+  CAREER_PRESETS,
+  type CareerPageConfig,
+  type CareerTemplate,
+  type PresetCopy,
+} from "@/features/career-page/config";
+import type { Locale } from "@/i18n/config";
+import { CareerPreviewLocale } from "@/features/career-page/CareerPreviewLocale";
+import type { CareerPreviewMessages } from "@/features/career-page/preview-messages";
 import { CareerPageRender } from "@/features/career-page/CareerPageRender";
 import {
   publicBoardPath,
@@ -48,6 +56,8 @@ export function CareerPageBuilder({
   initialConfig,
   workspace,
   boardBase,
+  presetCopies,
+  previewMessages,
   jobs,
   availableLegalPages = [],
 }: {
@@ -55,6 +65,10 @@ export function CareerPageBuilder({
   workspace: BuilderWorkspace;
   /** Public board base (`getPublicBoardBase`): `""` when this workspace is served at the site root. */
   boardBase: PublicBoardBase;
+  /** Seed text per language (preset-copy.ts), so new and reset pages start in the site language. */
+  presetCopies: Record<Locale, PresetCopy>;
+  /** Career-page messages per language: the preview renders in the site language. */
+  previewMessages: Record<Locale, CareerPreviewMessages>;
   jobs: Job[];
   availableLegalPages?: string[];
 }) {
@@ -64,7 +78,9 @@ export function CareerPageBuilder({
   // preset can be published as-is (what you see is what goes live).
   const [neverPublished, setNeverPublished] = useState(initialConfig.template === "");
   const [config, setConfig] = useState<CareerPageConfig>(() =>
-    initialConfig.template === "" ? CAREER_PRESETS.minimal() : initialConfig,
+    initialConfig.template === ""
+      ? CAREER_PRESETS.minimal(presetCopies[initialConfig.language], initialConfig.language)
+      : initialConfig,
   );
   const [published, setPublished] = useState(() => JSON.stringify(initialConfig));
   const [activeSection, setActiveSection] = useState<BuilderSection>("template");
@@ -244,6 +260,8 @@ export function CareerPageBuilder({
                 {activeSection === "template" && (
                   <TemplatePanel
                     config={config}
+                    presetCopy={presetCopies[config.language]}
+                    onLanguageChange={(language) => update((draft) => void (draft.language = language))}
                     onTemplateChange={handleTemplateChange}
                     onReset={replaceConfig}
                   />
@@ -306,12 +324,14 @@ export function CareerPageBuilder({
                 background={config.theme.background}
                 onLinkClick={handlePreviewLink}
               >
-                <CareerPageRender
-                  config={config}
-                  workspace={workspace}
-                  jobs={jobs}
-                  boardRoot={boardBase}
-                />
+                <CareerPreviewLocale locale={config.language} messages={previewMessages[config.language]}>
+                  <CareerPageRender
+                    config={config}
+                    workspace={workspace}
+                    jobs={jobs}
+                    boardRoot={boardBase}
+                  />
+                </CareerPreviewLocale>
               </PreviewFrame>
             </div>
           </div>

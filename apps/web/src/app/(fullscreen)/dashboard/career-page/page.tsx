@@ -6,6 +6,9 @@ import { requirePagePermission } from "@/features/workspaces/permissions-server"
 import { getLegalSettingsData } from "@/features/workspaces/legal-settings-actions";
 import { VALID_LEGAL_SLUGS } from "@/features/legal/data";
 import { getPublicBoardBase } from "@/lib/public-urls";
+import { presetCopies } from "@/features/career-page/preset-copy";
+import { careerPreviewMessages } from "@/features/career-page/preview-messages";
+import { locales, type Locale } from "@/i18n/config";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +39,13 @@ export default async function CareerPagePage() {
       initialConfig={data.config}
       workspace={data.workspace}
       boardBase={boardBase}
+      presetCopies={presetCopies()}
+      previewMessages={
+        Object.fromEntries(locales.map((locale) => [locale, careerPreviewMessages(locale)])) as Record<
+          Locale,
+          ReturnType<typeof careerPreviewMessages>
+        >
+      }
       jobs={data.jobs.map((job) => ({
         id: job.id,
         slug: job.slug,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   boardBasePath,
+  careerSiteForPath,
   publicApplyPath,
   publicBoardLinks,
   publicBoardPath,
@@ -63,5 +64,16 @@ describe("public board URLs", () => {
   it("adds the preview flag only to the root board link staff open from the app", () => {
     expect(staffBoardPreviewHref("")).toBe("/?preview=1");
     expect(staffBoardPreviewHref("/board/beta")).toBe("/board/beta");
+  });
+
+  it("tells which career site a request path belongs to", () => {
+    for (const path of ["/", "/jobs/engineer", "/apply/engineer", "/legal", "/legal/privacy-policy"]) {
+      expect(careerSiteForPath(path), path).toEqual({ kind: "root" });
+    }
+    expect(careerSiteForPath("/board/beta")).toEqual({ kind: "board", workspaceSlug: "beta" });
+    expect(careerSiteForPath("/board/beta/apply/engineer")).toEqual({ kind: "board", workspaceSlug: "beta" });
+    for (const path of [null, "", "/login", "/portal/login", "/dashboard", "/api/public/v1/jobs", "/jobsboard", "/board", "/board/"]) {
+      expect(careerSiteForPath(path), String(path)).toBeNull();
+    }
   });
 });

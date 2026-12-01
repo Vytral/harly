@@ -6,6 +6,7 @@ import { getTranslations } from "@/i18n/server";
 import type { CareerPageConfig } from "./config";
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
 import type { Job } from "@harly/db";
+import type { Locale } from "@/i18n/config";
 import { publicBoardLinks, type PublicBoardLinks } from "@/lib/public-board-urls";
 import { getPublicBoardBase } from "@/lib/public-urls";
 
@@ -39,6 +40,16 @@ function robots(indexable: boolean) {
 
 const HARLY_FAVICON = "/favicon.svg";
 
+/** Open Graph wants language_TERRITORY. */
+const OG_LOCALE: Record<Locale, string> = {
+  en: "en_US",
+  es: "es_ES",
+  "pt-BR": "pt_BR",
+  de: "de_DE",
+  fr: "fr_FR",
+  "nl-NL": "nl_NL",
+};
+
 export async function publicBoardMetadata(
   workspace: WorkspaceBoardBranding,
   config: CareerPageConfig,
@@ -60,7 +71,7 @@ export async function publicBoardMetadata(
     robots: robots(config.seo.indexable),
     alternates: { canonical: url },
     icons: favicon ? { icon: favicon } : undefined,
-    openGraph: { type: "website", url, title, description, siteName: workspace.name, images: image ? [{ url: image }] : undefined },
+    openGraph: { type: "website", url, title, description, siteName: workspace.name, locale: OG_LOCALE[config.language], images: image ? [{ url: image }] : undefined },
     twitter: { card: image ? "summary_large_image" : "summary", title, description, images: image ? [image] : undefined },
   };
 }
@@ -84,7 +95,7 @@ export async function publicJobMetadata(
     robots: robots(config.seo.indexable),
     alternates: { canonical: url },
     icons: favicon ? { icon: favicon } : undefined,
-    openGraph: { type: "website", url, title, description, siteName: workspace.name, images: image ? [{ url: image }] : undefined },
+    openGraph: { type: "website", url, title, description, siteName: workspace.name, locale: OG_LOCALE[config.language], images: image ? [{ url: image }] : undefined },
     twitter: { card: image ? "summary_large_image" : "summary", title, description, images: image ? [image] : undefined },
   };
 }

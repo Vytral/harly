@@ -13,8 +13,9 @@ import {
 } from "@/lib/storage-validation";
 
 /**
- * Validation messages. Form actions pass the translator for the applicant's
- * language; the public API keeps the English default.
+ * Validation messages. Callers pass the translator for the career site's
+ * language (the request language on career pages, the workspace's career
+ * language in the public API); English is the default.
  */
 export type ValidationTranslate = (
   key: string,

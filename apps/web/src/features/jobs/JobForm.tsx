@@ -65,6 +65,7 @@ import { cn } from "@/lib/utils";
 import type { CareerPageConfig } from "@/features/career-page/config";
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
 import { boardBasePath } from "@/lib/public-board-urls";
+import type { CareerPreviewMessages } from "@/features/career-page/preview-messages";
 
 type JobFormProps = {
   /** Saves the job. Resolves with a result; the form navigates on success. */
@@ -90,6 +91,8 @@ type JobFormProps = {
   previewConfig?: CareerPageConfig | null;
   /** Public board base of the workspace (`getPublicBoardBase`): `""` at the site root. */
   previewBoardBase?: string;
+  /** Career-page messages in the career site's language, for the public preview. */
+  previewMessages?: CareerPreviewMessages;
   /** New jobs only: lets the creator pick the hiring team up front. */
   newJobTeam?: { members: WorkspaceMemberOption[]; currentUserId: string };
 };
@@ -226,6 +229,7 @@ export function JobForm({
   previewWorkspace,
   previewConfig,
   previewBoardBase,
+  previewMessages,
   newJobTeam,
 }: JobFormProps) {
   const t = useTranslations("jobs.form");
@@ -890,6 +894,7 @@ export function JobForm({
           job={previewJob}
           workspace={previewWorkspace ?? null}
           boardBase={boardBase}
+          messages={previewMessages}
           config={previewConfig ?? null}
           focus={previewFocus}
           docked={previewDocked}
