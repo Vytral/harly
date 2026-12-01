@@ -206,7 +206,7 @@ export async function scheduleAutoScore(
         result = rulesEvaluation.result;
       }
     }
-    const persisted = await persistCandidateEvaluation({
+    await persistCandidateEvaluation({
       workspaceId,
       candidateId: row.candidateId,
       applicationId: row.applicationId,
