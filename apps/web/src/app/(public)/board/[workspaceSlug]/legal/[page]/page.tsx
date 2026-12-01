@@ -3,10 +3,14 @@ import type { Metadata } from "next";
 
 import { getLegalPageData } from "@/features/legal/data";
 import { LegalPageView } from "@/features/legal/LegalPageView";
+import { redirectRootWorkspaceBoard } from "@/lib/public-urls";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ workspaceSlug: string; page: string }> };
+type Props = {
+  params: Promise<{ workspaceSlug: string; page: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { workspaceSlug, page } = await params;
@@ -19,8 +23,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : {};
 }
 
-export default async function WorkspaceLegalPage({ params }: Props) {
+export default async function WorkspaceLegalPage({ params, searchParams }: Props) {
   const { workspaceSlug, page } = await params;
+  await redirectRootWorkspaceBoard(workspaceSlug, ["legal", page], await searchParams);
   const data = await getLegalPageData(workspaceSlug, page);
   if (!data) notFound();
   const boardRoot = `/board/${workspaceSlug}`;

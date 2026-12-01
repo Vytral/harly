@@ -20,7 +20,7 @@ export function ReviewSection({
   aiConfigured,
   candidatePoolCount,
   newJobTeam,
-  workspaceSlug,
+  boardBase,
 }: {
   job?: Job;
   title: string;
@@ -33,7 +33,8 @@ export function ReviewSection({
   candidatePoolCount?: number;
   /** Who can be added to a job that is being created; undefined hides the picker. */
   newJobTeam?: { members: WorkspaceMemberOption[]; currentUserId: string };
-  workspaceSlug?: string;
+  /** Public board base of the workspace; absent when no career page exists yet. */
+  boardBase?: string;
 }) {
   const t = useTranslations("jobs.review");
   const labels = useEnumLabels();
@@ -66,8 +67,8 @@ export function ReviewSection({
                 aiConfigured={Boolean(aiConfigured)}
                 candidatePoolCount={candidatePoolCount ?? 0}
               />
-              {workspaceSlug && job.status === "open" ? (
-                <PublicJobPreview slug={job.slug} workspaceSlug={workspaceSlug} />
+              {boardBase !== undefined && job.status === "open" ? (
+                <PublicJobPreview slug={job.slug} boardBase={boardBase} />
               ) : null}
             </>
           ) : null}

@@ -7967,16 +7967,6 @@
         "poweredBy": "Bereitgestellt von <b>Harly</b>"
       }
     },
-    "publicJob": {
-      "components": {
-        "overview": "Übersicht",
-        "application": "Bewerbung",
-        "viewWebsite": "Website ansehen",
-        "viewAllJobs": "Alle Stellen ansehen",
-        "help": "Hilfe",
-        "poweredBy": "Bereitgestellt von"
-      }
-    },
     "rejectionReasons": {
       "rejectDialog": {
         "reasonLabel": "Grund <srOnly>(erforderlich)</srOnly>",
@@ -8872,26 +8862,6 @@
         "poweredBy": "Powered by Harly",
         "preview": "Vorschau",
         "previewGroup": "Vorschau von {name}"
-      },
-      "boardPreview": {
-        "companyFallback": "Dein Unternehmen",
-        "taglineFallback": "Dein Slogan für die Karriereseite",
-        "openRoles": "Offene Stellen",
-        "apply": "Bewerben",
-        "sampleJobs": {
-          "productDesigner": {
-            "title": "Senior Product Designer",
-            "meta": "Design · Remote"
-          },
-          "backendEngineer": {
-            "title": "Backend Engineer",
-            "meta": "Engineering · Berlin"
-          },
-          "talentPartner": {
-            "title": "Talent Partner",
-            "meta": "People · Hybrid"
-          }
-        }
       },
       "calConnectPanel": {
         "connected": "Verbunden",

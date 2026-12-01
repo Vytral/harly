@@ -3,6 +3,8 @@
 import crypto from "node:crypto";
 import { createElement } from "react";
 import { revalidatePath } from "next/cache";
+
+import { revalidatePublicBoard } from "@/lib/public-urls";
 import { headers } from "next/headers";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -247,7 +249,7 @@ export async function updateWorkspaceBoardBrandingAction(
       });
 
     revalidatePath("/settings");
-    revalidatePath(`/board/${context.organization.slug}`);
+    revalidatePublicBoard(context.organization.slug);
     return { success: true };
   } catch (error) {
     log.error(error, "updateWorkspaceBoardBrandingAction failed");

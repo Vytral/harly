@@ -15,6 +15,11 @@ import { PreviewFrame, PREVIEW_DEVICE_WIDTH, type PreviewDevice } from "@/compon
 import { saveCareerPageConfigAction } from "@/features/career-page/actions";
 import { CAREER_PRESETS, type CareerPageConfig, type CareerTemplate } from "@/features/career-page/config";
 import { CareerPageRender } from "@/features/career-page/CareerPageRender";
+import {
+  publicBoardPath,
+  staffBoardPreviewHref,
+  type PublicBoardBase,
+} from "@/lib/public-board-urls";
 
 import type { BuilderSection, BuilderWorkspace, Job } from "./types";
 import { BuilderTopBar, type PublishState } from "./BuilderTopBar";
@@ -42,11 +47,14 @@ const DEVICES = [
 export function CareerPageBuilder({
   initialConfig,
   workspace,
+  boardBase,
   jobs,
   availableLegalPages = [],
 }: {
   initialConfig: CareerPageConfig;
   workspace: BuilderWorkspace;
+  /** Public board base (`getPublicBoardBase`): `""` when this workspace is served at the site root. */
+  boardBase: PublicBoardBase;
   jobs: Job[];
   availableLegalPages?: string[];
 }) {
@@ -163,7 +171,9 @@ export function CareerPageBuilder({
   const handlePreviewLink = useCallback(
     (href: string) => {
       const url = new URL(href);
-      const isBoard = url.origin === window.location.origin && url.pathname.startsWith(`/board/${workspace.slug}`);
+      const isBoard =
+        url.origin === window.location.origin &&
+        (boardBase === "" || url.pathname === boardBase || url.pathname.startsWith(`${boardBase}/`));
       toast(isBoard ? t("linkInactive") : t("externalLinkDisabled"), {
         description: isBoard ? t("jobPageNewTab") : url.host,
         action: {
@@ -172,12 +182,11 @@ export function CareerPageBuilder({
         },
       });
     },
-    [workspace.slug, t],
+    [boardBase, t],
   );
 
   const state: PublishState = publishing ? "publishing" : neverPublished ? "never" : dirty ? "dirty" : "live";
   const panelProps = { config, update, workspace };
-  const boardPath = `/board/${workspace.slug}`;
 
   return (
     <>
@@ -193,7 +202,7 @@ export function CareerPageBuilder({
               setActiveSection("template");
               setMobileView("edit");
             }}
-            boardUrl={boardPath}
+            boardUrl={staffBoardPreviewHref(boardBase)}
           />
         }
       >
@@ -246,7 +255,7 @@ export function CareerPageBuilder({
                 {activeSection === "footer" && (
                   <FooterPanel config={config} update={update} availableLegalPages={availableLegalPages} />
                 )}
-                {activeSection === "discovery" && <DiscoveryPanel {...panelProps} boardPath={boardPath} />}
+                {activeSection === "discovery" && <DiscoveryPanel {...panelProps} boardPath={publicBoardPath(boardBase)} />}
               </div>
             </FieldErrorsContext.Provider>
           </div>
@@ -301,7 +310,7 @@ export function CareerPageBuilder({
                   config={config}
                   workspace={workspace}
                   jobs={jobs}
-                  boardRoot={boardPath}
+                  boardRoot={boardBase}
                 />
               </PreviewFrame>
             </div>

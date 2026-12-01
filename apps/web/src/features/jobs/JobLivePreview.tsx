@@ -109,12 +109,14 @@ export function usePreviewDocked() {
 const PreviewBody = memo(function PreviewBody({
   job,
   workspace,
+  boardBase,
   config,
   device,
   onDocumentReady,
 }: {
   job: PreviewJobDraft;
   workspace: Workspace;
+  boardBase: string;
   config: CareerPageConfig;
   device: "desktop" | "mobile";
   onDocumentReady: (doc: Document | null) => void;
@@ -135,7 +137,7 @@ const PreviewBody = memo(function PreviewBody({
           config={config}
           workspace={workspace}
           job={job}
-          boardRoot={`/board/${workspace.slug}`}
+          boardRoot={boardBase}
           activeTab="overview"
         >
           <JobOverviewBody
@@ -165,6 +167,7 @@ const PreviewBody = memo(function PreviewBody({
 export function JobLivePreview({
   job,
   workspace,
+  boardBase,
   config,
   focus,
   docked,
@@ -177,6 +180,8 @@ export function JobLivePreview({
 }: {
   job: PreviewJobDraft;
   workspace: Workspace | null;
+  /** Public board base of the workspace, for the preview's links. */
+  boardBase?: string;
   config: CareerPageConfig | null;
   focus: PreviewFocus;
   docked: boolean;
@@ -356,10 +361,11 @@ export function JobLivePreview({
               status={status}
               aiConfigured={aiConfigured}
             />
-          ) : workspace && config ? (
+          ) : workspace && config && boardBase !== undefined ? (
             <PreviewBody
               job={deferredJob}
               workspace={workspace}
+              boardBase={boardBase}
               config={config}
               device={device}
               onDocumentReady={handleDocumentReady}

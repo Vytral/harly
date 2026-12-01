@@ -6,6 +6,8 @@ import { getTranslations } from "@/i18n/server";
 import type { CareerPageConfig } from "./config";
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
 import type { Job } from "@harly/db";
+import { publicBoardLinks, type PublicBoardLinks } from "@/lib/public-board-urls";
+import { getPublicBoardBase } from "@/lib/public-urls";
 
 function origin() {
   const configured =
@@ -22,13 +24,13 @@ function plainText(value: string) {
   return value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 }
 
-function boardUrl(workspaceSlug: string) {
-  return `${origin()}/board/${workspaceSlug}`;
-}
-
-function pathUrl(path: string) {
-  const normalized = path ? (path.startsWith("/") ? path : `/${path}`) : "/";
-  return `${origin()}${normalized}`;
+/**
+ * Canonical URLs for a workspace board. The workspace served at the site root
+ * is canonical at `/` and `/jobs/<slug>` even when reached through an old
+ * `/board/<slug>` link; other workspaces stay under `/board/<slug>`.
+ */
+export async function canonicalBoardLinks(workspaceSlug: string): Promise<PublicBoardLinks> {
+  return publicBoardLinks(await getPublicBoardBase(workspaceSlug), origin());
 }
 
 function robots(indexable: boolean) {
@@ -40,10 +42,9 @@ const HARLY_FAVICON = "/favicon.svg";
 export async function publicBoardMetadata(
   workspace: WorkspaceBoardBranding,
   config: CareerPageConfig,
-  options?: { path?: string },
 ): Promise<Metadata> {
   const t = await getTranslations("server.careerPage.seo");
-  const url = options?.path !== undefined ? pathUrl(options.path) : boardUrl(workspace.slug);
+  const url = (await canonicalBoardLinks(workspace.slug)).boardUrl;
   const title = config.seo.title || workspace.name || t("boardTitleFallback");
   const description =
     config.seo.description ||
@@ -68,11 +69,9 @@ export async function publicJobMetadata(
   workspace: WorkspaceBoardBranding,
   config: CareerPageConfig,
   job: Job,
-  options?: { path?: string },
 ): Promise<Metadata> {
   const t = await getTranslations("server.careerPage.seo");
-  const base = options?.path !== undefined ? pathUrl(options.path) : boardUrl(workspace.slug);
-  const url = `${base.replace(/\/$/, "")}/jobs/${job.slug}`;
+  const url = (await canonicalBoardLinks(workspace.slug)).jobUrl(job.slug);
   const title = t("jobTitle", { title: job.title, name: workspace.name });
   const description =
     plainText(job.description).slice(0, 180) ||
@@ -90,13 +89,20 @@ export async function publicJobMetadata(
   };
 }
 
-export function jobPostingJsonLd(workspace: WorkspaceBoardBranding, job: Job) {
+/**
+ * schema.org JobPosting for a public job page. `url` is the job's canonical
+ * URL (the same one the page declares as canonical and the sitemap lists), and
+ * `identifier` is the job's stable id within the hiring workspace.
+ */
+export function jobPostingJsonLd(workspace: WorkspaceBoardBranding, job: Job, url: string) {
   const employmentType: Record<Job["employmentType"], string> = {
     full_time: "FULL_TIME", part_time: "PART_TIME", contract: "CONTRACTOR", internship: "INTERN",
   };
   const posting: Record<string, unknown> = {
     "@context": "https://schema.org",
     "@type": "JobPosting",
+    url,
+    identifier: { "@type": "PropertyValue", name: workspace.name, value: job.id },
     title: job.title,
     description: job.description,
     datePosted: (job.publishedAt ?? job.createdAt).toISOString(),
@@ -125,4 +131,3 @@ export function serializeJsonLd(value: unknown) {
     .replace(/&/g, "\\u0026");
 }
 
-export { boardUrl };

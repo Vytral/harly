@@ -2,6 +2,8 @@
 
 import { getTranslations } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
+
+import { revalidatePublicBoard } from "@/lib/public-urls";
 import { db, workspaceSettings } from "@harly/db";
 import { isDemoMode } from "@harly/config";
 
@@ -82,11 +84,7 @@ export async function saveCareerPageConfigAction(
     },
   });
 
-  revalidatePath(`/board/${context.organization.slug}`);
-  revalidatePath(`/board/${context.organization.slug}/jobs`);
-  revalidatePath("/");
-  revalidatePath("/jobs");
-  revalidatePath("/sitemap.xml");
+  revalidatePublicBoard(context.organization.slug);
   revalidatePath("/dashboard/career-page");
   return { success: true };
 }

@@ -7967,16 +7967,6 @@
         "poweredBy": "Propulsé par <b>Harly</b>"
       }
     },
-    "publicJob": {
-      "components": {
-        "overview": "Aperçu",
-        "application": "Candidature",
-        "viewWebsite": "Voir le site",
-        "viewAllJobs": "Voir toutes les offres",
-        "help": "Aide",
-        "poweredBy": "Propulsé par"
-      }
-    },
     "rejectionReasons": {
       "rejectDialog": {
         "reasonLabel": "Motif <srOnly>(obligatoire)</srOnly>",
@@ -8872,26 +8862,6 @@
         "poweredBy": "Propulsé par Harly",
         "preview": "Aperçu",
         "previewGroup": "Aperçu de {name}"
-      },
-      "boardPreview": {
-        "companyFallback": "Votre entreprise",
-        "taglineFallback": "Votre accroche carrière",
-        "openRoles": "Postes ouverts",
-        "apply": "Postuler",
-        "sampleJobs": {
-          "productDesigner": {
-            "title": "Product Designer senior",
-            "meta": "Design · À distance"
-          },
-          "backendEngineer": {
-            "title": "Ingénieur back-end",
-            "meta": "Ingénierie · Berlin"
-          },
-          "talentPartner": {
-            "title": "Partenaire talents",
-            "meta": "RH · Hybride"
-          }
-        }
       },
       "calConnectPanel": {
         "connected": "Connecté",

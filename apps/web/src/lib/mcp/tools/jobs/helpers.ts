@@ -16,6 +16,7 @@ import {
 import { jobToFormValues, legacyAwareSections } from "@/features/jobs/form-values";
 import { JOB_SALARY_PERIODS, type JobFormValues } from "@/features/jobs/validation";
 import { EVALUATION_MODES } from "@/lib/evaluation/mode";
+import { publicBoardLinks, type PublicBoardBase } from "@/lib/public-board-urls";
 import { McpToolError } from "../../types";
 
 // Pure helpers for the jobs MCP tools: no database, no session. Everything
@@ -420,8 +421,11 @@ export function dashboardJobUrl(origin: string, jobId: string): string {
   return `${origin}/dashboard/jobs/${jobId}`;
 }
 
-export function boardUrl(origin: string, workspaceSlug: string): string {
-  return `${origin}/board/${workspaceSlug}`;
+/** Context for public URLs: the app origin and the workspace's board base (`getPublicBoardBase`). */
+export type PublicUrlContext = { origin: string; boardBase: PublicBoardBase };
+
+export function boardUrl(ctx: PublicUrlContext): string {
+  return publicBoardLinks(ctx.boardBase, ctx.origin).boardUrl;
 }
 
 /** Mirrors `publicJobVisibilityConditions`. */
@@ -438,16 +442,16 @@ export function isPubliclyVisible(
 }
 
 export function publicJobLinks(
-  origin: string,
-  workspaceSlug: string,
+  ctx: PublicUrlContext,
   job: Pick<Job, "slug" | "status" | "deletedAt" | "publishedAt" | "validThrough">,
   now = new Date(),
 ) {
   const visible = isPubliclyVisible(job, now);
+  const links = publicBoardLinks(ctx.boardBase, ctx.origin);
   return {
     publiclyVisible: visible,
-    publicUrl: visible ? `${boardUrl(origin, workspaceSlug)}/jobs/${job.slug}` : null,
-    applyUrl: visible ? `${boardUrl(origin, workspaceSlug)}/apply/${job.slug}` : null,
+    publicUrl: visible ? links.jobUrl(job.slug) : null,
+    applyUrl: visible ? links.applyUrl(job.slug) : null,
   };
 }
 
@@ -493,7 +497,7 @@ export function jobRisk(
 
 export function serializeJobListRow(
   row: JobListRow,
-  ctx: { origin: string; workspaceSlug: string },
+  ctx: PublicUrlContext,
   now = new Date(),
 ) {
   return {
@@ -514,7 +518,7 @@ export function serializeJobListRow(
     createdAt: row.createdAt.toISOString(),
     deletedAt: iso(row.deletedAt),
     url: dashboardJobUrl(ctx.origin, row.id),
-    publicUrl: publicJobLinks(ctx.origin, ctx.workspaceSlug, {
+    publicUrl: publicJobLinks(ctx, {
       slug: row.slug,
       status: row.status,
       deletedAt: row.deletedAt ?? null,
@@ -526,11 +530,11 @@ export function serializeJobListRow(
 
 export function serializeJobDetail(
   job: Job,
-  ctx: { origin: string; workspaceSlug: string },
+  ctx: PublicUrlContext,
   now = new Date(),
 ) {
   const sections = legacyAwareSections(job);
-  const links = publicJobLinks(ctx.origin, ctx.workspaceSlug, job, now);
+  const links = publicJobLinks(ctx, job, now);
   const hasSalary = job.salaryMin !== null || job.salaryMax !== null;
   return {
     id: job.id,

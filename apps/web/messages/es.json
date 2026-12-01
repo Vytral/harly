@@ -7967,16 +7967,6 @@
         "poweredBy": "Con tecnología de <b>Harly</b>"
       }
     },
-    "publicJob": {
-      "components": {
-        "overview": "Resumen",
-        "application": "Postulación",
-        "viewWebsite": "Ver sitio web",
-        "viewAllJobs": "Ver todos los puestos",
-        "help": "Ayuda",
-        "poweredBy": "Con tecnología de"
-      }
-    },
     "rejectionReasons": {
       "rejectDialog": {
         "reasonLabel": "Motivo <srOnly>(obligatorio)</srOnly>",
@@ -8872,26 +8862,6 @@
         "poweredBy": "Con tecnología de Harly",
         "preview": "Vista previa",
         "previewGroup": "Vista previa de {name}"
-      },
-      "boardPreview": {
-        "companyFallback": "Tu empresa",
-        "taglineFallback": "El lema de tu página de empleo",
-        "openRoles": "Puestos abiertos",
-        "apply": "Postularse",
-        "sampleJobs": {
-          "productDesigner": {
-            "title": "Diseñador/a de producto senior",
-            "meta": "Diseño · Remoto"
-          },
-          "backendEngineer": {
-            "title": "Ingeniero/a backend",
-            "meta": "Ingeniería · Berlín"
-          },
-          "talentPartner": {
-            "title": "Responsable de talento",
-            "meta": "Personas · Híbrido"
-          }
-        }
       },
       "calConnectPanel": {
         "connected": "Conectado",

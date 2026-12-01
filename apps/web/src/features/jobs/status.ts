@@ -2,6 +2,8 @@ import "server-only";
 
 import { revalidatePath } from "next/cache";
 
+import { revalidatePublicBoard } from "@/lib/public-urls";
+
 import type { Job } from "@harly/db";
 
 import { getWorkspaceContext } from "@/features/workspaces/context";
@@ -33,13 +35,10 @@ import { operationPermission } from "@/features/workspaces/operation-permissions
  */
 
 export function revalidateJobSurfaces(workspaceSlug: string, job: Pick<Job, "id" | "slug">) {
-  const boardBase = `/board/${workspaceSlug}`;
   revalidatePath("/dashboard/jobs");
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/jobs/${job.id}`);
-  revalidatePath(boardBase);
-  revalidatePath(`${boardBase}/jobs/${job.slug}`);
-  revalidatePath("/sitemap.xml");
+  revalidatePublicBoard(workspaceSlug, [job.slug]);
 }
 
 export type ActorStatusResult =

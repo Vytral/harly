@@ -31,7 +31,6 @@ const OUT_OF_SCOPE = [
   /^app\/sign\//,
   /^features\/career-page\//,
   /^features\/portal\//,
-  /^features\/public-job\//,
   /^features\/legal\//,
   /^components\/career\//,
 ];

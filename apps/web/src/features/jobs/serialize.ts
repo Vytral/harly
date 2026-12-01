@@ -1,7 +1,7 @@
 import type { Job } from "@harly/db";
 
 import { sanitizeRichHtml } from "@/features/career-page/rich-html";
-import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import type { PublicBoardLinks } from "@/lib/public-board-urls";
 
 import { parseJobContentSections } from "./config";
 
@@ -79,9 +79,12 @@ export function serializeJobForKey(job: Job, keyType: "publishable" | "secret") 
     : serializeJob(job);
 }
 
-/** Public (unauthenticated) job shape for the embed widget / board API. */
-export function serializePublicJob(job: Job, workspaceSlug: string) {
-  const base = getHarlyPublicOrigin();
+/**
+ * Public (unauthenticated) job shape for the embed widget / board API. `links`
+ * are the workspace's canonical board URLs (`getPublicBoardLinks`), so the
+ * workspace served at the site root answers `/jobs/<slug>`, not `/board/...`.
+ */
+export function serializePublicJob(job: Job, links: PublicBoardLinks) {
   return {
     id: job.id,
     slug: job.slug,
@@ -100,9 +103,9 @@ export function serializePublicJob(job: Job, workspaceSlug: string) {
     salaryPeriod: job.salaryPeriod,
     publishedAt: job.publishedAt?.toISOString() ?? null,
     // Public job details (overview) — preferred share / deep-link target.
-    hostedJobUrl: `${base}/board/${workspaceSlug}/jobs/${job.slug}`,
+    hostedJobUrl: links.jobUrl(job.slug),
     // Hosted apply form — only for explicit apply actions.
-    hostedApplyUrl: `${base}/board/${workspaceSlug}/apply/${job.slug}`,
-    boardUrl: `${base}/board/${workspaceSlug}`,
+    hostedApplyUrl: links.applyUrl(job.slug),
+    boardUrl: links.boardUrl,
   };
 }

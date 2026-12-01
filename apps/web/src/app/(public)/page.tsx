@@ -9,6 +9,7 @@ import { isPortalEnabled } from "@/lib/portal-auth";
 import { publicBoardMetadata } from "@/features/career-page/seo";
 import { DemoEntryButton } from "@/features/demo/DemoEntryButton";
 import { resolveSignedInRootRoute } from "@/features/onboarding/root-route";
+import { BOARD_PREVIEW_PARAM } from "@/lib/public-board-urls";
 
 export const dynamic = "force-dynamic";
 
@@ -17,14 +18,23 @@ export async function generateMetadata(): Promise<Metadata> {
   if (!slug) return {};
   const data = await getCareerPageData(slug);
   return data
-    ? publicBoardMetadata(data.workspace, data.config, { path: "" })
+    ? publicBoardMetadata(data.workspace, data.config)
     : {};
 }
 
-export default async function HomePage() {
-  // Signed-in staff belong in the app, not on the public board.
-  const signedInRoute = await resolveSignedInRootRoute();
-  if (signedInRoute) redirect(signedInRoute as Route);
+type HomePageProps = {
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function HomePage({ searchParams }: HomePageProps = {}) {
+  // Signed-in staff belong in the app, not on the public board, unless they
+  // opened the board on purpose from the app (`?preview=1`, see
+  // staffBoardPreviewHref).
+  const previewing = Boolean((await searchParams)?.[BOARD_PREVIEW_PARAM]);
+  if (!previewing) {
+    const signedInRoute = await resolveSignedInRootRoute();
+    if (signedInRoute) redirect(signedInRoute as Route);
+  }
 
   const slug = await getPublicWorkspaceSlug();
   if (!slug) {
@@ -53,9 +63,9 @@ export default async function HomePage() {
     salaryPeriod: job.salaryPeriod,
   }));
 
-  // Keep the self-hosted career site at `/`. Workspace-scoped routes remain
-  // available at `/board/[workspaceSlug]`, while the root board preserves its
-  // legacy `/jobs` and `/apply` links.
+  // The public workspace's career site lives at the root: `/`, `/jobs/<slug>`
+  // and `/apply/<slug>`. Its `/board/<slug>` URLs redirect here permanently;
+  // other workspaces keep their board at `/board/<slug>`.
   return (
     <>
       <PublicCareerPage

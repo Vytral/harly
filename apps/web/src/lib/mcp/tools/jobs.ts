@@ -45,6 +45,7 @@ import {
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { requireJobPermission, requirePermission } from "@/features/workspaces/permissions-server";
 import { logAuditEvent } from "@/lib/audit-log";
+import { getPublicBoardBase } from "@/lib/public-urls";
 
 import { defineMcpTool, McpToolError, type McpToolAnnotations, type McpToolDefinition } from "../types";
 import {
@@ -74,6 +75,7 @@ import {
   serializeJobListRow,
   WORKPLACE_TYPES,
   type JobFieldsPatch,
+  type PublicUrlContext,
 } from "./jobs/helpers";
 import {
   activeCountsByStage,
@@ -199,6 +201,11 @@ async function saveJobEdits(
   return { job: saved, workspaceSlug: existing.workspace.slug };
 }
 
+/** Origin + board base for the public URLs the job tools return. */
+async function publicUrlContext(origin: string, workspaceSlug: string): Promise<PublicUrlContext> {
+  return { origin, boardBase: await getPublicBoardBase(workspaceSlug) };
+}
+
 async function changeStatus(
   jobId: string,
   status: "draft" | "open" | "closed",
@@ -206,7 +213,8 @@ async function changeStatus(
   closedReason?: JobClosedReason,
 ) {
   const current = await loadJob(jobId);
-  const links = (job: DashboardJob["job"]) => publicJobLinks(ctx.appOrigin, current.workspace.slug, job);
+  const urls = await publicUrlContext(ctx.appOrigin, current.workspace.slug);
+  const links = (job: DashboardJob["job"]) => publicJobLinks(urls, job);
   const summary = (job: DashboardJob["job"], changed: boolean) => ({
     changed,
     id: job.id,
@@ -264,6 +272,7 @@ const jobsList = defineMcpTool({
       }),
     );
     const stageCounts = input.includeStageCounts ? await activeCountsByStage(rows.map((row) => row.id)) : null;
+    const urls = await publicUrlContext(ctx.appOrigin, workspace.slug);
     const now = new Date();
     return {
       total,
@@ -271,7 +280,7 @@ const jobsList = defineMcpTool({
       offset: input.offset,
       nextOffset: input.offset + rows.length < total ? input.offset + rows.length : null,
       jobs: rows.map((row) => ({
-        ...serializeJobListRow(row, { origin: ctx.appOrigin, workspaceSlug: workspace.slug }, now),
+        ...serializeJobListRow(row, urls, now),
         ...(stageCounts
           ? { stages: (stageCounts.get(row.id) ?? []).map((s) => ({ stageId: s.stageId, name: s.name, activeCandidates: s.count })) }
           : {}),
@@ -297,7 +306,7 @@ const jobsGet = defineMcpTool({
       guard(() => loadHiringTeam(jobId)),
       guard(() => getPendingJobApproval(jobId)),
     ]);
-    const base = { origin: ctx.appOrigin, workspaceSlug: detail.workspace.slug };
+    const base = await publicUrlContext(ctx.appOrigin, detail.workspace.slug);
     return {
       job: serializeJobDetail(detail.job, base),
       stages: stages.map(serializeStage),
@@ -331,7 +340,7 @@ const pipelineOverview = defineMcpTool({
     offset: z.number().int().min(0).default(0).describe("Pagination offset when jobId is omitted."),
   }),
   async run(input, ctx) {
-    const workspaceSlug = (await getWorkspaceContext()).organization.slug;
+    const urls = await publicUrlContext(ctx.appOrigin, (await getWorkspaceContext()).organization.slug);
     const now = new Date();
     if (!input.jobId) {
       const { rows, total } = await guard(() =>
@@ -343,7 +352,7 @@ const pipelineOverview = defineMcpTool({
         offset: input.offset,
         nextOffset: input.offset + rows.length < total ? input.offset + rows.length : null,
         jobs: rows.map((row) => ({
-          ...serializeJobListRow(row, { origin: ctx.appOrigin, workspaceSlug }, now),
+          ...serializeJobListRow(row, urls, now),
           stages: (counts.get(row.id) ?? []).map((s) => ({ stageId: s.stageId, name: s.name, activeCandidates: s.count })),
         })),
       };
@@ -410,14 +419,14 @@ const jobsAtRisk = defineMcpTool({
   annotations: READ,
   input: z.object({}),
   async run(_input, ctx) {
-    const workspaceSlug = (await getWorkspaceContext()).organization.slug;
+    const urls = await publicUrlContext(ctx.appOrigin, (await getWorkspaceContext()).organization.slug);
     const now = new Date();
     const found: ReturnType<typeof serializeJobListRow>[] = [];
     // Open jobs are few; read up to 500 of them in pages of 100.
     for (let offset = 0; offset < 500; offset += 100) {
       const { rows, total } = await guard(() => listJobsPage({ status: "open", limit: 100, offset }));
       for (const row of rows) {
-        const serialized = serializeJobListRow(row, { origin: ctx.appOrigin, workspaceSlug }, now);
+        const serialized = serializeJobListRow(row, urls, now);
         if (serialized.risk) found.push(serialized);
       }
       if (offset + rows.length >= total) break;
@@ -470,7 +479,7 @@ const careerPageGet = defineMcpTool({
     const config = normalizeCareerPageConfig(await guard(() => getCareerPageSettings(organization.id)));
     const open = await guard(() => listJobsPage({ status: "open", limit: 1, offset: 0 }));
     return {
-      boardUrl: boardUrl(ctx.appOrigin, organization.slug),
+      boardUrl: boardUrl(await publicUrlContext(ctx.appOrigin, organization.slug)),
       customized: isCareerPageConfigured(config),
       template: config.template || null,
       headline: config.hero.headline,
@@ -524,7 +533,7 @@ const jobsCreate = defineMcpTool({
     });
     revalidatePath("/dashboard/jobs");
     return {
-      job: serializeJobDetail(job, { origin: ctx.appOrigin, workspaceSlug: context.organization.slug }),
+      job: serializeJobDetail(job, await publicUrlContext(ctx.appOrigin, context.organization.slug)),
       note: "Created as a draft. Publish it with jobs_publish when it is ready.",
     };
   },
@@ -550,7 +559,7 @@ const jobsUpdate = defineMcpTool({
       throw new McpToolError("Pass at least one field to change.", "invalid_input");
     }
     const { job, workspaceSlug } = await saveJobEdits(jobId, (current) => mergeJobValues(current, patch as JobFieldsPatch));
-    return { job: serializeJobDetail(job, { origin: ctx.appOrigin, workspaceSlug }) };
+    return { job: serializeJobDetail(job, await publicUrlContext(ctx.appOrigin, workspaceSlug)) };
   },
 });
 
@@ -576,7 +585,7 @@ const jobsDuplicate = defineMcpTool({
       return failWithCode(result.code);
     }
     const workspaceSlug = (await getWorkspaceContext()).organization.slug;
-    return { job: serializeJobDetail(result.job, { origin: ctx.appOrigin, workspaceSlug }) };
+    return { job: serializeJobDetail(result.job, await publicUrlContext(ctx.appOrigin, workspaceSlug)) };
   },
 });
 

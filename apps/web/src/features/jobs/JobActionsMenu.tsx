@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 import { copyText } from "@/lib/utils";
+import { publicJobPath, type PublicBoardBase } from "@/lib/public-board-urls";
 
 import {
   changeJobStatusAction,
@@ -49,7 +50,8 @@ type JobActionsMenuProps = {
   slug: string;
   jobTitle: string;
   status: "draft" | "open" | "closed";
-  workspaceSlug: string;
+  /** The workspace's public board base (`getPublicBoardBase`): `""` at the site root. */
+  boardBase: PublicBoardBase;
   activeApplications: number;
   permissions: JobActionsPermissions;
   /** When true, redirect to the jobs list after trashing (used on the detail page). */
@@ -67,7 +69,7 @@ export function JobActionsMenu({
   slug,
   jobTitle,
   status,
-  workspaceSlug,
+  boardBase,
   activeApplications,
   permissions,
   redirectAfterTrash = false,
@@ -85,9 +87,9 @@ export function JobActionsMenu({
   const [trashImpact, setTrashImpact] = useState<JobTrashImpact | null>(null);
   const isPublic = status === "open";
 
-  // Canonical public page: the board of THIS workspace, not whichever workspace
-  // happens to own the same slug first.
-  const publicPath = `/board/${workspaceSlug}/jobs/${slug}`;
+  // Canonical public page of THIS workspace's job: `/jobs/<slug>` for the
+  // workspace served at the site root, `/board/<workspace>/jobs/<slug>` otherwise.
+  const publicPath = publicJobPath(boardBase, slug);
 
   function copyLink() {
     const origin = typeof window !== "undefined" ? window.location.origin : "";

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { listOpenJobsForWorkspaceSlug } from "@/features/jobs/data";
 import { serializePublicJob } from "@/features/jobs/service";
 import { resolvePublicWorkspace } from "@/server/api/public";
+import { getPublicBoardLinks } from "@/lib/public-urls";
 import { clientIp, enforceRateLimit } from "@/server/api/ratelimit";
 import { apiOk, corsPreflight, withApi } from "@/server/api/respond";
 
@@ -16,8 +17,10 @@ export const GET = withApi(async (request) => {
   });
 
   const workspace = await resolvePublicWorkspace(request, "jobs:read");
-  const { workspace: branding, jobs } =
-    await listOpenJobsForWorkspaceSlug(workspace.slug);
+  const [{ workspace: branding, jobs }, links] = await Promise.all([
+    listOpenJobsForWorkspaceSlug(workspace.slug),
+    getPublicBoardLinks(workspace.slug),
+  ]);
 
   // Light client-side filters so an embed can render facets without extra calls.
   const url = new URL(request.url);
@@ -44,7 +47,7 @@ export const GET = withApi(async (request) => {
         brandName: branding?.name ?? null,
         accentColor: branding?.primaryColor ?? null,
       },
-      jobs: filtered.map((job) => serializePublicJob(job, workspace.slug)),
+      jobs: filtered.map((job) => serializePublicJob(job, links)),
     },
     { cors: true },
   ) as NextResponse;

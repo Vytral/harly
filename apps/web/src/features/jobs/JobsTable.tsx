@@ -65,11 +65,12 @@ const SORT_OPTIONS = ["recent", "oldest", "applicants", "title"];
 
 export function JobsTable({
   jobs,
-  workspaceSlug,
+  boardBase,
   permissions,
 }: {
   jobs: JobRow[];
-  workspaceSlug: string;
+  /** Public board base of the workspace (`getPublicBoardBase`). */
+  boardBase: string;
   permissions: JobActionsPermissions;
 }) {
   const t = useTranslations("jobs.table");
@@ -289,7 +290,7 @@ export function JobsTable({
                         slug={job.slug}
                         jobTitle={job.title}
                         status={job.status}
-                        workspaceSlug={workspaceSlug}
+                        boardBase={boardBase}
                         activeApplications={job.activeApplicants}
                         permissions={permissions}
                       />

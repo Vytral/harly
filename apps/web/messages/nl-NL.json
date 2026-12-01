@@ -7967,16 +7967,6 @@
         "poweredBy": "Mogelijk gemaakt door <b>Harly</b>"
       }
     },
-    "publicJob": {
-      "components": {
-        "overview": "Overzicht",
-        "application": "Sollicitatie",
-        "viewWebsite": "Website bekijken",
-        "viewAllJobs": "Alle vacatures bekijken",
-        "help": "Help",
-        "poweredBy": "Mogelijk gemaakt door"
-      }
-    },
     "rejectionReasons": {
       "rejectDialog": {
         "reasonLabel": "Reden <srOnly>(verplicht)</srOnly>",
@@ -8872,26 +8862,6 @@
         "poweredBy": "Powered by Harly",
         "preview": "Voorbeeld",
         "previewGroup": "Voorbeeld van {name}"
-      },
-      "boardPreview": {
-        "companyFallback": "Jouw bedrijf",
-        "taglineFallback": "Jouw slogan voor de carrièrepagina",
-        "openRoles": "Open vacatures",
-        "apply": "Solliciteren",
-        "sampleJobs": {
-          "productDesigner": {
-            "title": "Senior Product Designer",
-            "meta": "Design · Remote"
-          },
-          "backendEngineer": {
-            "title": "Backend Engineer",
-            "meta": "Engineering · Berlijn"
-          },
-          "talentPartner": {
-            "title": "Talent Partner",
-            "meta": "People · Hybride"
-          }
-        }
       },
       "calConnectPanel": {
         "connected": "Gekoppeld",

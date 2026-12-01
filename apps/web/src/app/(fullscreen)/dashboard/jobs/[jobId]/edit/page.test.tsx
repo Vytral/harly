@@ -46,6 +46,7 @@ vi.mock("@/features/jobs/JobShareButton", () => ({ JobShareButton: () => null })
 vi.mock("@/features/jobs/JobStatusActions", () => ({ JobStatusActions: () => null }));
 vi.mock("@/features/pipeline/stage-editor/StageEditorTrigger", () => ({ StageEditorTrigger: () => null }));
 vi.mock("@/lib/public-origin", () => ({ getHarlyPublicOrigin: () => "https://harly.test" }));
+vi.mock("@/lib/public-urls", () => ({ getPublicBoardBase: async () => "" }));
 
 import DashboardJobEditPage from "./page";
 
