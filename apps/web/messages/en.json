@@ -7421,11 +7421,10 @@
         }
       },
       "PersonProfile": {
-        "backToPeople": "Back to People",
+        "backToPeople": "Back to team",
         "nothingHereYet": "Nothing here yet",
         "emptyProfile": "{name} hasn't added a bio and isn't on any jobs or hiring teams yet.",
         "notOnAnyJobs": "Not on any jobs or hiring teams yet.",
-        "nothingElse": "Nothing else to see here.",
         "about": "About",
         "contact": "Contact",
         "email": "Email",

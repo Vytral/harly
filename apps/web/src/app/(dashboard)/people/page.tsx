@@ -17,6 +17,7 @@ export default async function PeoplePage() {
   const people: PersonListRow[] = rows.map((row) => ({
     id: row.id,
     name: row.name,
+    email: row.email,
     image: row.image,
     jobTitle: row.jobTitle,
     username: row.username,
@@ -26,7 +27,7 @@ export default async function PeoplePage() {
   }));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader title={t("title")} />
 
       {people.length === 0 ? (
