@@ -226,34 +226,34 @@ export function CandidateCard({
           onClick={(event) => event.stopPropagation()}
           className="flex min-w-0 flex-1 items-center gap-2.5"
         >
-          <UserAvatar
-            name={fullName}
-            src={application.candidateAvatarUrl}
-            fallbackSrcs={application.candidateAvatarFallbackSrcs}
-            size="sm"
-          />
+          <span className="relative shrink-0">
+            <UserAvatar
+              name={fullName}
+              src={application.candidateAvatarUrl}
+              fallbackSrcs={application.candidateAvatarFallbackSrcs}
+              size="sm"
+            />
+            {application.ownerName ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="absolute -right-1.5 -bottom-1 rounded-full ring-2 ring-card">
+                    <UserAvatar
+                      name={application.ownerName}
+                      src={application.ownerImage}
+                      size="sm"
+                      className="size-4 text-[7px]"
+                    />
+                    <span className="sr-only">{t("ownedBy", { name: application.ownerName })}</span>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>{t("ownedBy", { name: application.ownerName })}</TooltipContent>
+              </Tooltip>
+            ) : null}
+          </span>
           <div className="min-w-0 flex-1">
-            <div className="flex min-w-0 items-center gap-2">
-              <p className="min-w-0 flex-1 truncate text-body font-medium leading-tight text-near-ink">
-                {fullName}
-              </p>
-              {application.ownerName ? (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="shrink-0">
-                      <UserAvatar
-                        name={application.ownerName}
-                        src={application.ownerImage}
-                        size="sm"
-                        className="size-5 text-[8px]"
-                      />
-                      <span className="sr-only">{t("ownedBy", { name: application.ownerName })}</span>
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent>{t("ownedBy", { name: application.ownerName })}</TooltipContent>
-                </Tooltip>
-              ) : null}
-            </div>
+            <p className="truncate text-body font-medium leading-tight text-near-ink">
+              {fullName}
+            </p>
             <div className="mt-1 flex min-w-0 items-center gap-2 overflow-hidden">
               {application.aiScore != null ? (
                 <AiFitNote
