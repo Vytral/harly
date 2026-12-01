@@ -39,6 +39,9 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - **Candidate page.** A summary strip under the header shows the stage with days in it against its time limit, the owner (editable in place), the next interview or one that needs an outcome, feedback received, the offer status and the last activity, plus an application progress timeline.
 - **Job page** with summary tiles (hires against openings, active applications, time open, applications past their time limit, open offers) and tabs for Applications (a table filterable by stage group), Pipeline, Offers, Details, Hiring team and Activity.
 - **Settings › Hiring** groups blind feedback, rejection reasons and Gravatar. Integrations configured on the server show a setup guide with the variables to set.
+- **Career site language.** Choose the career site's language in the career page builder (Template → Language). The career page, job pages, application form and its validation, legal pages, cookie banner and embed widget use it for every visitor. Existing career pages stay English; starting text for new or reset pages comes in the chosen language.
+- The staff sign-in and invite-only sign-up screens show "Looking for a job? See open positions" when the career page is published.
+- Dashboard stage moves can email the candidate on request: choosing a stage that suggests an update email asks first, with "Email the candidate" off by default; board drops offer "Email candidate" on the confirmation toast; bulk moves have a checkbox.
 
 ### Changed
 
@@ -68,19 +71,27 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - Dependencies updated to current releases, including Next.js 16.4.6, React 19.3, AI SDK 7 with its provider packages, Better Auth 1.7.29, react-email 6, Motion 14, Slack SDK 8, imapflow 2 and SimpleWebAuthn 14. Passkey registration prefers an ML-DSA-44 key where the runtime supports it. Node.js 22 and the supported PostgreSQL versions are unchanged.
 - **One consistent design.** Every page uses one 1600 px container aligned with the header, one page header (back link, title with status, details, at most one main action), one table, filter, tab, summary tile and empty-state style, and a fixed type scale. Only the top header row stays fixed while scrolling, so more of the screen shows data.
 - Status colours mean the same thing everywhere: grey for not started or ended without fault, blue for in progress or waiting on someone else, green for done, amber for needs your action, red for failed or refused. Sent offers are blue, closed jobs grey, and active applications show their stage instead of an "Active" chip.
-- Decorative icons are gone (repeated row icons, icon tiles on card titles, sparkles and rockets, gradient tiles), and the app uses one icon set with one stroke weight. AI actions show the Harly AI mark.
+- The app uses one icon set with one stroke weight, icons repeated identically on every row are gone, and AI actions show the Harly AI mark instead of sparkles and wands.
 - Employment type, workplace and application source are translated everywhere, and job details read "Engineering · Remote (Americas) · Full-time" without repeating "Remote".
 - The pipeline board folds Hired, Rejected and Withdrawn into narrow columns that stay drop targets, the list view shows stage and days in it, owner, next interview and last activity, and the suggested-order banner is a one-line action you can hide.
 - The Offers inbox is a table with terms, approval, owner, respond-by date and the next step for each offer, with status tiles that filter it.
 - Every job action lives in the job page header, and editing a job no longer walks through the creation wizard. New jobs can be published from the last step.
 - Evaluate opens as a dialog. Offer, interview and rejection dialogs show who they are about. Date and time fields use a calendar picker and a time menu, and resume and CSV uploads use a drop zone.
 - The Reports hiring trend covers exactly the selected period (days, weeks or months), matches the totals above it and shows dates in the interface language.
-- Settings use one save model: single switches save immediately; grouped fields have Save and Discard, enabled only when something changed. Integrations are grouped in category cards. Lists such as rejection reasons are denser.
+- Settings use one save model: single switches save immediately; grouped fields have Save and Discard, enabled only when something changed. Lists such as rejection reasons are denser.
 - Documents, email templates, automations, team and account pages share the same page layout; email templates are listed in a table. Account language settings moved to a Preferences tab and save as soon as you pick them.
 - The calendar shows whether an interview is past, canceled or needs an outcome instead of a colour per interview mode.
 - One sign-in design for staff and candidates (sign in, sign up, password reset, invitations, two-factor setup, OAuth consent) with one field style.
 - Candidate portal: one content width, a one-row footer and a calmer offer card. Candidates see step names from each stage's meaning or its public name, never internal stage names.
 - Career pages: the public job page no longer repeats sections the description already covers and hides scoring keywords; phones get a sticky Apply button and compact job facts; the call-to-action text is readable on any brand colour, which comes from the company brand colour unless the career page overrides it.
+- **Public addresses.** The workspace served at the root of `HARLY_URL` has its career page at `/`, jobs at `/jobs/<slug>` and applications at `/apply/<slug>`. Copied links, shares, emails, the API (`hostedJobUrl`, `hostedApplyUrl`, `boardUrl`), MCP and the sitemap use these addresses. Old `/board/<slug>/...` links of that workspace redirect permanently (308) with their query string; other workspaces keep `/board/<slug>`. Public jobs API responses include `language` and `ui`, and public application validation is in the career site's language.
+- **Stage moves are quiet by default.** Moving a candidate in the dashboard or through Harly's assistant no longer emails them unless you choose to. The stage setting is now "Suggest emailing candidates when they move here". Moves by REST API keys, MCP tools and automations still email on a forward move into a stage with candidate updates on, as before.
+- **Harly's look is back on top of the 0.6.0 structure:** cards and settings sections have their icon tiles again, people appear with their photo everywhere (candidates, owners, interviewers, authors, approvers, timeline), integrations and AI providers show their brand marks on white tiles, role cards are back, section links are centred under the main navigation, calendar events have a colour per interview mode, and menus, selects, popovers and tooltips have a softer look and animate closed as well as open.
+- "Remove Harly branding" now hides "Powered by Harly" on the career page, job pages, application form, candidate portal and its sign-in screens, legal pages and emails. The cookie notice no longer names Harly.
+- `AI_ENCRYPTION_KEY` is optional: without it, stored secrets are encrypted with a key derived from `BETTER_AUTH_SECRET`. Settings warn about encryption only when no usable key exists, for example a malformed `AI_ENCRYPTION_KEY`.
+- Stage time limits are called plazo / prazo / Frist / délai / termijn in the translated interfaces instead of "SLA". Team roles are translated.
+- Workspace security policies (IP allowlist, email domain, session risk, required 2FA) now also apply to `/account` and `/people`.
+- The job approval notice is a callout with a clear title and actions; when nobody can approve, it explains how to fix it.
 
 ### Fixed
 
@@ -103,10 +114,16 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - Documents show the linked candidate's or job's name instead of "Candidate", and a file that can't be previewed shows a download option instead of an internal error and storage URL. The same applies to resumes.
 - Every teammate in the Team directory opens a profile, including people without a username.
 - Empty values such as "No owner" meet 4.5:1 contrast. Moving between dashboard sections no longer flashes the Home skeleton. Inbox view tabs are no longer cut off. Due-today task dates no longer look like high priority. Reports use proper plurals in every language. The invite-only sign-up page no longer advertises a trial.
+- Search engines could not read robots.txt or the sitemap (both redirected to the staff sign-in) and could index the sign-in and sign-up pages, so people arriving from search landed on the staff sign-in. Those pages now send `noindex`, robots.txt lets crawlers see it, and unknown public addresses show the career site's 404 instead of the sign-in. Already indexed sign-in pages drop out after Google recrawls them; request removal in Google Search Console to speed it up.
+- The career page's canonical URL, social previews and job structured data use the public address, and public pages no longer fall back to Harly's product description in search results.
+- Regenerating an automatic evaluation with nothing changed no longer adds another timeline entry, each entry carries the stored score, and fast repeated clicks run one evaluation.
+- The Playful career template shows the icons recruiters pick for chips and overview facts, and its value artwork, again.
+- Filter menus no longer list a raw "__all__" option next to "All". The offers inbox counts only sent offers as expiring soon.
 
 ### Removed
 
 - The "For you today" card on Home, the candidate activity side panel, the job page's "Job actions" card, the internal account id on the Account page, and scoring keywords on public job pages.
+- The "Use an older passkey" sign-in option and its email-based passkey lookup; passkey sign-in without an email keeps working.
 
 ### Security
 
@@ -127,6 +144,7 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - The portal "Add to calendar" file can no longer be given extra entries through an interview's location, and repeated reschedule requests no longer notify the hiring team each time. Native signing caps codes and attempts per recipient.
 - Recipient and sender addresses are redacted in structured logs. Release workflows use pinned actions and least-privilege tokens.
 - Next.js is updated to 16.4.6, fixing the advisories reported against 16.4.1, and the unused, deprecated `@better-auth/cli` is removed. A full dependency audit reports no known vulnerabilities.
+- Stored secrets (AI provider keys, mailbox and SMTP credentials, integration tokens, webhook secrets) are encrypted even without `AI_ENCRYPTION_KEY`, with a dedicated key derived from `BETTER_AUTH_SECRET` (HKDF). Setting `AI_ENCRYPTION_KEY` later keeps every stored credential readable and new secrets use it. If you rely on the derived key, rotating `BETTER_AUTH_SECRET` makes stored secrets unreadable: set `AI_ENCRYPTION_KEY` first.
 
 ## [0.5.3] - 2026-11-22
 
