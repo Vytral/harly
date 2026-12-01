@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { IdCard } from "lucide-react";
 
 import { Card, CardHeader } from "@/components/ui/card";
 import { ShortDate } from "@/lib/date-hydration";
@@ -25,7 +26,7 @@ export function CandidateSummaryCard({
   const t = useTranslations("candidates.summaryCard");
   return (
     <Card className="gap-4">
-      <CardHeader title={t("details")} />
+      <CardHeader icon={IdCard} title={t("details")} />
       <dl className="space-y-3 px-5">
         <div className="space-y-1.5">
           <dt className="text-caption text-soft-ink">{t("tags")}</dt>

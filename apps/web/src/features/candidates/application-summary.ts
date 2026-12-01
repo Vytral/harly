@@ -18,6 +18,7 @@ import { daysInStage, effectiveSlaDays } from "@/features/pipeline/sla";
 export type SummaryInterview = GateInterview & {
   title?: string | null;
   interviewerName?: string | null;
+  interviewerImage?: string | null;
   /** Who owes feedback on it and who gave it. */
   feedback?: ReadonlyArray<{ status: "pending" | "submitted" | "waived" }>;
 };

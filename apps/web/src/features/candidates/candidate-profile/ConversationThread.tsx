@@ -17,6 +17,7 @@ export function ConversationThread({
   conversation,
   candidateId,
   candidateName,
+  candidateAvatarUrl,
   candidateEmail,
   workspaceId,
   aiConfigured,
@@ -24,6 +25,7 @@ export function ConversationThread({
   conversation: CandidateMessage[];
   candidateId: string;
   candidateName: string;
+  candidateAvatarUrl?: string | null;
   candidateEmail: string;
   workspaceId: string;
   aiConfigured: boolean;
@@ -37,7 +39,7 @@ export function ConversationThread({
     <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
       <div className="flex items-start justify-between gap-3 border-b border-border/60 px-5 py-4">
         <div className="flex min-w-0 items-start gap-3">
-          <UserAvatar name={candidateName} size="sm" className="mt-0.5 shrink-0" />
+          <UserAvatar name={candidateName} src={candidateAvatarUrl} size="sm" className="mt-0.5 shrink-0" />
           <div className="min-w-0">
             <p className="truncate text-sm font-semibold">{first.subject}</p>
             <p className="mt-0.5 truncate text-xs text-muted-foreground">
@@ -145,6 +147,7 @@ export function ConversationThread({
             workspaceId={workspaceId}
             email={candidateEmail}
             name={candidateName}
+            avatarUrl={candidateAvatarUrl}
             aiConfigured={aiConfigured}
             trigger={
               <Button size="sm" variant="outline">

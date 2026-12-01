@@ -249,7 +249,7 @@ function RejectDialogBody({
         </DialogDescription>
       </DialogHeader>
 
-      {bulk ? null : <SubjectRow name={first.candidateName} jobTitle={first.jobTitle} />}
+      {bulk ? null : <SubjectRow name={first.candidateName} avatarUrl={first.avatarUrl} jobTitle={first.jobTitle} />}
 
       {loadError ? <Callout tone="danger">{loadError}</Callout> : null}
 

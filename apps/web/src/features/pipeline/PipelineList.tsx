@@ -211,6 +211,7 @@ export function PipelineList({
             {
               applicationId: application.id,
               candidateName: `${application.candidateFirstName} ${application.candidateLastName}`,
+              avatarUrl: application.candidateAvatarUrl,
               jobTitle: application.jobTitle,
             },
           ]
@@ -251,6 +252,7 @@ export function PipelineList({
         setHireWithoutOffer({
           applicationId: first.id,
           candidateName: `${first.candidateFirstName} ${first.candidateLastName}`,
+          avatarUrl: first.candidateAvatarUrl,
           jobTitle: first.jobTitle,
         });
         return;

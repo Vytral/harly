@@ -139,7 +139,9 @@ export function NoteForm({
     const nextBody = `${before}${inserted}${after}`;
     setBody(nextBody);
     setMentions((prev) =>
-      prev.some((m) => m.userId === member.userId) ? prev : [...prev, member],
+      prev.some((m) => m.userId === member.userId)
+        ? prev
+        : [...prev, { userId: member.userId, name: member.name }],
     );
     setMentionQuery(null);
     // Restore caret after the inserted mention.
@@ -320,7 +322,7 @@ export function NoteForm({
                       i === highlight ? "bg-accent text-accent-foreground" : "hover:bg-muted",
                     )}
                   >
-                    <UserAvatar name={member.name} size="sm" />
+                    <UserAvatar name={member.name} src={member.image} size="sm" />
                     <span className="truncate">{member.name}</span>
                   </button>
                 </li>
@@ -402,7 +404,7 @@ export function NoteForm({
             return (
               <article key={note.id} className="rounded-lg border bg-muted/30 p-4">
                 <div className="mb-2 flex items-center gap-2.5">
-                  <UserAvatar name={note.authorName} size="sm" />
+                  <UserAvatar name={note.authorName} src={note.authorImage} size="sm" />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold">{note.authorName}</p>
                     <p className="truncate text-xs text-muted-foreground">

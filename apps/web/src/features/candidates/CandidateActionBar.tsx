@@ -474,6 +474,7 @@ export function CandidateActionBar({
         {
           applicationId: focused.applicationId,
           candidateName: name,
+          avatarUrl: candidate.avatarUrl ?? null,
           jobTitle: focused.jobTitle,
         },
       ]}
@@ -505,6 +506,7 @@ export function CandidateActionBar({
           workspaceId={candidate.workspaceId}
           email={candidate.email}
           name={name}
+          avatarUrl={candidate.avatarUrl ?? null}
           templates={emailTemplates}
           templateValues={emailTemplateValues}
           aiConfigured={aiConfigured}

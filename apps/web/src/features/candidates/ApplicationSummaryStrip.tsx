@@ -35,6 +35,7 @@ export type SummaryStripApplication = {
   stageEnteredAt: string | null;
   ownerId: string | null;
   ownerName: string | null;
+  ownerImage?: string | null;
   rejection: ApplicationRejectionSummary | null;
 };
 
@@ -124,7 +125,15 @@ export function ApplicationSummaryStrip({
             <ShortTime value={interview.interview.scheduledAt} />
           </Value>
           {interview.interview.interviewerName ? (
-            <Hint>{t("with", { name: interview.interview.interviewerName })}</Hint>
+            <Hint>
+              <UserAvatar
+                name={interview.interview.interviewerName}
+                src={interview.interview.interviewerImage}
+                size="sm"
+                className="size-4 text-[8px]"
+              />
+              {t("with", { name: interview.interview.interviewerName })}
+            </Hint>
           ) : null}
         </>
       ) : (
@@ -169,16 +178,15 @@ export function ApplicationSummaryStrip({
               )}
             >
               {application.ownerName ? (
-                <>
-                  <UserAvatar name={application.ownerName} size="sm" className="size-5" />
-                  <span className="truncate">{application.ownerName}</span>
-                </>
+                <OwnerIdentity name={application.ownerName} image={application.ownerImage} />
               ) : (
                 t("assignOwner")
               )}
             </button>
           ) : application.ownerName ? (
-            <Value>{application.ownerName}</Value>
+            <span className="inline-flex max-w-full items-center gap-2 text-body text-near-ink">
+              <OwnerIdentity name={application.ownerName} image={application.ownerImage} />
+            </span>
           ) : (
             <Empty>{t("noOwner")}</Empty>
           )}
@@ -326,6 +334,16 @@ function OtherApplications({ others }: { others: readonly ProfileApplicationOpti
         </span>
       ))}
     </div>
+  );
+}
+
+/** The owner as a person: photo (or initials) and name. */
+function OwnerIdentity({ name, image }: { name: string; image?: string | null }) {
+  return (
+    <>
+      <UserAvatar name={name} src={image} size="sm" className="size-6 text-[9px]" />
+      <span className="truncate font-medium">{name}</span>
+    </>
   );
 }
 

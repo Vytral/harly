@@ -66,6 +66,7 @@ export type Scorecard = {
   /** Written by the person viewing the profile; the drawer preloads it. */
   isMine: boolean;
   authorName: string | null;
+  authorImage?: string | null;
   createdAt: string;
 };
 

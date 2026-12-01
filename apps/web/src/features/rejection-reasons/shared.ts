@@ -130,6 +130,8 @@ export type RejectApplicationsInput = z.input<typeof rejectApplicationsSchema>;
 export type RejectTarget = {
   applicationId: string;
   candidateName: string;
+  /** The candidate's photo for the dialog's subject row. */
+  avatarUrl?: string | null;
   jobTitle?: string | null;
 };
 

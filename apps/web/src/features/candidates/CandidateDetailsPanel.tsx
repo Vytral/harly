@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, UserRound } from "lucide-react";
 
 import type {
   CandidateEducationEntry,
@@ -19,6 +19,7 @@ import { EducationList } from "@/features/candidates/EducationList";
 import { ExperienceTimeline } from "@/features/candidates/ExperienceTimeline";
 import type { ApplicationRejectionSummary } from "@/features/rejection-reasons/RejectionReasonTag";
 import { Card } from "@/components/ui/card";
+import { IconTile } from "@/components/ui/icon-tile";
 import { Badge } from "@/components/ui/badge";
 
 type Application = {
@@ -131,7 +132,10 @@ export function CandidateDetailsPanel({
         className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left transition-colors hover:bg-card-inset/60"
         aria-expanded={open}
       >
-        <span className="text-[15px] font-semibold tracking-[-0.01em]">{t("profile")}</span>
+        <span className="flex min-w-0 items-center gap-2.5">
+          <IconTile icon={UserRound} />
+          <span className="text-title font-semibold text-near-ink">{t("profile")}</span>
+        </span>
         {open ? (
           <ChevronUp className="size-4 text-muted-foreground" />
         ) : (

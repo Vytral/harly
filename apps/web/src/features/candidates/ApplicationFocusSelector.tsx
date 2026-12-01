@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import type { Route } from "next";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Briefcase, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 import {
   withFocusParam,
@@ -48,7 +48,6 @@ export function ApplicationFocusSelector({
   if (applications.length < 2) {
     return (
       <span className={cn(pillClass, className)} title={t("hint")}>
-        <Briefcase className="size-3.5 shrink-0 text-soft-ink" />
         <span className="truncate">{focused.jobTitle}</span>
       </span>
     );
@@ -74,7 +73,6 @@ export function ApplicationFocusSelector({
         className,
       )}
     >
-      <Briefcase className="size-3.5 shrink-0 text-soft-ink" />
       <span className="truncate">{focused.jobTitle}</span>
       <ChevronDown className="size-3.5 shrink-0 text-soft-ink" />
       <select

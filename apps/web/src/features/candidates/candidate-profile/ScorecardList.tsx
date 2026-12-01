@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import { Minus, ThumbsDown, ThumbsUp } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 import { stageLabel } from "@/features/pipeline/stage-label";
@@ -71,9 +72,19 @@ export function ScorecardList({
               {scorecard.comment ? (
                 <p className="whitespace-pre-line text-sm">{scorecard.comment}</p>
               ) : null}
-              <p className="text-xs text-muted-foreground">
-                {scorecard.isMine ? t("you") : (scorecard.authorName ?? t("someone"))} ·{" "}
-                <RelativeTime value={scorecard.createdAt} />
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                {scorecard.authorName ? (
+                  <UserAvatar
+                    name={scorecard.authorName}
+                    src={scorecard.authorImage}
+                    size="sm"
+                    className="size-5 text-[8px]"
+                  />
+                ) : null}
+                <span>
+                  {scorecard.isMine ? t("you") : (scorecard.authorName ?? t("someone"))} ·{" "}
+                  <RelativeTime value={scorecard.createdAt} />
+                </span>
               </p>
             </div>
           </div>

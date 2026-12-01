@@ -368,6 +368,7 @@ export async function createCandidateNote(input: {
     authorId: string;
     authorName: string;
     authorEmail: string;
+    authorImage: string | null;
     mentions: NoteMention[];
   };
 }> {
@@ -521,6 +522,7 @@ export async function createCandidateNote(input: {
           authorId: user.id,
           authorName: user.name,
           authorEmail: user.email,
+          authorImage: user.image ?? null,
           mentions,
         },
       };

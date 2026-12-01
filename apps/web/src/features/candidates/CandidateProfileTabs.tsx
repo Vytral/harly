@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import {
   CalendarClock,
+  FileText,
   Mail,
   MessageSquare,
 } from "lucide-react";
@@ -20,6 +21,7 @@ import { ScheduleDrawer } from "@/features/candidates/ScheduleDrawer";
 import { GenerateDocumentDialog } from "@/features/documents/GenerateDocumentDialog";
 import { OffersPanel } from "@/features/offers/OffersPanel";
 import { Button } from "@/components/ui/button";
+import { IconTile } from "@/components/ui/icon-tile";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { focusFirst } from "@/features/candidates/application-focus";
@@ -198,13 +200,16 @@ export function CandidateProfileTabs({
           aria-labelledby="candidate-documents-heading"
           className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] bg-card px-5 py-4 shadow-[var(--shadow-card)]"
         >
-          <div className="min-w-0">
-            <h2 id="candidate-documents-heading" className="text-title font-semibold text-near-ink">
-              {t("documents")}
-            </h2>
-            <p className="text-small text-soft-ink">
-              {t("documentsDescription", { name: candidateName })}
-            </p>
+          <div className="flex min-w-0 items-center gap-2.5">
+            <IconTile icon={FileText} />
+            <div className="min-w-0">
+              <h2 id="candidate-documents-heading" className="text-title font-semibold text-near-ink">
+                {t("documents")}
+              </h2>
+              <p className="text-small text-soft-ink">
+                {t("documentsDescription", { name: candidateName })}
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" asChild>
@@ -227,6 +232,7 @@ export function CandidateProfileTabs({
             candidateId={candidateId}
             workspaceId={workspaceId}
             candidateName={candidateName}
+            candidateAvatarUrl={candidateAvatarUrl}
             candidateEmail={candidateEmail}
             applications={scheduleApplications}
             members={scheduleMembers}
@@ -271,6 +277,7 @@ export function CandidateProfileTabs({
             workspaceId={workspaceId}
             email={candidateEmail}
             name={candidateName}
+            avatarUrl={candidateAvatarUrl}
             templates={emailTemplates}
             templateValues={emailTemplateValues}
             aiConfigured={aiConfigured}
@@ -295,6 +302,7 @@ export function CandidateProfileTabs({
                 conversation={conversation}
                 candidateId={candidateId}
                 candidateName={candidateName}
+                candidateAvatarUrl={candidateAvatarUrl}
                 candidateEmail={candidateEmail}
                 workspaceId={workspaceId}
                 aiConfigured={aiConfigured}
@@ -393,7 +401,10 @@ export function CandidateProfileTabs({
             <h3 className="mb-3 text-small font-semibold text-near-ink">
               {t("timeline")}
             </h3>
-            <ActivityTimeline activity={activity} />
+            <ActivityTimeline
+              activity={activity}
+              candidate={{ name: candidateName, avatarUrl: candidateAvatarUrl }}
+            />
           </div>
         ) : null}
 

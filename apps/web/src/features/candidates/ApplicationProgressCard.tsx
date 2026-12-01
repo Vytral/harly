@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Check, X } from "lucide-react";
+import { Check, Route, X } from "lucide-react";
 
 import { Card, CardHeader } from "@/components/ui/card";
 import type { ProgressStep } from "@/features/candidates/application-summary";
@@ -35,7 +35,7 @@ export function ApplicationProgressCard({
 
   return (
     <Card className="gap-4">
-      <CardHeader title={t("title")} />
+      <CardHeader icon={Route} title={t("title")} />
       <ol
         aria-label={t("label", {
           label: current ? stageLabel(current.stage.name) : statusLabel(status),
