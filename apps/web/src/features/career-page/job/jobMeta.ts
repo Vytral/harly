@@ -40,7 +40,11 @@ export function toPublicJobLike(job: JobLike): JobLike {
 }
 
 /** Human compensation string, or null when no salary is set. `t` is `labels.careerPage.jobMeta`. */
-export function formatCompensation(job: JobLike, locale: string, t: Translate): string | null {
+export function formatCompensation(
+  job: Pick<JobLike, "salaryMin" | "salaryMax" | "currency" | "salaryPeriod">,
+  locale: string,
+  t: Translate,
+): string | null {
   if (job.salaryMin == null && job.salaryMax == null) return null;
   const currency = job.currency || "USD";
   const fmt = (n: number) => {

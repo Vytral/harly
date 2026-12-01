@@ -1422,7 +1422,7 @@
         "description": "Lead with impact and team. Keep must-haves short and scannable.",
         "compensation": "Listing a salary range measurably increases applications.",
         "application": "Ask only what you need to decide. Fewer required fields mean more completed applications.",
-        "advanced": "Keywords improve search on your careers page. A custom slug keeps URLs clean.",
+        "advanced": "Keywords help Harly match and score applicants; they are not shown on the job page. A custom slug keeps URLs clean.",
         "review": "Assign a hiring team, then preview the listing as candidates will see it."
       },
       "viewJob": "View job",
@@ -1581,7 +1581,7 @@
       "balanced": "Balanced · recommended",
       "strict": "Strict · must-have requirements",
       "keywords": "Keywords",
-      "keywordHint": "Help candidates find this job through search.",
+      "keywordHint": "Used to match and score applicants. Not shown on the job page.",
       "addKeyword": "Add a keyword",
       "keywordPlaceholder": "react, remote, fintech…",
       "add": "Add",
@@ -2728,17 +2728,7 @@
         "backToJobs": "Back to jobs",
         "aboutRole": "About the role",
         "alreadyApplied": "You've already applied to this position",
-        "viewApplication": "View your application",
-        "salary": {
-          "from": "From {amount}{period}",
-          "upTo": "Up to {amount}{period}",
-          "range": "{min} to {max}{period}",
-          "amount": "{currency} {value}",
-          "thousandAmount": "{currency} {value}k",
-          "perMonth": "/mo",
-          "perYear": "/yr",
-          "perHour": "/hr"
-        }
+        "viewApplication": "View your application"
       }
     },
     "portalJobs": {
@@ -2749,17 +2739,7 @@
         "emptyTitle": "No open roles right now",
         "emptyDescription": "Check back soon. Your profile stays on file, so applying later takes a minute.",
         "otherDepartment": "Other",
-        "applied": "Applied",
-        "salary": {
-          "from": "From {amount}{period}",
-          "upTo": "Up to {amount}{period}",
-          "range": "{min} to {max}{period}",
-          "amount": "{currency} {value}",
-          "thousandAmount": "{currency} {value}k",
-          "perMonth": "/mo",
-          "perYear": "/yr",
-          "perHour": "/hr"
-        }
+        "applied": "Applied"
       }
     },
     "portalLogin": {
@@ -5479,7 +5459,6 @@
         "tabsOverview": "Overview",
         "tabsApplication": "Application",
         "applyForRole": "Apply for this role",
-        "position": "Position",
         "interested": "Interested?",
         "applyNow": "Apply now",
         "backToJob": "Back to job",
