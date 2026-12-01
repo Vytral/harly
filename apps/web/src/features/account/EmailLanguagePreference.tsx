@@ -8,7 +8,7 @@ import {
   supportedEmailLocales,
   type EmailLocale,
 } from "@harly/config/email-locale";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/lib/notification-island/toast";
 import {
   Select,
   SelectContent,
@@ -39,24 +39,22 @@ export function EmailLanguagePreference({
   // The UI locale translates this control only. The selected value comes from the
   // saved email preference and stays unset when that preference is null.
   const t = useTranslations("emailPreference");
-  const savedValue = initialValue ?? "";
-  const [value, setValue] = useState(savedValue);
-  const [saved, setSaved] = useState(savedValue);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [value, setValue] = useState(initialValue ?? "");
   const [pending, startTransition] = useTransition();
   const router = useRouter();
 
-  function savePreference() {
+  // Saved as soon as it is picked; a failure puts the previous value back.
+  function choose(next: string) {
+    const previous = value;
+    setValue(next);
     startTransition(async () => {
       try {
-        await updateOwnEmailPreferenceAction({
-          preferredEmailLocale: value === "" ? null : value,
-        });
-        setSaved(value);
-        setNotice(t("saved"));
+        await updateOwnEmailPreferenceAction({ preferredEmailLocale: next === "" ? null : next });
+        toast.success(t("saved"));
         router.refresh();
       } catch {
-        setNotice(t("saveError"));
+        setValue(previous);
+        toast.error(t("saveError"));
       }
     });
   }
@@ -67,47 +65,30 @@ export function EmailLanguagePreference({
         <CardTitle className="text-base">{t("title")}</CardTitle>
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3 px-6 py-5">
+      <CardContent className="space-y-2 px-6 py-5">
         <label
           htmlFor="email-language-preference"
           className="block text-sm font-medium"
         >
           {t("label")}
         </label>
-        <div className="flex flex-wrap items-center gap-3">
-          <Select
-            value={value === "" ? NO_PREFERENCE : value}
-            disabled={demoLocked || pending}
-            onValueChange={(next) => {
-              setValue(next === NO_PREFERENCE ? "" : (next as EmailLocale));
-              setNotice(null);
-            }}
-          >
-            <SelectTrigger id="email-language-preference" className="min-w-56">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={NO_PREFERENCE}>{t("noPreference")}</SelectItem>
-              {supportedEmailLocales.map((locale) => (
-                <SelectItem key={locale} value={locale} lang={locale}>
-                  {t(`locales.${locale}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            type="button"
-            onClick={savePreference}
-            disabled={demoLocked || pending || value === saved}
-          >
-            {pending ? t("saving") : t("save")}
-          </Button>
-        </div>
-        {notice ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {notice}
-          </p>
-        ) : null}
+        <Select
+          value={value === "" ? NO_PREFERENCE : value}
+          disabled={demoLocked || pending}
+          onValueChange={(next) => choose(next === NO_PREFERENCE ? "" : (next as EmailLocale))}
+        >
+          <SelectTrigger id="email-language-preference" className="min-w-56 sm:w-72">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NO_PREFERENCE}>{t("noPreference")}</SelectItem>
+            {supportedEmailLocales.map((locale) => (
+              <SelectItem key={locale} value={locale} lang={locale}>
+                {t(`locales.${locale}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         {demoLocked ? (
           <DemoLockedNotice>{t("demoLocked")}</DemoLockedNotice>
         ) : null}

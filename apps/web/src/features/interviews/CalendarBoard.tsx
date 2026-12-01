@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { duration, easing, resolveTransition } from "@/lib/motion";
+import { TONE_DOT_CLASS } from "@/lib/status-tone";
 import { cn } from "@/lib/utils";
 
 const MODE_ICON: Record<
@@ -37,11 +38,39 @@ const MODE_ICON: Record<
   onsite: MapPinIcon,
 };
 
-const MODE_TONE: Record<InterviewMode, string> = {
-  video: "bg-lime-wash text-sage-ink",
-  phone: "bg-status-quiet text-status-quiet-ink",
-  onsite: "bg-warning-clay/10 text-warning-clay",
-};
+/**
+ * One neutral fill for every interview: the mode icon already says video,
+ * phone or on-site, and clay is the warning colour. What the style does
+ * carry is the state: past interviews are muted, canceled ones struck
+ * through, and one that ended without an outcome gets a warning dot.
+ */
+const EVENT_FILL = "bg-card-inset text-near-ink";
+
+type EventState = "upcoming" | "past" | "needsOutcome" | "canceled";
+
+function eventState(
+  iv: { status: string; scheduledAt: string | Date; durationMins: number },
+  now: number,
+): EventState {
+  if (iv.status === "canceled") return "canceled";
+  const ended = new Date(iv.scheduledAt).getTime() + iv.durationMins * 60_000 < now;
+  if (iv.status === "scheduled") return ended ? "needsOutcome" : "upcoming";
+  return "past";
+}
+
+function eventClass(state: EventState) {
+  return cn(
+    EVENT_FILL,
+    state === "past" && "opacity-60",
+    state === "canceled" && "line-through opacity-50",
+  );
+}
+
+function NeedsOutcomeDot({ label }: { label: string }) {
+  return (
+    <span role="img" aria-label={label} title={label} className={cn("size-1.5 shrink-0 rounded-full", TONE_DOT_CLASS.warning)} />
+  );
+}
 
 const MAX_VISIBLE_PER_DAY = 3;
 const WEEKDAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
@@ -98,6 +127,8 @@ export function CalendarBoard({
   canSeeEveryone?: boolean;
 }) {
   const t = useTranslations("features.interviews.calendarBoard");
+  // Read once per mount: whether an interview has ended only styles it.
+  const [now] = useState(() => Date.now());
   const ilt = useTranslations("labels.interviews");
   const locale = useLocale();
   const router = useRouter();
@@ -344,10 +375,14 @@ export function CalendarBoard({
         </div>
       </header>
 
-      <p className="text-[13px] text-soft-ink">
-        {hasAnyFilter
-          ? t("summaryFiltered", { count: shownCount })
-          : t("summary", { count: shownCount })}
+      <p className="text-small text-soft-ink">
+        {view === "week"
+          ? hasAnyFilter
+            ? t("summaryWeekFiltered", { count: shownCount })
+            : t("summaryWeek", { count: shownCount })
+          : hasAnyFilter
+            ? t("summaryFiltered", { count: shownCount })
+            : t("summary", { count: shownCount })}
       </p>
 
       {/* Mobile: agenda list grouped by day (7-col grid is unreadable under sm) */}
@@ -365,7 +400,7 @@ export function CalendarBoard({
                 });
                 return (
                   <div key={key} className="space-y-1.5">
-                    <h3 className="text-xs font-semibold uppercase tracking-wide text-soft-ink">
+                    <h3 className="text-caption font-semibold text-soft-ink">
                       {heading}
                     </h3>
                     <div className="space-y-1.5">
@@ -389,7 +424,7 @@ export function CalendarBoard({
                             <span
                               className={cn(
                                 "inline-flex size-7 shrink-0 items-center justify-center rounded-full",
-                                MODE_TONE[iv.mode],
+                                eventClass(eventState(iv, now)),
                               )}
                             >
                               <ModeIcon className="size-3.5" />
@@ -424,7 +459,7 @@ export function CalendarBoard({
               const isToday = key === today;
               return (
                 <div key={key} role="gridcell" className={cn("min-h-64 space-y-1.5 p-2", isToday && "bg-lime-wash")}>
-                  <p className="text-[11px] font-medium uppercase tracking-wide text-soft-ink">
+                  <p className="text-caption font-medium text-soft-ink">
                     {date.toLocaleDateString(locale, { weekday: "short", day: "numeric" })}
                   </p>
                   {dayInterviews.map((iv) => {
@@ -435,12 +470,12 @@ export function CalendarBoard({
                         href={`/dashboard/candidates/${iv.candidateId}`}
                         className={cn(
                           "block rounded-[var(--radius-inner)] px-2 py-1.5 text-xs transition-colors hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
-                          MODE_TONE[iv.mode],
-                          iv.status === "canceled" && "line-through opacity-60",
+                          eventClass(eventState(iv, now)),
                         )}
                       >
                         <span className="flex items-center gap-1 font-medium tabular-nums">
                           <ModeIcon className="size-3 shrink-0" />
+                          {eventState(iv, now) === "needsOutcome" ? <NeedsOutcomeDot label={t("needsOutcome")} /> : null}
                           {new Date(iv.scheduledAt).toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })}
                         </span>
                         <span className="block truncate font-medium">{iv.candidateName}</span>
@@ -473,7 +508,7 @@ export function CalendarBoard({
             {WEEKDAY_KEYS.map((d) => (
               <div
                 key={d}
-                className="px-2 py-3 text-center text-[11px] font-medium uppercase tracking-wide text-soft-ink"
+                className="px-2 py-3 text-center text-caption font-medium text-soft-ink"
               >
                 {t(`weekdays.${d}`)}
               </div>
@@ -538,11 +573,12 @@ export function CalendarBoard({
                         <span
                           key={iv.id}
                           className={cn(
-                            "flex items-center gap-1 truncate rounded-full px-2 py-0.5 text-[11px] font-medium",
-                            MODE_TONE[iv.mode],
+                            "flex items-center gap-1 truncate rounded-full px-2 py-0.5 text-micro font-medium",
+                            eventClass(eventState(iv, now)),
                           )}
                         >
                           <ModeIcon className="size-3 shrink-0" />
+                          {eventState(iv, now) === "needsOutcome" ? <NeedsOutcomeDot label={t("needsOutcome")} /> : null}
                           <span className="truncate">
                             {new Date(iv.scheduledAt).toLocaleTimeString(locale, {
                               hour: "numeric",
@@ -627,7 +663,7 @@ export function CalendarBoard({
                             <span
                               className={cn(
                                 "inline-flex size-7 shrink-0 items-center justify-center rounded-full",
-                                MODE_TONE[iv.mode],
+                                eventClass(eventState(iv, now)),
                               )}
                             >
                               <ModeIcon className="size-3.5" />

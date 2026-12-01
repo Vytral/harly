@@ -82,6 +82,18 @@ export function needsScheduling(row: ReviewStageRow): boolean {
   return row.kind === "interview" && !row.hasInterview;
 }
 
+/**
+ * Home splits the queue in two sections: feedback I owe (on an interview I was
+ * on, or because a teammate asked) and resumes waiting for my screening
+ * review. Every queue item belongs to exactly one section.
+ */
+export type ReviewQueueSection = "feedback" | "review";
+export type ReviewQueueAction = "interviewFeedback" | "resumeReview" | "requestedFeedback";
+
+export function reviewQueueSection(action: ReviewQueueAction): ReviewQueueSection {
+  return action === "resumeReview" ? "review" : "feedback";
+}
+
 /** The review queue itself. Candidates open in queue mode from here. */
 export const REVIEW_QUEUE_HREF = "/dashboard/candidates?queue=review";
 

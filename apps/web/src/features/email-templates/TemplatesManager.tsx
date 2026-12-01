@@ -25,20 +25,28 @@ import {
   valuesForType,
   variablesForType,
 } from "@/features/email-templates/interpolate";
-import {
-  ChevronRightIcon,
-  FileTextIcon,
-  PlusIcon,
-  SearchIcon,
-  StarIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { ChevronRightIcon, FileTextIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
-import { FilterChip } from "@/components/ui/data-table";
+import {
+  columnPriority,
+  DataTableCard,
+  DataTableRow,
+  dataTable,
+  dataTd,
+  dataTh,
+  FilterBar,
+  FilterChip,
+  SearchPill,
+  TotalLine,
+} from "@/components/ui/data-table";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatusPill } from "@/components/ui/status-pill";
+import { activeTone } from "@/lib/status-tone";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -59,17 +67,6 @@ import { cn } from "@/lib/utils";
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const TEMPLATE_TYPES: TemplateType[] = ["general", "interview_invite", "rejection", "offer", "screening", "stage_change"];
-
-const TEMPLATE_TYPE_COLORS: Record<TemplateType, string> = {
-  general: "bg-soft-kraft text-soft-ink",
-  interview_invite: "bg-status-quiet text-status-quiet-ink",
-  rejection: "bg-danger-rust/10 text-danger-rust",
-  offer: "bg-lime-wash text-sage-ink",
-  screening: "bg-warning-clay/10 text-warning-clay",
-  stage_change: "bg-sage-wash text-sage-ink",
-};
-
-const TYPE_CHIP = "w-fit rounded-full px-2 py-0.5 text-[11px] font-semibold";
 
 /** Types with a matching system auto-email , these can be "activated" to override the default. */
 const ACTIVATABLE_TYPES = new Set<TemplateType>(SYSTEM_TEMPLATE_TYPES);
@@ -257,11 +254,6 @@ export function TemplatesManager({
     });
   }
 
-  // Strip HTML tags for plain-text preview of body in cards
-  function stripHtml(html: string) {
-    return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-  }
-
   const typeOptions = TEMPLATE_TYPES;
 
   function renderStarter(starter: (typeof STARTER_TEMPLATES)[number]) {
@@ -274,12 +266,10 @@ export function TemplatesManager({
       >
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-near-ink">{t(`starters.${starter.key}.name`)}</span>
-            <span className={cn(TYPE_CHIP, TEMPLATE_TYPE_COLORS[starter.type])}>
-              {typeLabel(starter.type)}
-            </span>
+            <span className="text-body font-medium text-near-ink">{t(`starters.${starter.key}.name`)}</span>
+            <Badge variant="secondary">{typeLabel(starter.type)}</Badge>
           </span>
-          <span className="mt-0.5 block truncate text-[13px] text-soft-ink">{t(`starters.${starter.key}.subject`)}</span>
+          <span className="mt-0.5 block truncate text-small text-soft-ink">{t(`starters.${starter.key}.subject`)}</span>
         </span>
         <ChevronRightIcon className="size-4 shrink-0 text-faint-ink transition-transform group-hover:translate-x-0.5" />
       </button>
@@ -287,160 +277,155 @@ export function TemplatesManager({
   }
 
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {templates.length > 0 && (
-            <>
-              <div className="relative w-full sm:w-64">
-                <SearchIcon className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint-ink" />
-                <Input
-                  aria-label={t("searchLabel")}
-                  placeholder={t("searchPlaceholder")}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="rounded-full pl-9"
-                />
-              </div>
-              <FilterChip
-                label={t("typeFilter")}
-                value={filterType}
-                onChange={(v) => setFilterType(v as TemplateType | "all")}
-                options={["all", ...typeOptions]}
-                labelMap={{ all: t("allTypes"), ...Object.fromEntries(typeOptions.map((type) => [type, typeLabel(type)])) }}
-                allValue="all"
-              />
-            </>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          {templates.length > 0 ? (
-            <Button variant="outline" onClick={() => setShowStarters((visible) => !visible)}>
-              {showStarters ? t("hideStarters") : t("useStarter")}
+    <div className="space-y-5">
+      <PageHeader
+        title={t("pageTitle")}
+        actions={
+          <>
+            {templates.length > 0 ? (
+              <Button variant="outline" onClick={() => setShowStarters((visible) => !visible)}>
+                {showStarters ? t("hideStarters") : t("useStarter")}
+              </Button>
+            ) : null}
+            <Button onClick={() => openNew()}>
+              <PlusIcon className="size-4" />
+              {t("newTemplate")}
             </Button>
-          ) : null}
-          <Button onClick={() => openNew()}>
-            <PlusIcon className="size-4" />
-            {t("newTemplate")}
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      <Callout tone="info">
-        {t("automaticNotice")}
-      </Callout>
+      <Callout tone="info">{t("automaticNotice")}</Callout>
 
-      {templates.length > 0 && showStarters ? (
+      {templates.length === 0 || showStarters ? (
         <Card className="gap-2 p-4">
           <div className="px-2">
-            <p className="text-[15px] font-semibold tracking-[-0.01em] text-near-ink">{t("startFromTemplate")}</p>
-            <p className="text-[13px] text-soft-ink">{t("startFromTemplateHelp")}</p>
+            <p className="text-title font-semibold text-near-ink">{t("startersTitle")}</p>
+            <p className="text-small text-soft-ink">
+              {t.rich("startersHelp", {
+                variable: "{{candidate_first_name}}",
+                code: (chunks) => <code className="rounded bg-card-inset px-1 py-0.5 text-caption">{chunks}</code>,
+              })}
+            </p>
           </div>
-          <div className="space-y-0.5">
-            {STARTER_TEMPLATES.map(renderStarter)}
-          </div>
+          <div className="space-y-0.5">{STARTER_TEMPLATES.map(renderStarter)}</div>
         </Card>
       ) : null}
 
-      {/* Empty state */}
-      {templates.length === 0 ? (
-        <div className="space-y-4">
-          <div className="rounded-[var(--radius-card)] bg-lime-wash px-5 py-5">
-            <div className="min-w-0">
-              <p className="text-[15px] font-semibold tracking-[-0.01em] text-near-ink">{t("emptyTitle")}</p>
-              <p className="mt-0.5 text-sm text-soft-ink">
-                {t.rich("emptyDescription", {
-                  variable: "{{candidate_first_name}}",
-                  code: (chunks) => <code className="rounded bg-pure-snow px-1 py-0.5 text-xs">{chunks}</code>,
-                })}
-              </p>
+      {templates.length === 0 ? null : (
+        <DataTableCard>
+          <FilterBar>
+            <SearchPill
+              value={search}
+              onChange={setSearch}
+              placeholder={t("searchPlaceholder")}
+              label={t("searchLabel")}
+            />
+            <FilterChip
+              label={t("typeFilter")}
+              value={filterType}
+              onChange={(v) => setFilterType(v as TemplateType | "all")}
+              options={["all", ...typeOptions]}
+              labelMap={{ all: t("allTypes"), ...Object.fromEntries(typeOptions.map((type) => [type, typeLabel(type)])) }}
+              allValue="all"
+            />
+          </FilterBar>
+          <TotalLine total={filteredTemplates.length} noun={t("templateNoun")} pluralNoun={t("templatesNoun")} />
+          {filteredTemplates.length === 0 ? (
+            <EmptyState
+              variant="filtered"
+              icon={FileTextIcon}
+              title={t("noMatchTitle")}
+              description={t("noMatchDescription")}
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className={dataTable}>
+                <thead>
+                  <tr>
+                    <th className={dataTh}>{t("columns.name")}</th>
+                    <th className={dataTh}>{t("columns.type")}</th>
+                    <th className={cn(dataTh, columnPriority.lg)}>{t("columns.sending")}</th>
+                    <th className={cn(dataTh, columnPriority.xl)}>{t("columns.languages")}</th>
+                    <th className={cn(dataTh, columnPriority.md)}>{t("columns.updated")}</th>
+                    <th className={cn(dataTh, "text-right")}>
+                      <span className="sr-only">{t("columns.actions")}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredTemplates.map((template) => (
+                    <DataTableRow key={template.id} onActivate={() => openEdit(template)} className="h-16">
+                      <td className={dataTd}>
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => openEdit(template)}
+                          className="block max-w-[28rem] truncate rounded-sm text-left font-medium text-near-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+                        >
+                          {template.name}
+                        </button>
+                        <span className="block max-w-[28rem] truncate text-caption text-soft-ink">{template.subject}</span>
+                      </td>
+                      <td className={dataTd}>
+                        <Badge variant="secondary">{typeLabel(template.type)}</Badge>
+                      </td>
+                      <td className={cn(dataTd, columnPriority.lg, "text-small")}>
+                        {isAutomaticTemplateType(template.type) ? (
+                          template.isActive ? (
+                            <StatusPill tone={activeTone(true)}>{t("activeAutomatic")}</StatusPill>
+                          ) : (
+                            <span className="text-soft-ink">{t("automaticOff")}</span>
+                          )
+                        ) : (
+                          <span className="text-soft-ink">{t("manualOnly")}</span>
+                        )}
+                      </td>
+                      <td className={cn(dataTd, columnPriority.xl, "text-small tabular-nums text-soft-ink")}>
+                        {template.variants.length > 0
+                          ? t("languagesCount", { count: template.variants.length + 1 })
+                          : t("defaultLanguageOnly")}
+                      </td>
+                      <td className={cn(dataTd, columnPriority.md, "whitespace-nowrap text-small text-soft-ink")}>
+                        <RelativeTime value={template.updatedAt} />
+                      </td>
+                      <td className={cn(dataTd, "text-right")}>
+                        <div className="flex items-center justify-end gap-1">
+                          {ACTIVATABLE_TYPES.has(template.type) ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={isPending}
+                              aria-label={
+                                template.isActive
+                                  ? t("stopUsingAria", { name: template.name })
+                                  : t("useForAria", { name: template.name, type: typeLabel(template.type).toLowerCase() })
+                              }
+                              onClick={() => toggleActive(template)}
+                            >
+                              {template.isActive ? t("stopUsing") : t("useAutomatically")}
+                            </Button>
+                          ) : null}
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="size-8 text-soft-ink hover:text-danger-rust"
+                            aria-label={t("deleteAria", { name: template.name })}
+                            title={t("deleteAria", { name: template.name })}
+                            disabled={isPending}
+                            onClick={() => remove(template)}
+                          >
+                            <Trash2Icon className="size-4" />
+                          </Button>
+                        </div>
+                      </td>
+                    </DataTableRow>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </div>
-          <Card className="gap-1 p-3">
-            {STARTER_TEMPLATES.map(renderStarter)}
-          </Card>
-        </div>
-      ) : filteredTemplates.length === 0 ? (
-        <EmptyState
-          variant="filtered"
-          icon={FileTextIcon}
-          title={t("noMatchTitle")}
-          description={t("noMatchDescription")}
-        />
-      ) : (
-        <Card className="gap-0 divide-y divide-hairline overflow-hidden py-0">
-          {filteredTemplates.map((template) => (
-            <div
-              key={template.id}
-              className="group flex items-start gap-3 px-4 py-4 transition-colors hover:bg-row-wash"
-            >
-              <button
-                type="button"
-                disabled={isPending}
-                onClick={() => openEdit(template)}
-                className="min-w-0 flex-1 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
-              >
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="truncate text-sm font-semibold text-near-ink">{template.name}</span>
-                  <span className={cn(TYPE_CHIP, TEMPLATE_TYPE_COLORS[template.type])}>
-                    {typeLabel(template.type)}
-                  </span>
-                  <span className="text-[11px] text-soft-ink">
-                    {isAutomaticTemplateType(template.type) ? t("automatic") : t("manualOnly")}
-                  </span>
-                  {template.isActive ? (
-                    <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-lime-wash px-2 py-0.5 text-[11px] font-semibold text-sage-ink">
-                      <span aria-hidden className="size-1.5 rounded-full bg-success-olive" />
-                      {t("active")}
-                    </span>
-                  ) : null}
-                </span>
-                <span className="mt-1 block truncate text-[13px] font-medium text-near-ink/80">{template.subject}</span>
-                <span className="mt-0.5 line-clamp-1 text-[13px] text-soft-ink">{stripHtml(template.body)}</span>
-                <span className="mt-1 block text-xs text-faint-ink">
-                  {t.rich("updatedAgo", { time: () => <RelativeTime value={template.updatedAt} /> })}
-                </span>
-              </button>
-              <div className="flex shrink-0 items-center gap-1">
-                {ACTIVATABLE_TYPES.has(template.type) ? (
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className={cn("size-8", template.isActive ? "text-success-olive" : "text-soft-ink")}
-                    aria-label={
-                      template.isActive
-                        ? t("stopUsingAria", { name: template.name })
-                        : t("useForAria", { name: template.name, type: typeLabel(template.type).toLowerCase() })
-                    }
-                    title={
-                      template.isActive
-                        ? t("activeTitle")
-                        : t("useTitle")
-                    }
-                    disabled={isPending}
-                    onClick={() => toggleActive(template)}
-                  >
-                    <StarIcon
-                      className={cn("size-4", template.isActive && "fill-current")}
-                    />
-                  </Button>
-                ) : null}
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="size-8 text-soft-ink hover:text-danger-rust"
-                  aria-label={t("deleteAria", { name: template.name })}
-                  disabled={isPending}
-                  onClick={() => remove(template)}
-                >
-                  <Trash2Icon className="size-4" />
-                </Button>
-                <ChevronRightIcon aria-hidden className="size-4 text-faint-ink" />
-              </div>
-            </div>
-          ))}
-        </Card>
+          )}
+        </DataTableCard>
       )}
 
       {/* Editor sheet */}

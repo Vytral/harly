@@ -669,6 +669,10 @@ export function CandidatesTable({
     (mineOn ? 1 : 0) +
     (stalledOn ? 1 : 0);
 
+  // An Owner column that says "No owner" on every row is noise: show it once
+  // someone in the list has one.
+  const showOwner = filtered.some((row) => row.ownerName);
+
   return (
     <>
       <DataTableCard>
@@ -733,6 +737,14 @@ export function CandidatesTable({
           <ToggleChip pressed={stalledOn} onPressedChange={(on) => navigateWithFilter("stalled", on ? "1" : "")}>
             {tOwnership("overSla")}
           </ToggleChip>
+        </FilterBar>
+
+        <TotalLine
+          total={total}
+          noun={tx("nounSingular")}
+          pluralNoun={tx("nounPlural")}
+          trailing={
+            <div className="flex flex-wrap items-center justify-end gap-2">
           <FilterChip
             label={t("sort")}
             value={sortKey}
@@ -749,7 +761,7 @@ export function CandidatesTable({
           {canExport ? (
             <Button
               variant="soft"
-              className="ml-auto h-9 rounded-full"
+              className="h-8 rounded-full"
               onClick={exportCsv}
               disabled={isPending}
             >
@@ -757,14 +769,7 @@ export function CandidatesTable({
               {selectedCount > 0 ? t("exportSelected", { count: selectedCount }) : t("exportCsv")}
             </Button>
           ) : null}
-        </FilterBar>
-
-        <TotalLine
-          total={total}
-          noun={tx("nounSingular")}
-          pluralNoun={tx("nounPlural")}
-          trailing={
-            pageInfo && (pageInfo.page > 1 || pageInfo.hasNextPage) ? (
+            {pageInfo && (pageInfo.page > 1 || pageInfo.hasNextPage) ? (
               <div className="flex items-center gap-2">
                   <span className="hidden tabular-nums sm:inline">{t("page", { page: pageInfo.page })}</span>
                 <Button
@@ -782,7 +787,8 @@ export function CandidatesTable({
                   onClick={() => navigateWithFilter("page", String(pageInfo.page + 1))}
                 >{t("next")}</Button>
               </div>
-            ) : null
+            ) : null}
+            </div>
           }
         />
 
@@ -801,7 +807,9 @@ export function CandidatesTable({
                   <th scope="col" className={dataTh}>{t("candidate")}</th>
                   <th scope="col" className={cn(dataTh, "hidden md:table-cell")}>{t("department")}</th>
                   <th scope="col" className={cn(dataTh, "hidden md:table-cell")}>{t("stage")}</th>
-                  <th scope="col" className={cn(dataTh, "hidden xl:table-cell")}>{tOwner("ownerColumn")}</th>
+                  {showOwner ? (
+                    <th scope="col" className={cn(dataTh, "hidden xl:table-cell")}>{tOwner("ownerColumn")}</th>
+                  ) : null}
                   <th scope="col" className={cn(dataTh, "hidden lg:table-cell")}>{t("applied")}</th>
                   <th scope="col" className={cn(dataTh, "w-14")}>
                     <span className="sr-only">{t("actions")}</span>
@@ -913,9 +921,11 @@ export function CandidatesTable({
                         ) : null}
                       </td>
 
-                      <td className={cn(dataTd, "hidden text-[13px] text-near-ink xl:table-cell")}>
-                        {row.ownerName ?? <span className="text-faint-ink">{tOwner("noOwner")}</span>}
-                      </td>
+                      {showOwner ? (
+                        <td className={cn(dataTd, "hidden text-small text-near-ink xl:table-cell")}>
+                          {row.ownerName ?? <span className="text-faint-ink">{tOwner("noOwner")}</span>}
+                        </td>
+                      ) : null}
 
                       <td className={cn(dataTd, "hidden whitespace-nowrap text-[13px] text-soft-ink lg:table-cell")}>
                         {row.appliedLabel ?? <span className="text-faint-ink">{t("none")}</span>}

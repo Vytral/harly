@@ -48,39 +48,15 @@ function niceMax(value: number): number {
   return Math.ceil(value / 5) * 5;
 }
 
-/**
- * Catmull-Rom → cubic Bezier smoothing. A straight point-to-point join turns
- * a mostly-flat, occasionally-spiky series (typical for monthly hiring
- * counts) into a harsh shark-fin. This keeps the same data but rounds the
- * approach and departure from each point. Control points are clamped to the
- * segment's own y-range so a flat run before a spike never dips below zero.
- */
-function smoothPath(points: { x: number; y: number }[]): string {
-  if (points.length === 0) return "";
-  if (points.length < 3) {
-    return points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
-  }
-  let d = `M ${points[0].x} ${points[0].y}`;
-  for (let i = 0; i < points.length - 1; i++) {
-    const p0 = points[i === 0 ? i : i - 1];
-    const p1 = points[i];
-    const p2 = points[i + 1];
-    const p3 = points[i + 2 < points.length ? i + 2 : i + 1];
-    const cp1x = p1.x + (p2.x - p0.x) / 6;
-    const cp1y = p1.y + (p2.y - p0.y) / 6;
-    const cp2x = p2.x - (p3.x - p1.x) / 6;
-    const cp2y = p2.y - (p3.y - p1.y) / 6;
-    const lo = Math.min(p1.y, p2.y);
-    const hi = Math.max(p1.y, p2.y);
-    const clamp = (y: number) => Math.min(hi, Math.max(lo, y));
-    d += ` C ${cp1x} ${clamp(cp1y)}, ${cp2x} ${clamp(cp2y)}, ${p2.x} ${p2.y}`;
-  }
-  return d;
-}
+// ── Trend chart , grouped bars per period bucket, with inspector ─────────────
 
-// ── Trend chart , multi-series area + line with inspector ────────────────────
-
-export type TrendPoint = { label: string; sub?: string; value: number };
+export type TrendPoint = {
+  /** Axis label ("Nov 3", "Nov"). */
+  label: string;
+  /** Tooltip heading, the bucket spelled out ("Nov 3 – Nov 9, 2026"). */
+  sub?: string;
+  value: number;
+};
 export type TrendSeries = {
   key: string;
   label: string;
@@ -88,19 +64,24 @@ export type TrendSeries = {
   points: TrendPoint[];
 };
 
+/** About this many axis labels, whatever the number of buckets. */
+const TARGET_AXIS_LABELS = 8;
+
+/**
+ * Counts per bucket as grouped bars (one bar per series), so integer counts
+ * never read as a curve between days. The legend toggles a series; the
+ * tooltip appears on hover or keyboard focus only.
+ */
 export function TrendChart({ series }: { series: TrendSeries[] }) {
-  const gradientId = useId();
   const shouldReduceMotion = useReducedMotion();
   const t = useTranslations("features.reports.charts");
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
   const labels = series[0]?.points.map((p) => p.label) ?? [];
   const subs = series[0]?.points.map((p) => p.sub ?? p.label) ?? [];
-  const [active, setActive] = useState(Math.max(labels.length - 1, 0));
+  const [active, setActive] = useState<number | null>(null);
 
   const visible = series.filter((s) => !hidden.has(s.key));
-  const max = niceMax(
-    Math.max(0, ...visible.flatMap((s) => s.points.map((p) => p.value))),
-  );
+  const max = niceMax(Math.max(0, ...visible.flatMap((s) => s.points.map((p) => p.value))));
 
   const [wrapRef, W] = useMeasuredWidth(760);
   const H = 240;
@@ -111,51 +92,51 @@ export function TrendChart({ series }: { series: TrendSeries[] }) {
   const innerW = W - padL - padR;
   const innerH = H - padT - padB;
   const n = labels.length;
-  const x = (i: number) =>
-    padL + (n <= 1 ? innerW / 2 : (i / (n - 1)) * innerW);
+  const slot = n > 0 ? innerW / n : innerW;
+  const groupW = Math.max(2, slot * 0.72);
+  const barGap = visible.length > 1 ? Math.min(2, groupW * 0.08) : 0;
+  const barW = Math.max(1.5, (groupW - barGap * (visible.length - 1)) / Math.max(visible.length, 1));
+  const slotX = (i: number) => padL + i * slot;
   const y = (v: number) => padT + innerH * (1 - v / max);
+  const labelEvery = Math.max(1, Math.ceil(n / TARGET_AXIS_LABELS));
 
   const grid = [0, max / 2, max];
-  const activeX = x(active);
-  // Keep the tooltip inside the card at the first/last point instead of bleeding out.
-  const tipShift = active <= 0 ? "translate-x-0" : active >= n - 1 ? "-translate-x-full" : "-translate-x-1/2";
+  const activeCenter = active === null ? 0 : slotX(active) + slot / 2;
+  // Keep the tooltip inside the card at the first/last bucket.
+  const tipShift =
+    active === null || active <= 0 ? "translate-x-0" : active >= n - 1 ? "-translate-x-full" : "-translate-x-1/2";
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5">
-          {series.map((s) => {
-            const off = hidden.has(s.key);
-            return (
-              <button
-                key={s.key}
-                type="button"
-                onClick={() =>
-                  setHidden((cur) => {
-                    const next = new Set(cur);
-                    if (next.has(s.key)) next.delete(s.key);
-                    else if (next.size < series.length - 1) next.add(s.key);
-                    return next;
-                  })
-                }
-                aria-pressed={!off}
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors",
-                  off ? "text-soft-ink" : "text-near-ink hover:bg-soft-kraft",
-                )}
-              >
-                <span
-                  className="size-2.5 rounded-full transition"
-                  style={{ backgroundColor: off ? "var(--soft-ink)" : s.color, opacity: off ? 0.4 : 1 }}
-                />
-                {s.label}
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex items-baseline gap-2 text-right">
-          <span className="text-xs text-soft-ink">{subs[active]}</span>
-        </div>
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t("legend")}>
+        {series.map((s) => {
+          const off = hidden.has(s.key);
+          return (
+            <button
+              key={s.key}
+              type="button"
+              onClick={() =>
+                setHidden((cur) => {
+                  const next = new Set(cur);
+                  if (next.has(s.key)) next.delete(s.key);
+                  else if (next.size < series.length - 1) next.add(s.key);
+                  return next;
+                })
+              }
+              aria-pressed={!off}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
+                off ? "text-soft-ink" : "text-near-ink hover:bg-soft-kraft",
+              )}
+            >
+              <span
+                className="size-2.5 rounded-sm transition"
+                style={{ backgroundColor: off ? "var(--soft-ink)" : s.color, opacity: off ? 0.4 : 1 }}
+              />
+              {s.label}
+            </button>
+          );
+        })}
       </div>
 
       <div ref={wrapRef} className="relative">
@@ -166,17 +147,8 @@ export function TrendChart({ series }: { series: TrendSeries[] }) {
           className="block w-full select-none"
           role="img"
           aria-label={t("trendLabel")}
-          onMouseLeave={() => setActive(Math.max(n - 1, 0))}
+          onMouseLeave={() => setActive(null)}
         >
-          <defs>
-            {visible.map((s) => (
-              <linearGradient key={s.key} id={`${gradientId}-${s.key}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={s.color} stopOpacity="0.16" />
-                <stop offset="100%" stopColor={s.color} stopOpacity="0" />
-              </linearGradient>
-            ))}
-          </defs>
-
           {grid.map((g) => (
             <g key={g}>
               <line
@@ -187,44 +159,39 @@ export function TrendChart({ series }: { series: TrendSeries[] }) {
                 stroke="var(--hairline)"
                 strokeDasharray={g === 0 ? undefined : "3 6"}
               />
-              <text x={padL - 8} y={y(g) + 4} textAnchor="end" className="fill-soft-ink text-[11px] tabular-nums">
+              <text x={padL - 8} y={y(g) + 4} textAnchor="end" className="fill-soft-ink text-micro tabular-nums">
                 {Math.round(g)}
               </text>
             </g>
           ))}
 
-          {/* active guide */}
-          {n > 0 && (
-            <line x1={activeX} x2={activeX} y1={padT} y2={H - padB} stroke="var(--soft-ink)" strokeOpacity="0.25" />
-          )}
+          {active !== null ? (
+            <rect x={slotX(active)} y={padT} width={slot} height={innerH} fill="var(--row-wash)" />
+          ) : null}
 
-          {visible.map((s) => {
-            const coords = s.points.map((p, i) => ({ x: x(i), y: y(p.value) }));
-            const line = smoothPath(coords);
-            const area = coords.length
-              ? `${line} L ${coords[coords.length - 1].x} ${H - padB} L ${coords[0].x} ${H - padB} Z`
-              : "";
+          {labels.map((label, i) => {
+            const groupX = slotX(i) + (slot - groupW) / 2;
             return (
-              <g key={s.key}>
-                <motion.path
-                  d={area}
-                  fill={`url(#${gradientId}-${s.key})`}
-                  initial={shouldReduceMotion ? false : { opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.5, ease: EASE_OUT }}
-                />
-                <motion.path
-                  d={line}
-                  fill="none"
-                  stroke={s.color}
-                  strokeWidth={2.25}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  initial={shouldReduceMotion ? false : { pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: 0.7, ease: EASE_OUT }}
-                />
-                <circle cx={x(active)} cy={y(s.points[active]?.value ?? 0)} r={4.5} fill="var(--pure-snow)" stroke={s.color} strokeWidth={2.5} />
+              <g key={`${label}-${i}`}>
+                {visible.map((s, j) => {
+                  const value = s.points[i]?.value ?? 0;
+                  const top = y(value);
+                  const height = H - padB - top;
+                  return value > 0 ? (
+                    <motion.rect
+                      key={s.key}
+                      x={groupX + j * (barW + barGap)}
+                      width={barW}
+                      y={top}
+                      height={height}
+                      rx={Math.min(2, barW / 2)}
+                      fill={s.color}
+                      initial={shouldReduceMotion ? false : { opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.35, ease: EASE_OUT }}
+                    />
+                  ) : null;
+                })}
               </g>
             );
           })}
@@ -232,10 +199,10 @@ export function TrendChart({ series }: { series: TrendSeries[] }) {
           {/* hit columns , keyboard + hover */}
           {labels.map((label, i) => (
             <rect
-              key={`${label}-${i}`}
-              x={n <= 1 ? padL : x(i) - innerW / (2 * Math.max(n - 1, 1))}
+              key={`hit-${label}-${i}`}
+              x={slotX(i)}
               y={padT}
-              width={n <= 1 ? innerW : innerW / Math.max(n - 1, 1)}
+              width={slot}
               height={innerH}
               fill="transparent"
               tabIndex={0}
@@ -246,42 +213,48 @@ export function TrendChart({ series }: { series: TrendSeries[] }) {
                   .map((s) => t("seriesValue", { label: s.label, value: s.points[i]?.value ?? 0 }))
                   .join(", "),
               })}
-              className="cursor-pointer outline-none focus-visible:stroke-primary focus-visible:[stroke-width:2px]"
+              className="cursor-pointer outline-none focus-visible:stroke-near-ink focus-visible:[stroke-width:2px]"
               onMouseEnter={() => setActive(i)}
               onFocus={() => setActive(i)}
+              onBlur={() => setActive(null)}
             />
           ))}
 
           {labels.map((label, i) =>
-            i % 2 === 0 || i === n - 1 ? (
-              <text key={`lbl-${i}`} x={x(i)} y={H - 8} textAnchor="middle" className="fill-soft-ink text-[11px]">
+            i % labelEvery === 0 ? (
+              <text
+                key={`lbl-${i}`}
+                x={slotX(i) + slot / 2}
+                y={H - 8}
+                textAnchor="middle"
+                className="fill-soft-ink text-micro"
+              >
                 {label}
               </text>
             ) : null,
           )}
         </svg>
 
-        {/* tooltip */}
-        {n > 0 && (
+        {active !== null && n > 0 ? (
           <div
             className={cn(
-              "pointer-events-none absolute top-0 z-10 rounded-xl border border-hairline bg-pure-snow/95 px-3 py-2 shadow-[var(--shadow-float)] backdrop-blur",
+              "pointer-events-none absolute top-0 z-10 rounded-[var(--radius-md)] bg-pure-snow px-3 py-2 shadow-[var(--shadow-float)]",
               tipShift,
             )}
-            style={{ left: `${(activeX / W) * 100}%` }}
+            style={{ left: `${(activeCenter / W) * 100}%` }}
           >
-            <p className="mb-1 text-[11px] font-medium text-soft-ink">{subs[active]}</p>
+            <p className="mb-1 text-micro font-medium text-soft-ink">{subs[active]}</p>
             <div className="space-y-0.5">
               {visible.map((s) => (
-                <div key={s.key} className="flex items-center gap-2 text-xs">
-                  <span className="size-2 rounded-full" style={{ backgroundColor: s.color }} />
+                <div key={s.key} className="flex items-center gap-2 text-caption">
+                  <span className="size-2 rounded-sm" style={{ backgroundColor: s.color }} />
                   <span className="text-soft-ink">{s.label}</span>
                   <span className="ml-auto font-semibold tabular-nums">{s.points[active]?.value ?? 0}</span>
                 </div>
               ))}
             </div>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );
@@ -351,8 +324,7 @@ export type SourceDatum = {
 export function SourceBars({ sources }: { sources: SourceDatum[] }) {
   const shouldReduceMotion = useReducedMotion();
   const t = useTranslations("features.reports.charts");
-  const locale = useLocale();
-  const fmt = new Intl.NumberFormat(locale);
+  const sortLabelId = useId();
   const [sort, setSort] = useState<"candidates" | "hires" | "conversion">("candidates");
   const sorted = useMemo(
     () =>
@@ -365,8 +337,20 @@ export function SourceBars({ sources }: { sources: SourceDatum[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <div className="flex rounded-full bg-soft-kraft p-1">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-4 text-caption text-soft-ink" aria-hidden>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2.5 rounded-sm" style={{ backgroundColor: "var(--chart-2)", opacity: 0.25 }} />
+            {t("legendApplications")}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="size-2.5 rounded-sm" style={{ backgroundColor: "var(--chart-2)" }} />
+            {t("legendHires")}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+        <span id={sortLabelId} className="text-caption text-soft-ink">{t("sortByLabel")}</span>
+        <div className="flex rounded-full bg-soft-kraft p-1" role="group" aria-labelledby={sortLabelId}>
           {(["candidates", "hires", "conversion"] as const).map((key) => (
             <button
               key={key}
@@ -374,7 +358,7 @@ export function SourceBars({ sources }: { sources: SourceDatum[] }) {
               onClick={() => setSort(key)}
               aria-pressed={sort === key}
               className={cn(
-                "relative rounded-full px-3 py-1 text-xs font-medium capitalize transition-colors active:scale-[0.97]",
+                "relative rounded-full px-3 py-1 text-caption font-medium transition-colors active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
                 sort === key ? "text-near-ink" : "text-soft-ink hover:text-near-ink",
               )}
             >
@@ -388,6 +372,7 @@ export function SourceBars({ sources }: { sources: SourceDatum[] }) {
               {t(`sortBy.${key}`)}
             </button>
           ))}
+        </div>
         </div>
       </div>
 
@@ -408,7 +393,7 @@ export function SourceBars({ sources }: { sources: SourceDatum[] }) {
             <span className="flex min-w-0 flex-col gap-1">
               <span className="flex items-baseline justify-between text-[11px] tabular-nums text-soft-ink">
                 <span>{t("applicationsCount", { count: row.candidates })}</span>
-                <span>{t("hiredCount", { count: fmt.format(row.hires) })}</span>
+                <span>{t("hiredTotal", { count: row.hires })}</span>
               </span>
               <span className="relative h-5 overflow-hidden rounded-lg bg-card-inset">
                 <span

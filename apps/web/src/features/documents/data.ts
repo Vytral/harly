@@ -19,8 +19,10 @@ import {
   signatureEnvelopes,
   signatureEvents,
   signatureRecipients,
+  applications,
   candidates,
   jobs,
+  offers,
   member as authMembers,
   user as authUsers,
   workspaceSettings,
@@ -51,6 +53,7 @@ import {
   type DocumentCategoryItem,
   type DocumentDetailBundle,
   type DocumentHubData,
+  type DocumentLinkedRecord,
   type DocumentListItem,
   type DocumentMember,
   type DocumentSignatureDetail,
@@ -120,6 +123,80 @@ export async function listDocumentMembers(): Promise<DocumentMember[]> {
     .innerJoin(authUsers, eq(authUsers.id, authMembers.userId))
     .where(eq(authMembers.organizationId, organization.id))
     .orderBy(authUsers.name);
+}
+
+const KNOWN_LINK_TYPES = new Set(["candidate", "job", "application", "offer", "workspace"]);
+
+/**
+ * Names and pages for linked candidates, jobs, applications and offers, keyed
+ * `type:id`. Callers pass only associations the viewer may see; a record that
+ * no longer exists falls back to its translated type.
+ */
+async function resolveLinkedRecordNames(
+  workspaceId: string,
+  rows: { targetType: string; targetId: string | null }[],
+): Promise<Map<string, DocumentLinkedRecord>> {
+  const idsOf = (type: string) => [
+    ...new Set(rows.filter((row) => row.targetType === type && row.targetId).map((row) => row.targetId!)),
+  ];
+  const candidateIds = idsOf("candidate");
+  const jobIds = idsOf("job");
+  const applicationIds = idsOf("application");
+  const offerIds = idsOf("offer");
+  const [candidateRows, jobRows, applicationRows, offerRows] = await Promise.all([
+    candidateIds.length
+      ? db
+          .select({ id: candidates.id, first: candidates.firstName, last: candidates.lastName })
+          .from(candidates)
+          .where(and(eq(candidates.workspaceId, workspaceId), inArray(candidates.id, candidateIds), isNull(candidates.deletedAt)))
+      : [],
+    jobIds.length
+      ? db
+          .select({ id: jobs.id, title: jobs.title })
+          .from(jobs)
+          .where(and(eq(jobs.workspaceId, workspaceId), inArray(jobs.id, jobIds), isNull(jobs.deletedAt)))
+      : [],
+    applicationIds.length
+      ? db
+          .select({ id: applications.id, candidateId: candidates.id, first: candidates.firstName, last: candidates.lastName, jobTitle: jobs.title })
+          .from(applications)
+          .innerJoin(candidates, and(eq(candidates.id, applications.candidateId), isNull(candidates.deletedAt)))
+          .innerJoin(jobs, eq(jobs.id, applications.jobId))
+          .where(and(eq(applications.workspaceId, workspaceId), inArray(applications.id, applicationIds)))
+      : [],
+    offerIds.length
+      ? db
+          .select({ id: offers.id, applicationId: offers.applicationId, candidateId: candidates.id, first: candidates.firstName, last: candidates.lastName, jobTitle: jobs.title })
+          .from(offers)
+          .innerJoin(candidates, and(eq(candidates.id, offers.candidateId), isNull(candidates.deletedAt)))
+          .innerJoin(jobs, eq(jobs.id, offers.jobId))
+          .where(and(eq(offers.workspaceId, workspaceId), inArray(offers.id, offerIds)))
+      : [],
+  ]);
+  const names = new Map<string, DocumentLinkedRecord>();
+  for (const row of candidateRows) {
+    names.set(`candidate:${row.id}`, { type: "candidate", id: row.id, name: `${row.first} ${row.last}`.trim(), href: `/dashboard/candidates/${row.id}` });
+  }
+  for (const row of jobRows) {
+    names.set(`job:${row.id}`, { type: "job", id: row.id, name: row.title, href: `/dashboard/jobs/${row.id}` });
+  }
+  for (const row of applicationRows) {
+    names.set(`application:${row.id}`, {
+      type: "application",
+      id: row.id,
+      name: `${row.first} ${row.last} · ${row.jobTitle}`.trim(),
+      href: `/dashboard/candidates/${row.candidateId}?application=${row.id}`,
+    });
+  }
+  for (const row of offerRows) {
+    names.set(`offer:${row.id}`, {
+      type: "offer",
+      id: row.id,
+      name: `${row.first} ${row.last} · ${row.jobTitle}`.trim(),
+      href: `/dashboard/candidates/${row.candidateId}?application=${row.applicationId}&tab=offers`,
+    });
+  }
+  return names;
 }
 
 export async function listDocumentsForCandidate(candidateId: string) {
@@ -432,15 +509,24 @@ export async function getDocumentHubData(
     current.push({ targetType: row.targetType, targetId: row.targetId });
     associationsByDocument.set(row.documentId, current);
   }
-  // Labels and candidate ids come only from associations the caller can see.
-  const labels = new Map<string, string[]>();
+  // Names, links and candidate ids come only from associations the caller can see.
+  const visibleAssociationRows = associationRows.filter((row) => isAssociationVisible(row, visibleTargets));
+  const linkedNames = await resolveLinkedRecordNames(organization.id, visibleAssociationRows);
+  const linkedByDocument = new Map<string, DocumentLinkedRecord[]>();
   const candidateIdsByDocument = new Map<string, string[]>();
   const jobIdsByDocument = new Map<string, string[]>();
-  for (const row of associationRows) {
-    if (!isAssociationVisible(row, visibleTargets)) continue;
-    const current = labels.get(row.documentId) ?? [];
-    current.push(row.targetType[0]?.toUpperCase() + row.targetType.slice(1));
-    labels.set(row.documentId, current);
+  for (const row of visibleAssociationRows) {
+    const linked = row.targetId ? linkedNames.get(`${row.targetType}:${row.targetId}`) : undefined;
+    const current = linkedByDocument.get(row.documentId) ?? [];
+    current.push(
+      linked ?? {
+        type: "other",
+        id: row.targetId ?? row.targetType,
+        name: tData(`associationType.${KNOWN_LINK_TYPES.has(row.targetType) ? row.targetType : "other"}`),
+        href: null,
+      },
+    );
+    linkedByDocument.set(row.documentId, current);
     if (row.targetType === "candidate" && row.targetId) {
       const candidateIds = candidateIdsByDocument.get(row.documentId) ?? [];
       candidateIds.push(row.targetId);
@@ -581,10 +667,11 @@ export async function getDocumentHubData(
       // label. The "Workspace" fallback is only for documents with none.
       associationLabels: [
         ...new Set(
-          labels.get(row.id) ??
+          linkedByDocument.get(row.id)?.map((linked) => linked.name) ??
             (associations.length > 0 ? [] : [tData("workspaceAssociation")]),
         ),
       ],
+      associations: linkedByDocument.get(row.id) ?? [],
       candidateIds: candidateIdsByDocument.get(row.id) ?? [],
       jobIds: jobIdsByDocument.get(row.id) ?? [],
       accessRoles: accessRolesByDocument.get(row.id) ?? [],

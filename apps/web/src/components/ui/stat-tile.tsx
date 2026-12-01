@@ -1,4 +1,6 @@
 import * as React from "react";
+import Link from "next/link";
+import type { Route } from "next";
 
 import { StatusPill } from "@/components/ui/status-pill";
 import { ValueSwap } from "@/components/ui/value-swap";
@@ -10,8 +12,9 @@ import { cn } from "@/lib/utils";
  *
  * - `kind="metric"` (default): a quiet label, the number, an optional hint.
  * - `kind="status"`: the label is a status chip in `tone`; with `onSelect` the
- *   tile is a filter button (`selected` = it drives the view below). A tile
- *   whose value is zero is muted and not clickable.
+ *   tile is a filter button, with `href` a filter link for views whose filter
+ *   lives in the URL (`selected` = it drives the view below). A tile whose
+ *   value is zero is muted and not clickable.
  *
  * Tiles are white and sit directly on the canvas (`StatTileRow`), never inside
  * a wrapper card.
@@ -27,6 +30,7 @@ export function StatTile({
   muted,
   onSelect,
   size = "default",
+  href,
   className,
 }: {
   kind?: "metric" | "status";
@@ -44,14 +48,17 @@ export function StatTile({
   onSelect?: () => void;
   /** `compact`: an 18 px value and less padding, for tiles above a table on a detail page. */
   size?: "default" | "compact";
+  /** Makes the tile a link that sets the view's filter. Ignored while muted. */
+  href?: Route;
   className?: string;
 }) {
-  const interactive = Boolean(onSelect) && !muted;
+  const interactive = Boolean(onSelect || href) && !muted;
   const body = (
     <>
       <div className="flex min-h-5 items-center justify-between gap-2 text-caption font-medium text-soft-ink">
         {kind === "status" ? (
-          <StatusPill tone={tone} size="sm">
+          // A zero count is never coloured (DESIGN.md, Density): muted tiles use the neutral chip.
+          <StatusPill tone={muted ? "neutral" : tone} size="sm">
             {label}
           </StatusPill>
         ) : (
@@ -79,6 +86,19 @@ export function StatTile({
     className,
   );
 
+  if (href && interactive) {
+    return (
+      <Link
+        href={href}
+        data-slot="stat-tile"
+        data-selected={selected || undefined}
+        aria-current={selected ? "page" : undefined}
+        className={classes}
+      >
+        {body}
+      </Link>
+    );
+  }
   if (onSelect) {
     return (
       <button

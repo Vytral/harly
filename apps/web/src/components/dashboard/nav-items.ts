@@ -179,7 +179,6 @@ export const moreNav: NavItem[] = [
   },
   {
     messageKey: "templates",
-    shellTitle: true,
     href: "/dashboard/templates",
     icon: FileText,
     requiredPermission: "templates:manage",

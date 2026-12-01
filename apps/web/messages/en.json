@@ -18,8 +18,6 @@
     "title": "Interface language",
     "description": "Choose the language Harly uses for menus, pages and messages in this browser.",
     "label": "Language",
-    "save": "Save language",
-    "saving": "Saving…",
     "error": "Could not save your language. Try again."
   },
   "shell": {
@@ -250,28 +248,37 @@
       "eveningAnonymous": "Good evening"
     },
     "todayInterviews": {
-      "title": "Today's interviews",
+      "cardTitle": "Interviews",
       "calendar": "Calendar",
       "googleTitle": "Open the day in Google Calendar",
       "googleAria": "Open {candidate}'s day in Google Calendar",
-      "empty": "No interviews today. Scheduled interviews show up here.",
       "more": "{count, plural, one {# more on the calendar} other {# more on the calendar}}",
       "needsScheduling": "Needs scheduling",
       "today": "Today",
       "days": "{count, plural, one {# day} other {# days}}",
       "myCalendar": "My calendar",
-      "needsClosing": "Needs closing",
-      "needsClosingHint": "These interviews have ended. Mark each one as completed or as a no-show."
+      "needsOutcome": "Needs an outcome",
+      "noMoreToday": "No more interviews today.",
+      "ended": "Ended {date}"
     },
     "inboxCard": {
-      "title": "Approvals waiting",
-      "jobs": "Jobs",
+      "waitingTitle": "Waiting on your approval",
       "newToday": "New today",
       "waiting": "{count, plural, one {Waiting # day} other {Waiting # days}}",
       "more": "{count, plural, one {# more waiting} other {# more waiting}}",
       "offers": "Offers",
-      "jobAwaitingApproval": "Job awaiting your approval",
-      "offerAwaitingApproval": "Offer awaiting your approval: {title}"
+      "jobApprovalLine": "Job approval",
+      "offerApprovalLine": "Offer approval · {title}"
+    },
+    "offersOut": {
+      "title": "Offers out",
+      "viewAll": "View all",
+      "sentOn": "{job} · sent {date}",
+      "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+      "dueToday": "Due today",
+      "pastDeadline": "Past respond-by",
+      "noDeadline": "No respond-by date",
+      "more": "{count, plural, one {# more out} other {# more out}}"
     },
     "myTasks": {
       "completeError": "Couldn't complete task.",
@@ -285,40 +292,38 @@
       "high": "High",
       "medium": "Medium",
       "low": "Low",
-      "empty": "No pending tasks. You're all caught up.",
-      "more": "{count, plural, one {# more open task} other {# more open tasks}}",
-      "goToTasks": "Go to tasks"
+      "noOpenTasks": "No open tasks.",
+      "more": "{count, plural, one {# more open task} other {# more open tasks}}"
     },
     "candidateReview": {
-      "title": "Candidates needing your review",
+      "resumesTitle": "Resumes to review",
       "viewAll": "View all",
-      "today": "Requested today",
-      "ago": "{count, plural, one {Requested # day ago} other {Requested # days ago}}",
+      "newToday": "New today",
       "review": "Review",
-      "empty": "No reviews pending. Your team is on top of feedback.",
       "more": "{count, plural, one {# more in your queue} other {# more in your queue}}",
       "interviewFeedback": "Interview feedback",
-      "resumeReview": "Resume review",
-      "requestedFeedback": "Feedback requested"
-    },
-    "forYouToday": {
-      "title": "For you today",
-      "empty": "Nothing needs you right now."
+      "requestedFeedback": "Feedback requested",
+      "feedbackTitle": "Feedback you owe",
+      "giveFeedback": "Give feedback",
+      "waitingDays": "{count, plural, one {Waiting # day} other {Waiting # days}}"
     },
     "homePage": {
-      "candidatesToReview": "Candidates to review",
-      "review": "Review",
-      "jobsToApprove": "Approvals to review",
-      "open": "Open",
-      "tasksDue": "Tasks due",
-      "view": "View",
-      "interviewsToday": "Interviews today",
-      "reviewCount": "{count, plural, one {# candidate to review} other {# candidates to review}}",
-      "waitingCount": "{count} waiting over a week",
-      "interviewCount": "{count, plural, one {# interview today} other {# interviews today}}",
+      "resumeCount": "{count, plural, one {# resume to review} other {# resumes to review}}",
+      "interviewsAheadCount": "{count, plural, one {# interview still ahead today} other {# interviews still ahead today}}",
       "firstRun": "Let's get your first job live. Everything else follows from there.",
       "summary": "{summary}.",
-      "nothingPending": "Nothing needs a decision right now."
+      "nothingPending": "Nothing needs a decision right now.",
+      "approvalCount": "{count, plural, one {# approval waiting} other {# approvals waiting}}",
+      "feedbackCount": "{count, plural, one {# feedback owed} other {# feedback owed}}",
+      "reviewTitle": "Resumes to review",
+      "noReviews": "Nothing waiting for your review.",
+      "openQueue": "Review queue",
+      "tasksTitle": "My tasks",
+      "noTasks": "No open tasks.",
+      "openTasks": "Tasks",
+      "interviewsTitle": "Interviews",
+      "noInterviews": "No more interviews today, and none waiting for an outcome.",
+      "openCalendar": "Calendar"
     },
     "firstRun": {
       "describe": "Describe the job",
@@ -353,7 +358,6 @@
       "critical": "Critical",
       "danger": "At risk",
       "warning": "Needs attention",
-      "empty": "Every open job is on track. Nice work.",
       "noApplications": "No applications yet",
       "noApplicationsWeek": "No applications in 7 days",
       "noHires": "No hires in 30+ days",
@@ -394,8 +398,7 @@
       "offerAcceptance": "Offer acceptance",
       "vsPrevious": "vs. previous 14 days",
       "emptyTitle": "Trends appear with your first applications",
-      "emptyText": "Once candidates apply, you will see applications, interviews and hires over the last 14 days.",
-      "trend": "Hiring trend"
+      "emptyText": "Once candidates apply, you will see applications, interviews and hires over the last 14 days."
     },
     "harlyAI": {
       "candidateHeading": "What do you need on {name}?",
@@ -770,10 +773,9 @@
       }
     },
     "noMovement": {
-      "title": "No movement",
+      "pastSlaTitle": "Past stage SLA",
       "viewAll": "View all",
-      "empty": "Nothing is stuck. Your candidates are moving.",
-      "days": "{days}d in stage (SLA {sla}d)",
+      "daysOverSla": "{days}d / SLA {sla}d",
       "more": "{count, plural, one {# more over SLA} other {# more over SLA}}"
     }
   },
@@ -2070,8 +2072,6 @@
     "description": "Choose the language used for Harly system emails sent to you.",
     "label": "Send system emails in",
     "noPreference": "No preference (English fallback)",
-    "save": "Save preference",
-    "saving": "Saving…",
     "saved": "Email language preference saved.",
     "saveError": "Could not save email language preference.",
     "demoLocked": "Email language preferences cannot be changed in the demo.",
@@ -3322,9 +3322,10 @@
         "sessionRevoked": "Session revoked.",
         "sessionRevokeFailed": "Could not revoke session.",
         "otherSessionsRevoked": "Other sessions revoked.",
-        "accountIdCopied": "Account ID copied.",
         "uploadPrepareFailed": "Could not prepare the upload.",
-        "uploadRetryFailed": "Upload failed. Try again."
+        "uploadRetryFailed": "Upload failed. Try again.",
+        "tabPreferences": "Preferences",
+        "availabilityOff": "Not available"
       }
     },
     "applications": {
@@ -3552,9 +3553,8 @@
       },
       "AutomationsManager": {
         "title": "Automations",
-        "countSummary": "{count, plural, one {# recipe} other {# recipes}} · when something happens, Harly can email, tag, task, or move a candidate.",
+        "recipeCount": "{count, plural, one {# recipe} other {# recipes}}",
         "startFromScratch": "Start from scratch",
-        "templates": "Templates",
         "createdToast": "Created “{name}”.",
         "toggleError": "Could not toggle automation.",
         "deleteError": "Could not delete.",
@@ -3575,12 +3575,12 @@
           "draft": "Draft"
         },
         "workflowMeta": "{trigger} · {count, plural, one {# action} other {# actions}} · <edited>edited</edited>",
-        "emptyTitle": "Automate the repetitive hiring work",
+        "noRecipesTitle": "No automations yet",
         "emptyBody": "Write a simple recipe: <b>When</b> a candidate applies or moves stage, <b>if</b> they match a filter, <b>then</b> send an email, create a task, or tag the profile.",
-        "chooseTemplate": "Choose a template",
         "pickTemplateHint": "Pick one to start. You can change every detail in the editor.",
         "starterRecipes": "Starter recipes",
-        "close": "Close"
+        "close": "Close",
+        "browseTemplates": "Browse templates"
       },
       "PendingApprovalsPanel": {
         "needsApproval": "Needs your approval",
@@ -6229,11 +6229,11 @@
           "legalHoldReleased": "Legal hold released",
           "evidenceExported": "Evidence exported",
           "expired": "Expired"
-        }
+        },
+        "previewFailed": "This file can't be shown here. Download it to open it."
       },
       "documentsHub": {
         "title": "Documents",
-        "description": "A secure home for the files that move candidates, offers, and hiring decisions forward.",
         "categories": "Categories",
         "generateDocument": "Generate document",
         "uploadDocument": "Upload document",
@@ -6331,12 +6331,14 @@
           "documentsArchived": "Documents archived",
           "categoryUpdated": "Category updated",
           "archivedSkipped": "{archived} archived, {skipped} skipped (legal hold)"
-        }
+        },
+        "moreActions": "More actions",
+        "ownerLabel": "Owner: {name}"
       },
       "documentsWorkspaceTabs": {
         "label": "Documents workspace",
         "files": "Files",
-        "workflowTemplates": "Workflow templates"
+        "templates": "Templates"
       },
       "generateDocumentDialog": {
         "title": "Generate document",
@@ -6735,13 +6737,8 @@
         "useStarter": "Use a starter",
         "newTemplate": "New template",
         "automaticNotice": "Automatic templates can replace Harly's event emails when activated. Review the preview before activating. General and screening templates are for manual outreach.",
-        "startFromTemplate": "Start from a template",
-        "startFromTemplateHelp": "Choose a starting point, then customize it for your workspace.",
-        "emptyTitle": "Write once, send often",
-        "emptyDescription": "Start from a starter template or create your own with variables like <code>{variable}</code>.",
         "noMatchTitle": "No templates match these filters",
         "noMatchDescription": "Try another stage or category, or search by the template's name.",
-        "updatedAgo": "Updated <time></time>",
         "deleteTitle": "Delete the \"{name}\" template?",
         "deleteDescription": "Emails that use it will fall back to the default wording. This cannot be undone.",
         "deleteConfirm": "Delete template",
@@ -6755,11 +6752,7 @@
         "activatedNotice": "Now used for every {type} email",
         "stopUsingAria": "Stop using \"{name}\" for auto-emails",
         "useForAria": "Use \"{name}\" for every {type} email",
-        "activeTitle": "Active. Used for this workspace's auto-emails",
-        "useTitle": "Use for this workspace's auto-emails",
         "deleteAria": "Delete {name}",
-        "active": "Active",
-        "automatic": "Automatic",
         "manualOnly": "Manual only",
         "discardChangesTitle": "Discard unsaved changes?",
         "discardChangesDescription": "Your edits to this template will be lost.",
@@ -6783,7 +6776,26 @@
         "preview": "Preview",
         "bodyPlaceholder": "Hi '{{candidate_first_name}}',\n\nWrite your message here…",
         "unknownVariables": "{count, plural, one {Unknown variable: {variables}, will be sent as-is.} other {Unknown variables: {variables}, will be sent as-is.}}",
-        "nothingToPreview": "Nothing to preview yet."
+        "nothingToPreview": "Nothing to preview yet.",
+        "pageTitle": "Email templates",
+        "startersTitle": "Starter templates",
+        "startersHelp": "Not saved yet. Pick one to edit it, or write your own with variables like <code>{variable}</code>.",
+        "templateNoun": "template",
+        "templatesNoun": "templates",
+        "activeAutomatic": "Sent automatically",
+        "automaticOff": "Automatic, off",
+        "stopUsing": "Stop using",
+        "useAutomatically": "Use automatically",
+        "languagesCount": "{count, plural, one {# language} other {# languages}}",
+        "defaultLanguageOnly": "Default language",
+        "columns": {
+          "name": "Name",
+          "type": "Type",
+          "sending": "Sending",
+          "languages": "Languages",
+          "updated": "Updated",
+          "actions": "Actions"
+        }
       }
     },
     "inboundEmail": {
@@ -6864,7 +6876,10 @@
         "viewWeek": "Week",
         "previousWeek": "Previous week",
         "nextWeek": "Next week",
-        "weekGridLabel": "Interview calendar for the week of {week}"
+        "weekGridLabel": "Interview calendar for the week of {week}",
+        "summaryWeek": "{count, plural, one {# interview} other {# interviews}} this week.",
+        "summaryWeekFiltered": "{count, plural, one {# interview} other {# interviews}} this week (filtered).",
+        "needsOutcome": "Ended, needs an outcome"
       }
     },
     "legal": {
@@ -7367,8 +7382,7 @@
       "inbox": {
         "title": "Offers",
         "views": {
-          "label": "Offer views",
-          "all": "All",
+          "overviewLabel": "Offer overview",
           "expiring": "Expiring soon",
           "draft": "Draft",
           "awaiting_approval": "Awaiting approval",
@@ -7384,7 +7398,10 @@
           "pending": "Awaiting approval",
           "approved": "Approved",
           "rejected": "Approval rejected",
-          "notRequested": "Approval needed"
+          "notRequested": "Approval needed",
+          "approvedBy": "Approved by {name}",
+          "requestedBy": "Asked by {name}, {date}",
+          "by": "By {name}"
         },
         "respondBy": "Respond by",
         "noDeadline": "No deadline",
@@ -7395,8 +7412,37 @@
         "emptyTitle": "No offers yet",
         "emptyDescription": "Offers you draft from a candidate's profile show up here, across all your jobs.",
         "emptyFilteredTitle": "No offers match",
-        "emptyFilteredDescription": "Try another view or clear the job and owner filters.",
-        "loadError": "Offers could not load"
+        "emptyFilteredHint": "Try another view or clear the filters.",
+        "loadError": "Offers could not load",
+        "status": "Status",
+        "offer": "offer",
+        "offers": "offers",
+        "perYear": "/year",
+        "perMonth": "/month",
+        "equity": "Equity",
+        "noTerms": "No terms yet",
+        "starts": "Starts {date}",
+        "none": "—",
+        "respondByDate": "Respond by {date}",
+        "sentOn": "Sent {date}",
+        "createdOn": "Drafted {date}",
+        "clearFilters": "Clear filters",
+        "columns": {
+          "candidate": "Candidate",
+          "terms": "Terms",
+          "status": "Status",
+          "approval": "Approval",
+          "owner": "Owner",
+          "dates": "Respond by",
+          "action": "Next step"
+        },
+        "actions": {
+          "requestApproval": "Request approval",
+          "send": "Send",
+          "extend": "Extend",
+          "view": "View",
+          "waiting": "Waiting on approver"
+        }
       }
     },
     "people": {
@@ -7439,11 +7485,10 @@
         }
       },
       "PersonProfile": {
-        "backToPeople": "Back to People",
+        "backToTeam": "Back to team",
         "nothingHereYet": "Nothing here yet",
         "emptyProfile": "{name} hasn't added a bio and isn't on any jobs or hiring teams yet.",
         "notOnAnyJobs": "Not on any jobs or hiring teams yet.",
-        "nothingElse": "Nothing else to see here.",
         "about": "About",
         "contact": "Contact",
         "email": "Email",
@@ -7733,7 +7778,8 @@
         "remove": "Remove",
         "nounSingular": "candidate",
         "nounPlural": "candidates",
-        "bulkCandidates": "{count, plural, one {# candidate} other {# candidates}}"
+        "bulkCandidates": "{count, plural, one {# candidate} other {# candidates}}",
+        "browseCandidates": "Browse candidates"
       }
     },
     "portal": {
@@ -8046,28 +8092,30 @@
         "viewCandidates": "View candidates",
         "viewJobs": "View jobs",
         "title": "Reports",
-        "subtitle": "Hiring performance and pipeline health, {range}.",
         "filtersLabel": "Report filters",
         "period": "Period",
         "exportCsv": "Export CSV",
-        "displayingResults": "Displaying results from {range}",
         "stats": {
           "applications": "Applications",
           "hires": "Hires",
           "avgTimeToHire": "Avg time to hire",
           "offerAcceptance": "Offer acceptance",
-          "receivedHint": "Received {range}",
-          "hiredHint": "Hired {range}",
-          "noHiresHint": "No hires {range}",
-          "applyToHireHint": "Apply to hire, for hires {range}",
-          "offersDecidedHint": "{accepted} of {decided} decided offers, {range}",
-          "noOffersDecidedHint": "No offers decided {range}",
-          "label": "Key figures"
+          "noHires": "No hires in this period",
+          "offersDecided": "{accepted} of {decided} decided offers",
+          "noOffersDecided": "No offers decided",
+          "label": "Key figures",
+          "previousHint": "{label}: {value}",
+          "previousPeriod": "Previous period",
+          "medianHint": "Median {median}"
         },
         "trend": {
           "title": "Hiring trend",
-          "subtitle": "Applications received vs. hires made, by month. Scope: last 12 months.",
-          "caption": "Applications and hires by month, last 12 months",
+          "scope": {
+            "day": "Applications received and hires made in the selected period, per day.",
+            "week": "Applications received and hires made in the selected period, per week.",
+            "month": "Applications received and hires made in the selected period, per month."
+          },
+          "periodCaption": "Applications and hires, {range}",
           "empty": "The trend appears once applications arrive."
         },
         "funnel": {
@@ -8089,16 +8137,16 @@
           "empty": "No applications {range}. Sources appear once candidates apply."
         },
         "table": {
-          "month": "Month",
           "applications": "Applications",
           "hires": "Hires",
           "stage": "Stage",
           "reached": "Reached",
           "shareOfApplications": "Share of applications received",
           "activeNow": "Active now",
-          "daysToHire": "Days to hire"
+          "daysToHire": "Days to hire",
+          "period": "Period"
         },
-        "footer": "{openRoles} open jobs (current) · {candidates} candidates tracked (all time) · {applications} applications and {hires} hires in the last 12 months.",
+        "footerTotals": "{openRoles} open jobs (current) · {candidates} candidates tracked (all time).",
         "csv": {
           "title": "Harly hiring report",
           "range": "Range",
@@ -8146,12 +8194,16 @@
         "funnelShareFooter": "Share of applications received that reached each stage",
         "activeNow": "{count} active now",
         "applicationsCount": "{count, plural, one {# application} other {# applications}}",
-        "hiredCount": "{count} hired",
+        "hiredTotal": "{count, plural, one {# hired} other {# hired}}",
         "sortBy": {
           "candidates": "applications",
           "hires": "hires",
           "conversion": "conversion"
-        }
+        },
+        "legend": "Series",
+        "legendApplications": "Applications",
+        "legendHires": "Hires",
+        "sortByLabel": "Sort by"
       }
     },
     "review": {
@@ -8578,6 +8630,12 @@
           "in_progress": "In progress",
           "completed": "Done",
           "canceled": "Canceled"
+        },
+        "priorities": {
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "urgent": "Urgent"
         }
       },
       "taskLinkFields": {
@@ -12660,7 +12718,15 @@
         "invalidEncoding": "Invalid vector signature encoding."
       },
       "data": {
-        "workspaceAssociation": "Workspace"
+        "workspaceAssociation": "Workspace",
+        "associationType": {
+          "candidate": "Candidate",
+          "job": "Job",
+          "application": "Application",
+          "offer": "Offer",
+          "workspace": "Workspace",
+          "other": "Linked record"
+        }
       }
     },
     "esign": {

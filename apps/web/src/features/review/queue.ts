@@ -29,6 +29,9 @@ import {
   isPendingMyReview,
   needsScheduling,
   REVIEW_STAGE_KINDS,
+  reviewQueueSection,
+  type ReviewQueueAction,
+  type ReviewQueueSection,
   type ReviewStageKind,
 } from "./rules";
 
@@ -61,7 +64,7 @@ export type ReviewQueueItem = {
   /** `other` for feedback a teammate requested on an application outside review stages. */
   stageKind: ReviewStageKind | "other";
   /** Stable code for the work owed; the UI resolves its label. */
-  action: "interviewFeedback" | "resumeReview" | "requestedFeedback";
+  action: ReviewQueueAction;
   /** Days since the application entered its current stage. */
   ageDays: number;
 };
@@ -76,6 +79,10 @@ export type SchedulingItem = {
 };
 
 type Options = { limit?: number };
+type QueueOptions = Options & {
+  /** Only one Home section of the queue (`./rules`, `reviewQueueSection`). Totals follow it. */
+  section?: ReviewQueueSection;
+};
 
 /** Active applications in review-type stages within the actor's scope. */
 const loadReviewStageRows = cache(async (actor: WorkspaceSearchActor) => {
@@ -283,7 +290,7 @@ const oldestFirst = (
 
 export async function getReviewQueue(
   actor: WorkspaceSearchActor,
-  { limit }: Options = {},
+  { limit, section }: QueueOptions = {},
 ): Promise<{ total: number; waitingOverWeek: number; items: ReviewQueueItem[] }> {
   if (!actorHasPermission(actor, "candidates:view")) {
     return { total: 0, waitingOverWeek: 0, items: [] };
@@ -340,7 +347,9 @@ export async function getReviewQueue(
     new Set(rows.map((r) => r.applicationId)),
     gravatarEnabled,
   );
-  const all = [...stageItems, ...feedbackOnly].sort(oldestFirst);
+  const all = [...stageItems, ...feedbackOnly]
+    .filter((item) => !section || reviewQueueSection(item.action) === section)
+    .sort(oldestFirst);
 
   return {
     total: all.length,

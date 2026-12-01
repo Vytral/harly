@@ -7,15 +7,12 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
   AtSign,
-  CalendarDays,
   Camera,
   CheckCircle2,
   Clock,
-  Copy,
   Eye,
   EyeOff,
   Globe,
-  Hash,
   Languages,
   LogOut,
   LockKeyhole,
@@ -56,7 +53,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn, copyText } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { revokeMySessionAction, revokeOtherMySessionsAction, type SessionDevice } from "@/features/security/session-actions";
 
 const WEEKDAYS: (keyof WeeklyAvailability)[] = [
@@ -313,11 +310,14 @@ async function uploadImage(file: File | Blob, t: Translator): Promise<string> {
 export function AccountSettingsPanel({
   user,
   securitySlot,
+  preferencesSlot,
   sessions,
   demoLocked = false,
 }: {
   user: AccountUser;
   securitySlot?: React.ReactNode;
+  /** Interface and email language, shown in the Preferences tab. */
+  preferencesSlot?: React.ReactNode;
   sessions: SessionDevice[];
   demoLocked?: boolean;
 }) {
@@ -624,17 +624,8 @@ export function AccountSettingsPanel({
     });
   }
 
-  async function copyUserId() {
-    try {
-      await copyText(user.id);
-      toast.success(t("accountIdCopied"));
-    } catch {
-      // silent
-    }
-  }
-
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="max-w-3xl space-y-8">
       {demoLocked ? (
         <DemoLockedNotice>
           {t("demoLocked")}
@@ -693,19 +684,7 @@ export function AccountSettingsPanel({
           </div>
           <p className="mt-0.5 text-sm text-muted-foreground">{user.email}</p>
           <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground sm:justify-start">
-            <span className="flex items-center gap-1.5">
-              <CalendarDays className="size-3.5" />
-              {t("memberSince", { date: formatDate(user.createdAt, t, locale) })}
-            </span>
-            <button
-              type="button"
-              onClick={copyUserId}
-              className="group flex items-center gap-1.5 transition hover:text-foreground"
-            >
-              <Hash className="size-3.5" />
-              <span>{user.id.slice(0, 12)}…</span>
-              <Copy className="size-3 opacity-0 transition-opacity group-hover:opacity-100" />
-            </button>
+            <span>{t("memberSince", { date: formatDate(user.createdAt, t, locale) })}</span>
           </div>
         </div>
       </div>
@@ -713,6 +692,7 @@ export function AccountSettingsPanel({
       <Tabs defaultValue="profile">
         <TabsList>
           <TabsTrigger value="profile">{t("tabProfile")}</TabsTrigger>
+          {preferencesSlot ? <TabsTrigger value="preferences">{t("tabPreferences")}</TabsTrigger> : null}
           <TabsTrigger value="security">{t("tabSecurity")}</TabsTrigger>
           <TabsTrigger value="session">{t("tabSession")}</TabsTrigger>
         </TabsList>
@@ -1017,7 +997,8 @@ export function AccountSettingsPanel({
                       }));
                       markDirty();
                     }}
-                    placeholder="09:00-17:00"
+                    // Weekends start empty: most teams do not interview then.
+                    placeholder={day === "saturday" || day === "sunday" ? t("availabilityOff") : "09:00-17:00"}
                     className="text-sm"
                   />
                 </div>
@@ -1083,6 +1064,12 @@ export function AccountSettingsPanel({
         </TabsContent>
 
         {/* ─── SECURITY TAB ─── */}
+        {preferencesSlot ? (
+          <TabsContent value="preferences" className="mt-6 space-y-6">
+            {preferencesSlot}
+          </TabsContent>
+        ) : null}
+
         <TabsContent value="security" className="mt-6 space-y-6">
           <SectionCard
             title={t("emailTitle")}

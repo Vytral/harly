@@ -44,8 +44,10 @@ export function matchesInboxFilter(thread: InboxThread, filter: InboxFilter, cur
 }
 
 /** Filters shown as tabs; the rest live behind "More". "Sent" has no server filter yet. */
-export const PRIMARY_INBOX_FILTERS: InboxFilter[] = ["all", "unread", "needs-reply", "assigned-to-me", "candidates", "archived"];
-export const MORE_INBOX_FILTERS: InboxFilter[] = ["replies", "unassigned", "assigned"];
+// The conversation list is about 360 px wide: three tabs and "More" fit on
+// one row without clipping; every other view sits in the More menu.
+export const PRIMARY_INBOX_FILTERS: InboxFilter[] = ["all", "unread", "needs-reply"];
+export const MORE_INBOX_FILTERS: InboxFilter[] = ["assigned-to-me", "candidates", "replies", "unassigned", "assigned", "archived"];
 
 export function inboxFilterLabel(value: InboxFilter, t: MailboxTranslator) {
   return t(`labels.mailbox.filters.${FILTER_LABEL_KEYS[value]}`);
