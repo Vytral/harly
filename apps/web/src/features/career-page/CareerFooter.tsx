@@ -60,14 +60,14 @@ export function CareerFooter({
               set by ThemeWrapper. */}
           {/* eslint-disable @next/next/no-img-element */}
           <img
-            src="/harly-full-black.svg"
+            src="/harly-wordmark-black.svg"
             alt="Harly"
-            className="h-6 w-auto opacity-80 transition-opacity group-hover:opacity-100 dark:hidden"
+            className="h-4 w-auto opacity-80 transition-opacity group-hover:opacity-100 dark:hidden"
           />
           <img
-            src="/harly-full-white.svg"
+            src="/harly-wordmark-white.svg"
             alt="Harly"
-            className="hidden h-6 w-auto opacity-80 transition-opacity group-hover:opacity-100 dark:block"
+            className="hidden h-4 w-auto opacity-80 transition-opacity group-hover:opacity-100 dark:block"
           />
           {/* eslint-enable @next/next/no-img-element */}
         </a>

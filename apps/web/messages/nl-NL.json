@@ -9780,7 +9780,6 @@
       },
       "rolesManager": {
         "custom": "Aangepast",
-        "memberCount": "{count, plural, one {# lid} other {# leden}}",
         "edit": "Bewerken",
         "view": "Bekijken",
         "permissions": "Rechten",

@@ -9780,7 +9780,6 @@
       },
       "rolesManager": {
         "custom": "Benutzerdefiniert",
-        "memberCount": "{count, plural, one {# Mitglied} other {# Mitglieder}}",
         "edit": "Bearbeiten",
         "view": "Ansehen",
         "permissions": "Berechtigungen",

@@ -79,15 +79,21 @@ export function PlayfulTemplate({
 
         {/* Overlapping logo card */}
         <div className="mx-auto max-w-5xl px-6">
-          <div className="relative -mt-12 flex size-24 items-center justify-center overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:size-28">
+          {/* An uploaded logo sets its own shape: it sits on the hero as is,
+              with only a soft shadow. The initial fallback keeps the framed card. */}
+          <div
+            className={
+              logo
+                ? "relative -mt-12 flex size-24 items-center justify-center sm:size-28"
+                : "relative -mt-12 flex size-24 items-center justify-center overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:size-28"
+            }
+          >
             {logo ? (
-              <div
-                className="size-full"
-                style={{
-                  backgroundImage: `url(${logo})`,
-                  backgroundSize: "cover",
-                  backgroundPosition: "center",
-                }}
+              // eslint-disable-next-line @next/next/no-img-element -- workspace logo from storage
+              <img
+                src={logo}
+                alt={workspace.name}
+                className="size-full object-contain drop-shadow-lg"
               />
             ) : (
               <span
@@ -150,9 +156,9 @@ export function PlayfulTemplate({
                 <span
                   aria-hidden
                   className="flex size-9 items-center justify-center rounded-xl"
-                  style={{ backgroundColor: accent, color: readableInk(accent) }}
+                  style={{ backgroundColor: accent }}
                 >
-                  <Briefcase className="size-4" />
+                  <Briefcase className="size-4 text-white" />
                 </span>
                 <h2 className="text-lg font-semibold">
                   {config.overview.title}

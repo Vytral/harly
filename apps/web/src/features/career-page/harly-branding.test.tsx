@@ -49,7 +49,7 @@ describe("Remove Harly branding on candidate-facing footers", () => {
   it("shows Powered by Harly on the careers footer by default", () => {
     const markup = careerFooter(withSocials(config));
     expect(markup).toContain("Powered by");
-    expect(markup).toContain("harly-full-black.svg");
+    expect(markup).toContain("harly-wordmark-black.svg");
   });
 
   it("removes the credit from the careers footer and keeps the socials", () => {

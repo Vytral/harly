@@ -95,9 +95,6 @@ export function RolesManager({ roles }: { roles: RoleSummary[] }) {
                       {role.isBuiltin ? t("builtIn") : t("custom")}
                     </Badge>
                   </div>
-                  <p className="mt-0.5 text-caption tabular-nums text-soft-ink">
-                    {t("memberCount", { count: role.memberCount })}
-                  </p>
                   {role.isBuiltin && isBuiltinRole(role.key) ? (
                     <p className="mt-0.5 text-caption text-soft-ink">
                       {BUILTIN_ROLE_DESCRIPTIONS[role.key]}
