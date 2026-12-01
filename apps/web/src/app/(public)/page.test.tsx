@@ -41,7 +41,7 @@ describe("public home page", () => {
     resolveSignedInRootRoute.mockResolvedValue("/dashboard");
 
     await expect(
-      HomePage(),
+      HomePage({ searchParams: Promise.resolve({}) }),
     ).rejects.toThrow("redirect:/dashboard");
 
     expect(redirect).toHaveBeenCalledWith("/dashboard");
@@ -68,7 +68,7 @@ describe("public home page", () => {
       config: { template: "minimal" },
     });
 
-    const page = (await HomePage()) as ReactElement<{ children: ReactElement<{ boardRoot: string; jobs: Array<{ slug: string }> }>[] }>;
+    const page = (await HomePage({ searchParams: Promise.resolve({}) })) as ReactElement<{ children: ReactElement<{ boardRoot: string; jobs: Array<{ slug: string }> }>[] }>;
     const board = page.props.children[0];
 
     expect(redirect).not.toHaveBeenCalled();

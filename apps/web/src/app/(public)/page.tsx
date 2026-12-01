@@ -23,14 +23,14 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 type HomePageProps = {
-  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-export default async function HomePage({ searchParams }: HomePageProps = {}) {
+export default async function HomePage({ searchParams }: HomePageProps) {
   // Signed-in staff belong in the app, not on the public board, unless they
   // opened the board on purpose from the app (`?preview=1`, see
   // staffBoardPreviewHref).
-  const previewing = Boolean((await searchParams)?.[BOARD_PREVIEW_PARAM]);
+  const previewing = Boolean((await searchParams)[BOARD_PREVIEW_PARAM]);
   if (!previewing) {
     const signedInRoute = await resolveSignedInRootRoute();
     if (signedInRoute) redirect(signedInRoute as Route);
