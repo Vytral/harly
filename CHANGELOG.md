@@ -97,6 +97,7 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - Inbound email attachments are no longer dropped on local storage, and the per-recipient portal magic-link limit now applies.
 - Drafts in the Offers inbox no longer show a respond-by date, and completed tasks no longer show red overdue dates.
 - The Jobs list total reads "8 jobs" instead of "Total 8 8 items".
+- Sign-in pages no longer log hydration and script errors when a password manager such as Keeper adds its icons to the form. The language selector on sign-in, portal and onboarding screens is a compact menu instead of a stretched native list.
 - Members who still hold the legacy `member` role show and act as Recruiter; their role select is no longer blank and role counts are correct. Previously they had no permissions at all.
 - The candidate portal honours "Show hiring team" and no longer shows interviewer names and photos when it is off.
 - Documents show the linked candidate's or job's name instead of "Candidate", and a file that can't be previewed shows a download option instead of an internal error and storage URL. The same applies to resumes.
