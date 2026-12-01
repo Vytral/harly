@@ -118,7 +118,7 @@ export function PlayfulPositions({
             <Link
               key={job.id}
               href={`${boardRoot}/jobs/${job.slug}` as Route}
-              className="group grid grid-cols-1 items-center gap-2 py-5 transition-colors duration-150 hover:bg-zinc-50/80 dark:hover:bg-zinc-800/50 sm:grid-cols-[1fr_auto_auto_auto] sm:gap-6 sm:px-2"
+              className="group grid grid-cols-1 items-center gap-1 py-4 sm:py-5 transition-colors duration-150 hover:bg-zinc-50/80 dark:hover:bg-zinc-800/50 sm:grid-cols-[1fr_auto_auto_auto] sm:gap-6 sm:px-2"
             >
               <span className="flex items-center gap-2 text-lg font-medium tracking-tight text-zinc-900 dark:text-zinc-100">
                 {job.title}
@@ -127,13 +127,17 @@ export function PlayfulPositions({
                   style={{ color: accent }}
                 />
               </span>
-              <span className="text-sm text-zinc-500 dark:text-zinc-400">
+              {/* Mobile: one meta line under the title. */}
+              <span className="text-sm text-zinc-600 sm:hidden dark:text-zinc-400">
+                {[job.department ?? t("notSpecified"), jobType(job, labels), jobLocation(job, labels)].join(" · ")}
+              </span>
+              <span className="hidden text-sm text-zinc-600 sm:inline dark:text-zinc-400">
                 {job.department ?? t("notSpecified")}
               </span>
-              <span className="text-sm text-zinc-500 dark:text-zinc-400">
+              <span className="hidden text-sm text-zinc-600 sm:inline dark:text-zinc-400">
                 {jobType(job, labels)}
               </span>
-              <span className="text-sm text-zinc-500 dark:text-zinc-400">
+              <span className="hidden text-sm text-zinc-600 sm:inline dark:text-zinc-400">
                 {jobLocation(job, labels)}
               </span>
             </Link>
