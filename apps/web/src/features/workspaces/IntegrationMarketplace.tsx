@@ -116,7 +116,7 @@ function IntegrationRow({
             </span>
           ) : null}
         </span>
-        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+        <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
           {integration.description}
         </span>
       </span>
