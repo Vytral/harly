@@ -203,6 +203,12 @@ These actions run through the same code as the pipeline, the API and MCP: the
 workflow creator needs the same permission (`candidates:move`, `candidates:edit`,
 and `candidates:reject` for a rejection) and access to the job.
 
+**Move stage** emails the candidate the stage update when the move is forward
+and the destination stage has candidate updates on, the same rule as the REST
+API. It has no per-step switch; turn the stage's setting off to keep a workflow
+quiet. Moves made by people in the dashboard are quiet unless they choose to
+email the candidate.
+
 **Move stage** targets a stage in this order of preference:
 
 - `toStageId`: an exact stage of the application's job.
