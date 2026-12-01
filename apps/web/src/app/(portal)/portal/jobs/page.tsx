@@ -88,7 +88,7 @@ export default async function PortalJobsPage() {
 
   return (
     <PortalShell>
-      <div className="stagger-in mx-auto max-w-3xl space-y-8">
+      <div className="stagger-in space-y-8">
         <header className="pt-2">
           <h1 className="text-[28px] font-semibold tracking-tight text-near-ink">{t("title")}</h1>
           <p className="mt-1 text-[15px] text-soft-ink">
@@ -109,7 +109,7 @@ export default async function PortalJobsPage() {
             {depts.map((dept) => (
               <section key={dept} aria-labelledby={`dept-${dept}`}>
                 <div className="mb-3 flex items-center gap-3">
-                  <h2 id={`dept-${dept}`} className="text-[13px] font-semibold uppercase tracking-wider text-soft-ink">
+                  <h2 id={`dept-${dept}`} className="text-title font-semibold text-near-ink">
                     {dept === OTHER_DEPARTMENT ? t("otherDepartment") : dept}
                   </h2>
                   <div className="h-px flex-1 bg-hairline" />

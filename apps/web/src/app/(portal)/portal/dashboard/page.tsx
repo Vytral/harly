@@ -246,7 +246,7 @@ export default async function PortalDashboardPage() {
 
             {team.size > 0 ? (
               <section className="rounded-2xl border border-hairline bg-card p-5">
-                <h2 className="text-[13px] font-semibold uppercase tracking-wider text-soft-ink">{t("hiringTeam")}</h2>
+                <h2 className="text-title font-semibold text-near-ink">{t("hiringTeam")}</h2>
                 <ul className="mt-3 space-y-3">
                   {[...team.values()].slice(0, 6).map((member) => (
                     <li key={member.name} className="flex items-center gap-3">

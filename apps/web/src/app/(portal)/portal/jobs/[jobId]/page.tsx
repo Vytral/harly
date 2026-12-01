@@ -120,7 +120,7 @@ export default async function JobDetailPage({ params }: PageProps) {
 
   return (
     <PortalShell>
-      <div className="mx-auto max-w-2xl space-y-6">
+      <div className="max-w-3xl space-y-6">
         <Link
           href="/portal/jobs"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"

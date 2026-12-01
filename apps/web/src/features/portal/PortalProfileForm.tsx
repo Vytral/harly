@@ -88,7 +88,7 @@ export function PortalProfileForm({ profile }: { profile: ProfileData }) {
     <form onSubmit={save} className="space-y-6">
       {/* Basic info */}
       <fieldset className="space-y-4">
-        <legend className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        <legend className="text-title font-semibold text-near-ink">
           {t("basicInfo")}
         </legend>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -152,7 +152,7 @@ export function PortalProfileForm({ profile }: { profile: ProfileData }) {
 
       {/* Online profiles */}
       <fieldset className="space-y-4">
-        <legend className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        <legend className="text-title font-semibold text-near-ink">
           {t("onlineProfiles")}
         </legend>
 

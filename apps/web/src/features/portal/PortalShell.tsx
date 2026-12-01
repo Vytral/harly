@@ -52,15 +52,12 @@ export function PortalShellClient({
         unreadNotificationCount={unreadNotificationCount}
         signOutForm={signOutForm}
       />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-4 pb-12 sm:px-6 md:pt-8">
+      {/* One content width for every portal page (header and footer match). */}
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-12 sm:px-6 md:pt-8">
         {children}
       </main>
       <PortalFooter
         orgName={orgName}
-        orgLogo={orgLogo}
-        orgFullLogoUrl={orgFullLogoUrl}
-        orgFullLogoDarkUrl={orgFullLogoDarkUrl}
-        orgColor={orgColor}
         socials={socials}
         legalLinks={legalLinks}
         year={year}
