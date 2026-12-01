@@ -261,7 +261,8 @@
       "myCalendar": "Mi calendario",
       "needsOutcome": "Falta registrar el resultado",
       "noMoreToday": "No quedan más entrevistas hoy.",
-      "ended": "Terminó {date}"
+      "ended": "Terminó {date}",
+      "interviewer": "Entrevistador"
     },
     "inboxCard": {
       "waitingTitle": "Esperando tu aprobación",
@@ -400,7 +401,8 @@
       "offerAcceptance": "Aceptación de ofertas",
       "vsPrevious": "frente a los 14 días anteriores",
       "emptyTitle": "Las tendencias aparecerán con las primeras postulaciones",
-      "emptyText": "Cuando recibas postulaciones, verás las postulaciones, entrevistas y contrataciones de los últimos 14 días."
+      "emptyText": "Cuando recibas postulaciones, verás las postulaciones, entrevistas y contrataciones de los últimos 14 días.",
+      "period": "Últimos 14 días, frente a los 14 anteriores"
     },
     "harlyAI": {
       "candidateHeading": "¿Qué necesitas saber sobre {name}?",
@@ -775,9 +777,9 @@
       }
     },
     "noMovement": {
-      "pastSlaTitle": "Fuera del SLA de la etapa",
+      "pastSlaTitle": "Fuera del plazo de la etapa",
       "viewAll": "Ver todo",
-      "daysOverSla": "{days} d / SLA {sla} d",
+      "daysOverSla": "{days} d / plazo {sla} d",
       "more": "{count, plural, one {# más fuera del plazo} other {# más fuera del plazo}}"
     }
   },
@@ -5098,7 +5100,7 @@
         "application": "Postulación",
         "applied": "Se postuló el <date></date>",
         "stage": "Etapa",
-        "daysInStage": "{days, plural, one {# día} other {# días}} en la etapa · SLA {sla} d",
+        "daysInStage": "{days, plural, one {# día} other {# días}} en la etapa · plazo {sla} d",
         "overSlaTitle": "Superó el límite de {days} días de esta etapa",
         "outcome": "Resultado",
         "by": "por {name}",
@@ -7465,7 +7467,7 @@
         "fitWeak": "Encaje bajo",
         "scored": "Puntuado",
         "fitTooltip": "{engine} da a este candidato un encaje de {score}/100. Es una sugerencia, no una decisión.",
-        "stuckDays": "Fuera de SLA: {days} d",
+        "stuckDays": "Fuera de plazo: {days} d",
         "days": "{days} d",
         "openProfile": "Abrir perfil de {name}",
         "featuredReferral": "Referido destacado",
@@ -7640,7 +7642,7 @@
         "emailCandidates": "Enviar correo a los candidatos",
         "publicNameLabel": "Se muestra a los candidatos como",
         "publicNameHelp": "Los candidatos ven este nombre en el portal y en los correos. Déjalo vacío para mostrar el nombre de la etapa.",
-        "slaLabel": "Plazo (SLA)",
+        "slaLabel": "Plazo de la etapa",
         "slaPlaceholder": "14",
         "slaUnit": "días",
         "slaHelp": "Un candidato activo que permanece aquí tanto tiempo se marca como sin avance. Déjalo vacío para usar el valor predeterminado de 14 días."

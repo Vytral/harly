@@ -261,7 +261,8 @@
       "myCalendar": "Mon calendrier",
       "needsOutcome": "Résultat à saisir",
       "noMoreToday": "Plus aucun entretien aujourd’hui.",
-      "ended": "Terminé {date}"
+      "ended": "Terminé {date}",
+      "interviewer": "Membre du jury"
     },
     "inboxCard": {
       "waitingTitle": "En attente de votre approbation",
@@ -400,7 +401,8 @@
       "offerAcceptance": "Acceptation des offres",
       "vsPrevious": "par rapport aux 14 jours précédents",
       "emptyTitle": "Les tendances apparaîtront avec vos premières candidatures",
-      "emptyText": "Dès que des personnes auront postulé, vous verrez les candidatures, entretiens et recrutements des 14 derniers jours."
+      "emptyText": "Dès que des personnes auront postulé, vous verrez les candidatures, entretiens et recrutements des 14 derniers jours.",
+      "period": "14 derniers jours, par rapport aux 14 jours précédents"
     },
     "harlyAI": {
       "candidateHeading": "Que souhaitez-vous savoir sur {name} ?",
@@ -775,9 +777,9 @@
       }
     },
     "noMovement": {
-      "pastSlaTitle": "SLA d’étape dépassé",
+      "pastSlaTitle": "Délai de l’étape dépassé",
       "viewAll": "Tout voir",
-      "daysOverSla": "{days} j / SLA {sla} j",
+      "daysOverSla": "{days} j / délai {sla} j",
       "more": "{count, plural, one {# autre hors délai} other {# autres hors délai}}"
     }
   },
@@ -5098,7 +5100,7 @@
         "application": "Candidature",
         "applied": "Reçue le <date></date>",
         "stage": "Étape",
-        "daysInStage": "{days, plural, one {# jour} other {# jours}} dans l’étape · SLA {sla} j",
+        "daysInStage": "{days, plural, one {# jour} other {# jours}} dans l’étape · délai {sla} j",
         "overSlaTitle": "Délai de {days} j de cette étape dépassé",
         "outcome": "Résultat",
         "by": "par {name}",
@@ -7465,7 +7467,7 @@
         "fitWeak": "Peu adapté",
         "scored": "Noté",
         "fitTooltip": "{engine} attribue une adéquation de {score}/100. Il s’agit d’une suggestion, pas d’une décision.",
-        "stuckDays": "Hors SLA : {days} j",
+        "stuckDays": "Délai dépassé : {days} j",
         "days": "{days} j",
         "openProfile": "Ouvrir le profil de {name}",
         "featuredReferral": "Recommandation en vedette",
@@ -7640,7 +7642,7 @@
         "emailCandidates": "Envoyer un e-mail aux candidats",
         "publicNameLabel": "Affiché aux candidats sous le nom",
         "publicNameHelp": "Les candidats voient ce nom dans le portail et dans les e-mails. Laissez vide pour afficher le nom de l’étape.",
-        "slaLabel": "Délai limite (SLA)",
+        "slaLabel": "Délai de l’étape",
         "slaPlaceholder": "14",
         "slaUnit": "jours",
         "slaHelp": "Un candidat actif qui reste aussi longtemps ici est signalé comme sans mouvement. Laissez vide pour la valeur par défaut de 14 jours."

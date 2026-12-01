@@ -261,7 +261,8 @@
       "myCalendar": "Mijn agenda",
       "needsOutcome": "Uitkomst nodig",
       "noMoreToday": "Vandaag geen gesprekken meer.",
-      "ended": "Afgelopen op {date}"
+      "ended": "Afgelopen op {date}",
+      "interviewer": "Interviewer"
     },
     "inboxCard": {
       "waitingTitle": "Wacht op je goedkeuring",
@@ -400,7 +401,8 @@
       "offerAcceptance": "Acceptatie van aanbiedingen",
       "vsPrevious": "vergeleken met de vorige 14 dagen",
       "emptyTitle": "Trends verschijnen zodra de eerste sollicitaties binnenkomen",
-      "emptyText": "Zodra kandidaten solliciteren, zie je de sollicitaties, gesprekken en aannames van de afgelopen 14 dagen."
+      "emptyText": "Zodra kandidaten solliciteren, zie je de sollicitaties, gesprekken en aannames van de afgelopen 14 dagen.",
+      "period": "Afgelopen 14 dagen, vergeleken met de 14 dagen ervoor"
     },
     "harlyAI": {
       "candidateHeading": "Wat wil je weten over {name}?",
@@ -775,10 +777,10 @@
       }
     },
     "noMovement": {
-      "pastSlaTitle": "Voorbij de SLA van de fase",
+      "pastSlaTitle": "Voorbij de termijn van de fase",
       "viewAll": "Alles bekijken",
-      "daysOverSla": "{days}d / SLA {sla}d",
-      "more": "{count, plural, one {# meer over de SLA} other {# meer over de SLA}}"
+      "daysOverSla": "{days} d / termijn {sla} d",
+      "more": "{count, plural, one {# meer over de termijn} other {# meer over de termijn}}"
     }
   },
   "accessLogin": {
@@ -5098,7 +5100,7 @@
         "application": "Sollicitatie",
         "applied": "Gesolliciteerd op <date></date>",
         "stage": "Fase",
-        "daysInStage": "{days, plural, one {# dag} other {# dagen}} in fase · SLA {sla} d",
+        "daysInStage": "{days, plural, one {# dag} other {# dagen}} in fase · termijn {sla} d",
         "overSlaTitle": "Voorbij de limiet van {days} dagen voor deze fase",
         "outcome": "Uitkomst",
         "by": "door {name}",
@@ -7465,7 +7467,7 @@
         "fitWeak": "Zwakke match",
         "scored": "Beoordeeld",
         "fitTooltip": "{engine} geeft dit een match van {score}/100. Dat is een suggestie, geen beslissing.",
-        "stuckDays": "Over de SLA: {days}d",
+        "stuckDays": "Over de termijn: {days} d",
         "days": "{days} d",
         "openProfile": "Profiel van {name} openen",
         "featuredReferral": "Uitgelichte aanbeveling",
@@ -7640,7 +7642,7 @@
         "emailCandidates": "Kandidaten mailen",
         "publicNameLabel": "Getoond aan kandidaten als",
         "publicNameHelp": "Kandidaten zien deze naam in het portaal en in e-mails. Laat leeg om de fasenaam te tonen.",
-        "slaLabel": "Termijn (SLA)",
+        "slaLabel": "Termijn van de fase",
         "slaPlaceholder": "14",
         "slaUnit": "dagen",
         "slaHelp": "Een actieve kandidaat die zo lang hier blijft, wordt gemarkeerd als geen voortgang. Laat leeg voor de standaard van 14 dagen."
