@@ -187,6 +187,7 @@ export function OffersPanel({
                           {needsApproval ? (
                             <Button
                               size="sm"
+                              variant="outline"
                               disabled={isPending}
                               onClick={() => setDialog({ kind: "request", offer })}
                             >
@@ -196,6 +197,7 @@ export function OffersPanel({
                           ) : (
                             <Button
                               size="sm"
+                              variant="outline"
                               disabled={isPending}
                               onClick={() =>
                                 offerSignatureChannel === "native"
@@ -215,6 +217,7 @@ export function OffersPanel({
                             <>
                               <Button
                                 size="sm"
+                                variant="outline"
                                 disabled={isPending}
                                 onClick={() =>
                                   run(
@@ -259,6 +262,7 @@ export function OffersPanel({
                         <>
                           <Button
                             size="sm"
+                            variant="outline"
                             disabled={isPending}
                             onClick={() =>
                               run(
