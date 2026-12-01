@@ -12,21 +12,25 @@ import { pageContainer } from "@/components/dashboard/header-styles";
 import { isNavActive, type NavItem } from "@/components/dashboard/nav-items";
 
 /**
- * Secondary navigation under the header pills (Deel's "People / Org chart /
- * Time off" row). It scrolls away with the page (only the top row is sticky)
- * and its links start at the content edge. No section label: the active pill
- * above already names the section. Active item takes a soft ink-tinted fill,
- * so it reads on the lime wash in light and dark. On phones the links scroll
- * horizontally instead of wrapping.
+ * Secondary navigation under the header pills: the section's name on the left
+ * (at the content edge) and its icon + label links centred under the pills,
+ * Harly's original "mini sections in the middle of the nav". It scrolls away
+ * with the page (only the top row is sticky) and shares the page container.
+ * The active item takes a soft ink-tinted fill, so it reads on the lime wash in
+ * light and dark. Below md the title drops and the links scroll horizontally
+ * instead of wrapping.
  */
 export function SubNav({
   label,
+  icon: SectionIcon,
   items,
   pathname,
   counts,
 }: {
-  /** Section name, used for the nav landmark's accessible name. */
+  /** Section name: the title on the left and the nav landmark's accessible name. */
   label: string;
+  /** The section's own icon, shown before the title. */
+  icon?: NavItem["icon"];
   items: NavItem[];
   pathname: string;
   counts: Record<string, number>;
@@ -35,7 +39,19 @@ export function SubNav({
   const reduceMotion = useReducedMotion();
   const searchParams = useSearchParams();
   return (
-    <div className={cn(pageContainer, "flex h-12 items-center")}>
+    <div
+      className={cn(
+        pageContainer,
+        "grid h-12 grid-cols-[minmax(0,1fr)] items-center md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-4",
+      )}
+    >
+      <p
+        aria-hidden="true"
+        className="hidden min-w-0 items-center gap-2 truncate text-title font-semibold text-near-ink md:flex"
+      >
+        {SectionIcon ? <SectionIcon className="size-4 shrink-0 text-soft-ink" strokeWidth={1.8} /> : null}
+        {label}
+      </p>
       <nav
         aria-label={t("sections", { label })}
         className="scrollbar-hide flex min-w-0 items-center gap-1 overflow-x-auto"
@@ -75,6 +91,8 @@ export function SubNav({
           })}
         </LayoutGroup>
       </nav>
+      {/* Mirrors the title column so the links sit on the true centre line. */}
+      <span aria-hidden="true" className="hidden md:block" />
     </div>
   );
 }
