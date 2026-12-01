@@ -7398,7 +7398,7 @@
         "actions": {
           "requestApproval": "Request approval",
           "send": "Send",
-          "extend": "Extend",
+          "extend": "Extend deadline",
           "view": "View",
           "waiting": "Waiting on approver"
         }
