@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 
+import { IconTile as SharedIconTile } from "@/components/ui/icon-tile";
 import { cn } from "@/lib/utils";
 
 /**
@@ -13,11 +14,13 @@ type IconType = ComponentType<{ className?: string }>;
 
 /**
  * The soft rounded tile that carries a section's icon: one icon per card or
- * section, never per row. `tone="sage"` is the warmer variant used on cards
- * that represent a thing (a role, a policy) rather than a settings section.
+ * section, never per row. It is the shared IconTile at settings sizes
+ * (32 / 40 / 44 px), so card headers and settings sections share one style.
+ * `tone="sage"` is the warmer variant for cards that represent a thing (a
+ * role, a policy) rather than a settings section.
  */
 export function IconTile({
-  icon: Icon,
+  icon,
   size = "md",
   tone = "snow",
   className,
@@ -28,25 +31,12 @@ export function IconTile({
   className?: string;
 }) {
   return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        "grid shrink-0 place-items-center",
-        size === "lg"
-          ? "size-11 rounded-2xl"
-          : size === "sm"
-            ? "size-8 rounded-[var(--radius-btn)]"
-            : "size-10 rounded-[var(--radius-btn)]",
-        tone === "sage"
-          ? "bg-sage-wash text-sage-ink ring-1 ring-sage-ink/10"
-          : "border border-hairline bg-pure-snow text-near-ink shadow-[0_1px_2px_rgba(23,23,23,0.04)]",
-        className,
-      )}
-    >
-      <Icon
-        className={size === "lg" ? "size-6" : size === "sm" ? "size-4" : "size-5"}
-      />
-    </span>
+    <SharedIconTile
+      icon={icon}
+      tone={tone}
+      size={size === "lg" ? "2xl" : size === "sm" ? "md" : "xl"}
+      className={className}
+    />
   );
 }
 

@@ -28,6 +28,7 @@ function branding(overrides: Partial<WorkspaceBoardBranding> = {}): WorkspaceBoa
     legalConfigured: false,
     consentCheckboxText: null,
     legalPages: null,
+    hideHarlyBranding: false,
     ...overrides,
   };
 }
