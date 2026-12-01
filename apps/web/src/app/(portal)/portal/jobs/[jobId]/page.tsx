@@ -21,6 +21,7 @@ import { normalizeJobApplicationConfig } from "@/features/jobs/config";
 import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import { resolveApplicationConsentText } from "@/features/applications/consent";
 import { RichBody } from "@/features/career-page/RichBody";
+import { DollarSignIcon, MapPinIcon } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -117,10 +118,11 @@ export default async function JobDetailPage({ params }: PageProps) {
   );
 
   const salary = formatCompensation(job, locale, tMeta);
+  const workplace = labels.distinctWorkplace(job);
 
   return (
     <PortalShell>
-      <div className="max-w-3xl space-y-6">
+      <div className="mx-auto max-w-2xl space-y-6">
         <Link
           href="/portal/jobs"
           className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
@@ -135,9 +137,25 @@ export default async function JobDetailPage({ params }: PageProps) {
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
             {job.title}
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {[...labels.jobMeta(job), salary].filter(Boolean).join(" · ")}
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+            {job.department && <span>{job.department}</span>}
+            {job.location && (
+              <span className="flex items-center gap-1">
+                <MapPinIcon className="size-3.5" />
+                {job.location}
+              </span>
+            )}
+            {workplace && <span>{workplace}</span>}
+            {job.employmentType && (
+              <span>{labels.employmentType(job.employmentType)}</span>
+            )}
+            {salary && (
+              <span className="flex items-center gap-1">
+                <DollarSignIcon className="size-3.5" />
+                {salary}
+              </span>
+            )}
+          </div>
         </div>
 
         {job.description && (

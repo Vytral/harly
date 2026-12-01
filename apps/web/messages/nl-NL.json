@@ -2775,7 +2775,15 @@
         "unavailableTitle": "Kandidatenportaal niet beschikbaar",
         "unavailableBody": "Ga naar de vacaturepagina van het bedrijf waarop je hebt gesolliciteerd en open daar het kandidatenportaal.",
         "welcomeBack": "Welkom terug",
-        "signInSubtitle": "Log in om te zien hoe het met je sollicitaties staat."
+        "signInSubtitle": "Log in om te zien hoe het met je sollicitaties staat.",
+        "fallbackOrgName": "Vacatureportaal",
+        "fallbackTagline": "Log in om je sollicitaties bij te houden en open kansen te bekijken.",
+        "fallbackDepartments": {
+          "engineering": "Engineering",
+          "design": "Design",
+          "product": "Product"
+        },
+        "poweredBy": "Mogelijk gemaakt door <b>Harly</b>"
       }
     },
     "portalMagic": {
@@ -2784,7 +2792,8 @@
         "title": "Confirm sign-in",
         "description": "Select the button to sign in to the candidate portal. This link works once.",
         "missingToken": "This sign-in link is incomplete. Request a new one.",
-        "confirm": "Sign in"
+        "confirm": "Sign in",
+        "backToLogin": "Terug naar inloggen"
       }
     },
     "portalNotifications": {
@@ -7994,11 +8003,6 @@
       },
       "PortalShellServer": {
         "orgFallback": "Vacatures"
-      },
-      "authShell": {
-        "fallbackName": "Kandidatenportaal",
-        "backToSignIn": "Terug naar inloggen",
-        "poweredBy": "Mogelijk gemaakt door <b>Harly</b>"
       }
     },
     "rejectionReasons": {

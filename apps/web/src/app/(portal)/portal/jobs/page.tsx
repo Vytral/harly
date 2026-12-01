@@ -14,6 +14,8 @@ import { PortalShell } from "@/features/portal/PortalShellServer";
 import {
   BriefcaseIcon,
   ChevronRightIcon,
+  DollarSignIcon,
+  MapPinIcon,
 } from "lucide-react";
 import { StatusPill } from "@/components/ui/status-pill";
 import { PortalEmptyState } from "@/features/portal/PortalEmptyState";
@@ -88,7 +90,7 @@ export default async function PortalJobsPage() {
 
   return (
     <PortalShell>
-      <div className="stagger-in space-y-8">
+      <div className="stagger-in mx-auto max-w-3xl space-y-8">
         <header className="pt-2">
           <h1 className="text-[28px] font-semibold tracking-tight text-near-ink">{t("title")}</h1>
           <p className="mt-1 text-[15px] text-soft-ink">
@@ -109,7 +111,7 @@ export default async function PortalJobsPage() {
             {depts.map((dept) => (
               <section key={dept} aria-labelledby={`dept-${dept}`}>
                 <div className="mb-3 flex items-center gap-3">
-                  <h2 id={`dept-${dept}`} className="text-title font-semibold text-near-ink">
+                  <h2 id={`dept-${dept}`} className="text-[13px] font-semibold uppercase tracking-wider text-soft-ink">
                     {dept === OTHER_DEPARTMENT ? t("otherDepartment") : dept}
                   </h2>
                   <div className="h-px flex-1 bg-hairline" />
@@ -118,6 +120,7 @@ export default async function PortalJobsPage() {
                 <ul className="space-y-2.5">
                   {byDept[dept].map((job) => {
                     const salary = formatCompensation(job, locale, tMeta);
+                    const workplace = labels.distinctWorkplace(job);
                     const applicationId = appliedByJob.get(job.id);
                     return (
                       <li key={job.id}>
@@ -134,9 +137,22 @@ export default async function PortalJobsPage() {
                                 </StatusPill>
                               ) : null}
                             </div>
-                            <p className="mt-1.5 text-[13px] text-soft-ink">
-                              {[...labels.jobMeta({ ...job, department: null }), salary].filter(Boolean).join(" · ")}
-                            </p>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-soft-ink">
+                              {job.location ? (
+                                <span className="inline-flex items-center gap-1">
+                                  <MapPinIcon className="size-3.5" />
+                                  {job.location}
+                                </span>
+                              ) : null}
+                              {workplace ? <span>{workplace}</span> : null}
+                              {job.employmentType ? <span>{labels.employmentType(job.employmentType)}</span> : null}
+                              {salary ? (
+                                <span className="inline-flex items-center gap-1">
+                                  <DollarSignIcon className="size-3.5" />
+                                  {salary}
+                                </span>
+                              ) : null}
+                            </div>
                           </div>
                           <ChevronRightIcon className="size-4 shrink-0 text-soft-ink transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-near-ink" />
                         </Link>

@@ -17,7 +17,6 @@ import {
   HouseIcon,
 } from "lucide-react";
 import { CountBadge } from "@/components/dashboard/CountBadge";
-import { headerRoundButton } from "@/components/dashboard/header-styles";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,6 +25,13 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+
+/**
+ * The portal's round header buttons (bell, avatar): translucent white at rest,
+ * solid white when hovered, open or on their page.
+ */
+const portalRoundButton =
+  "relative inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-pure-snow/60 text-near-ink/80 transition-colors duration-150 ease-out hover:bg-pure-snow hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink data-[state=open]:bg-pure-snow data-[state=open]:text-near-ink";
 
 type PortalTopNavProps = {
   orgName: string;
@@ -146,7 +152,7 @@ export function PortalTopNav({
         data-scrolled={scrolled || undefined}
         className="sticky top-0 z-40 border-b border-transparent transition-[background-color,border-color] duration-[var(--motion-base)] ease-out data-[scrolled]:border-hairline data-[scrolled]:bg-warm-paper/85 data-[scrolled]:backdrop-blur-md"
       >
-        <header className="mx-auto grid h-16 max-w-5xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 sm:px-6 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+        <header className="mx-auto grid h-16 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 sm:px-6 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <Link
             href={"/portal/dashboard" as Route}
             className="flex min-w-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
@@ -190,7 +196,7 @@ export function PortalTopNav({
             <Link
               href={"/portal/notifications" as Route}
               aria-label={unread > 0 ? t("unreadNotifications", { count: unread }) : t("notifications")}
-              className={cn(headerRoundButton, "max-md:hidden", isActive(pathname, "/portal/notifications") && "bg-row-wash")}
+              className={cn(portalRoundButton, "max-md:hidden", isActive(pathname, "/portal/notifications") && "bg-pure-snow text-near-ink")}
             >
               <BellIcon className="size-[18px]" />
               <CountBadge count={unread} placement="corner" />

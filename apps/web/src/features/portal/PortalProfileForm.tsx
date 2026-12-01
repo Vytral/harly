@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { GithubIcon } from "@/components/ui/icons/GithubIcon";
 import { LinkedinLogo } from "@/components/ui/icons/brands";
+import { GlobeIcon, MapPinIcon, PhoneIcon, UserIcon } from "lucide-react";
 
 type ProfileData = {
   firstName: string;
@@ -88,7 +89,7 @@ export function PortalProfileForm({ profile }: { profile: ProfileData }) {
     <form onSubmit={save} className="space-y-6">
       {/* Basic info */}
       <fieldset className="space-y-4">
-        <legend className="text-title font-semibold text-near-ink">
+        <legend className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
           {t("basicInfo")}
         </legend>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -116,34 +117,49 @@ export function PortalProfileForm({ profile }: { profile: ProfileData }) {
         </Field>
 
         <Field label={t("headline")} id="headline">
-          <input
-            id="headline"
-            className={inputClass}
-            value={form.headline ?? ""}
-            onChange={(e) => set("headline", e.target.value)}
-            placeholder={t("headlinePlaceholder")}
-          />
+          <div className="relative">
+            <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center">
+              <UserIcon className="size-4 text-muted-foreground" />
+            </div>
+            <input
+              id="headline"
+              className={cn(inputClass, "pl-9")}
+              value={form.headline ?? ""}
+              onChange={(e) => set("headline", e.target.value)}
+              placeholder={t("headlinePlaceholder")}
+            />
+          </div>
         </Field>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("phone")} id="phone">
-            <input
-              id="phone"
-              type="tel"
-              className={inputClass}
-              value={form.phone ?? ""}
-              onChange={(e) => set("phone", e.target.value)}
-              placeholder={t("phonePlaceholder")}
-            />
+            <div className="relative">
+              <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center">
+                <PhoneIcon className="size-4 text-muted-foreground" />
+              </div>
+              <input
+                id="phone"
+                type="tel"
+                className={cn(inputClass, "pl-9")}
+                value={form.phone ?? ""}
+                onChange={(e) => set("phone", e.target.value)}
+                placeholder={t("phonePlaceholder")}
+              />
+            </div>
           </Field>
           <Field label={t("location")} id="location">
-            <input
-              id="location"
-              className={inputClass}
-              value={form.location ?? ""}
-              onChange={(e) => set("location", e.target.value)}
-              placeholder={t("locationPlaceholder")}
-            />
+            <div className="relative">
+              <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center">
+                <MapPinIcon className="size-4 text-muted-foreground" />
+              </div>
+              <input
+                id="location"
+                className={cn(inputClass, "pl-9")}
+                value={form.location ?? ""}
+                onChange={(e) => set("location", e.target.value)}
+                placeholder={t("locationPlaceholder")}
+              />
+            </div>
           </Field>
         </div>
       </fieldset>
@@ -152,7 +168,7 @@ export function PortalProfileForm({ profile }: { profile: ProfileData }) {
 
       {/* Online profiles */}
       <fieldset className="space-y-4">
-        <legend className="text-title font-semibold text-near-ink">
+        <legend className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
           {t("onlineProfiles")}
         </legend>
 
@@ -189,14 +205,19 @@ export function PortalProfileForm({ profile }: { profile: ProfileData }) {
             </div>
           </Field>
           <Field label={t("website")} id="website">
-            <input
-              id="website"
-              type="url"
-              className={inputClass}
-              value={form.websiteUrl ?? ""}
-              onChange={(e) => set("websiteUrl", e.target.value)}
-              placeholder="https://yoursite.com"
-            />
+            <div className="relative">
+              <div className="pointer-events-none absolute inset-y-0 left-3 flex items-center">
+                <GlobeIcon className="size-4 text-muted-foreground" />
+              </div>
+              <input
+                id="website"
+                type="url"
+                className={cn(inputClass, "pl-9")}
+                value={form.websiteUrl ?? ""}
+                onChange={(e) => set("websiteUrl", e.target.value)}
+                placeholder="https://yoursite.com"
+              />
+            </div>
           </Field>
         </div>
       </fieldset>

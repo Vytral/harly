@@ -12,6 +12,7 @@ import { formatOfferComp } from "@/features/offers/shared";
 import {
   CircleCheckIcon,
   CircleXIcon,
+  FileTextIcon,
 } from "lucide-react";
 
 type PortalOffer = {
@@ -107,12 +108,12 @@ export function PortalOfferSignCard({
   // no CTA. signedPending is stale here (refresh will clear it).
   if (offer.status === "accepted") {
     return (
-      <div className="rounded-[var(--radius-card)] bg-pure-snow p-5 shadow-[var(--shadow-card)]">
+      <div className="rounded-2xl border border-near-ink/30 bg-near-ink/5 p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="flex items-start gap-3">
-          <CircleCheckIcon className="size-5 shrink-0 text-success-olive" aria-hidden="true" />
+          <CircleCheckIcon className="size-6 shrink-0 text-near-ink" />
           <div>
-            <h2 className="text-heading font-semibold text-near-ink">{t("accepted")}</h2>
-            <p className="mt-1 text-body text-soft-ink">
+            <h2 className="text-lg font-semibold text-foreground">{t("accepted")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
               {t.rich("acceptedBody", { title: offer.title, strong: (chunks) => <strong>{chunks}</strong> })}
             </p>
             {termsBlock}
@@ -132,12 +133,12 @@ export function PortalOfferSignCard({
 
   if (offer.status === "declined") {
     return (
-      <div className="rounded-[var(--radius-card)] bg-pure-snow p-5 shadow-[var(--shadow-card)]">
+      <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="flex items-start gap-3">
-          <CircleXIcon className="size-5 shrink-0 text-danger-rust" aria-hidden="true" />
+          <CircleXIcon className="size-6 shrink-0 text-destructive" />
           <div>
-            <h2 className="text-heading font-semibold text-near-ink">{t("declined")}</h2>
-            <p className="mt-1 text-body text-soft-ink">
+            <h2 className="text-lg font-semibold text-foreground">{t("declined")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
               {t.rich("declinedBody", { title: offer.title, strong: (chunks) => <strong>{chunks}</strong> })}
             </p>
           </div>
@@ -148,12 +149,12 @@ export function PortalOfferSignCard({
 
   if (offer.status === "expired" || isExpired) {
     return (
-      <div className="rounded-[var(--radius-card)] bg-pure-snow p-5 shadow-[var(--shadow-card)]">
+      <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="flex items-start gap-3">
-          <CircleXIcon className="size-5 shrink-0 text-soft-ink" aria-hidden="true" />
+          <CircleXIcon className="size-6 shrink-0 text-muted-foreground" />
           <div>
-            <h2 className="text-heading font-semibold text-near-ink">{t("expired")}</h2>
-            <p className="mt-1 text-body text-soft-ink">
+            <h2 className="text-lg font-semibold text-foreground">{t("expired")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
               {t("expiredBody")}
             </p>
           </div>
@@ -164,50 +165,49 @@ export function PortalOfferSignCard({
 
   // status === "sent" — actionable.
   return (
-    <div className="rounded-[var(--radius-card)] bg-pure-snow p-5 shadow-[var(--shadow-card)]">
+    <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-near-ink/10 text-near-ink">
+            <FileTextIcon className="size-5" />
+          </div>
           <div>
-            <h2 className="text-heading font-semibold text-near-ink">
+            <h2 className="text-lg font-semibold text-foreground">
               {canSign ? t("title") : t("reviewTitle")}
             </h2>
-            <p className="mt-1 text-body text-soft-ink">
+            <p className="mt-1 text-sm text-muted-foreground">
               {t.rich(canSign ? "body" : "reviewBody", { title: offer.title, strong: (chunks) => <strong>{chunks}</strong> })}
             </p>
-            {!canSign ? <p className="mt-1 text-body text-soft-ink">{t("acceptByContact")}</p> : null}
+            {!canSign ? <p className="mt-1 text-sm text-muted-foreground">{t("acceptByContact")}</p> : null}
           </div>
         </div>
 
-        {canSign ? (
+        <div className="flex shrink-0 flex-wrap gap-2">
           <button
             type="button"
-            onClick={startSigning}
+            onClick={() => setDeclineOpen(true)}
             disabled={isPending}
-            className={cn(
-              "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[var(--radius-btn)] bg-near-ink px-5",
-              "text-body font-medium text-pure-snow transition-colors hover:bg-[var(--near-ink-hover)]",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink focus-visible:ring-offset-2",
-              "disabled:cursor-not-allowed disabled:opacity-50",
-            )}
+            className="inline-flex items-center justify-center rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {isPending ? t("preparing") : t("reviewSign")}
+            {t("declineOffer")}
           </button>
-        ) : null}
+          {canSign ? (
+            <button
+              type="button"
+              onClick={startSigning}
+              disabled={isPending}
+              className={cn(
+                "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5",
+                "text-sm font-semibold text-primary-foreground shadow-sm transition-all",
+                "hover:bg-primary/90 active:scale-[0.98]",
+                "disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
+              )}
+            >
+              {isPending ? t("preparing") : t("reviewSign")}
+            </button>
+          ) : null}
+        </div>
       </div>
-
-      {termsBlock}
-
-      {/* Declining is possible but never the primary action. */}
-      <p className="mt-4 text-small text-soft-ink">
-        <button
-          type="button"
-          onClick={() => setDeclineOpen(true)}
-          disabled={isPending}
-          className="font-medium text-near-ink underline underline-offset-4 hover:text-danger-ink disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {t("declineOffer")}
-        </button>
-      </p>
 
       {termsBlock}
 
