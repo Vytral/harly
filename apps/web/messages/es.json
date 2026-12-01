@@ -8792,7 +8792,7 @@
         "endpoint": "Endpoint",
         "notConfigured": "Sin configurar",
         "providerDefault": "Predeterminado del proveedor",
-        "encryptionWarning": "Define <code>AI_ENCRYPTION_KEY</code> en el servidor para activar las funciones de IA.",
+        "encryptionWarning": "No se pueden guardar las claves de proveedores de IA: el servidor no tiene una clave de cifrado válida. Corrige o elimina <code>AI_ENCRYPTION_KEY</code> (debe ser una clave de 32 bytes en base64) o define <code>BETTER_AUTH_SECRET</code>.",
         "aiFeatures": "Funciones de IA",
         "resumeParsing": "Análisis de currículums",
         "resumeParsingDescription": "Convierte los CV subidos en perfiles de candidato estructurados.",
@@ -8912,7 +8912,7 @@
         "hideSettings": "Ocultar ajustes",
         "manage": "Gestionar",
         "connect": "Conectar",
-        "encryptionKeyMissing": "Define <code>AI_ENCRYPTION_KEY</code> en el servidor para guardar la clave de Cal.com.",
+        "encryptionKeyMissing": "No se puede guardar la clave de Cal.com: el servidor no tiene una clave de cifrado válida. Corrige o elimina <code>AI_ENCRYPTION_KEY</code> (debe ser una clave de 32 bytes en base64) o define <code>BETTER_AUTH_SECRET</code>.",
         "bookingPage": "Página de reservas",
         "eventType": "Tipo de evento",
         "webhook": "Webhook",
@@ -9012,7 +9012,7 @@
         "enabledToast": "{name} activado",
         "disabledToast": "{name} desactivado",
         "anotherActive": "Hay otro CAPTCHA activo. Si activas este, la protección cambiará a {name}.",
-        "encryptionKeyMissing": "Configura <code>AI_ENCRYPTION_KEY</code> en el servidor para guardar el secreto de {name}.",
+        "encryptionKeyMissing": "No se puede guardar el secreto de {name}: el servidor no tiene una clave de cifrado válida. Corrige o elimina <code>AI_ENCRYPTION_KEY</code> (debe ser una clave de 32 bytes en base64) o define <code>BETTER_AUTH_SECRET</code>.",
         "siteKeyLabel": "Clave del sitio",
         "secretKeyLabel": "Clave secreta",
         "secretStored": "•••••••• guardada",
@@ -9079,7 +9079,7 @@
         "hideSettings": "Ocultar configuración",
         "manage": "Administrar",
         "connect": "Conectar",
-        "encryptionKeyMissing": "Configura <code>AI_ENCRYPTION_KEY</code> en el servidor para guardar la URL del webhook.",
+        "encryptionKeyMissing": "No se puede guardar la URL del webhook: el servidor no tiene una clave de cifrado válida. Corrige o elimina <code>AI_ENCRYPTION_KEY</code> (debe ser una clave de 32 bytes en base64) o define <code>BETTER_AUTH_SECRET</code>.",
         "destination": "Destino",
         "destinationValue": "Webhook de Discord",
         "events": "Eventos",
@@ -9135,7 +9135,7 @@
         "off": "Desactivado",
         "provider": "Proveedor",
         "fromAddress": "Dirección de remitente",
-        "encryptionWarning": "Configura <code>AI_ENCRYPTION_KEY</code> en el servidor para guardar las credenciales de correo."
+        "encryptionWarning": "No se pueden guardar las credenciales de correo: el servidor no tiene una clave de cifrado válida. Corrige o elimina <code>AI_ENCRYPTION_KEY</code> (debe ser una clave de 32 bytes en base64) o define <code>BETTER_AUTH_SECRET</code>."
       },
       "emailSettingsForm": {
         "title": "Configurar correo",
@@ -9174,7 +9174,7 @@
         "hideSettings": "Ocultar configuración",
         "manage": "Administrar",
         "connect": "Conectar",
-        "encryptionWarning": "Configura <code>AI_ENCRYPTION_KEY</code> en el servidor para guardar el token de API de DocuSeal de forma segura.",
+        "encryptionWarning": "No se puede guardar el token de la API de DocuSeal: el servidor no tiene una clave de cifrado válida. Corrige o elimina <code>AI_ENCRYPTION_KEY</code> (debe ser una clave de 32 bytes en base64) o define <code>BETTER_AUTH_SECRET</code>.",
         "instance": "Instancia",
         "status": "Estado",
         "testing": "Probando…",
@@ -9624,7 +9624,7 @@
         "manage": "Gestionar",
         "connectMicrosoft": "Conectar Microsoft",
         "setUp": "Configurar Outlook",
-        "encryptionKeyNotice": "Define <code>AI_ENCRYPTION_KEY</code> en el servidor para activar el almacenamiento cifrado de credenciales.",
+        "encryptionKeyNotice": "No se pueden guardar las credenciales: el servidor no tiene una clave de cifrado válida. Corrige o elimina <code>AI_ENCRYPTION_KEY</code> (debe ser una clave de 32 bytes en base64) o define <code>BETTER_AUTH_SECRET</code>.",
         "account": "Cuenta",
         "calendar": "Calendario",
         "calendarSelected": "Seleccionado",
@@ -9887,7 +9887,7 @@
         "off": "No",
         "addToSlack": "Añadir a Slack",
         "setUp": "Configurar Slack",
-        "encryptionKeyMissing": "Configura <code>AI_ENCRYPTION_KEY</code> en el servidor para activar el almacenamiento cifrado de credenciales.",
+        "encryptionKeyMissing": "No se pueden guardar las credenciales: el servidor no tiene una clave de cifrado válida. Corrige o elimina <code>AI_ENCRYPTION_KEY</code> (debe ser una clave de 32 bytes en base64) o define <code>BETTER_AUTH_SECRET</code>.",
         "workspace": "Espacio de trabajo",
         "channel": "Canal",
         "events": "Eventos",
@@ -9952,7 +9952,7 @@
         "enableNotificationsAria": "Activar notificaciones de Telegram",
         "on": "Sí",
         "off": "No",
-        "encryptionKeyMissing": "Configura <code>AI_ENCRYPTION_KEY</code> en el servidor para guardar el token del bot.",
+        "encryptionKeyMissing": "No se puede guardar el token del bot: el servidor no tiene una clave de cifrado válida. Corrige o elimina <code>AI_ENCRYPTION_KEY</code> (debe ser una clave de 32 bytes en base64) o define <code>BETTER_AUTH_SECRET</code>.",
         "bot": "Bot",
         "chat": "Chat",
         "notSet": "Sin definir",
@@ -9994,7 +9994,7 @@
         "manage": "Gestionar",
         "hideSettings": "Ocultar configuración",
         "setUp": "Configurar Zoom",
-        "encryptionKeyMissing": "Define <code>AI_ENCRYPTION_KEY</code> en el servidor para activar el almacenamiento cifrado de credenciales.",
+        "encryptionKeyMissing": "No se pueden guardar las credenciales: el servidor no tiene una clave de cifrado válida. Corrige o elimina <code>AI_ENCRYPTION_KEY</code> (debe ser una clave de 32 bytes en base64) o define <code>BETTER_AUTH_SECRET</code>.",
         "account": "Cuenta",
         "dashboard": "Panel",
         "zoomProfile": "Perfil de Zoom",
@@ -12326,8 +12326,8 @@
         "connectionTestFailed": "La prueba de conexión falló."
       },
       "aiSettingsActions": {
-        "encryptionKeyMissing": "Al servidor le falta AI_ENCRYPTION_KEY. Configúrala para activar la IA.",
-        "encryptionKeyMissingShort": "Al servidor le falta AI_ENCRYPTION_KEY.",
+        "encryptionKeyMissing": "El servidor no tiene una clave de cifrado válida. Corrige o elimina AI_ENCRYPTION_KEY, o define BETTER_AUTH_SECRET.",
+        "encryptionKeyMissingShort": "El servidor no tiene una clave de cifrado válida.",
         "invalidSettings": "Configuración no válida.",
         "invalidAssistantSettings": "La configuración del asistente no es válida.",
         "unknownProvider": "Proveedor desconocido.",
@@ -12348,7 +12348,7 @@
         "httpsRequired": "La URL de Cal.com debe usar HTTPS.",
         "noCredentialsInUrl": "La URL de Cal.com no puede incluir credenciales, parámetros de consulta ni fragmentos.",
         "safeUrl": "Escribe una URL segura de Cal.com.",
-        "encryptionKeyMissing": "Al servidor le falta AI_ENCRYPTION_KEY. Configúrala para guardar la clave de Cal.com.",
+        "encryptionKeyMissing": "El servidor no tiene una clave de cifrado válida. Corrige o elimina AI_ENCRYPTION_KEY, o define BETTER_AUTH_SECRET.",
         "invalidSettings": "Configuración no válida.",
         "apiKeyRequiredForUrlChange": "Escribe la clave API de Cal.com al cambiar la URL de la instancia.",
         "addApiKeyBeforeEnabling": "Agrega una clave API de Cal.com antes de activarla.",
@@ -12362,12 +12362,12 @@
       },
       "captchaSettingsActions": {
         "unknownProvider": "Proveedor desconocido.",
-        "encryptionKeyMissing": "Al servidor le falta AI_ENCRYPTION_KEY. Configúrala para guardar el secreto del CAPTCHA.",
+        "encryptionKeyMissing": "El servidor no tiene una clave de cifrado válida. Corrige o elimina AI_ENCRYPTION_KEY, o define BETTER_AUTH_SECRET.",
         "invalidSettings": "Configuración no válida.",
         "siteAndSecretRequired": "Agrega la clave del sitio y la clave secreta antes de activarlo."
       },
       "chatSettingsActions": {
-        "encryptionKeyMissing": "No está configurada la clave de cifrado del servidor.",
+        "encryptionKeyMissing": "El servidor no tiene una clave de cifrado válida. Corrige o elimina AI_ENCRYPTION_KEY, o define BETTER_AUTH_SECRET.",
         "invalidInput": "Entrada no válida.",
         "invalidWebhookUrl": "Escribe una URL de webhook válida.",
         "webhookHttpsRequired": "La URL del webhook debe usar https.",
@@ -12390,8 +12390,8 @@
         "erasureInProgress": "Esta eliminación ya se está procesando."
       },
       "emailSettingsActions": {
-        "encryptionNotConfiguredEmail": "Al servidor le falta AI_ENCRYPTION_KEY. Configúrala para guardar las credenciales de correo.",
-        "encryptionKeyMissing": "Al servidor le falta AI_ENCRYPTION_KEY.",
+        "encryptionNotConfiguredEmail": "El servidor no tiene una clave de cifrado válida. Corrige o elimina AI_ENCRYPTION_KEY, o define BETTER_AUTH_SECRET.",
+        "encryptionKeyMissing": "El servidor no tiene una clave de cifrado válida. Corrige o elimina AI_ENCRYPTION_KEY, o define BETTER_AUTH_SECRET.",
         "fromRequired": "Escribe una dirección de remitente.",
         "smtpHostRequired": "Escribe un host SMTP.",
         "smtpPortRequired": "Escribe un puerto SMTP.",
@@ -12411,7 +12411,7 @@
         "testFailed": "La prueba falló."
       },
       "esignSettingsActions": {
-        "encryptionKeyMissing": "Al servidor le falta AI_ENCRYPTION_KEY. Configúrala para guardar el token de API de DocuSeal.",
+        "encryptionKeyMissing": "El servidor no tiene una clave de cifrado válida. Corrige o elimina AI_ENCRYPTION_KEY, o define BETTER_AUTH_SECRET.",
         "invalidUrl": "Introduce una URL de DocuSeal válida.",
         "safeUrl": "Introduce una URL de DocuSeal segura.",
         "httpsRequired": "La URL de DocuSeal debe usar HTTPS.",
@@ -12447,14 +12447,14 @@
       "outlookSettingsActions": {
         "revokedReconnect": "Microsoft revocó esta conexión. Desconecta y vuelve a conectar Outlook.",
         "notConnected": "Outlook no está conectado.",
-        "encryptionKeyMissing": "La clave de cifrado del servidor no está configurada.",
+        "encryptionKeyMissing": "El servidor no tiene una clave de cifrado válida. Corrige o elimina AI_ENCRYPTION_KEY, o define BETTER_AUTH_SECRET.",
         "credentialsRequired": "Se necesitan el ID de cliente y el secreto de cliente.",
         "fetchCalendarsFailed": "No se pudieron obtener los calendarios de Outlook.",
         "testEmailSubject": "Prueba desde Harly",
         "testEmailBody": "<p>Tu integración de Microsoft Outlook funciona.</p>"
       },
       "portalSettingsActions": {
-        "encryptionKeyMissing": "La clave de cifrado del servidor no está configurada.",
+        "encryptionKeyMissing": "El servidor no tiene una clave de cifrado válida. Corrige o elimina AI_ENCRYPTION_KEY, o define BETTER_AUTH_SECRET.",
         "invalidInput": "Datos no válidos.",
         "clientSecretRequired": "Introduce el secreto de cliente para configurar este proveedor.",
         "enableAnotherMethod": "{reason} Activa otro método antes de desconectar este proveedor."
@@ -12483,7 +12483,7 @@
       "slackSettingsActions": {
         "revokedReconnect": "Slack revocó esta conexión. Desconecta y vuelve a añadir Harly a Slack.",
         "notConnected": "Slack no está conectado.",
-        "encryptionKeyMissing": "La clave de cifrado del servidor no está configurada.",
+        "encryptionKeyMissing": "El servidor no tiene una clave de cifrado válida. Corrige o elimina AI_ENCRYPTION_KEY, o define BETTER_AUTH_SECRET.",
         "credentialsRequired": "Se necesitan el ID de cliente y el secreto de cliente.",
         "fetchChannelsFailed": "No se pudieron obtener los canales de Slack.",
         "eventRequired": "Selecciona al menos un evento de Slack antes de activar las notificaciones.",
@@ -12496,7 +12496,7 @@
         "onlyFailedReplayable": "Solo se pueden reenviar los envíos fallidos a Slack."
       },
       "telegramSettingsActions": {
-        "encryptionKeyMissing": "La clave de cifrado del servidor no está configurada.",
+        "encryptionKeyMissing": "El servidor no tiene una clave de cifrado válida. Corrige o elimina AI_ENCRYPTION_KEY, o define BETTER_AUTH_SECRET.",
         "invalidInput": "Datos no válidos.",
         "botTokenRequired": "Añade primero un token de bot.",
         "chatIdRequiredToEnable": "Añade un ID de chat antes de activar.",
@@ -12506,7 +12506,7 @@
         "enterChatIdToTest": "Introduce un ID de chat para probar."
       },
       "zoomSettingsActions": {
-        "encryptionKeyMissing": "La clave de cifrado del servidor no está configurada.",
+        "encryptionKeyMissing": "El servidor no tiene una clave de cifrado válida. Corrige o elimina AI_ENCRYPTION_KEY, o define BETTER_AUTH_SECRET.",
         "credentialsRequired": "Se necesitan el ID de cliente y el secreto de cliente.",
         "notInstalled": "Zoom no está instalado."
       },
@@ -13575,7 +13575,7 @@
         "ownersOnlySecurityPolicy": "Solo los propietarios pueden cambiar la política de seguridad.",
         "failed": "No se pudo guardar el cambio. Inténtalo de nuevo.",
         "ownersOnlyOAuth": "Solo los propietarios pueden configurar proveedores de OAuth.",
-        "encryptionKeyMissing": "La clave de cifrado del servidor no está configurada. Define AI_ENCRYPTION_KEY.",
+        "encryptionKeyMissing": "El servidor no tiene una clave de cifrado válida. Corrige o elimina AI_ENCRYPTION_KEY, o define BETTER_AUTH_SECRET.",
         "clientIdRequired": "El ID de cliente es obligatorio.",
         "clientSecretRequired": "El secreto de cliente es obligatorio para las configuraciones nuevas.",
         "ownersOnlyOAuthDelete": "Solo los propietarios pueden eliminar configuraciones de OAuth.",

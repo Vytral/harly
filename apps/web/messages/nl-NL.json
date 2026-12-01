@@ -8792,7 +8792,7 @@
         "endpoint": "Endpoint",
         "notConfigured": "Niet ingesteld",
         "providerDefault": "Standaard van de provider",
-        "encryptionWarning": "Stel <code>AI_ENCRYPTION_KEY</code> in op de server om AI-functies in te schakelen.",
+        "encryptionWarning": "Sleutels van AI-providers kunnen niet worden opgeslagen: de server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder <code>AI_ENCRYPTION_KEY</code> (een base64-gecodeerde sleutel van 32 bytes) of stel <code>BETTER_AUTH_SECRET</code> in.",
         "aiFeatures": "AI-functies",
         "resumeParsing": "Cv-verwerking",
         "resumeParsingDescription": "Zet geüploade cv’s om in gestructureerde kandidaatprofielen.",
@@ -8912,7 +8912,7 @@
         "hideSettings": "Instellingen verbergen",
         "manage": "Beheren",
         "connect": "Koppelen",
-        "encryptionKeyMissing": "Stel <code>AI_ENCRYPTION_KEY</code> in op de server om de Cal.com-sleutel op te slaan.",
+        "encryptionKeyMissing": "De Cal.com-sleutel kan niet worden opgeslagen: de server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder <code>AI_ENCRYPTION_KEY</code> (een base64-gecodeerde sleutel van 32 bytes) of stel <code>BETTER_AUTH_SECRET</code> in.",
         "bookingPage": "Boekingspagina",
         "eventType": "Evenementtype",
         "webhook": "Webhook",
@@ -9012,7 +9012,7 @@
         "enabledToast": "{name} ingeschakeld",
         "disabledToast": "{name} uitgeschakeld",
         "anotherActive": "Er is al een andere CAPTCHA actief. Als je deze inschakelt, schakelt de bescherming over naar {name}.",
-        "encryptionKeyMissing": "Stel <code>AI_ENCRYPTION_KEY</code> in op de server om het geheim van {name} op te slaan.",
+        "encryptionKeyMissing": "Het {name}-geheim kan niet worden opgeslagen: de server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder <code>AI_ENCRYPTION_KEY</code> (een base64-gecodeerde sleutel van 32 bytes) of stel <code>BETTER_AUTH_SECRET</code> in.",
         "siteKeyLabel": "Site key",
         "secretKeyLabel": "Secret key",
         "secretStored": "•••••••• opgeslagen",
@@ -9079,7 +9079,7 @@
         "hideSettings": "Instellingen verbergen",
         "manage": "Beheren",
         "connect": "Verbinden",
-        "encryptionKeyMissing": "Stel <code>AI_ENCRYPTION_KEY</code> in op de server om de webhook-URL op te slaan.",
+        "encryptionKeyMissing": "De webhook-URL kan niet worden opgeslagen: de server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder <code>AI_ENCRYPTION_KEY</code> (een base64-gecodeerde sleutel van 32 bytes) of stel <code>BETTER_AUTH_SECRET</code> in.",
         "destination": "Bestemming",
         "destinationValue": "Discord-webhook",
         "events": "Gebeurtenissen",
@@ -9135,7 +9135,7 @@
         "off": "Uit",
         "provider": "Provider",
         "fromAddress": "Afzenderadres",
-        "encryptionWarning": "Stel <code>AI_ENCRYPTION_KEY</code> in op de server om e-mailgegevens op te slaan."
+        "encryptionWarning": "E-mailgegevens kunnen niet worden opgeslagen: de server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder <code>AI_ENCRYPTION_KEY</code> (een base64-gecodeerde sleutel van 32 bytes) of stel <code>BETTER_AUTH_SECRET</code> in."
       },
       "emailSettingsForm": {
         "title": "E-mail instellen",
@@ -9174,7 +9174,7 @@
         "hideSettings": "Instellingen verbergen",
         "manage": "Beheren",
         "connect": "Verbinden",
-        "encryptionWarning": "Stel <code>AI_ENCRYPTION_KEY</code> in op de server in om het DocuSeal API-token veilig op te slaan.",
+        "encryptionWarning": "Het DocuSeal-API-token kan niet worden opgeslagen: de server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder <code>AI_ENCRYPTION_KEY</code> (een base64-gecodeerde sleutel van 32 bytes) of stel <code>BETTER_AUTH_SECRET</code> in.",
         "instance": "Instantie",
         "status": "Status",
         "testing": "Testen…",
@@ -9624,7 +9624,7 @@
         "manage": "Beheren",
         "connectMicrosoft": "Microsoft verbinden",
         "setUp": "Outlook instellen",
-        "encryptionKeyNotice": "Stel <code>AI_ENCRYPTION_KEY</code> in op de server om versleutelde opslag van inloggegevens in te schakelen.",
+        "encryptionKeyNotice": "Inloggegevens kunnen niet worden opgeslagen: de server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder <code>AI_ENCRYPTION_KEY</code> (een base64-gecodeerde sleutel van 32 bytes) of stel <code>BETTER_AUTH_SECRET</code> in.",
         "account": "Account",
         "calendar": "Agenda",
         "calendarSelected": "Geselecteerd",
@@ -9887,7 +9887,7 @@
         "off": "Uit",
         "addToSlack": "Toevoegen aan Slack",
         "setUp": "Slack instellen",
-        "encryptionKeyMissing": "Stel <code>AI_ENCRYPTION_KEY</code> in op de server om versleutelde opslag van gegevens in te schakelen.",
+        "encryptionKeyMissing": "Inloggegevens kunnen niet worden opgeslagen: de server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder <code>AI_ENCRYPTION_KEY</code> (een base64-gecodeerde sleutel van 32 bytes) of stel <code>BETTER_AUTH_SECRET</code> in.",
         "workspace": "Werkruimte",
         "channel": "Kanaal",
         "events": "Gebeurtenissen",
@@ -9952,7 +9952,7 @@
         "enableNotificationsAria": "Telegram-meldingen inschakelen",
         "on": "Aan",
         "off": "Uit",
-        "encryptionKeyMissing": "Stel <code>AI_ENCRYPTION_KEY</code> in op de server om het bottoken op te slaan.",
+        "encryptionKeyMissing": "Het bottoken kan niet worden opgeslagen: de server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder <code>AI_ENCRYPTION_KEY</code> (een base64-gecodeerde sleutel van 32 bytes) of stel <code>BETTER_AUTH_SECRET</code> in.",
         "bot": "Bot",
         "chat": "Chat",
         "notSet": "Niet ingesteld",
@@ -9994,7 +9994,7 @@
         "manage": "Beheren",
         "hideSettings": "Instellingen verbergen",
         "setUp": "Zoom instellen",
-        "encryptionKeyMissing": "Stel <code>AI_ENCRYPTION_KEY</code> in op de server om versleutelde opslag van inloggegevens mogelijk te maken.",
+        "encryptionKeyMissing": "Inloggegevens kunnen niet worden opgeslagen: de server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder <code>AI_ENCRYPTION_KEY</code> (een base64-gecodeerde sleutel van 32 bytes) of stel <code>BETTER_AUTH_SECRET</code> in.",
         "account": "Account",
         "dashboard": "Dashboard",
         "zoomProfile": "Zoomprofiel",
@@ -12326,8 +12326,8 @@
         "connectionTestFailed": "De verbindingstest is mislukt."
       },
       "aiSettingsActions": {
-        "encryptionKeyMissing": "Op de server ontbreekt AI_ENCRYPTION_KEY. Stel die in om AI in te schakelen.",
-        "encryptionKeyMissingShort": "Op de server ontbreekt AI_ENCRYPTION_KEY.",
+        "encryptionKeyMissing": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",
+        "encryptionKeyMissingShort": "De server heeft geen bruikbare versleutelingssleutel.",
         "invalidSettings": "Ongeldige instellingen.",
         "invalidAssistantSettings": "Ongeldige instellingen voor de assistent.",
         "unknownProvider": "Onbekende provider.",
@@ -12348,7 +12348,7 @@
         "httpsRequired": "De Cal.com-URL moet HTTPS gebruiken.",
         "noCredentialsInUrl": "De Cal.com-URL mag geen inloggegevens, query of fragment bevatten.",
         "safeUrl": "Voer een veilige Cal.com-URL in.",
-        "encryptionKeyMissing": "Op de server ontbreekt AI_ENCRYPTION_KEY. Stel die in om de Cal.com-sleutel op te slaan.",
+        "encryptionKeyMissing": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",
         "invalidSettings": "Ongeldige instellingen.",
         "apiKeyRequiredForUrlChange": "Voer de Cal.com-API-sleutel in wanneer je de URL van de instantie wijzigt.",
         "addApiKeyBeforeEnabling": "Voeg een Cal.com-API-sleutel toe voordat je inschakelt.",
@@ -12362,12 +12362,12 @@
       },
       "captchaSettingsActions": {
         "unknownProvider": "Onbekende provider.",
-        "encryptionKeyMissing": "Op de server ontbreekt AI_ENCRYPTION_KEY. Stel die in om het CAPTCHA-geheim op te slaan.",
+        "encryptionKeyMissing": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",
         "invalidSettings": "Ongeldige instellingen.",
         "siteAndSecretRequired": "Voeg zowel de sitesleutel als de geheime sleutel toe voordat je inschakelt."
       },
       "chatSettingsActions": {
-        "encryptionKeyMissing": "De versleutelingssleutel van de server is niet ingesteld.",
+        "encryptionKeyMissing": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",
         "invalidInput": "Ongeldige invoer.",
         "invalidWebhookUrl": "Voer een geldige webhook-URL in.",
         "webhookHttpsRequired": "De webhook-URL moet https gebruiken.",
@@ -12390,8 +12390,8 @@
         "erasureInProgress": "Deze verwijdering wordt al verwerkt."
       },
       "emailSettingsActions": {
-        "encryptionNotConfiguredEmail": "Op de server ontbreekt AI_ENCRYPTION_KEY. Stel die in om e-mailgegevens op te slaan.",
-        "encryptionKeyMissing": "Op de server ontbreekt AI_ENCRYPTION_KEY.",
+        "encryptionNotConfiguredEmail": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",
+        "encryptionKeyMissing": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",
         "fromRequired": "Voer een afzenderadres in.",
         "smtpHostRequired": "Voer een SMTP-host in.",
         "smtpPortRequired": "Voer een SMTP-poort in.",
@@ -12411,7 +12411,7 @@
         "testFailed": "Test mislukt."
       },
       "esignSettingsActions": {
-        "encryptionKeyMissing": "Op de server ontbreekt AI_ENCRYPTION_KEY. Stel die in om de DocuSeal-API-token op te slaan.",
+        "encryptionKeyMissing": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",
         "invalidUrl": "Voer een geldige DocuSeal-URL in.",
         "safeUrl": "Voer een veilige DocuSeal-URL in.",
         "httpsRequired": "De DocuSeal-URL moet HTTPS gebruiken.",
@@ -12447,14 +12447,14 @@
       "outlookSettingsActions": {
         "revokedReconnect": "Microsoft heeft deze koppeling ingetrokken. Ontkoppel Outlook en koppel het opnieuw.",
         "notConnected": "Outlook is niet gekoppeld.",
-        "encryptionKeyMissing": "De versleutelingssleutel van de server is niet ingesteld.",
+        "encryptionKeyMissing": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",
         "credentialsRequired": "Client-ID en clientgeheim zijn allebei verplicht.",
         "fetchCalendarsFailed": "Agenda's ophalen uit Outlook is mislukt.",
         "testEmailSubject": "Test van Harly",
         "testEmailBody": "<p>Je Microsoft Outlook-integratie werkt.</p>"
       },
       "portalSettingsActions": {
-        "encryptionKeyMissing": "De versleutelingssleutel van de server is niet ingesteld.",
+        "encryptionKeyMissing": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",
         "invalidInput": "Ongeldige invoer.",
         "clientSecretRequired": "Voer het clientgeheim in om deze provider te configureren.",
         "enableAnotherMethod": "{reason} Schakel een andere methode in voordat je deze provider ontkoppelt."
@@ -12483,7 +12483,7 @@
       "slackSettingsActions": {
         "revokedReconnect": "Slack heeft deze koppeling ingetrokken. Ontkoppel en voeg Harly opnieuw toe aan Slack.",
         "notConnected": "Slack is niet gekoppeld.",
-        "encryptionKeyMissing": "De versleutelingssleutel van de server is niet ingesteld.",
+        "encryptionKeyMissing": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",
         "credentialsRequired": "Client-ID en clientgeheim zijn allebei verplicht.",
         "fetchChannelsFailed": "Kanalen ophalen uit Slack is mislukt.",
         "eventRequired": "Selecteer minstens één Slack-gebeurtenis voordat je meldingen inschakelt.",
@@ -12496,7 +12496,7 @@
         "onlyFailedReplayable": "Alleen mislukte Slack-bezorgingen kunnen opnieuw worden verstuurd."
       },
       "telegramSettingsActions": {
-        "encryptionKeyMissing": "De versleutelingssleutel van de server is niet ingesteld.",
+        "encryptionKeyMissing": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",
         "invalidInput": "Ongeldige invoer.",
         "botTokenRequired": "Voeg eerst een bot-token toe.",
         "chatIdRequiredToEnable": "Voeg een chat-ID toe voordat je inschakelt.",
@@ -12506,7 +12506,7 @@
         "enterChatIdToTest": "Voer een chat-ID in om te testen."
       },
       "zoomSettingsActions": {
-        "encryptionKeyMissing": "De versleutelingssleutel van de server is niet ingesteld.",
+        "encryptionKeyMissing": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",
         "credentialsRequired": "Client-ID en clientgeheim zijn allebei verplicht.",
         "notInstalled": "Zoom is niet geïnstalleerd."
       },
@@ -13575,7 +13575,7 @@
         "ownersOnlySecurityPolicy": "Alleen eigenaren kunnen het beveiligingsbeleid wijzigen.",
         "failed": "De wijziging kon niet worden opgeslagen. Probeer het opnieuw.",
         "ownersOnlyOAuth": "Alleen eigenaren kunnen OAuth-providers configureren.",
-        "encryptionKeyMissing": "De versleutelingssleutel van de server is niet ingesteld. Stel AI_ENCRYPTION_KEY in.",
+        "encryptionKeyMissing": "De server heeft geen bruikbare versleutelingssleutel. Corrigeer of verwijder AI_ENCRYPTION_KEY, of stel BETTER_AUTH_SECRET in.",
         "clientIdRequired": "Client-ID is verplicht.",
         "clientSecretRequired": "Clientgeheim is verplicht voor nieuwe configuraties.",
         "ownersOnlyOAuthDelete": "Alleen eigenaren kunnen OAuth-configuraties verwijderen.",

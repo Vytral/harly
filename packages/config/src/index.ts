@@ -202,7 +202,8 @@ const envSchema = z
     const required = [
       "DATABASE_URL",
       "BETTER_AUTH_SECRET",
-      "AI_ENCRYPTION_KEY",
+      // AI_ENCRYPTION_KEY is optional: without it, stored secrets are
+      // encrypted with a key derived from BETTER_AUTH_SECRET.
       "STORAGE_UPLOAD_SECRET",
       "CRON_SECRET",
       "HARLY_SETUP_SECRET",

@@ -9,7 +9,9 @@
     "./next": "./src/next.ts",
     "./setup": "./src/setup.ts",
     "./server": "./src/auth.ts",
-    "./saml-config": "./src/saml-config.ts"
+    "./saml-config": "./src/saml-config.ts",
+    "./crypto": "./src/crypto-adapter.ts",
+    "./derive-subkey": "./src/derive-subkey.ts"
   },
   "dependencies": {
     "@better-auth/sso": "^1.7.29",

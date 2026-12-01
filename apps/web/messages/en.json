@@ -8792,7 +8792,7 @@
         "endpoint": "Endpoint",
         "notConfigured": "Not configured",
         "providerDefault": "Provider default",
-        "encryptionWarning": "Set <code>AI_ENCRYPTION_KEY</code> on the server to enable AI features.",
+        "encryptionWarning": "AI provider keys can’t be stored: the server has no usable encryption key. Fix or remove <code>AI_ENCRYPTION_KEY</code> (it must be a base64-encoded 32-byte key) or set <code>BETTER_AUTH_SECRET</code>.",
         "aiFeatures": "AI features",
         "resumeParsing": "Resume parsing",
         "resumeParsingDescription": "Turns uploaded CVs into structured candidate profiles.",
@@ -8912,7 +8912,7 @@
         "hideSettings": "Hide settings",
         "manage": "Manage",
         "connect": "Connect",
-        "encryptionKeyMissing": "Set <code>AI_ENCRYPTION_KEY</code> on the server to store the Cal.com key.",
+        "encryptionKeyMissing": "The Cal.com key can’t be stored: the server has no usable encryption key. Fix or remove <code>AI_ENCRYPTION_KEY</code> (it must be a base64-encoded 32-byte key) or set <code>BETTER_AUTH_SECRET</code>.",
         "bookingPage": "Booking page",
         "eventType": "Event type",
         "webhook": "Webhook",
@@ -9012,7 +9012,7 @@
         "enabledToast": "{name} enabled",
         "disabledToast": "{name} disabled",
         "anotherActive": "Another CAPTCHA is currently active. Turning this one on will switch protection to {name}.",
-        "encryptionKeyMissing": "Set <code>AI_ENCRYPTION_KEY</code> on the server to store the {name} secret.",
+        "encryptionKeyMissing": "The {name} secret can’t be stored: the server has no usable encryption key. Fix or remove <code>AI_ENCRYPTION_KEY</code> (it must be a base64-encoded 32-byte key) or set <code>BETTER_AUTH_SECRET</code>.",
         "siteKeyLabel": "Site key",
         "secretKeyLabel": "Secret key",
         "secretStored": "•••••••• stored",
@@ -9079,7 +9079,7 @@
         "hideSettings": "Hide settings",
         "manage": "Manage",
         "connect": "Connect",
-        "encryptionKeyMissing": "Set <code>AI_ENCRYPTION_KEY</code> on the server to store the webhook URL.",
+        "encryptionKeyMissing": "The webhook URL can’t be stored: the server has no usable encryption key. Fix or remove <code>AI_ENCRYPTION_KEY</code> (it must be a base64-encoded 32-byte key) or set <code>BETTER_AUTH_SECRET</code>.",
         "destination": "Destination",
         "destinationValue": "Discord webhook",
         "events": "Events",
@@ -9135,7 +9135,7 @@
         "off": "Off",
         "provider": "Provider",
         "fromAddress": "From address",
-        "encryptionWarning": "Set <code>AI_ENCRYPTION_KEY</code> on the server to store email credentials."
+        "encryptionWarning": "Email credentials can’t be stored: the server has no usable encryption key. Fix or remove <code>AI_ENCRYPTION_KEY</code> (it must be a base64-encoded 32-byte key) or set <code>BETTER_AUTH_SECRET</code>."
       },
       "emailSettingsForm": {
         "title": "Configure email",
@@ -9174,7 +9174,7 @@
         "hideSettings": "Hide settings",
         "manage": "Manage",
         "connect": "Connect",
-        "encryptionWarning": "Set <code>AI_ENCRYPTION_KEY</code> on the server to store the DocuSeal API token securely.",
+        "encryptionWarning": "The DocuSeal API token can’t be stored: the server has no usable encryption key. Fix or remove <code>AI_ENCRYPTION_KEY</code> (it must be a base64-encoded 32-byte key) or set <code>BETTER_AUTH_SECRET</code>.",
         "instance": "Instance",
         "status": "Status",
         "testing": "Testing…",
@@ -9624,7 +9624,7 @@
         "manage": "Manage",
         "connectMicrosoft": "Connect Microsoft",
         "setUp": "Set up Outlook",
-        "encryptionKeyNotice": "Set <code>AI_ENCRYPTION_KEY</code> on the server to enable encrypted credential storage.",
+        "encryptionKeyNotice": "Credentials can’t be stored: the server has no usable encryption key. Fix or remove <code>AI_ENCRYPTION_KEY</code> (it must be a base64-encoded 32-byte key) or set <code>BETTER_AUTH_SECRET</code>.",
         "account": "Account",
         "calendar": "Calendar",
         "calendarSelected": "Selected",
@@ -9887,7 +9887,7 @@
         "off": "Off",
         "addToSlack": "Add to Slack",
         "setUp": "Set up Slack",
-        "encryptionKeyMissing": "Set <code>AI_ENCRYPTION_KEY</code> on the server to enable encrypted credential storage.",
+        "encryptionKeyMissing": "Credentials can’t be stored: the server has no usable encryption key. Fix or remove <code>AI_ENCRYPTION_KEY</code> (it must be a base64-encoded 32-byte key) or set <code>BETTER_AUTH_SECRET</code>.",
         "workspace": "Workspace",
         "channel": "Channel",
         "events": "Events",
@@ -9952,7 +9952,7 @@
         "enableNotificationsAria": "Enable Telegram notifications",
         "on": "On",
         "off": "Off",
-        "encryptionKeyMissing": "Set <code>AI_ENCRYPTION_KEY</code> on the server to store the bot token.",
+        "encryptionKeyMissing": "The bot token can’t be stored: the server has no usable encryption key. Fix or remove <code>AI_ENCRYPTION_KEY</code> (it must be a base64-encoded 32-byte key) or set <code>BETTER_AUTH_SECRET</code>.",
         "bot": "Bot",
         "chat": "Chat",
         "notSet": "Not set",
@@ -9994,7 +9994,7 @@
         "manage": "Manage",
         "hideSettings": "Hide settings",
         "setUp": "Set up Zoom",
-        "encryptionKeyMissing": "Set <code>AI_ENCRYPTION_KEY</code> on the server to enable encrypted credential storage.",
+        "encryptionKeyMissing": "Credentials can’t be stored: the server has no usable encryption key. Fix or remove <code>AI_ENCRYPTION_KEY</code> (it must be a base64-encoded 32-byte key) or set <code>BETTER_AUTH_SECRET</code>.",
         "account": "Account",
         "dashboard": "Dashboard",
         "zoomProfile": "Zoom profile",
@@ -12326,8 +12326,8 @@
         "connectionTestFailed": "Connection test failed."
       },
       "aiSettingsActions": {
-        "encryptionKeyMissing": "Server is missing AI_ENCRYPTION_KEY. Set it to enable AI.",
-        "encryptionKeyMissingShort": "Server is missing AI_ENCRYPTION_KEY.",
+        "encryptionKeyMissing": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
+        "encryptionKeyMissingShort": "The server has no usable encryption key.",
         "invalidSettings": "Invalid settings.",
         "invalidAssistantSettings": "Invalid assistant settings.",
         "unknownProvider": "Unknown provider.",
@@ -12348,7 +12348,7 @@
         "httpsRequired": "Cal.com URL must use HTTPS.",
         "noCredentialsInUrl": "Cal.com URL must not contain credentials, a query, or a fragment.",
         "safeUrl": "Enter a safe Cal.com URL.",
-        "encryptionKeyMissing": "Server is missing AI_ENCRYPTION_KEY. Set it to store the Cal.com key.",
+        "encryptionKeyMissing": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
         "invalidSettings": "Invalid settings.",
         "apiKeyRequiredForUrlChange": "Enter the Cal.com API key when changing the instance URL.",
         "addApiKeyBeforeEnabling": "Add a Cal.com API key before enabling.",
@@ -12362,12 +12362,12 @@
       },
       "captchaSettingsActions": {
         "unknownProvider": "Unknown provider.",
-        "encryptionKeyMissing": "Server is missing AI_ENCRYPTION_KEY. Set it to store the CAPTCHA secret.",
+        "encryptionKeyMissing": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
         "invalidSettings": "Invalid settings.",
         "siteAndSecretRequired": "Add both the site key and secret key before enabling."
       },
       "chatSettingsActions": {
-        "encryptionKeyMissing": "Server encryption key is not configured.",
+        "encryptionKeyMissing": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
         "invalidInput": "Invalid input.",
         "invalidWebhookUrl": "Enter a valid webhook URL.",
         "webhookHttpsRequired": "Webhook URL must use https.",
@@ -12390,8 +12390,8 @@
         "erasureInProgress": "This erasure is already being processed."
       },
       "emailSettingsActions": {
-        "encryptionNotConfiguredEmail": "Server is missing AI_ENCRYPTION_KEY. Set it to store email credentials.",
-        "encryptionKeyMissing": "Server is missing AI_ENCRYPTION_KEY.",
+        "encryptionNotConfiguredEmail": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
+        "encryptionKeyMissing": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
         "fromRequired": "Enter a from address.",
         "smtpHostRequired": "Enter an SMTP host.",
         "smtpPortRequired": "Enter an SMTP port.",
@@ -12411,7 +12411,7 @@
         "testFailed": "Test failed."
       },
       "esignSettingsActions": {
-        "encryptionKeyMissing": "Server is missing AI_ENCRYPTION_KEY. Set it to store the DocuSeal API token.",
+        "encryptionKeyMissing": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
         "invalidUrl": "Enter a valid DocuSeal URL.",
         "safeUrl": "Enter a safe DocuSeal URL.",
         "httpsRequired": "DocuSeal URL must use HTTPS.",
@@ -12447,14 +12447,14 @@
       "outlookSettingsActions": {
         "revokedReconnect": "Microsoft revoked this connection. Disconnect and reconnect Outlook.",
         "notConnected": "Outlook is not connected.",
-        "encryptionKeyMissing": "Server encryption key is not configured.",
+        "encryptionKeyMissing": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
         "credentialsRequired": "Both Client ID and Client Secret are required.",
         "fetchCalendarsFailed": "Failed to fetch calendars from Outlook.",
         "testEmailSubject": "Test from Harly",
         "testEmailBody": "<p>Your Microsoft Outlook integration is working.</p>"
       },
       "portalSettingsActions": {
-        "encryptionKeyMissing": "Server encryption key is not configured.",
+        "encryptionKeyMissing": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
         "invalidInput": "Invalid input.",
         "clientSecretRequired": "Provide the Client Secret to configure this provider.",
         "enableAnotherMethod": "{reason} Enable another method before disconnecting this provider."
@@ -12483,7 +12483,7 @@
       "slackSettingsActions": {
         "revokedReconnect": "Slack revoked this connection. Disconnect and add Harly to Slack again.",
         "notConnected": "Slack is not connected.",
-        "encryptionKeyMissing": "Server encryption key is not configured.",
+        "encryptionKeyMissing": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
         "credentialsRequired": "Both Client ID and Client Secret are required.",
         "fetchChannelsFailed": "Failed to fetch channels from Slack.",
         "eventRequired": "Select at least one Slack event before enabling notifications.",
@@ -12496,7 +12496,7 @@
         "onlyFailedReplayable": "Only failed Slack deliveries can be replayed."
       },
       "telegramSettingsActions": {
-        "encryptionKeyMissing": "Server encryption key is not configured.",
+        "encryptionKeyMissing": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
         "invalidInput": "Invalid input.",
         "botTokenRequired": "Add a bot token first.",
         "chatIdRequiredToEnable": "Add a chat ID before enabling.",
@@ -12506,7 +12506,7 @@
         "enterChatIdToTest": "Enter a chat ID to test."
       },
       "zoomSettingsActions": {
-        "encryptionKeyMissing": "Server encryption key is not configured.",
+        "encryptionKeyMissing": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
         "credentialsRequired": "Both Client ID and Client Secret are required.",
         "notInstalled": "Zoom is not installed."
       },
@@ -13575,7 +13575,7 @@
         "ownersOnlySecurityPolicy": "Only owners can change the security policy.",
         "failed": "Could not save the change. Try again.",
         "ownersOnlyOAuth": "Only owners can configure OAuth providers.",
-        "encryptionKeyMissing": "The server encryption key is not configured. Set AI_ENCRYPTION_KEY.",
+        "encryptionKeyMissing": "The server has no usable encryption key. Fix or remove AI_ENCRYPTION_KEY, or set BETTER_AUTH_SECRET.",
         "clientIdRequired": "Client ID is required.",
         "clientSecretRequired": "Client Secret is required for new configurations.",
         "ownersOnlyOAuthDelete": "Only owners can delete OAuth configurations.",

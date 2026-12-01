@@ -15,10 +15,10 @@ export type StorageUploadIntent = {
 function signingKey(): string {
   const dedicated = process.env.STORAGE_UPLOAD_SECRET;
   if (dedicated) return dedicated;
-  const master = process.env.AI_ENCRYPTION_KEY;
+  const master = process.env.AI_ENCRYPTION_KEY || process.env.BETTER_AUTH_SECRET;
   if (!master) {
     throw new Error(
-      "STORAGE_UPLOAD_SECRET (or AI_ENCRYPTION_KEY) is required for storage uploads.",
+      "STORAGE_UPLOAD_SECRET (or AI_ENCRYPTION_KEY / BETTER_AUTH_SECRET) is required for storage uploads.",
     );
   }
   // Fallback: never sign with the encryption key itself.
