@@ -40,15 +40,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
   CheckIcon,
-  CopyCheck,
-  EyeOff,
-  Gauge,
   GlobeIcon,
   KeyRoundIcon,
   LoaderCircleIcon,
-  PenLine,
   RefreshCw,
-  ScanText,
   ZapIcon,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -133,12 +128,7 @@ export function AiSettingsCard({
                         {status.hasApiKey ? t("manage") : t("configureAi")}
                       </Link>
                     </Button>
-                  ) : (
-                    <Button variant="default" disabled>
-                      <KeyRoundIcon className="size-4" />
-                      {t("configureAi")}
-                    </Button>
-                  )}
+                  ) : null}
                   {status.hasApiKey ? (
                     <label className="flex h-9 items-center gap-2 rounded-[var(--radius-btn)] border border-mist-border bg-pure-snow px-3 text-sm">
                       <Switch
@@ -189,14 +179,14 @@ export function AiSettingsCard({
         </div>
         <SettingRows>
           <FeatureRow
-            icon={<ScanText />}
             title={t("resumeParsing")}
             description={t("resumeParsingDescription")}
+            usingModel={status.hasApiKey && status.enabled}
           />
           <FeatureRow
-            icon={<PenLine />}
             title={t("jobDescriptionDrafting")}
             description={t("jobDescriptionDraftingDescription")}
+            usingModel={status.hasApiKey && status.enabled}
           />
           <AutoScoreFeatureCard status={status} canEdit={canEdit} />
           <DuplicateCheckFeatureCard status={status} canEdit={canEdit} />
@@ -275,23 +265,23 @@ function EncryptionWarning() {
 }
 
 function FeatureRow({
-  icon,
   title,
   description,
+  usingModel,
 }: {
-  icon: React.ReactNode;
   title: string;
   description: string;
+  /** A model is configured and on; otherwise the built-in heuristics run. */
+  usingModel: boolean;
 }) {
   const t = useTranslations("features.workspaces.aiSettingsCard");
   return (
     <SettingRow
-      icon={icon}
       title={title}
       description={description}
       control={
         <span className="rounded-full bg-sage-wash px-2 py-0.5 text-[11.5px] font-medium text-sage-ink">
-          {t("alwaysOn")}
+          {usingModel ? t("onWithModel") : t("onWithHeuristics")}
         </span>
       }
     />
@@ -340,7 +330,6 @@ function AutoScoreFeatureCard({
 
   return (
       <SettingRow
-        icon={<Gauge />}
         title={t("autoScore")}
         description={t("autoScoreDescription")}
         control={
@@ -389,7 +378,6 @@ function DuplicateCheckFeatureCard({
 
   return (
       <SettingRow
-        icon={<CopyCheck />}
         title={t("duplicateDetection")}
         description={t("duplicateDetectionDescription")}
         control={
@@ -440,7 +428,6 @@ function ResumeAnonymizationFeatureCard({
 
   return (
       <SettingRow
-        icon={<EyeOff />}
         title={t("resumeAnonymization")}
         description={t("resumeAnonymizationDescription")}
         control={
