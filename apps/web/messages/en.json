@@ -2536,7 +2536,6 @@
         "loading": "Loading…"
       },
       "page": {
-        "integrations": "Integrations",
         "metaTitle": "{name} · Integrations",
         "demoLocked": "Integration credentials and outbound chat webhooks are locked in the demo.",
         "comingSoon": "Coming soon",
@@ -2548,14 +2547,9 @@
         "label": "Loading…"
       },
       "page": {
-        "title": "Integrations",
-        "configured": "Configured",
-        "notConfigured": "Not configured",
-        "description": "Connect calendars, communication tools, and automation to your workspace. Select an integration to set it up.",
         "importAction": "Import",
         "groups": {
-          "sources": "Sources",
-          "candidateSources": "Candidate sources"
+          "sources": "Sources"
         },
         "importers": {
           "csv": {
@@ -2578,11 +2572,7 @@
             "description": "Migrate candidate profiles with a read-only token."
           }
         },
-        "joinMarketplace": {
-          "description": "Import candidate profiles with a read-only token."
-        },
         "migration": {
-          "eyebrow": "Data migration",
           "title": "Import candidates",
           "description": "One-time migrations from a spreadsheet or another ATS. These run an import, not a live connection."
         }
@@ -9092,8 +9082,6 @@
         "hideSettings": "Hide settings",
         "manage": "Manage",
         "connectGoogle": "Connect Google",
-        "credentialsNotSet": "Credentials not set",
-        "credentialsHelp": "Set <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> on the server to enable Google Calendar.",
         "account": "Account",
         "calendar": "Calendar",
         "primaryCalendar": "Primary calendar",
@@ -9126,8 +9114,6 @@
         "hideSettings": "Hide settings",
         "manage": "Manage",
         "connectGoogle": "Connect Google",
-        "credentialsNotSet": "Credentials not set",
-        "credentialsHelp": "Set <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> on the server to enable Google Meet.",
         "account": "Account",
         "meet": "Meet",
         "ready": "Ready",
@@ -9474,8 +9460,6 @@
         "hideSettings": "Hide settings",
         "manage": "Manage",
         "connectMicrosoft": "Connect Microsoft",
-        "credentialsNotSet": "Credentials not set",
-        "credentialsHint": "Set <code>MICROSOFT_CLIENT_ID</code> and <code>MICROSOFT_CLIENT_SECRET</code> on the server to enable Microsoft Teams.",
         "accountLabel": "Account",
         "statusLabel": "Status",
         "ready": "Ready",
@@ -9911,6 +9895,15 @@
         "enabled": "Blind feedback is on.",
         "disabled": "Blind feedback is off. Everyone with access sees all scorecards.",
         "updateFailed": "Could not update the setting."
+      },
+      "integrationSetupGuide": {
+        "title": "How to enable",
+        "description": "This integration is configured on the server, not in the browser. Whoever runs this Harly installation can switch it on.",
+        "stepVariables": "Set these environment variables:",
+        "stepCallback": "Register this redirect URL with the provider:",
+        "stepRestart": "Restart Harly. This page then shows the connect button.",
+        "copy": "Copy {value}",
+        "docs": "Configuration reference"
       }
     },
     "search": {

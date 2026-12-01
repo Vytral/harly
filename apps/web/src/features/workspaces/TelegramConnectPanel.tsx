@@ -104,11 +104,10 @@ export function TelegramConnectPanel({
         statusLabel={statusLabel}
         statusTone={statusTone}
         action={
-          canEdit ? (
+          canEdit && status.encryptionReady ? (
             <>
               <Button
                 variant={isConnected ? "outline" : "default"}
-                disabled={!status.encryptionReady}
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
               >

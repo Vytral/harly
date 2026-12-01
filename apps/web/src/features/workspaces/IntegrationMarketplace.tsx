@@ -12,6 +12,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { BrandTile } from "@/components/ui/brand-tile";
+import { Card } from "@/components/ui/card";
 
 type Logo = ComponentType<{ className?: string }>;
 
@@ -128,7 +129,7 @@ function IntegrationRow({
   );
 
   const base =
-    "group flex min-w-0 items-center gap-3 border-t border-border/60 py-3.5 transition-colors sm:px-2";
+    "group flex min-w-0 items-center gap-3 border-t border-hairline px-5 py-3 transition-colors";
 
   if (interactive) {
     return (
@@ -137,7 +138,7 @@ function IntegrationRow({
         aria-label={labels.openIntegration(integration.name)}
         className={cn(
           base,
-          "rounded-lg hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none",
+          "hover:bg-card-inset/60 focus-visible:bg-card-inset/60 focus-visible:outline-none",
         )}
       >
         {inner}
@@ -165,16 +166,17 @@ export async function IntegrationMarketplace({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {groups.map((group) => (
         <section key={group.label} aria-labelledby={`integration-${group.label}`}>
+          <Card className="gap-0 overflow-hidden p-0">
           <h3
             id={`integration-${group.label}`}
-            className="mb-3 text-sm font-semibold text-foreground"
+            className="px-5 pt-4 pb-2 text-title font-semibold text-near-ink"
           >
             {group.label}
           </h3>
-          <div className="grid gap-x-10 sm:grid-cols-2">
+          <div className="grid sm:grid-cols-2 sm:[&>*:nth-child(odd)]:border-r sm:[&>*]:border-hairline">
             {group.integrations.map((integration) => (
               <IntegrationRow
                 key={integration.id}
@@ -183,6 +185,7 @@ export async function IntegrationMarketplace({
               />
             ))}
           </div>
+          </Card>
         </section>
       ))}
     </div>

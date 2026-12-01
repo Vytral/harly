@@ -154,16 +154,12 @@ export function SlackConnectPanel({
                   {t("addToSlack")}
                 </a>
               </Button>
-            ) : (
-              <Button
-                onClick={() => setOpen((v) => !v)}
-                disabled={!status.encryptionReady}
-                aria-expanded={open}
-              >
+            ) : status.encryptionReady ? (
+              <Button onClick={() => setOpen((v) => !v)} aria-expanded={open}>
                 <SlackLogo className="size-4" />
                 {t("setUp")}
               </Button>
-            )
+            ) : null
           ) : null
         }
       />

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { Metadata, Route } from "next";
 import type { ComponentType, ReactNode } from "react";
@@ -11,10 +10,7 @@ import {
   HCaptchaLogo,
   ReCaptchaLogo,
 } from "@/components/ui/icons/brands";
-import {
-  BadgeCheckIcon,
-  ChevronLeftIcon,
-} from "lucide-react";
+import { BadgeCheckIcon } from "lucide-react";
 import { DemoLockedNotice } from "@/features/demo/DemoLockedNotice";
 import type { IntegrationHealthView } from "@/features/integrations/health/model";
 import { integrationHealthKeyForSlug } from "@/features/integrations/health/registry-mapping";
@@ -153,15 +149,8 @@ export default async function IntegrationDetailPage({
   });
 
   return (
-    <div className="space-y-8">
-      <Link
-        href="/settings/integrations"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ChevronLeftIcon className="size-4" />
-        {t("integrations")}
-      </Link>
-
+    // The integration header carries the one way back to the catalogue.
+    <div className="space-y-6">
       {demoLocked ? (
         <DemoLockedNotice>{t("demoLocked")}</DemoLockedNotice>
       ) : null}

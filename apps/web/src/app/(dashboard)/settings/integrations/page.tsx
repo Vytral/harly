@@ -1,7 +1,4 @@
-import {
-  FileSpreadsheet,
-  PencilIcon,
-} from "lucide-react";
+import { FileSpreadsheet, PencilIcon, WebhookIcon } from "lucide-react";
 import type { ComponentType } from "react";
 import { getTranslations } from "next-intl/server";
 
@@ -33,8 +30,6 @@ import {
 } from "@/features/workspaces/integrations-registry";
 import { integrationHealthKeyForSlug } from "@/features/integrations/health/registry-mapping";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
-import { SectionHeader } from "@/features/workspaces/settings-ui";
-import { StatusPill } from "@/components/ui/status-pill";
 
 export const dynamic = "force-dynamic";
 
@@ -68,7 +63,8 @@ const INTEGRATION_LOGOS: Record<IntegrationSlug, Logo> = {
   gmail: svgBrand("gmail", "Gmail"),
   linkedin: svgBrand("linkedin", "LinkedIn"),
   zapier: svgBrand("zapier", "Zapier"),
-  webhooks: svgBrand("zapier", "Webhooks"),
+  // House feature: a webhook glyph, never another vendor's logo.
+  webhooks: WebhookIcon,
   "harly-sign": PencilIcon,
   docuseal: DocuSealLogo,
   turnstile: CloudflareLogo,
@@ -135,9 +131,6 @@ export default async function IntegrationsSettingsPage() {
   const { organization } = await getWorkspaceContext();
   const statuses = await getIntegrationStatuses(organization.id);
 
-  const integrationsConfigured = INTEGRATIONS.some(
-    (i) => !i.comingSoon && isConnected(i.slug, statuses),
-  );
 
   const marketplaceGroups: MarketplaceGroup[] = CATEGORY_ORDER.map(
     (category) => ({
@@ -188,52 +181,19 @@ export default async function IntegrationsSettingsPage() {
     },
   ];
 
-  const joinMarketplaceIntegration: MarketplaceIntegration = {
-    id: "join-import",
-    name: "JOIN.com",
-    description: t("joinMarketplace.description"),
-    logo: JoinLogo,
-    logoClassName: "size-6",
-    href: "/dashboard/candidates?import=join",
-    actionLabel: importAction,
-    status: "available",
-  };
-
-  const marketplaceGroupsWithSources: MarketplaceGroup[] = [
-    ...marketplaceGroups,
-    {
-      label: t("groups.candidateSources"),
-      integrations: [joinMarketplaceIntegration],
-    },
-  ];
-
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <OAuthFeedback />
 
-      <div className="border-b border-border/70 pb-5">
-        <SectionHeader
-          title={t("title")}
-          badge={
-            <StatusPill tone={integrationsConfigured ? "success" : "neutral"}>
-              {integrationsConfigured ? t("configured") : t("notConfigured")}
-            </StatusPill>
-          }
-          description={t("description")}
-        />
-      </div>
+      {/* The section heading above names the page; each category is a card of rows. */}
+      <IntegrationMarketplace groups={marketplaceGroups} />
 
-      <IntegrationMarketplace groups={marketplaceGroupsWithSources} />
-
-      <section className="space-y-4 border-t border-border/70 pt-8">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-            {t("migration.eyebrow")}
-          </p>
-          <h2 className="font-display text-xl font-semibold tracking-tight">
+      <section className="space-y-4">
+        <div className="space-y-0.5">
+          <h2 className="text-heading font-semibold text-near-ink">
             {t("migration.title")}
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-small text-soft-ink">
             {t("migration.description")}
           </p>
         </div>

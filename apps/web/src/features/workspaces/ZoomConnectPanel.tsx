@@ -96,11 +96,10 @@ export function ZoomConnectPanel({
         statusLabel={statusLabel}
         statusTone={statusTone}
         action={
-          canEdit ? (
+          canEdit && config.encryptionReady ? (
             isConnected ? null : (
               <Button
                 onClick={() => setOpen((v) => !v)}
-                disabled={!config.encryptionReady}
                 aria-expanded={open}
               >
                 {config.configured ? (

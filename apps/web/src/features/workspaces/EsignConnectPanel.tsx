@@ -84,10 +84,9 @@ export function EsignConnectPanel({
         statusLabel={providerStatusLabel(health, connected ? t("connected") : t("notConnected"))}
         statusTone={providerStatusTone(health, connected ? "success" : "neutral")}
         action={
-          canEdit ? (
+          canEdit && status.encryptionReady ? (
             <Button
               variant={connected ? "outline" : "default"}
-              disabled={!status.encryptionReady}
               onClick={() => setOpen((value) => !value)}
               aria-expanded={open}
             >
