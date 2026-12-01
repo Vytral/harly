@@ -7507,8 +7507,8 @@
       "StageColumn": {
         "columnLabel": "{name}, {count, plural, one {# sollicitatie} other {# sollicitaties}}",
         "stageSettings": "Instellingen van {name}",
-        "stopEmailing": "Stop met mailen naar kandidaten hier",
-        "emailWhenReached": "Mail kandidaten die hier aankomen",
+        "stopEmailing": "Hier geen mails meer voorstellen",
+        "emailWhenReached": "Stel voor kandidaten te mailen die hier aankomen",
         "showMoreHidden": "Toon nog {count} van de {remaining} verborgen kandidaten in {name}",
         "showMore": "Toon nog {count}",
         "dropToMove": "Hier neerzetten om te verplaatsen",
@@ -7636,14 +7636,15 @@
         "archive": "Archiveren…",
         "deleteStage": "Fase verwijderen",
         "kindOf": "Soort van {name}",
-        "emailToggleLabel": "Mail kandidaten zodra ze {name} bereiken",
-        "emailCandidates": "Kandidaten mailen",
+        "emailToggleLabel": "Stel voor kandidaten te mailen wanneer ze naar {name} gaan",
+        "emailCandidates": "Stel voor kandidaten te mailen wanneer ze hier aankomen",
         "publicNameLabel": "Getoond aan kandidaten als",
         "publicNameHelp": "Kandidaten zien deze naam in het portaal en in e-mails. Laat leeg om de fasenaam te tonen.",
         "slaLabel": "Termijn (SLA)",
         "slaPlaceholder": "14",
         "slaUnit": "dagen",
-        "slaHelp": "Een actieve kandidaat die zo lang hier blijft, wordt gemarkeerd als geen voortgang. Laat leeg voor de standaard van 14 dagen."
+        "slaHelp": "Een actieve kandidaat die zo lang hier blijft, wordt gemarkeerd als geen voortgang. Laat leeg voor de standaard van 14 dagen.",
+        "emailCandidatesHelp": "Verplaatsen stuurt nooit zelf een mail. Als iemand hier aankomt, kan degene die verplaatst ervoor kiezen deze fase-update te sturen."
       },
       "PipelineSummaryCard": {
         "active": "Actief",
@@ -7666,6 +7667,23 @@
         "overSla": "Voorbij de limiet van {days} dagen voor deze fase",
         "slaHint": "Faselimiet: {days} dagen",
         "needsOutcome": "Uitkomst nodig"
+      },
+      "stageEmailMove": {
+        "title": "Verplaatsen naar {stage}",
+        "descriptionOne": "{name} wordt verplaatst naar {stage}.",
+        "descriptionMany": "{count, plural, one {# kandidaat wordt} other {# kandidaten worden}} verplaatst naar {stage}.",
+        "emailOne": "Kandidaat mailen",
+        "emailMany": "Kandidaten mailen",
+        "hintOne": "Standaard uit. Er wordt niets verstuurd tenzij je dit aanzet.",
+        "hintMany": "Standaard uit. Er wordt niets verstuurd tenzij je dit aanvinkt.",
+        "templateLabel": "Sjabloon",
+        "builtInTemplate": "Harly-mail over fasewijziging",
+        "subjectLabel": "Onderwerp",
+        "subjectExampleLabel": "Onderwerp (eerste kandidaat)",
+        "cancel": "Annuleren",
+        "confirm": "Verplaatsen",
+        "confirmAndEmail": "Verplaatsen en mailen",
+        "moving": "Bezig met verplaatsen…"
       }
     },
     "pool": {
@@ -11279,7 +11297,11 @@
         "successStatus": "{count, plural, one {Status bijgewerkt voor # sollicitatie.} other {Status bijgewerkt voor # sollicitaties.}}",
         "warningStatus": "Status bijgewerkt. {warning}",
         "warningStage": "Fase bijgewerkt. {warning}",
-        "candidateCount": "{count, plural, one {# sollicitatie} other {# sollicitaties}}"
+        "candidateCount": "{count, plural, one {# sollicitatie} other {# sollicitaties}}",
+        "movedToast": "Verplaatst naar {stage}",
+        "emailCandidateAction": "Kandidaat mailen",
+        "emailCandidateSent": "Update gemaild naar {subject}.",
+        "emailCandidateFailed": "De kandidaat kon niet worden gemaild."
       },
       "confirmation": {
         "hireTitle": "{count, plural, one {# sollicitatie aannemen?} other {# sollicitaties aannemen?}}",
@@ -11291,7 +11313,7 @@
         "hireSingleTitle": "De sollicitatie van {name} voor {job} markeren als aangenomen?",
         "hireSingleDescription": "De sollicitatie wordt gemarkeerd als aangenomen en de andere openstaande sollicitaties van {name} worden ingetrokken.",
         "reactivateTitle": "{count, plural, one {# sollicitatie} other {# sollicitaties}} opnieuw activeren?",
-        "reactivateDescription": "{count, plural, one {De geselecteerde sollicitatie gaat} other {De # geselecteerde sollicitaties gaan}} terug naar een open fase. Kandidaten kunnen een melding krijgen, afhankelijk van je e-mails per fase.",
+        "reactivateDescription": "{count, plural, one {De geselecteerde sollicitatie keert} other {De # geselecteerde sollicitaties keren}} terug naar een open fase. Kandidaten krijgen geen mail.",
         "reactivateSingleTitle": "De sollicitatie van {name} voor {job} opnieuw activeren?",
         "reactivateSingleDescription": "Ze gaat terug naar een open fase van de pijplijn. Je kunt haar later opnieuw afwijzen.",
         "reactivateConfirm": "Opnieuw activeren",
@@ -13413,7 +13435,8 @@
         "decisionRequiredRejected": "Die fase wijst kandidaten af. Wijs de sollicitatie af en kies een reden in plaats van haar te verplaatsen.",
         "decisionRequiredHired": "Die fase neemt kandidaten aan. Bevestig de aanname in plaats van de sollicitatie te verplaatsen.",
         "offerSigningRevocationFailed": "Het ondertekenverzoek van een openstaand aanbod kon niet worden ingetrokken, dus er is niets gewijzigd. Probeer het opnieuw of trek eerst het aanbod in.",
-        "hireNeedsAcceptedOffer": "Aannemen vereist een geaccepteerde aanbieding. Leg eerst de acceptatie van de kandidaat vast, of gebruik Aannemen zonder aanbieding en geef een reden."
+        "hireNeedsAcceptedOffer": "Aannemen vereist een geaccepteerde aanbieding. Leg eerst de acceptatie van de kandidaat vast, of gebruik Aannemen zonder aanbieding en geef een reden.",
+        "stageEmailNotSent": "De kandidaat is niet gemaild. Hij of zij is mogelijk al verder verplaatst, of deze fase stuurt geen updates."
       },
       "emails": {
         "notQueued": "De e-mail naar de kandidaat kon niet in de wachtrij worden gezet, dus hij wordt niet automatisch verstuurd. Verstuur hem handmatig of controleer het bezorglogboek onder Instellingen → E-mail.",

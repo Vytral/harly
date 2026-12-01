@@ -7507,8 +7507,8 @@
       "StageColumn": {
         "columnLabel": "{name}, {count, plural, one {# candidatura} other {# candidaturas}}",
         "stageSettings": "Configurações de {name}",
-        "stopEmailing": "Parar de enviar e-mails aos candidatos nesta etapa",
-        "emailWhenReached": "Enviar e-mail aos candidatos que chegarem aqui",
+        "stopEmailing": "Parar de sugerir e-mails nesta etapa",
+        "emailWhenReached": "Sugerir e-mail aos candidatos que chegarem aqui",
         "showMoreHidden": "Mostrar mais {count} de {remaining} candidatos ocultos em {name}",
         "showMore": "Mostrar mais {count}",
         "dropToMove": "Solte para mover aqui",
@@ -7636,14 +7636,15 @@
         "archive": "Arquivar…",
         "deleteStage": "Excluir etapa",
         "kindOf": "Tipo de {name}",
-        "emailToggleLabel": "Enviar e-mail aos candidatos quando chegarem a {name}",
-        "emailCandidates": "Enviar e-mail aos candidatos",
+        "emailToggleLabel": "Sugerir e-mail aos candidatos quando chegarem a {name}",
+        "emailCandidates": "Sugerir e-mail aos candidatos quando chegarem aqui",
         "publicNameLabel": "Exibida aos candidatos como",
         "publicNameHelp": "Os candidatos veem este nome no portal e nos e-mails. Deixe em branco para exibir o nome da etapa.",
         "slaLabel": "Prazo (SLA)",
         "slaPlaceholder": "14",
         "slaUnit": "dias",
-        "slaHelp": "Um candidato ativo que fica aqui por esse tempo é sinalizado como sem movimentação. Deixe em branco para usar o padrão de 14 dias."
+        "slaHelp": "Um candidato ativo que fica aqui por esse tempo é sinalizado como sem movimentação. Deixe em branco para usar o padrão de 14 dias.",
+        "emailCandidatesHelp": "Mover nunca envia e-mails sozinho. Quando alguém chega aqui, quem fez a movimentação pode optar por enviar esta atualização de etapa."
       },
       "PipelineSummaryCard": {
         "active": "Ativas",
@@ -7666,6 +7667,23 @@
         "overSla": "Acima do limite de {days} dias desta etapa",
         "slaHint": "Limite da etapa: {days} dias",
         "needsOutcome": "Falta o resultado"
+      },
+      "stageEmailMove": {
+        "title": "Mover para {stage}",
+        "descriptionOne": "{name} será movido(a) para {stage}.",
+        "descriptionMany": "{count, plural, one {# candidato será movido} other {# candidatos serão movidos}} para {stage}.",
+        "emailOne": "Enviar e-mail ao candidato",
+        "emailMany": "Enviar e-mail aos candidatos",
+        "hintOne": "Desativado por padrão. Nada é enviado se você não ativar.",
+        "hintMany": "Desativado por padrão. Nada é enviado se você não marcar.",
+        "templateLabel": "Modelo",
+        "builtInTemplate": "E-mail de atualização de etapa do Harly",
+        "subjectLabel": "Assunto",
+        "subjectExampleLabel": "Assunto (primeiro candidato)",
+        "cancel": "Cancelar",
+        "confirm": "Mover",
+        "confirmAndEmail": "Mover e enviar e-mail",
+        "moving": "Movendo…"
       }
     },
     "pool": {
@@ -11279,7 +11297,11 @@
         "successStatus": "{count, plural, one {Status atualizado para # candidatura.} other {Status atualizado para # candidaturas.}}",
         "warningStatus": "Status atualizado. {warning}",
         "warningStage": "Etapa atualizada. {warning}",
-        "candidateCount": "{count, plural, one {# candidatura} other {# candidaturas}}"
+        "candidateCount": "{count, plural, one {# candidatura} other {# candidaturas}}",
+        "movedToast": "Movido para {stage}",
+        "emailCandidateAction": "Enviar e-mail ao candidato",
+        "emailCandidateSent": "Atualização enviada para {subject}.",
+        "emailCandidateFailed": "Não foi possível enviar o e-mail ao candidato."
       },
       "confirmation": {
         "hireTitle": "Contratar {count, plural, one {# candidatura} other {# candidaturas}}?",
@@ -11291,7 +11313,7 @@
         "hireSingleTitle": "Marcar a candidatura de {name} para {job} como contratada?",
         "hireSingleDescription": "A candidatura é marcada como contratada e as outras candidaturas abertas de {name} são marcadas como desistentes.",
         "reactivateTitle": "Reativar {count, plural, one {# candidatura} other {# candidaturas}}?",
-        "reactivateDescription": "{count, plural, one {A candidatura selecionada volta} other {As # candidaturas selecionadas voltam}} a uma etapa aberta. Os candidatos podem ser notificados, conforme os e-mails das suas etapas.",
+        "reactivateDescription": "{count, plural, one {A candidatura selecionada volta} other {As # candidaturas selecionadas voltam}} para uma etapa aberta. Os candidatos não recebem e-mail.",
         "reactivateSingleTitle": "Reativar a candidatura de {name} para {job}?",
         "reactivateSingleDescription": "Ela volta a uma etapa aberta do funil. Você pode rejeitá-la novamente depois.",
         "reactivateConfirm": "Reativar",
@@ -13413,7 +13435,8 @@
         "decisionRequiredRejected": "Essa etapa rejeita candidatos. Rejeite a candidatura e escolha um motivo em vez de movê-la.",
         "decisionRequiredHired": "Essa etapa contrata candidatos. Confirme a contratação em vez de mover a candidatura.",
         "offerSigningRevocationFailed": "Não foi possível revogar a solicitação de assinatura de uma proposta aberta, então nada foi alterado. Tente novamente ou retire a proposta primeiro.",
-        "hireNeedsAcceptedOffer": "Para contratar é preciso ter uma proposta aceita. Registre antes a aceitação do candidato ou use Contratar sem proposta e informe um motivo."
+        "hireNeedsAcceptedOffer": "Para contratar é preciso ter uma proposta aceita. Registre antes a aceitação do candidato ou use Contratar sem proposta e informe um motivo.",
+        "stageEmailNotSent": "O e-mail não foi enviado ao candidato. Ele pode ter mudado de etapa ou esta etapa não envia atualizações."
       },
       "emails": {
         "notQueued": "O e-mail para o candidato não entrou na fila, então não será enviado automaticamente. Envie-o manualmente ou veja em Configurações → E-mail → Registro de entregas.",

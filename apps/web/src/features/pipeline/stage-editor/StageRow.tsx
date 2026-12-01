@@ -350,7 +350,7 @@ export function StageRow({
           {labels("candidateCount", { count: stage.applicationCount })}
         </StatusPill>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" title={t("emailCandidatesHelp")}>
           <Switch
             id={emailId}
             checked={stage.emailConfig.candidateUpdatesEnabled}

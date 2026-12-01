@@ -7507,8 +7507,8 @@
       "StageColumn": {
         "columnLabel": "{name}, {count, plural, one {# application} other {# applications}}",
         "stageSettings": "{name} settings",
-        "stopEmailing": "Stop emailing candidates here",
-        "emailWhenReached": "Email candidates who reach here",
+        "stopEmailing": "Stop suggesting emails here",
+        "emailWhenReached": "Suggest emailing candidates who move here",
         "showMoreHidden": "Show {count} more of {remaining} hidden candidates in {name}",
         "showMore": "Show {count} more",
         "dropToMove": "Drop to move here",
@@ -7636,14 +7636,15 @@
         "archive": "Archive…",
         "deleteStage": "Delete stage",
         "kindOf": "Kind of {name}",
-        "emailToggleLabel": "Email candidates when they reach {name}",
-        "emailCandidates": "Email candidates",
+        "emailToggleLabel": "Suggest emailing candidates when they move to {name}",
+        "emailCandidates": "Suggest emailing candidates when they move here",
         "publicNameLabel": "Shown to candidates as",
         "publicNameHelp": "Candidates see this name in the portal and in emails. Leave it empty to show the stage name.",
         "slaLabel": "Time limit (SLA)",
         "slaPlaceholder": "14",
         "slaUnit": "days",
-        "slaHelp": "An active candidate who stays here this long is flagged as no movement. Leave it empty for the default of 14 days."
+        "slaHelp": "An active candidate who stays here this long is flagged as no movement. Leave it empty for the default of 14 days.",
+        "emailCandidatesHelp": "Moves never email on their own. When someone moves here, the recruiter can choose to send this stage update."
       },
       "PipelineSummaryCard": {
         "active": "Active",
@@ -7666,6 +7667,23 @@
         "overSla": "Past this stage's {days}-day limit",
         "slaHint": "Stage limit: {days} days",
         "needsOutcome": "Needs outcome"
+      },
+      "stageEmailMove": {
+        "title": "Move to {stage}",
+        "descriptionOne": "{name} will move to {stage}.",
+        "descriptionMany": "{count, plural, one {# candidate} other {# candidates}} will move to {stage}.",
+        "emailOne": "Email the candidate",
+        "emailMany": "Email the candidates",
+        "hintOne": "Off by default. Nothing is sent unless you turn this on.",
+        "hintMany": "Off by default. Nothing is sent unless you check this.",
+        "templateLabel": "Template",
+        "builtInTemplate": "Harly stage update email",
+        "subjectLabel": "Subject",
+        "subjectExampleLabel": "Subject (first candidate)",
+        "cancel": "Cancel",
+        "confirm": "Move",
+        "confirmAndEmail": "Move and email",
+        "moving": "Moving…"
       }
     },
     "pool": {
@@ -11279,7 +11297,11 @@
         "successStatus": "{count, plural, one {Status updated for # application.} other {Status updated for # applications.}}",
         "warningStatus": "Status updated. {warning}",
         "warningStage": "Stage updated. {warning}",
-        "candidateCount": "{count, plural, one {# application} other {# applications}}"
+        "candidateCount": "{count, plural, one {# application} other {# applications}}",
+        "movedToast": "Moved to {stage}",
+        "emailCandidateAction": "Email candidate",
+        "emailCandidateSent": "Update emailed to {subject}.",
+        "emailCandidateFailed": "Couldn't email the candidate."
       },
       "confirmation": {
         "hireTitle": "Hire {count, plural, one {# application} other {# applications}}?",
@@ -11291,7 +11313,7 @@
         "hireSingleTitle": "Mark {name}’s application for {job} as hired?",
         "hireSingleDescription": "The application is marked as hired and {name}’s other open applications are withdrawn.",
         "reactivateTitle": "Reactivate {count, plural, one {# application} other {# applications}}?",
-        "reactivateDescription": "{count, plural, one {The selected application returns} other {The # selected applications return}} to an open stage. Candidates may be notified depending on your stage emails.",
+        "reactivateDescription": "{count, plural, one {The selected application returns} other {The # selected applications return}} to an open stage. Candidates are not emailed.",
         "reactivateSingleTitle": "Reactivate {name}’s application for {job}?",
         "reactivateSingleDescription": "It returns to an open stage of the pipeline. You can reject it again later.",
         "reactivateConfirm": "Reactivate",
@@ -13413,7 +13435,8 @@
         "decisionRequiredRejected": "That stage rejects candidates. Reject the application and choose a reason instead of moving it.",
         "decisionRequiredHired": "That stage hires candidates. Confirm the hire instead of moving the application.",
         "offerSigningRevocationFailed": "An open offer's signature request couldn't be revoked, so nothing was changed. Try again, or withdraw the offer first.",
-        "hireNeedsAcceptedOffer": "Hiring needs an accepted offer. Record the candidate's acceptance first, or use Hire without an offer and give a reason."
+        "hireNeedsAcceptedOffer": "Hiring needs an accepted offer. Record the candidate's acceptance first, or use Hire without an offer and give a reason.",
+        "stageEmailNotSent": "The candidate wasn't emailed. They may have moved on, or this stage doesn't send updates."
       },
       "emails": {
         "notQueued": "The candidate email could not be queued, so it won't be sent automatically. Send it manually, or check Settings → Email → Delivery log.",

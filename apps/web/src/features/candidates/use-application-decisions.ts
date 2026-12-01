@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, useCallback, useTransition } from "react";
+import { createElement, useCallback, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -16,6 +16,7 @@ import { moveApplicationStage } from "@/features/pipeline/actions";
 import type { JobStageOption } from "@/features/pipeline/stage-options";
 import { terminalOutcomeOfStage } from "@/features/pipeline/terminal-stage";
 import { useStageLabel } from "@/features/pipeline/use-labels";
+import { stageMoveOffersEmail } from "@/features/pipeline/stage-email-offer";
 
 /**
  * Undo for a rejection: reactivates the application without emailing the
@@ -70,7 +71,10 @@ export function useApplicationDecisions({
   hireNeedsReason = false,
   onRequestHireWithoutOffer,
   avatarUrl = null,
+  stages = [],
 }: {
+  /** The job's active stages, to know whether a move offers to email the candidate. */
+  stages?: readonly JobStageOption[];
   name: string;
   application: ProfileApplicationOption | null;
   /** Open the rejection dialog (reason, note, email choice). */
@@ -91,9 +95,15 @@ export function useApplicationDecisions({
   const router = useRouter();
   const advance = useAdvanceAfterDecision();
   const [isPending, startTransition] = useTransition();
+  // A manual move never emails the candidate unless the recruiter opts in. A
+  // stage that suggests an email asks first (see `stageEmailDialog`).
+  const [emailPrompt, setEmailPrompt] = useState<JobStageOption | null>(null);
 
   const moveToStage = useCallback(
-    (stage: JobStageOption, options: { onMoved?: () => void } = {}) => {
+    (
+      stage: JobStageOption,
+      options: { onMoved?: () => void; notifyCandidate?: boolean } = {},
+    ) => {
       if (!application) {
         toast.error(t("noApplication"));
         return;
@@ -105,6 +115,7 @@ export function useApplicationDecisions({
             fromStageId: application.currentStageId,
             toStageId: stage.id,
             workspaceId: application.workspaceId,
+            notifyCandidate: options.notifyCandidate ?? false,
           }),
         );
         if (!result.success) {
@@ -195,16 +206,48 @@ export function useApplicationDecisions({
         case "withdrawn":
           void setStatus("withdrawn");
           return;
-        default:
-          moveToStage(stage);
+        default: {
+          const fromOrder =
+            stages.find((option) => option.id === application?.currentStageId)?.order ?? null;
+          if (stageMoveOffersEmail({ fromOrder, toStage: stage })) setEmailPrompt(stage);
+          else moveToStage(stage);
+        }
       }
     },
-    [hireNeedsReason, moveToStage, onRequestHireWithoutOffer, onRequestReject, setStatus],
+    [
+      application,
+      hireNeedsReason,
+      moveToStage,
+      onRequestHireWithoutOffer,
+      onRequestReject,
+      setStatus,
+      stages,
+    ],
   );
+
+  const stageEmailDialog = {
+    open: emailPrompt !== null && application !== null,
+    onOpenChange: (open: boolean) => {
+      if (!open) setEmailPrompt(null);
+    },
+    workspaceId: application?.workspaceId ?? "",
+    stageId: emailPrompt?.id ?? "",
+    stageName: emailPrompt ? stageLabel(emailPrompt.name) : "",
+    applicationIds: application ? [application.applicationId] : [],
+    candidateName: name,
+    pending: isPending,
+    onConfirm: (notifyCandidate: boolean) => {
+      if (!emailPrompt) return;
+      moveToStage(emailPrompt, { notifyCandidate });
+      setEmailPrompt(null);
+    },
+  };
 
   return {
     isPending,
     requestStage,
+    /** Props for `StageEmailMoveDialog`, rendered next to the stage menu. */
+    stageEmailDialog,
     moveToStage,
     hire: () => setStatus("hired"),
     withdraw: () => setStatus("withdrawn"),

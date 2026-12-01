@@ -7507,8 +7507,8 @@
       "StageColumn": {
         "columnLabel": "{name}, {count, plural, one {# postulación} other {# postulaciones}}",
         "stageSettings": "Configuración de {name}",
-        "stopEmailing": "Dejar de enviar correos a los candidatos de aquí",
-        "emailWhenReached": "Enviar correo a los candidatos que lleguen aquí",
+        "stopEmailing": "Dejar de sugerir correos aquí",
+        "emailWhenReached": "Sugerir enviar correo a los candidatos que lleguen aquí",
         "showMoreHidden": "Mostrar {count} de los {remaining} candidatos ocultos en {name}",
         "showMore": "Mostrar {count} más",
         "dropToMove": "Suelta aquí para mover",
@@ -7636,14 +7636,15 @@
         "archive": "Archivar…",
         "deleteStage": "Eliminar etapa",
         "kindOf": "Tipo de {name}",
-        "emailToggleLabel": "Enviar correo a los candidatos que lleguen a {name}",
-        "emailCandidates": "Enviar correo a los candidatos",
+        "emailToggleLabel": "Sugerir enviar correo a los candidatos cuando lleguen a {name}",
+        "emailCandidates": "Sugerir enviar correo a los candidatos cuando lleguen aquí",
         "publicNameLabel": "Se muestra a los candidatos como",
         "publicNameHelp": "Los candidatos ven este nombre en el portal y en los correos. Déjalo vacío para mostrar el nombre de la etapa.",
         "slaLabel": "Plazo (SLA)",
         "slaPlaceholder": "14",
         "slaUnit": "días",
-        "slaHelp": "Un candidato activo que permanece aquí tanto tiempo se marca como sin avance. Déjalo vacío para usar el valor predeterminado de 14 días."
+        "slaHelp": "Un candidato activo que permanece aquí tanto tiempo se marca como sin avance. Déjalo vacío para usar el valor predeterminado de 14 días.",
+        "emailCandidatesHelp": "Los movimientos nunca envían correos por sí solos. Cuando alguien llega aquí, quien lo mueve puede elegir enviar esta actualización de etapa."
       },
       "PipelineSummaryCard": {
         "active": "Activas",
@@ -7666,6 +7667,23 @@
         "overSla": "Superó el límite de {days} días de esta etapa",
         "slaHint": "Límite de la etapa: {days} días",
         "needsOutcome": "Falta el resultado"
+      },
+      "stageEmailMove": {
+        "title": "Mover a {stage}",
+        "descriptionOne": "{name} pasará a {stage}.",
+        "descriptionMany": "{count, plural, one {# candidato pasará} other {# candidatos pasarán}} a {stage}.",
+        "emailOne": "Enviar un correo al candidato",
+        "emailMany": "Enviar un correo a los candidatos",
+        "hintOne": "Desactivado por defecto. No se envía nada si no lo activas.",
+        "hintMany": "Desactivado por defecto. No se envía nada si no lo marcas.",
+        "templateLabel": "Plantilla",
+        "builtInTemplate": "Correo de actualización de etapa de Harly",
+        "subjectLabel": "Asunto",
+        "subjectExampleLabel": "Asunto (primer candidato)",
+        "cancel": "Cancelar",
+        "confirm": "Mover",
+        "confirmAndEmail": "Mover y enviar correo",
+        "moving": "Moviendo…"
       }
     },
     "pool": {
@@ -11279,7 +11297,11 @@
         "successStatus": "{count, plural, one {Estado actualizado para # postulación.} other {Estado actualizado para # postulaciones.}}",
         "warningStatus": "Estado actualizado. {warning}",
         "warningStage": "Etapa actualizada. {warning}",
-        "candidateCount": "{count, plural, one {# postulación} other {# postulaciones}}"
+        "candidateCount": "{count, plural, one {# postulación} other {# postulaciones}}",
+        "movedToast": "Movido a {stage}",
+        "emailCandidateAction": "Enviar correo al candidato",
+        "emailCandidateSent": "Actualización enviada a {subject}.",
+        "emailCandidateFailed": "No se pudo enviar el correo al candidato."
       },
       "confirmation": {
         "hireTitle": "¿Contratar {count, plural, one {# postulación} other {# postulaciones}}?",
@@ -11291,7 +11313,7 @@
         "hireSingleTitle": "¿Marcar la postulación de {name} para {job} como contratada?",
         "hireSingleDescription": "La postulación se marca como contratada y las demás postulaciones abiertas de {name} se retiran.",
         "reactivateTitle": "¿Reactivar {count, plural, one {# postulación} other {# postulaciones}}?",
-        "reactivateDescription": "{count, plural, one {La postulación seleccionada vuelve} other {Las # postulaciones seleccionadas vuelven}} a una etapa abierta. Es posible que se avise a los candidatos según los correos de tus etapas.",
+        "reactivateDescription": "{count, plural, one {La candidatura seleccionada vuelve} other {Las # candidaturas seleccionadas vuelven}} a una etapa abierta. No se envía ningún correo a los candidatos.",
         "reactivateSingleTitle": "¿Reactivar la postulación de {name} para {job}?",
         "reactivateSingleDescription": "Vuelve a una etapa abierta del proceso. Puedes rechazarla de nuevo más adelante.",
         "reactivateConfirm": "Reactivar",
@@ -13413,7 +13435,8 @@
         "decisionRequiredRejected": "Esa etapa rechaza candidatos. Rechaza la postulación y elige un motivo en lugar de moverla.",
         "decisionRequiredHired": "Esa etapa contrata candidatos. Confirma la contratación en lugar de mover la postulación.",
         "offerSigningRevocationFailed": "No se pudo revocar la solicitud de firma de una oferta abierta, por lo que no se cambió nada. Inténtalo de nuevo o retira primero la oferta.",
-        "hireNeedsAcceptedOffer": "Para contratar hace falta una oferta aceptada. Registra primero la aceptación del candidato o usa Contratar sin oferta e indica un motivo."
+        "hireNeedsAcceptedOffer": "Para contratar hace falta una oferta aceptada. Registra primero la aceptación del candidato o usa Contratar sin oferta e indica un motivo.",
+        "stageEmailNotSent": "No se envió el correo al candidato. Puede que ya haya cambiado de etapa o que esta etapa no envíe actualizaciones."
       },
       "emails": {
         "notQueued": "El correo al candidato no se pudo poner en cola, así que no se enviará automáticamente. Envíalo manualmente o revisa Configuración → Correo electrónico → Registro de envíos.",

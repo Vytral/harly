@@ -26,6 +26,7 @@ import {
 import { FollowUpDialog } from "@/features/candidates/FollowUpDialog";
 import { RequestFeedbackDialog } from "@/features/candidates/RequestFeedbackDialog";
 import { MoveStageMenu } from "@/features/candidates/MoveStageMenu";
+import { StageEmailMoveDialog } from "@/features/pipeline/StageEmailMoveDialog";
 import {
   applicationActions,
   phaseKind,
@@ -296,6 +297,7 @@ export function CandidateActionBar({
     hireNeedsReason: gates?.hire.state !== "allowed" && gates?.hireWithoutOffer.state === "allowed",
     onRequestHireWithoutOffer: () => setHireWithoutOfferOpen(true),
     avatarUrl: candidate.avatarUrl ?? null,
+    stages,
   });
   const scheduleRef = useRef<HTMLSpanElement>(null);
   const editRef = useRef<HTMLSpanElement>(null);
@@ -394,6 +396,10 @@ export function CandidateActionBar({
         className={compact ? undefined : "max-sm:flex-1"}
       />
     ) : null;
+
+  const stageEmailDialog = focused ? (
+    <StageEmailMoveDialog {...decisions.stageEmailDialog} />
+  ) : null;
 
   const viewHistory = (
     <Button size="sm" variant="outline" onClick={() => openProfileTab("activity")}>
@@ -565,6 +571,7 @@ export function CandidateActionBar({
         {stageMenu}
         {primaryButton}
         {rejectDialog}
+        {stageEmailDialog}
         {offerDrawer}
         {hiddenTriggers}
       </div>
@@ -723,6 +730,7 @@ export function CandidateActionBar({
       </DropdownMenu>
 
       {rejectDialog}
+      {stageEmailDialog}
       {offerDrawer}
       {hiddenTriggers}
       {focused ? (
