@@ -2,15 +2,17 @@ import * as React from "react";
 import Link from "next/link";
 import type { Route } from "next";
 
+import { IconTile } from "@/components/ui/icon-tile";
 import { StatusPill } from "@/components/ui/status-pill";
 import { ValueSwap } from "@/components/ui/value-swap";
 import type { StatusTone } from "@/lib/status-tone";
 import { cn } from "@/lib/utils";
 
 /**
- * The one KPI tile (DESIGN.md, Components). No icons.
+ * The one KPI tile (DESIGN.md, Components).
  *
- * - `kind="metric"` (default): a quiet label, the number, an optional hint.
+ * - `kind="metric"` (default): a quiet label, the number, an optional hint,
+ *   and optionally the metric's icon in the soft tile above the label (Reports).
  * - `kind="status"`: the label is a status chip in `tone`; with `onSelect` the
  *   tile is a filter button, with `href` a filter link for views whose filter
  *   lives in the URL (`selected` = it drives the view below). A tile whose
@@ -31,6 +33,7 @@ export function StatTile({
   onSelect,
   size = "default",
   href,
+  icon,
   className,
 }: {
   kind?: "metric" | "status";
@@ -50,11 +53,14 @@ export function StatTile({
   size?: "default" | "compact";
   /** Makes the tile a link that sets the view's filter. Ignored while muted. */
   href?: Route;
+  /** The metric's icon, in the soft tile above the label. Metric tiles only. */
+  icon?: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   className?: string;
 }) {
   const interactive = Boolean(onSelect || href) && !muted;
   const body = (
     <>
+      {icon && kind === "metric" ? <IconTile icon={icon} className="mb-2" /> : null}
       <div className="flex min-h-5 items-center justify-between gap-2 text-caption font-medium text-soft-ink">
         {kind === "status" ? (
           // A zero count is never coloured (DESIGN.md, Density): muted tiles use the neutral chip.
