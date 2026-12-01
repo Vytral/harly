@@ -6,19 +6,20 @@ import { Monitor, RefreshCw, Smartphone } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { BOARD_PREVIEW_PARAM, publicJobPath } from "@/lib/public-board-urls";
 
 type PublicJobPreviewProps = {
   slug: string;
-  /** The workspace's own board, so the preview is this workspace's job and no other's. */
-  workspaceSlug: string;
+  /** The workspace's own board base, so the preview is this workspace's job and no other's. */
+  boardBase: string;
 };
 
 /** Live preview of the real public job page (no mockup). */
-export function PublicJobPreview({ slug, workspaceSlug }: PublicJobPreviewProps) {
+export function PublicJobPreview({ slug, boardBase }: PublicJobPreviewProps) {
   const t = useTranslations("jobs.publicPreview");
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [nonce, setNonce] = useState(0);
-  const src = `/board/${workspaceSlug}/jobs/${slug}?preview=1`;
+  const src = `${publicJobPath(boardBase, slug)}?${BOARD_PREVIEW_PARAM}=1`;
 
   return (
     <section className="overflow-hidden rounded-xl border bg-card shadow-sm">

@@ -24,6 +24,7 @@ vi.mock("@/server/api/ratelimit", () => ({
 }));
 
 import { GET } from "./route";
+import { embedWidgetStrings } from "@/features/career-page/widget-strings";
 
 describe("GET /embed/widget.js", () => {
   beforeEach(() => {
@@ -106,6 +107,21 @@ describe("GET /embed/widget.js", () => {
 
       expect(script).toContain('data-apply');
       expect(script).toContain("if (inlineApply)");
+    });
+  });
+
+  describe("language", () => {
+    it("speaks the career site's language with text from the API, every key present in the catalog", async () => {
+      const response = await GET(new Request("https://harly.example/embed/widget.js"));
+      const script = await response.text();
+      expect(script).toContain("learnLanguage(");
+      const keys = [...script.matchAll(/T\("([A-Za-z]+)"/g)].map((match) => match[1]);
+      expect(keys.length).toBeGreaterThan(25);
+      const english = embedWidgetStrings("en");
+      for (const key of [...keys, "remote", "hybrid", "onsite"]) {
+        expect(english[key], key).toBeTruthy();
+      }
+      expect(embedWidgetStrings("es").apply).toBe("Postularme");
     });
   });
 });

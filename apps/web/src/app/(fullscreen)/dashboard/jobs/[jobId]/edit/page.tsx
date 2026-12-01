@@ -9,6 +9,8 @@ import {
   listWorkspaceMembers,
 } from "@/features/jobs/hiring-team-data";
 import { JobForm } from "@/features/jobs/JobForm";
+import { getPublicBoardBase } from "@/lib/public-urls";
+import { careerPreviewMessages } from "@/features/career-page/preview-messages";
 import { getWorkspaceAiStatus } from "@/lib/ai/config";
 import { isAiUsable } from "@/lib/ai/availability-shared";
 import { countCandidatePool } from "@/features/matching/data";
@@ -76,6 +78,8 @@ export default async function DashboardJobEditPage({
       statusBadge={<JobStatusBadge status={job.status} />}
       previewWorkspace={careerPageData?.workspace ?? null}
       previewConfig={careerPageData?.config ?? null}
+      previewBoardBase={await getPublicBoardBase(workspace.slug)}
+      previewMessages={careerPageData ? careerPreviewMessages(careerPageData.config.language) : undefined}
     />
   );
 }

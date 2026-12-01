@@ -59,7 +59,7 @@ import {
 import type { Permission } from "@/features/workspaces/permissions";
 import { isToolAllowed } from "./tool-permissions";
 import { searchHarlyProductKnowledge } from "@/lib/ai/knowledge/harly-product-knowledge";
-import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import { getPublicBoardLinks } from "@/lib/public-urls";
 import { listAgentActionReceipts } from "./action-receipts";
 import { getHarlyCapabilities } from "./capabilities";
 import { resolveCandidateReference } from "./candidate-resolution";
@@ -1900,7 +1900,7 @@ function buildReadTools(ctx: HarlyToolContext) {
           validThrough: result.job.validThrough?.toISOString() ?? null,
           publiclyVisible: Boolean(publicDetail),
           publicUrl: publicDetail
-            ? `${getHarlyPublicOrigin()}/jobs/${result.job.slug}`
+            ? (await getPublicBoardLinks(result.workspace.slug)).jobUrl(result.job.slug)
             : null,
         };
       },
@@ -1922,7 +1922,7 @@ function buildReadTools(ctx: HarlyToolContext) {
           workspaceSlug: result.workspace.slug,
         });
         const publicUrl = publicDetail
-          ? `${getHarlyPublicOrigin()}/jobs/${result.job.slug}`
+          ? (await getPublicBoardLinks(result.workspace.slug)).jobUrl(result.job.slug)
           : null;
 
         return {
@@ -1967,7 +1967,7 @@ function buildReadTools(ctx: HarlyToolContext) {
           workspaceSlug: result.workspace.slug,
         });
         const publicUrl = publicDetail
-          ? `${getHarlyPublicOrigin()}/jobs/${result.job.slug}`
+          ? (await getPublicBoardLinks(result.workspace.slug)).jobUrl(result.job.slug)
           : null;
 
         return {

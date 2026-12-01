@@ -791,9 +791,8 @@
     "passkeyStartFailed": "Unable to start passkey authentication.",
     "passkeyCancelled": "Passkey authentication was cancelled.",
     "passkeyVerifyFailed": "Passkey verification failed.",
-    "passkeyNotSelected": "No passkey was selected or the request was cancelled. For an older passkey, choose ‘Use an older passkey’ and enter your email.",
+    "passkeyNotSelected": "No passkey was selected or the request was cancelled. Try again or use another sign-in method.",
     "passkeyFailed": "Passkey authentication failed.",
-    "legacyEmailRequired": "Enter your email to use an older passkey.",
     "companySso": "Company SSO",
     "magicLink": "Magic link",
     "socialFailed": "Unable to continue with {provider}.",
@@ -804,10 +803,6 @@
     "checkEmail": "Check your email for a sign-in link.",
     "workEmail": "Work email",
     "continuePasskey": "Continue with passkey",
-    "useOlderPasskey": "Use an older passkey",
-    "accountEmail": "Email used with your account",
-    "legacyHelp": "This is for passkeys registered before discoverable sign-in was required.",
-    "continueOlderPasskey": "Continue with older passkey",
     "ssoHelp": "Sign in with your organization's single sign-on.",
     "passwordPlaceholder": "Your password",
     "hidePassword": "Hide password",
@@ -820,7 +815,8 @@
     "subtitle": "Welcome back. Enter your credentials to continue.",
     "organizationListFailed": "Unable to load organizations.",
     "organizationActivateFailed": "Unable to activate organization.",
-    "emailPlaceholder": "you@company.com"
+    "emailPlaceholder": "you@company.com",
+    "openPositions": "Looking for a job? <link>See open positions</link>"
   },
   "accessReset": {
     "back": "Back to sign in",
@@ -2809,9 +2805,6 @@
         "title": "Page not found",
         "description": "The page you’re looking for doesn’t exist or has been moved.",
         "backToCareers": "Back to careers"
-      },
-      "layout": {
-        "metaDescription": "Open-source applicant tracking system for modern teams."
       }
     },
     "sign": {
@@ -5465,7 +5458,10 @@
         "resetEverythingHelp": "Clears content, SEO and footer links too. Only goes live when you publish.",
         "acknowledgeReset": "I understand my content will be cleared",
         "startOverTitle": "Start over",
-        "startOverDescription": "Reset to the template's defaults"
+        "startOverDescription": "Reset to the template's defaults",
+        "languageTitle": "Language",
+        "languageLabel": "Career site language",
+        "languageHelp": "Your career site, job pages and application form use this language for every visitor."
       },
       "primitives": {
         "colorSwatch": "{label} swatch",
@@ -7990,16 +7986,6 @@
         "poweredBy": "Powered by <b>Harly</b>"
       }
     },
-    "publicJob": {
-      "components": {
-        "overview": "Overview",
-        "application": "Application",
-        "viewWebsite": "View website",
-        "viewAllJobs": "View all jobs",
-        "help": "Help",
-        "poweredBy": "Powered by"
-      }
-    },
     "rejectionReasons": {
       "rejectDialog": {
         "reasonLabel": "Reason <srOnly>(required)</srOnly>",
@@ -8895,26 +8881,6 @@
         "poweredBy": "Powered by Harly",
         "preview": "Preview",
         "previewGroup": "Preview of {name}"
-      },
-      "boardPreview": {
-        "companyFallback": "Your company",
-        "taglineFallback": "Your careers tagline",
-        "openRoles": "Open roles",
-        "apply": "Apply",
-        "sampleJobs": {
-          "productDesigner": {
-            "title": "Senior Product Designer",
-            "meta": "Design · Remote"
-          },
-          "backendEngineer": {
-            "title": "Backend Engineer",
-            "meta": "Engineering · Berlin"
-          },
-          "talentPartner": {
-            "title": "Talent Partner",
-            "meta": "People · Hybrid"
-          }
-        }
       },
       "calConnectPanel": {
         "connected": "Connected",
@@ -11199,6 +11165,42 @@
       "fallbacks": {
         "viewJobs": "View jobs",
         "getInTouch": "Get in touch"
+      },
+      "widget": {
+        "searchJobs": "Search jobs",
+        "allDepartments": "All departments",
+        "noOpenRoles": "No open roles right now.",
+        "apply": "Apply",
+        "viewJob": "View job",
+        "remote": "Remote",
+        "hybrid": "Hybrid",
+        "onsite": "On-site",
+        "backToJobs": "Back to all jobs",
+        "applyTitle": "Apply — {title}",
+        "firstName": "First name",
+        "lastName": "Last name",
+        "email": "Email",
+        "submitApplication": "Submit application",
+        "openHostedForm": "Open hosted form",
+        "needsHostedForm": "This role asks for more details than this form can collect. Apply on the hosted form instead.",
+        "select": "Select…",
+        "phone": "Phone",
+        "headline": "Headline",
+        "location": "Location",
+        "resume": "Resume",
+        "website": "Website",
+        "coverLetter": "Cover letter",
+        "consentDefault": "By applying you agree that this company will process your application data to evaluate you for this role.",
+        "formLoadFailed": "Could not load the form. Use the hosted form instead.",
+        "submitting": "Submitting…",
+        "applicationReceived": "Application received",
+        "thanksForApplying": "Thanks for applying to {title}.",
+        "checkFields": "Check the highlighted fields and try again.",
+        "submitFailed": "Could not submit. Try the hosted form.",
+        "unsupportedResume": "Upload a PDF, DOC or DOCX resume.",
+        "networkError": "Network error. Try the hosted form.",
+        "openRole": "Open role",
+        "viewJobDetails": "View job details"
       }
     },
     "interviews": {
@@ -13692,5 +13694,48 @@
         "portalOff": "Turn on the candidate portal in Settings to view it as a candidate."
       }
     }
+  },
+  "careerPagePresets": {
+    "viewJobs": "View jobs",
+    "getInTouch": "Get in touch",
+    "careers": "Careers",
+    "joinUs": "Join us",
+    "overview": "Overview",
+    "ourValues": "Our values",
+    "testimonials": "Testimonials",
+    "faq": "Frequently asked questions",
+    "ourOpenPositions": "Our open positions",
+    "openPositions": "Open positions",
+    "howWeHire": "How we hire",
+    "about": "About",
+    "benefits": "Benefits",
+    "showcaseHeadline": "Build what's next with us",
+    "seeOpenRoles": "See open roles",
+    "inNumbers": "In numbers",
+    "whyYoullLikeIt": "Why you'll like it here",
+    "fromTheTeam": "From the team",
+    "openRoles": "Open roles",
+    "showcaseCtaTitle": "Don't see your role?",
+    "showcaseCtaBody": "We're always glad to meet great people. Tell us what you'd like to work on.",
+    "playfulIntro": "People are our main asset and our main concern. We care about your skills, but even more about who you are. This is a great place for curious, positive people who like to build together.",
+    "chipPeople": "People",
+    "chipPersonality": "Personality",
+    "chipPassion": "Passion",
+    "chipPositive": "Positive",
+    "chipCraft": "Craft",
+    "statFounded": "Founded",
+    "statTeam": "Team",
+    "statLocations": "Locations",
+    "statNotSet": "Not set",
+    "valueAgileTitle": "Agile",
+    "valueAgileBody": "We adapt our roadmap to what users actually need.",
+    "valueOpenTitle": "Open",
+    "valueOpenBody": "Our methods are transparent and co-constructed.",
+    "valueInventiveTitle": "Inventive",
+    "valueInventiveBody": "We invest heavily in figuring things out.",
+    "valuePresentTitle": "Present",
+    "valuePresentBody": "We are proactive and we listen.",
+    "playfulCtaTitle": "Don't see a role that fits?",
+    "playfulCtaBody": "We are always opening new opportunities for great people. Reach out."
   }
 }

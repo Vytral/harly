@@ -1,5 +1,9 @@
 import { Suspense } from "react";
 
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
+
+export const metadata = NOINDEX_METADATA;
+
 export default function AuthLayout({
   children,
 }: {

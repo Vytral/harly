@@ -5,6 +5,8 @@
  */
 import { z } from "zod";
 
+import { defaultLocale, isLocale, locales, type Locale } from "@/i18n/config";
+
 export const careerTemplates = ["minimal", "playful", "ashby", "join", "showcase"] as const;
 export type CareerTemplate = (typeof careerTemplates)[number];
 
@@ -51,6 +53,12 @@ export type CareerSeo = {
 export type CareerPageConfig = {
   /** Empty string = not configured yet → public board falls back to legacy. */
   template: CareerTemplate | "";
+  /**
+   * The career site's language, chosen by the recruiter. Every public career
+   * surface of the workspace (board, job and apply pages, legal pages, the
+   * embed widget) renders in it, whatever the visitor's own language.
+   */
+  language: Locale;
   hero: {
     headline: string;
     subhead: string;
@@ -119,151 +127,232 @@ export type CareerPageConfig = {
   };
 };
 
-const EMPTY: CareerPageConfig = {
-  template: "",
-  hero: {
-    headline: "",
-    subhead: "",
-    imageUrl: null,
-    overlay: "gradient",
-    overlayFrom: null,
-    overlayTo: null,
-    logoPosition: "center",
-    showName: true,
-    showHeadline: true,
-    bannerEnabled: false,
-    overlayOpacity: 40,
-    logoType: "logo",
-    bannerLogoLight: null,
-    bannerLogoDark: null,
-    bannerLogoVariant: "dark",
-    ctaButtonText: "View jobs",
-    eyebrow: "",
-  },
-  intro: { body: "", chips: [] },
-  overview: { enabled: false, title: "Overview", stats: [] },
-  gallery: { enabled: false, images: [], autoplay: false, speed: "slow" },
-  values: { enabled: false, title: "Our values", items: [] },
-  testimonials: { enabled: false, title: "Testimonials", items: [] },
-  faq: { enabled: false, title: "Frequently asked questions", items: [] },
-  positions: { title: "Our open positions", filters: ["department", "location"] },
-  cta: { enabled: false, title: "", body: "", color: null, buttonText: "Get in touch", url: "" },
-  process: { enabled: false, title: "How we hire", steps: [] },
-  footer: { socials: [], legalLinks: [] },
-  seo: { indexable: true, title: "", description: "", faviconUrl: null, socialImageUrl: null },
-  theme: { mode: "light", background: "#ffffff", font: "sans", accent: null, rounded: "soft" },
+/**
+ * Seed text the builder puts into a new or reset career page: headings,
+ * button labels and the Playful sample content. Recruiters edit it freely;
+ * once stored it is their content. Localized in the message catalogs under
+ * `careerPagePresets` (presetCopyFor in preset-copy.ts); English lives here as
+ * the default and is kept identical to en.json by config.test.ts.
+ */
+export const ENGLISH_PRESET_COPY = {
+  viewJobs: "View jobs",
+  getInTouch: "Get in touch",
+  careers: "Careers",
+  joinUs: "Join us",
+  overview: "Overview",
+  ourValues: "Our values",
+  testimonials: "Testimonials",
+  faq: "Frequently asked questions",
+  ourOpenPositions: "Our open positions",
+  openPositions: "Open positions",
+  howWeHire: "How we hire",
+  about: "About",
+  benefits: "Benefits",
+  showcaseHeadline: "Build what's next with us",
+  seeOpenRoles: "See open roles",
+  inNumbers: "In numbers",
+  whyYoullLikeIt: "Why you'll like it here",
+  fromTheTeam: "From the team",
+  openRoles: "Open roles",
+  showcaseCtaTitle: "Don't see your role?",
+  showcaseCtaBody: "We're always glad to meet great people. Tell us what you'd like to work on.",
+  playfulIntro:
+    "People are our main asset and our main concern. We care about your skills, but even more about who you are. This is a great place for curious, positive people who like to build together.",
+  chipPeople: "People",
+  chipPersonality: "Personality",
+  chipPassion: "Passion",
+  chipPositive: "Positive",
+  chipCraft: "Craft",
+  statFounded: "Founded",
+  statTeam: "Team",
+  statLocations: "Locations",
+  statNotSet: "Not set",
+  valueAgileTitle: "Agile",
+  valueAgileBody: "We adapt our roadmap to what users actually need.",
+  valueOpenTitle: "Open",
+  valueOpenBody: "Our methods are transparent and co-constructed.",
+  valueInventiveTitle: "Inventive",
+  valueInventiveBody: "We invest heavily in figuring things out.",
+  valuePresentTitle: "Present",
+  valuePresentBody: "We are proactive and we listen.",
+  playfulCtaTitle: "Don't see a role that fits?",
+  playfulCtaBody: "We are always opening new opportunities for great people. Reach out.",
 };
+export type PresetCopy = typeof ENGLISH_PRESET_COPY;
 
-/** Preset seeds , what the builder loads when a template is first chosen. */
-export const CAREER_PRESETS: Record<CareerTemplate, () => CareerPageConfig> = {
-  minimal: () => ({
-    ...structuredClone(EMPTY),
-    template: "minimal",
+function emptyConfig(copy: PresetCopy, language: Locale): CareerPageConfig {
+  return {
+    template: "",
+    language,
     hero: {
-      ...EMPTY.hero,
-      headline: "Careers",
-      overlay: "none",
-      logoPosition: "left",
+      headline: "",
+      subhead: "",
+      imageUrl: null,
+      overlay: "gradient",
+      overlayFrom: null,
+      overlayTo: null,
+      logoPosition: "center",
+      showName: true,
+      showHeadline: true,
       bannerEnabled: false,
       overlayOpacity: 40,
-      logoType: "fullLogo" as const,
-      ctaButtonText: "View jobs",
-    },
-    positions: { title: "Open positions", filters: ["department", "location"] },
-    cta: { ...EMPTY.cta, buttonText: "Get in touch" },
-    theme: { mode: "light", background: "#ffffff", font: "sans", accent: null, rounded: "sharp" },
-  }),
-  playful: () => ({
-    ...structuredClone(EMPTY),
-    template: "playful",
-    hero: { ...EMPTY.hero, headline: "Join us" },
-    intro: {
-      body: "People are our main asset and our main concern. We care about your skills, but even more about who you are. This is a great place for curious, positive people who like to build together.",
-      chips: [
-        { label: "People", icon: "users" },
-        { label: "Personality", icon: "heart" },
-        { label: "Passion", icon: "flame" },
-        { label: "Positive", icon: "smile" },
-        { label: "Craft", icon: "sparkles" },
-      ],
-    },
-    overview: {
-      enabled: true,
-      title: "Overview",
-      stats: [
-        { label: "Founded", value: "2024", icon: "calendar" },
-        { label: "Team", value: "Not set", icon: "users" },
-        { label: "Locations", value: "Not set", icon: "map-pin" },
-      ],
-    },
-    gallery: { enabled: true, images: [], autoplay: true, speed: "slow" },
-    values: {
-      enabled: true,
-      title: "Our values",
-      items: [
-        { title: "Agile", body: "We adapt our roadmap to what users actually need." },
-        { title: "Open", body: "Our methods are transparent and co-constructed." },
-        { title: "Inventive", body: "We invest heavily in figuring things out." },
-        { title: "Present", body: "We are proactive and we listen." },
-      ],
-    },
-    positions: { title: "Our open positions", filters: ["department", "location", "type"] },
-    cta: {
-      ...EMPTY.cta,
-      enabled: true,
-      title: "Don't see a role that fits?",
-      body: "We are always opening new opportunities for great people. Reach out.",
-      buttonText: "Get in touch",
-    },
-    theme: { mode: "light", background: "#FFF9E6", font: "sans", accent: "#f4c100", rounded: "soft" },
-  }),
-  ashby: () => ({
-    ...structuredClone(EMPTY),
-    template: "ashby",
-    hero: { ...EMPTY.hero, headline: "Join us", overlay: "none", logoPosition: "left" },
-    values: { enabled: true, title: "Our values", items: [] },
-    positions: { title: "Open positions", filters: ["department", "location", "type"] },
-    cta: { ...EMPTY.cta, buttonText: "Get in touch" },
-  }),
-  join: () => ({
-    ...structuredClone(EMPTY),
-    template: "join",
-    hero: { ...EMPTY.hero, headline: "Join us", logoPosition: "left", showHeadline: true },
-    // Optional sections start OFF — the profile tabs only show up once the
-    // admin adds real content (no demo content ever ships to prod).
-    overview: { enabled: false, title: "About", stats: [] },
-    values: { enabled: false, title: "Benefits", items: [] },
-    positions: { title: "Open positions", filters: ["department", "location"] },
-    cta: { ...EMPTY.cta, buttonText: "Get in touch" },
-    theme: { mode: "light", background: "#ffffff", font: "sans", accent: null, rounded: "soft" },
-  }),
-  showcase: () => ({
-    ...structuredClone(EMPTY),
-    template: "showcase",
-    hero: {
-      ...EMPTY.hero,
-      headline: "Build what's next with us",
-      overlay: "none",
-      logoPosition: "left",
-      ctaButtonText: "See open roles",
+      logoType: "logo",
+      bannerLogoLight: null,
+      bannerLogoDark: null,
+      bannerLogoVariant: "dark",
+      ctaButtonText: copy.viewJobs,
       eyebrow: "",
     },
-    // Sections render only once they hold real content (no demo content in prod).
-    overview: { enabled: true, title: "In numbers", stats: [] },
-    values: { enabled: true, title: "Why you'll like it here", items: [] },
-    testimonials: { enabled: true, title: "From the team", items: [] },
-    process: { enabled: false, title: "How we hire", steps: [] },
-    positions: { title: "Open roles", filters: ["department", "location", "type"] },
-    cta: {
-      ...EMPTY.cta,
-      enabled: false,
-      title: "Don't see your role?",
-      body: "We're always glad to meet great people. Tell us what you'd like to work on.",
-      buttonText: "Get in touch",
-      url: "",
-    },
-    theme: { mode: "light", background: "#f5f5f4", font: "sans", accent: null, rounded: "soft" },
-  }),
+    intro: { body: "", chips: [] },
+    overview: { enabled: false, title: copy.overview, stats: [] },
+    gallery: { enabled: false, images: [], autoplay: false, speed: "slow" },
+    values: { enabled: false, title: copy.ourValues, items: [] },
+    testimonials: { enabled: false, title: copy.testimonials, items: [] },
+    faq: { enabled: false, title: copy.faq, items: [] },
+    positions: { title: copy.ourOpenPositions, filters: ["department", "location"] },
+    cta: { enabled: false, title: "", body: "", color: null, buttonText: copy.getInTouch, url: "" },
+    process: { enabled: false, title: copy.howWeHire, steps: [] },
+    footer: { socials: [], legalLinks: [] },
+    seo: { indexable: true, title: "", description: "", faviconUrl: null, socialImageUrl: null },
+    theme: { mode: "light", background: "#ffffff", font: "sans", accent: null, rounded: "soft" },
+  };
+}
+
+/** Fallback for fields missing from stored config (stored data predates i18n seeds: English). */
+const EMPTY: CareerPageConfig = emptyConfig(ENGLISH_PRESET_COPY, defaultLocale);
+
+/**
+ * Preset seeds, what the builder loads when a template is first chosen or
+ * reset. `copy` is the seed text in the career site's language (English by
+ * default) and `language` is kept on the result.
+ */
+export const CAREER_PRESETS: Record<
+  CareerTemplate,
+  (copy?: PresetCopy, language?: Locale) => CareerPageConfig
+> = {
+  minimal: (copy = ENGLISH_PRESET_COPY, language = defaultLocale) => {
+    const base = emptyConfig(copy, language);
+    return {
+      ...base,
+      template: "minimal",
+      hero: {
+        ...base.hero,
+        headline: copy.careers,
+        overlay: "none",
+        logoPosition: "left",
+        bannerEnabled: false,
+        overlayOpacity: 40,
+        logoType: "fullLogo" as const,
+        ctaButtonText: copy.viewJobs,
+      },
+      positions: { title: copy.openPositions, filters: ["department", "location"] },
+      cta: { ...base.cta, buttonText: copy.getInTouch },
+      theme: { mode: "light", background: "#ffffff", font: "sans", accent: null, rounded: "sharp" },
+    };
+  },
+  playful: (copy = ENGLISH_PRESET_COPY, language = defaultLocale) => {
+    const base = emptyConfig(copy, language);
+    return {
+      ...base,
+      template: "playful",
+      hero: { ...base.hero, headline: copy.joinUs },
+      intro: {
+        body: copy.playfulIntro,
+        chips: [
+          { label: copy.chipPeople, icon: "users" },
+          { label: copy.chipPersonality, icon: "heart" },
+          { label: copy.chipPassion, icon: "flame" },
+          { label: copy.chipPositive, icon: "smile" },
+          { label: copy.chipCraft, icon: "sparkles" },
+        ],
+      },
+      overview: {
+        enabled: true,
+        title: copy.overview,
+        stats: [
+          { label: copy.statFounded, value: "2024", icon: "calendar" },
+          { label: copy.statTeam, value: copy.statNotSet, icon: "users" },
+          { label: copy.statLocations, value: copy.statNotSet, icon: "map-pin" },
+        ],
+      },
+      gallery: { enabled: true, images: [], autoplay: true, speed: "slow" },
+      values: {
+        enabled: true,
+        title: copy.ourValues,
+        items: [
+          { title: copy.valueAgileTitle, body: copy.valueAgileBody },
+          { title: copy.valueOpenTitle, body: copy.valueOpenBody },
+          { title: copy.valueInventiveTitle, body: copy.valueInventiveBody },
+          { title: copy.valuePresentTitle, body: copy.valuePresentBody },
+        ],
+      },
+      positions: { title: copy.ourOpenPositions, filters: ["department", "location", "type"] },
+      cta: {
+        ...base.cta,
+        enabled: true,
+        title: copy.playfulCtaTitle,
+        body: copy.playfulCtaBody,
+        buttonText: copy.getInTouch,
+      },
+      theme: { mode: "light", background: "#FFF9E6", font: "sans", accent: "#f4c100", rounded: "soft" },
+    };
+  },
+  ashby: (copy = ENGLISH_PRESET_COPY, language = defaultLocale) => {
+    const base = emptyConfig(copy, language);
+    return {
+      ...base,
+      template: "ashby",
+      hero: { ...base.hero, headline: copy.joinUs, overlay: "none", logoPosition: "left" },
+      values: { enabled: true, title: copy.ourValues, items: [] },
+      positions: { title: copy.openPositions, filters: ["department", "location", "type"] },
+      cta: { ...base.cta, buttonText: copy.getInTouch },
+    };
+  },
+  join: (copy = ENGLISH_PRESET_COPY, language = defaultLocale) => {
+    const base = emptyConfig(copy, language);
+    return {
+      ...base,
+      template: "join",
+      hero: { ...base.hero, headline: copy.joinUs, logoPosition: "left", showHeadline: true },
+      // Optional sections start OFF — the profile tabs only show up once the
+      // admin adds real content (no demo content ever ships to prod).
+      overview: { enabled: false, title: copy.about, stats: [] },
+      values: { enabled: false, title: copy.benefits, items: [] },
+      positions: { title: copy.openPositions, filters: ["department", "location"] },
+      cta: { ...base.cta, buttonText: copy.getInTouch },
+      theme: { mode: "light", background: "#ffffff", font: "sans", accent: null, rounded: "soft" },
+    };
+  },
+  showcase: (copy = ENGLISH_PRESET_COPY, language = defaultLocale) => {
+    const base = emptyConfig(copy, language);
+    return {
+      ...base,
+      template: "showcase",
+      hero: {
+        ...base.hero,
+        headline: copy.showcaseHeadline,
+        overlay: "none",
+        logoPosition: "left",
+        ctaButtonText: copy.seeOpenRoles,
+        eyebrow: "",
+      },
+      // Sections render only once they hold real content (no demo content in prod).
+      overview: { enabled: true, title: copy.inNumbers, stats: [] },
+      values: { enabled: true, title: copy.whyYoullLikeIt, items: [] },
+      testimonials: { enabled: true, title: copy.fromTheTeam, items: [] },
+      process: { enabled: false, title: copy.howWeHire, steps: [] },
+      positions: { title: copy.openRoles, filters: ["department", "location", "type"] },
+      cta: {
+        ...base.cta,
+        enabled: false,
+        title: copy.showcaseCtaTitle,
+        body: copy.showcaseCtaBody,
+        buttonText: copy.getInTouch,
+        url: "",
+      },
+      theme: { mode: "light", background: "#f5f5f4", font: "sans", accent: null, rounded: "soft" },
+    };
+  },
 };
 
 function asArray<T>(value: unknown): T[] {
@@ -298,6 +387,9 @@ export function normalizeCareerPageConfig(raw: unknown): CareerPageConfig {
 
   return {
     template,
+    // Existing workspaces wrote their content in English (the seeds were
+    // English), so a missing or unknown language means English.
+    language: typeof r.language === "string" && isLocale(r.language) ? r.language : base.language,
     hero: {
       headline: r.hero?.headline ?? base.hero.headline,
       subhead: r.hero?.subhead ?? base.hero.subhead,
@@ -517,6 +609,7 @@ const value = z.object({ title: s(60), body: s(400), art: s(200).optional() });
 
 export const careerPageConfigSchema = z.object({
   template: z.enum([...careerTemplates, ""] as const),
+  language: z.enum(locales).default(defaultLocale),
   hero: z.object({
     headline: s(120),
     subhead: s(200),

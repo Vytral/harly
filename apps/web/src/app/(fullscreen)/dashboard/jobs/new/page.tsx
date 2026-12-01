@@ -5,6 +5,8 @@ import {
 } from "@/features/jobs/data";
 import { getCareerPageData } from "@/features/career-page/data";
 import { JobForm } from "@/features/jobs/JobForm";
+import { getPublicBoardBase } from "@/lib/public-urls";
+import { careerPreviewMessages } from "@/features/career-page/preview-messages";
 import { getWorkspaceAiStatus } from "@/lib/ai/config";
 import { isAiUsable } from "@/lib/ai/availability-shared";
 import { getWorkspaceContext } from "@/features/workspaces/context";
@@ -39,6 +41,8 @@ export default async function NewJobPage() {
       aiConfigured={isAiUsable(aiStatus)}
       previewWorkspace={careerPageData?.workspace ?? null}
       previewConfig={careerPageData?.config ?? null}
+      previewBoardBase={await getPublicBoardBase(workspace.slug)}
+      previewMessages={careerPageData ? careerPreviewMessages(careerPageData.config.language) : undefined}
       newJobTeam={canManageTeam ? { members, currentUserId: user.id } : undefined}
     />
   );

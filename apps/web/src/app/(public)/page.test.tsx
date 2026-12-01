@@ -76,4 +76,21 @@ describe("public home page", () => {
     expect(board.props.boardRoot).toBe("");
     expect(board.props.jobs).toEqual([expect.objectContaining({ slug: "software-engineer" })]);
   });
+
+  it("shows the board to a signed-in member who opened it from the app with ?preview=1", async () => {
+    resolveSignedInRootRoute.mockResolvedValue("/dashboard");
+    getPublicWorkspaceSlug.mockResolvedValue("acme");
+    isPortalEnabled.mockResolvedValue(false);
+    getCareerPageData.mockResolvedValue({
+      workspace: { id: "workspace-1", slug: "acme", name: "Acme" },
+      jobs: [],
+      config: { template: "minimal" },
+    });
+
+    await HomePage({ searchParams: Promise.resolve({ preview: "1" }) });
+
+    expect(redirect).not.toHaveBeenCalled();
+    expect(resolveSignedInRootRoute).not.toHaveBeenCalled();
+    expect(getCareerPageData).toHaveBeenCalledWith("acme");
+  });
 });

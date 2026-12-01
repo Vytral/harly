@@ -18,6 +18,8 @@ import { JobOverviewBody } from "@/features/career-page/job/JobOverviewBody";
 import type { CareerPageConfig } from "@/features/career-page/config";
 import { effectiveRounded } from "@/features/career-page/theme";
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
+import { CareerPreviewLocale } from "@/features/career-page/CareerPreviewLocale";
+import type { CareerPreviewMessages } from "@/features/career-page/preview-messages";
 import { cn } from "@/lib/utils";
 
 import { prefersReducedMotion } from "./scroll";
@@ -109,12 +111,14 @@ export function usePreviewDocked() {
 const PreviewBody = memo(function PreviewBody({
   job,
   workspace,
+  boardBase,
   config,
   device,
   onDocumentReady,
 }: {
   job: PreviewJobDraft;
   workspace: Workspace;
+  boardBase: string;
   config: CareerPageConfig;
   device: "desktop" | "mobile";
   onDocumentReady: (doc: Document | null) => void;
@@ -135,7 +139,7 @@ const PreviewBody = memo(function PreviewBody({
           config={config}
           workspace={workspace}
           job={job}
-          boardRoot={`/board/${workspace.slug}`}
+          boardRoot={boardBase}
           activeTab="overview"
         >
           <JobOverviewBody
@@ -165,6 +169,8 @@ const PreviewBody = memo(function PreviewBody({
 export function JobLivePreview({
   job,
   workspace,
+  boardBase,
+  messages,
   config,
   focus,
   docked,
@@ -177,6 +183,10 @@ export function JobLivePreview({
 }: {
   job: PreviewJobDraft;
   workspace: Workspace | null;
+  /** Public board base of the workspace, for the preview's links. */
+  boardBase?: string;
+  /** Career-page messages in the site language: the public view renders as candidates see it. */
+  messages?: CareerPreviewMessages;
   config: CareerPageConfig | null;
   focus: PreviewFocus;
   docked: boolean;
@@ -356,14 +366,28 @@ export function JobLivePreview({
               status={status}
               aiConfigured={aiConfigured}
             />
-          ) : workspace && config ? (
-            <PreviewBody
-              job={deferredJob}
-              workspace={workspace}
-              config={config}
-              device={device}
-              onDocumentReady={handleDocumentReady}
-            />
+          ) : workspace && config && boardBase !== undefined ? (
+            messages ? (
+              <CareerPreviewLocale locale={config.language} messages={messages}>
+                <PreviewBody
+                  job={deferredJob}
+                  workspace={workspace}
+                  boardBase={boardBase}
+                  config={config}
+                  device={device}
+                  onDocumentReady={handleDocumentReady}
+                />
+              </CareerPreviewLocale>
+            ) : (
+              <PreviewBody
+                job={deferredJob}
+                workspace={workspace}
+                boardBase={boardBase}
+                config={config}
+                device={device}
+                onDocumentReady={handleDocumentReady}
+              />
+            )
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-soft-ink">
               {t("careerPageUnavailable")}

@@ -1,6 +1,6 @@
 import type { getPublicJobDetail } from "@/features/jobs/data";
 
-import { jobPostingJsonLd, serializeJsonLd } from "../seo";
+import { canonicalBoardLinks, jobPostingJsonLd, serializeJsonLd } from "../seo";
 import { JobChrome } from "./JobChrome";
 import { JobOverviewBody } from "./JobOverviewBody";
 import { effectiveRounded } from "../theme";
@@ -12,7 +12,7 @@ type PublicJobDetail = NonNullable<Awaited<ReturnType<typeof getPublicJobDetail>
  * workspace board (`/board/[workspaceSlug]/jobs/[jobSlug]`) so both emit the
  * same markup and the same JobPosting structured data.
  */
-export function PublicJobOverview({
+export async function PublicJobOverview({
   detail,
   boardRoot,
   portalEnabled,
@@ -22,7 +22,9 @@ export function PublicJobOverview({
   portalEnabled: boolean;
 }) {
   const { job, workspace, config } = detail;
-  const jsonLd = config.seo.indexable ? jobPostingJsonLd(workspace, job) : null;
+  const jsonLd = config.seo.indexable
+    ? jobPostingJsonLd(workspace, job, (await canonicalBoardLinks(workspace.slug)).jobUrl(job.slug))
+    : null;
 
   return (
     <>

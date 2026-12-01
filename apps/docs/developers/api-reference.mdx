@@ -335,6 +335,13 @@ Publishable keys are limited to `jobs:read` and `applications:write`. They are
 safe to expose in browser code, but they are not authentication for a person;
 they only identify and scope the workspace. Never expose a secret key.
 
+Job objects include `hostedJobUrl`, `hostedApplyUrl` and `boardUrl`, the
+canonical public addresses of the job, its application form and the career
+page (see [public addresses](/product/career-page#public-addresses)). The list
+and job responses also return `language`, the career site's language, and `ui`,
+the embed widget's interface text in that language. Field validation messages
+of a public application use the same language.
+
 The public list endpoint accepts `department`, `location`, `workplaceType`,
 and `q` filters. Public application submissions return `201`; validation
 failures return `422`, failed CAPTCHA checks return `403`, unavailable jobs

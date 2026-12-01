@@ -4,7 +4,6 @@ import { asc, eq } from "drizzle-orm";
 
 import { demoWorkspaceId, isDemoMode } from "@harly/config";
 import { db, organization } from "@harly/db";
-import { listOpenJobsForWorkspaceSlug } from "@/features/jobs/data";
 
 /**
  * The workspace anonymous, key-less public entrypoints serve. This is the one
@@ -39,10 +38,4 @@ export async function getPublicWorkspace(): Promise<{
 
 export async function getPublicWorkspaceSlug(): Promise<string | null> {
   return (await getPublicWorkspace())?.slug ?? null;
-}
-
-export async function getPublicWorkspaceBoard() {
-  const slug = await getPublicWorkspaceSlug();
-  if (!slug) return null;
-  return listOpenJobsForWorkspaceSlug(slug);
 }

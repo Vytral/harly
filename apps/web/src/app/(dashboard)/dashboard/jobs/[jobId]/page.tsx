@@ -44,7 +44,7 @@ import { roleIsAllPowerful } from "@/features/workspaces/permissions";
 import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
 import { daysSince, formatShort } from "@/lib/date";
 import { enumLabels } from "@/lib/enum-labels";
-import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import { getPublicBoardLinks } from "@/lib/public-urls";
 
 export const dynamic = "force-dynamic";
 
@@ -127,7 +127,8 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
   const hired = counts?.hired ?? 0;
   const active = counts?.active ?? 0;
   const stalled = pipelineSummary?.stalledCandidates ?? 0;
-  const publicUrl = `${getHarlyPublicOrigin()}/board/${workspace.slug}/jobs/${job.slug}`;
+  const boardLinks = await getPublicBoardLinks(workspace.slug);
+  const publicUrl = boardLinks.jobUrl(job.slug);
   const openSince = job.publishedAt ?? job.createdAt;
   const daysOpen = daysSince(openSince);
   const tabHref = (tab: JobTab) =>
@@ -200,7 +201,7 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
               slug={job.slug}
               jobTitle={job.title}
               status={job.status}
-              workspaceSlug={workspace.slug}
+              boardBase={boardLinks.base}
               activeApplications={active}
               permissions={{ canEdit, canCreate, canDelete, canReject }}
               redirectAfterTrash

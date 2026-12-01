@@ -84,6 +84,7 @@ import { decryptSecret } from "@/lib/crypto";
 import { insertCanonicalMessage } from "@/lib/mail/canonical";
 import { createLogger } from "@/lib/logger";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import { getPublicBoardLinks } from "@/lib/public-urls";
 import { storage } from "@/lib/storage";
 import {
   offerMatchesTerms,
@@ -1861,7 +1862,11 @@ async function deliverApplicationReceived(
       return false;
     }
     const recipientLocale = resolveEmailLocale(p.recipientLocale);
-    const jobBoardUrl = `${appBaseUrl()}/board/${p.workspaceSlug ?? ""}`;
+    // The workspace's canonical board: the site root for the workspace served
+    // there, `/board/<slug>` for the others.
+    const jobBoardUrl = p.workspaceSlug
+      ? (await getPublicBoardLinks(p.workspaceSlug, appBaseUrl())).boardUrl
+      : `${appBaseUrl()}/`;
     const portalUrl = p.portalEnabled && p.applicationId
       ? `${appBaseUrl()}/portal/applications/${p.applicationId}`
       : undefined;

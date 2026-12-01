@@ -60,6 +60,20 @@ const WIDGET = String.raw`(function () {
     return url;
   }
 
+  // Interface text in the career site's language. The public API sends it
+  // with every response (the ui and language fields); the English fallbacks
+  // below cover only what shows before the first response arrives.
+  var UI = {};
+  var UI_LANG = "";
+  function learnLanguage(data) {
+    if (data && data.ui && typeof data.ui === "object") UI = data.ui;
+    if (data && typeof data.language === "string") UI_LANG = data.language;
+  }
+  function T(key, fallback, title) {
+    var text = typeof UI[key] === "string" && UI[key] ? UI[key] : fallback;
+    return title == null ? text : text.split("{title}").join(title);
+  }
+
   function el(tag, cls, text) {
     var node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -164,12 +178,13 @@ const WIDGET = String.raw`(function () {
     container.innerHTML = "";
     var root = el("div", "oh-root");
     applyTheme(root, board);
+    if (UI_LANG) root.lang = UI_LANG;
 
     var controls = el("div", "oh-controls");
     var search = el("input", "oh-input");
-    search.placeholder = "Search jobs";
+    search.placeholder = T("searchJobs", "Search jobs");
     var deptSelect = el("select", "oh-select");
-    deptSelect.appendChild(new Option("All departments", ""));
+    deptSelect.appendChild(new Option(T("allDepartments", "All departments"), ""));
     var depts = {};
     jobs.forEach(function (j) { if (j.department) depts[j.department] = 1; });
     Object.keys(depts).sort().forEach(function (d) { deptSelect.appendChild(new Option(d, d)); });
@@ -192,7 +207,7 @@ const WIDGET = String.raw`(function () {
         return true;
       });
       if (maxRoles) shown = shown.slice(0, maxRoles);
-      if (!shown.length) { list.appendChild(el("div", "oh-empty", "No open roles right now.")); return; }
+      if (!shown.length) { list.appendChild(el("div", "oh-empty", T("noOpenRoles", "No open roles right now."))); return; }
       shown.forEach(function (job) {
         var card = el("div", "oh-card");
         var info = el("div");
@@ -200,18 +215,18 @@ const WIDGET = String.raw`(function () {
         var bits = [];
         if (job.department) bits.push(job.department);
         if (job.location) bits.push(job.location);
-        var workplace = WORKPLACE_LABELS[job.workplaceType] || job.workplaceType;
+        var workplace = T(job.workplaceType, WORKPLACE_LABELS[job.workplaceType] || job.workplaceType);
         if (workplace && (!job.location || job.location.toLowerCase().indexOf(workplace.toLowerCase()) === -1)) {
           bits.push(workplace);
         }
         info.appendChild(el("div", "oh-meta", bits.join(" · ")));
         var btn;
         if (inlineApply) {
-          btn = el("button", "oh-btn", "Apply");
+          btn = el("button", "oh-btn", T("apply", "Apply"));
           btn.type = "button";
           btn.onclick = function () { openApply(container, job, board, jobs); };
         } else {
-          btn = el("a", "oh-btn", "View job");
+          btn = el("a", "oh-btn", T("viewJob", "View job"));
           btn.href = job.hostedJobUrl || job.hostedApplyUrl || "#";
           btn.target = "_blank";
           btn.rel = "noopener noreferrer";
@@ -226,7 +241,7 @@ const WIDGET = String.raw`(function () {
     draw();
   }
 
-  // The widget's copy is English; workplace values read as words, and are
+  // Workplace values read as words (in the site language when known), and are
   // left out when the location already says them ("Remote (Europe)").
   var WORKPLACE_LABELS = { remote: "Remote", hybrid: "Hybrid", onsite: "On-site" };
 
@@ -312,12 +327,13 @@ const WIDGET = String.raw`(function () {
     container.innerHTML = "";
     var root = el("div", "oh-root");
     applyTheme(root, board);
+    if (UI_LANG) root.lang = UI_LANG;
     if (allJobs) {
-      var back = el("button", "oh-back", "← Back to all jobs");
+      var back = el("button", "oh-back", "← " + T("backToJobs", "Back to all jobs"));
       back.onclick = function () { render(container, allJobs, board); };
       root.appendChild(back);
     }
-    root.appendChild(el("h3", null, "Apply — " + job.title));
+    root.appendChild(el("h3", null, T("applyTitle", "Apply — {title}", job.title)));
 
     var form = el("form");
     // Field wrappers by the key the API reports errors under.
@@ -326,9 +342,9 @@ const WIDGET = String.raw`(function () {
     var last = el("input", "oh-input"); last.required = true; last.autocomplete = "family-name";
     var email = el("input", "oh-input"); email.type = "email"; email.required = true; email.autocomplete = "email";
     function register(key, wrap) { registry[key] = wrap; return wrap; }
-    form.appendChild(register("firstName", field("First name", first, true)));
-    form.appendChild(register("lastName", field("Last name", last, true)));
-    form.appendChild(register("email", field("Email", email, true)));
+    form.appendChild(register("firstName", field(T("firstName", "First name"), first, true)));
+    form.appendChild(register("lastName", field(T("lastName", "Last name"), last, true)));
+    form.appendChild(register("email", field(T("email", "Email"), email, true)));
 
     // Honeypot: hidden from people, filled by naive bots; the API rejects it.
     var hpWrap = el("div");
@@ -350,10 +366,10 @@ const WIDGET = String.raw`(function () {
     var consentInput = null;
 
     var submitWrap = el("div");
-    var submit = el("button", "oh-btn", "Submit application");
+    var submit = el("button", "oh-btn", T("submitApplication", "Submit application"));
     submit.type = "submit";
     submitWrap.appendChild(submit);
-    var hosted = el("a", "oh-btn secondary", "Open hosted form");
+    var hosted = el("a", "oh-btn secondary", T("openHostedForm", "Open hosted form"));
     hosted.href = job.hostedApplyUrl;
     hosted.target = "_blank";
     hosted.rel = "noopener noreferrer";
@@ -406,8 +422,8 @@ const WIDGET = String.raw`(function () {
     // hosted form, so the candidate is never stuck on a form that cannot pass.
     function fallBackToHostedForm() {
       form.innerHTML = "";
-      form.appendChild(el("p", "oh-note", "This role asks for more details than this form can collect. Apply on the hosted form instead."));
-      var link = el("a", "oh-btn", "Open hosted form");
+      form.appendChild(el("p", "oh-note", T("needsHostedForm", "This role asks for more details than this form can collect. Apply on the hosted form instead.")));
+      var link = el("a", "oh-btn", T("openHostedForm", "Open hosted form"));
       link.href = job.hostedApplyUrl;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
@@ -428,7 +444,7 @@ const WIDGET = String.raw`(function () {
       }
       if (qn.type === "select") {
         var select = el("select", "oh-select");
-        select.appendChild(new Option("Select…", ""));
+        select.appendChild(new Option(T("select", "Select…"), ""));
         (qn.options || []).forEach(function (option) { select.appendChild(new Option(option, option)); });
         if (qn.required) select.required = true;
         questionInputs.push({ id: qn.id, read: function () { return select.value; } });
@@ -466,6 +482,7 @@ const WIDGET = String.raw`(function () {
       .then(function (r) { return r.json(); })
       .then(function (body) {
         var data = (body && body.data) || {};
+        learnLanguage(data);
         var cfg = data.applicationConfig;
         if (cfg && cfg.sections) {
           var p = cfg.sections.personal || {};
@@ -476,27 +493,27 @@ const WIDGET = String.raw`(function () {
             fallBackToHostedForm();
             return;
           }
-          addField("phone", "Phone", p.phone, "text");
-          addField("headline", "Headline", p.headline, "text");
-          addField("address", "Location", p.address, "text");
+          addField("phone", T("phone", "Phone"), p.phone, "text");
+          addField("headline", T("headline", "Headline"), p.headline, "text");
+          addField("address", T("location", "Location"), p.address, "text");
           // Resume upload
           if (pr.resume && pr.resume.visibility !== "disabled") {
             resume = el("input", "oh-input");
             resume.type = "file";
             resume.accept = ".pdf,.doc,.docx";
             if (pr.resume.visibility === "required") resume.required = true;
-            form.insertBefore(register("resumeKey", field("Resume", resume, pr.resume.visibility === "required")), captchaBox);
+            form.insertBefore(register("resumeKey", field(T("resume", "Resume"), resume, pr.resume.visibility === "required")), captchaBox);
           }
           addField("linkedinUrl", "LinkedIn", pr.linkedinUrl, "url");
           addField("githubUrl", "GitHub", pr.githubUrl, "url");
-          addField("websiteUrl", "Website", pr.websiteUrl, "url");
-          addField("coverLetter", "Cover letter", d.coverLetter, "textarea");
+          addField("websiteUrl", T("website", "Website"), pr.websiteUrl, "url");
+          addField("coverLetter", T("coverLetter", "Cover letter"), d.coverLetter, "textarea");
         } else {
           // No config → fall back to a resume field so the form is still useful.
           resume = el("input", "oh-input");
           resume.type = "file";
           resume.accept = ".pdf,.doc,.docx";
-          form.insertBefore(register("resumeKey", field("Resume", resume, false)), captchaBox);
+          form.insertBefore(register("resumeKey", field(T("resume", "Resume"), resume, false)), captchaBox);
         }
 
         ((cfg && cfg.questions) || []).forEach(addQuestion);
@@ -505,7 +522,7 @@ const WIDGET = String.raw`(function () {
         // exposes this non-sensitive policy configuration inside applicationConfig.
         if (cfg) {
           addConsent(
-            cfg.consentText || "By applying you agree that this company will process your application data to evaluate you for this role.",
+            cfg.consentText || T("consentDefault", "By applying you agree that this company will process your application data to evaluate you for this role."),
             cfg.legalConfigured === true
           );
         }
@@ -529,7 +546,7 @@ const WIDGET = String.raw`(function () {
         }
       })
       .catch(function () {
-        status.textContent = "Could not load the form. Use the hosted form instead.";
+        status.textContent = T("formLoadFailed", "Could not load the form. Use the hosted form instead.");
       });
 
     // A challenge token works once, so every refused submission starts a new one.
@@ -543,7 +560,7 @@ const WIDGET = String.raw`(function () {
     form.onsubmit = function (e) {
       e.preventDefault();
       submit.disabled = true;
-      status.textContent = "Submitting…";
+      status.textContent = T("submitting", "Submitting…");
       showErrors(form, registry, null);
       var answers = {};
       questionInputs.forEach(function (q) { answers[q.id] = q.read(); });
@@ -573,21 +590,21 @@ const WIDGET = String.raw`(function () {
           container.innerHTML = "";
           var done = el("div", "oh-root");
           applyTheme(done, board);
-          done.appendChild(el("h3", null, "Application received"));
-          done.appendChild(el("p", null, "Thanks for applying to " + job.title + "."));
+          done.appendChild(el("h3", null, T("applicationReceived", "Application received")));
+          done.appendChild(el("p", null, T("thanksForApplying", "Thanks for applying to {title}.", job.title)));
           container.appendChild(done);
         } else {
           var err = (res.body && res.body.error) || {};
           var placed = showErrors(form, registry, err.details);
           status.textContent = placed
-            ? "Check the highlighted fields and try again."
-            : (err.message || "Could not submit. Try the hosted form.");
+            ? T("checkFields", "Check the highlighted fields and try again.")
+            : T("submitFailed", "Could not submit. Try the hosted form.");
           if (captchaApi) resetCaptcha(); else submit.disabled = false;
         }
       }).catch(function (error) {
         status.textContent = error && error.message === "Unsupported file type"
-          ? "Upload a PDF, DOC or DOCX resume."
-          : "Network error. Try the hosted form.";
+          ? T("unsupportedResume", "Upload a PDF, DOC or DOCX resume.")
+          : T("networkError", "Network error. Try the hosted form.");
         if (captchaApi) resetCaptcha(); else submit.disabled = false;
       });
     };
@@ -634,14 +651,16 @@ const WIDGET = String.raw`(function () {
         .then(function (body) {
           var job = body && body.data && body.data.job;
           if (!job) throw new Error("not found");
+          learnLanguage(body.data);
           var href = job.hostedJobUrl || job.hostedApplyUrl;
           container.innerHTML = "";
           if (inlineApply) {
             openApply(container, job, null, null);
           } else if (href) {
             var root = el("div", "oh-root");
-            root.appendChild(el("h3", null, job.title || "Open role"));
-            var link = el("a", "oh-btn", "View job details");
+            root.lang = UI_LANG;
+            root.appendChild(el("h3", null, job.title || T("openRole", "Open role")));
+            var link = el("a", "oh-btn", T("viewJobDetails", "View job details"));
             link.href = href;
             link.target = "_blank";
             link.rel = "noopener noreferrer";
@@ -664,6 +683,7 @@ const WIDGET = String.raw`(function () {
       .then(function (body) {
         var jobs = (body && body.data && body.data.jobs) || [];
         var board = (body && body.data && body.data.board) || null;
+        learnLanguage(body && body.data);
         render(container, jobs, board);
       })
       .catch(function () {

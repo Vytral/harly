@@ -43,6 +43,7 @@ vi.mock("@/features/workspaces/permissions-server", () => ({
   requirePermission: vi.fn(),
 }));
 vi.mock("@/lib/audit-log", () => ({ logAuditEvent: vi.fn() }));
+vi.mock("@/lib/public-urls", () => ({ getPublicBoardBase: vi.fn(async () => "") }));
 vi.mock("./jobs/queries", () => ({
   activeCountsByStage: vi.fn(),
   applicationActivity: vi.fn(),
@@ -176,8 +177,14 @@ describe("helpers", () => {
   it("computes public links and risk", () => {
     const now = new Date("2026-10-31T00:00:00Z");
     const open = { slug: "eng", status: "open" as const, deletedAt: null, publishedAt: new Date("2026-10-01T00:00:00Z"), validThrough: null };
-    expect(publicJobLinks("https://h.test", "acme", open, now).publicUrl).toBe("https://h.test/board/acme/jobs/eng");
-    expect(publicJobLinks("https://h.test", "acme", { ...open, status: "draft" }, now).publicUrl).toBeNull();
+    // The workspace served at the site root has root-level job URLs.
+    expect(publicJobLinks({ origin: "https://h.test", boardBase: "" }, open, now)).toEqual({
+      publiclyVisible: true,
+      publicUrl: "https://h.test/jobs/eng",
+      applyUrl: "https://h.test/apply/eng",
+    });
+    expect(publicJobLinks({ origin: "https://h.test", boardBase: "/board/acme" }, open, now).publicUrl).toBe("https://h.test/board/acme/jobs/eng");
+    expect(publicJobLinks({ origin: "https://h.test", boardBase: "" }, { ...open, status: "draft" }, now).publicUrl).toBeNull();
     const row = { status: "open" as const, applicants: 0, lastAppliedAt: null, publishedAt: open.publishedAt, createdAt: open.publishedAt };
     expect(jobRisk(row, now)?.severity).toBe("critical");
     expect(jobRisk({ ...row, publishedAt: new Date("2026-10-29T00:00:00Z") }, now)).toBeNull();

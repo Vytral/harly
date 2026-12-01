@@ -14,6 +14,7 @@ import { JobIdentity } from "@/features/jobs/JobIdentity";
 import { TrashJobActions } from "@/features/jobs/TrashJobActions";
 import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
 import { getWorkspaceContext } from "@/features/workspaces/context";
+import { getPublicBoardBase } from "@/lib/public-urls";
 import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
@@ -88,7 +89,7 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
       ) : jobs.length > 0 ? (
         <JobsTable
           jobs={jobs}
-          workspaceSlug={workspace.slug}
+          boardBase={await getPublicBoardBase(workspace.slug)}
           permissions={{ canEdit, canCreate, canDelete, canReject }}
         />
       ) : (

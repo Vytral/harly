@@ -64,6 +64,8 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { CareerPageConfig } from "@/features/career-page/config";
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
+import { boardBasePath } from "@/lib/public-board-urls";
+import type { CareerPreviewMessages } from "@/features/career-page/preview-messages";
 
 type JobFormProps = {
   /** Saves the job. Resolves with a result; the form navigates on success. */
@@ -87,6 +89,10 @@ type JobFormProps = {
   railActions?: ReactNode;
   previewWorkspace?: (WorkspaceBoardBranding & { id: string }) | null;
   previewConfig?: CareerPageConfig | null;
+  /** Public board base of the workspace (`getPublicBoardBase`): `""` at the site root. */
+  previewBoardBase?: string;
+  /** Career-page messages in the career site's language, for the public preview. */
+  previewMessages?: CareerPreviewMessages;
   /** New jobs only: lets the creator pick the hiring team up front. */
   newJobTeam?: { members: WorkspaceMemberOption[]; currentUserId: string };
 };
@@ -222,9 +228,15 @@ export function JobForm({
   railActions,
   previewWorkspace,
   previewConfig,
+  previewBoardBase,
+  previewMessages,
   newJobTeam,
 }: JobFormProps) {
   const t = useTranslations("jobs.form");
+  // Without a resolved base, `/board/<slug>` still works: it redirects to the
+  // root when this is the workspace served there.
+  const boardBase =
+    previewBoardBase ?? (previewWorkspace ? boardBasePath(previewWorkspace.slug, null) : undefined);
   const tValidation = useTranslations("jobs.validation");
   const tErrors = useTranslations("jobs.errors");
   const localizedSections = SECTIONS.map((section) => ({
@@ -830,7 +842,7 @@ export function JobForm({
                         aiConfigured={aiConfigured}
                         candidatePoolCount={candidatePoolCount}
                         newJobTeam={newJobTeam}
-                        workspaceSlug={previewWorkspace?.slug}
+                        boardBase={boardBase}
                       />
                     </div>
                   ) : null}
@@ -881,6 +893,8 @@ export function JobForm({
         <JobLivePreview
           job={previewJob}
           workspace={previewWorkspace ?? null}
+          boardBase={boardBase}
+          messages={previewMessages}
           config={previewConfig ?? null}
           focus={previewFocus}
           docked={previewDocked}

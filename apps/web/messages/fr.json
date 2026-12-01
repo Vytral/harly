@@ -791,9 +791,8 @@
     "passkeyStartFailed": "Impossible de démarrer l'authentification par clé d'accès.",
     "passkeyCancelled": "L'authentification par clé d'accès a été annulée.",
     "passkeyVerifyFailed": "La vérification de la clé d'accès a échoué.",
-    "passkeyNotSelected": "Aucune clé d'accès n'a été sélectionnée ou la demande a été annulée. Pour une ancienne clé, choisissez « Utiliser une ancienne clé d'accès » et saisissez votre adresse e-mail.",
+    "passkeyNotSelected": "Aucune clé d'accès n'a été sélectionnée ou la demande a été annulée. Réessayez ou utilisez une autre méthode de connexion.",
     "passkeyFailed": "L'authentification par clé d'accès a échoué.",
-    "legacyEmailRequired": "Saisissez votre adresse e-mail pour utiliser une ancienne clé d'accès.",
     "companySso": "SSO de l'entreprise",
     "magicLink": "Lien de connexion",
     "socialFailed": "Impossible de continuer avec {provider}.",
@@ -804,10 +803,6 @@
     "checkEmail": "Consultez votre messagerie pour trouver le lien de connexion.",
     "workEmail": "Adresse e-mail professionnelle",
     "continuePasskey": "Continuer avec une clé d'accès",
-    "useOlderPasskey": "Utiliser une ancienne clé d'accès",
-    "accountEmail": "Adresse e-mail associée à votre compte",
-    "legacyHelp": "Cette option concerne les clés enregistrées avant que la connexion sans identifiant soit exigée.",
-    "continueOlderPasskey": "Continuer avec une ancienne clé d'accès",
     "ssoHelp": "Connectez-vous avec le SSO de votre organisation.",
     "passwordPlaceholder": "Votre mot de passe",
     "hidePassword": "Masquer le mot de passe",
@@ -820,7 +815,8 @@
     "subtitle": "Bon retour. Saisissez vos identifiants pour continuer.",
     "organizationListFailed": "Impossible de charger les organisations.",
     "organizationActivateFailed": "Impossible d’activer l’organisation.",
-    "emailPlaceholder": "you@company.com"
+    "emailPlaceholder": "you@company.com",
+    "openPositions": "Vous cherchez un emploi ? <link>Voir les postes ouverts</link>"
   },
   "accessReset": {
     "back": "Retour à la connexion",
@@ -2809,9 +2805,6 @@
         "title": "Page introuvable",
         "description": "La page que vous recherchez n’existe pas ou a été déplacée.",
         "backToCareers": "Retour aux carrières"
-      },
-      "layout": {
-        "metaDescription": "Système de suivi des candidatures open source pour les équipes modernes."
       }
     },
     "sign": {
@@ -5465,7 +5458,10 @@
         "resetEverythingHelp": "Efface aussi le contenu, le SEO et les liens du pied de page. Effectif uniquement après publication.",
         "acknowledgeReset": "Je comprends que mon contenu sera effacé",
         "startOverTitle": "Recommencer",
-        "startOverDescription": "Revenir aux valeurs par défaut du modèle"
+        "startOverDescription": "Revenir aux valeurs par défaut du modèle",
+        "languageTitle": "Langue",
+        "languageLabel": "Langue du site carrière",
+        "languageHelp": "Votre site carrière, les pages des postes et le formulaire de candidature utilisent cette langue pour tous les visiteurs."
       },
       "primitives": {
         "colorSwatch": "Échantillon {label}",
@@ -7990,16 +7986,6 @@
         "poweredBy": "Propulsé par <b>Harly</b>"
       }
     },
-    "publicJob": {
-      "components": {
-        "overview": "Aperçu",
-        "application": "Candidature",
-        "viewWebsite": "Voir le site",
-        "viewAllJobs": "Voir toutes les offres",
-        "help": "Aide",
-        "poweredBy": "Propulsé par"
-      }
-    },
     "rejectionReasons": {
       "rejectDialog": {
         "reasonLabel": "Motif <srOnly>(obligatoire)</srOnly>",
@@ -8895,26 +8881,6 @@
         "poweredBy": "Propulsé par Harly",
         "preview": "Aperçu",
         "previewGroup": "Aperçu de {name}"
-      },
-      "boardPreview": {
-        "companyFallback": "Votre entreprise",
-        "taglineFallback": "Votre accroche carrière",
-        "openRoles": "Postes ouverts",
-        "apply": "Postuler",
-        "sampleJobs": {
-          "productDesigner": {
-            "title": "Product Designer senior",
-            "meta": "Design · À distance"
-          },
-          "backendEngineer": {
-            "title": "Ingénieur back-end",
-            "meta": "Ingénierie · Berlin"
-          },
-          "talentPartner": {
-            "title": "Partenaire talents",
-            "meta": "RH · Hybride"
-          }
-        }
       },
       "calConnectPanel": {
         "connected": "Connecté",
@@ -11199,6 +11165,42 @@
       "fallbacks": {
         "viewJobs": "Voir les postes",
         "getInTouch": "Nous contacter"
+      },
+      "widget": {
+        "searchJobs": "Rechercher un poste",
+        "allDepartments": "Tous les départements",
+        "noOpenRoles": "Aucun poste ouvert pour le moment.",
+        "apply": "Postuler",
+        "viewJob": "Voir le poste",
+        "remote": "À distance",
+        "hybrid": "Hybride",
+        "onsite": "Sur site",
+        "backToJobs": "Retour à tous les postes",
+        "applyTitle": "Postuler — {title}",
+        "firstName": "Prénom",
+        "lastName": "Nom",
+        "email": "E-mail",
+        "submitApplication": "Envoyer ma candidature",
+        "openHostedForm": "Ouvrir le formulaire complet",
+        "needsHostedForm": "Ce poste demande plus d’informations que ce formulaire ne peut en recueillir. Postulez via le formulaire complet.",
+        "select": "Sélectionner…",
+        "phone": "Téléphone",
+        "headline": "Titre",
+        "location": "Localisation",
+        "resume": "CV",
+        "website": "Site web",
+        "coverLetter": "Lettre de motivation",
+        "consentDefault": "En postulant, vous acceptez que cette entreprise traite les données de votre candidature pour l’évaluer pour ce poste.",
+        "formLoadFailed": "Impossible de charger le formulaire. Utilisez le formulaire complet.",
+        "submitting": "Envoi…",
+        "applicationReceived": "Candidature reçue",
+        "thanksForApplying": "Merci d’avoir postulé au poste {title}.",
+        "checkFields": "Vérifiez les champs signalés et réessayez.",
+        "submitFailed": "Envoi impossible. Essayez le formulaire complet.",
+        "unsupportedResume": "Importez un CV au format PDF, DOC ou DOCX.",
+        "networkError": "Erreur réseau. Essayez le formulaire complet.",
+        "openRole": "Poste ouvert",
+        "viewJobDetails": "Voir le détail du poste"
       }
     },
     "interviews": {
@@ -13692,5 +13694,48 @@
         "portalOff": "Activez le portail candidat dans les paramètres pour le voir en tant que candidat."
       }
     }
+  },
+  "careerPagePresets": {
+    "viewJobs": "Voir les offres",
+    "getInTouch": "Nous contacter",
+    "careers": "Carrières",
+    "joinUs": "Rejoignez-nous",
+    "overview": "Aperçu",
+    "ourValues": "Nos valeurs",
+    "testimonials": "Témoignages",
+    "faq": "Questions fréquentes",
+    "ourOpenPositions": "Nos postes ouverts",
+    "openPositions": "Postes ouverts",
+    "howWeHire": "Notre processus de recrutement",
+    "about": "À propos",
+    "benefits": "Avantages",
+    "showcaseHeadline": "Construisez la suite avec nous",
+    "seeOpenRoles": "Voir les postes ouverts",
+    "inNumbers": "En chiffres",
+    "whyYoullLikeIt": "Pourquoi vous aimerez travailler ici",
+    "fromTheTeam": "Témoignages de l’équipe",
+    "openRoles": "Postes ouverts",
+    "showcaseCtaTitle": "Vous ne trouvez pas votre poste ?",
+    "showcaseCtaBody": "Nous sommes toujours ravis de rencontrer des personnes talentueuses. Dites-nous sur quoi vous aimeriez travailler.",
+    "playfulIntro": "Les personnes sont notre principale richesse et notre première préoccupation. Vos compétences comptent, mais qui vous êtes compte encore plus. C’est l’endroit idéal pour les personnes curieuses et positives qui aiment construire ensemble.",
+    "chipPeople": "Humain",
+    "chipPersonality": "Personnalité",
+    "chipPassion": "Passion",
+    "chipPositive": "Positivité",
+    "chipCraft": "Savoir-faire",
+    "statFounded": "Fondée",
+    "statTeam": "Équipe",
+    "statLocations": "Lieux",
+    "statNotSet": "Non renseigné",
+    "valueAgileTitle": "Agiles",
+    "valueAgileBody": "Nous adaptons notre feuille de route aux vrais besoins des utilisateurs.",
+    "valueOpenTitle": "Ouverts",
+    "valueOpenBody": "Nos méthodes sont transparentes et construites ensemble.",
+    "valueInventiveTitle": "Inventifs",
+    "valueInventiveBody": "Nous investissons beaucoup pour trouver des solutions.",
+    "valuePresentTitle": "Présents",
+    "valuePresentBody": "Nous sommes proactifs et à l’écoute.",
+    "playfulCtaTitle": "Vous ne trouvez pas de poste qui vous convient ?",
+    "playfulCtaBody": "Nous ouvrons régulièrement de nouvelles opportunités pour des personnes talentueuses. Écrivez-nous."
   }
 }

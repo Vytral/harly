@@ -89,8 +89,6 @@ export function LoginForm({
   const [sent, setSent] = useState(false);
   const [pending, setPending] = useState<PendingAction>(null);
   const [isPasskeySupported, setIsPasskeySupported] = useState(false);
-  const [showLegacyPasskey, setShowLegacyPasskey] = useState(false);
-  const [legacyPasskeyEmail, setLegacyPasskeyEmail] = useState("");
 
   const callbackURL = redirect || "/dashboard";
   const isBusy = pending !== null;
@@ -218,18 +216,14 @@ export function LoginForm({
     }
   }
 
-  async function signInWithPasskey(email?: string) {
+  async function signInWithPasskey() {
     setError(null);
     setSent(false);
     setPending("passkey");
     try {
-      const optionsRes = email
-        ? await fetch("/api/passkey/login", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ mode: "legacy-options", email }),
-          })
-        : await fetch("/api/passkey/login", { method: "GET" });
+      // Discoverable (username-less) sign-in: the authenticator offers the
+      // passkeys it holds for this site, so no email is asked for.
+      const optionsRes = await fetch("/api/passkey/login", { method: "GET" });
       if (!optionsRes.ok) {
         setError(t("passkeyStartFailed"));
         return;
@@ -312,16 +306,6 @@ export function LoginForm({
     } finally {
       setPending(null);
     }
-  }
-
-  function signInWithLegacyPasskey(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const normalizedEmail = legacyPasskeyEmail.trim().toLowerCase();
-    if (!normalizedEmail) {
-      setError(t("legacyEmailRequired"));
-      return;
-    }
-    void signInWithPasskey(normalizedEmail);
   }
 
   // Build the ordered alternative-methods list (social + SSO + magic link).
@@ -484,52 +468,15 @@ export function LoginForm({
           ) : null}
 
           {showPasskey ? (
-            <div className="space-y-3">
-              <button
-                type="button"
-                onClick={() => signInWithPasskey()}
-                disabled={isBusy}
-                className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-mist-border bg-card py-3 text-sm font-medium text-foreground transition-colors hover:bg-soft-kraft disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {pending === "passkey" ? <AuthSpinner /> : <PasskeyIcon />}
-                {t("continuePasskey") }
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowLegacyPasskey((visible) => !visible)}
-                disabled={isBusy}
-                className="w-full text-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline disabled:opacity-50"
-              >
-                {t("useOlderPasskey") }
-              </button>
-              {showLegacyPasskey ? (
-                <form className="space-y-3 rounded-xl border border-mist-border bg-card p-4" onSubmit={signInWithLegacyPasskey}>
-                  <label htmlFor="legacy-passkey-email" className="block text-xs font-medium text-foreground">
-                    {t("accountEmail") }
-                  </label>
-                  <input
-                    id="legacy-passkey-email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    value={legacyPasskeyEmail}
-                    onChange={(event) => setLegacyPasskeyEmail(event.target.value)}
-                    className={cn(authInputClassName)}
-                  />
-                  <p className="text-xs text-muted-foreground">
-                    {t("legacyHelp") }
-                  </p>
-                  <button
-                    type="submit"
-                    disabled={isBusy}
-                    className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-                  >
-                    {pending === "passkey" ? <AuthSpinner /> : null}
-                    {t("continueOlderPasskey") }
-                  </button>
-                </form>
-              ) : null}
-            </div>
+            <button
+              type="button"
+              onClick={() => signInWithPasskey()}
+              disabled={isBusy}
+              className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-mist-border bg-card py-3 text-sm font-medium text-foreground transition-colors hover:bg-soft-kraft disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {pending === "passkey" ? <AuthSpinner /> : <PasskeyIcon />}
+              {t("continuePasskey") }
+            </button>
           ) : null}
 
           <AuthMethodsRow methods={altMethods} disabled={isBusy} />

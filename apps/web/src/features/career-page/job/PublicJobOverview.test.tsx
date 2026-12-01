@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("./JobChrome", () => ({
@@ -7,12 +7,17 @@ vi.mock("./JobChrome", () => ({
 }));
 vi.mock("./JobOverviewBody", () => ({ JobOverviewBody: () => <p>body</p> }));
 vi.mock("@/i18n/server", () => ({ getTranslations: async () => (k: string) => k }));
+vi.mock("@/lib/public-urls", () => ({
+  // Acme is the workspace served at the site root.
+  getPublicBoardBase: async (slug: string) => (slug === "acme" ? "" : `/board/${slug}`),
+}));
 
 import { PublicJobOverview } from "./PublicJobOverview";
 
 function detail(indexable: boolean) {
   return {
     job: {
+      id: "job-1",
       title: "Engineer",
       slug: "engineer",
       description: "Build things",
@@ -36,17 +41,24 @@ function detail(indexable: boolean) {
 }
 
 describe("PublicJobOverview", () => {
-  it("emits JobPosting JSON-LD for indexable career pages", () => {
+  beforeEach(() => {
+    vi.stubEnv("HARLY_URL", "https://careers.example.test");
+  });
+
+  it("emits JobPosting JSON-LD with the canonical root job URL for indexable career pages", async () => {
     const html = renderToStaticMarkup(
-      <PublicJobOverview detail={detail(true) as never} boardRoot="/" portalEnabled={false} />,
+      await PublicJobOverview({ detail: detail(true) as never, boardRoot: "/", portalEnabled: false }),
     );
     expect(html).toContain("application/ld+json");
     expect(html).toContain("JobPosting");
+    expect(html).toContain('"url":"https://careers.example.test/jobs/engineer"');
+    expect(html).toContain('"identifier":{"@type":"PropertyValue","name":"Acme","value":"job-1"}');
+    expect(html).not.toContain("/board/");
   });
 
-  it("omits structured data when the career page is not indexable", () => {
+  it("omits structured data when the career page is not indexable", async () => {
     const html = renderToStaticMarkup(
-      <PublicJobOverview detail={detail(false) as never} boardRoot="/" portalEnabled={false} />,
+      await PublicJobOverview({ detail: detail(false) as never, boardRoot: "/", portalEnabled: false }),
     );
     expect(html).not.toContain("application/ld+json");
   });

@@ -8,8 +8,11 @@ import { db, passkeys } from "@harly/db";
 import { getAuthBranding } from "@/features/auth/branding.server";
 import { AuthCard, AuthShell } from "@/app/(auth)/_components/auth-shell";
 import { Setup2FAForm } from "./_components/setup-2fa-form";
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = NOINDEX_METADATA;
 
 export default async function Setup2FAPage() {
   const t = await getTranslations("accessTwoFactor");

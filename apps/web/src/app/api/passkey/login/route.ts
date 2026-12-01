@@ -1,11 +1,10 @@
-import { createHmac } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   generateAuthenticationOptions,
   verifyAuthenticationResponse,
 } from "@simplewebauthn/server";
 import { eq } from "drizzle-orm";
-import { db, passkeys, user } from "@harly/db";
+import { db, passkeys } from "@harly/db";
 import { isDemoMode } from "@harly/config";
 import { auth } from "@/lib/auth";
 import { createLogger } from "@/lib/logger";
@@ -18,7 +17,7 @@ const log = createLogger("api-passkey-login");
 // Demo lockdown: the public demo mints sessions only through /api/demo/enter
 // (Turnstile + server-minted session). Better Auth's /sign-in/passkey is already
 // blocked by the demo guard; this hand-rolled route sits outside Better Auth
-// and must refuse sign-in itself, for options (GET/legacy POST) and verify.
+// and must refuse sign-in itself, for options (GET) and verify (POST).
 function demoBlockedResponse(): NextResponse {
   return NextResponse.json(
     { error: "This action is disabled in the demo." },
@@ -26,52 +25,14 @@ function demoBlockedResponse(): NextResponse {
   );
 }
 
-/**
- * The email-scoped legacy mode must not reveal whether an account exists (or
- * how many passkeys it has). Every answer therefore lists at least this many
- * credential IDs: the account's real ones plus deterministic decoys derived
- * from the email with a server secret, sorted by ID so position tells nothing,
- * with transport hints dropped (they are optional hints). Decoys are stable
- * across requests, so repeating the query does not unmask them.
- */
-const LEGACY_MIN_ALLOWED_CREDENTIALS = 10;
-
-function decoyCredentialId(secret: string, email: string, index: number) {
-  return createHmac("sha256", secret)
-    .update(`passkey-legacy-decoy:${email}:${index}`)
-    .digest("base64url");
-}
-
-async function createLegacyAuthenticationOptions(email: string) {
-  const [rows, ctx] = await Promise.all([
-    db
-      .select({ credentialId: passkeys.credentialId })
-      .from(passkeys)
-      .innerJoin(user, eq(passkeys.userId, user.id))
-      .where(eq(user.email, email)),
-    auth.$context,
-  ]);
-
-  const ids = rows.map((row) => row.credentialId);
-  for (let i = 0; ids.length < LEGACY_MIN_ALLOWED_CREDENTIALS; i += 1) {
-    ids.push(decoyCredentialId(ctx.secret, email, i));
-  }
-  ids.sort();
-
-  return generateOptions(ids.map((id) => ({ id })));
-}
-
-async function generateOptions(
-  allowCredentials: { id: string; transports?: AuthenticatorTransport[] }[],
-) {
+async function generateOptions() {
   const options = await generateAuthenticationOptions({
     rpID: RP_ID,
     userVerification: "preferred",
-    // No email means username-less/discoverable login (empty list). The
-    // email-scoped legacy path exists only to let credentials created before
-    // residentKey was required authenticate; it never enumerates credentials
-    // belonging to other users.
-    allowCredentials,
+    // Discoverable (username-less) sign-in only: an empty allow list lets the
+    // authenticator offer its own credentials for this site, so the endpoint
+    // never reveals which passkeys belong to which account.
+    allowCredentials: [],
   });
 
   const storedChallenge = await storeChallenge(null, options.challenge, "login");
@@ -90,7 +51,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Too many attempts." }, { status: 429 });
   }
 
-  return NextResponse.json(await generateOptions([]));
+  return NextResponse.json(await generateOptions());
 }
 
 // POST , verify authentication response and create session for passkey login.
@@ -106,14 +67,6 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
-
-  // Explicit compatibility path for pre-discoverable credentials. Keep the
-  // email in the POST body (not the URL); the answer is padded with decoys so
-  // it is indistinguishable for unknown accounts.
-  if (body.mode === "legacy-options") {
-    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-    return NextResponse.json(await createLegacyAuthenticationOptions(email));
-  }
 
   // Atomically consume the anonymous login challenge by its unique ID.
   const expectedChallenge = typeof body.challengeId === "string"
