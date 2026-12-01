@@ -9,15 +9,16 @@ import {
   BadgeCheckIcon,
   BotIcon,
   Building2Icon,
+  ClipboardCheckIcon,
   CodeIcon,
   DownloadIcon,
   IdCardIcon,
   MailIcon,
   PencilIcon,
   PlugIcon,
-  PlugZapIcon,
   Search,
   ShieldIcon,
+  TerminalSquareIcon,
   UsersIcon,
 } from "lucide-react";
 
@@ -50,6 +51,12 @@ const groups: SettingsGroup[] = [
         label: "members",
         hint: "membersHint",
         icon: UsersIcon,
+      },
+      {
+        href: "/settings/hiring" as Route,
+        label: "hiring",
+        hint: "hiringHint",
+        icon: ClipboardCheckIcon,
       },
     ],
   },
@@ -95,7 +102,7 @@ const groups: SettingsGroup[] = [
         href: "/settings/ai-agents" as Route,
         label: "agents",
         hint: "agentsHint",
-        icon: PlugZapIcon,
+        icon: TerminalSquareIcon,
       },
       {
         href: "/settings/developers" as Route,
@@ -191,7 +198,7 @@ export function SettingsNav({ deniedHrefs }: { deniedHrefs: string[] }) {
         ) : null}
         {visibleGroups.map((group) => (
           <div key={group.label} className="contents lg:mb-2 lg:block">
-            <p className="type-col-head hidden px-2 pb-1 pt-3 lg:block">
+            <p className="type-col-head hidden px-2.5 pb-1 pt-2 lg:block">
               {t(group.label)}
             </p>
             {group.sections.map((section) => {
@@ -206,14 +213,14 @@ export function SettingsNav({ deniedHrefs }: { deniedHrefs: string[] }) {
                   href={section.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-10 shrink-0 items-center gap-3 rounded-[var(--radius-inner)] px-3 text-[14px] font-medium transition-colors duration-150 ease-out",
+                    "flex h-9 shrink-0 items-center gap-2.5 rounded-[var(--radius-inner)] px-2.5 text-body font-medium transition-colors duration-150 ease-out",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
                     active
                       ? "bg-card-inset text-near-ink max-lg:bg-pure-snow max-lg:shadow-[var(--shadow-card)]"
                       : "text-near-ink/80 hover:bg-card-inset/70 hover:text-near-ink max-lg:text-soft-ink",
                   )}
                 >
-                  <Icon className="size-[18px] shrink-0" />
+                  <Icon className="size-4 shrink-0" />
                   <span className="whitespace-nowrap">{t(section.label)}</span>
                 </Link>
               );

@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
-import { Button } from "@/components/ui/button";
+import { FormFooter } from "@/components/ui/form-footer";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { FormField } from "@/components/ui/Form";
@@ -36,7 +37,22 @@ export function AdvancedSecurityCard({
   const [reauthMinutes, setReauthMinutes] = useState(String(settings.reauthMinutes));
   const [requirePasskey, setRequirePasskey] = useState(settings.requirePasskey);
   const [pending, startTransition] = useTransition();
+  const router = useRouter();
   const t = useTranslations("features.security.advancedSecurityCard");
+  const dirty =
+    ips !== settings.ipAllowlist.join(", ") ||
+    domains !== settings.allowedDomains.join(", ") ||
+    risk !== settings.riskDetectionEnabled ||
+    reauthMinutes !== String(settings.reauthMinutes) ||
+    requirePasskey !== settings.requirePasskey;
+
+  function discard() {
+    setIps(settings.ipAllowlist.join(", "));
+    setDomains(settings.allowedDomains.join(", "));
+    setRisk(settings.riskDetectionEnabled);
+    setReauthMinutes(String(settings.reauthMinutes));
+    setRequirePasskey(settings.requirePasskey);
+  }
   const tReauth = useTranslations("labels.security.reauth");
 
   function save() {
@@ -56,7 +72,10 @@ export function AdvancedSecurityCard({
         return;
       }
       if (!result.ok) toast.error(result.error ?? t("updateFailed"));
-      else toast.success(t("updated"));
+      else {
+        toast.success(t("updated"));
+        router.refresh();
+      }
     });
   }
 
@@ -92,7 +111,17 @@ export function AdvancedSecurityCard({
           control={<Switch id="security-passkey" checked={requirePasskey} onCheckedChange={setRequirePasskey} disabled={!isOwner} />}
         />
       </SettingRows>
-      {isOwner ? <Button onClick={save} disabled={pending}>{pending ? t("saving") : t("save")}</Button> : <p className="text-[12.5px] text-soft-ink">{t("ownersOnly")}</p>}
+      {isOwner ? (
+        <FormFooter
+          dirty={dirty}
+          saving={pending}
+          onDiscard={discard}
+          onSave={save}
+          className="static -mx-6 -mb-6"
+        />
+      ) : (
+        <p className="text-small text-soft-ink">{t("ownersOnly")}</p>
+      )}
     </Card>
   );
 }

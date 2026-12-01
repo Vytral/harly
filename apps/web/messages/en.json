@@ -111,10 +111,12 @@
       "securityGroup": "Security & compliance",
       "installation": "Installation",
       "company": "Company & brand",
-      "companyHint": "Logo, colors, careers page, and other organization-wide settings.",
+      "companyHint": "Logo, name, brand colour and links used across Harly and your careers page.",
       "members": "Members & roles",
       "membersHint": "Teammates, permissions, and access control settings.",
-      "portal": "Candidate Portal",
+      "hiring": "Hiring",
+      "hiringHint": "Blind feedback, rejection reasons and candidate profile pictures.",
+      "portal": "Candidate portal",
       "portalHint": "Self-service portal for candidates to view applications and update their profile.",
       "email": "Email",
       "emailHint": "Email delivery and reply routing settings.",
@@ -7918,9 +7920,10 @@
         "reasonRestored": "Reason restored",
         "reasonAdded": "Reason added",
         "addReasonTitle": "Add a reason",
-        "addReasonDescription": "Shown to recruiters in the reject dialog.",
         "addReasonPlaceholder": "e.g. Culture add",
-        "addReason": "Add reason"
+        "addReason": "Add reason",
+        "archiveSr": "Archive {label}",
+        "restoreSr": "Restore {label}"
       }
     },
     "reports": {
@@ -8093,9 +8096,7 @@
         "suspiciousSession": "Suspicious session detection",
         "suspiciousSessionHint": "Flag simultaneous IP and browser-family changes.",
         "requirePasskey": "Require passkey",
-        "requirePasskeyHint": "Future-ready policy: members must register a passkey before access.",
-        "saving": "Saving…",
-        "save": "Save security policy",
+        "requirePasskeyHint": "Members must register a passkey before they can open the dashboard.",
         "ownersOnly": "Only workspace owners can change these controls."
       },
       "auditLogsCard": {
@@ -8600,7 +8601,6 @@
         "pickDay": "Pick at least one day.",
         "nextWindow": "Next window opens {when} ({timeZone}).",
         "nothingInstalled": "Nothing is installed automatically while this is off.",
-        "save": "Save",
         "saved": "Automatic update settings saved."
       },
       "updatesPanel": {
@@ -8930,8 +8930,6 @@
         "darkMode": "Dark mode",
         "wideLogoHint": "Wide logo · transparent PNG/SVG",
         "darkLogoHint": "Optional · falls back to light",
-        "saving": "Saving…",
-        "saveIdentity": "Save identity",
         "brandTitle": "Brand & links",
         "brandDescription": "Colour, website and fallback banner for application emails, job posts, the candidate portal and the careers page. The careers page can override the colour in the <link>career page builder</link>.",
         "website": "Website",
@@ -8943,8 +8941,7 @@
         "defaultBanner": "Default banner",
         "defaultBannerHint": "Fallback banner for your careers page · 1500×500",
         "hideHarlyTitle": "Remove Harly branding from emails",
-        "hideHarlyDescription": "Hides the \"Powered by Harly\" footer credit on invite, notification and candidate emails.",
-        "saveBrand": "Save brand"
+        "hideHarlyDescription": "Hides the \"Powered by Harly\" footer credit on invite, notification and candidate emails."
       },
       "discordConnectPanel": {
         "connected": "Connected",
@@ -9298,14 +9295,11 @@
         "templateApplied": "{jurisdiction} template applied. Review and customize.",
         "saveFailed": "Could not save.",
         "saved": "Legal settings saved",
-        "draftDiscarded": "Draft discarded",
         "title": "Legal & Compliance",
         "statusConfigured": "Configured",
         "statusIncomplete": "Incomplete",
         "statusNotConfigured": "Not configured",
         "intro": "Legal entity information, data retention policies, and customizable legal pages for your careers page and application forms.",
-        "discardDraft": "Discard draft",
-        "saveChanges": "Save changes",
         "legalEntity": "Legal Entity",
         "legalEntityDescription": "Basic information about the organization responsible for candidate data.",
         "entityName": "Entity name",
@@ -9338,7 +9332,8 @@
         "legalPages": "Legal Pages",
         "legalPagesDescription": "Write your legal content. Pages are published at <code>/legal/privacy-policy</code>, <code>/legal/terms-of-service</code>, etc.",
         "templatePlaceholder": "Template...",
-        "applyTemplate": "Apply template"
+        "applyTemplate": "Apply template",
+        "unsavedChanges": "Unsaved changes"
       },
       "membersSection": {
         "tabMembers": "Members",
@@ -9347,10 +9342,9 @@
         "createMember": "Create member",
         "invite": "Invite",
         "searchPlaceholder": "Search name or email…",
-        "showingMembers": "Showing {count, plural, one {# member} other {# members}}",
-        "memberCount": "{count, plural, one {# member} other {# members}}",
         "allRoles": "All roles",
         "roleColumn": "Role",
+        "memberColumn": "Member",
         "discard": "Discard",
         "saveChanges": "Save changes",
         "saving": "Saving…",
@@ -9670,7 +9664,6 @@
         "autoReceiveDescription": "Replies are routed directly to the candidate timeline."
       },
       "rolesManager": {
-        "builtIn": "Built-in",
         "custom": "Custom",
         "memberCount": "{count, plural, one {# member} other {# members}}",
         "edit": "Edit",
@@ -9680,8 +9673,9 @@
         "scopeAssignedJobs": "assigned jobs",
         "scopeSelectedFilters": "selected filters",
         "scopedSummary": "Scoped to {access}{departments, plural, =0 {} other { · {departments, plural, one {# department} other {# departments}}}}{regions, plural, =0 {} other { · {regions, plural, one {# region} other {# regions}}}}",
-        "membersWithRole": "Members with this role",
-        "roleFallback": "Role"
+        "roleFallback": "Role",
+        "roleColumn": "Role",
+        "membersColumn": "Members"
       },
       "roleEditor": {
         "newRole": "New role",

@@ -614,6 +614,7 @@ export const SETTINGS_SECTION_PERMISSION: Record<
 > = {
   "/settings": "settings:edit",
   "/settings/members": "members:read",
+  "/settings/hiring": "settings:edit",
   "/settings/roles": "roles:manage",
   "/settings/ai": "settings:edit",
   "/settings/email": "settings:edit",

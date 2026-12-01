@@ -135,14 +135,9 @@ export function InviteLinkButton({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={t("title")}
-          title={t("title")}
-          className={inviteLink.enabled ? "text-near-ink" : "text-muted-foreground"}
-        >
+        <Button variant="outline">
           <ShareLinkIcon className="size-4" />
+          {t("title")}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 space-y-3">

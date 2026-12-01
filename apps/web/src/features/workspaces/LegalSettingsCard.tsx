@@ -16,10 +16,8 @@ import {
   type Jurisdiction,
 } from "@/features/workspaces/legal-templates";
 import { renderMarkdown, toHtml } from "@/features/legal/render-markdown";
-import {
-  LoaderCircleIcon,
-} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormFooter } from "@/components/ui/form-footer";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -196,12 +194,38 @@ export function LegalSettings({
     });
   }
 
-  function discardDraft() {
+  // One save model: a page-level bar appears once anything differs from what
+  // is saved (fields or a page draft) and offers Discard and Save.
+  const dirty =
+    hasDraft ||
+    entityName !== (settings.legalEntityName ?? "") ||
+    entityAddress !== (settings.legalEntityAddress ?? "") ||
+    entityEmail !== (settings.legalEntityEmail ?? "") ||
+    entityWebsite !== (settings.legalEntityWebsite ?? "") ||
+    jurisdiction !== (settings.legalJurisdiction ?? "") ||
+    dpoEmail !== (settings.dpoEmail ?? "") ||
+    retentionApplicants !== settings.dataRetentionApplicantsMonths ||
+    retentionTalentPool !== settings.dataRetentionTalentPoolMonths ||
+    retentionEnabled !== settings.dataRetentionEnabled ||
+    auditRetentionMonths !== settings.auditLogRetentionMonths ||
+    consentText !== (settings.consentCheckboxText ?? "");
+
+  function discardChanges() {
+    setEntityName(settings.legalEntityName ?? "");
+    setEntityAddress(settings.legalEntityAddress ?? "");
+    setEntityEmail(settings.legalEntityEmail ?? "");
+    setEntityWebsite(settings.legalEntityWebsite ?? "");
+    setJurisdiction(settings.legalJurisdiction ?? "");
+    setDpoEmail(settings.dpoEmail ?? "");
+    setRetentionApplicants(settings.dataRetentionApplicantsMonths);
+    setRetentionTalentPool(settings.dataRetentionTalentPoolMonths);
+    setRetentionEnabled(settings.dataRetentionEnabled);
+    setAuditRetentionMonths(settings.auditLogRetentionMonths);
+    setConsentText(settings.consentCheckboxText ?? "");
     setPages(pagesToDraft(settings.legalPages));
     setPagesVersion((v) => v + 1);
     clearDraft();
     setHasDraft(false);
-    toast.success(t("draftDiscarded"));
   }
 
   const pageCount = Object.keys(pages).filter((k) => pages[k]?.trim()).length;
@@ -237,17 +261,6 @@ export function LegalSettings({
               {t("intro")}
             </p>
           </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {hasDraft ? (
-            <Button variant="ghost" size="sm" onClick={discardDraft}>
-              {t("discardDraft")}
-            </Button>
-          ) : null}
-          <Button onClick={save} disabled={saving}>
-            {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
-            {t("saveChanges")}
-          </Button>
         </div>
       </div>
 
@@ -494,6 +507,17 @@ export function LegalSettings({
           ))}
         </Tabs>
       </Card>
+
+      {dirty ? (
+        <FormFooter
+          dirty
+          saving={saving}
+          onDiscard={discardChanges}
+          onSave={save}
+          hint={t("unsavedChanges")}
+          className="bottom-4 rounded-[var(--radius-card)] border border-hairline shadow-[var(--shadow-float)]"
+        />
+      ) : null}
     </div>
   );
 }
