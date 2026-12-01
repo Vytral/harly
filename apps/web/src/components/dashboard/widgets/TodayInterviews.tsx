@@ -44,7 +44,7 @@ export function TodayInterviews({
     <Tile className={className}>
       <CardHeader
         className="pt-5"
-        title={t("title")}
+        title={t("cardTitle")}
         count={upcoming.total}
         action={<TileLink href={calendarHref}>{interviews.mine ? t("myCalendar") : t("calendar")}</TileLink>}
       />
@@ -105,7 +105,7 @@ export function TodayInterviews({
         {interviews.unclosed.total > 0 ? (
           <section aria-labelledby="home-needs-outcome" className="mt-3 border-t border-hairline pt-3">
             <SectionHeading id="home-needs-outcome" count={interviews.unclosed.total}>
-              {t("needsClosing")}
+              {t("needsOutcome")}
             </SectionHeading>
             <ul className="flex flex-col gap-0.5">
               {interviews.unclosed.items.map((iv) => (

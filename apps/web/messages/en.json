@@ -248,7 +248,7 @@
       "eveningAnonymous": "Good evening"
     },
     "todayInterviews": {
-      "title": "Interviews",
+      "cardTitle": "Interviews",
       "calendar": "Calendar",
       "googleTitle": "Open the day in Google Calendar",
       "googleAria": "Open {candidate}'s day in Google Calendar",
@@ -257,18 +257,18 @@
       "today": "Today",
       "days": "{count, plural, one {# day} other {# days}}",
       "myCalendar": "My calendar",
-      "needsClosing": "Needs an outcome",
+      "needsOutcome": "Needs an outcome",
       "noMoreToday": "No more interviews today.",
       "ended": "Ended {date}"
     },
     "inboxCard": {
-      "title": "Waiting on your approval",
+      "waitingTitle": "Waiting on your approval",
       "newToday": "New today",
       "waiting": "{count, plural, one {Waiting # day} other {Waiting # days}}",
       "more": "{count, plural, one {# more waiting} other {# more waiting}}",
       "offers": "Offers",
-      "jobAwaitingApproval": "Job approval",
-      "offerAwaitingApproval": "Offer approval · {title}"
+      "jobApprovalLine": "Job approval",
+      "offerApprovalLine": "Offer approval · {title}"
     },
     "offersOut": {
       "title": "Offers out",
@@ -292,13 +292,13 @@
       "high": "High",
       "medium": "Medium",
       "low": "Low",
-      "empty": "No open tasks.",
+      "noOpenTasks": "No open tasks.",
       "more": "{count, plural, one {# more open task} other {# more open tasks}}"
     },
     "candidateReview": {
-      "title": "Resumes to review",
+      "resumesTitle": "Resumes to review",
       "viewAll": "View all",
-      "today": "New today",
+      "newToday": "New today",
       "review": "Review",
       "more": "{count, plural, one {# more in your queue} other {# more in your queue}}",
       "interviewFeedback": "Interview feedback",
@@ -308,8 +308,8 @@
       "waitingDays": "{count, plural, one {Waiting # day} other {Waiting # days}}"
     },
     "homePage": {
-      "reviewCount": "{count, plural, one {# resume to review} other {# resumes to review}}",
-      "interviewCount": "{count, plural, one {# interview still ahead today} other {# interviews still ahead today}}",
+      "resumeCount": "{count, plural, one {# resume to review} other {# resumes to review}}",
+      "interviewsAheadCount": "{count, plural, one {# interview still ahead today} other {# interviews still ahead today}}",
       "firstRun": "Let's get your first job live. Everything else follows from there.",
       "summary": "{summary}.",
       "nothingPending": "Nothing needs a decision right now.",
@@ -773,9 +773,9 @@
       }
     },
     "noMovement": {
-      "title": "Past stage SLA",
+      "pastSlaTitle": "Past stage SLA",
       "viewAll": "View all",
-      "days": "{days}d / SLA {sla}d",
+      "daysOverSla": "{days}d / SLA {sla}d",
       "more": "{count, plural, one {# more over SLA} other {# more over SLA}}"
     }
   },
@@ -3527,7 +3527,7 @@
       },
       "AutomationsManager": {
         "title": "Automations",
-        "countSummary": "{count, plural, one {# recipe} other {# recipes}}",
+        "recipeCount": "{count, plural, one {# recipe} other {# recipes}}",
         "startFromScratch": "Start from scratch",
         "createdToast": "Created “{name}”.",
         "toggleError": "Could not toggle automation.",
@@ -3549,7 +3549,7 @@
           "draft": "Draft"
         },
         "workflowMeta": "{trigger} · {count, plural, one {# action} other {# actions}} · <edited>edited</edited>",
-        "emptyTitle": "No automations yet",
+        "noRecipesTitle": "No automations yet",
         "emptyBody": "Write a simple recipe: <b>When</b> a candidate applies or moves stage, <b>if</b> they match a filter, <b>then</b> send an email, create a task, or tag the profile.",
         "pickTemplateHint": "Pick one to start. You can change every detail in the editor.",
         "starterRecipes": "Starter recipes",
@@ -7318,7 +7318,7 @@
       "inbox": {
         "title": "Offers",
         "views": {
-          "label": "Offer overview",
+          "overviewLabel": "Offer overview",
           "expiring": "Expiring soon",
           "draft": "Draft",
           "awaiting_approval": "Awaiting approval",
@@ -7348,7 +7348,7 @@
         "emptyTitle": "No offers yet",
         "emptyDescription": "Offers you draft from a candidate's profile show up here, across all your jobs.",
         "emptyFilteredTitle": "No offers match",
-        "emptyFilteredDescription": "Try another view or clear the filters.",
+        "emptyFilteredHint": "Try another view or clear the filters.",
         "loadError": "Offers could not load",
         "status": "Status",
         "offer": "offer",
@@ -7421,7 +7421,7 @@
         }
       },
       "PersonProfile": {
-        "backToPeople": "Back to team",
+        "backToTeam": "Back to team",
         "nothingHereYet": "Nothing here yet",
         "emptyProfile": "{name} hasn't added a bio and isn't on any jobs or hiring teams yet.",
         "notOnAnyJobs": "Not on any jobs or hiring teams yet.",
@@ -8036,7 +8036,7 @@
             "week": "Applications received and hires made in the selected period, per week.",
             "month": "Applications received and hires made in the selected period, per month."
           },
-          "caption": "Applications and hires, {range}",
+          "periodCaption": "Applications and hires, {range}",
           "empty": "The trend appears once applications arrive."
         },
         "funnel": {
@@ -8115,7 +8115,7 @@
         "funnelShareFooter": "Share of applications received that reached each stage",
         "activeNow": "{count} active now",
         "applicationsCount": "{count, plural, one {# application} other {# applications}}",
-        "hiredCount": "{count, plural, one {# hired} other {# hired}}",
+        "hiredTotal": "{count, plural, one {# hired} other {# hired}}",
         "sortBy": {
           "candidates": "applications",
           "hires": "hires",

@@ -30,7 +30,7 @@ export function NoMovementCard({
   return (
     <Tile className={className}>
       <CardHeader className="pt-5"
-        title={t("title")}
+        title={t("pastSlaTitle")}
         count={data.total}
         action={<TileLink href={NO_MOVEMENT_HREF as Route}>{t("viewAll")}</TileLink>}
       />
@@ -52,7 +52,7 @@ export function NoMovementCard({
                   </p>
                 </div>
                 <p className={`shrink-0 text-right text-caption tabular-nums ${TONE_TEXT_CLASS.warning}`}>
-                  {t("days", { days: item.daysInStage, sla: item.slaDays })}
+                  {t("daysOverSla", { days: item.daysInStage, sla: item.slaDays })}
                 </p>
               </Link>
             </li>

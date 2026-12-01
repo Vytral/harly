@@ -64,7 +64,7 @@ export default async function OffersPage({ searchParams }: OffersPageProps) {
 
       {anyOffer ? (
         <>
-          <StatTileRow label={t("views.label")}>
+          <StatTileRow label={t("views.overviewLabel")}>
             {tiles.map((tile) => (
               <StatTile
                 key={tile.key}
@@ -95,7 +95,7 @@ export default async function OffersPage({ searchParams }: OffersPageProps) {
           ) : (
             <EmptyState
               title={t("emptyFilteredTitle")}
-              description={t("emptyFilteredDescription")}
+              description={t("emptyFilteredHint")}
               action={{ href: "/dashboard/offers" as Route, label: t("clearFilters") }}
             />
           )}

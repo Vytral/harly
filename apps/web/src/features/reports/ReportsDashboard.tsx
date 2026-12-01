@@ -418,7 +418,7 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
             <>
               <TrendChart series={trendSeries} />
               <ChartTable
-                caption={t("trend.caption", { range: rangeLower })}
+                caption={t("trend.periodCaption", { range: rangeLower })}
                 headers={[t("table.period"), t("table.applications"), t("table.hires")]}
                 rows={data.trend.points.map((point, i) => [trendLabels[i].sub, point.applications, point.hires])}
               />

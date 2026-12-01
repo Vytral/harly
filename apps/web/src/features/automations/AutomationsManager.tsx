@@ -176,7 +176,7 @@ function Header({ count, showBrowse, onCreate }: { count: number; showBrowse: bo
   return (
     <PageHeader
       title={t("title")}
-      meta={count > 0 ? t("countSummary", { count }) : undefined}
+      meta={count > 0 ? t("recipeCount", { count }) : undefined}
       actions={
       <>
         {showBrowse ? (
@@ -306,7 +306,7 @@ function TemplateGallery({
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-title font-semibold text-near-ink">
-            {empty ? t("emptyTitle") : t("starterRecipes")}
+            {empty ? t("noRecipesTitle") : t("starterRecipes")}
           </h2>
           <p className="mt-0.5 text-small text-soft-ink">
             {empty

@@ -106,7 +106,7 @@ export function MyTasksCard({
               );
             })}
           </ul>
-        {items.length === 0 ? <p className="px-3 py-2 text-small text-soft-ink">{t("empty")}</p> : null}
+        {items.length === 0 ? <p className="px-3 py-2 text-small text-soft-ink">{t("noOpenTasks")}</p> : null}
         {total > items.length ? (
           <TileMoreLink href={OPEN_TASKS_HREF}>{t("more", { count: total - items.length })}</TileMoreLink>
         ) : null}

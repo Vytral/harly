@@ -393,7 +393,7 @@ export function SourceBars({ sources }: { sources: SourceDatum[] }) {
             <span className="flex min-w-0 flex-col gap-1">
               <span className="flex items-baseline justify-between text-[11px] tabular-nums text-soft-ink">
                 <span>{t("applicationsCount", { count: row.candidates })}</span>
-                <span>{t("hiredCount", { count: row.hires })}</span>
+                <span>{t("hiredTotal", { count: row.hires })}</span>
               </span>
               <span className="relative h-5 overflow-hidden rounded-lg bg-card-inset">
                 <span

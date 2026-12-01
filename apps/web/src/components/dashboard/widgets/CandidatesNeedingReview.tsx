@@ -36,7 +36,7 @@ export function CandidatesNeedingReview({
     <Tile className={className}>
       <CardHeader
         className="pt-5"
-        title={section === "feedback" ? t("feedbackTitle") : t("title")}
+        title={section === "feedback" ? t("feedbackTitle") : t("resumesTitle")}
         count={review.total}
         action={<TileLink href={REVIEW_QUEUE_HREF as Route}>{t("viewAll")}</TileLink>}
       />
@@ -73,7 +73,7 @@ export function CandidatesNeedingReview({
                         c.ageDays > LATE_AFTER_DAYS ? TONE_TEXT_CLASS.warning : "text-soft-ink",
                       )}
                     >
-                      {c.ageDays <= 0 ? t("today") : t("waitingDays", { count: c.ageDays })}
+                      {c.ageDays <= 0 ? t("newToday") : t("waitingDays", { count: c.ageDays })}
                     </span>
                   </p>
                 </Link>

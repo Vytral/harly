@@ -30,7 +30,7 @@ export function InboxCard({
     <Tile className={className}>
       <CardHeader
         className="pt-5"
-        title={t("title")}
+        title={t("waitingTitle")}
         count={inbox.total}
         // Offer approvals have a queue of their own; job requests are decided on the job.
         action={hasOffers ? <TileLink href={OFFER_APPROVALS_HREF}>{t("offers")}</TileLink> : undefined}
@@ -49,8 +49,8 @@ export function InboxCard({
                   </p>
                   <p className="truncate text-caption text-soft-ink">
                     {item.kind === "offer"
-                      ? t("offerAwaitingApproval", { title: item.subtitle ?? "" })
-                      : t("jobAwaitingApproval")}
+                      ? t("offerApprovalLine", { title: item.subtitle ?? "" })
+                      : t("jobApprovalLine")}
                   </p>
                 </div>
                 <StatusPill tone={item.ageDays > LATE_AFTER_DAYS ? "warning" : "info"} className="shrink-0">

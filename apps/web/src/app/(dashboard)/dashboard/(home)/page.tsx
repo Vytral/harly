@@ -118,8 +118,8 @@ export default async function DashboardPage({
   const summary = [
     inbox.total > 0 ? t("approvalCount", { count: inbox.total }) : null,
     feedback.total > 0 ? t("feedbackCount", { count: feedback.total }) : null,
-    review.total > 0 ? t("reviewCount", { count: review.total }) : null,
-    interviews.upcoming.total > 0 ? t("interviewCount", { count: interviews.upcoming.total }) : null,
+    review.total > 0 ? t("resumeCount", { count: review.total }) : null,
+    interviews.upcoming.total > 0 ? t("interviewsAheadCount", { count: interviews.upcoming.total }) : null,
   ].filter(Boolean).join(" · ");
 
   const interviewWork =

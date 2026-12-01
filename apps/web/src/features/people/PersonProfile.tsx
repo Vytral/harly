@@ -54,7 +54,7 @@ export async function PersonProfile({
         <UserAvatar name={profile.name} src={profile.image} size="xl" className="shrink-0 max-sm:hidden" />
         <PageHeader
           className="min-w-0 flex-1"
-          back={{ href: "/people" as Route, label: t("backToPeople") }}
+          back={{ href: "/people" as Route, label: t("backToTeam") }}
           title={profile.name}
           meta={[profile.jobTitle, profile.username ? `@${profile.username}` : null]}
         />
