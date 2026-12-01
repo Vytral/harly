@@ -1211,7 +1211,7 @@
     "useColor": "Use {color}",
     "companyLogo": "Company logo",
     "tagline": "Careers page tagline",
-    "accent": "Accent color",
+    "accent": "Brand colour",
     "custom": "Custom",
     "photo": "Profile photo",
     "jobTitle": "Your job title",
@@ -5137,7 +5137,6 @@
         "viewLive": "View live",
         "publish": "Publish changes",
         "publishing": "Publishing…",
-        "published": "Published",
         "publishShortcutTitle": "Publish changes ({shortcut})",
         "publishedJustNow": "Published just now",
         "status": {
