@@ -153,7 +153,10 @@ describe.skipIf(!runPipelineIntegration)("documents respect candidate and job sc
     const hub = await getDocumentHubData();
     const mixed = hub.documents.find((doc) => doc.id === ids.mixed);
     expect(mixed).toBeDefined();
-    expect(mixed!.associationLabels).toEqual(["Candidate"]);
+    expect(mixed!.associationLabels).toEqual([fx.names.candidateA]);
+    expect(mixed!.associations).toEqual([
+      { type: "candidate", id: fx.candidateA, name: fx.names.candidateA, href: `/dashboard/candidates/${fx.candidateA}` },
+    ]);
     expect(mixed!.candidateIds).toEqual([fx.candidateA]);
     expect(await getDocumentAccess(ids.mixed)).not.toBeNull();
   });

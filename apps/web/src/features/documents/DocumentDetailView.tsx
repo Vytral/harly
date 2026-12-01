@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { InfoRow, InfoRows } from "@/components/ui/info-row";
 import { DatePicker } from "@/components/ui/date-picker";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/PageHeader";
 import {
   Select,
@@ -97,15 +98,38 @@ import {
 } from "./shared";
 import { cn } from "@/lib/utils";
 
+/** Shown when the file cannot be shown in the page (missing, damaged or not previewable). */
+function PreviewUnavailable({ documentId, failed = false }: { documentId: string; failed?: boolean }) {
+  const t = useTranslations("features.documents.documentDetailView");
+  return (
+    <EmptyState
+      variant="inline"
+      icon={FileText}
+      title={failed ? t("previewFailed") : t("previewUnavailable")}
+      action={
+        <Button size="sm" variant="outline" asChild>
+          <a href={`/api/documents/${documentId}?download=1`}>
+            <Download />
+            {t("download")}
+          </a>
+        </Button>
+      }
+    />
+  );
+}
+
 function DocumentPreview({ document }: { document: DocumentDetailBundle["document"] }) {
   const t = useTranslations("features.documents.documentPreview");
+  const [failed, setFailed] = useState(false);
   const url = `/api/documents/${document.id}`;
+  if (failed) return <PreviewUnavailable documentId={document.id} failed />;
   if (document.mimeType === "application/pdf")
     return (
       <PdfViewer
         fileUrl={url}
         fileName={document.name}
         className="min-h-[70vh]"
+        onLoadError={() => setFailed(true)}
       />
     );
   if (
@@ -486,7 +510,7 @@ export function DocumentDetailView({
         </Callout>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]">
         <div className="lg:col-start-2 lg:row-start-1">
           <SignatureStatusCard
             data={data}
@@ -515,16 +539,7 @@ export function DocumentDetailView({
                 {isPreviewable(document.mimeType) ? (
                   <DocumentPreview document={document} />
                 ) : (
-                  <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-[var(--radius-inner)] bg-card-inset text-sm text-soft-ink">
-                    <FileText className="size-6" />
-                    {t("previewUnavailable")}
-                    <Button size="sm" variant="outline" asChild>
-                      <a href={`/api/documents/${document.id}?download=1`}>
-                        <Download />
-                        {t("download")}
-                      </a>
-                    </Button>
-                  </div>
+                  <PreviewUnavailable documentId={document.id} />
                 )}
               </TabsContent>
               <TabsContent value="versions" className="mt-4">
@@ -563,7 +578,29 @@ export function DocumentDetailView({
             </CardHeader>
             <CardContent className="space-y-3">
               <InfoRows>
-                <InfoRow label={t("linkedTo")} value={document.associationLabels.join(" · ") || t("workspace")} />
+                <InfoRow
+                  label={t("linkedTo")}
+                  value={
+                    document.associations.length > 0 ? (
+                      <span className="flex flex-wrap gap-x-1.5">
+                        {document.associations.map((linked, index) => (
+                          <span key={`${linked.type}:${linked.id}`}>
+                            {linked.href ? (
+                              <Link href={linked.href as Route} className="rounded-sm text-near-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink">
+                                {linked.name}
+                              </Link>
+                            ) : (
+                              linked.name
+                            )}
+                            {index < document.associations.length - 1 ? <span className="text-faint-ink"> ·</span> : null}
+                          </span>
+                        ))}
+                      </span>
+                    ) : (
+                      document.associationLabels.join(" · ") || t("workspace")
+                    )
+                  }
+                />
                 <InfoRow
                   label={t("owner")}
                   value={
@@ -578,7 +615,6 @@ export function DocumentDetailView({
                   }
                 />
                 <InfoRow label={t("updated")} value={formatDate(document.updatedAt, locale)} />
-                <InfoRow label={t("checksum")} value={<span className="font-mono text-[12px]" title={document.checksum}>{document.checksum.slice(0, 12)}…</span>} />
               </InfoRows>
             </CardContent>
             <SettingRows className="border-t border-hairline">
@@ -684,11 +720,8 @@ export function DocumentDetailView({
           </Card>
 
           <details className="group rounded-[var(--radius-card)] bg-card shadow-[var(--shadow-card)]">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-semibold tracking-[-0.01em] [&::-webkit-details-marker]:hidden">
-              <span className="flex items-center gap-2">
-                <Gavel className="size-4 text-soft-ink" />
-                {t("governance")}
-              </span>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-title font-semibold [&::-webkit-details-marker]:hidden">
+              <span>{t("governance")}</span>
               <span className="flex items-center gap-2">
                 {activeHolds.length > 0 ? (
                   <StatusPill size="sm" tone="warning">
@@ -699,8 +732,14 @@ export function DocumentDetailView({
               </span>
             </summary>
             <div className="space-y-3 px-5 pb-5">
-              <p className="text-[12.5px] leading-snug text-soft-ink">
+              <p className="text-caption text-soft-ink">
                 {t("governanceNote")}
+              </p>
+              <p className="text-caption text-soft-ink">
+                {t("checksum")}:{" "}
+                <span className="font-mono text-near-ink" title={document.checksum}>
+                  {document.checksum.slice(0, 12)}…
+                </span>
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" asChild>

@@ -18,12 +18,17 @@ type PdfViewerProps = {
   fileName?: string | null;
   className?: string;
   pageMaxWidth?: number;
+  /**
+   * Called when the file cannot be loaded (missing, not a PDF). A caller that
+   * passes it renders its own fallback instead of the viewer's error panel.
+   */
+  onLoadError?: () => void;
 };
 
 type LoadState =
   | { status: "loading" }
   | { status: "ready"; numPages: number }
-  | { status: "error"; message: string };
+  | { status: "error" };
 
 // pdfjs worker only needs wiring once per session.
 let workerConfigured = false;
@@ -40,9 +45,14 @@ export function PdfViewer({
   fileName,
   className,
   pageMaxWidth,
+  onLoadError,
 }: PdfViewerProps) {
   const t = useTranslations("features.candidates.pdfViewer");
   const rootRef = useRef<HTMLDivElement>(null);
+  const onLoadErrorRef = useRef(onLoadError);
+  useEffect(() => {
+    onLoadErrorRef.current = onLoadError;
+  }, [onLoadError]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const pagesRef = useRef<HTMLDivElement>(null);
   // PDFDocumentProxy , kept untyped to avoid importing pdfjs types at module load.
@@ -88,11 +98,10 @@ export function PdfViewer({
         setState({ status: "ready", numPages: pdf.numPages });
       } catch (err) {
         if (!cancelled) {
-          setState({
-            status: "error",
-            message:
-              err instanceof Error ? err.message : t("loadError"),
-          });
+          // pdf.js errors carry the internal file URL; never show them.
+          console.warn("PDF preview failed to load", err);
+          setState({ status: "error" });
+          onLoadErrorRef.current?.();
         }
       }
     })();
@@ -292,7 +301,7 @@ export function PdfViewer({
           </div>
         ) : state.status === "error" ? (
           <div className="flex h-full flex-col items-center justify-center gap-1 text-center">
-            <p className="text-sm text-muted-foreground">{state.message}</p>
+            <p className="text-sm text-muted-foreground">{t("loadError")}</p>
             <a
               href={fileUrl}
               target="_blank"

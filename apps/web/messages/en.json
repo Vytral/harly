@@ -6172,11 +6172,11 @@
           "legalHoldReleased": "Legal hold released",
           "evidenceExported": "Evidence exported",
           "expired": "Expired"
-        }
+        },
+        "previewFailed": "This file can't be shown here. Download it to open it."
       },
       "documentsHub": {
         "title": "Documents",
-        "description": "A secure home for the files that move candidates, offers, and hiring decisions forward.",
         "categories": "Categories",
         "generateDocument": "Generate document",
         "uploadDocument": "Upload document",
@@ -6274,12 +6274,14 @@
           "documentsArchived": "Documents archived",
           "categoryUpdated": "Category updated",
           "archivedSkipped": "{archived} archived, {skipped} skipped (legal hold)"
-        }
+        },
+        "moreActions": "More actions",
+        "ownerLabel": "Owner: {name}"
       },
       "documentsWorkspaceTabs": {
         "label": "Documents workspace",
         "files": "Files",
-        "workflowTemplates": "Workflow templates"
+        "templates": "Templates"
       },
       "generateDocumentDialog": {
         "title": "Generate document",
@@ -12621,7 +12623,15 @@
         "invalidEncoding": "Invalid vector signature encoding."
       },
       "data": {
-        "workspaceAssociation": "Workspace"
+        "workspaceAssociation": "Workspace",
+        "associationType": {
+          "candidate": "Candidate",
+          "job": "Job",
+          "application": "Application",
+          "offer": "Offer",
+          "workspace": "Workspace",
+          "other": "Linked record"
+        }
       }
     },
     "esign": {

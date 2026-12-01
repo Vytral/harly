@@ -187,6 +187,13 @@ export type DocumentCategoryItem = {
   active: boolean;
 };
 
+export type DocumentLinkedRecord = {
+  type: "candidate" | "job" | "application" | "offer" | "other";
+  id: string;
+  name: string;
+  href: string | null;
+};
+
 export type DocumentListItem = {
   id: string;
   name: string;
@@ -209,7 +216,14 @@ export type DocumentListItem = {
   ownerImage: string | null;
   createdByName: string | null;
   category: DocumentCategoryItem | null;
+  /**
+   * What the document is linked to, by name ("Ava Thompson", "Senior Frontend
+   * Engineer"), only for records the caller can see; "Workspace" when it has
+   * no link. Use `associations` for links.
+   */
   associationLabels: string[];
+  /** The visible linked records, with a name and the page that opens them. */
+  associations: DocumentLinkedRecord[];
   /** Candidate ids this document is linked to, so a candidate-scoped hub view can filter precisely. */
   candidateIds: string[];
   /** Job ids this document is linked to, for the hub's "linked to" filter. */

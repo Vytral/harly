@@ -17,6 +17,7 @@ import {
   FolderCog,
   LayoutGrid,
   List,
+  MoreHorizontal,
   Search,
   Trash2,
   Upload,
@@ -36,6 +37,12 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { DropOverlay } from "@/components/ui/drop-zone";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { FilterChip } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -310,12 +317,41 @@ function SortHeader({
     <button
       type="button"
       onClick={() => onSort(sortKey)}
-      className="inline-flex items-center gap-1 text-left uppercase outline-none hover:text-near-ink focus-visible:text-near-ink"
+      className="inline-flex items-center gap-1 text-left outline-none hover:text-near-ink focus-visible:text-near-ink"
     >
       {label}
       {active ? dir === "asc" ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" /> : null}
       {active ? <span className="sr-only">{dir === "asc" ? t("sortedAscending") : t("sortedDescending")}</span> : null}
     </button>
+  );
+}
+
+/**
+ * The records a document is linked to, by name, each opening its page. The
+ * links sit above the row's own link (`relative z-10`).
+ */
+function LinkedRecords({ document, fallback }: { document: DocumentListItem; fallback: string }) {
+  if (document.associations.length === 0) {
+    return <span className="text-soft-ink">{document.associationLabels.join(" · ") || fallback}</span>;
+  }
+  return (
+    <>
+      {document.associations.map((linked, index) => (
+        <span key={`${linked.type}:${linked.id}`}>
+          {index > 0 ? <span className="text-faint-ink"> · </span> : null}
+          {linked.href ? (
+            <Link
+              href={linked.href as Route}
+              className="relative z-10 rounded-sm text-near-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+            >
+              {linked.name}
+            </Link>
+          ) : (
+            <span className="text-soft-ink">{linked.name}</span>
+          )}
+        </span>
+      ))}
+    </>
   );
 }
 
@@ -599,23 +635,36 @@ export function DocumentsHub({
       <DropOverlay active={pageDragging}>
         {linkedName ? t("dropToLinked", { name: linkedName }) : t("dropToWorkspace")}
       </DropOverlay>
-      <DocumentsWorkspaceTabs active="files" canReadDocuments canManageTemplates={canManageTemplates} />
       <PageHeader
         className="duration-500 animate-in fade-in slide-in-from-bottom-1"
         title={t("title")}
-        description={t("description")}
+        tabs={<DocumentsWorkspaceTabs active="files" canReadDocuments canManageTemplates={canManageTemplates} />}
         actions={
           <>
-            <Button variant="outline" onClick={() => setCategoriesOpen(true)}>
-              <FolderCog className="size-4" />
+            {/* Below 1280 px the secondary actions fold into one menu so the header keeps one row. */}
+            <Button variant="outline" className="max-xl:hidden" onClick={() => setCategoriesOpen(true)}>
               {t("categories")}
             </Button>
             {data.canManage ? (
-              <>
-                <Button variant="outline" onClick={() => setGenerateOpen(true)}>
-                  <FileText className="size-4" />
-                  {t("generateDocument")}
+              <Button variant="outline" className="max-xl:hidden" onClick={() => setGenerateOpen(true)}>
+                {t("generateDocument")}
+              </Button>
+            ) : null}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" size="icon" className="xl:hidden" aria-label={t("moreActions")} title={t("moreActions")}>
+                  <MoreHorizontal className="size-4" />
                 </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setCategoriesOpen(true)}>{t("categories")}</DropdownMenuItem>
+                {data.canManage ? (
+                  <DropdownMenuItem onSelect={() => setGenerateOpen(true)}>{t("generateDocument")}</DropdownMenuItem>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            {data.canManage ? (
+              <>
                 <Button onClick={() => setUploadOpen(true)} disabled={uploadProgress !== null}>
                   <Upload className="size-4" />
                   {uploadProgress ? t("uploading", { done: uploadProgress.done, total: uploadProgress.total }) : t("uploadDocument")}
@@ -845,7 +894,7 @@ export function DocumentsHub({
       {view === "list" ? (
         <section className="overflow-hidden rounded-[var(--radius-card)] bg-card shadow-[var(--shadow-card)] duration-500 animate-in fade-in slide-in-from-bottom-3">
           <div
-            className={`hidden gap-4 border-b border-hairline px-4 py-3 text-[11px] font-medium tracking-wide text-soft-ink md:grid ${DOCUMENT_LIST_GRID}`}
+            className={`hidden h-10 items-center gap-4 border-b border-hairline bg-card-inset px-4 text-caption font-medium text-soft-ink md:grid ${DOCUMENT_LIST_GRID}`}
           >
             {data.canManage ? (
               <span className="flex items-center">
@@ -855,9 +904,9 @@ export function DocumentsHub({
               <span />
             )}
             <SortHeader label={t("columns.name")} sortKey="name" active={sort.key === "name"} dir={sort.dir} onSort={onSort} />
-            <span className="uppercase">{t("columns.status")}</span>
-            <span className="uppercase">{t("columns.linkedTo")}</span>
-            <span className="uppercase">{t("columns.owner")}</span>
+            <span>{t("columns.status")}</span>
+            <span>{t("columns.linkedTo")}</span>
+            <span>{t("columns.owner")}</span>
             <SortHeader label={t("columns.expires")} sortKey="expires" active={sort.key === "expires"} dir={sort.dir} onSort={onSort} />
             <SortHeader label={t("columns.updated")} sortKey="updated" active={sort.key === "updated"} dir={sort.dir} onSort={onSort} />
           </div>
@@ -914,8 +963,8 @@ export function DocumentsHub({
                         <ExpiresCell document={document} />
                       </span>
                     </span>
-                    <span className="hidden truncate text-xs text-soft-ink md:block">
-                      {document.associationLabels.join(" · ")}
+                    <span className="hidden min-w-0 truncate text-small md:block">
+                      <LinkedRecords document={document} fallback={t("workspace")} />
                     </span>
                     <span className="hidden items-center gap-2 truncate text-xs text-soft-ink md:flex">
                       <OwnerCell document={document} />
@@ -973,7 +1022,10 @@ export function DocumentsHub({
                     {documentTypeLabel(document.mimeType, tLabels)} · {formatDocumentSize(document.sizeBytes)}
                   </span>
                   <span className="mt-1 truncate text-xs text-soft-ink">
-                    {document.associationLabels.join(" · ")} · {document.ownerName ?? t("workspace")}
+                    {document.associationLabels.join(" · ")}
+                  </span>
+                  <span className="truncate text-xs text-soft-ink">
+                    {document.ownerName ? t("ownerLabel", { name: document.ownerName }) : t("workspace")}
                   </span>
                   <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3">
                     <StateCell document={document} />

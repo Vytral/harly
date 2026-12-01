@@ -27,6 +27,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { StatusPill } from "@/components/ui/status-pill";
 import { toast } from "@/lib/notification-island/toast";
@@ -94,36 +95,32 @@ export function DocumentTemplatesManager({
   }
 
   return (
-    <div className="space-y-6">
-      <DocumentsWorkspaceTabs active="templates" canReadDocuments={canReadDocuments} canManageTemplates />
+    <div className="space-y-5">
       <PageHeader
         title={t("title")}
-        description={t("description")}
+        tabs={<DocumentsWorkspaceTabs active="templates" canReadDocuments={canReadDocuments} canManageTemplates />}
+        // While the list is empty the empty state carries the one call to action.
         actions={
-          <Button asChild>
-            <Link href={"/dashboard/documents/templates/new" as Route}>
-              <Plus className="size-4" /> {t("newTemplate")}
-            </Link>
-          </Button>
+          active.length > 0 ? (
+            <Button asChild>
+              <Link href={"/dashboard/documents/templates/new" as Route}>
+                <Plus className="size-4" /> {t("newTemplate")}
+              </Link>
+            </Button>
+          ) : undefined
         }
       />
 
       {active.length === 0 ? (
-        <div className="flex flex-col items-center rounded-[var(--radius-card)] bg-lime-wash px-6 py-14 text-center">
-          <span className="grid size-12 place-items-center rounded-[var(--radius-btn)] bg-pure-snow text-near-ink">
-            <FileText className="size-6" />
-          </span>
-          <h2 className="mt-4 text-[15px] font-semibold tracking-[-0.01em] text-near-ink">{t("emptyTitle")}</h2>
-          <p className="mt-1 max-w-md text-sm text-soft-ink">{t("emptyDescription")}</p>
-          <Button asChild className="mt-5">
-            <Link href={"/dashboard/documents/templates/new" as Route}>
-              <Plus className="size-4" /> {t("createTemplate")}
-            </Link>
-          </Button>
-        </div>
+        <EmptyState
+          icon={FileText}
+          title={t("emptyTitle")}
+          description={t("emptyDescription")}
+          action={{ href: "/dashboard/documents/templates/new" as Route, label: t("createTemplate") }}
+        />
       ) : (
         <Card className="gap-0 overflow-hidden py-0">
-          <div className={`hidden gap-4 border-b border-hairline px-4 py-3 text-[11px] font-medium uppercase tracking-wide text-soft-ink md:grid ${TEMPLATE_LIST_GRID}`}>
+          <div className={`hidden gap-4 border-b border-hairline px-4 py-3 text-caption font-medium text-soft-ink bg-card-inset md:grid ${TEMPLATE_LIST_GRID}`}>
             <span>{t("columnName")}</span>
             <span>{t("columnPdfTitle")}</span>
             <span>{t("columnUsedBy")}</span>

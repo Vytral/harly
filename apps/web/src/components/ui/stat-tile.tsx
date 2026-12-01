@@ -54,7 +54,8 @@ export function StatTile({
     <>
       <div className="flex min-h-5 items-center justify-between gap-2 text-caption font-medium text-soft-ink">
         {kind === "status" ? (
-          <StatusPill tone={tone} size="sm">
+          // A zero count is never coloured (DESIGN.md, Density): muted tiles use the neutral chip.
+          <StatusPill tone={muted ? "neutral" : tone} size="sm">
             {label}
           </StatusPill>
         ) : (
