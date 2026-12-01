@@ -2601,7 +2601,11 @@
         "migration": {
           "title": "Kandidaten importieren",
           "description": "Einmalige Migrationen aus einer Tabelle oder einem anderen ATS. Dabei wird ein Import ausgeführt, keine Live-Verbindung eingerichtet."
-        }
+        },
+        "title": "Integrationen",
+        "configured": "Konfiguriert",
+        "notConfigured": "Nicht konfiguriert",
+        "description": "Verbinde Kalender, Kommunikationstools und Automatisierung mit deinem Arbeitsbereich. Wähle eine Integration aus, um sie einzurichten."
       }
     },
     "settingsLegal": {
@@ -9790,8 +9794,8 @@
         "scopeSelectedFilters": "ausgewählte Filter",
         "scopedSummary": "Beschränkt auf {access}{departments, plural, =0 {} other { · {departments, plural, one {# Abteilung} other {# Abteilungen}}}}{regions, plural, =0 {} other { · {regions, plural, one {# Region} other {# Regionen}}}}",
         "roleFallback": "Rolle",
-        "roleColumn": "Rolle",
-        "membersColumn": "Mitglieder"
+        "builtIn": "Integriert",
+        "membersWithRole": "Mitglieder mit dieser Rolle"
       },
       "roleEditor": {
         "newRole": "Neue Rolle",

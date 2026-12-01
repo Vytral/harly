@@ -39,11 +39,17 @@ import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
+  BotIcon,
   CheckIcon,
+  CopyCheckIcon,
+  EyeOffIcon,
+  FilePenLineIcon,
+  GaugeIcon,
   GlobeIcon,
   KeyRoundIcon,
   LoaderCircleIcon,
   RefreshCw,
+  ScanTextIcon,
   ZapIcon,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -104,6 +110,7 @@ export function AiSettingsCard({
       <Card className="gap-0 overflow-hidden p-0">
         <div className="p-6">
           <SectionHeader
+            icon={BotIcon}
             title={t("title")}
             badge={
               status.hasApiKey ? (
@@ -179,11 +186,13 @@ export function AiSettingsCard({
         </div>
         <SettingRows>
           <FeatureRow
+            icon={<ScanTextIcon />}
             title={t("resumeParsing")}
             description={t("resumeParsingDescription")}
             usingModel={status.hasApiKey && status.enabled}
           />
           <FeatureRow
+            icon={<FilePenLineIcon />}
             title={t("jobDescriptionDrafting")}
             description={t("jobDescriptionDraftingDescription")}
             usingModel={status.hasApiKey && status.enabled}
@@ -265,10 +274,12 @@ function EncryptionWarning() {
 }
 
 function FeatureRow({
+  icon,
   title,
   description,
   usingModel,
 }: {
+  icon: React.ReactNode;
   title: string;
   description: string;
   /** A model is configured and on; otherwise the built-in heuristics run. */
@@ -277,6 +288,7 @@ function FeatureRow({
   const t = useTranslations("features.workspaces.aiSettingsCard");
   return (
     <SettingRow
+      icon={icon}
       title={title}
       description={description}
       control={
@@ -330,6 +342,7 @@ function AutoScoreFeatureCard({
 
   return (
       <SettingRow
+        icon={<GaugeIcon />}
         title={t("autoScore")}
         description={t("autoScoreDescription")}
         control={
@@ -378,6 +391,7 @@ function DuplicateCheckFeatureCard({
 
   return (
       <SettingRow
+        icon={<CopyCheckIcon />}
         title={t("duplicateDetection")}
         description={t("duplicateDetectionDescription")}
         control={
@@ -428,6 +442,7 @@ function ResumeAnonymizationFeatureCard({
 
   return (
       <SettingRow
+        icon={<EyeOffIcon />}
         title={t("resumeAnonymization")}
         description={t("resumeAnonymizationDescription")}
         control={

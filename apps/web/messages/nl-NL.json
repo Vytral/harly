@@ -2601,7 +2601,11 @@
         "migration": {
           "title": "Kandidaten importeren",
           "description": "Eenmalige migraties vanuit een spreadsheet of een andere ATS. Die voeren een import uit, geen live verbinding."
-        }
+        },
+        "title": "Integraties",
+        "configured": "Ingesteld",
+        "notConfigured": "Niet ingesteld",
+        "description": "Verbind agenda’s, communicatietools en automatisering met je werkruimte. Selecteer een integratie om die in te stellen."
       }
     },
     "settingsLegal": {
@@ -9790,8 +9794,8 @@
         "scopeSelectedFilters": "geselecteerde filters",
         "scopedSummary": "Beperkt tot {access}{departments, plural, =0 {} other { · {departments, plural, one {# afdeling} other {# afdelingen}}}}{regions, plural, =0 {} other { · {regions, plural, one {# regio} other {# regio’s}}}}",
         "roleFallback": "Rol",
-        "roleColumn": "Rol",
-        "membersColumn": "Leden"
+        "builtIn": "Ingebouwd",
+        "membersWithRole": "Leden met deze rol"
       },
       "roleEditor": {
         "newRole": "Nieuwe rol",

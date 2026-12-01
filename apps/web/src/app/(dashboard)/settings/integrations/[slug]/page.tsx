@@ -184,12 +184,15 @@ function ComingSoon({
       <PageHeader
         className="border-b border-hairline pb-6"
         back={{ href: "/settings/integrations", label: backLabel }}
-        title={
-          <span className="flex items-center gap-3">
-            <BrandTile logo={Logo} logoClassName={integration.logoClassName} surface={integration.tileSurface} />
-            {integration.name}
-          </span>
+        leading={
+          <BrandTile
+            size="xl"
+            logo={Logo}
+            logoClassName={integration.logoClassName}
+            surface={integration.tileSurface}
+          />
         }
+        title={integration.name}
         description={integration.detail}
       />
       <EmptyState variant="filtered" title={title} description={description} />

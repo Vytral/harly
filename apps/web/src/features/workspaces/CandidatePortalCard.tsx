@@ -33,6 +33,7 @@ import { SectionHeader } from "@/features/workspaces/settings-ui";
 import {
   CheckIcon,
   LoaderCircleIcon,
+  IdCardIcon,
 } from "lucide-react";
 
 // Inline SVG logos , no external deps
@@ -355,6 +356,7 @@ export function CandidatePortalCard({
         <div className="p-6">
           {/* The switch is the one state indicator. */}
           <SectionHeader
+            icon={IdCardIcon}
             title={t("portalTitle")}
             description={t("portalDescription")}
             action={

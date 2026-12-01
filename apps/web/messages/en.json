@@ -2601,7 +2601,11 @@
         "migration": {
           "title": "Import candidates",
           "description": "One-time migrations from a spreadsheet or another ATS. These run an import, not a live connection."
-        }
+        },
+        "title": "Integrations",
+        "configured": "Configured",
+        "notConfigured": "Not configured",
+        "description": "Connect calendars, communication tools, and automation to your workspace. Select an integration to set it up."
       }
     },
     "settingsLegal": {
@@ -9790,8 +9794,8 @@
         "scopeSelectedFilters": "selected filters",
         "scopedSummary": "Scoped to {access}{departments, plural, =0 {} other { · {departments, plural, one {# department} other {# departments}}}}{regions, plural, =0 {} other { · {regions, plural, one {# region} other {# regions}}}}",
         "roleFallback": "Role",
-        "roleColumn": "Role",
-        "membersColumn": "Members"
+        "builtIn": "Built-in",
+        "membersWithRole": "Members with this role"
       },
       "roleEditor": {
         "newRole": "New role",

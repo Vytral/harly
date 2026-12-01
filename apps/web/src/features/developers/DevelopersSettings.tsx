@@ -189,6 +189,7 @@ function ApiKeysSection({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
+        icon={KeyRoundIcon}
         title={t("apiKeysTitle")}
         description={t("apiKeysDescription")}
         action={

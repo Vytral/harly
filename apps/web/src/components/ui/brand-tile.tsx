@@ -3,10 +3,12 @@ import type { ComponentType, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * A brand or file-type mark on a plain tile (DESIGN.md, Icons): white with a
- * hairline ring, no gradients. `surface="dark"` is for the few marks that are
- * drawn light and disappear on white. Pass the mark as `logo` (a component) or
- * as children.
+ * A brand or file-type mark on a rounded tile with a little depth (a hairline
+ * ring and a soft shadow), the way the original integrations page drew them.
+ * Brand tiles keep their surface in dark mode on purpose: vendor marks are
+ * drawn for a white (or, for the few light marks, a near-black) background
+ * and disappear on a themed one. `surface="dark"` is for those light marks.
+ * No gradients. Pass the mark as `logo` (a component) or as children.
  */
 export function BrandTile({
   logo: Logo,
@@ -18,7 +20,8 @@ export function BrandTile({
 }: {
   logo?: ComponentType<{ className?: string }>;
   children?: ReactNode;
-  size?: "sm" | "md" | "lg";
+  /** sm 32px, md 40px (lists), lg 48px, xl 56px (detail headers). */
+  size?: "sm" | "md" | "lg" | "xl";
   surface?: "light" | "dark";
   logoClassName?: string;
   className?: string;
@@ -27,13 +30,30 @@ export function BrandTile({
     <span
       aria-hidden
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-[var(--radius-md)] ring-1 ring-hairline",
-        size === "lg" ? "size-12" : size === "sm" ? "size-8 rounded-[var(--radius-sm)]" : "size-10",
-        surface === "dark" ? "bg-near-ink text-pure-snow" : "bg-pure-snow text-near-ink",
+        "flex shrink-0 items-center justify-center shadow-[0_1px_2px_rgba(23,23,23,0.06),0_2px_6px_-1px_rgba(23,23,23,0.06)]",
+        size === "xl"
+          ? "size-14 rounded-2xl"
+          : size === "lg"
+            ? "size-12 rounded-xl"
+            : size === "sm"
+              ? "size-8 rounded-lg"
+              : "size-10 rounded-xl",
+        surface === "dark"
+          ? "bg-[#18181b] text-white ring-1 ring-white/10"
+          : "bg-white text-[#18181b] ring-1 ring-black/5 dark:ring-white/10",
         className,
       )}
     >
-      {Logo ? <Logo className={cn(size === "lg" ? "size-6" : size === "sm" ? "size-4" : "size-5", logoClassName)} /> : children}
+      {Logo ? (
+        <Logo
+          className={cn(
+            size === "xl" ? "size-7" : size === "lg" ? "size-6" : size === "sm" ? "size-4" : "size-5",
+            logoClassName,
+          )}
+        />
+      ) : (
+        children
+      )}
     </span>
   );
 }

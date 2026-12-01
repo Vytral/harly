@@ -2601,7 +2601,11 @@
         "migration": {
           "title": "Importar candidatos",
           "description": "Migrações únicas a partir de uma planilha ou de outro ATS. Elas executam uma importação, não uma conexão contínua."
-        }
+        },
+        "title": "Integrações",
+        "configured": "Configurada",
+        "notConfigured": "Não configurada",
+        "description": "Conecte calendários, ferramentas de comunicação e automações ao seu espaço de trabalho. Selecione uma integração para configurá-la."
       }
     },
     "settingsLegal": {
@@ -9790,8 +9794,8 @@
         "scopeSelectedFilters": "filtros selecionados",
         "scopedSummary": "Limitada a {access}{departments, plural, =0 {} other { · {departments, plural, one {# departamento} other {# departamentos}}}}{regions, plural, =0 {} other { · {regions, plural, one {# região} other {# regiões}}}}",
         "roleFallback": "Função",
-        "roleColumn": "Função",
-        "membersColumn": "Membros"
+        "builtIn": "Padrão",
+        "membersWithRole": "Membros com esta função"
       },
       "roleEditor": {
         "newRole": "Nova função",

@@ -16,6 +16,8 @@ import {
   type Jurisdiction,
 } from "@/features/workspaces/legal-templates";
 import { renderMarkdown, toHtml } from "@/features/legal/render-markdown";
+import { IconTile } from "@/features/workspaces/settings-ui";
+import { BadgeCheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormFooter } from "@/components/ui/form-footer";
 import { Card } from "@/components/ui/card";
@@ -235,6 +237,7 @@ export function LegalSettings({
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-4">
+          <IconTile icon={BadgeCheckIcon} size="lg" tone="sage" />
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-display text-lg font-semibold tracking-tight">

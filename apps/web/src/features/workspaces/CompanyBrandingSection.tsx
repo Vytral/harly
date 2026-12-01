@@ -19,6 +19,8 @@ import { SectionHeader } from "@/features/workspaces/settings-ui";
 import { FileDropzone } from "@/components/ui/FileDropzone";
 import {
   ArrowUpRightIcon,
+  Building2Icon,
+  PaletteIcon,
 } from "lucide-react";
 import { FormFooter } from "@/components/ui/form-footer";
 import { Card } from "@/components/ui/card";
@@ -190,6 +192,7 @@ export function CompanyBrandingSection({
       {/* ── Identity ─────────────────────────────────────────────────── */}
       <Card className="gap-6 p-6 sm:p-8">
         <SectionHeader
+          icon={Building2Icon}
           title={t("identityTitle")}
           description={t("identityDescription")}
         />
@@ -325,6 +328,7 @@ export function CompanyBrandingSection({
       {/* ── Brand & links ────────────────────────────────────────────── */}
       <Card className="gap-6 p-6 sm:p-8">
         <SectionHeader
+          icon={PaletteIcon}
           title={t("brandTitle")}
           description={t.rich("brandDescription", {
             link: (chunks) => (

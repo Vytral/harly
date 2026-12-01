@@ -20,8 +20,11 @@ import {
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import {
   LoaderCircleIcon,
+  LockIcon,
+  ShieldCheckIcon,
   Trash2Icon,
 } from "lucide-react";
+import { IconTile } from "@/features/workspaces/settings-ui";
 import { AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -66,114 +69,119 @@ export function RolesManager({ roles }: { roles: RoleSummary[] }) {
   const [editing, setEditing] = useState<RoleSummary | null>(null);
 
   return (
-    <Card className="gap-0 overflow-hidden py-0">
-      <div className="hidden grid-cols-[minmax(0,1fr)_140px_180px_88px] items-center gap-4 border-b border-hairline bg-card-inset px-5 py-2.5 text-caption font-medium text-soft-ink md:grid">
-        <span>{t("roleColumn")}</span>
-        <span>{t("membersColumn")}</span>
-        <span>{t("permissions")}</span>
-        <span className="sr-only">{t("edit")}</span>
-      </div>
-      <ul className="divide-y divide-hairline">
-        {roles.map((role) => {
-          const fullAccess = role.key === "owner" || role.key === "admin";
-          const pct = fullAccess
-            ? 100
-            : Math.round((role.permissions.length / TOTAL_PERMISSIONS) * 100);
-          const scoped =
-            role.scope.jobAccess === "assigned" ||
-            role.scope.departments.length > 0 ||
-            role.scope.regions.length > 0;
+    <div className="grid gap-3 sm:grid-cols-2">
+      {roles.map((role) => {
+        const fullAccess = role.key === "owner" || role.key === "admin";
+        const pct = fullAccess
+          ? 100
+          : Math.round((role.permissions.length / TOTAL_PERMISSIONS) * 100);
+        const scoped =
+          role.scope.jobAccess === "assigned" ||
+          role.scope.departments.length > 0 ||
+          role.scope.regions.length > 0;
 
-          return (
-            <li
-              key={role.key}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 px-5 py-3 md:grid-cols-[minmax(0,1fr)_140px_180px_88px]"
-            >
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <p className="truncate text-body font-medium text-near-ink">{role.name}</p>
-                  {role.isBuiltin ? null : <Badge variant="outline">{t("custom")}</Badge>}
+        return (
+          <Card key={role.key} className="gap-0 p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex min-w-0 items-start gap-3">
+                <IconTile
+                  icon={role.isOwner ? LockIcon : ShieldCheckIcon}
+                  tone="sage"
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate text-body font-medium text-near-ink">{role.name}</p>
+                    <Badge variant={role.isBuiltin ? "secondary" : "outline"}>
+                      {role.isBuiltin ? t("builtIn") : t("custom")}
+                    </Badge>
+                  </div>
+                  <p className="mt-0.5 text-caption tabular-nums text-soft-ink">
+                    {t("memberCount", { count: role.memberCount })}
+                  </p>
+                  {role.isBuiltin && isBuiltinRole(role.key) ? (
+                    <p className="mt-0.5 text-caption text-soft-ink">
+                      {BUILTIN_ROLE_DESCRIPTIONS[role.key]}
+                    </p>
+                  ) : null}
                 </div>
-                <p className="mt-0.5 line-clamp-1 text-small text-soft-ink">
-                  {[
-                    role.isBuiltin && isBuiltinRole(role.key)
-                      ? BUILTIN_ROLE_DESCRIPTIONS[role.key]
-                      : null,
-                    scoped
-                      ? t("scopedSummary", {
-                          access:
-                            role.scope.jobAccess === "assigned"
-                              ? t("scopeAssignedJobs")
-                              : t("scopeSelectedFilters"),
-                          departments: role.scope.departments.length,
-                          regions: role.scope.regions.length,
-                        })
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
               </div>
 
-              <div className="order-3 col-span-2 flex items-center gap-2 md:order-none md:col-span-1">
-                {role.members.length > 0 ? (
-                  <AvatarGroup>
-                    {role.members.slice(0, 3).map((member) => (
-                      <UserAvatar
-                        key={member.id}
-                        name={member.name}
-                        src={member.image}
-                        size="sm"
-                        className="ring-2 ring-background"
-                      />
-                    ))}
-                    {role.members.length > 3 ? (
-                      <AvatarGroupCount>+{role.members.length - 3}</AvatarGroupCount>
-                    ) : null}
-                  </AvatarGroup>
-                ) : null}
-                <span className="text-small tabular-nums text-soft-ink">
-                  {t("memberCount", { count: role.memberCount })}
-                </span>
-              </div>
+              <Sheet
+                open={editing?.key === role.key}
+                onOpenChange={(o) => setEditing(o ? role : null)}
+                mobilePresentation="bottom-on-mobile"
+              >
+                <SheetTrigger asChild>
+                  <Button variant="outline" size="sm" className="shrink-0">
+                    {role.editable ? t("edit") : t("view")}
+                  </Button>
+                </SheetTrigger>
+                <RoleEditor
+                  mode={role.editable ? "edit" : "view"}
+                  role={role}
+                  onDone={() => setEditing(null)}
+                />
+              </Sheet>
+            </div>
 
-              <div className="order-4 col-span-2 space-y-1 md:order-none md:col-span-1">
-                <span className="block text-caption tabular-nums text-soft-ink">
+            <div className="mt-4 space-y-1.5">
+              <div className="flex items-center justify-between text-caption">
+                <span className="text-soft-ink">{t("permissions")}</span>
+                <span className="font-medium tabular-nums text-near-ink">
                   {fullAccess
                     ? t("fullAccess")
                     : `${role.permissions.length} / ${TOTAL_PERMISSIONS}`}
                 </span>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-card-inset">
-                  <div
-                    className="h-full rounded-full bg-near-ink"
-                    style={{ width: `${Math.max(pct, 4)}%` }}
-                  />
-                </div>
               </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-card-inset">
+                <div
+                  className={cn(
+                    "h-full rounded-full transition-[width]",
+                    fullAccess ? "bg-sage-ink" : "bg-sage-ink/70",
+                  )}
+                  style={{ width: `${Math.max(pct, 4)}%` }}
+                />
+              </div>
+            </div>
 
-              <div className="flex justify-end">
-                <Sheet
-                  open={editing?.key === role.key}
-                  onOpenChange={(o) => setEditing(o ? role : null)}
-                  mobilePresentation="bottom-on-mobile"
-                >
-                  <SheetTrigger asChild>
-                    <Button variant="outline" size="sm">
-                      {role.editable ? t("edit") : t("view")}
-                    </Button>
-                  </SheetTrigger>
-                  <RoleEditor
-                    mode={role.editable ? "edit" : "view"}
-                    role={role}
-                    onDone={() => setEditing(null)}
-                  />
-                </Sheet>
+            {scoped ? (
+              <p className="mt-3 text-caption text-soft-ink">
+                {t("scopedSummary", {
+                  access:
+                    role.scope.jobAccess === "assigned"
+                      ? t("scopeAssignedJobs")
+                      : t("scopeSelectedFilters"),
+                  departments: role.scope.departments.length,
+                  regions: role.scope.regions.length,
+                })}
+              </p>
+            ) : null}
+
+            {role.members.length > 0 ? (
+              <div className="mt-4 border-t border-hairline pt-4">
+                <p className="mb-2 text-caption font-medium text-soft-ink">
+                  {t("membersWithRole")}
+                </p>
+                <AvatarGroup>
+                  {role.members.slice(0, 5).map((member) => (
+                    <UserAvatar
+                      key={member.id}
+                      name={member.name}
+                      src={member.image}
+                      size="sm"
+                      className="ring-2 ring-background"
+                    />
+                  ))}
+                  {role.members.length > 5 ? (
+                    <AvatarGroupCount>+{role.members.length - 5}</AvatarGroupCount>
+                  ) : null}
+                </AvatarGroup>
               </div>
-            </li>
-          );
-        })}
-      </ul>
-    </Card>
+            ) : null}
+          </Card>
+        );
+      })}
+    </div>
   );
 }
 

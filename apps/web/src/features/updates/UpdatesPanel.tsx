@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   RefreshCwIcon,
+  DownloadIcon,
 } from "lucide-react";
 import { SectionHeader, StatCell } from "@/features/workspaces/settings-ui";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
@@ -128,6 +129,7 @@ export function UpdatesPanel({ view }: { view: UpdatesView }) {
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
+        icon={DownloadIcon}
         title={t("title")}
         description={t("description")}
         badge={<StatusPill tone={headline.tone}>{headline.text}</StatusPill>}

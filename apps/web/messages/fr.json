@@ -2601,7 +2601,11 @@
         "migration": {
           "title": "Importer des candidats",
           "description": "Migrations ponctuelles depuis un tableur ou un autre ATS. Elles lancent un import, et non une connexion en direct."
-        }
+        },
+        "title": "Intégrations",
+        "configured": "Configurée",
+        "notConfigured": "Non configurée",
+        "description": "Connectez vos agendas, outils de communication et automatisations à votre espace de travail. Sélectionnez une intégration pour la configurer."
       }
     },
     "settingsLegal": {
@@ -9790,8 +9794,8 @@
         "scopeSelectedFilters": "filtres sélectionnés",
         "scopedSummary": "Limité à {access}{departments, plural, =0 {} other { · {departments, plural, one {# service} other {# services}}}}{regions, plural, =0 {} other { · {regions, plural, one {# région} other {# régions}}}}",
         "roleFallback": "Rôle",
-        "roleColumn": "Rôle",
-        "membersColumn": "Membres"
+        "builtIn": "Intégré",
+        "membersWithRole": "Membres avec ce rôle"
       },
       "roleEditor": {
         "newRole": "Nouveau rôle",

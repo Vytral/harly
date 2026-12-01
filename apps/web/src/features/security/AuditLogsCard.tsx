@@ -13,6 +13,7 @@ import {
   CopyIcon,
   DownloadIcon,
   SearchIcon,
+  ScrollTextIcon,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -131,6 +132,7 @@ export function AuditLogsCard({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
+        icon={ScrollTextIcon}
         title={t("title")}
         description={t("description")}
         badge={

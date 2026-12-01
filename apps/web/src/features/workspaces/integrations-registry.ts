@@ -104,6 +104,8 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     description: "Let candidates book time with your team.",
     detail:
       "Connect Cal.com so candidates can self-schedule interviews and bookings flow straight into your pipeline.",
+    // The page loads Cal.com's white wordmark: it needs the dark tile.
+    tileSurface: "dark",
   },
   {
     slug: "google-calendar",
@@ -187,7 +189,8 @@ export const INTEGRATIONS: IntegrationDefinition[] = [
     description: "Post hiring updates to a Discord channel.",
     detail:
       "Send new applications, stage moves, hires and more to a Discord channel via an incoming webhook. No OAuth needed.",
-    // Blurple Discord mark , dark Discord-grey surface so blurple pops.
+    // Blurple Discord mark on the dark tile, as Discord draws it.
+    tileSurface: "dark",
   },
   {
     slug: "telegram",
