@@ -55,7 +55,7 @@ export const STATUS_ACCENT: Record<TaskStatus, string> = {
   canceled: TONE_CSS_COLOR[taskStatusTone("canceled")],
 };
 
-/** Priority as text + dot in its tone. Due dates carry no colour unless overdue or due today. */
+/** Priority as text + dot in its tone. Due dates carry no colour unless overdue. */
 export function priorityStyle(priority: TaskPriority): { dot: string; text: string } {
   const tone = taskPriorityTone(priority);
   return { dot: TONE_DOT_CLASS[tone], text: TONE_TEXT_CLASS[tone] };
@@ -134,7 +134,9 @@ export function RelativeDate({
     if (closed) return { label, cls: "text-soft-ink", dot: "bg-quiet-mist" };
     const today = currentTaskDateKey();
     if (dateKey < today) return { label, cls: TONE_TEXT_CLASS.danger, dot: TONE_DOT_CLASS.danger };
-    if (dateKey === today) return { label, cls: TONE_TEXT_CLASS.warning, dot: TONE_DOT_CLASS.warning };
+    // The priority carries the colour on a row; a date is only red once it is
+    // overdue (DESIGN.md, Status colour). Today reads in ink, not clay.
+    if (dateKey === today) return { label, cls: "text-near-ink", dot: "bg-near-ink" };
     return { label, cls: "text-soft-ink", dot: "bg-quiet-mist" };
   }, [closed, iso, locale, t]);
 

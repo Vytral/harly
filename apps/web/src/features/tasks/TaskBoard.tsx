@@ -67,9 +67,8 @@ function Column({
         )}
       >
         {tasks.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-1.5 py-12 text-center">
-            <Icon className="size-5 text-muted-foreground/40" />
-            <p className="text-xs text-muted-foreground">
+          <div className="flex flex-col items-center gap-1.5 py-6 text-center">
+            <p className="text-caption text-soft-ink">
               {isOver ? t("dropHere") : t("dragCardHere")}
             </p>
           </div>

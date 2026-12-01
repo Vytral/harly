@@ -8547,6 +8547,12 @@
           "in_progress": "In progress",
           "completed": "Done",
           "canceled": "Canceled"
+        },
+        "priorities": {
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "urgent": "Urgent"
         }
       },
       "taskLinkFields": {

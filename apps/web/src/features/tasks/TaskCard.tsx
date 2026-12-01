@@ -127,12 +127,16 @@ export function TaskCardView({
       <div className="mt-2.5 space-y-2 pl-[28px]">
         <Meta task={task} />
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs">
-            <span aria-hidden className={cn("size-1.5 rounded-full", prio.dot)} />
+          <span className="inline-flex items-center gap-2 text-caption">
+            {/* Priority as dot + text, never the dot alone. */}
+            <span className={cn("inline-flex items-center gap-1.5 font-medium", prio.text)}>
+              <span aria-hidden className={cn("size-1.5 rounded-full", prio.dot)} />
+              {t(`priorities.${task.priority}`)}
+            </span>
             <RelativeDate
-            iso={task.dueDate}
-            closed={task.status === "completed" || task.status === "canceled"}
-          />
+              iso={task.dueDate}
+              closed={task.status === "completed" || task.status === "canceled"}
+            />
           </span>
           <OwnerAvatar name={task.ownerName} image={task.ownerImage} username={task.ownerUsername} />
         </div>
