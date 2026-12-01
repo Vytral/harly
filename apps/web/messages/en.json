@@ -3530,9 +3530,8 @@
       },
       "AutomationsManager": {
         "title": "Automations",
-        "countSummary": "{count, plural, one {# recipe} other {# recipes}} · when something happens, Harly can email, tag, task, or move a candidate.",
+        "countSummary": "{count, plural, one {# recipe} other {# recipes}}",
         "startFromScratch": "Start from scratch",
-        "templates": "Templates",
         "createdToast": "Created “{name}”.",
         "toggleError": "Could not toggle automation.",
         "deleteError": "Could not delete.",
@@ -3553,12 +3552,12 @@
           "draft": "Draft"
         },
         "workflowMeta": "{trigger} · {count, plural, one {# action} other {# actions}} · <edited>edited</edited>",
-        "emptyTitle": "Automate the repetitive hiring work",
+        "emptyTitle": "No automations yet",
         "emptyBody": "Write a simple recipe: <b>When</b> a candidate applies or moves stage, <b>if</b> they match a filter, <b>then</b> send an email, create a task, or tag the profile.",
-        "chooseTemplate": "Choose a template",
         "pickTemplateHint": "Pick one to start. You can change every detail in the editor.",
         "starterRecipes": "Starter recipes",
-        "close": "Close"
+        "close": "Close",
+        "browseTemplates": "Browse templates"
       },
       "PendingApprovalsPanel": {
         "needsApproval": "Needs your approval",

@@ -31,9 +31,8 @@ import type { SerializedWorkflow } from "./builder/types";
 import { restoreAtIndex } from "./list-restore";
 import { PendingApprovalsPanel } from "./PendingApprovalsPanel";
 import type { PendingWorkflowApproval } from "./data";
-import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Workflow } from "lucide-react";
+import { StatusPill } from "@/components/ui/status-pill";
 
 export function AutomationsManager({
   initialWorkflows,
@@ -116,28 +115,28 @@ export function AutomationsManager({
     });
   }
 
-  if (isEmpty && !showTemplates) {
-    return <AutomationsEmpty onShowTemplates={() => setShowTemplates(true)} />;
-  }
-
   return (
     <div className="w-full">
       <Header
         count={workflows.length}
+        showBrowse={!isEmpty && !showTemplates}
         onCreate={() => setShowTemplates(true)}
       />
 
       <PendingApprovalsPanel initialApprovals={initialApprovals} />
 
-      {showTemplates && (
+      {/* With no recipe yet, the starter recipes are the page: pick one or start from scratch. */}
+      {isEmpty || showTemplates ? (
         <TemplateGallery
           onPick={fromTemplate}
-          onClose={() => setShowTemplates(false)}
+          onClose={isEmpty ? undefined : () => setShowTemplates(false)}
           pending={pending}
+          empty={isEmpty}
         />
-      )}
+      ) : null}
 
-      <Card className="mt-6 gap-0 divide-y divide-hairline overflow-hidden py-0">
+      {isEmpty ? null : (
+      <Card className="mt-5 gap-0 divide-y divide-hairline overflow-hidden py-0">
         {workflows.map((w, i) => (
           <WorkflowCard
             key={w.id}
@@ -150,6 +149,7 @@ export function AutomationsManager({
           />
         ))}
       </Card>
+      )}
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
@@ -171,21 +171,23 @@ export function AutomationsManager({
   );
 }
 
-function Header({ count, onCreate }: { count: number; onCreate: () => void }) {
+function Header({ count, showBrowse, onCreate }: { count: number; showBrowse: boolean; onCreate: () => void }) {
   const t = useTranslations("features.automations.AutomationsManager");
   return (
     <PageHeader
       title={t("title")}
-      meta={t("countSummary", { count })}
+      meta={count > 0 ? t("countSummary", { count }) : undefined}
       actions={
       <>
-        <Button asChild variant="outline">
+        {showBrowse ? (
+          <Button type="button" variant="outline" onClick={onCreate}>
+            {t("browseTemplates")}
+          </Button>
+        ) : null}
+        <Button asChild>
           <Link href={"/dashboard/automations/new" as Route}>
             <PlusIcon className="size-4" /> {t("startFromScratch")}
           </Link>
-        </Button>
-        <Button type="button" onClick={onCreate}>
-          {t("templates")}
         </Button>
       </>
       }
@@ -221,6 +223,12 @@ function WorkflowCard({
   const actionCount = graph ? graphActionCount(graph) : workflow.actions.length;
   const canToggle = workflow.status === "published" || workflow.status === "paused";
 
+  // Live is success, edits waiting to be published need our action, the rest is neutral.
+  const statusTone = workflow.hasUnpublishedChanges
+    ? "warning"
+    : workflow.status === "published"
+      ? "success"
+      : "neutral";
   const statusLabel = workflow.hasUnpublishedChanges
     ? t("status.editsPending")
     : workflow.status === "published"
@@ -242,19 +250,10 @@ function WorkflowCard({
       >
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-sm font-semibold text-near-ink">{workflow.name}</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-soft-kraft px-2 py-0.5 text-[11px] font-medium text-near-ink">
-              <span
-                aria-hidden
-                className={cn(
-                  "size-1.5 rounded-full",
-                  workflow.status === "published" ? "bg-success-olive" : "bg-quiet-mist",
-                )}
-              />
-              {statusLabel}
-            </span>
+            <span className="truncate text-body font-medium text-near-ink">{workflow.name}</span>
+            <StatusPill tone={statusTone}>{statusLabel}</StatusPill>
           </span>
-          <span className="mt-0.5 line-clamp-1 block text-[13px] text-soft-ink">{nl}</span>
+          <span className="mt-0.5 line-clamp-1 block text-small text-soft-ink">{nl}</span>
           <span className="mt-1 block text-xs text-faint-ink">
             {t.rich("workflowMeta", {
               trigger: meta.label,
@@ -288,54 +287,38 @@ function WorkflowCard({
   );
 }
 
-function AutomationsEmpty({ onShowTemplates }: { onShowTemplates: () => void }) {
-  const t = useTranslations("features.automations.AutomationsManager");
-  return (
-    <EmptyState
-      icon={Workflow}
-      title={t("emptyTitle")}
-      description={t.rich("emptyBody", {
-        b: (chunks) => <strong className="font-medium text-near-ink">{chunks}</strong>,
-      })}
-      action={
-        <Button type="button" onClick={onShowTemplates}>
-          {t("chooseTemplate")}
-        </Button>
-      }
-      secondaryAction={
-        <Button asChild variant="outline">
-          <Link href={"/dashboard/automations/new" as Route}>{t("startFromScratch")}</Link>
-        </Button>
-      }
-    />
-  );
-}
-
 function TemplateGallery({
   onPick,
   onClose,
   pending,
+  empty,
 }: {
   onPick: (t: WorkflowTemplate) => void;
-  onClose: () => void;
+  /** Omitted while there is no recipe: the gallery is then the page's content. */
+  onClose?: () => void;
   pending: boolean;
+  empty: boolean;
 }) {
   const t = useTranslations("features.automations.AutomationsManager");
   const tl = useTranslations("labels.automations");
   return (
-    <Card className="mt-6 gap-3 p-5">
-      <div className="flex items-center justify-between">
+    <Card className="mt-5 gap-3 p-5">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-near-ink">
-            {t("starterRecipes")}
+          <h2 className="text-title font-semibold text-near-ink">
+            {empty ? t("emptyTitle") : t("starterRecipes")}
           </h2>
-          <p className="mt-0.5 text-[13px] text-soft-ink">
-            {t("pickTemplateHint")}
+          <p className="mt-0.5 text-small text-soft-ink">
+            {empty
+              ? t.rich("emptyBody", { b: (chunks) => <strong className="font-medium text-near-ink">{chunks}</strong> })
+              : t("pickTemplateHint")}
           </p>
         </div>
-        <Button type="button" variant="soft" size="sm" onClick={onClose}>
-          {t("close")}
-        </Button>
+        {onClose ? (
+          <Button type="button" variant="soft" size="sm" onClick={onClose}>
+            {t("close")}
+          </Button>
+        ) : null}
       </div>
       <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
         {WORKFLOW_TEMPLATES.map((template) => {
@@ -349,11 +332,9 @@ function TemplateGallery({
             className="group flex items-center gap-3 rounded-[var(--radius-inner)] p-3 text-left transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink disabled:opacity-60"
           >
             <span className="min-w-0 flex-1">
-              <span className="block text-[11px] font-medium uppercase tracking-wider text-faint-ink">
-                {copy.category}
-              </span>
-              <span className="block text-sm font-semibold text-near-ink">{copy.name}</span>
-              <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-soft-ink">
+              <span className="block text-body font-medium text-near-ink">{copy.name}</span>
+              <span className="block text-caption text-faint-ink">{copy.category}</span>
+              <span className="mt-0.5 line-clamp-2 block text-small text-soft-ink">
                 {copy.description}
               </span>
             </span>
