@@ -264,15 +264,13 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
     () => [
       {
         key: "applications",
-        icon: Users,
-      label: t("stats.applications"),
+        label: t("stats.applications"),
         color: "var(--chart-1)",
         points: data.trend.points.map((p, i) => ({ ...trendLabels[i], value: p.applications })),
       },
       {
         key: "hires",
-        icon: Briefcase,
-      label: t("stats.hires"),
+        label: t("stats.hires"),
         color: "var(--chart-2)",
         points: data.trend.points.map((p, i) => ({ ...trendLabels[i], value: p.hires })),
       },
@@ -365,12 +363,14 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
   // previous period instead of repeating it.
   const stats = [
     {
+      icon: Users,
       label: t("stats.applications"),
       value: comparison.applications.current.toLocaleString(locale),
       hint: t("stats.previousHint", { label: previousLabel, value: comparison.applications.previous.toLocaleString(locale) }),
       delta: comparison.applications.deltaPct,
     },
     {
+      icon: Briefcase,
       label: t("stats.hires"),
       value: comparison.hires.current.toLocaleString(locale),
       hint: t("stats.previousHint", { label: previousLabel, value: comparison.hires.previous.toLocaleString(locale) }),
