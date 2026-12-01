@@ -12,7 +12,6 @@ import {
   FileText,
   MapPin,
   UserX,
-  Users,
   Pencil,
   Phone,
   RotateCcw,
@@ -310,8 +309,18 @@ export function InterviewCard({
               {interview.interviewerName}
             </span>
             {others.length > 0 ? (
-              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                <Users className="size-3.5" />
+              <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="flex shrink-0 -space-x-1.5">
+                  {others.slice(0, 3).map((participant) => (
+                    <UserAvatar
+                      key={participant.userId}
+                      name={participant.name ?? ""}
+                      src={participant.image}
+                      size="sm"
+                      className="size-5 text-[8px] ring-2 ring-card"
+                    />
+                  ))}
+                </span>
                 {t("andOthers", {
                   count: others.length,
                   names: others.map((p) => p.name ?? "").filter(Boolean).join(", "),

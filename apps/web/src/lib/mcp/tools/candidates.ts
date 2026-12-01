@@ -1179,6 +1179,8 @@ const candidatesScore = defineMcpTool({
       candidateId,
       method: result.source,
       aiFellBackToRules: result.aiFellBack,
+      // The existing evaluation already matched the profile and job: nothing new was recorded.
+      unchanged: result.unchanged,
       evaluation: evaluation ? serializeEvaluation(evaluation) : null,
     };
   },

@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { and, desc, eq, inArray, isNull, lte, max, or, sql } from "drizzle-orm";
 
 import {
+  activityEvents,
   aiEvaluations,
   aiEvaluationRevisions,
   db,
@@ -51,6 +52,30 @@ type PersistEvaluationInput = {
   generatedById: string | null;
   inputFingerprintSource: unknown;
   database?: typeof db;
+  /**
+   * The timeline entry for this evaluation. It is written in the same
+   * transaction as the evaluation, and only when the evaluation changed, so the
+   * timeline holds one entry per distinct evaluation and its score is always
+   * the persisted one.
+   */
+  activity?: {
+    actorId: string | null;
+    jobTitle: string;
+    /** How the evaluation was started, e.g. `{ auto: true }`. */
+    trigger?: { auto?: true; workflow?: true };
+  };
+};
+
+export type PersistedCandidateEvaluation = {
+  id: string;
+  inputHash: string;
+  outputHash: string;
+  /**
+   * False when the same engine re-ran on the same input and produced the same
+   * result: nothing was written, there is no new revision and no new
+   * timeline entry.
+   */
+  changed: boolean;
 };
 
 /** SHA-256 over locale-independent stableJson (shared with snapshot.ts). */
@@ -242,7 +267,13 @@ export async function persistCandidateEvaluation(
   } satisfies typeof aiEvaluations.$inferInsert;
 
   const database = input.database ?? db;
-  return database.transaction(async (tx) => {
+  return database.transaction(async (tx): Promise<PersistedCandidateEvaluation> => {
+    // Serialize evaluations of one application: repeated "Regenerate" clicks,
+    // an MCP call and an automation can land together, and each must see the
+    // evaluation the previous one wrote.
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtextextended(${`candidate-evaluation:${input.workspaceId}:${input.applicationId}`}, 0))`,
+    );
     const rubricId = input.rubricId ?? (await ensureRubric(tx, input));
     values.rubricId = rubricId;
 
@@ -259,6 +290,9 @@ export async function persistCandidateEvaluation(
         ),
       )
       .limit(1);
+    if (previous && isSameEvaluation(previous, values)) {
+      return { id: previous.id, inputHash, outputHash, changed: false };
+    }
     if (previous) {
       const [latestRevision] = await tx
         .select({ revision: max(aiEvaluationRevisions.revision) })
@@ -312,8 +346,49 @@ export async function persistCandidateEvaluation(
       await tx.insert(evaluationCriterionResults).values(criterionRows);
     }
 
-    return { id: evaluation.id, inputHash, outputHash };
+    if (input.activity) {
+      await tx.insert(activityEvents).values({
+        workspaceId: input.workspaceId,
+        actorId: input.activity.actorId,
+        entityType: "application",
+        entityId: input.applicationId,
+        type: input.source === "ai" ? "evaluation.ai_generated" : "evaluation.rules_generated",
+        metadata: {
+          score: values.score,
+          recommendation: values.recommendation,
+          jobTitle: input.activity.jobTitle,
+          source: input.source,
+          ...input.activity.trigger,
+          inputHash,
+        },
+      });
+    }
+
+    return { id: evaluation.id, inputHash, outputHash, changed: true };
   });
+}
+
+/**
+ * The same engine, rubric and input produced the same result as the stored
+ * evaluation. Re-running the deterministic rules (or an AI that answered
+ * identically) is not a new evaluation.
+ */
+function isSameEvaluation(
+  previous: typeof aiEvaluations.$inferSelect,
+  next: Pick<
+    typeof aiEvaluations.$inferInsert,
+    "source" | "engine" | "engineVersion" | "rubricVersion" | "inputHash" | "outputHash" | "evaluationStatus"
+  >,
+): boolean {
+  return (
+    previous.evaluationStatus === "completed" &&
+    previous.source === next.source &&
+    previous.engine === next.engine &&
+    previous.engineVersion === next.engineVersion &&
+    previous.rubricVersion === next.rubricVersion &&
+    previous.inputHash === next.inputHash &&
+    previous.outputHash === next.outputHash
+  );
 }
 
 export function hashEvaluationInput(value: unknown): string {

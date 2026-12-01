@@ -72,8 +72,10 @@ export type OfferApprovalItem = {
   id: string;
   status: OfferApprovalStatus;
   requestedByName: string | null;
+  requestedByImage?: string | null;
   requestNote: string | null;
   decidedByName: string | null;
+  decidedByImage?: string | null;
   decisionComment: string | null;
   decidedAt: string | null;
   createdAt: string;
@@ -93,6 +95,7 @@ export type CandidateOfferItem = {
   expiresAt: string | null;
   notes: string | null;
   createdByName: string | null;
+  createdByImage?: string | null;
   decidedAt: string | null;
   createdAt: string;
   sentAt: string | null;

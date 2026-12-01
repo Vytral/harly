@@ -1931,10 +1931,8 @@
       }
     },
     "approval": {
-      "title": "Aprovação",
       "intro": "Peça a um colega para revisar esta vaga antes de ela ir ao ar. A publicação fica bloqueada até que ele decida.",
       "request": "Solicitar aprovação",
-      "noApprovers": "Ninguém mais pode aprovar esta vaga ainda. Dê a um colega a permissão Aprovar vagas em Configurações.",
       "waitingFor": "Aguardando a aprovação de {approver}.",
       "requestedBy": "Solicitado por {requester} em {date}.",
       "approve": "Aprovar e publicar",
@@ -1971,6 +1969,15 @@
         "approved": "Aprovada por {approver}",
         "rejected": "Rejeitada por {approver}",
         "cancelled": "Pedido retirado"
+      },
+      "callout": {
+        "requestTitle": "Peça aprovação antes de publicar",
+        "pendingTitle": "Aguardando a aprovação de {approver}",
+        "noApproversTitle": "Ninguém pode aprovar esta vaga ainda",
+        "noApproversFix": "Dê a um colega a permissão Aprovar vagas e depois peça que ele revise esta vaga.",
+        "noApproversAskAdmin": "Peça a um administrador do workspace que dê a um colega a permissão Aprovar vagas.",
+        "openRoles": "Funções e permissões",
+        "requestAgain": "Pedir aprovação novamente"
       }
     },
     "overview": {
@@ -4261,6 +4268,7 @@
         "scoredWithRules": "Pontuado com as regras integradas da Harly porque o provedor de IA não retornou uma resposta utilizável.",
         "aiEvaluationReady": "Avaliação por IA pronta",
         "automaticEvaluationReady": "Avaliação automática pronta",
+        "evaluationUpToDate": "Já está atualizada: o perfil e a vaga não mudaram desde a última avaliação.",
         "regenerate": "Gerar novamente",
         "scoring": "Pontuando…",
         "scoringLoading": "Pontuando",
@@ -7471,6 +7479,7 @@
         "days": "{days}d",
         "openProfile": "Abrir perfil de {name}",
         "featuredReferral": "Indicação em destaque",
+        "ownedBy": "Responsável: {name}",
         "selectCandidate": "Selecionar {name}",
         "dragCandidate": "Arraste {name} para outra etapa"
       },

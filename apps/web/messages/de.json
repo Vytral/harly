@@ -1931,10 +1931,8 @@
       }
     },
     "approval": {
-      "title": "Freigabe",
       "intro": "Bitte ein Teammitglied, diese Stelle vor der Veröffentlichung zu prüfen. Das Veröffentlichen bleibt gesperrt, bis entschieden wurde.",
       "request": "Freigabe anfragen",
-      "noApprovers": "Noch kann niemand sonst diese Stelle freigeben. Gib einem Teammitglied in den Einstellungen die Berechtigung „Stellen freigeben“.",
       "waitingFor": "Warten auf die Freigabe durch {approver}.",
       "requestedBy": "Angefragt von {requester} am {date}.",
       "approve": "Freigeben und veröffentlichen",
@@ -1971,6 +1969,15 @@
         "approved": "Freigegeben von {approver}",
         "rejected": "Abgelehnt von {approver}",
         "cancelled": "Anfrage zurückgezogen"
+      },
+      "callout": {
+        "requestTitle": "Vor dem Veröffentlichen Freigabe anfragen",
+        "pendingTitle": "Wartet auf die Freigabe von {approver}",
+        "noApproversTitle": "Noch niemand kann diese Stelle freigeben",
+        "noApproversFix": "Gib einem Teammitglied die Berechtigung „Stellen freigeben“ und bitte es dann, diese Stelle zu prüfen.",
+        "noApproversAskAdmin": "Bitte eine Admin-Person des Workspace, einem Teammitglied die Berechtigung „Stellen freigeben“ zu geben.",
+        "openRoles": "Rollen und Berechtigungen",
+        "requestAgain": "Erneut Freigabe anfragen"
       }
     },
     "overview": {
@@ -4261,6 +4268,7 @@
         "scoredWithRules": "Mit den integrierten Regeln von Harly bewertet, weil der KI-Anbieter keine verwertbare Antwort geliefert hat.",
         "aiEvaluationReady": "KI-Bewertung bereit",
         "automaticEvaluationReady": "Automatische Bewertung bereit",
+        "evaluationUpToDate": "Bereits aktuell: Profil und Stelle haben sich seit der letzten Bewertung nicht geändert.",
         "regenerate": "Neu erstellen",
         "scoring": "Wird bewertet…",
         "scoringLoading": "Bewertung läuft",
@@ -7471,6 +7479,7 @@
         "days": "{days} T.",
         "openProfile": "Profil von {name} öffnen",
         "featuredReferral": "Hervorgehobene Empfehlung",
+        "ownedBy": "Verantwortlich: {name}",
         "selectCandidate": "{name} auswählen",
         "dragCandidate": "{name} in eine andere Phase ziehen"
       },

@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { JobStatusBadge } from "@/components/ui/StatusBadge";
@@ -107,6 +106,7 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
     canReject,
     canApprove,
     canManageTeam,
+    canManageRoles,
   ] = await Promise.all([
     getJobOverviewCounts(jobId),
     canSeeCandidates ? getPipelineSummary(jobId) : null,
@@ -120,6 +120,7 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
     can("candidates:reject"),
     can("jobs:approve"),
     can("hiring_team:manage"),
+    can("roles:manage"),
   ]);
   const approvers =
     canEdit && job.status === "draft" ? await listEligibleApprovers(workspace.id, job, user.id) : [];
@@ -223,6 +224,7 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
             canRequest={canEdit}
             canDecide={canApprove}
             isOversight={roleIsAllPowerful(roleKey)}
+            canManageRoles={canManageRoles}
           />
       ) : null}
 
@@ -309,9 +311,7 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
 
       {activeTab === "team" ? (
         workspaceMembers ? (
-          <Card className="p-5">
-            <JobHiringTeam jobId={job.id} team={hiringTeam} members={workspaceMembers} />
-          </Card>
+          <JobHiringTeam jobId={job.id} team={hiringTeam} members={workspaceMembers} />
         ) : (
           <JobOverviewTeam jobId={job.id} team={hiringTeam} canManage={false} />
         )

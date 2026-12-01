@@ -34,6 +34,7 @@ export function EmailDrawer({
   workspaceId,
   email,
   name,
+  avatarUrl,
   trigger,
   templates = [],
   templateValues = {},
@@ -44,6 +45,8 @@ export function EmailDrawer({
   workspaceId: string;
   email: string;
   name: string;
+  /** The candidate's photo for the subject row. */
+  avatarUrl?: string | null;
   trigger: ReactNode;
   templates?: EmailTemplateOption[];
   templateValues?: TemplateValues;
@@ -70,7 +73,7 @@ export function EmailDrawer({
         description={t("description")}
       >
         <div className="space-y-4">
-          <SubjectRow name={name} />
+          <SubjectRow name={name} avatarUrl={avatarUrl} />
           {aiConfigured ? (
             <div className="space-y-2 rounded-xl border bg-muted/30 p-3.5">
               <p className="text-[12px] font-semibold uppercase tracking-wide text-muted-foreground">{t("draftWithAi")}</p>

@@ -1931,10 +1931,8 @@
       }
     },
     "approval": {
-      "title": "Aprobación",
       "intro": "Pide a un compañero que revise este puesto antes de publicarlo. La publicación queda bloqueada hasta que decida.",
       "request": "Solicitar aprobación",
-      "noApprovers": "Nadie más puede aprobar este puesto todavía. Dale a un compañero el permiso Aprobar puestos en Ajustes.",
       "waitingFor": "Esperando que {approver} lo apruebe.",
       "requestedBy": "Solicitado por {requester} el {date}.",
       "approve": "Aprobar y publicar",
@@ -1971,6 +1969,15 @@
         "approved": "Aprobado por {approver}",
         "rejected": "Rechazado por {approver}",
         "cancelled": "Solicitud retirada"
+      },
+      "callout": {
+        "requestTitle": "Pide la aprobación antes de publicar",
+        "pendingTitle": "Esperando la aprobación de {approver}",
+        "noApproversTitle": "Nadie puede aprobar este puesto todavía",
+        "noApproversFix": "Da a un compañero el permiso Aprobar puestos y luego pídele que revise este puesto.",
+        "noApproversAskAdmin": "Pide a un administrador del espacio de trabajo que dé a un compañero el permiso Aprobar puestos.",
+        "openRoles": "Roles y permisos",
+        "requestAgain": "Volver a pedir aprobación"
       }
     },
     "overview": {
@@ -4261,6 +4268,7 @@
         "scoredWithRules": "Puntuado con las reglas integradas de Harly porque el proveedor de IA no devolvió una respuesta utilizable.",
         "aiEvaluationReady": "Evaluación con IA lista",
         "automaticEvaluationReady": "Evaluación automática lista",
+        "evaluationUpToDate": "Ya está al día: el perfil y el puesto no han cambiado desde la última evaluación.",
         "regenerate": "Regenerar",
         "scoring": "Puntuando…",
         "scoringLoading": "Puntuando",
@@ -7471,6 +7479,7 @@
         "days": "{days} d",
         "openProfile": "Abrir perfil de {name}",
         "featuredReferral": "Referido destacado",
+        "ownedBy": "Responsable: {name}",
         "selectCandidate": "Seleccionar a {name}",
         "dragCandidate": "Arrastra a {name} a otra etapa"
       },

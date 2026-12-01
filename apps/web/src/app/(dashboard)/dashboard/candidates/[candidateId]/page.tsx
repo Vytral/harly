@@ -409,6 +409,7 @@ export default async function CandidateDetailPage({
             durationMins: interview.durationMins,
             title: interview.title,
             interviewerName: interview.interviewerName,
+            interviewerImage: interview.interviewerImage,
             feedback: interview.feedback?.map((entry) => ({ status: entry.status })) ?? [],
           })),
         // Terms (respond-by date, approval) only for viewers who may see them.
@@ -512,6 +513,7 @@ export default async function CandidateDetailPage({
             stageEnteredAt: focusedApplication.stageEnteredAt?.toISOString() ?? null,
             ownerId: focusedOption?.ownerId ?? focusedApplication.ownerId,
             ownerName: focusedOption?.ownerName ?? focusedApplication.ownerName,
+            ownerImage: focusedApplication.ownerImage,
             rejection: focusedApplication.rejection,
           }}
           summary={summary}

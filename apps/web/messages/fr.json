@@ -1931,10 +1931,8 @@
       }
     },
     "approval": {
-      "title": "Approbation",
       "intro": "Demandez à un collègue de relire ce poste avant sa mise en ligne. La publication reste verrouillée tant qu’il n’a pas statué.",
       "request": "Demander l’approbation",
-      "noApprovers": "Personne d’autre ne peut encore approuver ce poste. Donnez à un collègue la permission Approuver les postes dans les paramètres.",
       "waitingFor": "En attente de l’approbation de {approver}.",
       "requestedBy": "Demandé par {requester} le {date}.",
       "approve": "Approuver et publier",
@@ -1971,6 +1969,15 @@
         "approved": "Approuvé par {approver}",
         "rejected": "Refusé par {approver}",
         "cancelled": "Demande retirée"
+      },
+      "callout": {
+        "requestTitle": "Demandez une approbation avant de publier",
+        "pendingTitle": "En attente de l’approbation de {approver}",
+        "noApproversTitle": "Personne ne peut encore approuver ce poste",
+        "noApproversFix": "Donnez à un collègue la permission Approuver les postes, puis demandez-lui de relire ce poste.",
+        "noApproversAskAdmin": "Demandez à un administrateur de l’espace de travail de donner à un collègue la permission Approuver les postes.",
+        "openRoles": "Rôles et permissions",
+        "requestAgain": "Redemander l’approbation"
       }
     },
     "overview": {
@@ -4261,6 +4268,7 @@
         "scoredWithRules": "Score calculé avec les règles intégrées de Harly, car le fournisseur d’IA n’a pas renvoyé de réponse exploitable.",
         "aiEvaluationReady": "Évaluation IA prête",
         "automaticEvaluationReady": "Évaluation automatique prête",
+        "evaluationUpToDate": "Déjà à jour : le profil et le poste n’ont pas changé depuis la dernière évaluation.",
         "regenerate": "Régénérer",
         "scoring": "Notation…",
         "scoringLoading": "Notation en cours",
@@ -7471,6 +7479,7 @@
         "days": "{days} j",
         "openProfile": "Ouvrir le profil de {name}",
         "featuredReferral": "Recommandation en vedette",
+        "ownedBy": "Responsable : {name}",
         "selectCandidate": "Sélectionner {name}",
         "dragCandidate": "Faire glisser {name} vers une autre étape"
       },

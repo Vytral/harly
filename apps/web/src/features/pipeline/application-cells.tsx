@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Clock } from "lucide-react";
 
 import { StatusPill } from "@/components/ui/status-pill";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { RelativeTime, ShortDate, ShortTime, useDaysSince } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 
@@ -66,6 +67,17 @@ export function NextInterviewCell({
     );
   }
   return <span className="text-small text-faint-ink">—</span>;
+}
+
+/** The application's owner as a person: photo (or initials) and name; a dash when nobody owns it. */
+export function OwnerCell({ name, image }: { name: string | null; image?: string | null }) {
+  if (!name) return <span className="text-small text-faint-ink">—</span>;
+  return (
+    <span className="inline-flex min-w-0 max-w-full items-center gap-2 text-small text-near-ink">
+      <UserAvatar name={name} src={image} size="sm" className="size-5 text-[8px]" />
+      <span className="truncate">{name}</span>
+    </span>
+  );
 }
 
 export function LastActivityCell({ at }: { at: string | null }) {

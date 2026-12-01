@@ -1,3 +1,4 @@
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { RelativeTime } from "@/lib/date-hydration";
 
 import type { CandidateActivityRow } from "./types";
@@ -16,14 +17,26 @@ const activityDotStyles: Record<string, string> = {
   "interview.rescheduled": "bg-amber-500",
 };
 
+/** Events the candidate caused themselves when nobody on the team is recorded. */
+const CANDIDATE_EVENTS = new Set(["application.created"]);
+
 export function ActivityTimeline({
   activity,
+  candidate,
 }: {
   activity: CandidateActivityRow[];
+  /** Shown as the actor of events the candidate caused (they applied). */
+  candidate?: { name: string; avatarUrl?: string | null };
 }) {
   return (
     <div className="space-y-1">
-      {activity.map((event, index) => (
+      {activity.map((event, index) => {
+        const person = event.actorName
+          ? { name: event.actorName, image: event.actorImage }
+          : candidate && CANDIDATE_EVENTS.has(event.type)
+            ? { name: candidate.name, image: candidate.avatarUrl }
+            : null;
+        return (
         <div key={event.id} className="flex gap-3">
           <div className="flex flex-col items-center">
             <span
@@ -42,13 +55,24 @@ export function ActivityTimeline({
                 {event.detail}
               </p>
             ) : null}
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              {event.actorName ? `${event.actorName} · ` : ""}
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+              {person ? (
+                <>
+                  <UserAvatar
+                    name={person.name}
+                    src={person.image}
+                    size="sm"
+                    className="size-4 text-[7px]"
+                  />
+                  <span>{person.name} ·</span>
+                </>
+              ) : null}
               <RelativeTime value={event.createdAt} />
             </p>
           </div>
         </div>
-      ))}
+        );
+      })}
     </div>
   );
 }

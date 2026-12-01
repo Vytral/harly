@@ -537,6 +537,7 @@ export function PipelineBoard({
         setHireWithoutOffer({
           applicationId: first.id,
           candidateName: displayName(first),
+          avatarUrl: first.candidateAvatarUrl,
           jobTitle: first.jobTitle,
         });
         return;
@@ -970,6 +971,7 @@ export function PipelineBoard({
         targets={rejectTargets.map((application) => ({
           applicationId: application.id,
           candidateName: displayName(application),
+          avatarUrl: application.candidateAvatarUrl,
           jobTitle: application.jobTitle,
         }))}
         onConfirm={(decision) => enqueueStatus(rejectTargets, "rejected", decision)}

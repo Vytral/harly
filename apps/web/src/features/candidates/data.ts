@@ -199,7 +199,8 @@ export type CandidateDirectoryFacets = {
   tags: string[];
 };
 
-export type NoteMention = { userId: string; name: string };
+/** A teammate mentioned in a note. `image` is only present on the picker's options. */
+export type NoteMention = { userId: string; name: string; image?: string | null };
 
 export type AiEvaluationCriterion = {
   label: string;
@@ -250,6 +251,8 @@ export type CandidateNoteItem = {
   authorId: string;
   authorName: string;
   authorEmail: string;
+  /** The author's profile photo, when they set one. */
+  authorImage?: string | null;
   mentions: NoteMention[];
 };
 
@@ -268,6 +271,8 @@ export type CandidateActivityItem = {
   /** Secondary line, e.g. the internal rejection note. */
   detail?: string | null;
   actorName: string | null;
+  /** The actor's profile photo, when they set one. */
+  actorImage?: string | null;
   createdAt: Date;
 };
 
@@ -1022,6 +1027,7 @@ export async function getCandidateProfile(candidateId: string) {
       rejectedByName: rejectedByUsers.name,
       ownerId: applications.ownerId,
       ownerName: authUsers.name,
+      ownerImage: authUsers.image,
       // When it entered its current stage, and that stage's SLA, for the
       // header's "4 d in stage" (features/pipeline/sla.ts).
       stageEnteredAt: stageEnteredAtSql().mapWith(applications.createdAt),
@@ -1161,6 +1167,7 @@ export async function getCandidateProfile(candidateId: string) {
       authorId: candidateNotes.authorId,
       authorName: authUsers.name,
       authorEmail: authUsers.email,
+      authorImage: authUsers.image,
       mentions: candidateNotes.mentions,
     })
     .from(candidateNotes)
@@ -1212,6 +1219,7 @@ export async function getCandidateProfile(candidateId: string) {
       interviewId: scorecards.interviewId,
       authorId: scorecards.authorId,
       authorName: authUsers.name,
+      authorImage: authUsers.image,
       createdAt: scorecards.createdAt,
     })
     .from(scorecards)
@@ -1400,6 +1408,7 @@ export async function getCandidateProfile(candidateId: string) {
             type: activityEvents.type,
             metadata: activityEvents.metadata,
             actorName: authUsers.name,
+            actorImage: authUsers.image,
             createdAt: activityEvents.createdAt,
           })
           .from(activityEvents)
@@ -1429,6 +1438,7 @@ export async function getCandidateProfile(candidateId: string) {
             type: activityEvents.type,
             metadata: activityEvents.metadata,
             actorName: authUsers.name,
+            actorImage: authUsers.image,
             createdAt: activityEvents.createdAt,
           })
           .from(activityEvents)
@@ -1797,6 +1807,7 @@ export async function getCandidateProfile(candidateId: string) {
     })();
     return {
       ...mapped,
+      actorImage: event.actorImage,
       applicationId: event.entityType === "application" ? event.entityId : null,
     };
   });
@@ -1938,6 +1949,7 @@ export async function getCandidateProfile(candidateId: string) {
       authorId: note.authorId,
       authorName: note.authorName,
       authorEmail: note.authorEmail,
+      authorImage: note.authorImage,
       mentions: Array.isArray(note.mentions)
         ? (note.mentions as NoteMention[])
         : [],
@@ -1953,6 +1965,7 @@ export async function getCandidateProfile(candidateId: string) {
       interviewId: row.interviewId,
       isMine: row.authorId === actor.userId,
       authorName: row.authorName,
+      authorImage: row.authorImage,
       createdAt: row.createdAt.toISOString(),
     })),
     hiddenScorecardCount,

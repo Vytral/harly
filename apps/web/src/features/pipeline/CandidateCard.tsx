@@ -226,12 +226,30 @@ export function CandidateCard({
           onClick={(event) => event.stopPropagation()}
           className="flex min-w-0 flex-1 items-center gap-2.5"
         >
-          <UserAvatar
-            name={fullName}
-            src={application.candidateAvatarUrl}
-            fallbackSrcs={application.candidateAvatarFallbackSrcs}
-            size="sm"
-          />
+          <span className="relative shrink-0">
+            <UserAvatar
+              name={fullName}
+              src={application.candidateAvatarUrl}
+              fallbackSrcs={application.candidateAvatarFallbackSrcs}
+              size="sm"
+            />
+            {application.ownerName ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="absolute -right-1.5 -bottom-1 rounded-full ring-2 ring-card">
+                    <UserAvatar
+                      name={application.ownerName}
+                      src={application.ownerImage}
+                      size="sm"
+                      className="size-4 text-[7px]"
+                    />
+                    <span className="sr-only">{t("ownedBy", { name: application.ownerName })}</span>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>{t("ownedBy", { name: application.ownerName })}</TooltipContent>
+              </Tooltip>
+            ) : null}
+          </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-body font-medium leading-tight text-near-ink">
               {fullName}
@@ -264,11 +282,6 @@ export function CandidateCard({
               ) : null}
               {application.status !== "active" ? (
                 <ApplicationStatusBadge status={application.status} />
-              ) : null}
-              {application.ownerName ? (
-                <span className="font-chrome min-w-0 truncate text-[11px] text-faint-ink">
-                  {application.ownerName}
-                </span>
               ) : null}
             </div>
           </div>

@@ -3,7 +3,7 @@
 import { useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { Plus, X } from "lucide-react";
+import { Plus, UsersRound, X } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -75,6 +75,7 @@ export function JobHiringTeam({
 
   return (
     <FormSection
+      icon={UsersRound}
       title={t("title")}
       description={t("description")}
       contentClassName="divide-y divide-border/60"

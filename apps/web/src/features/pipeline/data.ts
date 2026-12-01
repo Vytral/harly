@@ -83,6 +83,7 @@ export type PipelineApplication = {
   slaDays: number;
   ownerId: string | null;
   ownerName: string | null;
+  ownerImage?: string | null;
   aiScore: number | null;
   evaluationSource: "ai" | "rules" | null;
   evaluationEngineVersion: string | null;
@@ -412,6 +413,7 @@ export async function getPipelineData(
         lastStageMovedAt: latestStageMove.createdAt,
         ownerId: applications.ownerId,
         ownerName: authUsers.name,
+        ownerImage: authUsers.image,
         aiScore: aiEvaluations.score,
         evaluationSource: aiEvaluations.source,
         evaluationEngineVersion: aiEvaluations.engineVersion,

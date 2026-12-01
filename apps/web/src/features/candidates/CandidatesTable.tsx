@@ -446,6 +446,7 @@ export function CandidatesTable({
       return {
         applicationId,
         candidateName: row.fullName,
+        avatarUrl: row.avatarUrl,
         jobTitle: option?.jobTitle ?? row.role,
       };
     });
@@ -475,6 +476,7 @@ export function CandidatesTable({
         setHireWithoutOffer({
           applicationId: target.applicationId,
           candidateName: target.candidateName,
+          avatarUrl: target.avatarUrl,
           jobTitle: target.jobTitle,
         });
       }

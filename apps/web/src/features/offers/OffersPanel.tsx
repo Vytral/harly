@@ -39,6 +39,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { offerApprovalTone, offerTone, TONE_DOT_CLASS } from "@/lib/status-tone";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { ShortDate, RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 
@@ -351,8 +352,14 @@ export function OffersPanel({
                     <p className="text-sm text-muted-foreground">{t("approvalNeeded")}</p>
                   ) : null}
 
-                  {latestApproval && !approvalPending && offer.status === "draft" ? (
-                    <p className="text-sm text-muted-foreground">
+                  {latestApproval &&
+                  !approvalPending &&
+                  offer.status === "draft" &&
+                  (latestApproval.status === "rejected" || offer.approvalStatus === "approved") ? (
+                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                      {latestApproval.decidedByName ? (
+                        <PersonAvatar name={latestApproval.decidedByName} image={latestApproval.decidedByImage} />
+                      ) : null}
                       {latestApproval.status === "rejected"
                         ? t("rejectedBy", {
                             name: latestApproval.decidedByName ?? t("someone"),
@@ -364,7 +371,10 @@ export function OffersPanel({
                     </p>
                   ) : null}
                   {approvalPending && latestApproval ? (
-                    <p className="text-sm text-muted-foreground">
+                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                      {latestApproval.requestedByName ? (
+                        <PersonAvatar name={latestApproval.requestedByName} image={latestApproval.requestedByImage} />
+                      ) : null}
                       {t("waitingFor", { name: latestApproval.requestedByName ?? t("someone") })}
                     </p>
                   ) : null}
@@ -390,7 +400,10 @@ export function OffersPanel({
                     </p>
                   ) : null}
 
-                  <p className="text-xs text-muted-foreground">
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    {offer.createdByName ? (
+                      <PersonAvatar name={offer.createdByName} image={offer.createdByImage} small />
+                    ) : null}
                     {decidedAt
                       ? t.rich("decidedBy", {
                           name: offer.createdByName ?? t("someone"),
@@ -495,5 +508,17 @@ export function OffersPanel({
         />
       ) : null}
     </div>
+  );
+}
+
+/** A teammate named on an offer (who drafted it, who asked for or gave approval). */
+function PersonAvatar({ name, image, small = false }: { name: string; image?: string | null; small?: boolean }) {
+  return (
+    <UserAvatar
+      name={name}
+      src={image}
+      size="sm"
+      className={small ? "size-4 text-[7px]" : "size-5 text-[8px]"}
+    />
   );
 }
