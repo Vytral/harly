@@ -17,6 +17,8 @@ import { getWorkspaceContext } from "@/features/workspaces/context";
 import { can, requirePermission } from "@/features/workspaces/permissions-server";
 import { candidateScopeSql, jobScopeSql, taskScopeSql } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
+import { candidateAvatarFallbackSrcs } from "@/lib/candidate-avatar";
+import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
 import type { TaskItem, TaskStatus } from "./shared";
 
 function toItem(row: {
@@ -34,6 +36,9 @@ function toItem(row: {
   candidateId: string | null;
   candidateFirst: string | null;
   candidateLast: string | null;
+  candidateEmail: string | null;
+  candidateAvatarUrl: string | null;
+  candidateGithubUrl: string | null;
   applicationId: string | null;
   jobId: string | null;
   jobTitle: string | null;
@@ -41,7 +46,7 @@ function toItem(row: {
   createdById: string;
   createdAt: Date;
   updatedAt: Date;
-}, unknownOwnerName: string): TaskItem {
+}, unknownOwnerName: string, gravatarEnabled: boolean): TaskItem {
   return {
     id: row.id,
     title: row.title,
@@ -59,6 +64,10 @@ function toItem(row: {
       row.candidateFirst && row.candidateLast
         ? `${row.candidateFirst} ${row.candidateLast}`
         : null,
+    candidateAvatarUrl: row.candidateAvatarUrl,
+    candidateAvatarFallbackSrcs: row.candidateId
+      ? candidateAvatarFallbackSrcs(row.candidateEmail, row.candidateGithubUrl, { gravatarEnabled })
+      : [],
     applicationId: row.applicationId,
     jobId: row.jobId,
     jobTitle: row.jobTitle,
@@ -84,6 +93,9 @@ const baseSelect = () => ({
   candidateId: tasks.candidateId,
   candidateFirst: candidates.firstName,
   candidateLast: candidates.lastName,
+  candidateEmail: candidates.email,
+  candidateAvatarUrl: candidates.avatarUrl,
+  candidateGithubUrl: candidates.githubUrl,
   applicationId: tasks.applicationId,
   jobId: tasks.jobId,
   jobTitle: jobs.title,
@@ -160,8 +172,11 @@ export const listTasks = cache(
         desc(tasks.createdAt),
       );
 
-    const t = await getTranslations("server.tasks.data");
-    return rows.map((row) => toItem(row, t("unknownOwner")));
+    const [t, gravatarEnabled] = await Promise.all([
+      getTranslations("server.tasks.data"),
+      getWorkspaceGravatarEnabled(workspace.id),
+    ]);
+    return rows.map((row) => toItem(row, t("unknownOwner"), gravatarEnabled));
   },
 );
 
@@ -181,8 +196,12 @@ export const getTask = cache(async (taskId: string): Promise<TaskItem | null> =>
     )
     .limit(1);
 
-  const t = await getTranslations("server.tasks.data");
-  return row ? toItem(row, t("unknownOwner")) : null;
+  if (!row) return null;
+  const [t, gravatarEnabled] = await Promise.all([
+    getTranslations("server.tasks.data"),
+    getWorkspaceGravatarEnabled(workspace.id),
+  ]);
+  return toItem(row, t("unknownOwner"), gravatarEnabled);
 });
 
 export const getTaskCounts = cache(async () => {

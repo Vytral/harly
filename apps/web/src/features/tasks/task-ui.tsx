@@ -162,13 +162,31 @@ export function TaskContextLine({ task, className }: { task: TaskItem; className
   const t = useTranslations("features.tasks.taskRow");
   const parts: React.ReactNode[] = [];
   if (task.candidateName) {
+    // The candidate is a person, so they get their face (DESIGN.md, People).
+    const avatar = (
+      <UserAvatar
+        name={task.candidateName}
+        src={task.candidateAvatarUrl}
+        fallbackSrcs={task.candidateAvatarFallbackSrcs}
+        size="sm"
+        className="size-4 text-[7px]"
+      />
+    );
     parts.push(
       task.candidateId ? (
-        <Link key="candidate" href={`/dashboard/candidates/${task.candidateId}`} className="hover:text-near-ink hover:underline">
+        <Link
+          key="candidate"
+          href={`/dashboard/candidates/${task.candidateId}`}
+          className="inline-flex items-center gap-1.5 hover:text-near-ink hover:underline"
+        >
+          {avatar}
           {task.candidateName}
         </Link>
       ) : (
-        <span key="candidate">{task.candidateName}</span>
+        <span key="candidate" className="inline-flex items-center gap-1.5">
+          {avatar}
+          {task.candidateName}
+        </span>
       ),
     );
   }

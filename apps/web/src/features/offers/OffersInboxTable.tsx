@@ -18,6 +18,7 @@ import {
   FilterChip,
   TotalLine,
 } from "@/components/ui/data-table";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { StatusPill } from "@/components/ui/status-pill";
 import { offerApprovalTone, offerTone } from "@/lib/status-tone";
 import { cn } from "@/lib/utils";
@@ -233,13 +234,23 @@ export function OffersInboxTable({
               return (
                 <tr key={item.id} className={cn(dataTr, "h-16")}>
                   <td className={dataTd}>
-                    <Link
-                      href={href}
-                      className="block truncate rounded-sm font-medium text-near-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
-                    >
-                      {item.candidateName}
-                    </Link>
-                    <p className="max-w-72 truncate text-caption text-soft-ink">{offerSubtitle(item, true)}</p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <UserAvatar
+                        name={item.candidateName}
+                        src={item.candidateAvatarUrl}
+                        fallbackSrcs={item.candidateAvatarFallbackSrcs}
+                        size="md"
+                      />
+                      <div className="min-w-0">
+                        <Link
+                          href={href}
+                          className="block truncate rounded-sm font-medium text-near-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+                        >
+                          {item.candidateName}
+                        </Link>
+                        <p className="max-w-72 truncate text-caption text-soft-ink">{offerSubtitle(item, true)}</p>
+                      </div>
+                    </div>
                   </td>
                   <td className={cn(dataTd, columnPriority.lg, "text-small tabular-nums")}>
                     {termsText ? (
@@ -275,7 +286,14 @@ export function OffersInboxTable({
                     )}
                   </td>
                   <td className={cn(dataTd, columnPriority.xl, "text-small text-near-ink")}>
-                    {item.ownerName ?? <span className="text-faint-ink">{t("none")}</span>}
+                    {item.ownerName ? (
+                      <span className="flex min-w-0 items-center gap-2">
+                        <UserAvatar name={item.ownerName} src={item.ownerImage} size="sm" className="size-6 text-micro" />
+                        <span className="truncate">{item.ownerName}</span>
+                      </span>
+                    ) : (
+                      <span className="text-faint-ink">{t("none")}</span>
+                    )}
                   </td>
                   <td className={cn(dataTd, columnPriority.md, "whitespace-nowrap text-small tabular-nums")}>
                     {item.status === "sent" || item.status === "expired" ? (

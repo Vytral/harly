@@ -47,6 +47,8 @@ export type OfferInboxItem = {
   applicationId: string;
   candidateId: string;
   candidateName: string;
+  candidateAvatarUrl: string | null;
+  candidateAvatarFallbackSrcs: string[];
   jobId: string;
   jobTitle: string;
   title: string;
@@ -61,6 +63,7 @@ export type OfferInboxItem = {
   createdAt: string;
   ownerId: string;
   ownerName: string | null;
+  ownerImage: string | null;
   /** Terms summary for the inbox table. */
   salaryAmount: number | null;
   currency: string | null;
