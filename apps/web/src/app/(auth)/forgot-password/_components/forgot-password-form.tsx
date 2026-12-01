@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 
 import { authClient } from "@/lib/auth-client";
 import { AuthSpinner } from "../../_components/auth-methods";
+import { cn } from "@/lib/utils";
+import { authInputClassName, authLabelClassName, authPrimaryButtonClassName } from "@/components/ui/auth-fields";
 
 export function ForgotPasswordForm() {
   const t = useTranslations("forgotPassword");
@@ -69,7 +71,7 @@ export function ForgotPasswordForm() {
       <div>
         <label
           htmlFor="email"
-          className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
+          className={authLabelClassName}
         >
           {t("emailLabel")}
         </label>
@@ -84,7 +86,7 @@ export function ForgotPasswordForm() {
             setError(null);
           }}
           placeholder={t("emailPlaceholder")}
-          className="auth-field mt-2 w-full border-0 border-b border-input bg-transparent pb-2.5 text-base md:text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
+          className={cn(authInputClassName, "mt-2")}
         />
       </div>
 
@@ -94,7 +96,7 @@ export function ForgotPasswordForm() {
         type="submit"
         autoComplete="off"
         disabled={isPending || !email.trim() ? true : undefined}
-        className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--near-ink-hover)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+        className={authPrimaryButtonClassName}
       >
         {isPending ? (
           <>

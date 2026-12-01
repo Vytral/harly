@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -8,6 +7,8 @@ import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
 import { getPendingInvitationForEmail } from "@/features/workspaces/data";
 import { organizationExists } from "@/lib/self-host";
 import { OnboardingSignOut } from "@/app/(onboarding)/onboarding/_components/OnboardingSignOut";
+import { getAuthBranding } from "@/features/auth/branding.server";
+import { AuthCard, AuthNotice, AuthShell } from "@/app/(auth)/_components/auth-shell";
 
 export const dynamic = "force-dynamic";
 
@@ -37,52 +38,24 @@ export default async function NoWorkspacePage() {
     }
   }
 
+  const branding = await getAuthBranding();
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="flex items-center justify-between px-8 py-6">
-        <Link href="/" className="font-display text-lg tracking-tight text-near-ink">
-          Harly
-        </Link>
-        <OnboardingSignOut />
-      </header>
-
-      <main className="flex flex-1 flex-col items-center justify-center px-6 pb-20">
-        <div className="w-full max-w-sm text-center">
-          <div className="mx-auto mb-6 flex size-14 items-center justify-center rounded-2xl bg-sage-wash text-near-ink ring-1 ring-near-ink/10">
-            <EnvelopeIcon className="size-7" />
-          </div>
-
-          <h1 className="font-display text-3xl tracking-tight text-foreground">
-            {t("heading")}
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            {t.rich("inviteHelp", { email: session.user.email, strong: (chunks) => <span className="font-medium text-foreground">{chunks}</span> })}
-          </p>
-
-          <div className="mt-10 rounded-lg bg-muted px-4 py-3">
-            <p className="text-xs text-muted-foreground">
-              {t.rich("signedInAs", { email: session.user.email, strong: (chunks) => <span className="font-medium text-foreground">{chunks}</span> })}
-            </p>
-          </div>
-        </div>
-      </main>
-    </div>
-  );
-}
-
-function EnvelopeIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <rect x="2" y="4" width="20" height="16" rx="2" />
-      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-    </svg>
+    <AuthShell branding={branding} rightSlot={<OnboardingSignOut />}>
+      <AuthCard
+        title={t("heading")}
+        subtitle={t.rich("inviteHelp", {
+          email: session.user.email,
+          strong: (chunks) => <span className="font-medium text-near-ink">{chunks}</span>,
+        })}
+      >
+        <AuthNotice>
+          {t.rich("signedInAs", {
+            email: session.user.email,
+            strong: (chunks) => <span className="font-medium text-near-ink">{chunks}</span>,
+          })}
+        </AuthNotice>
+      </AuthCard>
+    </AuthShell>
   );
 }

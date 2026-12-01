@@ -3,23 +3,21 @@
 import { useId } from "react";
 import { useTranslations } from "next-intl";
 
+import { fieldControlClassName } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-export const portalInputClass = cn(
-  "h-11 w-full rounded-xl border border-border bg-card px-3.5 text-base sm:text-sm text-foreground",
-  "placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-ring focus:border-transparent",
-  "transition-shadow aria-[invalid=true]:border-destructive",
-);
+/** Same field chrome as the dashboard and the sign-in screens (`Input`). */
+export const portalInputClass = cn(fieldControlClassName, "h-10");
 
 export const portalPrimaryButtonClass = cn(
-  "h-11 w-full rounded-xl bg-foreground text-sm font-semibold text-background shadow-sm",
-  "transition-all duration-150 hover:bg-foreground/90 active:scale-[0.98]",
-  "disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100",
+  "inline-flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-btn)] bg-near-ink px-4 text-body font-medium text-pure-snow",
+  "transition-colors duration-150 hover:bg-[var(--near-ink-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink focus-visible:ring-offset-2",
+  "disabled:cursor-not-allowed disabled:bg-card-inset disabled:text-quiet-mist",
 );
 
 export const portalSecondaryButtonClass = cn(
-  "flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-medium text-foreground shadow-sm",
-  "transition-all duration-150 hover:bg-muted active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed",
+  "flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-btn)] border border-mist-border bg-pure-snow px-4 text-body font-medium text-near-ink",
+  "transition-colors duration-150 hover:bg-card-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink disabled:cursor-not-allowed disabled:opacity-50",
 );
 
 export const portalLinkButtonClass =
@@ -46,7 +44,7 @@ export function PortalField({
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="text-sm font-medium text-foreground">
+      <label htmlFor={id} className="block text-small font-medium text-near-ink">
         {label}
       </label>
       {children({ id, "aria-describedby": describedBy, "aria-invalid": Boolean(error) })}

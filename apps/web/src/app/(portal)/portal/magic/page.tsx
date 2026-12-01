@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { portalPrimaryButtonClass } from "@/features/portal/portal-form-ui";
+import { PortalAuthShell, getPortalAuthBrand } from "@/features/portal/PortalAuthShell";
 
 export const dynamic = "force-dynamic";
 
@@ -31,30 +32,23 @@ export default async function PortalMagicLinkPage({
     ? (params.token[0] ?? "")
     : (params.token ?? "");
 
+  const brand = await getPortalAuthBrand();
+
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-6 py-12">
-      <div className="w-full max-w-sm space-y-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            {t("title")}
-          </h1>
-          <p className="mt-1.5 text-sm text-muted-foreground">
-            {token ? t("description") : t("missingToken")}
-          </p>
-        </div>
-        {token ? (
-          <form method="post" action="/api/portal/auth/magic">
-            <input type="hidden" name="token" value={token} />
-            <button type="submit" className={portalPrimaryButtonClass}>
-              {t("confirm")}
-            </button>
-          </form>
-        ) : (
-          <a href="/portal/login" className="text-sm underline">
-            {t("backToLogin")}
-          </a>
-        )}
-      </div>
-    </main>
+    <PortalAuthShell
+      brand={brand}
+      title={t("title")}
+      subtitle={token ? t("description") : t("missingToken")}
+      backToSignIn={!token}
+    >
+      {token ? (
+        <form method="post" action="/api/portal/auth/magic">
+          <input type="hidden" name="token" value={token} />
+          <button type="submit" className={portalPrimaryButtonClass}>
+            {t("confirm")}
+          </button>
+        </form>
+      ) : null}
+    </PortalAuthShell>
   );
 }

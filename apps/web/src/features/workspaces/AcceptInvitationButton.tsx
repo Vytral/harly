@@ -7,6 +7,7 @@ import { toast } from "@/lib/notification-island/toast";
 
 import { acceptWorkspaceInvitationAction } from "@/features/workspaces/actions";
 import { authClient } from "@/lib/auth-client";
+import { authPrimaryButtonClassName } from "@/components/ui/auth-fields";
 
 type AcceptInvitationButtonProps = {
   invitationId: string;
@@ -56,7 +57,7 @@ export function AcceptInvitationButton({
     <button
       type="button"
       disabled={isPending}
-      className="w-full rounded-lg bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition hover:bg-near-ink-hover disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+      className={authPrimaryButtonClassName}
       onClick={accept}
     >
       {isPending ? t("accepting") : t("accept")}

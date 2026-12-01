@@ -821,6 +821,7 @@
   "accessReset": {
     "back": "Back to sign in",
     "title": "Reset password",
+    "invalidTitle": "Link expired",
     "subtitle": "Choose a new password for your account.",
     "minLength": "Password must be at least 8 characters.",
     "mismatch": "Passwords don't match.",
@@ -838,10 +839,10 @@
   "accessSignup": {
     "signIn": "Sign in",
     "title": "Create your account",
-    "subtitle": "Set up your ATS in minutes. No credit card required.",
+    "inviteOnlyTitle": "Ask for an invite",
+    "subtitle": "Create the first account. It owns this Harly workspace.",
     "joinSubtitle": "Create your account to join {name}.",
     "already": "Already have an account? <link>Sign in</link>",
-    "inviteOnly": "Signups are invite-only.",
     "inviteHelp": "This Harly workspace is already set up. Ask an admin to invite you; your invite link takes you straight to the right role.",
     "nameRequired": "Full name is required.",
     "emailRequired": "Email is required.",
@@ -1014,8 +1015,6 @@
     }
   },
   "accessTwoFactor": {
-    "workspace": "Workspace",
-    "securityRequired": "Security required",
     "heading": "Set up two-factor authentication",
     "intro": "Your workspace requires 2FA. Set it up below to continue to the dashboard.",
     "invalidPassword": "Invalid password",
@@ -1041,7 +1040,6 @@
     "showPassword": "Show password"
   },
   "accessChangePassword": {
-    "required": "Action required",
     "heading": "Choose a new password",
     "intro": "Your account was set up with a temporary password. Pick a new one to continue.",
     "failed": "Couldn't change password.",
@@ -1115,7 +1113,6 @@
     "password": "Password",
     "minLength": "At least 8 characters",
     "signIn": "Sign in",
-    "invitation": "Invitation",
     "joinName": "Join {name}",
     "joinRole": "You'll join as <strong>{role}</strong>.",
     "signInJoin": "Sign in to join",
@@ -1357,7 +1354,8 @@
       "deny": "Deny",
       "allow": "Allow access",
       "security": "Continue to security setup",
-      "password": "Change password"
+      "password": "Change password",
+      "back": "Back to Harly"
     },
     "block": {
       "mcp_disabled": {
@@ -2767,18 +2765,10 @@
     "portalLogin": {
       "page": {
         "metadataTitle": "{orgName} Candidate Portal",
-        "fallbackOrgName": "Careers Portal",
-        "fallbackTagline": "Sign in to track your applications and explore open opportunities.",
-        "fallbackDepartments": {
-          "engineering": "Engineering",
-          "design": "Design",
-          "product": "Product"
-        },
         "unavailableTitle": "Candidate portal unavailable",
         "unavailableBody": "Go to the careers page of the company you applied to, then open its candidate portal.",
         "welcomeBack": "Welcome back",
-        "signInSubtitle": "Sign in to your candidate portal",
-        "poweredBy": "Powered by <b>Harly</b>"
+        "signInSubtitle": "Sign in to see where your applications stand."
       }
     },
     "portalMagic": {
@@ -2787,8 +2777,7 @@
         "title": "Confirm sign-in",
         "description": "Select the button to sign in to the candidate portal. This link works once.",
         "missingToken": "This sign-in link is incomplete. Request a new one.",
-        "confirm": "Sign in",
-        "backToLogin": "Back to sign in"
+        "confirm": "Sign in"
       }
     },
     "portalNotifications": {
@@ -5290,7 +5279,7 @@
         "backgroundHintDark": "Dark mode keeps a dark canvas; light colours are replaced.",
         "backgroundHintLight": "Light mode keeps a light canvas; dark colours are replaced.",
         "accent": "Accent",
-        "accentHint": "Buttons, links and highlights.",
+        "accentHint": "Overrides your brand colour from Settings on the careers page. Clear it to use the brand colour.",
         "accentHintEmpty": "Empty uses your brand colour from Settings.",
         "typography": "Typography",
         "font": "Font",
@@ -7881,6 +7870,11 @@
       },
       "PortalShellServer": {
         "orgFallback": "Careers"
+      },
+      "authShell": {
+        "fallbackName": "Candidate portal",
+        "backToSignIn": "Back to sign in",
+        "poweredBy": "Powered by <b>Harly</b>"
       }
     },
     "publicJob": {
@@ -8960,7 +8954,7 @@
         "saving": "Saving…",
         "saveIdentity": "Save identity",
         "brandTitle": "Brand & links",
-        "brandDescription": "Color, website and fallback banner used across your careers pages, application emails and job posts. <link>Customize your careers page</link>",
+        "brandDescription": "Colour, website and fallback banner for application emails, job posts, the candidate portal and the careers page. The careers page can override the colour in the <link>career page builder</link>.",
         "website": "Website",
         "primaryColor": "Primary color",
         "pickPrimaryColor": "Pick primary color",

@@ -7,6 +7,7 @@ import { toast } from "@/lib/notification-island/toast";
 
 import { joinViaInviteLinkAction } from "@/features/workspaces/actions";
 import { authClient } from "@/lib/auth-client";
+import { authPrimaryButtonClassName } from "@/components/ui/auth-fields";
 
 export function JoinWorkspaceButton({ token }: { token: string }) {
   const t = useTranslations("accessInvitation");
@@ -17,7 +18,7 @@ export function JoinWorkspaceButton({ token }: { token: string }) {
     <button
       type="button"
       disabled={isPending}
-      className="w-full rounded-lg bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition hover:bg-near-ink-hover disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+      className={authPrimaryButtonClassName}
       onClick={() => {
         startTransition(async () => {
           const result = await joinViaInviteLinkAction(token);

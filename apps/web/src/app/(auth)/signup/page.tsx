@@ -5,7 +5,7 @@ import { getAvailableLoginMethods } from "@/features/auth/login-methods.server";
 import { getAuthBranding } from "@/features/auth/branding.server";
 import { organizationExists } from "@/lib/self-host";
 import { getWorkspaceByInviteToken } from "@/features/workspaces/data";
-import { AuthShell, AuthCard } from "../_components/auth-shell";
+import { AuthCard, AuthNotice, AuthShell, authShellLinkClassName } from "../_components/auth-shell";
 import { SignupForm } from "./_components/signup-form";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +31,7 @@ export default async function SignupPage({
     getTranslations("accessSignup"),
   ]);
   const googleEnabled = methods.social.includes("google");
+  const closed = inviteOnly && !inviteWorkspace;
 
   return (
     <AuthShell
@@ -38,18 +39,20 @@ export default async function SignupPage({
       rightSlot={
         <Link
           href="/login"
-          className="font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className={authShellLinkClassName}
         >
           {t("signIn")}
         </Link>
       }
     >
       <AuthCard
-        title={t("title")}
+        title={closed ? t("inviteOnlyTitle") : t("title")}
         subtitle={
           inviteWorkspace
             ? t("joinSubtitle", { name: inviteWorkspace.organizationName })
-            : t("subtitle")
+            : closed
+              ? undefined
+              : t("subtitle")
         }
         footer={
           t.rich("already", { link: (chunks) => (
@@ -57,15 +60,8 @@ export default async function SignupPage({
           ) })
         }
       >
-        {inviteOnly && !inviteWorkspace ? (
-          <div className="rounded-lg bg-muted px-4 py-3">
-            <p className="text-sm font-medium text-foreground">
-              {t("inviteOnly")}
-            </p>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              {t("inviteHelp")}
-            </p>
-          </div>
+        {closed ? (
+          <AuthNotice>{t("inviteHelp")}</AuthNotice>
         ) : (
           <SignupForm
             googleEnabled={googleEnabled && !inviteWorkspace}

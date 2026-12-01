@@ -2,11 +2,10 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Eye, PencilLine, ShieldAlert, ShieldCheck } from "lucide-react";
 
 import { getAuthBranding } from "@/features/auth/branding.server";
 import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
-import { AuthBrandLockup } from "@/app/(auth)/_components/auth-shell";
+import { AuthShell } from "@/app/(auth)/_components/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -52,6 +51,7 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
     const reason = params.get("request_error_reason");
     body = (
       <MessageCard
+        backLabel={msg("action.back")}
         title={msg("request.title")}
         message={
           reason && Object.hasOwn(REQUEST_REASON_KEYS, reason)
@@ -69,7 +69,7 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
       const reasonKey = validation.kind === "page" && Object.hasOwn(REQUEST_REASON_KEYS, validation.reason)
         ? REQUEST_REASON_KEYS[validation.reason]!
         : errorKey;
-      body = <MessageCard title={msg("request.title")} message={msg(reasonKey)} />;
+      body = <MessageCard title={msg("request.title")} message={msg(reasonKey)} backLabel={msg("action.back")} />;
     } else {
       const ctx = await getWorkspaceContextOrNull();
       if (!ctx) {
@@ -94,20 +94,13 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
     }
   }
 
-  return (
-    <div className="flex min-h-screen flex-col">
-      <header className="flex justify-center px-8 pb-6 pt-10">
-        <AuthBrandLockup branding={branding} />
-      </header>
-      <main className="flex flex-1 items-start justify-center px-6 pb-20 sm:items-center">{body}</main>
-    </div>
-  );
+  return <AuthShell branding={branding}>{body}</AuthShell>;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="auth-card-enter w-full max-w-[500px]">
-      <div className="rounded-2xl border border-hairline bg-pure-snow px-6 py-8 shadow-[0_8px_30px_rgba(23,23,23,0.06)] sm:px-9 sm:py-10">
+      <div className="rounded-[var(--radius-card)] bg-pure-snow px-6 py-8 shadow-[var(--shadow-card)] sm:px-8">
         {children}
       </div>
     </div>
@@ -164,7 +157,7 @@ function ConsentCard({
             <p className="truncate text-[15px] font-semibold text-near-ink">{client.name}</p>
             {client.known ? (
               <StatusPill size="sm" tone="success">
-                <ShieldCheck className="size-3" /> {msg("app.known")}
+                {msg("app.known")}
               </StatusPill>
             ) : (
               <StatusPill size="sm" tone="warning">
@@ -176,7 +169,7 @@ function ConsentCard({
         </div>
       </div>
 
-      <h1 className="mt-6 font-display text-[24px] leading-tight tracking-tight text-near-ink">
+      <h1 className="mt-6 font-display text-[26px] leading-8 tracking-tight text-near-ink">
         {msg("app.allow", { client: client.name, workspace: workspaceName } as never)}
       </h1>
       <p className="mt-1.5 text-sm text-soft-ink">
@@ -197,15 +190,12 @@ function ConsentCard({
       ) : null}
 
       <div className="mt-6 space-y-5">
-        <ScopeGroup icon={<Eye className="size-3.5" />} heading={msg("scope.read")} items={reads} msg={msg} />
-        <ScopeGroup icon={<PencilLine className="size-3.5" />} heading={msg("scope.write")} items={writes} msg={msg} />
+        <ScopeGroup heading={msg("scope.read")} items={reads} msg={msg} />
+        <ScopeGroup heading={msg("scope.write")} items={writes} msg={msg} />
       </div>
 
-      <p className="mt-6 flex gap-2 text-[12.5px] leading-snug text-soft-ink">
-        <ShieldAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-        <span>
-          {msg("data_warning", { client: client.name } as never)}
-        </span>
+      <p className="mt-6 text-caption text-soft-ink">
+        {msg("data_warning", { client: client.name } as never)}
       </p>
 
       <form action="/oauth/consent/decision" method="post" className="mt-7 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
@@ -224,12 +214,10 @@ function ConsentCard({
 }
 
 function ScopeGroup({
-  icon,
   heading,
   items,
   msg,
 }: {
-  icon: React.ReactNode;
   heading: string;
   items: ReturnType<typeof describeScopes>;
   msg: (key: string, values?: Record<string, string>) => string;
@@ -237,10 +225,7 @@ function ScopeGroup({
   if (items.length === 0) return null;
   return (
     <section aria-label={heading}>
-      <h2 className="mb-2 flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wide text-soft-ink">
-        {icon}
-        {heading}
-      </h2>
+      <h2 className="mb-2 text-small font-medium text-near-ink">{heading}</h2>
       <ul className="divide-y divide-hairline overflow-hidden rounded-xl bg-card-inset">
         {items.map((item) => (
           <li key={item.scope} className="px-4 py-3">
@@ -253,12 +238,29 @@ function ScopeGroup({
   );
 }
 
-function MessageCard({ title, message, action }: { title: string; message: string; action?: React.ReactNode }) {
+function MessageCard({
+  title,
+  message,
+  action,
+  backLabel,
+}: {
+  title: string;
+  message: string;
+  action?: React.ReactNode;
+  backLabel: string;
+}) {
   return (
     <Shell>
-      <h1 className="font-display text-[24px] leading-tight tracking-tight text-near-ink">{title}</h1>
-      <p className="mt-2 text-sm text-soft-ink">{message}</p>
-      {action ? <div className="mt-6">{action}</div> : null}
+      <h1 className="font-display text-[26px] leading-8 tracking-tight text-near-ink">{title}</h1>
+      <p className="mt-2 text-body text-soft-ink">{message}</p>
+      <div className="mt-6">
+        {action ?? (
+          // Every error state has a way out.
+          <Button asChild variant="outline">
+            <Link href="/dashboard">{backLabel}</Link>
+          </Button>
+        )}
+      </div>
     </Shell>
   );
 }
@@ -275,5 +277,5 @@ function BlockedCard({ block, msg }: { block: ConsentBlock; msg: (key: string, v
         <Link href="/change-password">{msg("action.password")}</Link>
       </Button>
     ) : undefined;
-  return <MessageCard title={msg(copy.title)} message={msg(copy.body)} action={action} />;
+  return <MessageCard title={msg(copy.title)} message={msg(copy.body)} action={action} backLabel={msg("action.back")} />;
 }
