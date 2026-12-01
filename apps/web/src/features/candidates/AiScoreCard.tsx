@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useSyncExternalStore, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { FileText, RefreshCw } from "lucide-react";
@@ -105,6 +105,36 @@ function ScoreRing({ score, compact = false }: { score: number; compact?: boolea
   );
 }
 
+/**
+ * Applications being scored in this tab. The page has more than one
+ * "Regenerate" control per application; while one runs, every control for that
+ * application shows it as busy and further clicks are ignored instead of
+ * queueing another evaluation.
+ */
+const scoringApplications = new Set<string>();
+const scoringListeners = new Set<() => void>();
+
+function setScoring(applicationId: string, scoring: boolean) {
+  if (scoring) scoringApplications.add(applicationId);
+  else scoringApplications.delete(applicationId);
+  for (const listener of scoringListeners) listener();
+}
+
+function subscribeScoring(listener: () => void) {
+  scoringListeners.add(listener);
+  return () => {
+    scoringListeners.delete(listener);
+  };
+}
+
+function useIsScoring(applicationId: string) {
+  return useSyncExternalStore(
+    subscribeScoring,
+    () => scoringApplications.has(applicationId),
+    () => false,
+  );
+}
+
 function GenerateButton({
   applicationId,
   hasEvaluation,
@@ -119,23 +149,33 @@ function GenerateButton({
 }) {
   const t = useTranslations("features.candidates.AiScoreCard");
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isTransitionPending, startTransition] = useTransition();
+  const isScoring = useIsScoring(applicationId);
+  const isPending = isTransitionPending || isScoring;
 
   function run() {
+    if (scoringApplications.has(applicationId)) return;
+    setScoring(applicationId, true);
     startTransition(async () => {
-      const result = await withKeyLock(`application:${applicationId}`, () =>
-        generateAiEvaluationAction({ applicationId }),
-      );
-      if (!result.success) {
-        toast.error(result.error);
-        return;
+      try {
+        const result = await withKeyLock(`application:${applicationId}`, () =>
+          generateAiEvaluationAction({ applicationId }),
+        );
+        if (!result.success) {
+          toast.error(result.error);
+          return;
+        }
+        if (result.unchanged) {
+          toast.info(t("evaluationUpToDate"));
+        } else if (result.aiFellBack) {
+          toast.warning(t("scoredWithRules"));
+        } else {
+          toast.success(aiConfigured ? t("aiEvaluationReady") : t("automaticEvaluationReady"));
+        }
+        (router as { refresh?: () => void }).refresh?.();
+      } finally {
+        setScoring(applicationId, false);
       }
-      if (result.aiFellBack) {
-        toast.warning(t("scoredWithRules"));
-      } else {
-        toast.success(aiConfigured ? t("aiEvaluationReady") : t("automaticEvaluationReady"));
-      }
-      (router as { refresh?: () => void }).refresh?.();
     });
   }
 

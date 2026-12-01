@@ -4262,6 +4262,7 @@
         "scoredWithRules": "Score calculé avec les règles intégrées de Harly, car le fournisseur d’IA n’a pas renvoyé de réponse exploitable.",
         "aiEvaluationReady": "Évaluation IA prête",
         "automaticEvaluationReady": "Évaluation automatique prête",
+        "evaluationUpToDate": "Déjà à jour : le profil et le poste n’ont pas changé depuis la dernière évaluation.",
         "regenerate": "Régénérer",
         "scoring": "Notation…",
         "scoringLoading": "Notation en cours",

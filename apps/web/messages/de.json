@@ -4262,6 +4262,7 @@
         "scoredWithRules": "Mit den integrierten Regeln von Harly bewertet, weil der KI-Anbieter keine verwertbare Antwort geliefert hat.",
         "aiEvaluationReady": "KI-Bewertung bereit",
         "automaticEvaluationReady": "Automatische Bewertung bereit",
+        "evaluationUpToDate": "Bereits aktuell: Profil und Stelle haben sich seit der letzten Bewertung nicht geändert.",
         "regenerate": "Neu erstellen",
         "scoring": "Wird bewertet…",
         "scoringLoading": "Bewertung läuft",

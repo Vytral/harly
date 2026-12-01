@@ -4262,6 +4262,7 @@
         "scoredWithRules": "Scored with Harly's built-in rules because the AI provider didn't return a usable answer.",
         "aiEvaluationReady": "AI evaluation ready",
         "automaticEvaluationReady": "Automatic evaluation ready",
+        "evaluationUpToDate": "Already up to date: the profile and job haven't changed since the last evaluation.",
         "regenerate": "Regenerate",
         "scoring": "Scoring…",
         "scoringLoading": "Scoring",

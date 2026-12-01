@@ -4262,6 +4262,7 @@
         "scoredWithRules": "Puntuado con las reglas integradas de Harly porque el proveedor de IA no devolvió una respuesta utilizable.",
         "aiEvaluationReady": "Evaluación con IA lista",
         "automaticEvaluationReady": "Evaluación automática lista",
+        "evaluationUpToDate": "Ya está al día: el perfil y el puesto no han cambiado desde la última evaluación.",
         "regenerate": "Regenerar",
         "scoring": "Puntuando…",
         "scoringLoading": "Puntuando",

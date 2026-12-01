@@ -4262,6 +4262,7 @@
         "scoredWithRules": "Gescoord met de ingebouwde regels van Harly, omdat de AI-provider geen bruikbaar antwoord gaf.",
         "aiEvaluationReady": "AI-beoordeling klaar",
         "automaticEvaluationReady": "Automatische beoordeling klaar",
+        "evaluationUpToDate": "Al up-to-date: het profiel en de vacature zijn sinds de laatste beoordeling niet gewijzigd.",
         "regenerate": "Opnieuw genereren",
         "scoring": "Scoren…",
         "scoringLoading": "Scoren",
