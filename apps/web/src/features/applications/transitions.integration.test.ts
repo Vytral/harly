@@ -453,6 +453,47 @@ describe.skipIf(!runPipelineIntegration)("application transitions (database)", (
         .where(eq(jobStages.id, fx.stages.offer!.id));
     });
 
+    it("lets the caller decide: dashboard moves send only when asked, REST/automations keep the stage setting", async () => {
+      const move = async (notifyCandidate?: boolean) => {
+        mail.sendPipelineEmails.mockClear();
+        const { applicationId } = await newApplication(fx.stages.applied!.id);
+        await transitionApplications({
+          workspaceId: fx.workspaceId,
+          actor,
+          applicationIds: [applicationId],
+          transition: {
+            kind: "move",
+            toStageId: fx.stages.interview!.id,
+            ...(notifyCandidate === undefined ? {} : { notifyCandidate }),
+          },
+        });
+        return emailsSent();
+      };
+      expect(await move(false)).toEqual([]);
+      expect(await move(true)).toEqual([expect.objectContaining({ type: "stage", stageName: "Interview" })]);
+      // The API contract is unchanged: no explicit choice, the stage setting decides.
+      expect(await move()).toEqual([expect.objectContaining({ type: "stage", stageName: "Interview" })]);
+    });
+
+    it("an opt-in still needs the stage toggle", async () => {
+      await db
+        .update(jobStages)
+        .set({ emailConfig: { candidateUpdatesEnabled: false } })
+        .where(eq(jobStages.id, fx.stages.offer!.id));
+      const { applicationId } = await newApplication(fx.stages.applied!.id);
+      await transitionApplications({
+        workspaceId: fx.workspaceId,
+        actor,
+        applicationIds: [applicationId],
+        transition: { kind: "move", toStageId: fx.stages.offer!.id, notifyCandidate: true },
+      });
+      expect(emailsSent()).toEqual([]);
+      await db
+        .update(jobStages)
+        .set({ emailConfig: { candidateUpdatesEnabled: true } })
+        .where(eq(jobStages.id, fx.stages.offer!.id));
+    });
+
     it("clears the rejection fields when a move leaves a rejected stage", async () => {
       const { applicationId } = await newApplication(fx.stages.screening!.id);
       await transitionApplications({

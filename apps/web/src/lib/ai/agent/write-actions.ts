@@ -1153,6 +1153,8 @@ const HANDLERS = {
         fromStageId: null,
         toStageId: input.toStageId,
         workspaceId: ctx.workspaceId,
+        // A move the assistant makes is quiet, like a manual one.
+        notifyCandidate: false,
       });
       return {
         success: res.success,
@@ -2052,6 +2054,7 @@ export async function undoAgentWriteAction(
             fromStageId: undo.expectedCurrentStageId,
             toStageId: undo.previousStageId,
             workspaceId: context.organization.id,
+            notifyCandidate: false,
           })
         : undo.kind === "deleteTask"
           ? await deleteTask(undo.taskId, undo.expectedUpdatedAt)

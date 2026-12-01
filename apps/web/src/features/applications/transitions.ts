@@ -130,7 +130,12 @@ export type ApplicationTransition =
       rejection?: RejectionInput;
       /** Routed into a hired stage: see the `hire` transition. */
       withoutOfferReason?: string;
-      /** `false` suppresses the stage-change email the stage settings allow. */
+      /**
+       * The stage-change email (forward moves into a stage that offers it).
+       * `true` sends it, `false` suppresses it, omitted lets the stage setting
+       * decide (REST, MCP, automations). The dashboard always passes the
+       * recruiter's choice, quiet by default.
+       */
       notifyCandidate?: boolean;
     }
   | {
