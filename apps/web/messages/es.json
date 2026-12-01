@@ -9063,8 +9063,8 @@
         "taglineHelp": "Opcional. Se muestra en tu página de empleo pública.",
         "defaultBanner": "Banner predeterminado",
         "defaultBannerHint": "Banner de respaldo para tu página de empleo · 1500×500",
-        "hideHarlyTitle": "Quitar la marca de Harly de los correos",
-        "hideHarlyDescription": "Oculta el crédito “Con tecnología de Harly” del pie de los correos de invitación, notificación y candidatos."
+        "hideHarlyTitle": "Quitar la marca de Harly",
+        "hideHarlyDescription": "Oculta “Con tecnología de Harly” en todo lo que ven los candidatos: página de empleo, páginas de ofertas, formulario de solicitud, portal del candidato y su acceso, páginas legales, página de firma y correos."
       },
       "discordConnectPanel": {
         "connected": "Conectado",

@@ -9063,8 +9063,8 @@
         "taglineHelp": "Opcional. Exibido na sua página pública de carreiras.",
         "defaultBanner": "Banner padrão",
         "defaultBannerHint": "Banner de reserva da página de carreiras · 1500×500",
-        "hideHarlyTitle": "Remover a marca Harly dos e-mails",
-        "hideHarlyDescription": "Oculta o crédito \"Powered by Harly\" no rodapé dos e-mails de convite, notificação e candidato."
+        "hideHarlyTitle": "Remover a marca Harly",
+        "hideHarlyDescription": "Oculta \"Powered by Harly\" em tudo o que os candidatos veem: página de carreiras, páginas de vagas, formulário de candidatura, portal do candidato e seu login, páginas legais, página de assinatura e e-mails."
       },
       "discordConnectPanel": {
         "connected": "Conectado",

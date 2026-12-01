@@ -9063,8 +9063,8 @@
         "taglineHelp": "Optional. Wird auf deiner öffentlichen Karriereseite angezeigt.",
         "defaultBanner": "Standard-Banner",
         "defaultBannerHint": "Ersatz-Banner für deine Karriereseite · 1500×500",
-        "hideHarlyTitle": "Harly-Branding aus E-Mails entfernen",
-        "hideHarlyDescription": "Blendet den Hinweis „Powered by Harly“ in der Fußzeile von Einladungs-, Benachrichtigungs- und Kandidaten-E-Mails aus."
+        "hideHarlyTitle": "Harly-Branding entfernen",
+        "hideHarlyDescription": "Blendet „Powered by Harly“ überall aus, wo Kandidaten es sehen: Karriereseite, Stellenseiten, Bewerbungsformular, Kandidatenportal samt Anmeldung, Rechtsseiten, Signaturseite und E-Mails."
       },
       "discordConnectPanel": {
         "connected": "Verbunden",

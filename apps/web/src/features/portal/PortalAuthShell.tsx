@@ -9,7 +9,12 @@ import { AuthCard } from "@/app/(auth)/_components/auth-shell";
 import { LanguageSelector } from "@/i18n/LanguageSelector";
 import { getSinglePortalWorkspace } from "@/lib/portal-auth";
 
-export type PortalAuthBrand = { name: string; logo: string | null; tagline: string | null };
+export type PortalAuthBrand = {
+  name: string;
+  logo: string | null;
+  tagline: string | null;
+  hideHarlyBranding: boolean;
+};
 
 /** The company a candidate signs in to: name, square logo and tagline. */
 export async function getPortalAuthBrand(): Promise<PortalAuthBrand | null> {
@@ -20,19 +25,21 @@ export async function getPortalAuthBrand(): Promise<PortalAuthBrand | null> {
       name: organization.name,
       logo: organization.logo,
       tagline: workspaceSettings.tagline,
+      hideHarlyBranding: workspaceSettings.hideHarlyBranding,
     })
     .from(organization)
     .leftJoin(workspaceSettings, eq(workspaceSettings.organizationId, organization.id))
     .where(eq(organization.id, workspace.id))
     .limit(1);
-  return row ?? null;
+  return row ? { ...row, hideHarlyBranding: row.hideHarlyBranding ?? false } : null;
 }
 
 /**
  * The one chrome for candidate sign-in screens (login, access code, magic
  * link, password reset): the company's logo and name above a centred card on
  * the warm paper canvas, the same card and fields as the staff screens, and a
- * quiet "Powered by Harly" line. Every state keeps a way back to sign in.
+ * quiet "Powered by Harly" line unless the workspace removed Harly branding.
+ * Every state keeps a way back to sign in.
  */
 export async function PortalAuthShell({
   brand,
@@ -84,9 +91,11 @@ export async function PortalAuthShell({
         >
           {children}
         </AuthCard>
-        <p className="mt-8 text-caption text-soft-ink">
-          {t.rich("poweredBy", { b: (chunks) => <span className="font-medium text-near-ink">{chunks}</span> })}
-        </p>
+        {brand?.hideHarlyBranding ? null : (
+          <p className="mt-8 text-caption text-soft-ink">
+            {t.rich("poweredBy", { b: (chunks) => <span className="font-medium text-near-ink">{chunks}</span> })}
+          </p>
+        )}
       </main>
     </div>
   );

@@ -478,6 +478,7 @@ export function JoinTemplate({
             iconRounded="rounded-full"
             portalEnabled={portalEnabled}
             legalBasePath={`${base}/legal`}
+            hideHarlyBranding={workspace.hideHarlyBranding}
           />
         </div>
       </footer>

@@ -9063,8 +9063,8 @@
         "taglineHelp": "Optioneel. Wordt getoond op je openbare werkenbijpagina.",
         "defaultBanner": "Standaardbanner",
         "defaultBannerHint": "Terugvalbanner voor je werkenbijpagina · 1500×500",
-        "hideHarlyTitle": "Harly-branding verwijderen uit e-mails",
-        "hideHarlyDescription": "Verbergt de voettekst ‘Powered by Harly’ in uitnodigings-, meldings- en kandidaatmails."
+        "hideHarlyTitle": "Harly-branding verwijderen",
+        "hideHarlyDescription": "Verbergt ‘Powered by Harly’ overal waar kandidaten het zien: vacaturesite, vacaturepagina’s, sollicitatieformulier, kandidatenportaal en de aanmelding daarvan, juridische pagina’s, ondertekeningspagina en e-mails."
       },
       "discordConnectPanel": {
         "connected": "Verbonden",

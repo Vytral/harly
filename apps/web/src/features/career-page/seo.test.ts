@@ -30,6 +30,7 @@ describe("career page SEO", () => {
         legalConfigured: false,
         consentCheckboxText: null,
         legalPages: null,
+        hideHarlyBranding: false,
       },
       normalizeCareerPageConfig({}),
     );
@@ -55,6 +56,7 @@ describe("career page SEO", () => {
         legalConfigured: false,
         consentCheckboxText: null,
         legalPages: null,
+        hideHarlyBranding: false,
       },
       normalizeCareerPageConfig({}),
     );

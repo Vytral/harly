@@ -26,6 +26,8 @@ export type WorkspaceBoardBranding = {
   legalConfigured: boolean;
   consentCheckboxText: string | null;
   legalPages: Record<string, string> | null;
+  /** Hide "Powered by Harly" on every candidate-facing surface. */
+  hideHarlyBranding: boolean;
 };
 
 const hexColor = z

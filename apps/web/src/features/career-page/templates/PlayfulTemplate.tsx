@@ -337,6 +337,7 @@ export function PlayfulTemplate({
             maxWidth="max-w-5xl"
             portalEnabled={portalEnabled}
             legalBasePath={boardRoot === "/" ? "/legal" : `${boardRoot}/legal`}
+            hideHarlyBranding={workspace.hideHarlyBranding}
           />
         </div>
       </footer>

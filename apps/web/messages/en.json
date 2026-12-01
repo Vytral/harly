@@ -9063,8 +9063,8 @@
         "taglineHelp": "Optional. Shown on your public careers page.",
         "defaultBanner": "Default banner",
         "defaultBannerHint": "Fallback banner for your careers page · 1500×500",
-        "hideHarlyTitle": "Remove Harly branding from emails",
-        "hideHarlyDescription": "Hides the \"Powered by Harly\" footer credit on invite, notification and candidate emails."
+        "hideHarlyTitle": "Remove Harly branding",
+        "hideHarlyDescription": "Hides “Powered by Harly” everywhere candidates see it: careers page, job pages, application form, candidate portal and its sign-in, legal pages, signing page and emails."
       },
       "discordConnectPanel": {
         "connected": "Connected",

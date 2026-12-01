@@ -9063,8 +9063,8 @@
         "taglineHelp": "Facultatif. Affiché sur votre page carrières publique.",
         "defaultBanner": "Bannière par défaut",
         "defaultBannerHint": "Bannière de secours pour votre page carrières · 1500×500",
-        "hideHarlyTitle": "Retirer la mention Harly des e-mails",
-        "hideHarlyDescription": "Masque le crédit « Propulsé par Harly » en pied de page des e-mails d’invitation, de notification et des e-mails destinés aux candidats."
+        "hideHarlyTitle": "Retirer la mention Harly",
+        "hideHarlyDescription": "Masque « Propulsé par Harly » partout où les candidats le voient : page carrières, pages d’offres, formulaire de candidature, portail candidat et sa connexion, pages légales, page de signature et e-mails."
       },
       "discordConnectPanel": {
         "connected": "Connecté",
