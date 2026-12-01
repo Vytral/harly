@@ -7699,7 +7699,8 @@
         "remove": "Remove",
         "nounSingular": "candidate",
         "nounPlural": "candidates",
-        "bulkCandidates": "{count, plural, one {# candidate} other {# candidates}}"
+        "bulkCandidates": "{count, plural, one {# candidate} other {# candidates}}",
+        "browseCandidates": "Browse candidates"
       }
     },
     "portal": {

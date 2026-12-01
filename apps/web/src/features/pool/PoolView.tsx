@@ -199,6 +199,7 @@ export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
         icon={Bookmark}
         title={t("emptyTitle")}
         description={t("emptyDescription")}
+        action={{ href: "/dashboard/candidates", label: t("browseCandidates") }}
       />
     );
   }
