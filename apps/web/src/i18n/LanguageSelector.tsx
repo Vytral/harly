@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "@/lib/notification-island/toast";
 import {
   Card,
   CardContent,
@@ -46,19 +47,25 @@ function CompactLanguageSelector() {
   );
 }
 
-/** Account page card: same structure as the email language card, with an explicit save. */
+/** Account page card: the language applies as soon as it is picked. */
 function LanguageCard() {
   const t = useTranslations("language");
   const locale = useLocale();
   const router = useRouter();
   const [value, setValue] = useState<string>(locale);
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState(false);
 
-  function save() {
-    setError(false);
+  function choose(next: string) {
+    const previous = value;
+    setValue(next);
     startTransition(async () => {
-      try { await setLocale(value); router.refresh(); } catch { setError(true); }
+      try {
+        await setLocale(next);
+        router.refresh();
+      } catch {
+        setValue(previous);
+        toast.error(t("error"));
+      }
     });
   }
 
@@ -68,23 +75,20 @@ function LanguageCard() {
         <CardTitle className="text-base">{t("title")}</CardTitle>
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3 px-6 py-5">
+      <CardContent className="space-y-2 px-6 py-5">
         <label htmlFor="harly-language" className="block text-sm font-medium">{t("label")}</label>
-        <div className="flex flex-wrap items-center gap-3">
-          <select
-            id="harly-language"
-            value={value}
-            disabled={pending}
-            onChange={(event) => { setValue(event.target.value); setError(false); }}
-            className="min-h-10 min-w-56 rounded-md border bg-background px-3 py-2 text-sm"
-          >
-            {locales.map((item) => <option key={item} value={item} lang={item}>{names[item]}</option>)}
-          </select>
-          <Button type="button" onClick={save} disabled={pending || value === locale}>
-            {pending ? t("saving") : t("save")}
-          </Button>
-        </div>
-        {error && <p role="alert" className="text-sm text-danger-rust">{t("error")}</p>}
+        <Select value={value} disabled={pending} onValueChange={choose}>
+          <SelectTrigger id="harly-language" className="min-w-56 sm:w-72">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {locales.map((item) => (
+              <SelectItem key={item} value={item} lang={item}>
+                {names[item]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </CardContent>
     </Card>
   );

@@ -18,8 +18,6 @@
     "title": "Interface language",
     "description": "Choose the language Harly uses for menus, pages and messages in this browser.",
     "label": "Language",
-    "save": "Save language",
-    "saving": "Saving…",
     "error": "Could not save your language. Try again."
   },
   "shell": {
@@ -2029,8 +2027,6 @@
     "description": "Choose the language used for Harly system emails sent to you.",
     "label": "Send system emails in",
     "noPreference": "No preference (English fallback)",
-    "save": "Save preference",
-    "saving": "Saving…",
     "saved": "Email language preference saved.",
     "saveError": "Could not save email language preference.",
     "demoLocked": "Email language preferences cannot be changed in the demo.",
@@ -3300,9 +3296,10 @@
         "sessionRevoked": "Session revoked.",
         "sessionRevokeFailed": "Could not revoke session.",
         "otherSessionsRevoked": "Other sessions revoked.",
-        "accountIdCopied": "Account ID copied.",
         "uploadPrepareFailed": "Could not prepare the upload.",
-        "uploadRetryFailed": "Upload failed. Try again."
+        "uploadRetryFailed": "Upload failed. Try again.",
+        "tabPreferences": "Preferences",
+        "availabilityOff": "Not available"
       }
     },
     "applications": {
