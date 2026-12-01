@@ -48,6 +48,7 @@ export default async function PortalDashboardPage() {
         description: workspaceSettings.description,
         websiteUrl: workspaceSettings.websiteUrl,
         showStatus: workspaceSettings.portalShowApplicationStatus,
+        showHiringTeam: workspaceSettings.portalShowHiringTeam,
       })
       .from(workspaceSettings)
       .where(eq(workspaceSettings.organizationId, session.workspaceId))
@@ -75,6 +76,7 @@ export default async function PortalDashboardPage() {
   ]);
 
   const showStages = settings?.showStatus !== false;
+  const showHiringTeam = settings?.showHiringTeam === true;
   const orgName = org?.name ?? t("companyFallback");
   const applications = await listPortalApplications({
     workspaceId: session.workspaceId,
@@ -87,7 +89,7 @@ export default async function PortalDashboardPage() {
   const scans = await Promise.all(
     active.map(async (application) => {
       const [interviews, offer, requests] = await Promise.all([
-        getPortalApplicationInterviews(application.id),
+        getPortalApplicationInterviews(application.id, { showHiringTeam }),
         getPortalApplicationOffer({
           applicationId: application.id,
           candidateId: session.candidateId,

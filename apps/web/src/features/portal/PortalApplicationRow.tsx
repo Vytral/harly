@@ -67,19 +67,17 @@ export async function PortalApplicationRow({
               ? t("metaApplied", { meta, date: appliedOn })
               : t("applied", { date: appliedOn })}
           </p>
-          {application.stages.length > 0 && showStages ? (
+          {progress.steps.length > 0 ? (
             <div className="mt-3 flex items-center gap-3">
               <PortalStageProgress
-                stages={application.stages}
-                currentStageId={visibleStageId}
+                steps={progress.steps}
+                currentIndex={progress.currentIndex}
                 status={application.status}
                 variant="compact"
                 className="max-w-56"
               />
-              <span className={closed ? "shrink-0 text-[12px] text-soft-ink" : "shrink-0 text-[12px] font-medium text-foreground"}>
-                {progress.step && application.status === "active"
-                  ? t("stepProgress", { stage: progress.currentStageName ?? "", step: progress.step, total: progress.total })
-                  : progress.headline}
+              <span className={closed ? "shrink-0 text-caption text-soft-ink" : "shrink-0 text-caption font-medium text-near-ink"}>
+                {application.status === "active" ? (progress.currentStepLabel ?? progress.headline) : progress.headline}
               </span>
             </div>
           ) : null}

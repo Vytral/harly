@@ -912,6 +912,7 @@
     },
     "interview": {
       "with": "With {name}",
+      "withHiringTeam": "With the hiring team",
       "addToCalendar": "Add to calendar",
       "duration": "{count, plural, one {# min} other {# min}}",
       "phone": "Phone call",
@@ -2708,7 +2709,6 @@
         "activityInterviewScheduled": "{title} scheduled",
         "activityOffer": "Offer received!",
         "activityRejected": "Application not selected",
-        "stepOf": "Step {step} of {total}",
         "interviewsHeading": "Interviews",
         "noUpcoming": "Nothing scheduled yet. When {company} books an interview it shows up here, with a link to join and a one-click calendar invite.",
         "noInterviews": "No interviews for this application.",
@@ -7691,8 +7691,7 @@
       },
       "PortalApplicationRow": {
         "applied": "Applied {date}",
-        "metaApplied": "{meta} · Applied {date}",
-        "stepProgress": "{stage} · {step}/{total}"
+        "metaApplied": "{meta} · Applied {date}"
       },
       "PortalAvatarEdit": {
         "viewPhoto": "View photo",
@@ -11017,8 +11016,16 @@
         "reviewLabel": "In review",
         "reviewBody": "{org} has your application. You'll hear back here and by email when there's an update.",
         "inProgressLabel": "In progress",
-        "firstStepBody": "{org} has your application and is reviewing it. You'll hear back here and by email.",
-        "laterStepBody": "You're at step {step} of {total}. {org} will reach out with next steps."
+        "stepApplied": "Application received",
+        "stepScreening": "In review",
+        "stepInterview": "Interviewing",
+        "stepOffer": "Offer",
+        "stepHired": "Hired",
+        "appliedBody": "{org} has your application and is reviewing it. You'll hear back here and by email.",
+        "screeningBody": "{org} is looking at your application in more detail. You'll hear back here and by email.",
+        "interviewBody": "You're in the interviews. {org} will be in touch to schedule the next conversation or share an update.",
+        "offerBody": "{org} has sent you an offer. Read it below and reply when you're ready.",
+        "laterStepBody": "{org} will reach out with next steps."
       }
     },
     "careerPage": {

@@ -147,7 +147,10 @@ export default async function ApplicationDetailPage({
   if (!appRow) notFound();
 
   const [settingsRow] = await db
-    .select({ showStatus: workspaceSettings.portalShowApplicationStatus })
+    .select({
+      showStatus: workspaceSettings.portalShowApplicationStatus,
+      showHiringTeam: workspaceSettings.portalShowHiringTeam,
+    })
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, session.workspaceId))
     .limit(1);
@@ -155,7 +158,9 @@ export default async function ApplicationDetailPage({
 
   const [stagesByJob, interviewsList, orgName] = await Promise.all([
     showStatus ? listPortalJobStages([appRow.jobId]) : Promise.resolve(new Map()),
-    getPortalApplicationInterviews(appRow.id),
+    getPortalApplicationInterviews(appRow.id, {
+      showHiringTeam: settingsRow?.showHiringTeam === true,
+    }),
     getPortalOrganizationName(session.workspaceId),
   ]);
   const stages = stagesByJob.get(appRow.jobId) ?? [];
@@ -248,25 +253,16 @@ export default async function ApplicationDetailPage({
 
         {/* Where it stands: one status card with the plain-language summary. */}
         <section aria-labelledby="status-title" className="rounded-2xl border border-hairline bg-card p-5 sm:p-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 id="status-title" className="text-[20px] font-semibold tracking-tight text-near-ink">
-              {progress.headline}
-            </h2>
-            {progress.step && status === "active" ? (
-              <span className="text-[13px] tabular-nums text-soft-ink">
-                {t("stepOf", { step: progress.step, total: progress.total })}
-              </span>
-            ) : null}
-          </div>
-          <p className="mt-1.5 max-w-2xl text-[14px] leading-6 text-soft-ink">{progress.body}</p>
-          {stages.length > 0 ? (
-            <PortalStageProgress
-              stages={stages}
-              currentStageId={visibleStageId}
-              status={status}
-              className="mt-5"
-            />
-          ) : null}
+          <h2 id="status-title" className="text-heading font-semibold text-near-ink">
+            {progress.headline}
+          </h2>
+          <p className="mt-1 max-w-2xl text-body text-soft-ink">{progress.body}</p>
+          <PortalStageProgress
+            steps={progress.steps}
+            currentIndex={progress.currentIndex}
+            status={status}
+            className="mt-5"
+          />
         </section>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">

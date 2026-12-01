@@ -131,7 +131,9 @@ function AddToCalendar({ interview, orgName }: { interview: PortalInterviewItemD
     start: interview.scheduledAt,
     durationMins: interview.durationMins,
     location: meetingLink(interview) ?? address(interview),
-    description: interview.interviewerName ? t("with", { name: interview.interviewerName }) : null,
+    description: interview.interviewerName
+      ? t("with", { name: interview.interviewerName })
+      : t("withHiringTeam"),
   };
 
   function downloadIcs() {
@@ -315,7 +317,9 @@ export function PortalInterviewItem({
                 ) : null}
                 {t("with", { name: interview.interviewerName })}
               </span>
-            ) : null}
+            ) : (
+              <span>{t("withHiringTeam")}</span>
+            )}
           </div>
           {interview.candidateMessage ? (
             <p className="mt-2 whitespace-pre-line rounded-lg bg-card-inset px-3 py-2 text-[13px] text-soft-ink">
