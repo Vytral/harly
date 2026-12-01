@@ -20,6 +20,56 @@ Only [published jobs](/product/jobs) show on the career page. Drafts, closed,
 and archived jobs stay off it. Each listing shows the title, department,
 location, and the description you wrote on the job.
 
+## Public addresses
+
+Harly serves the career page from the root of `HARLY_URL`. With
+`HARLY_URL=https://careers.example.com`:
+
+| Page | Address |
+| --- | --- |
+| Career page | `https://careers.example.com/` |
+| Job page | `https://careers.example.com/jobs/<job-slug>` |
+| Application form | `https://careers.example.com/apply/<job-slug>` |
+| Legal pages | `https://careers.example.com/legal/<page>` |
+
+These are the addresses Harly shares everywhere: **Copy link** and **Share**
+on a job, candidate emails, the API (`hostedJobUrl`, `hostedApplyUrl` and
+`boardUrl`), the MCP server and the embed widget.
+
+The root belongs to one workspace: the first workspace created on the
+instance. On an instance with several workspaces, every other workspace keeps
+its career page under `/board/<workspace-slug>`, with its jobs at
+`/board/<workspace-slug>/jobs/<job-slug>`.
+
+Links to `/board/<workspace-slug>/...` for the root workspace, from earlier
+versions or old search results, redirect permanently (HTTP 308) to the same
+page at the root. The query string is kept, so tracking parameters such as
+`utm_source` survive the redirect.
+
+## Search engines
+
+Harly publishes what search engines need to list your jobs:
+
+- `https://careers.example.com/sitemap.xml` lists the career page and every
+  open job at the addresses above.
+- `https://careers.example.com/robots.txt` allows the career site, blocks the
+  private areas (the app, the API and signed-in portal pages) and points to the
+  sitemap.
+- Each job page declares its canonical address and includes `JobPosting`
+  structured data, so it can appear in Google for Jobs.
+- Search titles and descriptions come from the **SEO** section of the builder,
+  then your workspace description. Turn off **Let search engines index this site** to keep the
+  career page and its jobs out of search results and the sitemap.
+
+Sign-in, sign-up, password reset, invitation and candidate portal sign-in pages
+tell search engines not to index them, so candidates who search for your
+company land on your jobs, not on the staff sign-in. If such a page already
+shows in Google, it drops out after Google crawls it again. To remove it
+sooner, request removal of the URL in Google Search Console.
+
+Candidates who still reach the staff sign-in see a **See open positions** link
+to your career page.
+
 ## Branding
 
 Set the workspace name, logo, and public origin in **Settings → Workspace**.
@@ -167,8 +217,8 @@ Before announcing the career page to candidates, submit a test application:
 
 <Steps>
   <Step title="Open in a private window">
-    Navigate to `https://hiring.example.com/careers` in a private browser window
-    to see it as a candidate would.
+    Open your `HARLY_URL`, for example `https://hiring.example.com/`, in a
+    private browser window to see it as a candidate would.
   </Step>
   <Step title="Submit a test application">
     Choose a published job and submit using a test email address. Fill all
@@ -190,6 +240,7 @@ Before announcing the career page to candidates, submit a test application:
 | --- | --- | --- |
 | No jobs listed | Jobs are in draft or closed state | Publish at least one job |
 | Logo missing | Logo not set in Settings → Workspace | Upload logo file |
+| Google shows the sign-in page for your domain | The page was indexed before Harly marked it `noindex` | Wait for a recrawl, or request removal in Google Search Console |
 | Edits not visible to candidates | Builder shows **Unpublished changes** | Click **Publish changes** or press Cmd+S |
 | Section missing on the public page | Section is off, empty, or unsupported by the template | Turn it on, add content, or switch to a template that supports it |
 | Publish blocked | A field fails validation | Fix the fields counted in the section rail |
