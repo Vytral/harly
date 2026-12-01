@@ -2775,7 +2775,15 @@
         "unavailableTitle": "Portail candidat indisponible",
         "unavailableBody": "Rendez-vous sur la page carrières de l’entreprise à laquelle vous avez postulé, puis ouvrez son portail candidat.",
         "welcomeBack": "Bon retour",
-        "signInSubtitle": "Connectez-vous pour suivre l’avancement de vos candidatures."
+        "signInSubtitle": "Connectez-vous pour suivre l’avancement de vos candidatures.",
+        "fallbackOrgName": "Portail carrières",
+        "fallbackTagline": "Connectez-vous pour suivre vos candidatures et découvrir les opportunités ouvertes.",
+        "fallbackDepartments": {
+          "engineering": "Ingénierie",
+          "design": "Design",
+          "product": "Produit"
+        },
+        "poweredBy": "Propulsé par <b>Harly</b>"
       }
     },
     "portalMagic": {
@@ -2784,7 +2792,8 @@
         "title": "Confirm sign-in",
         "description": "Select the button to sign in to the candidate portal. This link works once.",
         "missingToken": "This sign-in link is incomplete. Request a new one.",
-        "confirm": "Sign in"
+        "confirm": "Sign in",
+        "backToLogin": "Retour à la connexion"
       }
     },
     "portalNotifications": {
@@ -7994,11 +8003,6 @@
       },
       "PortalShellServer": {
         "orgFallback": "Carrières"
-      },
-      "authShell": {
-        "fallbackName": "Portail candidat",
-        "backToSignIn": "Retour à la connexion",
-        "poweredBy": "Propulsé par <b>Harly</b>"
       }
     },
     "rejectionReasons": {

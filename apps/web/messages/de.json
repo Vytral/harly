@@ -2775,7 +2775,15 @@
         "unavailableTitle": "Kandidatenportal nicht verfügbar",
         "unavailableBody": "Geh auf die Karriereseite des Unternehmens, bei dem du dich beworben hast, und öffne dort dessen Kandidatenportal.",
         "welcomeBack": "Willkommen zurück",
-        "signInSubtitle": "Melde dich an, um den Stand deiner Bewerbungen zu sehen."
+        "signInSubtitle": "Melde dich an, um den Stand deiner Bewerbungen zu sehen.",
+        "fallbackOrgName": "Karriereportal",
+        "fallbackTagline": "Melde dich an, um deine Bewerbungen zu verfolgen und offene Chancen zu entdecken.",
+        "fallbackDepartments": {
+          "engineering": "Engineering",
+          "design": "Design",
+          "product": "Produkt"
+        },
+        "poweredBy": "Bereitgestellt von <b>Harly</b>"
       }
     },
     "portalMagic": {
@@ -2784,7 +2792,8 @@
         "title": "Confirm sign-in",
         "description": "Select the button to sign in to the candidate portal. This link works once.",
         "missingToken": "This sign-in link is incomplete. Request a new one.",
-        "confirm": "Sign in"
+        "confirm": "Sign in",
+        "backToLogin": "Zurück zur Anmeldung"
       }
     },
     "portalNotifications": {
@@ -7994,11 +8003,6 @@
       },
       "PortalShellServer": {
         "orgFallback": "Karriere"
-      },
-      "authShell": {
-        "fallbackName": "Kandidatenportal",
-        "backToSignIn": "Zurück zur Anmeldung",
-        "poweredBy": "Bereitgestellt von <b>Harly</b>"
       }
     },
     "rejectionReasons": {

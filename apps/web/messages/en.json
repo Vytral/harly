@@ -2775,7 +2775,15 @@
         "unavailableTitle": "Candidate portal unavailable",
         "unavailableBody": "Go to the careers page of the company you applied to, then open its candidate portal.",
         "welcomeBack": "Welcome back",
-        "signInSubtitle": "Sign in to see where your applications stand."
+        "signInSubtitle": "Sign in to see where your applications stand.",
+        "fallbackOrgName": "Careers Portal",
+        "fallbackTagline": "Sign in to track your applications and explore open opportunities.",
+        "fallbackDepartments": {
+          "engineering": "Engineering",
+          "design": "Design",
+          "product": "Product"
+        },
+        "poweredBy": "Powered by <b>Harly</b>"
       }
     },
     "portalMagic": {
@@ -2784,7 +2792,8 @@
         "title": "Confirm sign-in",
         "description": "Select the button to sign in to the candidate portal. This link works once.",
         "missingToken": "This sign-in link is incomplete. Request a new one.",
-        "confirm": "Sign in"
+        "confirm": "Sign in",
+        "backToLogin": "Back to sign in"
       }
     },
     "portalNotifications": {
@@ -7994,11 +8003,6 @@
       },
       "PortalShellServer": {
         "orgFallback": "Careers"
-      },
-      "authShell": {
-        "fallbackName": "Candidate portal",
-        "backToSignIn": "Back to sign in",
-        "poweredBy": "Powered by <b>Harly</b>"
       }
     },
     "rejectionReasons": {
