@@ -24,7 +24,6 @@ vi.mock("@simplewebauthn/server", () => ({
 vi.mock("@harly/db", () => ({
   db: { select: mocks.select, update: mocks.update },
   passkeys: { credentialId: "credentialId", transports: "transports", userId: "userId", id: "id" },
-  user: { email: "email", id: "userId" },
 }));
 vi.mock("drizzle-orm", () => ({
   eq: mocks.eq,
@@ -165,74 +164,28 @@ describe("passkey login", () => {
     expect(setCookie).not.toMatch(/(?:^|;\s*)token=/);
   });
 
-  function legacyRequest(email: string) {
-    return new Request("https://harly.test/api/passkey/login", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ mode: "legacy-options", email }),
-    }) as never;
-  }
-
-  function mockLegacyRows(rows: { credentialId: string }[]) {
-    mocks.select.mockReturnValueOnce({
-      from: () => ({ innerJoin: () => ({ where: async () => rows }) }),
-    });
-  }
-
-  async function legacyAllowList(email: string, rows: { credentialId: string }[]) {
+  it("offers only discoverable sign-in and never looks credentials up by email", async () => {
     mocks.enforceRateLimit.mockResolvedValue(undefined);
-    mocks.storeChallenge.mockResolvedValue({ id: "legacy-challenge-id" });
-    mocks.generateAuthenticationOptions.mockImplementation(
-      async (input: { allowCredentials: unknown[] }) => ({
-        challenge: "legacy-challenge",
-        allowCredentials: input.allowCredentials,
-      }),
+    mocks.storeChallenge.mockResolvedValue({ id: "challenge-id" });
+    mocks.generateAuthenticationOptions.mockResolvedValue({ challenge: "challenge" });
+
+    const get = await GET(new Request("https://harly.test/api/passkey/login") as never);
+    expect(get.status).toBe(200);
+    expect(mocks.generateAuthenticationOptions).toHaveBeenCalledWith(
+      expect.objectContaining({ allowCredentials: [] }),
     );
-    mockLegacyRows(rows);
-    const response = await POST(legacyRequest(email));
-    expect(response.status).toBe(200);
-    return (await response.json()) as {
-      challengeId: string;
-      allowCredentials: { id: string; transports?: string[] }[];
-    };
-  }
 
-  it("offers a legacy credential fallback for the supplied account", async () => {
-    const body = await legacyAllowList("  Person@Example.com ", [
-      { credentialId: "legacy-credential" },
-    ]);
-
-    expect(body.challengeId).toBe("legacy-challenge-id");
-    expect(body.allowCredentials.map((c) => c.id)).toContain("legacy-credential");
-    expect(mocks.select).toHaveBeenCalledWith({ credentialId: "credentialId" });
-    expect(mocks.eq).toHaveBeenCalledWith("email", "person@example.com");
-    expect(mocks.storeChallenge).toHaveBeenCalledWith(null, "legacy-challenge", "login");
-  });
-
-  it("answers identically-shaped options for known and unknown accounts", async () => {
-    const known = await legacyAllowList("known@example.test", [
-      { credentialId: "real-credential-a" },
-      { credentialId: "real-credential-b" },
-    ]);
-    const unknown = await legacyAllowList("nobody@example.test", []);
-
-    expect(known.allowCredentials).toHaveLength(unknown.allowCredentials.length);
-    expect(unknown.allowCredentials.length).toBeGreaterThan(0);
-    for (const credential of [...known.allowCredentials, ...unknown.allowCredentials]) {
-      expect(credential.transports).toBeUndefined();
-      expect(credential.id).toMatch(/^[A-Za-z0-9_-]+$/);
-    }
-    // Sorted by id, so a real credential's position reveals nothing.
-    const ids = known.allowCredentials.map((c) => c.id);
-    expect(ids).toEqual([...ids].sort());
-  });
-
-  it("returns the same decoys for the same unknown email on every request", async () => {
-    const first = await legacyAllowList("nobody@example.test", []);
-    const second = await legacyAllowList("nobody@example.test", []);
-    expect(second.allowCredentials).toEqual(first.allowCredentials);
-    const other = await legacyAllowList("someone-else@example.test", []);
-    expect(other.allowCredentials).not.toEqual(first.allowCredentials);
+    // The removed email-scoped mode is now just an invalid verify request.
+    const legacy = await POST(
+      new Request("https://harly.test/api/passkey/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ mode: "legacy-options", email: "person@example.test" }),
+      }) as never,
+    );
+    expect(legacy.status).toBe(400);
+    expect(mocks.select).not.toHaveBeenCalled();
+    expect(mocks.consumeChallenge).not.toHaveBeenCalled();
   });
 
   it("refuses passkey sign-in on the public demo", async () => {
