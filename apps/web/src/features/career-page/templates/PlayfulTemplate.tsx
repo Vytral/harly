@@ -1,3 +1,4 @@
+import { Briefcase } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
@@ -7,9 +8,21 @@ import { PlayfulFaq } from "@/features/career-page/templates/playful/PlayfulFaq"
 import { PlayfulGallery } from "@/features/career-page/templates/playful/PlayfulGallery";
 import { CareerFooter } from "@/features/career-page/CareerFooter";
 import { RichBody } from "@/features/career-page/RichBody";
+import { careerIcon } from "@/features/career-page/icons";
 import { normalizeHex, readableInk } from "@/features/career-page/color";
 import type { CareerPageConfig } from "@/features/career-page/config";
 import type { Job } from "@/features/career-page/types";
+
+// Playful value-tile palettes: bold, Memory-style abstract colour blocks. They
+// are this template's identity, chosen by the recruiter with the template.
+const VALUE_ART = [
+  { bg: "#FDE68A", blob: "#F472B6" },
+  { bg: "#BFDBFE", blob: "#2563EB" },
+  { bg: "#FBCFE8", blob: "#FB7185" },
+  { bg: "#FED7AA", blob: "#F97316" },
+  { bg: "#A7F3D0", blob: "#10B981" },
+  { bg: "#DDD6FE", blob: "#7C3AED" },
+];
 
 const reveal =
   "duration-700 animate-in fade-in slide-in-from-bottom-3 fill-mode-backwards motion-reduce:animate-none";
@@ -111,14 +124,19 @@ export function PlayfulTemplate({
             )}
             {config.intro.chips.length > 0 && (
               <div className="mt-6 flex flex-wrap gap-2.5">
-                {config.intro.chips.map((chip) => (
-                  <span
-                    key={chip.label}
-                    className="inline-flex items-center rounded-full border border-zinc-200 px-3.5 py-1.5 text-sm text-zinc-700 dark:border-zinc-700 dark:text-zinc-300"
-                  >
-                    {chip.label}
-                  </span>
-                ))}
+                {config.intro.chips.map((chip) => {
+                  // The recruiter picks each chip's icon in the builder.
+                  const Icon = careerIcon(chip.icon);
+                  return (
+                    <span
+                      key={chip.label}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 px-3.5 py-1.5 text-sm text-zinc-700 transition-colors hover:border-zinc-300 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-600"
+                    >
+                      {Icon && <Icon aria-hidden className="size-3.5" style={{ color: accent }} />}
+                      {chip.label}
+                    </span>
+                  );
+                })}
               </div>
             )}
           </div>
@@ -128,23 +146,36 @@ export function PlayfulTemplate({
               className={`rounded-3xl border border-zinc-200 p-6 shadow-sm dark:border-zinc-800 ${reveal}`}
               style={{ animationDelay: "120ms" }}
             >
-              <h2 className="text-lg font-semibold">
-                {config.overview.title}
-              </h2>
+              <div className="flex items-center gap-2.5">
+                <span
+                  aria-hidden
+                  className="flex size-9 items-center justify-center rounded-xl"
+                  style={{ backgroundColor: accent, color: readableInk(accent) }}
+                >
+                  <Briefcase className="size-4" />
+                </span>
+                <h2 className="text-lg font-semibold">
+                  {config.overview.title}
+                </h2>
+              </div>
               <dl className="mt-5 space-y-3.5">
-                {config.overview.stats.map((stat) => (
-                  <div
-                    key={stat.label}
-                    className="flex items-center justify-between gap-4 text-sm"
-                  >
-                    <dt className="text-zinc-600 dark:text-zinc-400">
-                      {stat.label}
-                    </dt>
-                    <dd className="text-right font-medium text-zinc-900 dark:text-zinc-100">
-                      {stat.value}
-                    </dd>
-                  </div>
-                ))}
+                {config.overview.stats.map((stat) => {
+                  const Icon = careerIcon(stat.icon);
+                  return (
+                    <div
+                      key={stat.label}
+                      className="flex items-center justify-between gap-4 text-sm"
+                    >
+                      <dt className="text-zinc-600 dark:text-zinc-400">
+                        {stat.label}
+                      </dt>
+                      <dd className="flex items-center gap-1.5 text-right font-medium text-zinc-900 dark:text-zinc-100">
+                        {Icon && <Icon aria-hidden className="size-3.5 text-zinc-400 dark:text-zinc-500" />}
+                        {stat.value}
+                      </dd>
+                    </div>
+                  );
+                })}
               </dl>
               <a
                 href="#positions"
@@ -170,28 +201,40 @@ export function PlayfulTemplate({
           <h2 className="text-3xl font-semibold tracking-tight">
             {config.values.title}
           </h2>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {config.values.items.map((value, i) => (
-              <div
-                key={value.title}
-                className={`rounded-2xl border border-zinc-200 p-5 dark:border-zinc-800 ${reveal}`}
-                style={{ animationDelay: `${i * 80}ms` }}
-              >
-                <span
-                  aria-hidden="true"
-                  className="block h-1 w-8 rounded-full"
-                  style={{ backgroundColor: accent }}
-                />
-                <h3 className="mt-3 font-semibold tracking-tight">
-                  {value.title}
-                </h3>
-                {value.body && (
-                  <p className="mt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                    {value.body}
-                  </p>
-                )}
-              </div>
-            ))}
+          <div className="mt-8 grid grid-cols-2 gap-6 sm:grid-cols-4">
+            {config.values.items.map((value, i) => {
+              const art = VALUE_ART[i % VALUE_ART.length];
+              return (
+                <div
+                  key={value.title}
+                  className={`group ${reveal}`}
+                  style={{ animationDelay: `${i * 80}ms` }}
+                >
+                  <div
+                    aria-hidden
+                    className="relative aspect-square overflow-hidden rounded-3xl transition-transform duration-300 ease-out motion-reduce:transition-none [@media(hover:hover)]:group-hover:-translate-y-1"
+                    style={{ backgroundColor: art.bg }}
+                  >
+                    <span
+                      className="absolute -right-6 -top-6 size-24 rounded-full"
+                      style={{ backgroundColor: art.blob }}
+                    />
+                    <span
+                      className="absolute bottom-3 left-3 size-14 rounded-2xl"
+                      style={{ backgroundColor: art.blob, opacity: 0.55 }}
+                    />
+                  </div>
+                  <h3 className="mt-3 font-semibold tracking-tight">
+                    {value.title}
+                  </h3>
+                  {value.body && (
+                    <p className="mt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                      {value.body}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       )}

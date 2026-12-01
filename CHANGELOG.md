@@ -106,7 +106,7 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 
 ### Removed
 
-- The "For you today" card on Home, the candidate activity side panel, the job page's "Job actions" card, the internal account id on the Account page, scoring keywords on public job pages, and the decorative artwork on the Playful career template.
+- The "For you today" card on Home, the candidate activity side panel, the job page's "Job actions" card, the internal account id on the Account page, and scoring keywords on public job pages.
 
 ### Security
 
