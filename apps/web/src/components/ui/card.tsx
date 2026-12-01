@@ -1,6 +1,7 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import { IconTile } from "@/components/ui/icon-tile"
 
 function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
@@ -16,37 +17,59 @@ function Card({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 /**
- * Card header. Pass `title` (and optionally `count` and `action`) for the
- * standard section header (DESIGN.md, Shape and depth): 15/600 title, a quiet
- * count, a right-aligned soft action, and never an icon. Compose with
- * `CardTitle` / `CardDescription` / `CardAction` children for anything else.
+ * Card header. Pass `title` (and optionally `icon`, `count`, `description` and
+ * `action`) for the standard section header (DESIGN.md, Shape and depth): the
+ * card's one icon in a soft rounded tile, a 15/600 title, a quiet count pill, a
+ * right-aligned soft action. Compose with `CardTitle` / `CardDescription` /
+ * `CardAction` children for anything else.
  */
 function CardHeader({
   className,
   title,
+  icon,
   count,
+  description,
   action,
   children,
   ...props
 }: Omit<React.ComponentProps<"div">, "title"> & {
   title?: React.ReactNode
+  /** The card's icon, shown in the soft rounded tile before the title. */
+  icon?: React.ComponentType<{ className?: string; strokeWidth?: number }>
   /** Quiet count after the title; hidden when zero or absent. */
   count?: number
+  /** One quiet line under the title. */
+  description?: React.ReactNode
   action?: React.ReactNode
 }) {
   if (title !== undefined) {
+    const heading = (
+      <h2 className="flex min-w-0 items-center gap-2 text-title font-semibold text-near-ink">
+        <span className="min-w-0 truncate">{title}</span>
+        {typeof count === "number" && count > 0 ? (
+          <span className="rounded-full bg-soft-kraft px-1.5 text-micro leading-[18px] font-medium tabular-nums text-soft-ink">
+            {count}
+          </span>
+        ) : null}
+      </h2>
+    )
     return (
       <div
         data-slot="card-header"
         className={cn("flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-5", className)}
         {...props}
       >
-        <h2 className="flex min-w-0 items-baseline gap-2 text-title font-semibold text-near-ink">
-          <span className="min-w-0 truncate">{title}</span>
-          {typeof count === "number" && count > 0 ? (
-            <span className="text-small font-normal tabular-nums text-faint-ink">{count}</span>
-          ) : null}
-        </h2>
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          {icon ? <IconTile icon={icon} /> : null}
+          {description ? (
+            <div className="min-w-0">
+              {heading}
+              <p className="truncate text-caption text-soft-ink">{description}</p>
+            </div>
+          ) : (
+            heading
+          )}
+        </div>
         {action}
         {children}
       </div>
