@@ -35,6 +35,10 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - **API, webhooks and automations.** `POST /api/v1/applications/{id}/reject` accepts `{ reasonCode, note, sendEmail, templateId, emailDelayHours }`. `PATCH /api/v1/applications/{id}` sets the owner, and stages accept `slaDays`. New offer approval and deadline endpoints and the `offers:approve` scope. New events `application.withdrawn`, `offer.created`, `offer.sent`, `offer.accepted`, `offer.declined`, `offer.withdrawn`, `offer.expired`, `scorecard.submitted` and `interview.no_show`, and workflow triggers for `application.withdrawn`, `offer.accepted`, `offer.declined` and `scorecard.submitted`. Automations `move_stage` and `set_status` accept `toStageId`/`toStageKind`, a rejection reason and `sendEmail`, also in the builder. New MCP tools for offer approval and deadlines, `applications_set_owner`, and interview fields for panels and candidate messages.
 - **Step-aware actions.** The candidate page, pipeline and candidates list show only the actions an application allows at its step, and the header shows the real next step (record an interview outcome, create or send the offer, record the candidate's decision, hire). Actions that are not available yet explain why. "Move to Offer and draft offer" is in the stage menu at the interview stage. "Hire without an offer" asks for a reason, which is kept in the timeline. Pending offer approvals can be approved or rejected from the Offers inbox.
 - New scheduler jobs: `task-reminders`, `offer-deadlines`, `interview-reminders` and `job-expiry`. They run inside the bundled scheduler; operators with a custom scheduler should add them (see Operations).
+- **Home** lists the work waiting on you, most blocking first: approvals, feedback you owe, resumes to review, applications past their stage's time limit and your tasks, beside today's remaining interviews, interviews that still need an outcome, offers out with candidates and jobs at risk. Nothing is listed twice and empty sections are hidden.
+- **Candidate page.** A summary strip under the header shows the stage with days in it against its time limit, the owner (editable in place), the next interview or one that needs an outcome, feedback received, the offer status and the last activity, plus an application progress timeline.
+- **Job page** with summary tiles (hires against openings, active applications, time open, applications past their time limit, open offers) and tabs for Applications (a table filterable by stage group), Pipeline, Offers, Details, Hiring team and Activity.
+- **Settings › Hiring** groups blind feedback, rejection reasons and Gravatar. Integrations configured on the server show a setup guide with the variables to set.
 
 ### Changed
 
@@ -62,6 +66,21 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - Short-lived signed tokens (upload links, OAuth state, signing sessions) use a derived key, so tokens in flight during the upgrade stop working and must be requested again.
 - SCIM refuses to deactivate, demote or change the email of a workspace owner. Regex conditions in workflows are limited in length and nesting. Career-page rich text keeps only YouTube, Vimeo and Loom embeds.
 - Dependencies updated to current releases, including Next.js 16.4.6, React 19.3, AI SDK 7 with its provider packages, Better Auth 1.7.29, react-email 6, Motion 14, Slack SDK 8, imapflow 2 and SimpleWebAuthn 14. Passkey registration prefers an ML-DSA-44 key where the runtime supports it. Node.js 22 and the supported PostgreSQL versions are unchanged.
+- **One consistent design.** Every page uses one 1600 px container aligned with the header, one page header (back link, title with status, details, at most one main action), one table, filter, tab, summary tile and empty-state style, and a fixed type scale. Only the top header row stays fixed while scrolling, so more of the screen shows data.
+- Status colours mean the same thing everywhere: grey for not started or ended without fault, blue for in progress or waiting on someone else, green for done, amber for needs your action, red for failed or refused. Sent offers are blue, closed jobs grey, and active applications show their stage instead of an "Active" chip.
+- Decorative icons are gone (repeated row icons, icon tiles on card titles, sparkles and rockets, gradient tiles), and the app uses one icon set with one stroke weight. AI actions show the Harly AI mark.
+- Employment type, workplace and application source are translated everywhere, and job details read "Engineering · Remote (Americas) · Full-time" without repeating "Remote".
+- The pipeline board folds Hired, Rejected and Withdrawn into narrow columns that stay drop targets, the list view shows stage and days in it, owner, next interview and last activity, and the suggested-order banner is a one-line action you can hide.
+- The Offers inbox is a table with terms, approval, owner, respond-by date and the next step for each offer, with status tiles that filter it.
+- Every job action lives in the job page header, and editing a job no longer walks through the creation wizard. New jobs can be published from the last step.
+- Evaluate opens as a dialog. Offer, interview and rejection dialogs show who they are about. Date and time fields use a calendar picker and a time menu, and resume and CSV uploads use a drop zone.
+- The Reports hiring trend covers exactly the selected period (days, weeks or months), matches the totals above it and shows dates in the interface language.
+- Settings use one save model: single switches save immediately; grouped fields have Save and Discard, enabled only when something changed. Integrations are grouped in category cards. Lists such as rejection reasons are denser.
+- Documents, email templates, automations, team and account pages share the same page layout; email templates are listed in a table. Account language settings moved to a Preferences tab and save as soon as you pick them.
+- The calendar shows whether an interview is past, canceled or needs an outcome instead of a colour per interview mode.
+- One sign-in design for staff and candidates (sign in, sign up, password reset, invitations, two-factor setup, OAuth consent) with one field style.
+- Candidate portal: one content width, a one-row footer and a calmer offer card. Candidates see step names from each stage's meaning or its public name, never internal stage names.
+- Career pages: the public job page no longer repeats sections the description already covers and hides scoring keywords; phones get a sticky Apply button and compact job facts; the call-to-action text is readable on any brand colour, which comes from the company brand colour unless the career page overrides it.
 
 ### Fixed
 
@@ -77,6 +96,16 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - The navigation no longer runs under the create button at tablet widths, and the cookie banner no longer covers the portal sign-in button on phones.
 - Inbound email attachments are no longer dropped on local storage, and the per-recipient portal magic-link limit now applies.
 - Drafts in the Offers inbox no longer show a respond-by date, and completed tasks no longer show red overdue dates.
+- The Jobs list total reads "8 jobs" instead of "Total 8 8 items".
+- Members who still hold the legacy `member` role show and act as Recruiter; their role select is no longer blank and role counts are correct. Previously they had no permissions at all.
+- The candidate portal honours "Show hiring team" and no longer shows interviewer names and photos when it is off.
+- Documents show the linked candidate's or job's name instead of "Candidate", and a file that can't be previewed shows a download option instead of an internal error and storage URL. The same applies to resumes.
+- Every teammate in the Team directory opens a profile, including people without a username.
+- Empty values such as "No owner" meet 4.5:1 contrast. Moving between dashboard sections no longer flashes the Home skeleton. Inbox view tabs are no longer cut off. Due-today task dates no longer look like high priority. Reports use proper plurals in every language. The invite-only sign-up page no longer advertises a trial.
+
+### Removed
+
+- The "For you today" card on Home, the candidate activity side panel, the job page's "Job actions" card, the internal account id on the Account page, scoring keywords on public job pages, and the decorative artwork on the Playful career template.
 
 ### Security
 
