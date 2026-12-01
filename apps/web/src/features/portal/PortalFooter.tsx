@@ -20,6 +20,8 @@ type PortalFooterProps = {
   socials: CareerSocialLink[];
   legalLinks: string[];
   year: number;
+  /** The workspace removed Harly branding from candidate-facing pages. */
+  hideHarlyBranding?: boolean;
 };
 
 export function PortalFooter({
@@ -27,6 +29,7 @@ export function PortalFooter({
   socials,
   legalLinks,
   year,
+  hideHarlyBranding = false,
 }: PortalFooterProps) {
   const t = useTranslations("features.portal.PortalFooter");
   const visibleSocials = socials.filter((s) => s.url.trim());
@@ -58,15 +61,17 @@ export function PortalFooter({
               <SocialIcon platform={s.platform} className="size-3.5" />
             </a>
           ))}
-          <a
-            href="https://github.com/Vytral/harly"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 transition-colors hover:text-near-ink"
-          >
-            {t("poweredBy")}
-            <span className="font-semibold text-near-ink">Harly</span>
-          </a>
+          {hideHarlyBranding ? null : (
+            <a
+              href="https://github.com/Vytral/harly"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 transition-colors hover:text-near-ink"
+            >
+              {t("poweredBy")}
+              <span className="font-semibold text-near-ink">Harly</span>
+            </a>
+          )}
         </div>
       </div>
     </footer>

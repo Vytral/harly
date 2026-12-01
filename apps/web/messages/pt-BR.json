@@ -2599,7 +2599,11 @@
         "migration": {
           "title": "Importar candidatos",
           "description": "Migrações únicas a partir de uma planilha ou de outro ATS. Elas executam uma importação, não uma conexão contínua."
-        }
+        },
+        "title": "Integrações",
+        "configured": "Configurada",
+        "notConfigured": "Não configurada",
+        "description": "Conecte calendários, ferramentas de comunicação e automações ao seu espaço de trabalho. Selecione uma integração para configurá-la."
       }
     },
     "settingsLegal": {
@@ -2906,7 +2910,7 @@
   "ui": {
     "cookieConsentBanner": {
       "title": "Cookies neste site",
-      "message": "O Harly usa apenas os cookies necessários para o site funcionar. Vídeos, mapas e outros conteúdos incorporados por esta organização ficam desativados até você permitir.",
+      "message": "Este site usa apenas os cookies necessários para funcionar. Vídeos, mapas e outros conteúdos incorporados por esta organização ficam desativados até você permitir.",
       "policyLinks": "{message} <cookiePolicy>Política de Cookies</cookiePolicy> e <privacyPolicy>Política de Privacidade</privacyPolicy>.",
       "acceptAll": "Aceitar todos",
       "necessaryOnly": "Apenas necessários",
@@ -8798,7 +8802,7 @@
         "endpoint": "Endpoint",
         "notConfigured": "Não configurado",
         "providerDefault": "Padrão do provedor",
-        "encryptionWarning": "Defina <code>AI_ENCRYPTION_KEY</code> no servidor para ativar os recursos de IA.",
+        "encryptionWarning": "Não é possível armazenar as chaves dos provedores de IA: o servidor não tem uma chave de criptografia válida. Corrija ou remova <code>AI_ENCRYPTION_KEY</code> (deve ser uma chave de 32 bytes em base64) ou defina <code>BETTER_AUTH_SECRET</code>.",
         "aiFeatures": "Recursos de IA",
         "resumeParsing": "Leitura de currículos",
         "resumeParsingDescription": "Transforma os currículos enviados em perfis de candidato estruturados.",
@@ -8898,7 +8902,7 @@
         "hideSettings": "Ocultar configurações",
         "manage": "Gerenciar",
         "connect": "Conectar",
-        "encryptionKeyMissing": "Defina <code>AI_ENCRYPTION_KEY</code> no servidor para armazenar a chave do Cal.com.",
+        "encryptionKeyMissing": "Não é possível armazenar a chave do Cal.com: o servidor não tem uma chave de criptografia válida. Corrija ou remova <code>AI_ENCRYPTION_KEY</code> (deve ser uma chave de 32 bytes em base64) ou defina <code>BETTER_AUTH_SECRET</code>.",
         "bookingPage": "Página de agendamento",
         "eventType": "Tipo de evento",
         "webhook": "Webhook",
@@ -8998,7 +9002,7 @@
         "enabledToast": "{name} ativado",
         "disabledToast": "{name} desativado",
         "anotherActive": "Outro CAPTCHA está ativo no momento. Ao ativar este, a proteção passa para {name}.",
-        "encryptionKeyMissing": "Defina <code>AI_ENCRYPTION_KEY</code> no servidor para armazenar o segredo do {name}.",
+        "encryptionKeyMissing": "Não é possível armazenar o segredo do {name}: o servidor não tem uma chave de criptografia válida. Corrija ou remova <code>AI_ENCRYPTION_KEY</code> (deve ser uma chave de 32 bytes em base64) ou defina <code>BETTER_AUTH_SECRET</code>.",
         "siteKeyLabel": "Chave do site",
         "secretKeyLabel": "Chave secreta",
         "secretStored": "•••••••• armazenada",
@@ -9049,8 +9053,8 @@
         "taglineHelp": "Opcional. Exibido na sua página pública de carreiras.",
         "defaultBanner": "Banner padrão",
         "defaultBannerHint": "Banner de reserva da página de carreiras · 1500×500",
-        "hideHarlyTitle": "Remover a marca Harly dos e-mails",
-        "hideHarlyDescription": "Oculta o crédito \"Powered by Harly\" no rodapé dos e-mails de convite, notificação e candidato."
+        "hideHarlyTitle": "Remover a marca Harly",
+        "hideHarlyDescription": "Oculta \"Powered by Harly\" em tudo o que os candidatos veem: página de carreiras, páginas de vagas, formulário de candidatura, portal do candidato e seu login, páginas legais, página de assinatura e e-mails."
       },
       "discordConnectPanel": {
         "connected": "Conectado",
@@ -9065,7 +9069,7 @@
         "hideSettings": "Ocultar configurações",
         "manage": "Gerenciar",
         "connect": "Conectar",
-        "encryptionKeyMissing": "Defina <code>AI_ENCRYPTION_KEY</code> no servidor para armazenar a URL do webhook.",
+        "encryptionKeyMissing": "Não é possível armazenar a URL do webhook: o servidor não tem uma chave de criptografia válida. Corrija ou remova <code>AI_ENCRYPTION_KEY</code> (deve ser uma chave de 32 bytes em base64) ou defina <code>BETTER_AUTH_SECRET</code>.",
         "destination": "Destino",
         "destinationValue": "Webhook do Discord",
         "events": "Eventos",
@@ -9121,7 +9125,7 @@
         "off": "Desativado",
         "provider": "Provedor",
         "fromAddress": "Endereço do remetente",
-        "encryptionWarning": "Defina <code>AI_ENCRYPTION_KEY</code> no servidor para armazenar as credenciais de e-mail."
+        "encryptionWarning": "Não é possível armazenar as credenciais de e-mail: o servidor não tem uma chave de criptografia válida. Corrija ou remova <code>AI_ENCRYPTION_KEY</code> (deve ser uma chave de 32 bytes em base64) ou defina <code>BETTER_AUTH_SECRET</code>."
       },
       "emailSettingsForm": {
         "title": "Configurar e-mail",
@@ -9160,7 +9164,7 @@
         "hideSettings": "Ocultar configurações",
         "manage": "Gerenciar",
         "connect": "Conectar",
-        "encryptionWarning": "Defina <code>AI_ENCRYPTION_KEY</code> no servidor para armazenar o token de API do DocuSeal com segurança.",
+        "encryptionWarning": "Não é possível armazenar o token da API do DocuSeal: o servidor não tem uma chave de criptografia válida. Corrija ou remova <code>AI_ENCRYPTION_KEY</code> (deve ser uma chave de 32 bytes em base64) ou defina <code>BETTER_AUTH_SECRET</code>.",
         "instance": "Instância",
         "status": "Status",
         "testing": "Testando…",
@@ -9610,7 +9614,7 @@
         "manage": "Gerenciar",
         "connectMicrosoft": "Conectar Microsoft",
         "setUp": "Configurar Outlook",
-        "encryptionKeyNotice": "Defina <code>AI_ENCRYPTION_KEY</code> no servidor para ativar o armazenamento criptografado de credenciais.",
+        "encryptionKeyNotice": "Não é possível armazenar as credenciais: o servidor não tem uma chave de criptografia válida. Corrija ou remova <code>AI_ENCRYPTION_KEY</code> (deve ser uma chave de 32 bytes em base64) ou defina <code>BETTER_AUTH_SECRET</code>.",
         "account": "Conta",
         "calendar": "Calendário",
         "calendarSelected": "Selecionado",
@@ -9776,8 +9780,8 @@
         "scopeSelectedFilters": "filtros selecionados",
         "scopedSummary": "Limitada a {access}{departments, plural, =0 {} other { · {departments, plural, one {# departamento} other {# departamentos}}}}{regions, plural, =0 {} other { · {regions, plural, one {# região} other {# regiões}}}}",
         "roleFallback": "Função",
-        "roleColumn": "Função",
-        "membersColumn": "Membros"
+        "builtIn": "Padrão",
+        "membersWithRole": "Membros com esta função"
       },
       "roleEditor": {
         "newRole": "Nova função",
@@ -9873,7 +9877,7 @@
         "off": "Desligado",
         "addToSlack": "Adicionar ao Slack",
         "setUp": "Configurar Slack",
-        "encryptionKeyMissing": "Defina <code>AI_ENCRYPTION_KEY</code> no servidor para ativar o armazenamento criptografado das credenciais.",
+        "encryptionKeyMissing": "Não é possível armazenar as credenciais: o servidor não tem uma chave de criptografia válida. Corrija ou remova <code>AI_ENCRYPTION_KEY</code> (deve ser uma chave de 32 bytes em base64) ou defina <code>BETTER_AUTH_SECRET</code>.",
         "workspace": "Espaço de trabalho",
         "channel": "Canal",
         "events": "Eventos",
@@ -9938,7 +9942,7 @@
         "enableNotificationsAria": "Ativar notificações do Telegram",
         "on": "Ligado",
         "off": "Desligado",
-        "encryptionKeyMissing": "Defina <code>AI_ENCRYPTION_KEY</code> no servidor para armazenar o token do bot.",
+        "encryptionKeyMissing": "Não é possível armazenar o token do bot: o servidor não tem uma chave de criptografia válida. Corrija ou remova <code>AI_ENCRYPTION_KEY</code> (deve ser uma chave de 32 bytes em base64) ou defina <code>BETTER_AUTH_SECRET</code>.",
         "bot": "Bot",
         "chat": "Chat",
         "notSet": "Não definido",
@@ -9980,7 +9984,7 @@
         "manage": "Gerenciar",
         "hideSettings": "Ocultar configurações",
         "setUp": "Configurar o Zoom",
-        "encryptionKeyMissing": "Defina <code>AI_ENCRYPTION_KEY</code> no servidor para ativar o armazenamento criptografado de credenciais.",
+        "encryptionKeyMissing": "Não é possível armazenar as credenciais: o servidor não tem uma chave de criptografia válida. Corrija ou remova <code>AI_ENCRYPTION_KEY</code> (deve ser uma chave de 32 bytes em base64) ou defina <code>BETTER_AUTH_SECRET</code>.",
         "account": "Conta",
         "dashboard": "Painel",
         "zoomProfile": "Perfil do Zoom",
@@ -12352,8 +12356,8 @@
         "connectionTestFailed": "O teste de conexão falhou."
       },
       "aiSettingsActions": {
-        "encryptionKeyMissing": "O servidor não tem AI_ENCRYPTION_KEY. Defina essa variável para ativar a IA.",
-        "encryptionKeyMissingShort": "O servidor não tem AI_ENCRYPTION_KEY.",
+        "encryptionKeyMissing": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
+        "encryptionKeyMissingShort": "O servidor não tem uma chave de criptografia válida.",
         "invalidSettings": "Configurações inválidas.",
         "invalidAssistantSettings": "Configurações do assistente inválidas.",
         "unknownProvider": "Provedor desconhecido.",
@@ -12374,7 +12378,7 @@
         "httpsRequired": "A URL do Cal.com precisa usar HTTPS.",
         "noCredentialsInUrl": "A URL do Cal.com não pode conter credenciais, consulta ou fragmento.",
         "safeUrl": "Informe uma URL segura do Cal.com.",
-        "encryptionKeyMissing": "O servidor não tem AI_ENCRYPTION_KEY. Defina essa variável para armazenar a chave do Cal.com.",
+        "encryptionKeyMissing": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
         "invalidSettings": "Configurações inválidas.",
         "apiKeyRequiredForUrlChange": "Informe a chave de API do Cal.com ao alterar a URL da instância.",
         "addApiKeyBeforeEnabling": "Adicione uma chave de API do Cal.com antes de ativar.",
@@ -12388,12 +12392,12 @@
       },
       "captchaSettingsActions": {
         "unknownProvider": "Provedor desconhecido.",
-        "encryptionKeyMissing": "O servidor não tem AI_ENCRYPTION_KEY. Defina essa variável para armazenar o segredo do CAPTCHA.",
+        "encryptionKeyMissing": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
         "invalidSettings": "Configurações inválidas.",
         "siteAndSecretRequired": "Adicione a chave do site e a chave secreta antes de ativar."
       },
       "chatSettingsActions": {
-        "encryptionKeyMissing": "A chave de criptografia do servidor não está configurada.",
+        "encryptionKeyMissing": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
         "invalidInput": "Entrada inválida.",
         "invalidWebhookUrl": "Informe uma URL de webhook válida.",
         "webhookHttpsRequired": "A URL do webhook precisa usar https.",
@@ -12416,8 +12420,8 @@
         "erasureInProgress": "Esta exclusão já está em processamento."
       },
       "emailSettingsActions": {
-        "encryptionNotConfiguredEmail": "O servidor não tem AI_ENCRYPTION_KEY. Defina essa variável para armazenar as credenciais de e-mail.",
-        "encryptionKeyMissing": "O servidor não tem AI_ENCRYPTION_KEY.",
+        "encryptionNotConfiguredEmail": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
+        "encryptionKeyMissing": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
         "fromRequired": "Informe um endereço de remetente.",
         "smtpHostRequired": "Informe um host SMTP.",
         "smtpPortRequired": "Informe uma porta SMTP.",
@@ -12437,7 +12441,7 @@
         "testFailed": "O teste falhou."
       },
       "esignSettingsActions": {
-        "encryptionKeyMissing": "O servidor não tem AI_ENCRYPTION_KEY. Defina essa variável para armazenar o token de API do DocuSeal.",
+        "encryptionKeyMissing": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
         "invalidUrl": "Digite uma URL válida do DocuSeal.",
         "safeUrl": "Digite uma URL segura do DocuSeal.",
         "httpsRequired": "A URL do DocuSeal precisa usar HTTPS.",
@@ -12473,14 +12477,14 @@
       "outlookSettingsActions": {
         "revokedReconnect": "A Microsoft revogou esta conexão. Desconecte e conecte o Outlook novamente.",
         "notConnected": "O Outlook não está conectado.",
-        "encryptionKeyMissing": "A chave de criptografia do servidor não está configurada.",
+        "encryptionKeyMissing": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
         "credentialsRequired": "O ID do cliente e o segredo do cliente são obrigatórios.",
         "fetchCalendarsFailed": "Não foi possível buscar as agendas do Outlook.",
         "testEmailSubject": "Teste do Harly",
         "testEmailBody": "<p>Sua integração com o Microsoft Outlook está funcionando.</p>"
       },
       "portalSettingsActions": {
-        "encryptionKeyMissing": "A chave de criptografia do servidor não está configurada.",
+        "encryptionKeyMissing": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
         "invalidInput": "Dados inválidos.",
         "clientSecretRequired": "Informe o segredo do cliente para configurar este provedor.",
         "enableAnotherMethod": "{reason} Ative outro método antes de desconectar este provedor."
@@ -12509,7 +12513,7 @@
       "slackSettingsActions": {
         "revokedReconnect": "O Slack revogou esta conexão. Desconecte e adicione o Harly ao Slack novamente.",
         "notConnected": "O Slack não está conectado.",
-        "encryptionKeyMissing": "A chave de criptografia do servidor não está configurada.",
+        "encryptionKeyMissing": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
         "credentialsRequired": "O ID do cliente e o segredo do cliente são obrigatórios.",
         "fetchChannelsFailed": "Não foi possível buscar os canais do Slack.",
         "eventRequired": "Selecione pelo menos um evento do Slack antes de ativar as notificações.",
@@ -12522,7 +12526,7 @@
         "onlyFailedReplayable": "Só é possível reenviar entregas do Slack que falharam."
       },
       "telegramSettingsActions": {
-        "encryptionKeyMissing": "A chave de criptografia do servidor não está configurada.",
+        "encryptionKeyMissing": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
         "invalidInput": "Dados inválidos.",
         "botTokenRequired": "Adicione primeiro um token de bot.",
         "chatIdRequiredToEnable": "Adicione um ID de chat antes de ativar.",
@@ -12532,7 +12536,7 @@
         "enterChatIdToTest": "Digite um ID de chat para testar."
       },
       "zoomSettingsActions": {
-        "encryptionKeyMissing": "A chave de criptografia do servidor não está configurada.",
+        "encryptionKeyMissing": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
         "credentialsRequired": "O ID do cliente e o segredo do cliente são obrigatórios.",
         "notInstalled": "O Zoom não está instalado."
       },
@@ -13602,7 +13606,7 @@
         "ownersOnlySecurityPolicy": "Somente proprietários podem alterar a política de segurança.",
         "failed": "Não foi possível salvar a alteração. Tente de novo.",
         "ownersOnlyOAuth": "Somente proprietários podem configurar provedores OAuth.",
-        "encryptionKeyMissing": "A chave de criptografia do servidor não está configurada. Defina AI_ENCRYPTION_KEY.",
+        "encryptionKeyMissing": "O servidor não tem uma chave de criptografia válida. Corrija ou remova AI_ENCRYPTION_KEY, ou defina BETTER_AUTH_SECRET.",
         "clientIdRequired": "O Client ID é obrigatório.",
         "clientSecretRequired": "O Client Secret é obrigatório para novas configurações.",
         "ownersOnlyOAuthDelete": "Somente proprietários podem excluir configurações OAuth.",

@@ -349,6 +349,7 @@ export function AshbyTemplate({
             iconRounded={theme.sharp ? "rounded-none" : "rounded-md"}
             portalEnabled={portalEnabled}
             legalBasePath={`${base}/legal`}
+            hideHarlyBranding={workspace.hideHarlyBranding}
           />
         </div>
       </footer>

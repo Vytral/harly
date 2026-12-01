@@ -2599,7 +2599,11 @@
         "migration": {
           "title": "Kandidaten importieren",
           "description": "Einmalige Migrationen aus einer Tabelle oder einem anderen ATS. Dabei wird ein Import ausgeführt, keine Live-Verbindung eingerichtet."
-        }
+        },
+        "title": "Integrationen",
+        "configured": "Konfiguriert",
+        "notConfigured": "Nicht konfiguriert",
+        "description": "Verbinde Kalender, Kommunikationstools und Automatisierung mit deinem Arbeitsbereich. Wähle eine Integration aus, um sie einzurichten."
       }
     },
     "settingsLegal": {
@@ -2906,7 +2910,7 @@
   "ui": {
     "cookieConsentBanner": {
       "title": "Cookies auf dieser Website",
-      "message": "Harly verwendet nur die Cookies, die für den Betrieb der Website nötig sind. Videos, Karten und andere Einbettungen dieser Organisation bleiben deaktiviert, bis du sie erlaubst.",
+      "message": "Diese Website verwendet nur die Cookies, die für ihren Betrieb nötig sind. Videos, Karten und andere Einbettungen dieser Organisation bleiben deaktiviert, bis du sie erlaubst.",
       "policyLinks": "{message} Lies auch die <cookiePolicy>Cookie-Richtlinie</cookiePolicy> und die <privacyPolicy>Datenschutzerklärung</privacyPolicy>.",
       "acceptAll": "Alle akzeptieren",
       "necessaryOnly": "Nur notwendige",
@@ -8798,7 +8802,7 @@
         "endpoint": "Endpunkt",
         "notConfigured": "Nicht eingerichtet",
         "providerDefault": "Standard des Anbieters",
-        "encryptionWarning": "Setze <code>AI_ENCRYPTION_KEY</code> auf dem Server, um KI-Funktionen zu aktivieren.",
+        "encryptionWarning": "KI-Anbieterschlüssel können nicht gespeichert werden: Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne <code>AI_ENCRYPTION_KEY</code> (ein Base64-kodierter 32-Byte-Schlüssel) oder setze <code>BETTER_AUTH_SECRET</code>.",
         "aiFeatures": "KI-Funktionen",
         "resumeParsing": "Lebenslauf-Parsing",
         "resumeParsingDescription": "Wandelt hochgeladene Lebensläufe in strukturierte Kandidatenprofile um.",
@@ -8898,7 +8902,7 @@
         "hideSettings": "Einstellungen ausblenden",
         "manage": "Verwalten",
         "connect": "Verbinden",
-        "encryptionKeyMissing": "Setze <code>AI_ENCRYPTION_KEY</code> auf dem Server, um den Cal.com-Schlüssel zu speichern.",
+        "encryptionKeyMissing": "Der Cal.com-Schlüssel kann nicht gespeichert werden: Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne <code>AI_ENCRYPTION_KEY</code> (ein Base64-kodierter 32-Byte-Schlüssel) oder setze <code>BETTER_AUTH_SECRET</code>.",
         "bookingPage": "Buchungsseite",
         "eventType": "Termintyp",
         "webhook": "Webhook",
@@ -8998,7 +9002,7 @@
         "enabledToast": "{name} aktiviert",
         "disabledToast": "{name} deaktiviert",
         "anotherActive": "Ein anderes CAPTCHA ist gerade aktiv. Wenn du dieses einschaltest, wechselt der Schutz zu {name}.",
-        "encryptionKeyMissing": "Setze <code>AI_ENCRYPTION_KEY</code> auf dem Server, um das Secret für {name} zu speichern.",
+        "encryptionKeyMissing": "Das {name}-Secret kann nicht gespeichert werden: Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne <code>AI_ENCRYPTION_KEY</code> (ein Base64-kodierter 32-Byte-Schlüssel) oder setze <code>BETTER_AUTH_SECRET</code>.",
         "siteKeyLabel": "Site-Key",
         "secretKeyLabel": "Secret-Key",
         "secretStored": "•••••••• gespeichert",
@@ -9049,8 +9053,8 @@
         "taglineHelp": "Optional. Wird auf deiner öffentlichen Karriereseite angezeigt.",
         "defaultBanner": "Standard-Banner",
         "defaultBannerHint": "Ersatz-Banner für deine Karriereseite · 1500×500",
-        "hideHarlyTitle": "Harly-Branding aus E-Mails entfernen",
-        "hideHarlyDescription": "Blendet den Hinweis „Powered by Harly“ in der Fußzeile von Einladungs-, Benachrichtigungs- und Kandidaten-E-Mails aus."
+        "hideHarlyTitle": "Harly-Branding entfernen",
+        "hideHarlyDescription": "Blendet „Powered by Harly“ überall aus, wo Kandidaten es sehen: Karriereseite, Stellenseiten, Bewerbungsformular, Kandidatenportal samt Anmeldung, Rechtsseiten, Signaturseite und E-Mails."
       },
       "discordConnectPanel": {
         "connected": "Verbunden",
@@ -9065,7 +9069,7 @@
         "hideSettings": "Einstellungen ausblenden",
         "manage": "Verwalten",
         "connect": "Verbinden",
-        "encryptionKeyMissing": "Setze <code>AI_ENCRYPTION_KEY</code> auf dem Server, um die Webhook-URL zu speichern.",
+        "encryptionKeyMissing": "Die Webhook-URL kann nicht gespeichert werden: Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne <code>AI_ENCRYPTION_KEY</code> (ein Base64-kodierter 32-Byte-Schlüssel) oder setze <code>BETTER_AUTH_SECRET</code>.",
         "destination": "Ziel",
         "destinationValue": "Discord-Webhook",
         "events": "Ereignisse",
@@ -9121,7 +9125,7 @@
         "off": "Aus",
         "provider": "Anbieter",
         "fromAddress": "Absenderadresse",
-        "encryptionWarning": "Setze <code>AI_ENCRYPTION_KEY</code> auf dem Server, um E-Mail-Zugangsdaten zu speichern."
+        "encryptionWarning": "E-Mail-Zugangsdaten können nicht gespeichert werden: Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne <code>AI_ENCRYPTION_KEY</code> (ein Base64-kodierter 32-Byte-Schlüssel) oder setze <code>BETTER_AUTH_SECRET</code>."
       },
       "emailSettingsForm": {
         "title": "E-Mail konfigurieren",
@@ -9160,7 +9164,7 @@
         "hideSettings": "Einstellungen ausblenden",
         "manage": "Verwalten",
         "connect": "Verbinden",
-        "encryptionWarning": "Setze <code>AI_ENCRYPTION_KEY</code> auf dem Server, um das DocuSeal-API-Token sicher zu speichern.",
+        "encryptionWarning": "Das DocuSeal-API-Token kann nicht gespeichert werden: Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne <code>AI_ENCRYPTION_KEY</code> (ein Base64-kodierter 32-Byte-Schlüssel) oder setze <code>BETTER_AUTH_SECRET</code>.",
         "instance": "Instanz",
         "status": "Status",
         "testing": "Wird getestet…",
@@ -9610,7 +9614,7 @@
         "manage": "Verwalten",
         "connectMicrosoft": "Microsoft verbinden",
         "setUp": "Outlook einrichten",
-        "encryptionKeyNotice": "Lege <code>AI_ENCRYPTION_KEY</code> auf dem Server fest, um die verschlüsselte Speicherung der Zugangsdaten zu aktivieren.",
+        "encryptionKeyNotice": "Zugangsdaten können nicht gespeichert werden: Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne <code>AI_ENCRYPTION_KEY</code> (ein Base64-kodierter 32-Byte-Schlüssel) oder setze <code>BETTER_AUTH_SECRET</code>.",
         "account": "Konto",
         "calendar": "Kalender",
         "calendarSelected": "Ausgewählt",
@@ -9776,8 +9780,8 @@
         "scopeSelectedFilters": "ausgewählte Filter",
         "scopedSummary": "Beschränkt auf {access}{departments, plural, =0 {} other { · {departments, plural, one {# Abteilung} other {# Abteilungen}}}}{regions, plural, =0 {} other { · {regions, plural, one {# Region} other {# Regionen}}}}",
         "roleFallback": "Rolle",
-        "roleColumn": "Rolle",
-        "membersColumn": "Mitglieder"
+        "builtIn": "Integriert",
+        "membersWithRole": "Mitglieder mit dieser Rolle"
       },
       "roleEditor": {
         "newRole": "Neue Rolle",
@@ -9873,7 +9877,7 @@
         "off": "Aus",
         "addToSlack": "Zu Slack hinzufügen",
         "setUp": "Slack einrichten",
-        "encryptionKeyMissing": "Setze <code>AI_ENCRYPTION_KEY</code> auf dem Server, um die verschlüsselte Speicherung der Zugangsdaten zu aktivieren.",
+        "encryptionKeyMissing": "Zugangsdaten können nicht gespeichert werden: Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne <code>AI_ENCRYPTION_KEY</code> (ein Base64-kodierter 32-Byte-Schlüssel) oder setze <code>BETTER_AUTH_SECRET</code>.",
         "workspace": "Arbeitsbereich",
         "channel": "Kanal",
         "events": "Ereignisse",
@@ -9938,7 +9942,7 @@
         "enableNotificationsAria": "Telegram-Benachrichtigungen aktivieren",
         "on": "An",
         "off": "Aus",
-        "encryptionKeyMissing": "Setze <code>AI_ENCRYPTION_KEY</code> auf dem Server, um den Bot-Token zu speichern.",
+        "encryptionKeyMissing": "Das Bot-Token kann nicht gespeichert werden: Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne <code>AI_ENCRYPTION_KEY</code> (ein Base64-kodierter 32-Byte-Schlüssel) oder setze <code>BETTER_AUTH_SECRET</code>.",
         "bot": "Bot",
         "chat": "Chat",
         "notSet": "Nicht festgelegt",
@@ -9980,7 +9984,7 @@
         "manage": "Verwalten",
         "hideSettings": "Einstellungen ausblenden",
         "setUp": "Zoom einrichten",
-        "encryptionKeyMissing": "Setze <code>AI_ENCRYPTION_KEY</code> auf dem Server, damit Zugangsdaten verschlüsselt gespeichert werden können.",
+        "encryptionKeyMissing": "Zugangsdaten können nicht gespeichert werden: Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne <code>AI_ENCRYPTION_KEY</code> (ein Base64-kodierter 32-Byte-Schlüssel) oder setze <code>BETTER_AUTH_SECRET</code>.",
         "account": "Konto",
         "dashboard": "Dashboard",
         "zoomProfile": "Zoom-Profil",
@@ -12352,8 +12356,8 @@
         "connectionTestFailed": "Der Verbindungstest ist fehlgeschlagen."
       },
       "aiSettingsActions": {
-        "encryptionKeyMissing": "Auf dem Server fehlt AI_ENCRYPTION_KEY. Setze ihn, um KI zu aktivieren.",
-        "encryptionKeyMissingShort": "Auf dem Server fehlt AI_ENCRYPTION_KEY.",
+        "encryptionKeyMissing": "Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET.",
+        "encryptionKeyMissingShort": "Der Server hat keinen gültigen Verschlüsselungsschlüssel.",
         "invalidSettings": "Ungültige Einstellungen.",
         "invalidAssistantSettings": "Ungültige Assistenteinstellungen.",
         "unknownProvider": "Unbekannter Anbieter.",
@@ -12374,7 +12378,7 @@
         "httpsRequired": "Die Cal.com-URL muss HTTPS verwenden.",
         "noCredentialsInUrl": "Die Cal.com-URL darf keine Zugangsdaten, keine Abfrage und kein Fragment enthalten.",
         "safeUrl": "Gib eine sichere Cal.com-URL ein.",
-        "encryptionKeyMissing": "Auf dem Server fehlt AI_ENCRYPTION_KEY. Setze ihn, um den Cal.com-Schlüssel zu speichern.",
+        "encryptionKeyMissing": "Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET.",
         "invalidSettings": "Ungültige Einstellungen.",
         "apiKeyRequiredForUrlChange": "Gib den Cal.com-API-Schlüssel ein, wenn du die Instanz-URL änderst.",
         "addApiKeyBeforeEnabling": "Füge einen Cal.com-API-Schlüssel hinzu, bevor du aktivierst.",
@@ -12388,12 +12392,12 @@
       },
       "captchaSettingsActions": {
         "unknownProvider": "Unbekannter Anbieter.",
-        "encryptionKeyMissing": "Auf dem Server fehlt AI_ENCRYPTION_KEY. Setze ihn, um das CAPTCHA-Geheimnis zu speichern.",
+        "encryptionKeyMissing": "Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET.",
         "invalidSettings": "Ungültige Einstellungen.",
         "siteAndSecretRequired": "Füge vor dem Aktivieren sowohl den Site-Schlüssel als auch den geheimen Schlüssel hinzu."
       },
       "chatSettingsActions": {
-        "encryptionKeyMissing": "Der Verschlüsselungsschlüssel des Servers ist nicht eingerichtet.",
+        "encryptionKeyMissing": "Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET.",
         "invalidInput": "Ungültige Eingabe.",
         "invalidWebhookUrl": "Gib eine gültige Webhook-URL ein.",
         "webhookHttpsRequired": "Die Webhook-URL muss https verwenden.",
@@ -12416,8 +12420,8 @@
         "erasureInProgress": "Diese Löschung wird bereits verarbeitet."
       },
       "emailSettingsActions": {
-        "encryptionNotConfiguredEmail": "Auf dem Server fehlt AI_ENCRYPTION_KEY. Setze ihn, um E-Mail-Zugangsdaten zu speichern.",
-        "encryptionKeyMissing": "Auf dem Server fehlt AI_ENCRYPTION_KEY.",
+        "encryptionNotConfiguredEmail": "Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET.",
+        "encryptionKeyMissing": "Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET.",
         "fromRequired": "Gib eine Absenderadresse ein.",
         "smtpHostRequired": "Gib einen SMTP-Host ein.",
         "smtpPortRequired": "Gib einen SMTP-Port ein.",
@@ -12437,7 +12441,7 @@
         "testFailed": "Test fehlgeschlagen."
       },
       "esignSettingsActions": {
-        "encryptionKeyMissing": "Auf dem Server fehlt AI_ENCRYPTION_KEY. Setze ihn, damit das DocuSeal-API-Token gespeichert werden kann.",
+        "encryptionKeyMissing": "Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET.",
         "invalidUrl": "Gib eine gültige DocuSeal-URL ein.",
         "safeUrl": "Gib eine sichere DocuSeal-URL ein.",
         "httpsRequired": "Die DocuSeal-URL muss HTTPS verwenden.",
@@ -12473,14 +12477,14 @@
       "outlookSettingsActions": {
         "revokedReconnect": "Microsoft hat diese Verbindung widerrufen. Trenne Outlook und verbinde es erneut.",
         "notConnected": "Outlook ist nicht verbunden.",
-        "encryptionKeyMissing": "Der Verschlüsselungsschlüssel des Servers ist nicht konfiguriert.",
+        "encryptionKeyMissing": "Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET.",
         "credentialsRequired": "Client-ID und Client-Secret sind beide erforderlich.",
         "fetchCalendarsFailed": "Kalender konnten nicht aus Outlook geladen werden.",
         "testEmailSubject": "Test von Harly",
         "testEmailBody": "<p>Deine Microsoft-Outlook-Integration funktioniert.</p>"
       },
       "portalSettingsActions": {
-        "encryptionKeyMissing": "Der Verschlüsselungsschlüssel des Servers ist nicht konfiguriert.",
+        "encryptionKeyMissing": "Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET.",
         "invalidInput": "Ungültige Eingabe.",
         "clientSecretRequired": "Gib das Client-Secret an, um diesen Anbieter zu konfigurieren.",
         "enableAnotherMethod": "{reason} Aktiviere eine andere Methode, bevor du diesen Anbieter trennst."
@@ -12509,7 +12513,7 @@
       "slackSettingsActions": {
         "revokedReconnect": "Slack hat diese Verbindung widerrufen. Trenne Slack und füge Harly erneut zu Slack hinzu.",
         "notConnected": "Slack ist nicht verbunden.",
-        "encryptionKeyMissing": "Der Verschlüsselungsschlüssel des Servers ist nicht konfiguriert.",
+        "encryptionKeyMissing": "Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET.",
         "credentialsRequired": "Client-ID und Client-Secret sind beide erforderlich.",
         "fetchChannelsFailed": "Kanäle konnten nicht aus Slack geladen werden.",
         "eventRequired": "Wähle mindestens ein Slack-Ereignis aus, bevor du Benachrichtigungen aktivierst.",
@@ -12522,7 +12526,7 @@
         "onlyFailedReplayable": "Nur fehlgeschlagene Slack-Zustellungen können erneut gesendet werden."
       },
       "telegramSettingsActions": {
-        "encryptionKeyMissing": "Der Verschlüsselungsschlüssel des Servers ist nicht konfiguriert.",
+        "encryptionKeyMissing": "Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET.",
         "invalidInput": "Ungültige Eingabe.",
         "botTokenRequired": "Füge zuerst ein Bot-Token hinzu.",
         "chatIdRequiredToEnable": "Füge eine Chat-ID hinzu, bevor du aktivierst.",
@@ -12532,7 +12536,7 @@
         "enterChatIdToTest": "Gib zum Testen eine Chat-ID ein."
       },
       "zoomSettingsActions": {
-        "encryptionKeyMissing": "Der Verschlüsselungsschlüssel des Servers ist nicht konfiguriert.",
+        "encryptionKeyMissing": "Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET.",
         "credentialsRequired": "Client-ID und Client-Secret sind beide erforderlich.",
         "notInstalled": "Zoom ist nicht installiert."
       },
@@ -13602,7 +13606,7 @@
         "ownersOnlySecurityPolicy": "Nur Inhaber:innen können die Sicherheitsrichtlinie ändern.",
         "failed": "Die Änderung konnte nicht gespeichert werden. Versuche es erneut.",
         "ownersOnlyOAuth": "Nur Inhaber:innen können OAuth-Anbieter konfigurieren.",
-        "encryptionKeyMissing": "Der Verschlüsselungsschlüssel des Servers ist nicht konfiguriert. Setze AI_ENCRYPTION_KEY.",
+        "encryptionKeyMissing": "Der Server hat keinen gültigen Verschlüsselungsschlüssel. Korrigiere oder entferne AI_ENCRYPTION_KEY oder setze BETTER_AUTH_SECRET.",
         "clientIdRequired": "Client-ID ist erforderlich.",
         "clientSecretRequired": "Für neue Konfigurationen ist ein Client-Secret erforderlich.",
         "ownersOnlyOAuthDelete": "Nur Inhaber:innen können OAuth-Konfigurationen löschen.",

@@ -5,6 +5,7 @@
 import { useEffect, useState, useTransition } from "react";
 import {
   Trash2,
+  PenLineIcon,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -84,6 +85,7 @@ export function SignatureSettingsCard({ settings }: { settings: Settings }) {
     <div className="space-y-6">
       <Card className="gap-5 p-6">
         <SectionHeader
+          icon={PenLineIcon}
           title="Harly Signature"
           description={t("description")}
           badge={

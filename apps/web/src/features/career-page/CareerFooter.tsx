@@ -12,6 +12,7 @@ export function CareerFooter({
   iconRounded = "rounded-full",
   portalEnabled = false,
   legalBasePath = "/legal",
+  hideHarlyBranding = false,
 }: {
   config: CareerPageConfig;
   workspaceName: string;
@@ -19,12 +20,17 @@ export function CareerFooter({
   iconRounded?: string;
   portalEnabled?: boolean;
   legalBasePath?: string;
+  /** The workspace removed Harly branding from candidate-facing pages. */
+  hideHarlyBranding?: boolean;
 }) {
   const t = useTranslations("features.careerPage.careerFooter");
   const tSocial = useTranslations("labels.careerPage.social");
   const socials = config.footer.socials.filter((s) => s.url.trim());
   const legalLinks = config.footer.legalLinks ?? [];
   const year = new Date().getFullYear();
+  // Top tier: the Harly credit and the socials. Without either it is skipped,
+  // and the bottom tier drops its divider (the page footer already has one).
+  const showTopTier = !hideHarlyBranding || socials.length > 0;
   const legalLabels: Record<string, string> = {
     "privacy-policy": t("legal.privacyPolicy"),
     "terms-of-service": t("legal.termsOfService"),
@@ -35,9 +41,14 @@ export function CareerFooter({
 
   return (
     <div className={`mx-auto ${maxWidth} px-6`}>
-      {/* Top tier: brand + socials */}
-      <div className="flex flex-col items-center justify-between gap-6 sm:flex-row">
+      {/* Top tier: brand + socials. Without the Harly credit the socials sit
+          on the right; with neither, the tier is not rendered. */}
+      {showTopTier ? (
+      <div
+        className={`mb-6 flex flex-col items-center gap-6 sm:flex-row ${hideHarlyBranding ? "sm:justify-end" : "justify-between"}`}
+      >
         {/* Powered by Harly */}
+        {hideHarlyBranding ? null : (
         <a
           href="https://github.com/Vytral/harly"
           target="_blank"
@@ -60,6 +71,7 @@ export function CareerFooter({
           />
           {/* eslint-enable @next/next/no-img-element */}
         </a>
+        )}
 
         {/* Social icons */}
         {socials.length > 0 && (
@@ -80,9 +92,10 @@ export function CareerFooter({
           </div>
         )}
       </div>
+      ) : null}
 
       {/* Bottom tier: copyright + legal links */}
-      <div className="mt-6 flex flex-col items-center justify-between gap-3 border-t border-hairline pt-6 text-xs text-soft-ink sm:flex-row">
+      <div className={`flex flex-col items-center justify-between gap-3 text-xs ${showTopTier ? "border-t border-hairline pt-6" : ""} text-soft-ink sm:flex-row`}>
         <p>{t("copyright", { year, workspaceName })}</p>
         <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
           {portalEnabled ? (

@@ -73,6 +73,7 @@ const workspaceBrandingSelect = {
   logoStyle: workspaceSettings.logoStyle,
   legalConfigured: workspaceSettings.legalConfigured,
   consentCheckboxText: workspaceSettings.consentCheckboxText,
+  hideHarlyBranding: workspaceSettings.hideHarlyBranding,
   legalPages: sql<Record<
     string,
     string
@@ -94,6 +95,7 @@ type WorkspaceBrandingRow = {
   logoStyle: string | null;
   legalConfigured: boolean | null;
   consentCheckboxText: string | null;
+  hideHarlyBranding: boolean | null;
   legalPages: Record<string, string> | null;
 };
 
@@ -116,6 +118,7 @@ export function toBoardBranding(
     legalConfigured: row.legalConfigured ?? false,
     consentCheckboxText: row.consentCheckboxText ?? null,
     legalPages: row.legalPages ?? null,
+    hideHarlyBranding: row.hideHarlyBranding ?? false,
   };
 }
 

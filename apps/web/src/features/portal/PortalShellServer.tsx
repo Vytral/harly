@@ -31,6 +31,7 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
       fullLogoUrl: workspaceSettings.sidebarLogoUrl,
       fullLogoDarkUrl: workspaceSettings.sidebarLogoDarkUrl,
       careerPageConfig: workspaceSettings.careerPageConfig,
+      hideHarlyBranding: workspaceSettings.hideHarlyBranding,
     })
     .from(organization)
     .leftJoin(workspaceSettings, eq(workspaceSettings.organizationId, organization.id))
@@ -73,6 +74,7 @@ export async function PortalShell({ children }: { children: React.ReactNode }) {
       socials={careerConfig.footer.socials}
       legalLinks={careerConfig.footer.legalLinks}
       year={new Date().getFullYear()}
+      hideHarlyBranding={org?.hideHarlyBranding ?? false}
     >
       {children}
     </PortalShellClient>

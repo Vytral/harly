@@ -813,6 +813,7 @@ export function ShowcaseTemplate({
           iconRounded="rounded-full"
           portalEnabled={portalEnabled}
           legalBasePath={boardRoot === "/" || boardRoot === "" ? "/legal" : `${boardRoot}/legal`}
+          hideHarlyBranding={workspace.hideHarlyBranding}
         />
       </footer>
     </div>

@@ -62,6 +62,18 @@ describe("loadHarlyConfig", () => {
     );
   });
 
+  it("starts without AI_ENCRYPTION_KEY (a key is derived from BETTER_AUTH_SECRET)", () => {
+    const { AI_ENCRYPTION_KEY: _unset, ...withoutKey } = production;
+    expect(loadHarlyConfig(withoutKey).AI_ENCRYPTION_KEY).toBeUndefined();
+    expect(() => loadHarlyConfig({ ...production, AI_ENCRYPTION_KEY: "" })).not.toThrow();
+  });
+
+  it("still rejects a weak AI_ENCRYPTION_KEY when one is set", () => {
+    expect(() =>
+      loadHarlyConfig({ ...production, AI_ENCRYPTION_KEY: "a".repeat(64) }),
+    ).toThrow(/AI_ENCRYPTION_KEY/);
+  });
+
   it("rejects short independent secrets", () => {
     expect(() =>
       loadHarlyConfig({ ...production, CRON_SECRET: "short" }),

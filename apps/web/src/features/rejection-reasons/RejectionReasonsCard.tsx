@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ArchiveIcon, ArchiveRestoreIcon, PencilIcon, PlusIcon } from "lucide-react";
+import { ArchiveIcon, ArchiveRestoreIcon, ListXIcon, PencilIcon, PlusIcon } from "lucide-react";
 
 import { toast } from "@/lib/notification-island/toast";
 import { Button } from "@/components/ui/button";
@@ -17,6 +17,7 @@ import {
 } from "@/features/rejection-reasons/actions";
 import type { RejectionReasonOption } from "@/features/rejection-reasons/shared";
 import { StatusPill } from "@/components/ui/status-pill";
+import { IconTile } from "@/features/workspaces/settings-ui";
 
 /**
  * Workspace catalog of rejection reasons (Settings → Hiring): dense rows,
@@ -85,9 +86,12 @@ export function RejectionReasonsCard({
   return (
     <Card className="gap-0 p-0">
       <div className="flex items-start justify-between gap-4 px-5 pt-5 pb-3">
-        <div className="min-w-0">
-          <h2 className="text-title font-semibold text-near-ink">{t("title")}</h2>
-          <p className="mt-0.5 text-small text-soft-ink">{t("description")}</p>
+        <div className="flex min-w-0 items-start gap-4">
+          <IconTile icon={ListXIcon} />
+          <div className="min-w-0">
+            <h2 className="text-title font-semibold tracking-[-0.01em] text-near-ink">{t("title")}</h2>
+            <p className="mt-0.5 text-small text-soft-ink">{t("description")}</p>
+          </div>
         </div>
         {canEdit && !adding ? (
           <Button size="sm" variant="outline" onClick={() => setAdding(true)} disabled={pending}>

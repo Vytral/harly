@@ -29,6 +29,7 @@ import {
   KeyRoundIcon,
   LoaderCircleIcon,
   RefreshCwIcon,
+  ReplyIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -94,6 +95,7 @@ export function ReplyHandlingSettingsCard({
     <Card className="gap-0 overflow-hidden p-0">
       <div className="p-6">
         <SectionHeader
+          icon={ReplyIcon}
           title={t("title")}
           badge={badge}
           description={t("description")}

@@ -67,7 +67,7 @@ function hash(value: string) {
 function secret() {
   const dedicated = process.env.NATIVE_SIGN_SESSION_SECRET;
   if (dedicated) return dedicated;
-  const master = process.env.AI_ENCRYPTION_KEY;
+  const master = process.env.AI_ENCRYPTION_KEY || process.env.BETTER_AUTH_SECRET;
   if (!master) throw new Error("NATIVE_SIGN_SESSION_SECRET is required for native signing.");
   // Fallback: never sign with the encryption key itself.
   return deriveSubkey(master, "native-sign-session");

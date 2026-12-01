@@ -8,6 +8,7 @@ import { toast } from "@/lib/notification-island/toast";
 import { SectionHeader } from "@/features/workspaces/settings-ui";
 import { StatusPill } from "@/components/ui/status-pill";
 import {
+  LogInIcon,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { FormFooter } from "@/components/ui/form-footer";
@@ -124,6 +125,7 @@ export function LoginMethodsCard({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
+        icon={LogInIcon}
         title={t("title")}
         description={t("description")}
         badge={

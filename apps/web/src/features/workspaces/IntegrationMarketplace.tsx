@@ -12,7 +12,6 @@ import {
 
 import { cn } from "@/lib/utils";
 import { BrandTile } from "@/components/ui/brand-tile";
-import { Card } from "@/components/ui/card";
 
 type Logo = ComponentType<{ className?: string }>;
 
@@ -117,7 +116,7 @@ function IntegrationRow({
             </span>
           ) : null}
         </span>
-        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+        <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
           {integration.description}
         </span>
       </span>
@@ -129,7 +128,7 @@ function IntegrationRow({
   );
 
   const base =
-    "group flex min-w-0 items-center gap-3 border-t border-hairline px-5 py-3 transition-colors";
+    "group flex min-w-0 items-center gap-3 border-t border-hairline py-3.5 transition-colors sm:px-2";
 
   if (interactive) {
     return (
@@ -138,7 +137,7 @@ function IntegrationRow({
         aria-label={labels.openIntegration(integration.name)}
         className={cn(
           base,
-          "hover:bg-card-inset/60 focus-visible:bg-card-inset/60 focus-visible:outline-none",
+          "rounded-lg hover:bg-pure-snow/70 focus-visible:bg-pure-snow/70 focus-visible:outline-none",
         )}
       >
         {inner}
@@ -166,17 +165,17 @@ export async function IntegrationMarketplace({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       {groups.map((group) => (
         <section key={group.label} aria-labelledby={`integration-${group.label}`}>
-          <Card className="gap-0 overflow-hidden p-0">
           <h3
             id={`integration-${group.label}`}
-            className="px-5 pt-4 pb-2 text-title font-semibold text-near-ink"
+            className="mb-3 text-title font-semibold text-near-ink"
           >
             {group.label}
           </h3>
-          <div className="grid sm:grid-cols-2 sm:[&>*:nth-child(odd)]:border-r sm:[&>*]:border-hairline">
+          {/* Open rows on the canvas, two columns from tablet width up. */}
+          <div className="grid gap-x-10 sm:grid-cols-2">
             {group.integrations.map((integration) => (
               <IntegrationRow
                 key={integration.id}
@@ -185,7 +184,6 @@ export async function IntegrationMarketplace({
               />
             ))}
           </div>
-          </Card>
         </section>
       ))}
     </div>

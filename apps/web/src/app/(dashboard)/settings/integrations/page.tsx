@@ -1,4 +1,4 @@
-import { FileSpreadsheet, PencilIcon, WebhookIcon } from "lucide-react";
+import { FileSpreadsheet, PencilIcon, PlugIcon, WebhookIcon } from "lucide-react";
 import type { ComponentType } from "react";
 import { getTranslations } from "next-intl/server";
 
@@ -30,6 +30,8 @@ import {
 } from "@/features/workspaces/integrations-registry";
 import { integrationHealthKeyForSlug } from "@/features/integrations/health/registry-mapping";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 
 export const dynamic = "force-dynamic";
 
@@ -130,7 +132,9 @@ export default async function IntegrationsSettingsPage() {
   await requirePagePermission("integrations:manage");
   const { organization } = await getWorkspaceContext();
   const statuses = await getIntegrationStatuses(organization.id);
-
+  const integrationsConfigured = INTEGRATIONS.some(
+    (i) => !i.comingSoon && isConnected(i.slug, statuses),
+  );
 
   const marketplaceGroups: MarketplaceGroup[] = CATEGORY_ORDER.map(
     (category) => ({
@@ -182,13 +186,25 @@ export default async function IntegrationsSettingsPage() {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-10">
       <OAuthFeedback />
 
-      {/* The section heading above names the page; each category is a card of rows. */}
+      <div className="border-b border-hairline pb-5">
+        <SectionHeader
+          icon={PlugIcon}
+          title={t("title")}
+          badge={
+            <StatusPill tone={integrationsConfigured ? "success" : "neutral"}>
+              {integrationsConfigured ? t("configured") : t("notConfigured")}
+            </StatusPill>
+          }
+          description={t("description")}
+        />
+      </div>
+
       <IntegrationMarketplace groups={marketplaceGroups} />
 
-      <section className="space-y-4">
+      <section className="space-y-4 border-t border-hairline pt-8">
         <div className="space-y-0.5">
           <h2 className="text-heading font-semibold text-near-ink">
             {t("migration.title")}

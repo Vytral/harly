@@ -45,12 +45,15 @@ export function IntegrationHeader({
     <PageHeader
       className="border-b border-hairline pb-6"
       back={{ href: "/settings/integrations", label: t("integrations") }}
-      title={
-        <span className="flex items-center gap-3">
-          <BrandTile logo={Logo} logoClassName={logoClassName} surface={tileSurface} />
-          {name}
-        </span>
+      leading={
+        <BrandTile
+          size="xl"
+          logo={Logo}
+          logoClassName={logoClassName}
+          surface={tileSurface}
+        />
       }
+      title={name}
       status={<StatusPill tone={statusTone}>{statusLabel}</StatusPill>}
       description={description}
       actions={action}

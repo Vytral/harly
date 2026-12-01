@@ -396,6 +396,7 @@ export function JobShell({
             maxWidth={widthClass}
             portalEnabled={portalEnabled}
             legalBasePath={`${base}/legal`}
+            hideHarlyBranding={workspace.hideHarlyBranding}
           />
         </div>
       </footer>

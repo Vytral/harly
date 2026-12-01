@@ -9,6 +9,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { BrandTile } from "@/components/ui/brand-tile";
 import {
   CheckIcon,
+  KeyRoundIcon,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { SsoConfigDrawer } from "@/features/security/SsoConfigDrawer";
@@ -102,6 +103,7 @@ export function SsoCard({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
+        icon={KeyRoundIcon}
         title={t("title")}
         description={t("description")}
         badge={

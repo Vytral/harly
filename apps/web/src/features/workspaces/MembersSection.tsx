@@ -55,6 +55,7 @@ import {
   ShieldCheckIcon,
   Trash2Icon,
   UserPlusIcon,
+  UsersIcon,
 } from "lucide-react";
 import { GithubIcon } from "@/components/ui/icons/GithubIcon";
 import { LinkedinLogo } from "@/components/ui/icons/brands";
@@ -148,10 +149,12 @@ export function MembersAndRoles({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <TabsList className="w-auto">
           <TabsTrigger value="members" count={members.length}>
+            <UsersIcon aria-hidden className="size-4" />
             {t("tabMembers")}
           </TabsTrigger>
           {canManageRoles ? (
             <TabsTrigger value="roles" count={roles.length}>
+              <ShieldCheckIcon aria-hidden className="size-4" />
               {t("tabRoles")}
             </TabsTrigger>
           ) : null}
@@ -503,6 +506,9 @@ function MembersPanel({
             })}
             {visible.length === 0 ? (
               <li className="flex flex-col items-center gap-2 px-4 py-12 text-center">
+                <span className="mb-1 flex size-11 items-center justify-center rounded-2xl bg-card-inset text-soft-ink">
+                  <UsersIcon aria-hidden className="size-5" />
+                </span>
                 <p className="text-sm font-medium">{t("noMembersMatch")}</p>
                 <p className="text-xs text-muted-foreground">
                   {t("tryDifferentSearch")}
