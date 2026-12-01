@@ -59,9 +59,10 @@ function statusSql(status: OfferInboxStatus): SQL {
   }
 }
 
+/** Sent offers whose respond-by date is near; a draft's deadline only runs once it is sent. */
 function expiringSoonSql(now: Date): SQL {
   return and(
-    inArray(offers.status, [...OPEN_OFFER_STATUSES]),
+    eq(offers.status, "sent"),
     lte(offers.expiresAt, new Date(now.getTime() + EXPIRING_SOON_DAYS * 86_400_000)),
   )!;
 }

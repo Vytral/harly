@@ -73,7 +73,9 @@ describe.skipIf(!runPipelineIntegration)("offers inbox (database)", () => {
         { ...onA, title: "accepted", status: "accepted" },
         // Job B (outside the scoped user's scope): a draft awaiting approval, a draft nobody asked about, a far-off sent offer.
         { ...base, ...forAwaiting, jobId: fx.jobB, title: "awaiting", status: "draft" },
-        { ...base, ...forDraft, jobId: fx.jobB, title: "plainDraft", status: "draft", createdById: fx.users.plain },
+        { ...base, ...forDraft, jobId: fx.jobB, title: "plainDraft", status: "draft", createdById: fx.users.plain,
+          // A draft has a respond-by date, but its deadline only runs once sent.
+          expiresAt: new Date(Date.now() + 1 * DAY) },
         { ...base, ...forLater, jobId: fx.jobB, title: "sentLater", status: "sent", expiresAt: new Date(Date.now() + 30 * DAY) },
       ])
       .returning({ id: offers.id, title: offers.title });
