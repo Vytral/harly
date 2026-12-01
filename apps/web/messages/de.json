@@ -815,7 +815,8 @@
     "subtitle": "Willkommen zurück. Gib deine Anmeldedaten ein, um fortzufahren.",
     "organizationListFailed": "Organisationen konnten nicht geladen werden.",
     "organizationActivateFailed": "Organisation konnte nicht aktiviert werden.",
-    "emailPlaceholder": "you@company.com"
+    "emailPlaceholder": "you@company.com",
+    "openPositions": "Auf Jobsuche? <link>Offene Stellen ansehen</link>"
   },
   "accessReset": {
     "back": "Zurück zur Anmeldung",

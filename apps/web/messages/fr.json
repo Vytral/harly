@@ -815,7 +815,8 @@
     "subtitle": "Bon retour. Saisissez vos identifiants pour continuer.",
     "organizationListFailed": "Impossible de charger les organisations.",
     "organizationActivateFailed": "Impossible d’activer l’organisation.",
-    "emailPlaceholder": "you@company.com"
+    "emailPlaceholder": "you@company.com",
+    "openPositions": "Vous cherchez un emploi ? <link>Voir les postes ouverts</link>"
   },
   "accessReset": {
     "back": "Retour à la connexion",

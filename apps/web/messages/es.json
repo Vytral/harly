@@ -815,7 +815,8 @@
     "subtitle": "Te damos la bienvenida. Ingresa tus credenciales para continuar.",
     "organizationListFailed": "No se pudieron cargar las organizaciones.",
     "organizationActivateFailed": "No se pudo activar la organización.",
-    "emailPlaceholder": "you@company.com"
+    "emailPlaceholder": "you@company.com",
+    "openPositions": "¿Buscas empleo? <link>Ver puestos abiertos</link>"
   },
   "accessReset": {
     "back": "Volver a iniciar sesión",

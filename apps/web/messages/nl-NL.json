@@ -815,7 +815,8 @@
     "subtitle": "Welkom terug. Vul je inloggegevens in om door te gaan.",
     "organizationListFailed": "Organisaties konden niet worden geladen.",
     "organizationActivateFailed": "Organisatie kon niet worden geactiveerd.",
-    "emailPlaceholder": "jij@jouwbedrijf.nl"
+    "emailPlaceholder": "jij@jouwbedrijf.nl",
+    "openPositions": "Op zoek naar een baan? <link>Bekijk de open vacatures</link>"
   },
   "accessReset": {
     "back": "Terug naar inloggen",
