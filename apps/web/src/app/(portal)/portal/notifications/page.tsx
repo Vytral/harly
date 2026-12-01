@@ -25,7 +25,7 @@ export default async function PortalNotificationsPage() {
 
   return (
     <PortalShell>
-      <div className="space-y-6">
+      <div className="mx-auto max-w-3xl space-y-6">
         <header className="pt-2">
           <h1 className="text-[28px] font-semibold tracking-tight text-near-ink">{t("title")}</h1>
           <p className="mt-1 text-[15px] text-soft-ink">{t("description")}</p>

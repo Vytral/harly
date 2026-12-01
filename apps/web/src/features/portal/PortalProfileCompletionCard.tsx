@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import {
   ChevronRightIcon,
   CircleCheckIcon,
+  CircleUserIcon,
   XIcon,
 } from "lucide-react";
 import type { PortalProfileCompletion } from "./profile-completion";
@@ -63,6 +64,9 @@ export function PortalProfileCompletionCard({
   return (
     <section className="rounded-2xl border border-hairline bg-card p-5">
       <div className="flex items-start gap-3">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-lime-wash text-near-ink">
+          <CircleUserIcon className="size-5" />
+        </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-sm font-semibold text-foreground">

@@ -24,7 +24,7 @@ export function PortalNextStep({ step, orgName }: { step: PortalNextStepData; or
     return (
       <section aria-labelledby="next-step-title" className="space-y-3">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id="next-step-title" className="text-title font-semibold text-near-ink">
+          <h2 id="next-step-title" className="text-[13px] font-semibold uppercase tracking-wider text-soft-ink">
             {t("upNext")}
           </h2>
           <Link
@@ -85,11 +85,12 @@ export function PortalNextStep({ step, orgName }: { step: PortalNextStepData; or
         "flex flex-col gap-4 sm:flex-row sm:items-center",
       )}
     >
+      <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 size-48 rounded-full bg-chartreuse-signal/25 blur-3xl" />
       <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-chartreuse-signal text-chartreuse-ink">
         <Icon className="size-5" />
       </span>
       <div className="relative min-w-0 flex-1">
-        <p className="text-small font-medium text-chartreuse-signal">{action.eyebrow}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-chartreuse-signal">{action.eyebrow}</p>
         <p className="mt-1 text-[17px] font-semibold leading-snug">{action.title}</p>
         <p className="mt-1 text-[13.5px] leading-5 text-pure-snow/70">{action.body}</p>
       </div>

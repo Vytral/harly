@@ -77,6 +77,10 @@ describe("Remove Harly branding on candidate-facing footers", () => {
         withIntl(
           createElement(PortalFooter, {
             orgName: "Acme",
+            orgLogo: null,
+            orgFullLogoUrl: null,
+            orgFullLogoDarkUrl: null,
+            orgColor: null,
             socials: [],
             legalLinks: [],
             year: 2026,

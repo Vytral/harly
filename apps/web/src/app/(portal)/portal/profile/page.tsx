@@ -74,48 +74,45 @@ export default async function PortalProfilePage({
 
   return (
     <PortalShell>
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="min-w-0 space-y-6">
-          <div className="flex items-center gap-5 rounded-[var(--radius-card)] bg-pure-snow p-5 shadow-[var(--shadow-card)]">
-            <PortalAvatarEdit
-              name={fullName}
-              avatarUrl={candidate.avatarUrl}
-              className="size-16"
-            />
-            <div className="min-w-0">
-              <h1 className="truncate text-heading font-semibold text-near-ink">{fullName}</h1>
-              {candidate.headline && (
-                <p className="mt-0.5 truncate text-body text-soft-ink">{candidate.headline}</p>
-              )}
-              <p className="mt-0.5 truncate text-small text-soft-ink">{candidate.email}</p>
-            </div>
+      <div className="mx-auto max-w-2xl space-y-6">
+        {/* Avatar + name header */}
+        <div className="flex items-center gap-5 rounded-2xl border border-zinc-200 bg-white p-6 shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:border-zinc-800 dark:bg-zinc-900">
+          <PortalAvatarEdit
+            name={fullName}
+            avatarUrl={candidate.avatarUrl}
+            className="size-16"
+          />
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-semibold text-foreground">{fullName}</h1>
+            {candidate.headline && (
+              <p className="mt-0.5 truncate text-sm text-muted-foreground">{candidate.headline}</p>
+            )}
+            <p className="mt-0.5 truncate text-xs text-muted-foreground">{candidate.email}</p>
           </div>
-
-          <section className="rounded-[var(--radius-card)] bg-pure-snow p-5 shadow-[var(--shadow-card)]">
-            <h2 className="mb-5 text-title font-semibold text-near-ink">{t("editProfile")}</h2>
-            <PortalProfileForm profile={candidate} />
-          </section>
         </div>
 
-        <div className="min-w-0 space-y-6">
-          <PortalSecurityCard
-            hasPassword={hasPassword}
-            passwordEnabled={methods.password}
-            passkeyEnabled={methods.passkey}
-            passkeys={passkeys.map((k) => ({
-              id: k.id,
-              name: k.name,
-              createdAt: k.createdAt.toISOString(),
-              lastUsedAt: k.lastUsedAt?.toISOString() ?? null,
-            }))}
-            recoveryRemaining={recoveryRemaining}
-            highlightSetup={setup === "password"}
-          />
-          <PortalEmailLanguagePreference
-            initialValue={candidate.preferredEmailLocale ?? null}
-          />
-          <PortalPrivacyControls erasureRequest={erasureRequest ?? null} />
+        {/* Edit form */}
+        <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-[0_1px_3px_rgba(0,0,0,0.04)] dark:border-zinc-800 dark:bg-zinc-900">
+          <h2 className="mb-5 text-sm font-semibold text-foreground">{t("editProfile")}</h2>
+          <PortalProfileForm profile={candidate} />
         </div>
+        <PortalEmailLanguagePreference
+          initialValue={candidate.preferredEmailLocale ?? null}
+        />
+        <PortalSecurityCard
+          hasPassword={hasPassword}
+          passwordEnabled={methods.password}
+          passkeyEnabled={methods.passkey}
+          passkeys={passkeys.map((k) => ({
+            id: k.id,
+            name: k.name,
+            createdAt: k.createdAt.toISOString(),
+            lastUsedAt: k.lastUsedAt?.toISOString() ?? null,
+          }))}
+          recoveryRemaining={recoveryRemaining}
+          highlightSetup={setup === "password"}
+        />
+        <PortalPrivacyControls erasureRequest={erasureRequest ?? null} />
       </div>
     </PortalShell>
   );
