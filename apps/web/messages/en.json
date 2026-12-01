@@ -6815,7 +6815,10 @@
         "viewWeek": "Week",
         "previousWeek": "Previous week",
         "nextWeek": "Next week",
-        "weekGridLabel": "Interview calendar for the week of {week}"
+        "weekGridLabel": "Interview calendar for the week of {week}",
+        "summaryWeek": "{count, plural, one {# interview} other {# interviews}} this week.",
+        "summaryWeekFiltered": "{count, plural, one {# interview} other {# interviews}} this week (filtered).",
+        "needsOutcome": "Ended, needs an outcome"
       }
     },
     "legal": {
