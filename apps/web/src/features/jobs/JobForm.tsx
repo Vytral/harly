@@ -459,6 +459,19 @@ export function JobForm({
     router.push(job ? `/dashboard/jobs/${job.id}` : "/dashboard/jobs");
   }
 
+  // "Edit" on a section of the job page lands here as `#compensation`:
+  // start at that section instead of the top.
+  const editing = Boolean(job);
+  useEffect(() => {
+    const key = window.location.hash.slice(1);
+    if (!editing || !SECTIONS.some((section) => section.key === key)) return;
+    const frame = window.requestAnimationFrame(() => {
+      const el = document.getElementById(key);
+      if (el) scrollWithinEditor(el, { align: "start", topInset: 16 });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [editing]);
+
   function jumpToSection(key: SectionKey) {
     const el = document.getElementById(key);
     if (!el) return;
@@ -835,19 +848,23 @@ export function JobForm({
 
           </div>
 
-          {/* Sticky wizard bar: Back (ghost) and Continue (ink) walk the steps;
-              the last step swaps Continue for the real submit actions. */}
+          {/* Sticky bar. Creating walks the steps: Back (ghost) and Continue
+              (ink), the last step swaps Continue for the submit actions.
+              Editing is not a wizard: every section is on the page, so the bar
+              only saves. */}
           <div className="sticky bottom-0 z-10 mt-auto flex items-center flex-wrap justify-between gap-2 border-t border-hairline bg-pure-snow/90 px-4 py-3 backdrop-blur-sm sm:px-6">
             <div className="flex items-center gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => previousSection && jumpToSection(previousSection)}
-                disabled={!previousSection}
-              >
-                <ArrowLeft className="size-4" />
-                {t("back")}
-              </Button>
+              {job ? null : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => previousSection && jumpToSection(previousSection)}
+                  disabled={!previousSection}
+                >
+                  <ArrowLeft className="size-4" />
+                  {t("back")}
+                </Button>
+              )}
               {!previewDocked ? (
                 <Button
                   type="button"
@@ -859,7 +876,7 @@ export function JobForm({
                 </Button>
               ) : null}
             </div>
-            {nextSection ? (
+            {nextSection && !job ? (
               <Button type="button" onClick={() => jumpToSection(nextSection)}>
                 {t("continue")}
                 <ArrowRight className="size-4" />

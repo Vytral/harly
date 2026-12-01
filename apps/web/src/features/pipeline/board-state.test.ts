@@ -97,6 +97,9 @@ function application(
     aiUsedResume: null,
     isFeaturedReferral: false,
     hasAcceptedOffer: false,
+    nextInterviewAt: null,
+    interviewNeedsOutcome: false,
+    lastActivityAt: null,
     ...overrides,
   };
 }

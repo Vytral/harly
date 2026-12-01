@@ -1426,7 +1426,6 @@
         "advanced": "Keywords improve search on your careers page. A custom slug keeps URLs clean.",
         "review": "Assign a hiring team, then preview the listing as candidates will see it."
       },
-      "viewJob": "View job",
       "sectionRequirements": "Requirements",
       "sectionBenefits": "Benefits",
       "saveError": "Could not save the job. Try again.",
@@ -1503,7 +1502,6 @@
     "status": {
       "moveToDraft": "Move to draft",
       "publish": "Publish",
-      "close": "Close",
       "draft": "Draft",
       "open": "Open",
       "closed": "Closed",
@@ -1988,11 +1986,7 @@
       "stalledHint": "past their stage's time limit",
       "openOffers": "Open offers",
       "openOffersHint": "drafts and sent, not yet answered",
-      "offersTitle": "Open offers",
-      "allOffers": "All offers",
       "noOpenOffers": "No open offers for this job.",
-      "actions": "Job actions",
-      "viewPublic": "View public page",
       "pipeline": {
         "title": "Pipeline",
         "open": "Open pipeline",
@@ -2017,7 +2011,58 @@
         "title": "Hiring team",
         "manage": "Manage",
         "empty": "No one is assigned to this job yet."
+      },
+      "createdOn": "Created {date}",
+      "timeOpen": "Open for",
+      "timeSinceCreated": "Created",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "since": "Since {date}",
+      "tabsLabel": "Job sections",
+      "noApplications": "No applications yet.",
+      "tabs": {
+        "applications": "Applications",
+        "pipeline": "Pipeline",
+        "offers": "Offers",
+        "details": "Details",
+        "team": "Hiring team",
+        "activity": "Activity"
       }
+    },
+    "applicationsTab": {
+      "groupsLabel": "Applications by stage",
+      "groups": {
+        "review": "In review",
+        "interview": "Interviewing",
+        "offer": "Offer",
+        "hired": "Hired",
+        "closed": "Rejected or withdrawn"
+      },
+      "search": "Search candidates",
+      "stage": "Stage",
+      "candidate": "Candidate",
+      "owner": "Owner",
+      "nextInterview": "Next interview",
+      "applied": "Applied",
+      "lastActivity": "Last activity",
+      "applicationSingular": "application",
+      "applicationPlural": "applications",
+      "empty": "No applications yet.",
+      "noMatches": "No applications match these filters."
+    },
+    "detailsTab": {
+      "edit": "Edit",
+      "department": "Department",
+      "location": "Location",
+      "employmentType": "Employment type",
+      "openings": "Openings",
+      "salary": "Salary",
+      "perYear": "per year",
+      "perMonth": "per month",
+      "none": "Not set",
+      "notShared": "Not shared",
+      "noDescription": "No description yet.",
+      "applicationHint": "The questions candidates answer when they apply, and which fields are required.",
+      "advancedHint": "Keywords, office photos and other settings for the job page."
     }
   },
   "emailPreference": {
@@ -7602,6 +7647,12 @@
       "ownershipFilters": {
         "mine": "My candidates",
         "overSla": "No movement"
+      },
+      "cells": {
+        "daysShort": "{days} d",
+        "overSla": "Past this stage's {days}-day limit",
+        "slaHint": "Stage limit: {days} days",
+        "needsOutcome": "Needs outcome"
       }
     },
     "pool": {

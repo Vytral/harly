@@ -6,7 +6,6 @@ import {
   Check,
   CodeIcon,
   CopyIcon,
-  Link2,
   LinkIcon,
   MailIcon,
 } from "lucide-react";
@@ -79,8 +78,7 @@ export function JobShareButton({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" size="sm" className="w-full justify-start">
-          <Link2 className="size-4" />
+        <Button type="button" variant="outline" size="sm">
           {t("shareJob")}
         </Button>
       </PopoverTrigger>
