@@ -8821,20 +8821,15 @@
         "providerDisconnected": "{provider} disconnected",
         "couldNotSave": "Could not save.",
         "couldNotDisconnect": "Could not disconnect.",
-        "active": "Active",
-        "disabled": "Disabled",
         "on": "On",
         "off": "Off",
         "enablePortalAria": "Enable portal",
         "portalTitle": "Candidate Portal",
         "portalDescription": "A self-service portal where candidates can sign in, track their applications, and update their profile.",
         "portalUrlLabel": "Portal URL:",
-        "authenticationLabel": "Authentication",
-        "authenticationMethods": "Password · Access code · Magic link · OAuth · Passkeys",
         "candidateViewsLabel": "Candidate views",
         "candidateViews": "Applications · Jobs · Profile",
         "signInMethodsLabel": "Sign-in methods",
-        "signInMethodsValue": "Chosen below",
         "oauthHeading": "OAuth provider credentials",
         "connected": "Connected",
         "notConfigured": "Not configured",
@@ -8857,7 +8852,8 @@
         "showStatusTitle": "Show application status",
         "showStatusDescription": "Candidates can see which pipeline stage they are in, such as \"Screening\" or \"Interview\".",
         "showTeamTitle": "Show hiring team",
-        "showTeamDescription": "Show candidate-facing names, roles, and profile photos of your workspace members. Off by default for privacy."
+        "showTeamDescription": "Show candidate-facing names, roles, and profile photos of your workspace members. Off by default for privacy.",
+        "noSignInMethods": "None"
       },
       "captchaConnectPanel": {
         "providers": {
@@ -9588,7 +9584,6 @@
         "statusNotConnected": "Not connected",
         "manage": "Manage",
         "connect": "Connect",
-        "encryptionKeyNotice": "Set <code>AI_ENCRYPTION_KEY</code> on the server to store reply credentials.",
         "mode": "Mode",
         "modeBothActive": "Two modes active",
         "modeSharedMailbox": "Shared mailbox",

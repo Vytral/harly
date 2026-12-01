@@ -117,16 +117,7 @@ export function ReplyHandlingSettingsCard({
         />
       </div>
 
-      {!mailboxStatus.encryptionReady ? (
-        <div className="mx-6 mb-6 flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
-          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
-          <p>
-            {t.rich("encryptionKeyNotice", {
-              code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
-            })}
-          </p>
-        </div>
-      ) : null}
+      {/* A missing AI_ENCRYPTION_KEY is explained once, at the top of the Email page. */}
 
       {configured || bothEnabled ? (
         <div className="grid grid-cols-1 divide-y border-t bg-muted/20 sm:grid-cols-3 sm:divide-x sm:divide-y-0">

@@ -30,7 +30,6 @@ import type {
   PortalAuthRequirements,
 } from "@/lib/portal-auth-methods-core";
 import { SectionHeader } from "@/features/workspaces/settings-ui";
-import { StatusPill } from "@/components/ui/status-pill";
 import {
   CheckIcon,
   LoaderCircleIcon,
@@ -283,7 +282,12 @@ export function CandidatePortalCard({
   showHiringTeam: boolean;
 }) {
   const t = useTranslations("features.workspaces.candidatePortalCard");
+  const tMethods = useTranslations("features.workspaces.portalAuthMethodsSection");
   const router = useRouter();
+  // Only the methods that are on, in the order the section below lists them.
+  const enabledMethodTitles = (Object.keys(authConfig) as (keyof PortalAuthConfig)[])
+    .filter((key) => authConfig[key])
+    .map((key) => tMethods(`methods.${key}.title`));
   const [optimisticEnabled, setOptimisticEnabled] = useState(enabled);
   const [optimisticStatus, setOptimisticStatus] = useState(
     showApplicationStatus,
@@ -349,13 +353,9 @@ export function CandidatePortalCard({
       {/* Main card */}
       <Card className="gap-0 overflow-hidden p-0">
         <div className="p-6">
+          {/* The switch is the one state indicator. */}
           <SectionHeader
             title={t("portalTitle")}
-            badge={
-              <StatusPill tone={optimisticEnabled ? "success" : "neutral"}>
-                {optimisticEnabled ? t("active") : t("disabled")}
-              </StatusPill>
-            }
             description={t("portalDescription")}
             action={
               canEdit ? (
@@ -391,18 +391,18 @@ export function CandidatePortalCard({
 
         </div>
 
-        <div className="grid grid-cols-1 divide-y border-t bg-muted/20 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="grid grid-cols-1 divide-y border-t bg-muted/20 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
           <FeatureCell
-            label={t("authenticationLabel")}
-            value={t("authenticationMethods")}
+            label={t("signInMethodsLabel")}
+            value={
+              enabledMethodTitles.length > 0
+                ? enabledMethodTitles.join(" · ")
+                : t("noSignInMethods")
+            }
           />
           <FeatureCell
             label={t("candidateViewsLabel")}
             value={t("candidateViews")}
-          />
-          <FeatureCell
-            label={t("signInMethodsLabel")}
-            value={t("signInMethodsValue")}
           />
         </div>
       </Card>
