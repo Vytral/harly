@@ -2063,14 +2063,7 @@
     },
     "summaryCard": {
       "details": "Details",
-      "job": "Job",
-      "stage": "Stage",
-      "rejection": "Rejection",
-      "source": "Source",
-      "applied": "Applied",
-      "applications": "Applications",
       "tags": "Tags",
-      "noTags": "No tags",
       "added": "Added"
     },
     "addCandidate": {
@@ -2230,16 +2223,10 @@
       "notesAndComments": "Notes & comments",
       "timeline": "Timeline",
       "nothingYet": "Nothing has happened yet",
-      "nothingYetDescription": "Stage changes, notes, emails and interviews appear here in order."
-    },
-    "activityRail": {
-      "activity": "Activity",
-      "emptyTitle": "No activity yet",
-      "emptyDescription": "Stage changes, comments, messages and AI events will appear here."
+      "nothingYetDescription": "Stage changes, notes, emails and interviews appear here in order.",
+      "generateOfferLetter": "Generate offer letter"
     },
     "detailsPanel": {
-      "pipeline": "Pipeline",
-      "answerCount": "{count, plural, one {# answer} other {# answers}}",
       "yearsExperience": "{count}+ years of experience",
       "profile": "Profile",
       "resume": "Resume",
@@ -2250,18 +2237,11 @@
       "workExperience": "Work experience",
       "education": "Education",
       "skills": "Skills",
-      "contactDetails": "Contact details",
-      "email": "Email",
-      "phone": "Phone",
-      "address": "Address",
-      "website": "Website",
       "applicationCount": "{count, plural, one {# application} other {# applications}}",
-      "applications": "Applications",
       "applicationAnswers": "Application answers"
     },
     "actionBar": {
       "jobTitle": "Job: {job}",
-      "decideFor": "Decide for",
       "applicationToUpdate": "Application to update",
       "noApplicationToUpdate": "This candidate has no application to update.",
       "confirmWithdrawTitle": "Mark {name}’s application as withdrawn?",
@@ -2301,7 +2281,8 @@
       "edit": "Edit",
       "download": "Download",
       "resumePreviewFor": "Resume preview for {name}",
-      "addFollowUp": "Add follow-up"
+      "addFollowUp": "Add follow-up",
+      "viewHistory": "View history"
     },
     "editInterview": {
       "title": "Edit interview",
@@ -4529,14 +4510,14 @@
       },
       "pdfViewer": {
         "loading": "Loading résumé…",
-        "loadError": "Unable to load this PDF",
         "zoomOut": "Zoom out",
         "zoomIn": "Zoom in",
         "fit": "Fit",
         "download": "Download",
         "fullscreen": "Fullscreen",
         "pages": "{count, plural, one {# page} other {# pages}}",
-        "downloadInstead": "Download the file instead"
+        "previewUnavailable": "Resume preview unavailable.",
+        "downloadFile": "Download file"
       },
       "rescheduleDrawer": {
         "pickDateTime": "Pick a date and time.",
@@ -4916,9 +4897,6 @@
         "notSet": "Not set",
         "fallbackTitle": "Education"
       },
-      "stageStepper": {
-        "progress": "Pipeline progress: {label}"
-      },
       "candidatesTable": {
         "noApplicationSelected": "Selected candidates have no application to update.",
         "couldNotUpdateCandidates": "Could not update candidates.",
@@ -5033,8 +5011,6 @@
         "cleared": "{count, plural, one {Owner removed from # application} other {Owner removed from # applications}}",
         "ownerChip": "Owner: {name}",
         "noOwner": "No owner",
-        "changeOwner": "Change owner",
-        "menuItem": "Set owner",
         "mineFilter": "My candidates",
         "ownerColumn": "Owner",
         "bulkAction": "Set owner",
@@ -5110,6 +5086,46 @@
           "educationEntries": "Education",
           "experienceEntries": "Work experience"
         }
+      },
+      "summaryStrip": {
+        "label": "Application summary",
+        "application": "Application",
+        "applied": "Applied <date></date>",
+        "stage": "Stage",
+        "daysInStage": "{days, plural, one {# day} other {# days}} in stage · SLA {sla} d",
+        "overSlaTitle": "Past this stage's {days}-day limit",
+        "outcome": "Outcome",
+        "by": "by {name}",
+        "noReason": "No reason recorded",
+        "owner": "Owner",
+        "changeOwner": "Owner: {name}. Change owner",
+        "assignOwner": "Assign owner",
+        "noOwner": "No owner",
+        "interview": "Interview",
+        "nextInterview": "Next interview",
+        "needsOutcome": "{count, plural, one {Needs outcome} other {# need an outcome}}",
+        "endedOn": "Ended <date></date>",
+        "with": "With {name}",
+        "noneScheduled": "None scheduled",
+        "feedback": "Feedback",
+        "feedbackCount": "{submitted} of {expected}",
+        "feedbackComplete": "All submitted",
+        "feedbackMissing": "{count, plural, one {# still to give} other {# still to give}}",
+        "noFeedbackAsked": "Not requested",
+        "offer": "Offer",
+        "openOffer": "Open the offer",
+        "respondBy": "Respond by <date></date>",
+        "noOffer": "No offer yet",
+        "lastActivity": "Last activity",
+        "noActivity": "None yet",
+        "otherApplications": "{count, plural, one {Also applied to} other {Also applied to}}"
+      },
+      "progress": {
+        "title": "Application progress",
+        "label": "Pipeline progress: {label}",
+        "done": "(done)",
+        "current": "(current stage)",
+        "todo": "(not reached)"
       }
     },
     "careerPage": {
@@ -7227,7 +7243,6 @@
         "sectionLetter": "Letter and documents"
       },
       "offersPanel": {
-        "countSummary": "{count, plural, =0 {No offers yet.} one {# offer.} other {# offers.}}",
         "newOffer": "New offer",
         "edit": "Edit",
         "sendOffer": "Send offer",
@@ -7235,7 +7250,6 @@
         "declined": "Declined",
         "withdraw": "Withdraw",
         "emptyTitle": "No offers extended",
-        "emptyHelp": "Draft an offer with compensation and a start date. Then send it and track the candidate's decision here.",
         "updateFailed": "Could not update the offer.",
         "sent": "Offer sent",
         "accepted": "Offer accepted. Candidate marked as hired",
@@ -7274,7 +7288,9 @@
         "approvalCancelled": "Approval request taken back",
         "deadlineExtended": "Deadline extended and the candidate was told",
         "declineNoteLine": "\"{note}\"",
-        "waitingForApproval": "Waiting for approval"
+        "waitingForApproval": "Waiting for approval",
+        "discardDraft": "Discard draft",
+        "draftDiscarded": "Draft discarded"
       },
       "offerFieldPlacementDialog": {
         "signerLabel": "Candidate",

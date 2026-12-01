@@ -157,7 +157,7 @@ function GenerateButton({
   return (
     <AiButton
       size="sm"
-      variant={hasEvaluation ? "ghost" : "default"}
+      variant={hasEvaluation ? "ghost" : "outline"}
       onClick={run}
       loading={isPending}
       loadingText={t("scoringLoading")}

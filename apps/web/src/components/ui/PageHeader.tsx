@@ -25,6 +25,8 @@ export type PageHeaderBack = { href: Route; label: string };
 
 export function PageHeader({
   back,
+  backAside,
+  leading,
   title,
   status,
   meta,
@@ -35,6 +37,10 @@ export function PageHeader({
 }: {
   /** Back link above the title (detail pages). */
   back?: PageHeaderBack;
+  /** Right side of the back-link row (e.g. a record pager). */
+  backAside?: ReactNode;
+  /** Before the title block, e.g. the record's avatar. */
+  leading?: ReactNode;
   title: ReactNode;
   /** Inline status, usually a `StatusPill`. */
   status?: ReactNode;
@@ -54,17 +60,26 @@ export function PageHeader({
   return (
     <header data-slot="page-header" className={cn("flex flex-col gap-4", className)}>
       <div className="flex flex-col gap-2">
-        {back ? (
-          <Link
-            href={back.href}
-            className="inline-flex w-fit items-center gap-1.5 rounded-sm text-small font-medium text-soft-ink transition-colors hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
-          >
-            <ArrowLeft aria-hidden className="size-3.5" />
-            {back.label}
-          </Link>
+        {back || backAside ? (
+          <div className="flex min-h-6 items-center justify-between gap-3">
+            {back ? (
+              <Link
+                href={back.href}
+                className="inline-flex w-fit items-center gap-1.5 rounded-sm text-small font-medium text-soft-ink transition-colors hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+              >
+                <ArrowLeft aria-hidden className="size-3.5" />
+                {back.label}
+              </Link>
+            ) : (
+              <span />
+            )}
+            {backAside}
+          </div>
         ) : null}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-          <div className="min-w-0">
+          <div className="flex min-w-0 items-center gap-4">
+            {leading ? <div className="shrink-0">{leading}</div> : null}
+            <div className="min-w-0">
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
               <h1 className="font-display min-w-0 break-words text-page text-near-ink">{title}</h1>
               {status}
@@ -86,6 +101,7 @@ export function PageHeader({
             {description ? (
               <p className="mt-1 max-w-2xl text-body text-soft-ink">{description}</p>
             ) : null}
+            </div>
           </div>
           {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
         </div>

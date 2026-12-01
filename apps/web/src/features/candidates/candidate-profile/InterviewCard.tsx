@@ -37,7 +37,7 @@ import { UserAvatar } from "@/components/ui/UserAvatar";
 import { EditInterviewDialog } from "@/features/candidates/EditInterviewDialog";
 import { interviewFeedbackBlock } from "@/features/applications/next-steps";
 import { WithGateReason } from "@/features/applications/gate-ui";
-import { EvaluationDrawer } from "@/features/candidates/EvaluationDrawer";
+import { EvaluationDialog } from "@/features/candidates/EvaluationDialog";
 import type { ScheduleMemberOption } from "@/features/candidates/schedule-types";
 import { setInterviewStatus } from "@/features/interviews/actions";
 import { unshownEmailWarning } from "@/lib/email/delivery-warning";
@@ -490,7 +490,7 @@ export function InterviewCard({
                   </Button>
                 </WithGateReason>
               ) : feedbackBlock === null ? (
-              <EvaluationDrawer
+              <EvaluationDialog
                 candidateId={candidateId}
                 workspaceId={workspaceId}
                 applicationId={interview.applicationId}

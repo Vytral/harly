@@ -7,18 +7,14 @@ import Link from "next/link";
 import type { Route } from "next";
 import {
   CalendarClock,
-  ClipboardCheck,
-  FilePlus2,
-  Folder,
   Mail,
   MessageSquare,
-  Plus,
 } from "lucide-react";
 
 import { AiScoreCard } from "@/features/candidates/AiScoreCard";
 import { CandidateDetailsPanel } from "@/features/candidates/CandidateDetailsPanel";
 import { EmailDrawer } from "@/features/candidates/EmailDrawer";
-import { EvaluationDrawer } from "@/features/candidates/EvaluationDrawer";
+import { EvaluationDialog } from "@/features/candidates/EvaluationDialog";
 import { NoteForm } from "@/features/candidates/NoteForm";
 import { ScheduleDrawer } from "@/features/candidates/ScheduleDrawer";
 import { GenerateDocumentDialog } from "@/features/documents/GenerateDocumentDialog";
@@ -66,11 +62,7 @@ export function CandidateProfileTabs({
   workspaceId,
   candidateEmail,
   candidateName,
-  candidatePhone,
-  candidateAddress,
-  candidateLinkedinUrl,
-  candidateGithubUrl,
-  candidateWebsiteUrl,
+  candidateAvatarUrl = null,
   candidateSummary,
   candidateEducationEntries,
   candidateExperienceEntries,
@@ -171,7 +163,7 @@ export function CandidateProfileTabs({
         ) : null}
         <TabsTrigger value="activity">
           {t("activity")}
-          <TabCount value={activity.length + notes.length} />
+          <TabCount value={activity.length} />
         </TabsTrigger>
         {privacyRequests.length > 0 ? (
           <TabsTrigger value="privacy">
@@ -191,47 +183,40 @@ export function CandidateProfileTabs({
           onViewDetailsAction={() => changeTab("evaluation")}
         />
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] bg-card px-5 py-4 shadow-[var(--shadow-card)]">
+        <CandidateDetailsPanel
+          candidateId={candidateId}
+          workspaceId={workspaceId}
+          files={files}
+          applications={orderedApplications}
+          summary={candidateSummary}
+          educationEntries={candidateEducationEntries}
+          experienceEntries={candidateExperienceEntries}
+        />
+
+        {/* Documents filed for the candidate: one line, outline actions. */}
+        <section
+          aria-labelledby="candidate-documents-heading"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] bg-card px-5 py-4 shadow-[var(--shadow-card)]"
+        >
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-near-ink">{t("documents")}</p>
-            <p className="text-[13px] text-soft-ink">
+            <h2 id="candidate-documents-heading" className="text-title font-semibold text-near-ink">
+              {t("documents")}
+            </h2>
+            <p className="text-small text-soft-ink">
               {t("documentsDescription", { name: candidateName })}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" asChild>
               <Link href={`/dashboard/documents?candidateId=${candidateId}` as Route}>
-                <Folder className="size-4" />
                 {t("viewAll")}
               </Link>
             </Button>
-            <Button size="sm" onClick={() => setGenerateOpen(true)}>
-              <FilePlus2 className="size-4" />
+            <Button size="sm" variant="outline" onClick={() => setGenerateOpen(true)}>
               {t("generateDocument")}
             </Button>
           </div>
-        </div>
-        <GenerateDocumentDialog
-          open={generateOpen}
-          onOpenChange={setGenerateOpen}
-          candidate={{ id: candidateId, name: candidateName }}
-        />
-
-        <CandidateDetailsPanel
-          candidateId={candidateId}
-          workspaceId={workspaceId}
-          files={files}
-          applications={orderedApplications}
-          email={candidateEmail}
-          phone={candidatePhone}
-          address={candidateAddress}
-          linkedinUrl={candidateLinkedinUrl}
-          githubUrl={candidateGithubUrl}
-          websiteUrl={candidateWebsiteUrl}
-          summary={candidateSummary}
-          educationEntries={candidateEducationEntries}
-          experienceEntries={candidateExperienceEntries}
-        />
+        </section>
       </TabsContent>
 
       {/* ── Interviews ── */}
@@ -247,8 +232,7 @@ export function CandidateProfileTabs({
             members={scheduleMembers}
             cal={scheduleCal}
             trigger={
-              <Button size="sm">
-                <Plus className="size-4" />
+              <Button size="sm" variant="outline">
                 {t("scheduleInterview")}
               </Button>
             }
@@ -291,8 +275,7 @@ export function CandidateProfileTabs({
             templateValues={emailTemplateValues}
             aiConfigured={aiConfigured}
             trigger={
-              <Button size="sm">
-                <Mail className="size-4" />
+              <Button size="sm" variant="outline">
                 {t("newMessage")}
               </Button>
             }
@@ -335,21 +318,24 @@ export function CandidateProfileTabs({
               : t("evaluationCount", { count: scorecards.length })}
           </p>
           {focusedApplication ? (
-            <EvaluationDrawer
+            <EvaluationDialog
               candidateId={candidateId}
               workspaceId={workspaceId}
               applicationId={focusedApplication.id}
               stageName={focusedApplication.currentStageName}
+              subject={{
+                name: candidateName,
+                avatarUrl: candidateAvatarUrl,
+                jobTitle: focusedApplication.jobTitle,
+              }}
               trigger={
-                <Button size="sm">
-                  <ClipboardCheck className="size-4" />
+                <Button size="sm" variant="outline">
                   {t("addEvaluation")}
                 </Button>
               }
             />
           ) : (
-            <Button size="sm" disabled title={t("noApplicationToScore")}>
-              <ClipboardCheck className="size-4" />
+            <Button size="sm" variant="outline" disabled title={t("noApplicationToScore")}>
               {t("addEvaluation")}
             </Button>
           )}
@@ -369,6 +355,16 @@ export function CandidateProfileTabs({
           applications={offerApplications}
           documents={relatedDocuments}
           offerSignatureChannel={offerSignatureChannel}
+          subject={{
+            name: candidateName,
+            avatarUrl: candidateAvatarUrl,
+            stageName: focusedApplication?.currentStageName ?? null,
+          }}
+          documentsAction={
+            <Button size="sm" variant="outline" onClick={() => setGenerateOpen(true)}>
+              {t("generateOfferLetter")}
+            </Button>
+          }
         />
       </TabsContent>
       ) : null}
@@ -377,9 +373,9 @@ export function CandidateProfileTabs({
       <TabsContent value="activity" className="mt-4 space-y-4">
         {/* Notes always on top so the form is reachable without scrolling */}
         <div>
-          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <h3 className="mb-3 text-small font-semibold text-near-ink">
             {t("notesAndComments")}
-          </p>
+          </h3>
           <NoteForm
             candidateId={candidateId}
             workspaceId={workspaceId}
@@ -394,9 +390,9 @@ export function CandidateProfileTabs({
 
         {activity.length > 0 ? (
           <div>
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <h3 className="mb-3 text-small font-semibold text-near-ink">
               {t("timeline")}
-            </p>
+            </h3>
             <ActivityTimeline activity={activity} />
           </div>
         ) : null}
@@ -441,6 +437,11 @@ export function CandidateProfileTabs({
           </div>
         </TabsContent>
       ) : null}
+      <GenerateDocumentDialog
+        open={generateOpen}
+        onOpenChange={setGenerateOpen}
+        candidate={{ id: candidateId, name: candidateName }}
+      />
     </Tabs>
   );
 }
