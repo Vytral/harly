@@ -169,21 +169,21 @@ export function OffersInboxTable({
           label={t("status")}
           value={statusValue}
           onChange={(value) => setParam("status", value)}
-          options={[FILTER_ALL, ...OFFER_INBOX_STATUSES]}
+          options={[...OFFER_INBOX_STATUSES]}
           labelMap={Object.fromEntries(OFFER_INBOX_STATUSES.map((key) => [key, tViews(key)]))}
         />
         <FilterChip
           label={t("job")}
           value={jobId ?? FILTER_ALL}
           onChange={(value) => setParam("job", value)}
-          options={[FILTER_ALL, ...jobs.map((job) => job.id)]}
+          options={jobs.map((job) => job.id)}
           labelMap={Object.fromEntries(jobs.map((job) => [job.id, job.title]))}
         />
         <FilterChip
           label={t("owner")}
           value={ownerId ?? FILTER_ALL}
           onChange={(value) => setParam("owner", value)}
-          options={[FILTER_ALL, ...owners.map((owner) => owner.id)]}
+          options={owners.map((owner) => owner.id)}
           labelMap={Object.fromEntries(owners.map((owner) => [owner.id, owner.name]))}
         />
       </FilterBar>

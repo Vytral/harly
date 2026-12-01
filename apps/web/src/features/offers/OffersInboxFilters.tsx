@@ -37,14 +37,14 @@ export function OffersInboxFilters({
         label={t("job")}
         value={jobId ?? FILTER_ALL}
         onChange={(value) => set("job", value)}
-        options={[FILTER_ALL, ...jobs.map((job) => job.id)]}
+        options={jobs.map((job) => job.id)}
         labelMap={Object.fromEntries(jobs.map((job) => [job.id, job.title]))}
       />
       <FilterChip
         label={t("owner")}
         value={ownerId ?? FILTER_ALL}
         onChange={(value) => set("owner", value)}
-        options={[FILTER_ALL, ...owners.map((owner) => owner.id)]}
+        options={owners.map((owner) => owner.id)}
         labelMap={Object.fromEntries(owners.map((owner) => [owner.id, owner.name]))}
       />
     </div>
