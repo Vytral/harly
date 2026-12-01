@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { ShortDate } from "@/lib/date-hydration";
 import { offerApprovalTone, offerTone } from "@/lib/status-tone";
 
@@ -34,16 +35,24 @@ export function OffersInboxList({
       {items.map((item) => {
         return (
           <div key={item.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3.5 sm:px-5">
-            <div className="min-w-0 flex-1 basis-56">
-              <Link
-                href={offerCandidateHref(item) as Route}
-                className="block truncate text-body font-medium text-near-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
-              >
-                {item.candidateName}
-              </Link>
-              {offerSubtitle(item, showJob) ? (
-                <p className="truncate text-caption text-soft-ink">{offerSubtitle(item, showJob)}</p>
-              ) : null}
+            <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
+              <UserAvatar
+                name={item.candidateName}
+                src={item.candidateAvatarUrl}
+                fallbackSrcs={item.candidateAvatarFallbackSrcs}
+                size="md"
+              />
+              <div className="min-w-0">
+                <Link
+                  href={offerCandidateHref(item) as Route}
+                  className="block truncate text-body font-medium text-near-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+                >
+                  {item.candidateName}
+                </Link>
+                {offerSubtitle(item, showJob) ? (
+                  <p className="truncate text-caption text-soft-ink">{offerSubtitle(item, showJob)}</p>
+                ) : null}
+              </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <StatusPill tone={offerTone(item.status, { expiresAt: item.expiresAt })}>{tStatus(item.status)}</StatusPill>

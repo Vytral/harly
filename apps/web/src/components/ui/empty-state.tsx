@@ -5,6 +5,7 @@ import { isValidElement, type ComponentType, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { SpotIcon } from "@/components/ui/spot-illustrations";
 
 /**
  * Structural, not family-specific: Lucide and Phosphor glyphs both satisfy it,
@@ -26,7 +27,8 @@ export type EmptyStateAction = ReactNode | EmptyStateLinkAction;
  *
  * Variants:
  * - `page` (default): "nothing exists yet" for a whole page or table. A dashed
- *   panel with a small icon tile, a title, a description and one action.
+ *   panel with the icon on Harly's lime-wash spot, a title, a description and
+ *   one action.
  * - `filtered`: "your filters excluded everything". The same content without
  *   the panel frame, so it does not read as a dead end.
  * - `inline`: inside a card that already has a frame and a title. One muted
@@ -76,9 +78,7 @@ export function EmptyState({
         className,
       )}
     >
-      <span className="mb-4 grid size-10 place-items-center rounded-[var(--radius-md)] bg-card-inset text-soft-ink">
-        <Icon className="size-[18px]" />
-      </span>
+      <SpotIcon icon={Icon} size={variant === "page" ? 72 : 56} className="mb-3" />
       <p className="text-title font-semibold text-near-ink">{title}</p>
       {description ? (
         <div className="mt-1 max-w-md text-body text-soft-ink">{description}</div>

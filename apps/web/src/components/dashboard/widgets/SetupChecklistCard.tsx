@@ -4,7 +4,9 @@ import { useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { ArrowRight, Check, ChevronDown, Copy, EyeOff } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, Copy, EyeOff, Rocket } from "lucide-react";
+
+import { IconTile } from "@/components/ui/icon-tile";
 
 import { cn, copyText } from "@/lib/utils";
 import { tileClass } from "@/components/dashboard/widgets/primitives";
@@ -107,6 +109,7 @@ export function SetupChecklistCard({ checklist }: { checklist: SetupChecklist })
         )}
       >
         <div className="flex items-center gap-3">
+          <IconTile icon={Rocket} size="lg" />
           <div>
             <h2 className="text-title font-semibold text-near-ink">
               {t("title")}

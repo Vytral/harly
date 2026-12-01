@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import type { Route } from "next";
+import { FileSignature } from "lucide-react";
 
 import { OFFER_EXPIRING_DAYS, type OfferOutItem, type OffersOut } from "@/features/dashboard/widgets";
 import { StatusPill } from "@/components/ui/status-pill";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { CardHeader } from "@/components/ui/card";
 import type { StatusTone } from "@/lib/status-tone";
 import { Tile, TileLink, TileMoreLink } from "./primitives";
@@ -35,6 +37,7 @@ export function OffersOutCard({ offers, className }: { offers: OffersOut; classN
     <Tile className={className}>
       <CardHeader
         className="pt-5"
+        icon={FileSignature}
         title={t("title")}
         count={offers.total}
         action={<TileLink href={SENT_OFFERS_HREF}>{t("viewAll")}</TileLink>}
@@ -49,6 +52,7 @@ export function OffersOutCard({ offers, className }: { offers: OffersOut; classN
                   href={item.href as Route}
                   className="flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
                 >
+                  <UserAvatar name={item.candidate} src={item.avatarUrl} fallbackSrcs={item.avatarFallbackSrcs} size="sm" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body font-medium text-near-ink">{item.candidate}</p>
                     <p className="truncate text-caption text-soft-ink">

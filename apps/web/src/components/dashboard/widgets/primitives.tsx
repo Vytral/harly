@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { Route } from "next";
 
+import { IconTile } from "@/components/ui/icon-tile";
 import { cn } from "@/lib/utils";
 
 /**
@@ -95,11 +96,14 @@ export function TileMoreLink({ href, children }: { href: Route; children: React.
  * Density): the title, a short status and the link to the full list.
  */
 export function CollapsedTile({
+  icon,
   title,
   summary,
   action,
   className,
 }: {
+  /** The section's icon, the same one its full card shows. */
+  icon?: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   title: React.ReactNode;
   summary: React.ReactNode;
   action?: React.ReactNode;
@@ -109,6 +113,7 @@ export function CollapsedTile({
     <section
       className={cn(tileClass, "flex min-h-14 min-w-0 items-center gap-3 px-5 py-3", className)}
     >
+      {icon ? <IconTile icon={icon} /> : null}
       <h2 className="shrink-0 text-title font-semibold text-near-ink">{title}</h2>
       <p className="min-w-0 flex-1 truncate text-small text-soft-ink">{summary}</p>
       {action}

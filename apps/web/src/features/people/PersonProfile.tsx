@@ -2,7 +2,9 @@ import type { Route } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Mail, Tag, UserRound } from "lucide-react";
+
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InfoRow, InfoRows } from "@/components/ui/info-row";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -82,9 +84,7 @@ export async function PersonProfile({
         <div className="min-w-0 space-y-4">
           {hasAbout && (
             <Card>
-              <CardHeader>
-                <CardTitle>{t("about")}</CardTitle>
-              </CardHeader>
+              <CardHeader icon={UserRound} title={t("about")} />
               <CardContent>
                 <p className="whitespace-pre-line text-body text-near-ink">
                   {profile.bio}
@@ -155,9 +155,7 @@ async function ContactCard({ profile }: { profile: PersonProfileData }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t("contact")}</CardTitle>
-      </CardHeader>
+      <CardHeader icon={Mail} title={t("contact")} />
       <CardContent>
         <InfoRows>
           {rows.map((row) => (
@@ -173,9 +171,7 @@ async function SpecialtiesCard({ profile }: { profile: PersonProfileData }) {
   const t = await getTranslations("features.people.PersonProfile");
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t("specialtiesAndLanguages")}</CardTitle>
-      </CardHeader>
+      <CardHeader icon={Tag} title={t("specialtiesAndLanguages")} />
       <CardContent className="space-y-3">
         {profile.specialties && profile.specialties.length > 0 && (
           <div className="flex flex-wrap gap-1.5">

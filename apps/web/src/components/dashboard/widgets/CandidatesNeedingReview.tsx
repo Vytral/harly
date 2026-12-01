@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { Route } from "next";
+import { ClipboardCheck, MessageSquareText } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/ui/UserAvatar";
@@ -36,6 +37,7 @@ export function CandidatesNeedingReview({
     <Tile className={className}>
       <CardHeader
         className="pt-5"
+        icon={section === "feedback" ? MessageSquareText : ClipboardCheck}
         title={section === "feedback" ? t("feedbackTitle") : t("resumesTitle")}
         count={review.total}
         action={<TileLink href={REVIEW_QUEUE_HREF as Route}>{t("viewAll")}</TileLink>}

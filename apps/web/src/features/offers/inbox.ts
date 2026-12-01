@@ -10,6 +10,8 @@ import { workspaceRequiresOfferApproval } from "./approval-policy";
 import { deriveApproval } from "./approval-state";
 import { hashOfferTerms } from "./core";
 import { loadApprovals } from "./data";
+import { candidateAvatarFallbackSrcs } from "@/lib/candidate-avatar";
+import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
 import { OPEN_OFFER_STATUSES, type OfferStatus } from "./shared";
 
 export {
@@ -128,6 +130,9 @@ export async function listOffersInbox(filters: OfferInboxFilters = {}): Promise<
       candidateId: candidates.id,
       first: candidates.firstName,
       last: candidates.lastName,
+      candidateEmail: candidates.email,
+      candidateAvatarUrl: candidates.avatarUrl,
+      candidateGithubUrl: candidates.githubUrl,
       jobId: jobs.id,
       jobTitle: jobs.title,
       title: offers.title,
@@ -145,6 +150,7 @@ export async function listOffersInbox(filters: OfferInboxFilters = {}): Promise<
       createdAt: offers.createdAt,
       ownerId: offers.createdById,
       ownerName: authUsers.name,
+      ownerImage: authUsers.image,
     })
     .from(offers)
     .innerJoin(
@@ -174,9 +180,10 @@ export async function listOffersInbox(filters: OfferInboxFilters = {}): Promise<
     .limit(pageSize)
     .offset((page - 1) * pageSize);
 
-  const [requiresApproval, rounds] = await Promise.all([
+  const [requiresApproval, rounds, gravatarEnabled] = await Promise.all([
     workspaceRequiresOfferApproval(actor.workspaceId),
     rows.length ? loadApprovals(actor.workspaceId, rows.map((row) => row.id)) : Promise.resolve(new Map()),
+    getWorkspaceGravatarEnabled(actor.workspaceId),
   ]);
 
   const items: OfferInboxItem[] = rows.map((row) => {
@@ -201,6 +208,10 @@ export async function listOffersInbox(filters: OfferInboxFilters = {}): Promise<
       applicationId: row.applicationId,
       candidateId: row.candidateId,
       candidateName: `${row.first} ${row.last}`.trim(),
+      candidateAvatarUrl: row.candidateAvatarUrl,
+      candidateAvatarFallbackSrcs: candidateAvatarFallbackSrcs(row.candidateEmail, row.candidateGithubUrl, {
+        gravatarEnabled,
+      }),
       jobId: row.jobId,
       jobTitle: row.jobTitle,
       title: row.title,
@@ -219,6 +230,7 @@ export async function listOffersInbox(filters: OfferInboxFilters = {}): Promise<
       createdAt: row.createdAt.toISOString(),
       ownerId: row.ownerId,
       ownerName: row.ownerName,
+      ownerImage: row.ownerImage,
       salaryAmount: row.salaryAmount,
       currency: row.currency,
       salaryPeriod: row.salaryPeriod,

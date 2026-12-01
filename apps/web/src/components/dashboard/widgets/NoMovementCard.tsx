@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { Route } from "next";
+import { Hourglass } from "lucide-react";
 
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import type { NoMovementItem } from "@/features/dashboard/no-movement";
@@ -30,6 +31,7 @@ export function NoMovementCard({
   return (
     <Tile className={className}>
       <CardHeader className="pt-5"
+        icon={Hourglass}
         title={t("pastSlaTitle")}
         count={data.total}
         action={<TileLink href={NO_MOVEMENT_HREF as Route}>{t("viewAll")}</TileLink>}

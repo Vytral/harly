@@ -261,7 +261,8 @@
       "myCalendar": "Mein Kalender",
       "needsOutcome": "Ergebnis fehlt",
       "noMoreToday": "Heute keine weiteren Interviews.",
-      "ended": "Beendet {date}"
+      "ended": "Beendet {date}",
+      "interviewer": "Interviewer"
     },
     "inboxCard": {
       "waitingTitle": "Wartet auf deine Freigabe",
@@ -400,7 +401,8 @@
       "offerAcceptance": "Annahme von Angeboten",
       "vsPrevious": "im Vergleich zu den vorherigen 14 Tagen",
       "emptyTitle": "Mit den ersten Bewerbungen erscheinen Trends",
-      "emptyText": "Sobald sich Kandidat:innen bewerben, siehst du die Bewerbungen, Gespräche und Einstellungen der letzten 14 Tage."
+      "emptyText": "Sobald sich Kandidat:innen bewerben, siehst du die Bewerbungen, Gespräche und Einstellungen der letzten 14 Tage.",
+      "period": "Letzte 14 Tage, verglichen mit den 14 Tagen davor"
     },
     "harlyAI": {
       "candidateHeading": "Was möchtest du über {name} wissen?",
@@ -775,10 +777,10 @@
       }
     },
     "noMovement": {
-      "pastSlaTitle": "Zeitlimit der Phase überschritten",
+      "pastSlaTitle": "Frist der Phase überschritten",
       "viewAll": "Alle ansehen",
-      "daysOverSla": "{days} T / Limit {sla} T",
-      "more": "{count, plural, one {# weitere über dem SLA} other {# weitere über dem SLA}}"
+      "daysOverSla": "{days} T / Frist {sla} T",
+      "more": "{count, plural, one {# weitere über der Frist} other {# weitere über der Frist}}"
     }
   },
   "accessLogin": {
@@ -5091,7 +5093,7 @@
         "application": "Bewerbung",
         "applied": "Beworben <date></date>",
         "stage": "Phase",
-        "daysInStage": "{days, plural, one {# Tag} other {# Tage}} in der Phase · Limit {sla} T",
+        "daysInStage": "{days, plural, one {# Tag} other {# Tage}} in der Phase · Frist {sla} T",
         "overSlaTitle": "Über dem {days}-Tage-Limit dieser Phase",
         "outcome": "Ergebnis",
         "by": "von {name}",
@@ -7461,7 +7463,7 @@
         "fitWeak": "Geringe Übereinstimmung",
         "scored": "Bewertet",
         "fitTooltip": "{engine} bewertet die Übereinstimmung mit {score}/100. Das ist ein Vorschlag, keine Entscheidung.",
-        "stuckDays": "Über SLA: {days} T.",
+        "stuckDays": "Über der Frist: {days} T.",
         "days": "{days} T.",
         "openProfile": "Profil von {name} öffnen",
         "featuredReferral": "Hervorgehobene Empfehlung",
@@ -7636,7 +7638,7 @@
         "emailCandidates": "E-Mail an Kandidaten vorschlagen, wenn sie hierher wechseln",
         "publicNameLabel": "Kandidaten angezeigt als",
         "publicNameHelp": "Kandidaten sehen diesen Namen im Portal und in E-Mails. Lass das Feld leer, um den Phasennamen anzuzeigen.",
-        "slaLabel": "Zeitlimit (SLA)",
+        "slaLabel": "Frist der Phase",
         "slaPlaceholder": "14",
         "slaUnit": "Tage",
         "slaHelp": "Ein aktiver Kandidat, der so lange hier bleibt, wird als „keine Bewegung“ markiert. Lass das Feld leer für den Standard von 14 Tagen.",

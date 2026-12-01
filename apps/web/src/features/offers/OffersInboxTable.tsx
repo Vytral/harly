@@ -18,6 +18,7 @@ import {
   FilterChip,
   TotalLine,
 } from "@/components/ui/data-table";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { StatusPill } from "@/components/ui/status-pill";
 import { offerApprovalTone, offerTone } from "@/lib/status-tone";
 import { cn } from "@/lib/utils";
@@ -169,21 +170,21 @@ export function OffersInboxTable({
           label={t("status")}
           value={statusValue}
           onChange={(value) => setParam("status", value)}
-          options={[FILTER_ALL, ...OFFER_INBOX_STATUSES]}
+          options={[...OFFER_INBOX_STATUSES]}
           labelMap={Object.fromEntries(OFFER_INBOX_STATUSES.map((key) => [key, tViews(key)]))}
         />
         <FilterChip
           label={t("job")}
           value={jobId ?? FILTER_ALL}
           onChange={(value) => setParam("job", value)}
-          options={[FILTER_ALL, ...jobs.map((job) => job.id)]}
+          options={jobs.map((job) => job.id)}
           labelMap={Object.fromEntries(jobs.map((job) => [job.id, job.title]))}
         />
         <FilterChip
           label={t("owner")}
           value={ownerId ?? FILTER_ALL}
           onChange={(value) => setParam("owner", value)}
-          options={[FILTER_ALL, ...owners.map((owner) => owner.id)]}
+          options={owners.map((owner) => owner.id)}
           labelMap={Object.fromEntries(owners.map((owner) => [owner.id, owner.name]))}
         />
       </FilterBar>
@@ -233,13 +234,23 @@ export function OffersInboxTable({
               return (
                 <tr key={item.id} className={cn(dataTr, "h-16")}>
                   <td className={dataTd}>
-                    <Link
-                      href={href}
-                      className="block truncate rounded-sm font-medium text-near-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
-                    >
-                      {item.candidateName}
-                    </Link>
-                    <p className="max-w-72 truncate text-caption text-soft-ink">{offerSubtitle(item, true)}</p>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <UserAvatar
+                        name={item.candidateName}
+                        src={item.candidateAvatarUrl}
+                        fallbackSrcs={item.candidateAvatarFallbackSrcs}
+                        size="md"
+                      />
+                      <div className="min-w-0">
+                        <Link
+                          href={href}
+                          className="block truncate rounded-sm font-medium text-near-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+                        >
+                          {item.candidateName}
+                        </Link>
+                        <p className="max-w-72 truncate text-caption text-soft-ink">{offerSubtitle(item, true)}</p>
+                      </div>
+                    </div>
                   </td>
                   <td className={cn(dataTd, columnPriority.lg, "text-small tabular-nums")}>
                     {termsText ? (
@@ -275,7 +286,14 @@ export function OffersInboxTable({
                     )}
                   </td>
                   <td className={cn(dataTd, columnPriority.xl, "text-small text-near-ink")}>
-                    {item.ownerName ?? <span className="text-faint-ink">{t("none")}</span>}
+                    {item.ownerName ? (
+                      <span className="flex min-w-0 items-center gap-2">
+                        <UserAvatar name={item.ownerName} src={item.ownerImage} size="sm" className="size-6 text-micro" />
+                        <span className="truncate">{item.ownerName}</span>
+                      </span>
+                    ) : (
+                      <span className="text-faint-ink">{t("none")}</span>
+                    )}
                   </td>
                   <td className={cn(dataTd, columnPriority.md, "whitespace-nowrap text-small tabular-nums")}>
                     {item.status === "sent" || item.status === "expired" ? (

@@ -266,6 +266,7 @@ export function AppHeader({
     {subNavItems && activeGroup ? (
       <SubNav
         label={t(activeGroup.item.messageKey)}
+        icon={activeGroup.item.icon}
         items={subNavItems}
         pathname={pathname}
         counts={counts}

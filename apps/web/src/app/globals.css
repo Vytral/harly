@@ -800,6 +800,10 @@
 .dark {
   color-scheme: dark;
 
+  /* Floating surfaces (menus, popovers) need a darker, tighter shadow to lift
+     off charcoal; the light value disappears there. */
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.04);
+
   /* Surfaces: paper → deep charcoal, snow → elevated charcoal (DESIGN.md).
      Chartreuse keeps its value , it glows correctly on charcoal. */
   --warm-paper: #161614;

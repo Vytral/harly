@@ -2,8 +2,22 @@
 
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
-import { useMemo } from "react";
-import { ArrowDownRight, ArrowUpRight, Download, Info } from "lucide-react";
+import { useMemo, type ComponentType } from "react";
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Briefcase,
+  Clock,
+  Download,
+  Funnel,
+  Hourglass,
+  Info,
+  LineChart,
+  Target,
+  TrendingUp,
+  Users,
+} from "lucide-react";
+import { IconTile } from "@/components/ui/icon-tile";
 import { motion, useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEnumLabels, type EnumLabels } from "@/lib/enum-labels";
@@ -138,10 +152,19 @@ function DeltaBadge({ value, invert = false }: { value: number | null; invert?: 
   );
 }
 
-function CardHead({ title, subtitle }: { title: string; subtitle: string }) {
+function CardHead({
+  icon,
+  title,
+  subtitle,
+}: {
+  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
+  title: string;
+  subtitle: string;
+}) {
   const t = useTranslations("features.reports.reportsDashboard");
   return (
     <div className="flex items-center gap-2.5">
+      <IconTile icon={icon} />
       <h2 className="text-title font-semibold text-near-ink">{title}</h2>
       <Tooltip>
         <TooltipTrigger asChild>
@@ -340,18 +363,21 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
   // previous period instead of repeating it.
   const stats = [
     {
+      icon: Users,
       label: t("stats.applications"),
       value: comparison.applications.current.toLocaleString(locale),
       hint: t("stats.previousHint", { label: previousLabel, value: comparison.applications.previous.toLocaleString(locale) }),
       delta: comparison.applications.deltaPct,
     },
     {
+      icon: Briefcase,
       label: t("stats.hires"),
       value: comparison.hires.current.toLocaleString(locale),
       hint: t("stats.previousHint", { label: previousLabel, value: comparison.hires.previous.toLocaleString(locale) }),
       delta: comparison.hires.deltaPct,
     },
     {
+      icon: Clock,
       label: t("stats.avgTimeToHire"),
       value: formatDays(t, summary.avgTimeToHireDays),
       hint: summary.avgTimeToHireDays == null
@@ -361,6 +387,7 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
       invertDelta: true,
     },
     {
+      icon: TrendingUp,
       label: t("stats.offerAcceptance"),
       value: formatPercent(summary.offerAcceptRate),
       hint: offersDecided > 0
@@ -396,6 +423,7 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
         {stats.map((stat) => (
           <StatTile
             key={stat.label}
+            icon={stat.icon}
             label={stat.label}
             value={stat.value}
             hint={stat.hint}
@@ -411,6 +439,7 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
       >
         <Tile className="gap-5 p-5">
           <CardHead
+            icon={LineChart}
             title={t("trend.title")}
             subtitle={t(`trend.scope.${data.trend.bucket}`)}
           />
@@ -437,6 +466,7 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
       >
         <Tile className="gap-5 p-5">
           <CardHead
+            icon={Funnel}
             title={t("funnel.title")}
             subtitle={t("funnel.subtitle", { range: rangeLower })}
           />
@@ -466,6 +496,7 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
 
         <Tile className="gap-5 p-5">
           <CardHead
+            icon={Hourglass}
             title={t("timeToHire.title")}
             subtitle={t("timeToHire.subtitle", { range: rangeLower })}
           />
@@ -498,6 +529,7 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
       >
         <Tile className="gap-5 p-5">
           <CardHead
+            icon={Target}
             title={t("sources.title")}
             subtitle={t("sources.subtitle", { range: rangeLower })}
           />

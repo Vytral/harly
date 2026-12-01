@@ -261,7 +261,8 @@
       "myCalendar": "My calendar",
       "needsOutcome": "Needs an outcome",
       "noMoreToday": "No more interviews today.",
-      "ended": "Ended {date}"
+      "ended": "Ended {date}",
+      "interviewer": "Interviewer"
     },
     "inboxCard": {
       "waitingTitle": "Waiting on your approval",
@@ -400,7 +401,8 @@
       "offerAcceptance": "Offer acceptance",
       "vsPrevious": "vs. previous 14 days",
       "emptyTitle": "Trends appear with your first applications",
-      "emptyText": "Once candidates apply, you will see applications, interviews and hires over the last 14 days."
+      "emptyText": "Once candidates apply, you will see applications, interviews and hires over the last 14 days.",
+      "period": "Last 14 days, compared with the 14 days before"
     },
     "harlyAI": {
       "candidateHeading": "What do you need on {name}?",
@@ -775,10 +777,10 @@
       }
     },
     "noMovement": {
-      "pastSlaTitle": "Past stage SLA",
+      "pastSlaTitle": "Over the stage time limit",
       "viewAll": "View all",
       "daysOverSla": "{days}d / SLA {sla}d",
-      "more": "{count, plural, one {# more over SLA} other {# more over SLA}}"
+      "more": "{count, plural, one {# more over the time limit} other {# more over the time limit}}"
     }
   },
   "accessLogin": {

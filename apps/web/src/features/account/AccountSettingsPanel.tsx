@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
   AtSign,
+  Briefcase,
   Camera,
   CheckCircle2,
   Clock,
@@ -15,9 +16,11 @@ import {
   Globe,
   Languages,
   LogOut,
+  Link2,
   LockKeyhole,
   MapPin,
   Mail,
+  MonitorSmartphone,
   PencilLine,
   Phone,
   Tag,
@@ -25,6 +28,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
+import { IconTile } from "@/components/ui/icon-tile";
 
 import { authClient, signOut } from "@/lib/auth-client";
 import { getImageFileValidationError } from "@/lib/storage-validation";
@@ -137,12 +141,15 @@ function formatDate(
 }
 
 function SectionCard({
+  icon,
   title,
   description,
   action,
   children,
   className,
 }: {
+  /** The section's icon, in the soft tile before the title. */
+  icon?: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   title: string;
   description?: string;
   action?: React.ReactNode;
@@ -159,11 +166,14 @@ function SectionCard({
           compact ? "flex items-center justify-between py-3.5" : "pt-4 !pb-3.5",
         )}
       >
-        <div className={cn(compact ? "flex items-center" : "space-y-1.5")}>
-          <CardTitle className="text-base">{title}</CardTitle>
-          {description ? (
-            <CardDescription>{description}</CardDescription>
-          ) : null}
+        <div className="flex min-w-0 items-center gap-3">
+          {icon ? <IconTile icon={icon} /> : null}
+          <div className={cn("min-w-0", compact ? "flex items-center" : "space-y-1")}>
+            <CardTitle className="text-base">{title}</CardTitle>
+            {description ? (
+              <CardDescription>{description}</CardDescription>
+            ) : null}
+          </div>
         </div>
         {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>
@@ -700,6 +710,7 @@ export function AccountSettingsPanel({
         {/* ─── PROFILE TAB ─── */}
         <TabsContent value="profile" className="mt-6 space-y-6">
           <SectionCard
+            icon={UserRound}
             title={t("personalInfoTitle")}
             description={t("personalInfoDescription")}
           >
@@ -778,6 +789,7 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           <SectionCard
+            icon={PencilLine}
             title={t("bio")}
             description={t("bioDescription")}
           >
@@ -794,6 +806,7 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           <SectionCard
+            icon={Link2}
             title={t("linksTitle")}
             description={t("linksDescription")}
           >
@@ -832,6 +845,7 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           <SectionCard
+            icon={AtSign}
             title={t("usernameTitle")}
             description={t("usernameDescription")}
             action={
@@ -901,6 +915,7 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           <SectionCard
+            icon={Briefcase}
             title={t("operationalTitle")}
             description={t("operationalDescription")}
           >
@@ -972,6 +987,7 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           <SectionCard
+            icon={Clock}
             title={t("availabilityTitle")}
             description={t("availabilityDescription")}
           >
@@ -1072,6 +1088,7 @@ export function AccountSettingsPanel({
 
         <TabsContent value="security" className="mt-6 space-y-6">
           <SectionCard
+            icon={Mail}
             title={t("emailTitle")}
             description={t("emailDescription")}
             action={
@@ -1107,6 +1124,7 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           <SectionCard
+            icon={LockKeyhole}
             title={t("passwordTitle")}
             description={t("passwordDescription")}
             action={
@@ -1166,7 +1184,7 @@ export function AccountSettingsPanel({
 
         {/* ─── SESSION TAB ─── */}
         <TabsContent value="session" className="mt-6 space-y-6">
-          <SectionCard title={t("activeSessions")}>
+          <SectionCard icon={MonitorSmartphone} title={t("activeSessions")}>
             <div className="space-y-3">
               {sessions.map((item) => (
                 <div key={item.id} className="flex items-center gap-3 rounded-lg border bg-muted/20 px-4 py-3">

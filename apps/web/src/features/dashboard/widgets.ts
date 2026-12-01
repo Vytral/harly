@@ -50,6 +50,8 @@ import { interviewTypeLabel } from "@/features/interviews/shared";
 import type { Permission } from "@/features/workspaces/permissions";
 import { taskDueState } from "@/features/tasks/shared";
 import { daysSince } from "@/lib/date";
+import { candidateAvatarFallbackSrcs } from "@/lib/candidate-avatar";
+import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
 
 const DAY_MS = 86_400_000;
 /** Offer terms are compensation data: the same permissions as the offers inbox. */
@@ -297,6 +299,9 @@ export const getTodayInterviews = cache(async () => {
     candidateId: candidates.id,
     first: candidates.firstName,
     last: candidates.lastName,
+    candidateEmail: candidates.email,
+    candidateAvatarUrl: candidates.avatarUrl,
+    candidateGithubUrl: candidates.githubUrl,
     jobTitle: jobs.title,
     interviewer: user.name,
     interviewerImage: user.image,
@@ -331,6 +336,7 @@ export const getTodayInterviews = cache(async () => {
           ...where,
         ),
       );
+  const gravatarEnabled = await getWorkspaceGravatarEnabled(workspace.id);
   const toItem = (r: Awaited<ReturnType<ReturnType<typeof base>["limit"]>>[number]) => ({
     id: r.id,
     scheduledAt: r.scheduledAt,
@@ -340,6 +346,10 @@ export const getTodayInterviews = cache(async () => {
     hasCustomTitle: r.title !== null,
     candidateId: r.candidateId,
     candidate: `${r.first} ${r.last}`,
+    candidateAvatarUrl: r.candidateAvatarUrl,
+    candidateAvatarFallbackSrcs: candidateAvatarFallbackSrcs(r.candidateEmail, r.candidateGithubUrl, {
+      gravatarEnabled,
+    }),
     job: r.jobTitle,
     interviewer: r.interviewer ?? null,
     interviewerImage: r.interviewerImage ?? null,
@@ -743,6 +753,8 @@ export const OFFER_EXPIRING_DAYS = 3;
 export type OfferOutItem = {
   id: string;
   candidate: string;
+  avatarUrl: string | null;
+  avatarFallbackSrcs: string[];
   job: string;
   sentAt: Date | null;
   expiresAt: Date | null;
@@ -766,6 +778,7 @@ export const getOffersOut = cache(async () => {
     return { total: 0, expiringSoon: 0, items: [] as OfferOutItem[] };
   }
   const now = new Date();
+  const gravatarEnabled = await getWorkspaceGravatarEnabled(actor.workspaceId);
   const rows = await db
     .select({
       id: offers.id,
@@ -773,6 +786,9 @@ export const getOffersOut = cache(async () => {
       candidateId: candidates.id,
       first: candidates.firstName,
       last: candidates.lastName,
+      email: candidates.email,
+      avatarUrl: candidates.avatarUrl,
+      githubUrl: candidates.githubUrl,
       jobTitle: jobs.title,
       sentAt: offers.sentAt,
       expiresAt: offers.expiresAt,
@@ -794,6 +810,8 @@ export const getOffersOut = cache(async () => {
     return {
       id: row.id,
       candidate: `${row.first} ${row.last}`.trim(),
+      avatarUrl: row.avatarUrl,
+      avatarFallbackSrcs: candidateAvatarFallbackSrcs(row.email, row.githubUrl, { gravatarEnabled }),
       job: row.jobTitle,
       sentAt: row.sentAt,
       expiresAt: row.expiresAt,
@@ -837,6 +855,7 @@ export const getMyDashboardTasks = cache(async () => {
   if (!actorHasPermission(actor, "tasks:read")) return { total: 0, dueNow: 0, items: [] };
   const { organization: workspace, user: currentUser } = await getWorkspaceContext();
   const now = new Date();
+  const gravatarEnabled = await getWorkspaceGravatarEnabled(workspace.id);
 
   const rows = await db
     .select({
@@ -847,6 +866,9 @@ export const getMyDashboardTasks = cache(async () => {
       status: tasks.status,
       candidateFirst: candidates.firstName,
       candidateLast: candidates.lastName,
+      candidateEmail: candidates.email,
+      candidateAvatarUrl: candidates.avatarUrl,
+      candidateGithubUrl: candidates.githubUrl,
       candidateId: tasks.candidateId,
       jobTitle: jobs.title,
     })
@@ -903,6 +925,17 @@ export const getMyDashboardTasks = cache(async () => {
           ? `${r.candidateFirst} ${r.candidateLast}`
           : r.jobTitle ?? null,
       candidateId: r.candidateId,
+      // The related candidate, shown as the row's avatar; null for a job-only task.
+      candidate:
+        r.candidateFirst && r.candidateLast
+          ? {
+              name: `${r.candidateFirst} ${r.candidateLast}`,
+              avatarUrl: r.candidateAvatarUrl,
+              avatarFallbackSrcs: candidateAvatarFallbackSrcs(r.candidateEmail, r.candidateGithubUrl, {
+                gravatarEnabled,
+              }),
+            }
+          : null,
     };
   });
 

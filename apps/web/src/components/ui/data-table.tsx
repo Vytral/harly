@@ -28,6 +28,15 @@ import { cn } from "@/lib/utils";
 /** Neutral sentinel used by every `FilterChip` ("no filter applied"). */
 export const FILTER_ALL = "__all__";
 
+/**
+ * The options a FilterChip lists after its own "All" item: unique, and without
+ * the FILTER_ALL sentinel when the chip injects "All" itself (no `allValue`),
+ * so the sentinel is never shown as a raw option.
+ */
+export function filterChipChoices(options: readonly string[], allValue?: string): string[] {
+  return [...new Set(options)].filter((option) => allValue !== undefined || option !== FILTER_ALL);
+}
+
 /* ── Card + bars ─────────────────────────────────────────────────────────── */
 
 export function DataTableCard({
@@ -164,7 +173,13 @@ export function FilterChip({
   const t = useTranslations("ui.dataTable");
   const neutral = allValue ?? FILTER_ALL;
   const active = value !== neutral;
-  const display = value === FILTER_ALL ? t("all") : (labelMap?.[value] ?? value);
+  const labelFor = (option: string) =>
+    labelMap?.[option] ?? (option === FILTER_ALL ? t("all") : option);
+  const display = labelFor(value);
+  // With no `allValue` the chip owns the "All" item: it is injected once below,
+  // so a caller that also lists FILTER_ALL never shows a raw "__all__" option
+  // checked next to "All". With an `allValue` the caller's list is used as is.
+  const choices = filterChipChoices(options, allValue);
 
   return (
     <Select value={value} onValueChange={onChange}>
@@ -179,10 +194,10 @@ export function FilterChip({
         </span>
       </SelectTrigger>
       <SelectContent position="popper" align="start" className="max-h-60">
-        {allValue === undefined ? <SelectItem value={FILTER_ALL}>{t("all")}</SelectItem> : null}
-        {options.map((opt) => (
+        {allValue === undefined ? <SelectItem value={FILTER_ALL}>{labelFor(FILTER_ALL)}</SelectItem> : null}
+        {choices.map((opt) => (
           <SelectItem key={opt} value={opt}>
-            {labelMap?.[opt] ?? opt}
+            {labelFor(opt)}
           </SelectItem>
         ))}
       </SelectContent>

@@ -13,9 +13,15 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import {
+  Bell,
   ChevronRightIcon,
+  Filter,
+  GitBranch,
+  ListChecks,
   PlusIcon,
   Trash2Icon,
+  Workflow,
+  type LucideIcon,
 } from "lucide-react";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
@@ -24,7 +30,20 @@ import {
   deleteWorkflowAction,
   toggleWorkflowAction,
 } from "./actions";
-import { templateCopy, WORKFLOW_TEMPLATES, type WorkflowTemplate } from "./builder/templates";
+import {
+  templateCopy,
+  WORKFLOW_TEMPLATES,
+  type WorkflowTemplate,
+  type WorkflowTemplateCategory,
+} from "./builder/templates";
+import { IconTile } from "@/components/ui/icon-tile";
+
+const CATEGORY_ICON: Record<WorkflowTemplateCategory, LucideIcon> = {
+  Notification: Bell,
+  Triage: Filter,
+  Pipeline: GitBranch,
+  Onboarding: ListChecks,
+};
 import { describeGraphWorkflow, describeWorkflow, graphActionCount } from "./builder/preview";
 import { triggerMeta } from "./builder/catalog";
 import type { SerializedWorkflow } from "./builder/types";
@@ -303,16 +322,25 @@ function TemplateGallery({
   const tl = useTranslations("labels.automations");
   return (
     <Card className="mt-5 gap-3 p-5">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="text-title font-semibold text-near-ink">
-            {empty ? t("noRecipesTitle") : t("starterRecipes")}
-          </h2>
-          <p className="mt-0.5 text-small text-soft-ink">
-            {empty
-              ? t.rich("emptyBody", { b: (chunks) => <strong className="font-medium text-near-ink">{chunks}</strong> })
-              : t("pickTemplateHint")}
-          </p>
+      <div
+        className={cn(
+          "flex items-center justify-between gap-3",
+          // The empty page opens on Harly's lime wash, as the first screen always has.
+          empty && "-mx-2 -mt-2 rounded-[var(--radius-inner)] bg-lime-wash px-3 py-3",
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <IconTile icon={Workflow} size={empty ? "lg" : "md"} />
+          <div className="min-w-0">
+            <h2 className="text-title font-semibold text-near-ink">
+              {empty ? t("noRecipesTitle") : t("starterRecipes")}
+            </h2>
+            <p className="mt-0.5 text-small text-soft-ink">
+              {empty
+                ? t.rich("emptyBody", { b: (chunks) => <strong className="font-medium text-near-ink">{chunks}</strong> })
+                : t("pickTemplateHint")}
+            </p>
+          </div>
         </div>
         {onClose ? (
           <Button type="button" variant="soft" size="sm" onClick={onClose}>
@@ -331,6 +359,8 @@ function TemplateGallery({
             disabled={pending}
             className="group flex items-center gap-3 rounded-[var(--radius-inner)] p-3 text-left transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink disabled:opacity-60"
           >
+            {/* The category's glyph: it differs per recipe kind, so it carries meaning. */}
+            <IconTile icon={CATEGORY_ICON[template.category]} size="sm" className="self-start" />
             <span className="min-w-0 flex-1">
               <span className="block text-body font-medium text-near-ink">{copy.name}</span>
               <span className="block text-caption text-faint-ink">{copy.category}</span>

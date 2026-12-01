@@ -643,10 +643,12 @@ export function DocumentsHub({
           <>
             {/* Below 1280 px the secondary actions fold into one menu so the header keeps one row. */}
             <Button variant="outline" className="max-xl:hidden" onClick={() => setCategoriesOpen(true)}>
+              <FolderCog className="size-4" />
               {t("categories")}
             </Button>
             {data.canManage ? (
               <Button variant="outline" className="max-xl:hidden" onClick={() => setGenerateOpen(true)}>
+                <FileText className="size-4" />
                 {t("generateDocument")}
               </Button>
             ) : null}
@@ -657,9 +659,15 @@ export function DocumentsHub({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setCategoriesOpen(true)}>{t("categories")}</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setCategoriesOpen(true)}>
+                  <FolderCog />
+                  {t("categories")}
+                </DropdownMenuItem>
                 {data.canManage ? (
-                  <DropdownMenuItem onSelect={() => setGenerateOpen(true)}>{t("generateDocument")}</DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setGenerateOpen(true)}>
+                    <FileText />
+                    {t("generateDocument")}
+                  </DropdownMenuItem>
                 ) : null}
               </DropdownMenuContent>
             </DropdownMenu>
