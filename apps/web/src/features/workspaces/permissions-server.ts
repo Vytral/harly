@@ -32,6 +32,7 @@ import {
 import { isUnrestrictedScope } from "@/features/search/scope";
 import {
   BUILTIN_ROLES,
+  effectiveRoleKey,
   BUILTIN_ROLE_PERMISSIONS,
   PERMISSIONS,
   exceedsPrivilege,
@@ -577,11 +578,14 @@ export async function listWorkspaceRoles(): Promise<WorkspaceRoleSummary[]> {
 
   const membersByRole = new Map<string, WorkspaceRoleMember[]>();
   const counts = new Map<string, number>();
+  const customKeys = rows.map((r) => r.key);
   for (const m of memberRows) {
-    counts.set(m.role, (counts.get(m.role) ?? 0) + 1);
-    const list = membersByRole.get(m.role) ?? [];
+    // Legacy keys (`member`) count under the built-in role they resolve to.
+    const key = effectiveRoleKey(m.role, customKeys);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+    const list = membersByRole.get(key) ?? [];
     list.push({ id: m.id, name: m.name, image: m.image });
-    membersByRole.set(m.role, list);
+    membersByRole.set(key, list);
   }
 
   const overrides = new Map(rows.map((r) => [r.key, r]));

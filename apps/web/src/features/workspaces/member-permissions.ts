@@ -6,6 +6,7 @@ import { customRoles, db, member } from "@harly/db";
 
 import {
   BUILTIN_ROLE_PERMISSIONS,
+  LEGACY_ROLE_ALIASES,
   PERMISSIONS,
   builtinRoleDefaultScope,
   builtinRoleScope,
@@ -69,6 +70,13 @@ export async function getRolePermissions(
 
   if (isBuiltinRole(roleKey)) {
     return [...BUILTIN_ROLE_PERMISSIONS[roleKey as BuiltinRole]];
+  }
+
+  // A legacy key with no custom role of its own resolves to its built-in
+  // alias, including any override saved for that built-in.
+  const alias = LEGACY_ROLE_ALIASES[roleKey];
+  if (alias) {
+    return getRolePermissions(workspaceId, alias, database);
   }
 
   return [];
@@ -145,6 +153,11 @@ export async function getRolePolicy(
       ),
       scope: builtinRoleScope(roleKey, row.scope),
     };
+  }
+
+  const alias = LEGACY_ROLE_ALIASES[roleKey];
+  if (alias) {
+    return getRolePolicy(workspaceId, alias, database);
   }
 
   return {

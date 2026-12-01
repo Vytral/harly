@@ -483,6 +483,13 @@ function MembersPanel({
                               {r.name}
                             </SelectItem>
                           ))}
+                          {assignableRoles.some((r) => r.key === member.role) ? null : (
+                            // A role that no longer exists still shows its name
+                            // instead of an empty select.
+                            <SelectItem value={member.role}>
+                              {roleName(member.role)}
+                            </SelectItem>
+                          )}
                         </SelectContent>
                       </Select>
                       {!member.isCurrentUser &&

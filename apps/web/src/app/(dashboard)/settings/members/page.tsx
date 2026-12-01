@@ -1,5 +1,6 @@
 import { MembersAndRoles } from "@/features/workspaces/MembersSection";
 import { getWorkspaceSettingsData } from "@/features/workspaces/data";
+import { effectiveRoleKey } from "@/features/workspaces/permissions";
 import {
   can,
   listWorkspaceRoles,
@@ -25,6 +26,13 @@ export default async function MembersSettingsPage() {
     key: role.key,
     name: role.name,
   }));
+  // A legacy key (`member`) shows as the built-in role it resolves to, so the
+  // role select and the role counts agree with the member's real permissions.
+  const roleKeys = roles.map((role) => role.key);
+  const memberItems = members.map((member) => ({
+    ...member,
+    role: effectiveRoleKey(member.role, roleKeys),
+  }));
 
   // Managing another member's account (reset password / edit profile) is
   // owner-only; never a grantable permission.
@@ -32,7 +40,7 @@ export default async function MembersSettingsPage() {
 
   return (
     <MembersAndRoles
-      members={members}
+      members={memberItems}
       invitations={invitations}
       assignableRoles={assignableRoles}
       inviteLink={inviteLink}
