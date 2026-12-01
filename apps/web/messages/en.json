@@ -7308,8 +7308,7 @@
       "inbox": {
         "title": "Offers",
         "views": {
-          "label": "Offer views",
-          "all": "All",
+          "label": "Offer overview",
           "expiring": "Expiring soon",
           "draft": "Draft",
           "awaiting_approval": "Awaiting approval",
@@ -7325,7 +7324,10 @@
           "pending": "Awaiting approval",
           "approved": "Approved",
           "rejected": "Approval rejected",
-          "notRequested": "Approval needed"
+          "notRequested": "Approval needed",
+          "approvedBy": "Approved by {name}",
+          "requestedBy": "Asked by {name}, {date}",
+          "by": "By {name}"
         },
         "respondBy": "Respond by",
         "noDeadline": "No deadline",
@@ -7336,8 +7338,37 @@
         "emptyTitle": "No offers yet",
         "emptyDescription": "Offers you draft from a candidate's profile show up here, across all your jobs.",
         "emptyFilteredTitle": "No offers match",
-        "emptyFilteredDescription": "Try another view or clear the job and owner filters.",
-        "loadError": "Offers could not load"
+        "emptyFilteredDescription": "Try another view or clear the filters.",
+        "loadError": "Offers could not load",
+        "status": "Status",
+        "offer": "offer",
+        "offers": "offers",
+        "perYear": "/year",
+        "perMonth": "/month",
+        "equity": "Equity",
+        "noTerms": "No terms yet",
+        "starts": "Starts {date}",
+        "none": "—",
+        "respondByDate": "Respond by {date}",
+        "sentOn": "Sent {date}",
+        "createdOn": "Drafted {date}",
+        "clearFilters": "Clear filters",
+        "columns": {
+          "candidate": "Candidate",
+          "terms": "Terms",
+          "status": "Status",
+          "approval": "Approval",
+          "owner": "Owner",
+          "dates": "Respond by",
+          "action": "Next step"
+        },
+        "actions": {
+          "requestApproval": "Request approval",
+          "send": "Send",
+          "extend": "Extend",
+          "view": "View",
+          "waiting": "Waiting on approver"
+        }
       }
     },
     "people": {

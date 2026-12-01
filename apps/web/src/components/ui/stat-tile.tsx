@@ -1,4 +1,6 @@
 import * as React from "react";
+import Link from "next/link";
+import type { Route } from "next";
 
 import { StatusPill } from "@/components/ui/status-pill";
 import { ValueSwap } from "@/components/ui/value-swap";
@@ -10,8 +12,9 @@ import { cn } from "@/lib/utils";
  *
  * - `kind="metric"` (default): a quiet label, the number, an optional hint.
  * - `kind="status"`: the label is a status chip in `tone`; with `onSelect` the
- *   tile is a filter button (`selected` = it drives the view below). A tile
- *   whose value is zero is muted and not clickable.
+ *   tile is a filter button, with `href` a filter link for views whose filter
+ *   lives in the URL (`selected` = it drives the view below). A tile whose
+ *   value is zero is muted and not clickable.
  *
  * Tiles are white and sit directly on the canvas (`StatTileRow`), never inside
  * a wrapper card.
@@ -26,6 +29,7 @@ export function StatTile({
   selected,
   muted,
   onSelect,
+  href,
   className,
 }: {
   kind?: "metric" | "status";
@@ -41,9 +45,11 @@ export function StatTile({
   muted?: boolean;
   /** Makes the tile a toggle that filters the view. Ignored while muted. */
   onSelect?: () => void;
+  /** Makes the tile a link that sets the view's filter. Ignored while muted. */
+  href?: Route;
   className?: string;
 }) {
-  const interactive = Boolean(onSelect) && !muted;
+  const interactive = Boolean(onSelect || href) && !muted;
   const body = (
     <>
       <div className="flex min-h-5 items-center justify-between gap-2 text-caption font-medium text-soft-ink">
@@ -74,6 +80,19 @@ export function StatTile({
     className,
   );
 
+  if (href && interactive) {
+    return (
+      <Link
+        href={href}
+        data-slot="stat-tile"
+        data-selected={selected || undefined}
+        aria-current={selected ? "page" : undefined}
+        className={classes}
+      >
+        {body}
+      </Link>
+    );
+  }
   if (onSelect) {
     return (
       <button
