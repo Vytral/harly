@@ -2,71 +2,18 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { getSessionCookie } from "@harly/auth/cookies";
 
+import {
+  isNoindexPath,
+  NOINDEX_HEADER,
+  PROTECTED_PATH_PREFIXES,
+  matchesPathPrefix,
+  requiresSession,
+} from "@/lib/proxy-routes";
 import { mustSetUp2fa } from "@/lib/two-factor";
 import { detectSuspiciousSession, getTrustedClientIp, isEmailDomainAllowed, isIpAllowed } from "@/server/security/policy";
 
 const PORTAL_SESSION_COOKIE = "harly_portal_session";
 
-const PUBLIC_PATHS = [
-  "/",
-  "/login",
-  "/signup",
-  "/forgot-password",
-  "/reset-password",
-  "/setup",
-  // Demo mode entry screen + its sign-in action (no-op when DEMO_MODE unset).
-  "/enter",
-  "/api/demo",
-  "/api/auth",
-  // Passkey login starts from the anonymous login form (register and
-  // authenticate verify the session in-route, so they stay gated).
-  "/api/passkey/login",
-  "/api/health",
-  "/api/metrics",
-  // SSE authenticates in the route so unauthenticated EventSource clients get
-  // a 401 response instead of a redirect to an HTML login page.
-  "/api/realtime",
-  "/api/setup",
-  "/api/webhooks",
-  "/api/public",
-  "/api/v1",
-  // SCIM authenticates with its workspace-scoped bearer token in the route;
-  // never redirect an IdP to the browser login page.
-  "/api/scim",
-  // MCP endpoint: bearer-token auth in the route, answers 401 with a
-  // resource_metadata challenge instead of redirecting to /login.
-  "/mcp",
-  "/api/cron",
-  // The host updater authenticates with its own bearer token in the route.
-  "/api/updater",
-  "/embed",
-  "/api/applications/resume/presign",
-  "/api/storage/presign",
-  "/api/storage/upload",
-  "/jobs",
-  "/apply",
-  "/board",
-  // Workspace legal pages (privacy, terms, cookies…) linked from every
-  // public footer. The board-scoped variant is covered by "/board".
-  "/legal",
-  // Invite-link landing: renders a "Sign in to join" CTA for anonymous
-  // visitors, so the proxy must let them through (page handles !session).
-  "/join",
-  "/invite",
-  // Portal public routes , pages enforce isPortalEnabled themselves
-  "/portal",
-  "/api/portal",
-  "/setup-2fa",
-  "/sign",
-  "/api/native-sign",
-  "/api/pdfjs",
-  // MCP OAuth: discovery documents and the token/register endpoints are called
-  // by AI clients without a session; /oauth/consent checks the session itself.
-  "/.well-known",
-  "/oauth",
-];
-
-const PROTECTED_PATH_PREFIXES = ["/dashboard", "/settings"];
 const SECURITY_EXEMPT_PREFIXES = ["/settings/security", "/account", "/api"];
 // Reachable while a forced password change is pending, so the member can
 // actually complete it (and sign out) without bouncing back here.
@@ -76,7 +23,7 @@ const CHANGE_PASSWORD_EXEMPT = ["/change-password", "/api", "/setup-2fa"];
 const PORTAL_PROTECTED = ["/portal/dashboard", "/portal/applications", "/portal/jobs", "/portal/profile", "/portal/notifications"];
 
 function isProtected(pathname: string): boolean {
-  return PROTECTED_PATH_PREFIXES.some((p) => pathname.startsWith(p));
+  return PROTECTED_PATH_PREFIXES.some((p) => matchesPathPrefix(pathname, p));
 }
 
 function isSecurityExempt(pathname: string): boolean {
@@ -121,6 +68,14 @@ function isMcpPath(pathname: string) {
 }
 
 export async function proxy(request: NextRequest) {
+  const response = await route(request);
+  if (isNoindexPath(request.nextUrl.pathname)) {
+    response.headers.set("X-Robots-Tag", NOINDEX_HEADER);
+  }
+  return response;
+}
+
+async function route(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
   // ── Demo mode: funnel the normal auth pages to the shared /enter screen ──
@@ -151,11 +106,7 @@ export async function proxy(request: NextRequest) {
   }
   // ────────────────────────────────────────────────────────────────────────
 
-  const isPublic = PUBLIC_PATHS.some(
-    (path) => pathname === path || pathname.startsWith(`${path}/`),
-  );
-
-  if (isPublic) {
+  if (!requiresSession(pathname)) {
     return NextResponse.next();
   }
 
