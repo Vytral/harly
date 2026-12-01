@@ -67,6 +67,8 @@ describe("Remove Harly branding on candidate-facing footers", () => {
     );
     expect(markup).not.toContain("Powered by");
     expect(markup).not.toContain("mb-6");
+    // The page footer draws the divider; no second line above the copyright.
+    expect(markup).not.toContain("border-t");
   });
 
   it("removes the credit from the candidate portal footer", () => {

@@ -2915,7 +2915,7 @@
   "ui": {
     "cookieConsentBanner": {
       "title": "Cookies on this site",
-      "message": "Harly uses only the cookies needed to run the site. Videos, maps, and other embeds added by this organization stay off until you allow them.",
+      "message": "This site uses only the cookies it needs to run. Videos, maps, and other embeds added by this organization stay off until you allow them.",
       "policyLinks": "{message} <cookiePolicy>Cookie Policy</cookiePolicy> and <privacyPolicy>Privacy Policy</privacyPolicy>.",
       "acceptAll": "Accept all",
       "necessaryOnly": "Necessary only",
