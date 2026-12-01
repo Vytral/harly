@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Banknote, ClipboardList, FileText, ListChecks, SlidersHorizontal } from "lucide-react";
 
 import { Card, CardHeader } from "@/components/ui/card";
 import { enumLabels } from "@/lib/enum-labels";
@@ -69,7 +70,7 @@ export function JobDetailsSummary({ job, canEdit }: { job: JobDetails; canEdit: 
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       <Card className="gap-4">
-        <CardHeader title={tSection("essentials")} action={edit("essentials")} />
+        <CardHeader icon={ClipboardList} title={tSection("essentials")} action={edit("essentials")} />
         <dl className="space-y-3 px-5">
           <Fact label={t("department")} value={job.department} empty={t("none")} />
           <Fact label={t("location")} value={labels.jobPlace(job)} empty={t("none")} />
@@ -78,21 +79,21 @@ export function JobDetailsSummary({ job, canEdit }: { job: JobDetails; canEdit: 
         </dl>
       </Card>
       <Card className="gap-4">
-        <CardHeader title={tSection("compensation")} action={edit("compensation")} />
+        <CardHeader icon={Banknote} title={tSection("compensation")} action={edit("compensation")} />
         <dl className="space-y-3 px-5">
           <Fact label={t("salary")} value={salary ? [salary, period].filter(Boolean).join(" ") : null} empty={t("notShared")} />
         </dl>
       </Card>
       <Card className="gap-4 lg:col-span-2">
-        <CardHeader title={tSection("description")} action={edit("description")} />
+        <CardHeader icon={FileText} title={tSection("description")} action={edit("description")} />
         <p className="px-5 text-body text-soft-ink">{preview || t("noDescription")}</p>
       </Card>
       <Card className="gap-4">
-        <CardHeader title={tSection("application")} action={edit("application")} />
+        <CardHeader icon={ListChecks} title={tSection("application")} action={edit("application")} />
         <p className="px-5 text-body text-soft-ink">{t("applicationHint")}</p>
       </Card>
       <Card className="gap-4">
-        <CardHeader title={tSection("advanced")} action={edit("advanced")} />
+        <CardHeader icon={SlidersHorizontal} title={tSection("advanced")} action={edit("advanced")} />
         <p className="px-5 text-body text-soft-ink">{t("advancedHint")}</p>
       </Card>
     </div>

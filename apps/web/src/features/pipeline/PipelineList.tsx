@@ -46,6 +46,7 @@ import {
   DaysInStageCell,
   LastActivityCell,
   NextInterviewCell,
+  OwnerCell,
 } from "@/features/pipeline/application-cells";
 import { useApplicationStatusLabel } from "@/features/pipeline/use-labels";
 import { applicationTone } from "@/lib/status-tone";
@@ -521,11 +522,7 @@ export function PipelineList({
                   )}
                 </div>
                 <div className="hidden min-w-0 truncate text-small lg:block">
-                  {a.ownerName ? (
-                    <span className="text-near-ink">{a.ownerName}</span>
-                  ) : (
-                    <span className="text-faint-ink">—</span>
-                  )}
+                  <OwnerCell name={a.ownerName} image={a.ownerImage} />
                 </div>
                 <div className="hidden min-w-0 md:block">
                   {active ? (

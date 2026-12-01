@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { Route } from "next";
-import { ArrowRight } from "lucide-react";
+import { Activity, ArrowRight, CalendarClock, KanbanSquare, UsersRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Card, CardContent, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { interviewTypeLabel, type UpcomingInterviewItem } from "@/features/interviews/shared";
 import { stageLabel } from "@/features/pipeline/stage-label";
@@ -45,13 +45,16 @@ export function JobOverviewPipeline({
 
   return (
     <Card className="gap-3 py-4">
-      <div className="flex items-center justify-between gap-3 px-5">
-        <CardTitle>{tPipeline("title")}</CardTitle>
-        <div className="flex items-center gap-3">
-          {action}
-          <CardLink href={`/dashboard/pipeline?jobId=${jobId}`}>{tPipeline("open")}</CardLink>
-        </div>
-      </div>
+      <CardHeader
+        icon={KanbanSquare}
+        title={tPipeline("title")}
+        action={
+          <div className="flex items-center gap-3">
+            {action}
+            <CardLink href={`/dashboard/pipeline?jobId=${jobId}`}>{tPipeline("open")}</CardLink>
+          </div>
+        }
+      />
       <CardContent className="space-y-3 px-5">
         {total === 0 ? (
           <p className="text-small text-soft-ink">{tPipeline("empty")}</p>
@@ -86,10 +89,11 @@ export function JobOverviewInterviews({ interviews }: { interviews: UpcomingInte
   const tLabels = useTranslations("labels.interviews");
   return (
     <Card className="gap-3 py-4">
-      <div className="flex items-center justify-between gap-3 px-5">
-        <CardTitle>{tInterviews("title")}</CardTitle>
-        <CardLink href="/dashboard/calendars">{tInterviews("calendar")}</CardLink>
-      </div>
+      <CardHeader
+        icon={CalendarClock}
+        title={tInterviews("title")}
+        action={<CardLink href="/dashboard/calendars">{tInterviews("calendar")}</CardLink>}
+      />
       <CardContent className="px-5">
         {interviews.length === 0 ? (
           <p className="text-small text-soft-ink">{tInterviews("empty")}</p>
@@ -97,7 +101,9 @@ export function JobOverviewInterviews({ interviews }: { interviews: UpcomingInte
           <ul className="divide-y divide-hairline">
             {interviews.map((interview) => (
               <li key={interview.id} className="flex items-center justify-between gap-3 py-2.5 text-small">
-                <div className="min-w-0">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <UserAvatar name={interview.candidateName} src={interview.candidateAvatarUrl} size="sm" />
+                  <div className="min-w-0">
                   <Link
                     href={`/dashboard/candidates/${interview.candidateId}?application=${interview.applicationId}` as Route}
                     className="block truncate font-medium text-near-ink hover:underline"
@@ -105,6 +111,7 @@ export function JobOverviewInterviews({ interviews }: { interviews: UpcomingInte
                     {interview.candidateName}
                   </Link>
                   <p className="truncate text-soft-ink">{interviewTypeLabel(interview.type, tLabels)}</p>
+                  </div>
                 </div>
                 <p className="shrink-0 text-right tabular-nums text-soft-ink">
                   <ShortDate value={interview.scheduledAt} /> · <ShortTime value={interview.scheduledAt} />
@@ -141,9 +148,7 @@ export function JobOverviewActivity({ items }: { items: JobActivityItem[] }) {
 
   return (
     <Card className="gap-3 py-4">
-      <div className="px-5">
-        <CardTitle>{tActivity("title")}</CardTitle>
-      </div>
+      <CardHeader icon={Activity} title={tActivity("title")} />
       <CardContent className="px-5">
         {items.length === 0 ? (
           <p className="text-small text-soft-ink">{tActivity("empty")}</p>
@@ -153,9 +158,10 @@ export function JobOverviewActivity({ items }: { items: JobActivityItem[] }) {
               <li key={item.id} className="flex items-center justify-between gap-3 py-2.5 text-small">
                 <Link
                   href={`/dashboard/candidates/${item.candidateId}?application=${item.applicationId}` as Route}
-                  className="min-w-0 truncate text-near-ink hover:underline"
+                  className="flex min-w-0 items-center gap-2.5 text-near-ink hover:underline"
                 >
-                  {label(item)}
+                  <UserAvatar name={item.candidateName} src={item.candidateAvatarUrl} size="sm" />
+                  <span className="truncate">{label(item)}</span>
                 </Link>
                 <span className="shrink-0 text-soft-ink">
                   <RelativeTime value={item.createdAt} />
@@ -183,11 +189,12 @@ export function JobOverviewTeam({
   const roleLabel = { recruiter: tRoles("recruiter"), hiring_manager: tRoles("hiringManager"), interviewer: tRoles("interviewer") };
   return (
     <Card className="gap-3 py-4">
-      <div className="flex items-center justify-between gap-3 px-4">
-        <CardTitle>{tTeam("title")}</CardTitle>
-        {canManage ? <CardLink href={`/dashboard/jobs/${jobId}/edit#review`}>{tTeam("manage")}</CardLink> : null}
-      </div>
-      <CardContent className="px-4">
+      <CardHeader
+        icon={UsersRound}
+        title={tTeam("title")}
+        action={canManage ? <CardLink href={`/dashboard/jobs/${jobId}/edit#review`}>{tTeam("manage")}</CardLink> : undefined}
+      />
+      <CardContent className="px-5">
         {team.length === 0 ? (
           <p className="text-small text-soft-ink">{tTeam("empty")}</p>
         ) : (

@@ -266,8 +266,14 @@ export function CandidateCard({
                 <ApplicationStatusBadge status={application.status} />
               ) : null}
               {application.ownerName ? (
-                <span className="font-chrome min-w-0 truncate text-[11px] text-faint-ink">
-                  {application.ownerName}
+                <span className="font-chrome inline-flex min-w-0 items-center gap-1 text-[11px] text-faint-ink">
+                  <UserAvatar
+                    name={application.ownerName}
+                    src={application.ownerImage}
+                    size="sm"
+                    className="size-4 text-[7px]"
+                  />
+                  <span className="truncate">{application.ownerName}</span>
                 </span>
               ) : null}
             </div>

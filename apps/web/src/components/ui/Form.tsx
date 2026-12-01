@@ -2,6 +2,7 @@ import * as React from "react";
 
 import { AlertCircleIcon } from "lucide-react";
 
+import { IconTile } from "@/components/ui/icon-tile";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
@@ -12,6 +13,7 @@ import { cn } from "@/lib/utils";
  */
 function FormSection({
   title,
+  icon,
   description,
   action,
   children,
@@ -19,6 +21,8 @@ function FormSection({
   contentClassName,
 }: {
   title?: React.ReactNode;
+  /** The section's one icon, in the soft rounded tile before the title. */
+  icon?: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   description?: React.ReactNode;
   action?: React.ReactNode;
   children: React.ReactNode;
@@ -34,11 +38,14 @@ function FormSection({
     >
       {title || action ? (
         <header className="flex items-start justify-between gap-3 border-b border-hairline px-5 py-4">
-          <div className="space-y-0.5">
-            {title ? <h2 className="text-sm font-semibold">{title}</h2> : null}
-            {description ? (
-              <p className="text-sm text-muted-foreground">{description}</p>
-            ) : null}
+          <div className="flex min-w-0 items-start gap-3">
+            {icon ? <IconTile icon={icon} /> : null}
+            <div className="min-w-0 space-y-0.5">
+              {title ? <h2 className="text-sm font-semibold">{title}</h2> : null}
+              {description ? (
+                <p className="text-sm text-muted-foreground">{description}</p>
+              ) : null}
+            </div>
           </div>
           {action}
         </header>

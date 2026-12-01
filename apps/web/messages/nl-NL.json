@@ -1933,10 +1933,8 @@
       }
     },
     "approval": {
-      "title": "Goedkeuring",
       "intro": "Vraag een teamgenoot deze vacature te beoordelen voordat ze live gaat. Publiceren blijft vergrendeld tot er is besloten.",
       "request": "Goedkeuring aanvragen",
-      "noApprovers": "Niemand anders kan deze vacature al goedkeuren. Geef een teamgenoot in Instellingen de machtiging Vacatures goedkeuren.",
       "waitingFor": "Wachten tot {approver} goedkeurt.",
       "requestedBy": "Aangevraagd door {requester} op {date}.",
       "approve": "Goedkeuren en publiceren",
@@ -1973,6 +1971,15 @@
         "approved": "Goedgekeurd door {approver}",
         "rejected": "Afgewezen door {approver}",
         "cancelled": "Verzoek ingetrokken"
+      },
+      "callout": {
+        "requestTitle": "Vraag goedkeuring aan voordat je publiceert",
+        "pendingTitle": "Wacht op goedkeuring van {approver}",
+        "noApproversTitle": "Nog niemand kan deze vacature goedkeuren",
+        "noApproversFix": "Geef een teamgenoot de machtiging Vacatures goedkeuren en vraag die daarna deze vacature te beoordelen.",
+        "noApproversAskAdmin": "Vraag een beheerder van de workspace om een teamgenoot de machtiging Vacatures goedkeuren te geven.",
+        "openRoles": "Rollen en machtigingen",
+        "requestAgain": "Opnieuw goedkeuring aanvragen"
       }
     },
     "overview": {

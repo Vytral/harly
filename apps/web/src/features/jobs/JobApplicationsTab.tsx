@@ -28,6 +28,7 @@ import {
   DaysInStageCell,
   LastActivityCell,
   NextInterviewCell,
+  OwnerCell,
 } from "@/features/pipeline/application-cells";
 import type { PipelineApplication, PipelineStage } from "@/features/pipeline/data";
 import {
@@ -195,11 +196,7 @@ export function JobApplicationsTab({
                         )}
                       </td>
                       <td className={`${dataTd} ${columnPriority.lg} whitespace-nowrap text-small`}>
-                        {application.ownerName ? (
-                          <span className="text-near-ink">{application.ownerName}</span>
-                        ) : (
-                          <span className="text-faint-ink">—</span>
-                        )}
+                        <OwnerCell name={application.ownerName} image={application.ownerImage} />
                       </td>
                       <td className={`${dataTd} whitespace-nowrap`}>
                         {active ? (

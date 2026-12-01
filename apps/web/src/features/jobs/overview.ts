@@ -141,6 +141,7 @@ export type JobActivityItem = {
   candidateId: string;
   applicationId: string;
   candidateName: string;
+  candidateAvatarUrl: string | null;
   stageName: string | null;
   actorName: string | null;
   createdAt: Date;
@@ -171,6 +172,7 @@ export async function listJobRecentActivity(jobId: string, limit = 8): Promise<J
       candidateId: candidates.id,
       first: candidates.firstName,
       last: candidates.lastName,
+      avatarUrl: candidates.avatarUrl,
     })
     .from(activityEvents)
     .innerJoin(
@@ -222,6 +224,7 @@ export async function listJobRecentActivity(jobId: string, limit = 8): Promise<J
       candidateId: row.candidateId,
       applicationId: row.applicationId,
       candidateName: `${row.first} ${row.last}`.trim(),
+      candidateAvatarUrl: row.avatarUrl,
       stageName: typeof toStageId === "string" ? (stageNames.get(toStageId) ?? null) : null,
       actorName: row.actorName,
       createdAt: row.createdAt,

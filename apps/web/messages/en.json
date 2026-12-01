@@ -1933,10 +1933,8 @@
       }
     },
     "approval": {
-      "title": "Approval",
       "intro": "Ask a teammate to review this job before it goes live. Publishing stays locked until they decide.",
       "request": "Request approval",
-      "noApprovers": "No one else can approve this job yet. Give a teammate the Approve jobs permission in Settings.",
       "waitingFor": "Waiting for {approver} to approve.",
       "requestedBy": "Requested by {requester} on {date}.",
       "approve": "Approve and publish",
@@ -1973,6 +1971,15 @@
         "approved": "Approved by {approver}",
         "rejected": "Rejected by {approver}",
         "cancelled": "Request withdrawn"
+      },
+      "callout": {
+        "requestTitle": "Ask for approval before publishing",
+        "pendingTitle": "Waiting for {approver} to approve",
+        "noApproversTitle": "Nobody can approve this job yet",
+        "noApproversFix": "Give a teammate the Approve jobs permission, then ask them to review this job.",
+        "noApproversAskAdmin": "Ask a workspace admin to give a teammate the Approve jobs permission.",
+        "openRoles": "Roles and permissions",
+        "requestAgain": "Request approval again"
       }
     },
     "overview": {
