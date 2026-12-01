@@ -14,10 +14,13 @@ import {
   authSecondaryButtonClassName,
 } from "@/components/ui/auth-fields";
 import { AuthCard, AuthShell, authShellLinkClassName } from "@/app/(auth)/_components/auth-shell";
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
 
 type JoinPageProps = {
   params: Promise<{ token: string }>;
 };
+
+export const metadata = NOINDEX_METADATA;
 
 export default async function JoinPage({ params }: JoinPageProps) {
   const t = await getTranslations("accessInvitation");

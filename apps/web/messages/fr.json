@@ -2804,9 +2804,6 @@
         "title": "Page introuvable",
         "description": "La page que vous recherchez n’existe pas ou a été déplacée.",
         "backToCareers": "Retour aux carrières"
-      },
-      "layout": {
-        "metaDescription": "Système de suivi des candidatures open source pour les équipes modernes."
       }
     },
     "sign": {

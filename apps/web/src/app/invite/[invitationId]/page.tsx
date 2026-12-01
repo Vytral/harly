@@ -18,6 +18,7 @@ import {
   AuthShell,
   authShellLinkClassName,
 } from "@/app/(auth)/_components/auth-shell";
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
 
 type InvitePageProps = {
   params: Promise<{
@@ -25,6 +26,8 @@ type InvitePageProps = {
   }>;
   searchParams: Promise<{ accept?: string; error?: string }>;
 };
+
+export const metadata = NOINDEX_METADATA;
 
 export default async function InvitePage({
   params,

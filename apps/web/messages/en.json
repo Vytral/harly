@@ -2804,9 +2804,6 @@
         "title": "Page not found",
         "description": "The page you’re looking for doesn’t exist or has been moved.",
         "backToCareers": "Back to careers"
-      },
-      "layout": {
-        "metaDescription": "Open-source applicant tracking system for modern teams."
       }
     },
     "sign": {

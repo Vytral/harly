@@ -8,8 +8,11 @@ import { db, user as userTable } from "@harly/db";
 import { ChangePasswordForm } from "./_components/change-password-form";
 import { getAuthBranding } from "@/features/auth/branding.server";
 import { AuthCard, AuthShell } from "@/app/(auth)/_components/auth-shell";
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = NOINDEX_METADATA;
 
 export default async function ChangePasswordPage() {
   const t = await getTranslations("accessChangePassword");

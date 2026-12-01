@@ -2804,9 +2804,6 @@
         "title": "Página no encontrada",
         "description": "La página que buscas no existe o se ha movido.",
         "backToCareers": "Volver a empleos"
-      },
-      "layout": {
-        "metaDescription": "Sistema de seguimiento de candidatos de código abierto para equipos modernos."
       }
     },
     "sign": {

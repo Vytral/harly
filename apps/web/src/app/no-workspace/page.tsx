@@ -9,8 +9,11 @@ import { organizationExists } from "@/lib/self-host";
 import { OnboardingSignOut } from "@/app/(onboarding)/onboarding/_components/OnboardingSignOut";
 import { getAuthBranding } from "@/features/auth/branding.server";
 import { AuthCard, AuthNotice, AuthShell } from "@/app/(auth)/_components/auth-shell";
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = NOINDEX_METADATA;
 
 export default async function NoWorkspacePage() {
   const t = await getTranslations("accessNoWorkspace");

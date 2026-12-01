@@ -34,6 +34,7 @@ import { RealtimeProvider } from "@/components/dashboard/RealtimeProvider";
 import { RealtimePageSync } from "@/components/dashboard/RealtimePageSync";
 import { pageContainer } from "@/components/dashboard/header-styles";
 import { cn } from "@/lib/utils";
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
 
 /** Running version, read per request so it tracks the deployed image. */
 function runningVersion(): string | null {
@@ -44,6 +45,7 @@ function runningVersion(): string | null {
 export async function generateMetadata(): Promise<Metadata> {
   const { organization } = await getWorkspaceContext();
   return {
+    ...NOINDEX_METADATA,
     icons: {
       icon: organization.logo ?? "/favicon.svg",
     },
