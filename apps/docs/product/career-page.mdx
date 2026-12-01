@@ -122,6 +122,23 @@ Under **Start over**, you can reset the current template:
 
 Neither reset changes the live page until you publish.
 
+### Language
+
+Pick the career site's language under **Template → Language**. The career
+page, job pages, the application form (labels, validation messages, privacy
+notice and confirmation), the career site's legal pages, the cookie banner and
+the [embed widget](/developers/api-reference#public-jobs-and-applications) use
+it for every visitor, whatever language their browser asks for. Search engines
+see it too: the page declares it in its `lang` attribute and `og:locale`.
+
+Harly does not translate what you write. Headings, sections and job content
+appear exactly as you typed them. When you choose a template or use **Reset
+everything**, the starting headings and sample text come in the selected
+language. Changing the language later does not rewrite text you already have.
+
+Career pages created before this setting existed use English. The candidate
+portal and the Harly app keep following each person's own language.
+
 ### Sections
 
 The **Sections** panel holds the blocks below the hero. Each block stays hidden
