@@ -31,6 +31,7 @@ import {
 import { integrationHealthKeyForSlug } from "@/features/integrations/health/registry-mapping";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
 import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { Card } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
 
 export const dynamic = "force-dynamic";
@@ -186,7 +187,7 @@ export default async function IntegrationsSettingsPage() {
   ];
 
   return (
-    <div className="space-y-10">
+    <Card className="gap-10 p-6 sm:p-8">
       <OAuthFeedback />
 
       <div className="border-b border-hairline pb-5">
@@ -216,6 +217,6 @@ export default async function IntegrationsSettingsPage() {
 
         <IntegrationMarketplace groups={importerGroups} />
       </section>
-    </div>
+    </Card>
   );
 }
