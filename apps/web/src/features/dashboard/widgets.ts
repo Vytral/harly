@@ -578,7 +578,9 @@ export const getHiringPerformance = cache(async () => {
   const acceptanceDelta = rateNow != null && ratePrior != null ? rateNow - ratePrior : null;
 
   const toSeries = (points: { key: string; count: number }[]) =>
-    points.map((p) => ({ label: dayLabel(p.key), value: p.count }));
+    // `key` is the local day (`YYYY-MM-DD`) the client formats in the UI locale;
+    // `label` stays an English label for API and AI readers.
+    points.map((p) => ({ key: p.key, label: dayLabel(p.key), value: p.count }));
 
   return {
     rangeLabel: t("lastDays", { count: PERF_DAYS }),

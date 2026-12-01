@@ -3,12 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { useMemo } from "react";
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  Download,
-  Info,
-} from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, Download, Info } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEnumLabels, type EnumLabels } from "@/lib/enum-labels";
@@ -19,7 +14,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import { toSafeCsv } from "@/lib/csv";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   FunnelChart,
   Histogram,
@@ -30,7 +24,7 @@ import {
 } from "./charts";
 import type { ReportsData } from "./data";
 import { REPORT_RANGE_DAYS } from "./ranges";
-import { monthLabel } from "./window";
+import type { TrendBucket, TrendPointData } from "./trend";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
@@ -69,6 +63,45 @@ function formatDataAsOf(t: Translator, locale: string, generatedAt: string, time
     timeZone,
   }).format(date);
   return t("dataAsOf", { date: formatted, timeZone });
+}
+
+/** A `YYYY-MM-DD` local day key as a UTC date, for calendar-only formatting. */
+function dayDate(key: string): Date {
+  const [year, month, day] = key.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day));
+}
+
+/**
+ * Axis label and tooltip heading for a trend bucket, in the UI locale. Whole
+ * months read "Nov" / "November 2026"; weeks and partial months show their
+ * exact days, so the chart never claims more than the window covers.
+ */
+function trendBucketLabels(point: TrendPointData, bucket: TrendBucket, locale: string) {
+  const from = dayDate(point.from);
+  const to = dayDate(point.to);
+  const utc = { timeZone: "UTC" } as const;
+  const dayFmt = new Intl.DateTimeFormat(locale, { ...utc, month: "short", day: "numeric" });
+  if (bucket === "day") {
+    return {
+      label: dayFmt.format(from),
+      sub: new Intl.DateTimeFormat(locale, { ...utc, weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(from),
+    };
+  }
+  const withYear = new Intl.DateTimeFormat(locale, { ...utc, month: "short", day: "numeric", year: "numeric" });
+  // Built by hand: `formatRange` spacing differs between the server's and the
+  // browser's ICU, which breaks hydration.
+  const range = from.getTime() === to.getTime() ? withYear.format(from) : `${dayFmt.format(from)} – ${withYear.format(to)}`;
+  if (bucket === "week") {
+    return { label: dayFmt.format(from), sub: range };
+  }
+  const lastOfMonth = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 0));
+  const wholeMonth = from.getUTCDate() === 1 && to.getTime() === lastOfMonth.getTime();
+  return {
+    label: new Intl.DateTimeFormat(locale, { ...utc, month: "short" }).format(from),
+    sub: wholeMonth
+      ? new Intl.DateTimeFormat(locale, { ...utc, month: "long", year: "numeric" }).format(from)
+      : range,
+  };
 }
 
 function formatDays(t: Translator, value: number | null) {
@@ -190,32 +223,36 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
   const { summary, comparison, range } = data;
   const rangeLabel = formatRangeLabel(t, range.days);
   const rangeLower = rangeLabel.toLowerCase();
+  const previousLabel = t("stats.previousPeriod");
   const rangeOptions = REPORT_RANGE_DAYS.map((days) => ({
     value: String(days),
     label: formatRangeLabel(t, days),
   }));
-  const applicationsTotal = data.applicationsByMonth.reduce((s, p) => s + p.count, 0);
-  const hiresLast12 = data.hiresByMonth.reduce((s, p) => s + p.count, 0);
+  const trendHasData = data.trend.points.some((p) => p.applications > 0 || p.hires > 0);
   const offersDecided = summary.offers.accepted + summary.offers.declined;
   const hasFunnel = data.funnel.some((s) => s.count > 0);
   const hasTimeToHire = data.timeToHire.some((bucket) => bucket.count > 0);
 
+  const trendLabels = useMemo(
+    () => data.trend.points.map((point) => trendBucketLabels(point, data.trend.bucket, locale)),
+    [data.trend, locale],
+  );
   const trendSeries: TrendSeries[] = useMemo(
     () => [
       {
         key: "applications",
         label: t("stats.applications"),
         color: "var(--chart-1)",
-        points: data.applicationsByMonth.map((p) => ({ label: monthLabel(p.month, locale), sub: p.month, value: p.count })),
+        points: data.trend.points.map((p, i) => ({ ...trendLabels[i], value: p.applications })),
       },
       {
         key: "hires",
         label: t("stats.hires"),
         color: "var(--chart-2)",
-        points: data.hiresByMonth.map((p) => ({ label: monthLabel(p.month, locale), sub: p.month, value: p.count })),
+        points: data.trend.points.map((p, i) => ({ ...trendLabels[i], value: p.hires })),
       },
     ],
-    [data.applicationsByMonth, data.hiresByMonth, t, locale],
+    [data.trend.points, trendLabels, t],
   );
 
   const funnelStages = useMemo(
@@ -299,25 +336,27 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
     URL.revokeObjectURL(url);
   }
 
+  // The period is stated once, on the Period filter; hints compare with the
+  // previous period instead of repeating it.
   const stats = [
     {
       label: t("stats.applications"),
       value: comparison.applications.current.toLocaleString(locale),
-      hint: t("stats.receivedHint", { range: rangeLower }),
+      hint: t("stats.previousHint", { label: previousLabel, value: comparison.applications.previous.toLocaleString(locale) }),
       delta: comparison.applications.deltaPct,
     },
     {
       label: t("stats.hires"),
       value: comparison.hires.current.toLocaleString(locale),
-      hint: t("stats.hiredHint", { range: rangeLower }),
+      hint: t("stats.previousHint", { label: previousLabel, value: comparison.hires.previous.toLocaleString(locale) }),
       delta: comparison.hires.deltaPct,
     },
     {
       label: t("stats.avgTimeToHire"),
       value: formatDays(t, summary.avgTimeToHireDays),
       hint: summary.avgTimeToHireDays == null
-        ? t("stats.noHiresHint", { range: rangeLower })
-        : t("stats.applyToHireHint", { range: rangeLower }),
+        ? t("stats.noHires")
+        : t("stats.medianHint", { median: formatDays(t, data.timeToHireStats.medianDays) }),
       delta: comparison.avgTimeToHireDays.deltaPct,
       invertDelta: true,
     },
@@ -325,12 +364,8 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
       label: t("stats.offerAcceptance"),
       value: formatPercent(summary.offerAcceptRate),
       hint: offersDecided > 0
-        ? t("stats.offersDecidedHint", {
-          accepted: summary.offers.accepted,
-          decided: offersDecided,
-          range: rangeLower,
-        })
-        : t("stats.noOffersDecidedHint", { range: rangeLower }),
+        ? t("stats.offersDecided", { accepted: summary.offers.accepted, decided: offersDecided })
+        : t("stats.noOffersDecided"),
     },
   ];
 
@@ -338,9 +373,9 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
     <div className="space-y-5">
       <PageHeader
         title={t("title")}
-        meta={t("subtitle", { range: rangeLower })}
         actions={
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("filtersLabel")}>
+          <span className="text-caption text-soft-ink">{formatDataAsOf(t, locale, data.generatedAt, data.timeZone)}</span>
           <FilterChip
             label={t("period")}
             value={String(comparison.rangeDays)}
@@ -356,14 +391,6 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
         </div>
         }
       />
-
-      <Card className="flex-row items-center gap-2.5 py-3.5 px-5">
-        <Info className="size-4 shrink-0 text-faint-ink" strokeWidth={1.8} />
-        <p className="text-[13px] text-soft-ink">
-          <span className="font-medium text-near-ink">{t("displayingResults", { range: rangeLower })}</span>
-          {` · ${formatDataAsOf(t, locale, data.generatedAt, data.timeZone)}`}
-        </p>
-      </Card>
 
       <StatTileRow label={t("stats.label")}>
         {stats.map((stat) => (
@@ -385,19 +412,15 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
         <Tile className="gap-5 p-5">
           <CardHead
             title={t("trend.title")}
-            subtitle={t("trend.subtitle")}
+            subtitle={t(`trend.scope.${data.trend.bucket}`)}
           />
-          {applicationsTotal > 0 || hiresLast12 > 0 ? (
+          {trendHasData ? (
             <>
               <TrendChart series={trendSeries} />
               <ChartTable
-                caption={t("trend.caption")}
-                headers={[t("table.month"), t("table.applications"), t("table.hires")]}
-                rows={data.applicationsByMonth.map((point, i) => [
-                  point.month,
-                  point.count,
-                  data.hiresByMonth[i]?.count ?? 0,
-                ])}
+                caption={t("trend.caption", { range: rangeLower })}
+                headers={[t("table.period"), t("table.applications"), t("table.hires")]}
+                rows={data.trend.points.map((point, i) => [trendLabels[i].sub, point.applications, point.hires])}
               />
             </>
           ) : (
@@ -486,12 +509,10 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
         </Tile>
       </motion.div>
 
-      <p className="px-1 text-xs text-soft-ink">
-        {t("footer", {
+      <p className="px-1 text-caption text-soft-ink">
+        {t("footerTotals", {
           openRoles: summary.openRoles.toLocaleString(locale),
           candidates: summary.totalCandidates.toLocaleString(locale),
-          applications: applicationsTotal.toLocaleString(locale),
-          hires: hiresLast12.toLocaleString(locale),
         })}
       </p>
     </div>

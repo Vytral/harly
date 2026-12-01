@@ -400,8 +400,7 @@
       "offerAcceptance": "Offer acceptance",
       "vsPrevious": "vs. previous 14 days",
       "emptyTitle": "Trends appear with your first applications",
-      "emptyText": "Once candidates apply, you will see applications, interviews and hires over the last 14 days.",
-      "trend": "Hiring trend"
+      "emptyText": "Once candidates apply, you will see applications, interviews and hires over the last 14 days."
     },
     "harlyAI": {
       "candidateHeading": "What do you need on {name}?",
@@ -8003,28 +8002,30 @@
         "viewCandidates": "View candidates",
         "viewJobs": "View jobs",
         "title": "Reports",
-        "subtitle": "Hiring performance and pipeline health, {range}.",
         "filtersLabel": "Report filters",
         "period": "Period",
         "exportCsv": "Export CSV",
-        "displayingResults": "Displaying results from {range}",
         "stats": {
           "applications": "Applications",
           "hires": "Hires",
           "avgTimeToHire": "Avg time to hire",
           "offerAcceptance": "Offer acceptance",
-          "receivedHint": "Received {range}",
-          "hiredHint": "Hired {range}",
-          "noHiresHint": "No hires {range}",
-          "applyToHireHint": "Apply to hire, for hires {range}",
-          "offersDecidedHint": "{accepted} of {decided} decided offers, {range}",
-          "noOffersDecidedHint": "No offers decided {range}",
-          "label": "Key figures"
+          "noHires": "No hires in this period",
+          "offersDecided": "{accepted} of {decided} decided offers",
+          "noOffersDecided": "No offers decided",
+          "label": "Key figures",
+          "previousHint": "{label}: {value}",
+          "previousPeriod": "Previous period",
+          "medianHint": "Median {median}"
         },
         "trend": {
           "title": "Hiring trend",
-          "subtitle": "Applications received vs. hires made, by month. Scope: last 12 months.",
-          "caption": "Applications and hires by month, last 12 months",
+          "scope": {
+            "day": "Applications received and hires made in the selected period, per day.",
+            "week": "Applications received and hires made in the selected period, per week.",
+            "month": "Applications received and hires made in the selected period, per month."
+          },
+          "caption": "Applications and hires, {range}",
           "empty": "The trend appears once applications arrive."
         },
         "funnel": {
@@ -8046,16 +8047,16 @@
           "empty": "No applications {range}. Sources appear once candidates apply."
         },
         "table": {
-          "month": "Month",
           "applications": "Applications",
           "hires": "Hires",
           "stage": "Stage",
           "reached": "Reached",
           "shareOfApplications": "Share of applications received",
           "activeNow": "Active now",
-          "daysToHire": "Days to hire"
+          "daysToHire": "Days to hire",
+          "period": "Period"
         },
-        "footer": "{openRoles} open jobs (current) · {candidates} candidates tracked (all time) · {applications} applications and {hires} hires in the last 12 months.",
+        "footerTotals": "{openRoles} open jobs (current) · {candidates} candidates tracked (all time).",
         "csv": {
           "title": "Harly hiring report",
           "range": "Range",
@@ -8103,12 +8104,16 @@
         "funnelShareFooter": "Share of applications received that reached each stage",
         "activeNow": "{count} active now",
         "applicationsCount": "{count, plural, one {# application} other {# applications}}",
-        "hiredCount": "{count} hired",
+        "hiredCount": "{count, plural, one {# hired} other {# hired}}",
         "sortBy": {
           "candidates": "applications",
           "hires": "hires",
           "conversion": "conversion"
-        }
+        },
+        "legend": "Series",
+        "legendApplications": "Applications",
+        "legendHires": "Hires",
+        "sortByLabel": "Sort by"
       }
     },
     "review": {

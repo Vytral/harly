@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useTranslations } from "next-intl";
+import { useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { BarChart3, TrendingDown, TrendingUp } from "lucide-react";
 
 import {
@@ -14,7 +14,7 @@ import {
 import type { HiringPerformance as PerfData } from "@/features/dashboard/widgets";
 import { cn } from "@/lib/utils";
 import { Tile } from "./primitives";
-import { PerformanceChart } from "./PerformanceChart";
+import { TrendChart, type TrendSeries } from "@/features/reports/charts";
 import { CardHeader } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 
@@ -28,7 +28,30 @@ export function HiringPerformance({
   className?: string;
 }) {
   const t = useTranslations("shell.hiringPerformance");
+  const locale = useLocale();
   const [metric, setMetric] = useState<ChartMetric>("applications");
+
+  // One bar per local day, labelled in the UI locale (the same chart as Reports).
+  const chartSeries: TrendSeries[] = useMemo(() => {
+    const day = new Intl.DateTimeFormat(locale, { timeZone: "UTC", month: "short", day: "numeric" });
+    const long = new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
+    const toDate = (key: string) => {
+      const [y, m, d] = key.split("-").map(Number);
+      return new Date(Date.UTC(y, m - 1, d));
+    };
+    return [
+      {
+        key: metric,
+        label: t(metric),
+        color: "var(--chart-1)",
+        points: data.series[metric].map((p) => ({
+          label: day.format(toDate(p.key)),
+          sub: long.format(toDate(p.key)),
+          value: p.value,
+        })),
+      },
+    ];
+  }, [data.series, metric, locale, t]);
 
   const kpis = [
     { key: "applications", ...data.metrics.applications },
@@ -142,7 +165,9 @@ export function HiringPerformance({
               description={t("emptyText")}
             />
           ) : (
-            <PerformanceChart points={data.series[metric]} ariaLabel={t("trend")} />
+            <div className="w-full min-w-0">
+              <TrendChart series={chartSeries} />
+            </div>
           )}
         </div>
       </div>
