@@ -233,9 +233,27 @@ export function CandidateCard({
             size="sm"
           />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-body font-medium leading-tight text-near-ink">
-              {fullName}
-            </p>
+            <div className="flex min-w-0 items-center gap-2">
+              <p className="min-w-0 flex-1 truncate text-body font-medium leading-tight text-near-ink">
+                {fullName}
+              </p>
+              {application.ownerName ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="shrink-0">
+                      <UserAvatar
+                        name={application.ownerName}
+                        src={application.ownerImage}
+                        size="sm"
+                        className="size-5 text-[8px]"
+                      />
+                      <span className="sr-only">{t("ownedBy", { name: application.ownerName })}</span>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("ownedBy", { name: application.ownerName })}</TooltipContent>
+                </Tooltip>
+              ) : null}
+            </div>
             <div className="mt-1 flex min-w-0 items-center gap-2 overflow-hidden">
               {application.aiScore != null ? (
                 <AiFitNote
@@ -264,17 +282,6 @@ export function CandidateCard({
               ) : null}
               {application.status !== "active" ? (
                 <ApplicationStatusBadge status={application.status} />
-              ) : null}
-              {application.ownerName ? (
-                <span className="font-chrome inline-flex min-w-0 items-center gap-1 text-[11px] text-faint-ink">
-                  <UserAvatar
-                    name={application.ownerName}
-                    src={application.ownerImage}
-                    size="sm"
-                    className="size-4 text-[7px]"
-                  />
-                  <span className="truncate">{application.ownerName}</span>
-                </span>
               ) : null}
             </div>
           </div>

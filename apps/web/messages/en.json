@@ -7477,6 +7477,7 @@
         "days": "{days}d",
         "openProfile": "Open {name} profile",
         "featuredReferral": "Featured referral",
+        "ownedBy": "Owner: {name}",
         "selectCandidate": "Select {name}",
         "dragCandidate": "Drag {name} to another stage"
       },

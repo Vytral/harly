@@ -7477,6 +7477,7 @@
         "days": "{days} T.",
         "openProfile": "Profil von {name} öffnen",
         "featuredReferral": "Hervorgehobene Empfehlung",
+        "ownedBy": "Verantwortlich: {name}",
         "selectCandidate": "{name} auswählen",
         "dragCandidate": "{name} in eine andere Phase ziehen"
       },

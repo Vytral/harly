@@ -7477,6 +7477,7 @@
         "days": "{days} d",
         "openProfile": "Profiel van {name} openen",
         "featuredReferral": "Uitgelichte aanbeveling",
+        "ownedBy": "Eigenaar: {name}",
         "selectCandidate": "{name} selecteren",
         "dragCandidate": "{name} naar een andere fase slepen"
       },
