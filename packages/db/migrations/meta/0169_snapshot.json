@@ -1,5 +1,5 @@
 {
-  "id": "2cf2bf17-ff10-4103-8bb3-7b03a9b88aa1",
+  "id": "de57e24c-b2cb-40be-abb1-633fb07a56fe",
   "prevId": "7d78f57f-062d-4cb9-9e51-aec73634355d",
   "version": "7",
   "dialect": "postgresql",
@@ -3938,6 +3938,164 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.candidate_duplicate_dismissals": {
+      "name": "candidate_duplicate_dismissals",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "workspace_id": {
+          "name": "workspace_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "candidate_a_id": {
+          "name": "candidate_a_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "candidate_b_id": {
+          "name": "candidate_b_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dismissed_by_id": {
+          "name": "dismissed_by_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "candidate_duplicate_dismissals_pair_uidx": {
+          "name": "candidate_duplicate_dismissals_pair_uidx",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "candidate_a_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "candidate_b_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "candidate_duplicate_dismissals_b_idx": {
+          "name": "candidate_duplicate_dismissals_b_idx",
+          "columns": [
+            {
+              "expression": "workspace_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "candidate_b_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "candidate_duplicate_dismissals_workspace_id_organization_id_fk": {
+          "name": "candidate_duplicate_dismissals_workspace_id_organization_id_fk",
+          "tableFrom": "candidate_duplicate_dismissals",
+          "tableTo": "organization",
+          "columnsFrom": [
+            "workspace_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "candidate_duplicate_dismissals_candidate_a_id_candidates_id_fk": {
+          "name": "candidate_duplicate_dismissals_candidate_a_id_candidates_id_fk",
+          "tableFrom": "candidate_duplicate_dismissals",
+          "tableTo": "candidates",
+          "columnsFrom": [
+            "candidate_a_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "candidate_duplicate_dismissals_candidate_b_id_candidates_id_fk": {
+          "name": "candidate_duplicate_dismissals_candidate_b_id_candidates_id_fk",
+          "tableFrom": "candidate_duplicate_dismissals",
+          "tableTo": "candidates",
+          "columnsFrom": [
+            "candidate_b_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "candidate_duplicate_dismissals_dismissed_by_id_user_id_fk": {
+          "name": "candidate_duplicate_dismissals_dismissed_by_id_user_id_fk",
+          "tableFrom": "candidate_duplicate_dismissals",
+          "tableTo": "user",
+          "columnsFrom": [
+            "dismissed_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "candidate_duplicate_dismissals_order_check": {
+          "name": "candidate_duplicate_dismissals_order_check",
+          "value": "\"candidate_duplicate_dismissals\".\"candidate_a_id\" < \"candidate_duplicate_dismissals\".\"candidate_b_id\""
+        }
+      },
       "isRLSEnabled": false
     },
     "public.candidate_embeddings": {
