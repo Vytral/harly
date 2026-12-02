@@ -1447,22 +1447,22 @@
       "clear": "Limpiar",
       "jobTitle": "Nombre del puesto",
       "created": "Creado",
-      "pendingCandidates": "Postulaciones pendientes",
-      "candidates": "Postulaciones",
       "actions": "Acciones",
-      "active": "{count, plural, one {# activo} other {# activos}}",
-      "nonePending": "Sin pendientes",
-      "newCandidates": "{count, plural, one {+# postulación nueva} other {+# postulaciones nuevas}}",
       "candidateCounts": "{total, plural, one {# postulación} other {# postulaciones}}; {active} activas",
-      "candidatesActive": "postulaciones activas",
       "noMatches": "Ningún puesto coincide con los filtros.",
       "clearFilters": "Limpiar filtros",
       "draft": "Borrador",
       "open": "Abierto",
       "closed": "Cerrado",
-      "hired": "{hired}/{openings} contratados",
       "jobSingular": "puesto",
-      "jobPlural": "puestos"
+      "jobPlural": "puestos",
+      "activeColumn": "Activas",
+      "newColumn": "Nuevas (7d)",
+      "offerColumn": "En oferta",
+      "hiresColumn": "Contrataciones",
+      "recruiter": "Reclutador",
+      "unassigned": "Sin asignar",
+      "hires": "{hired} de {openings}"
     },
     "list": {
       "title": "Puestos",
@@ -1482,7 +1482,9 @@
       "emptyDescription": "Crea tu primer puesto. Harly añade automáticamente las etapas de contratación predeterminadas.",
       "loadError": "No se pudieron cargar los puestos",
       "loading": "Cargando…",
-      "applications": "Postulaciones"
+      "applications": "Postulaciones",
+      "all": "Todos los puestos",
+      "views": "Vistas de puestos"
     },
     "actions": {
       "publicLinkCopied": "Enlace público copiado.",
@@ -1663,8 +1665,7 @@
       "generationFailed": "No se pudo generar con IA. Inténtalo de nuevo."
     },
     "identity": {
-      "deleted": "Eliminado {time}",
-      "noLocation": "Ubicación sin especificar"
+      "deleted": "Eliminado {time}"
     },
     "departmentCombobox": {
       "selectOrCreate": "Selecciona o crea un departamento",

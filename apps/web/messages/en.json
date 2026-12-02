@@ -1447,22 +1447,22 @@
       "clear": "Clear",
       "jobTitle": "Job title",
       "created": "Created",
-      "pendingCandidates": "Pending applications",
-      "candidates": "Applications",
       "actions": "Actions",
-      "active": "{count, plural, one {Active (#)} other {Active (#)}}",
-      "nonePending": "None pending",
-      "newCandidates": "{count, plural, one {+# new application} other {+# new applications}}",
       "candidateCounts": "{total, plural, one {# application} other {# applications}}; {active} active",
-      "candidatesActive": "applications active",
       "noMatches": "No jobs match your filters.",
       "clearFilters": "Clear filters",
       "draft": "Draft",
       "open": "Open",
       "closed": "Closed",
-      "hired": "{hired}/{openings} hired",
       "jobSingular": "job",
-      "jobPlural": "jobs"
+      "jobPlural": "jobs",
+      "activeColumn": "Active",
+      "newColumn": "New (7d)",
+      "offerColumn": "In offer",
+      "hiresColumn": "Hires",
+      "recruiter": "Recruiter",
+      "unassigned": "Unassigned",
+      "hires": "{hired} of {openings}"
     },
     "list": {
       "title": "Jobs",
@@ -1482,7 +1482,9 @@
       "emptyDescription": "Create your first job. Harly adds the default hiring stages automatically.",
       "loadError": "Jobs could not load",
       "loading": "Loading…",
-      "applications": "Applications"
+      "applications": "Applications",
+      "all": "All jobs",
+      "views": "Job views"
     },
     "actions": {
       "publicLinkCopied": "Public link copied.",
@@ -1663,8 +1665,7 @@
       "generationFailed": "AI generation failed. Try again."
     },
     "identity": {
-      "deleted": "Deleted {time}",
-      "noLocation": "No location set"
+      "deleted": "Deleted {time}"
     },
     "departmentCombobox": {
       "selectOrCreate": "Select or create a department",

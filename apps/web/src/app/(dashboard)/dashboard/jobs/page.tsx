@@ -5,6 +5,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { LinkTabs } from "@/components/ui/tabs";
+import { enumLabels } from "@/lib/enum-labels";
 import {
   listJobsWithStats,
   listTrashedJobs,
@@ -40,41 +42,39 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
       can("candidates:reject"),
     ]);
 
+  const labels = enumLabels(await getTranslations("labels.enums"));
+
   return (
     <div className="space-y-5">
-      {isTrash ? (
-        <PageHeader back={{ href: "/dashboard/jobs", label: t("title") }} title={t("trash")} />
-      ) : (
-        <PageHeader
-          title={t("title")}
-          actions={
-            <>
-              <Button asChild variant="ghost">
-                <Link href="/dashboard/jobs?view=trash">
-                  <Trash2 className="size-4" />
-                  {t("trash")}
-                  <span className="tabular-nums text-faint-ink">{trashed.length}</span>
-                </Link>
-              </Button>
-              {canCreate ? (
-                <Button asChild>
-                  <Link href="/dashboard/jobs/new">
-                    <Plus className="size-4" />
-                    {t("create")}
-                  </Link>
-                </Button>
-              ) : null}
-            </>
-          }
-        />
-      )}
+      <PageHeader
+        title={t("title")}
+        actions={
+          canCreate ? (
+            <Button asChild>
+              <Link href="/dashboard/jobs/new">
+                <Plus className="size-4" />
+                {t("create")}
+              </Link>
+            </Button>
+          ) : null
+        }
+        tabs={
+          <LinkTabs
+            aria-label={t("views")}
+            items={[
+              { href: "/dashboard/jobs", label: t("all"), count: jobs.length, active: !isTrash },
+              { href: "/dashboard/jobs?view=trash", label: t("trash"), count: trashed.length, active: isTrash },
+            ]}
+          />
+        }
+      />
 
       {isTrash ? (
         trashed.length > 0 ? (
           <Card className="gap-0 divide-y divide-hairline overflow-hidden py-0">
             {trashed.map((job) => (
-              <div key={job.id} className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
-                <JobIdentity title={job.title} department={job.department} location={job.location} deletedAt={job.deletedAt} muted />
+              <div key={job.id} className="flex min-h-16 items-center justify-between gap-3 px-4 py-2.5 sm:px-5">
+                <JobIdentity title={job.title} meta={labels.jobMeta(job)} deletedAt={job.deletedAt} muted />
                 <TrashJobActions jobId={job.id} jobTitle={job.title} canDelete={canDelete} />
               </div>
             ))}

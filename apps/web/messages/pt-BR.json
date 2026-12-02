@@ -1447,22 +1447,22 @@
       "clear": "Limpar",
       "jobTitle": "Nome da vaga",
       "created": "Criada em",
-      "pendingCandidates": "Candidaturas pendentes",
-      "candidates": "Candidaturas",
       "actions": "Ações",
-      "active": "{count, plural, one {# ativo} other {# ativos}}",
-      "nonePending": "Nenhum pendente",
-      "newCandidates": "{count, plural, one {+# nova candidatura} other {+# novas candidaturas}}",
       "candidateCounts": "{total, plural, one {# candidatura} other {# candidaturas}}; {active} ativas",
-      "candidatesActive": "candidaturas ativas",
       "noMatches": "Nenhuma vaga corresponde aos filtros.",
       "clearFilters": "Limpar filtros",
       "draft": "Rascunho",
       "open": "Aberta",
       "closed": "Fechada",
-      "hired": "{hired}/{openings} contratados",
       "jobSingular": "vaga",
-      "jobPlural": "vagas"
+      "jobPlural": "vagas",
+      "activeColumn": "Ativas",
+      "newColumn": "Novas (7d)",
+      "offerColumn": "Em oferta",
+      "hiresColumn": "Contratações",
+      "recruiter": "Recrutador",
+      "unassigned": "Sem responsável",
+      "hires": "{hired} de {openings}"
     },
     "list": {
       "title": "Vagas",
@@ -1482,7 +1482,9 @@
       "emptyDescription": "Crie sua primeira vaga. A Harly adiciona as etapas de contratação padrão automaticamente.",
       "loadError": "Não foi possível carregar as vagas",
       "loading": "Carregando…",
-      "applications": "Candidaturas"
+      "applications": "Candidaturas",
+      "all": "Todas as vagas",
+      "views": "Visualizações de vagas"
     },
     "actions": {
       "publicLinkCopied": "Link público copiado.",
@@ -1663,8 +1665,7 @@
       "generationFailed": "Não foi possível gerar com IA. Tente novamente."
     },
     "identity": {
-      "deleted": "Excluído {time}",
-      "noLocation": "Localização não informada"
+      "deleted": "Excluído {time}"
     },
     "departmentCombobox": {
       "selectOrCreate": "Selecione ou crie um departamento",

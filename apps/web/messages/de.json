@@ -1447,22 +1447,22 @@
       "clear": "Löschen",
       "jobTitle": "Jobtitel",
       "created": "Erstellt",
-      "pendingCandidates": "Ausstehende Bewerbungen",
-      "candidates": "Bewerbungen",
       "actions": "Aktionen",
-      "active": "{count, plural, one {# aktiv} other {# aktiv}}",
-      "nonePending": "Keine ausstehenden",
-      "newCandidates": "{count, plural, one {+# neue Bewerbung} other {+# neue Bewerbungen}}",
       "candidateCounts": "{total, plural, one {# Bewerbung} other {# Bewerbungen}}; {active} aktiv",
-      "candidatesActive": "Bewerbungen aktiv",
       "noMatches": "Keine Jobs entsprechen den Filtern.",
       "clearFilters": "Filter löschen",
       "draft": "Entwurf",
       "open": "Offen",
       "closed": "Geschlossen",
-      "hired": "{hired}/{openings} eingestellt",
       "jobSingular": "Job",
-      "jobPlural": "Jobs"
+      "jobPlural": "Jobs",
+      "activeColumn": "Aktiv",
+      "newColumn": "Neu (7 T.)",
+      "offerColumn": "Im Angebot",
+      "hiresColumn": "Einstellungen",
+      "recruiter": "Recruiter",
+      "unassigned": "Nicht zugewiesen",
+      "hires": "{hired} von {openings}"
     },
     "list": {
       "title": "Jobs",
@@ -1482,7 +1482,9 @@
       "emptyDescription": "Erstelle deine erste Stelle. Harly fügt die Standardphasen automatisch hinzu.",
       "loadError": "Jobs konnten nicht geladen werden",
       "loading": "Wird geladen…",
-      "applications": "Bewerbungen"
+      "applications": "Bewerbungen",
+      "all": "Alle Jobs",
+      "views": "Job-Ansichten"
     },
     "actions": {
       "publicLinkCopied": "Öffentlicher Link kopiert.",
@@ -1663,8 +1665,7 @@
       "generationFailed": "Die KI-Erstellung ist fehlgeschlagen. Versuche es erneut."
     },
     "identity": {
-      "deleted": "Gelöscht {time}",
-      "noLocation": "Kein Standort angegeben"
+      "deleted": "Gelöscht {time}"
     },
     "departmentCombobox": {
       "selectOrCreate": "Abteilung auswählen oder erstellen",
