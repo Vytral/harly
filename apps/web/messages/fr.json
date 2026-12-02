@@ -2274,8 +2274,7 @@
       "notesAndComments": "Notes et commentaires",
       "timeline": "Chronologie",
       "nothingYet": "Aucune activité pour le moment",
-      "nothingYetDescription": "Les changements d’étape, notes, e-mails et entretiens apparaîtront ici dans l’ordre.",
-      "generateOfferLetter": "Générer la lettre d’offre"
+      "nothingYetDescription": "Les changements d’étape, notes, e-mails et entretiens apparaîtront ici dans l’ordre."
     },
     "detailsPanel": {
       "yearsExperience": "{count}+ ans d’expérience",
@@ -7238,19 +7237,19 @@
         "salaryInvalid": "Le salaire doit être un nombre entier positif.",
         "saveFailed": "Impossible d’enregistrer l’offre.",
         "updated": "Offre mise à jour",
-        "drafted": "Brouillon d’offre créé",
+        "drafted": "Offre créée",
         "editTitle": "Modifier l’offre",
-        "newTitle": "Nouvelle offre",
+        "newTitle": "Créer l’offre",
         "editDescription": "Mettez à jour les conditions de ce brouillon d’offre.",
-        "newDescription": "Rédigez les conditions de l’offre. Vous pouvez les relire avant de l’envoyer.",
+        "newDescription": "Définissez les conditions et les dates. Vous relisez l’offre avant son envoi.",
         "cancel": "Annuler",
         "saving": "Enregistrement…",
         "saveChanges": "Enregistrer les modifications",
-        "createDraft": "Créer le brouillon",
+        "createDraft": "Créer l’offre",
         "application": "Candidature",
         "roleTitle": "Intitulé du poste",
         "rolePlaceholder": "Ingénieur frontend senior",
-        "attachDocuments": "Joindre des documents",
+        "attachDocuments": "Joindre des documents (facultatif)",
         "searchDocuments": "Rechercher des documents…",
         "searchDocumentsLabel": "Rechercher des documents à joindre",
         "noMatchingDocuments": "Aucun document ne correspond à cette recherche.",
@@ -7269,19 +7268,18 @@
         "notes": "Notes (facultatif)",
         "notesPlaceholder": "Avantages, prime à la signature, conditions…",
         "respondByHelp": "Le candidat a jusqu’à la fin de ce jour ({timeZone}) pour répondre.",
-        "letterTemplate": "Lettre d’offre",
+        "letterTemplate": "Modèle de lettre (facultatif)",
         "defaultLetter": "Lettre standard",
-        "letterTemplateHelp": "Utilisez l’un de vos modèles de document, avec les détails de l’offre renseignés.",
+        "letterTemplateHelp": "Facultatif. Sans modèle, Harly utilise la lettre standard générée à partir des conditions de l’offre.",
         "supersedes": "Remplace",
         "supersedesNone": "Une nouvelle offre",
         "supersedesOption": "{title} ({status})",
         "salaryRangeHint": "Fourchette du poste : {range}",
         "sectionTerms": "Conditions",
         "sectionDates": "Dates",
-        "sectionLetter": "Lettre et documents"
+        "sectionLetter": "Lettre et pièces jointes"
       },
       "offersPanel": {
-        "newOffer": "Nouvelle offre",
         "edit": "Modifier",
         "sendOffer": "Envoyer l’offre",
         "markAccepted": "Marquer comme acceptée",
@@ -7328,7 +7326,8 @@
         "declineNoteLine": "« {note} »",
         "waitingForApproval": "En attente d’approbation",
         "discardDraft": "Supprimer le brouillon",
-        "draftDiscarded": "Brouillon supprimé"
+        "draftDiscarded": "Brouillon supprimé",
+        "createOffer": "Créer l’offre"
       },
       "offerFieldPlacementDialog": {
         "signerLabel": "Candidat",
@@ -7416,7 +7415,7 @@
         },
         "actions": {
           "requestApproval": "Demander l’approbation",
-          "send": "Envoyer",
+          "send": "Envoyer l’offre",
           "extend": "Prolonger le délai",
           "view": "Voir",
           "waiting": "En attente de l’approbateur"

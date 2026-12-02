@@ -2274,8 +2274,7 @@
       "notesAndComments": "Notizen und Kommentare",
       "timeline": "Aktivitätsverlauf",
       "nothingYet": "Noch keine Aktivitäten",
-      "nothingYetDescription": "Phasenwechsel, Notizen, E-Mails und Interviews erscheinen hier der Reihe nach.",
-      "generateOfferLetter": "Angebotsschreiben erstellen"
+      "nothingYetDescription": "Phasenwechsel, Notizen, E-Mails und Interviews erscheinen hier der Reihe nach."
     },
     "detailsPanel": {
       "yearsExperience": "{count}+ Jahre Berufserfahrung",
@@ -7238,19 +7237,19 @@
         "salaryInvalid": "Das Gehalt muss eine positive ganze Zahl sein.",
         "saveFailed": "Angebot konnte nicht gespeichert werden.",
         "updated": "Angebot aktualisiert",
-        "drafted": "Angebotsentwurf erstellt",
+        "drafted": "Angebot erstellt",
         "editTitle": "Angebot bearbeiten",
-        "newTitle": "Neues Angebot",
+        "newTitle": "Angebot erstellen",
         "editDescription": "Aktualisiere die Konditionen dieses Angebotsentwurfs.",
-        "newDescription": "Entwirf die Konditionen. Du kannst sie vor dem Senden prüfen.",
+        "newDescription": "Lege Konditionen und Termine fest. Du prüfst das Angebot, bevor es gesendet wird.",
         "cancel": "Abbrechen",
         "saving": "Wird gespeichert…",
         "saveChanges": "Änderungen speichern",
-        "createDraft": "Entwurf erstellen",
+        "createDraft": "Angebot erstellen",
         "application": "Bewerbung",
         "roleTitle": "Stellentitel",
         "rolePlaceholder": "Senior Frontend Engineer",
-        "attachDocuments": "Dokumente anhängen",
+        "attachDocuments": "Dokumente anhängen (optional)",
         "searchDocuments": "Dokumente durchsuchen…",
         "searchDocumentsLabel": "Dokumente zum Anhängen durchsuchen",
         "noMatchingDocuments": "Keine Dokumente passen zu dieser Suche.",
@@ -7269,19 +7268,18 @@
         "notes": "Notizen (optional)",
         "notesPlaceholder": "Leistungen, Antrittsprämie, Bedingungen…",
         "respondByHelp": "Der Kandidat hat bis zum Ende dieses Tages ({timeZone}) Zeit zu antworten.",
-        "letterTemplate": "Angebotsschreiben",
+        "letterTemplate": "Schreibenvorlage (optional)",
         "defaultLetter": "Standardschreiben",
-        "letterTemplateHelp": "Verwende eine deiner Dokumentvorlagen, in die die Angebotsdetails eingetragen werden.",
+        "letterTemplateHelp": "Optional. Ohne Vorlage verwendet Harly das Standardschreiben aus den Konditionen des Angebots.",
         "supersedes": "Ersetzt",
         "supersedesNone": "Ein neues Angebot",
         "supersedesOption": "{title} ({status})",
         "salaryRangeHint": "Spanne der Stelle: {range}",
         "sectionTerms": "Konditionen",
         "sectionDates": "Termine",
-        "sectionLetter": "Schreiben und Dokumente"
+        "sectionLetter": "Schreiben und Anhänge"
       },
       "offersPanel": {
-        "newOffer": "Neues Angebot",
         "edit": "Bearbeiten",
         "sendOffer": "Angebot senden",
         "markAccepted": "Als angenommen markieren",
@@ -7328,7 +7326,8 @@
         "declineNoteLine": "„{note}“",
         "waitingForApproval": "Wartet auf Freigabe",
         "discardDraft": "Entwurf verwerfen",
-        "draftDiscarded": "Entwurf verworfen"
+        "draftDiscarded": "Entwurf verworfen",
+        "createOffer": "Angebot erstellen"
       },
       "offerFieldPlacementDialog": {
         "signerLabel": "Kandidat",
@@ -7416,7 +7415,7 @@
         },
         "actions": {
           "requestApproval": "Freigabe anfragen",
-          "send": "Senden",
+          "send": "Angebot senden",
           "extend": "Frist verlängern",
           "view": "Ansehen",
           "waiting": "Wartet auf Freigebende"

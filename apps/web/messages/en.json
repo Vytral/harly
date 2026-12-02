@@ -2274,8 +2274,7 @@
       "notesAndComments": "Notes & comments",
       "timeline": "Timeline",
       "nothingYet": "Nothing has happened yet",
-      "nothingYetDescription": "Stage changes, notes, emails and interviews appear here in order.",
-      "generateOfferLetter": "Generate offer letter"
+      "nothingYetDescription": "Stage changes, notes, emails and interviews appear here in order."
     },
     "detailsPanel": {
       "yearsExperience": "{count}+ years of experience",
@@ -7238,19 +7237,19 @@
         "salaryInvalid": "Salary must be a positive whole number.",
         "saveFailed": "Could not save the offer.",
         "updated": "Offer updated",
-        "drafted": "Offer drafted",
+        "drafted": "Offer created",
         "editTitle": "Edit offer",
-        "newTitle": "New offer",
+        "newTitle": "Create offer",
         "editDescription": "Update the terms of this draft offer.",
-        "newDescription": "Draft the offer terms. You can review before sending.",
+        "newDescription": "Set the terms and dates. You review the offer before it is sent.",
         "cancel": "Cancel",
         "saving": "Saving…",
         "saveChanges": "Save changes",
-        "createDraft": "Create draft",
+        "createDraft": "Create offer",
         "application": "Application",
         "roleTitle": "Job title",
         "rolePlaceholder": "Senior Frontend Engineer",
-        "attachDocuments": "Attach documents",
+        "attachDocuments": "Attach documents (optional)",
         "searchDocuments": "Search documents…",
         "searchDocumentsLabel": "Search documents to attach",
         "noMatchingDocuments": "No documents match that search.",
@@ -7269,19 +7268,18 @@
         "notes": "Notes (optional)",
         "notesPlaceholder": "Benefits, signing bonus, conditions…",
         "respondByHelp": "The candidate has until the end of this day ({timeZone}) to answer.",
-        "letterTemplate": "Offer letter",
+        "letterTemplate": "Letter template (optional)",
         "defaultLetter": "Standard letter",
-        "letterTemplateHelp": "Use one of your document templates, with the offer details filled in.",
+        "letterTemplateHelp": "Optional. Without a template, Harly uses the standard letter built from the offer terms.",
         "supersedes": "Replaces",
         "supersedesNone": "A new offer",
         "supersedesOption": "{title} ({status})",
         "salaryRangeHint": "Job range: {range}",
         "sectionTerms": "Terms",
         "sectionDates": "Dates",
-        "sectionLetter": "Letter and documents"
+        "sectionLetter": "Letter and attachments"
       },
       "offersPanel": {
-        "newOffer": "New offer",
         "edit": "Edit",
         "sendOffer": "Send offer",
         "markAccepted": "Mark accepted",
@@ -7328,7 +7326,8 @@
         "declineNoteLine": "\"{note}\"",
         "waitingForApproval": "Waiting for approval",
         "discardDraft": "Discard draft",
-        "draftDiscarded": "Draft discarded"
+        "draftDiscarded": "Draft discarded",
+        "createOffer": "Create offer"
       },
       "offerFieldPlacementDialog": {
         "signerLabel": "Candidate",
@@ -7416,7 +7415,7 @@
         },
         "actions": {
           "requestApproval": "Request approval",
-          "send": "Send",
+          "send": "Send offer",
           "extend": "Extend deadline",
           "view": "View",
           "waiting": "Waiting on approver"

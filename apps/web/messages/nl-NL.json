@@ -2274,8 +2274,7 @@
       "notesAndComments": "Notities en opmerkingen",
       "timeline": "Tijdlijn",
       "nothingYet": "Er is nog niets gebeurd",
-      "nothingYetDescription": "Fasewijzigingen, notities, e-mails en interviews verschijnen hier op volgorde.",
-      "generateOfferLetter": "Aanbiedingsbrief genereren"
+      "nothingYetDescription": "Fasewijzigingen, notities, e-mails en interviews verschijnen hier op volgorde."
     },
     "detailsPanel": {
       "yearsExperience": "{count}+ jaar ervaring",
@@ -7238,19 +7237,19 @@
         "salaryInvalid": "Het salaris moet een positief geheel getal zijn.",
         "saveFailed": "Het aanbod kon niet worden opgeslagen.",
         "updated": "Aanbod bijgewerkt",
-        "drafted": "Conceptaanbod aangemaakt",
+        "drafted": "Aanbod aangemaakt",
         "editTitle": "Aanbod bewerken",
-        "newTitle": "Nieuw aanbod",
+        "newTitle": "Aanbieding maken",
         "editDescription": "Werk de voorwaarden van dit conceptaanbod bij.",
-        "newDescription": "Stel de voorwaarden van het aanbod op. Je kunt ze nakijken voordat je het verstuurt.",
+        "newDescription": "Bepaal de voorwaarden en data. Je kijkt het aanbod na voordat het wordt verstuurd.",
         "cancel": "Annuleren",
         "saving": "Opslaan…",
         "saveChanges": "Wijzigingen opslaan",
-        "createDraft": "Concept maken",
+        "createDraft": "Aanbieding maken",
         "application": "Sollicitatie",
         "roleTitle": "Functietitel",
         "rolePlaceholder": "Senior frontend engineer",
-        "attachDocuments": "Documenten bijvoegen",
+        "attachDocuments": "Documenten bijvoegen (optioneel)",
         "searchDocuments": "Documenten zoeken…",
         "searchDocumentsLabel": "Zoek documenten om bij te voegen",
         "noMatchingDocuments": "Geen documenten gevonden voor die zoekopdracht.",
@@ -7269,19 +7268,18 @@
         "notes": "Notities (optioneel)",
         "notesPlaceholder": "Arbeidsvoorwaarden, tekenbonus, voorwaarden…",
         "respondByHelp": "De kandidaat heeft tot het einde van deze dag ({timeZone}) om te antwoorden.",
-        "letterTemplate": "Aanbiedingsbrief",
+        "letterTemplate": "Briefsjabloon (optioneel)",
         "defaultLetter": "Standaardbrief",
-        "letterTemplateHelp": "Gebruik een van je documentsjablonen, met de gegevens van het aanbod ingevuld.",
+        "letterTemplateHelp": "Optioneel. Zonder sjabloon gebruikt Harly de standaardbrief op basis van de voorwaarden van het aanbod.",
         "supersedes": "Vervangt",
         "supersedesNone": "Een nieuw aanbod",
         "supersedesOption": "{title} ({status})",
         "salaryRangeHint": "Bereik van de vacature: {range}",
         "sectionTerms": "Voorwaarden",
         "sectionDates": "Datums",
-        "sectionLetter": "Brief en documenten"
+        "sectionLetter": "Brief en bijlagen"
       },
       "offersPanel": {
-        "newOffer": "Nieuw aanbod",
         "edit": "Bewerken",
         "sendOffer": "Aanbod versturen",
         "markAccepted": "Markeren als geaccepteerd",
@@ -7328,7 +7326,8 @@
         "declineNoteLine": "\"{note}\"",
         "waitingForApproval": "Wacht op goedkeuring",
         "discardDraft": "Concept verwijderen",
-        "draftDiscarded": "Concept verwijderd"
+        "draftDiscarded": "Concept verwijderd",
+        "createOffer": "Aanbieding maken"
       },
       "offerFieldPlacementDialog": {
         "signerLabel": "Kandidaat",
@@ -7416,7 +7415,7 @@
         },
         "actions": {
           "requestApproval": "Goedkeuring aanvragen",
-          "send": "Versturen",
+          "send": "Aanbieding versturen",
           "extend": "Termijn verlengen",
           "view": "Bekijken",
           "waiting": "Wacht op goedkeurder"

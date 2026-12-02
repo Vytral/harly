@@ -2274,8 +2274,7 @@
       "notesAndComments": "Notas e comentários",
       "timeline": "Linha do tempo",
       "nothingYet": "Ainda não há atividade",
-      "nothingYetDescription": "Mudanças de etapa, notas, e-mails e entrevistas aparecem aqui em ordem.",
-      "generateOfferLetter": "Gerar carta de proposta"
+      "nothingYetDescription": "Mudanças de etapa, notas, e-mails e entrevistas aparecem aqui em ordem."
     },
     "detailsPanel": {
       "yearsExperience": "{count}+ anos de experiência",
@@ -7238,19 +7237,19 @@
         "salaryInvalid": "O salário deve ser um número inteiro positivo.",
         "saveFailed": "Não foi possível salvar a proposta.",
         "updated": "Proposta atualizada",
-        "drafted": "Rascunho de proposta criado",
+        "drafted": "Proposta criada",
         "editTitle": "Editar proposta",
-        "newTitle": "Nova proposta",
+        "newTitle": "Criar proposta",
         "editDescription": "Atualize as condições deste rascunho de proposta.",
-        "newDescription": "Redija as condições da proposta. Você pode revisar antes de enviar.",
+        "newDescription": "Defina as condições e as datas. Você revisa a proposta antes de enviá-la.",
         "cancel": "Cancelar",
         "saving": "Salvando…",
         "saveChanges": "Salvar alterações",
-        "createDraft": "Criar rascunho",
+        "createDraft": "Criar proposta",
         "application": "Candidatura",
         "roleTitle": "Título da vaga",
         "rolePlaceholder": "Engenheiro Frontend Sênior",
-        "attachDocuments": "Anexar documentos",
+        "attachDocuments": "Anexar documentos (opcional)",
         "searchDocuments": "Buscar documentos…",
         "searchDocumentsLabel": "Buscar documentos para anexar",
         "noMatchingDocuments": "Nenhum documento corresponde à busca.",
@@ -7269,19 +7268,18 @@
         "notes": "Observações (opcional)",
         "notesPlaceholder": "Benefícios, bônus de assinatura, condições…",
         "respondByHelp": "O candidato tem até o fim deste dia ({timeZone}) para responder.",
-        "letterTemplate": "Carta de proposta",
+        "letterTemplate": "Modelo de carta (opcional)",
         "defaultLetter": "Carta padrão",
-        "letterTemplateHelp": "Use um dos seus modelos de documento, com os detalhes da proposta preenchidos.",
+        "letterTemplateHelp": "Opcional. Sem modelo, o Harly usa a carta padrão gerada com as condições da proposta.",
         "supersedes": "Substitui",
         "supersedesNone": "Uma nova proposta",
         "supersedesOption": "{title} ({status})",
         "salaryRangeHint": "Faixa da vaga: {range}",
         "sectionTerms": "Condições",
         "sectionDates": "Datas",
-        "sectionLetter": "Carta e documentos"
+        "sectionLetter": "Carta e anexos"
       },
       "offersPanel": {
-        "newOffer": "Nova proposta",
         "edit": "Editar",
         "sendOffer": "Enviar proposta",
         "markAccepted": "Marcar como aceita",
@@ -7328,7 +7326,8 @@
         "declineNoteLine": "\"{note}\"",
         "waitingForApproval": "Aguardando aprovação",
         "discardDraft": "Descartar rascunho",
-        "draftDiscarded": "Rascunho descartado"
+        "draftDiscarded": "Rascunho descartado",
+        "createOffer": "Criar proposta"
       },
       "offerFieldPlacementDialog": {
         "signerLabel": "Candidato",
@@ -7416,7 +7415,7 @@
         },
         "actions": {
           "requestApproval": "Solicitar aprovação",
-          "send": "Enviar",
+          "send": "Enviar proposta",
           "extend": "Estender prazo",
           "view": "Ver",
           "waiting": "Aguardando aprovador"

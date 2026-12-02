@@ -368,11 +368,6 @@ export function CandidateProfileTabs({
             avatarUrl: candidateAvatarUrl,
             stageName: focusedApplication?.currentStageName ?? null,
           }}
-          documentsAction={
-            <Button size="sm" variant="outline" onClick={() => setGenerateOpen(true)}>
-              {t("generateOfferLetter")}
-            </Button>
-          }
         />
       </TabsContent>
       ) : null}
