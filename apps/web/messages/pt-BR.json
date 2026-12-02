@@ -2115,7 +2115,14 @@
     },
     "summaryCard": {
       "details": "Detalhes",
+      "job": "Vaga",
+      "stage": "Etapa",
+      "rejection": "Rejeição",
+      "source": "Origem",
+      "applied": "Candidatura enviada",
+      "applications": "Candidaturas",
       "tags": "Marcadores",
+      "noTags": "Sem marcadores",
       "added": "Adicionado"
     },
     "addCandidate": {
@@ -2279,6 +2286,8 @@
       "generateOfferLetter": "Gerar carta de proposta"
     },
     "detailsPanel": {
+      "pipeline": "Pipeline",
+      "answerCount": "{count, plural, one {# resposta} other {# respostas}}",
       "yearsExperience": "{count}+ anos de experiência",
       "profile": "Perfil",
       "resume": "Currículo",
@@ -2289,7 +2298,13 @@
       "workExperience": "Experiência profissional",
       "education": "Formação",
       "skills": "Habilidades",
+      "contactDetails": "Dados de contato",
+      "email": "E-mail",
+      "phone": "Telefone",
+      "address": "Endereço",
+      "website": "Site",
       "applicationCount": "{count, plural, one {# inscrição} other {# inscrições}}",
+      "applications": "Inscrições",
       "applicationAnswers": "Respostas da inscrição"
     },
     "actionBar": {
@@ -2334,7 +2349,9 @@
       "download": "Baixar",
       "resumePreviewFor": "Prévia do currículo de {name}",
       "addFollowUp": "Adicionar acompanhamento",
-      "viewHistory": "Ver histórico"
+      "viewHistory": "Ver histórico",
+      "decideFor": "Decidir para",
+      "portalAccessLink": "Link de acesso ao portal"
     },
     "editInterview": {
       "title": "Editar entrevista",
@@ -2376,6 +2393,11 @@
       "notesHint": "Somente sua equipe vê estas notas. Elas nunca são enviadas ao candidato.",
       "notifyCandidate": "Avisar o candidato sobre as alterações",
       "notifyCandidateHint": "Somente um novo horário, formato, local ou link da reunião é enviado. As outras edições ficam internas."
+    },
+    "activityRail": {
+      "activity": "Atividade",
+      "emptyTitle": "Ainda não há atividade",
+      "emptyDescription": "Mudanças de etapa, comentários, mensagens e eventos de IA aparecem aqui."
     }
   },
   "candidateEmailPreference": {
@@ -5043,7 +5065,9 @@
         "mineFilter": "Meus candidatos",
         "ownerColumn": "Responsável",
         "bulkAction": "Definir responsável",
-        "bulkSubject": "{count, plural, one {# candidatura selecionada} other {# candidaturas selecionadas}}"
+        "bulkSubject": "{count, plural, one {# candidatura selecionada} other {# candidaturas selecionadas}}",
+        "changeOwner": "Alterar responsável",
+        "menuItem": "Definir responsável"
       },
       "requestFeedback": {
         "title": "Solicitar feedback",
@@ -5116,45 +5140,8 @@
           "experienceEntries": "Experiência profissional"
         }
       },
-      "summaryStrip": {
-        "label": "Resumo da candidatura",
-        "application": "Candidatura",
-        "applied": "Candidatura em <date></date>",
-        "stage": "Etapa",
-        "daysInStage": "{days, plural, one {# dia} other {# dias}} na etapa · prazo {sla} d",
-        "overSlaTitle": "Acima do limite de {days} dias desta etapa",
-        "outcome": "Resultado",
-        "by": "por {name}",
-        "noReason": "Nenhum motivo registrado",
-        "owner": "Responsável",
-        "changeOwner": "Responsável: {name}. Alterar responsável",
-        "assignOwner": "Atribuir responsável",
-        "noOwner": "Sem responsável",
-        "interview": "Entrevista",
-        "nextInterview": "Próxima entrevista",
-        "needsOutcome": "{count, plural, one {Falta registrar o resultado} other {# sem resultado registrado}}",
-        "endedOn": "Terminou <date></date>",
-        "with": "Com {name}",
-        "noneScheduled": "Nenhuma agendada",
-        "feedback": "Feedback",
-        "feedbackCount": "{submitted} de {expected}",
-        "feedbackComplete": "Todos enviados",
-        "feedbackMissing": "{count, plural, one {Falta # a enviar} other {Faltam # a enviar}}",
-        "noFeedbackAsked": "Não solicitado",
-        "offer": "Proposta",
-        "openOffer": "Abrir a proposta",
-        "respondBy": "Responder até <date></date>",
-        "noOffer": "Ainda sem proposta",
-        "lastActivity": "Última atividade",
-        "noActivity": "Nenhuma ainda",
-        "otherApplications": "{count, plural, one {Também se candidatou a} other {Também se candidatou a}}"
-      },
-      "progress": {
-        "title": "Andamento da candidatura",
-        "label": "Andamento no funil: {label}",
-        "done": "(concluída)",
-        "current": "(etapa atual)",
-        "todo": "(não alcançada)"
+      "stageStepper": {
+        "progress": "Progresso do funil: {label}"
       }
     },
     "careerPage": {

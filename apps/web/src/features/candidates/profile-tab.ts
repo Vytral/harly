@@ -7,6 +7,9 @@
 
 export const PROFILE_TAB_PARAM = "tab";
 
+/** Anchor of the candidate portal access card on the Activity tab. */
+export const PORTAL_ACCESS_ANCHOR = "candidate-portal-access";
+
 export const PROFILE_TABS = [
   "profile",
   "interviews",
@@ -35,4 +38,17 @@ export function openProfileTab(tab: ProfileTab) {
   document
     .getElementById("candidate-profile-tabs")
     ?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/**
+ * Bring the candidate portal access card into view: it lives on the Activity
+ * tab, so switch to it first and scroll once the tab has rendered.
+ */
+export function openPortalAccess() {
+  writeProfileTab("activity");
+  window.setTimeout(() => {
+    document
+      .getElementById(PORTAL_ACCESS_ANCHOR)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, 150);
 }

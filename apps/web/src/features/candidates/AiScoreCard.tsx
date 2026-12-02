@@ -197,7 +197,7 @@ function GenerateButton({
   return (
     <AiButton
       size="sm"
-      variant={hasEvaluation ? "ghost" : "outline"}
+      variant={hasEvaluation ? "ghost" : "default"}
       onClick={run}
       loading={isPending}
       loadingText={t("scoringLoading")}
@@ -221,6 +221,7 @@ export function AiScoreCard({
   aiConfigured,
   variant = "full",
   onViewDetailsAction,
+  canGenerate = true,
 }: {
   applications: Array<{ id: string; jobTitle: string }>;
   evaluations: CandidateAiEvaluationItem[];
@@ -230,6 +231,8 @@ export function AiScoreCard({
   variant?: "full" | "condensed";
   /** Condensed only , jumps the caller to the full breakdown (Evaluation tab). */
   onViewDetailsAction?: () => void;
+  /** Whether the viewer may run the evaluation (the server re-checks `collab:write`). */
+  canGenerate?: boolean;
 }) {
   const t = useTranslations("features.candidates.AiScoreCard");
   if (applications.length === 0) return null;
@@ -254,7 +257,9 @@ export function AiScoreCard({
                       {t("noEvaluationForJob", { job: application.jobTitle })}
                     </p>
                   </div>
-                  <GenerateButton applicationId={application.id} hasEvaluation={false} aiConfigured={aiConfigured} />
+                  {canGenerate ? (
+                    <GenerateButton applicationId={application.id} hasEvaluation={false} aiConfigured={aiConfigured} />
+                  ) : null}
                 </CardContent>
               </Card>
             );
@@ -323,11 +328,13 @@ export function AiScoreCard({
                     </p>
                   </div>
                 </div>
-                <GenerateButton
-                  applicationId={application.id}
-                  hasEvaluation={false}
-                  aiConfigured={aiConfigured}
-                />
+                {canGenerate ? (
+                  <GenerateButton
+                    applicationId={application.id}
+                    hasEvaluation={false}
+                    aiConfigured={aiConfigured}
+                  />
+                ) : null}
               </CardContent>
             </Card>
           );
@@ -486,7 +493,9 @@ export function AiScoreCard({
                     })}
                   </span>
                 ) : null}
-                <GenerateButton applicationId={application.id} hasEvaluation aiConfigured={aiConfigured} quiet />
+                {canGenerate ? (
+                  <GenerateButton applicationId={application.id} hasEvaluation aiConfigured={aiConfigured} quiet />
+                ) : null}
               </div>
             </CardContent>
           </Card>

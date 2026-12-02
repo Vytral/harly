@@ -1,45 +1,76 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Card } from "@/components/ui/card";
 import { useTranslations } from "next-intl";
-import { IdCard } from "lucide-react";
-
-import { Card, CardHeader } from "@/components/ui/card";
+import { InfoRow, InfoRows } from "@/components/ui/info-row";
 import { ShortDate } from "@/lib/date-hydration";
+import { stageLabel } from "@/features/pipeline/stage-label";
+import { useEnumLabels } from "@/lib/enum-labels";
+import {
+  RejectionReasonTag,
+  type ApplicationRejectionSummary,
+} from "@/features/rejection-reasons/RejectionReasonTag";
 
 /**
- * Right-rail "Details": facts about the person, not the application (those
- * sit in the summary strip under the header): tags, when the record was
- * added, and referrals.
+ * Right-column "Details" card: the facts that used to crowd the header
+ * (source, applied date, tags) plus job, stage and record creation.
  */
 export function CandidateSummaryCard({
+  jobTitle,
+  stageName,
+  source,
+  appliedAt,
   createdAt,
   tags,
-  referral,
+  applicationCount,
+  rejection = null,
 }: {
+  jobTitle: string | null;
+  stageName: string | null;
+  source: string | null;
+  appliedAt: string | null;
   createdAt: string;
-  /** The tag editor. */
-  tags: ReactNode;
-  /** Refer action and the referral list. */
-  referral?: ReactNode;
+  tags: Array<{ id: string; label: string }>;
+  applicationCount: number;
+  rejection?: ApplicationRejectionSummary | null;
 }) {
   const t = useTranslations("candidates.summaryCard");
+  const tStages = useTranslations("labels.pipeline.stages");
+  const labels = useEnumLabels();
   return (
-    <Card className="gap-4">
-      <CardHeader icon={IdCard} title={t("details")} />
-      <dl className="space-y-3 px-5">
-        <div className="space-y-1.5">
-          <dt className="text-caption text-soft-ink">{t("tags")}</dt>
-          <dd>{tags}</dd>
-        </div>
-        <div className="flex items-baseline justify-between gap-3">
-          <dt className="text-caption text-soft-ink">{t("added")}</dt>
-          <dd className="text-body text-near-ink tabular-nums">
-            <ShortDate value={createdAt} />
-          </dd>
-        </div>
-      </dl>
-      {referral ? <div className="space-y-2 border-t border-hairline px-5 pt-4">{referral}</div> : null}
+    <Card className="gap-0 py-0">
+      <h2 className="px-5 py-4 text-[15px] font-semibold tracking-[-0.01em] text-near-ink">
+        {t("details")}
+      </h2>
+      <div className="border-t border-hairline p-3">
+        <InfoRows>
+          <InfoRow label={t("job")} value={jobTitle} />
+          <InfoRow label={t("stage")} value={stageName ? stageLabel(stageName, tStages) : null} />
+          {rejection?.reasonLabel ? (
+            <InfoRow
+              label={t("rejection")}
+              value={<RejectionReasonTag rejection={rejection} showStatus={false} />}
+            />
+          ) : null}
+          <InfoRow
+            label={t("source")}
+            value={source ? labels.applicationSource(source) : null}
+          />
+          <InfoRow
+            label={t("applied")}
+            value={appliedAt ? <ShortDate value={appliedAt} /> : null}
+          />
+          {applicationCount > 1 ? (
+            <InfoRow label={t("applications")} value={applicationCount} />
+          ) : null}
+          <InfoRow
+            label={t("tags")}
+            empty={t("noTags")}
+            value={tags.length > 0 ? tags.map((tag) => tag.label).join(", ") : null}
+          />
+          <InfoRow label={t("added")} value={<ShortDate value={createdAt} />} />
+        </InfoRows>
+      </div>
     </Card>
   );
 }

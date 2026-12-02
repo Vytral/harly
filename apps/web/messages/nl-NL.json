@@ -2115,7 +2115,14 @@
     },
     "summaryCard": {
       "details": "Details",
+      "job": "Vacature",
+      "stage": "Fase",
+      "rejection": "Afwijzing",
+      "source": "Bron",
+      "applied": "Gesolliciteerd op",
+      "applications": "Sollicitaties",
       "tags": "Labels",
+      "noTags": "Geen labels",
       "added": "Toegevoegd"
     },
     "addCandidate": {
@@ -2279,6 +2286,8 @@
       "generateOfferLetter": "Aanbiedingsbrief genereren"
     },
     "detailsPanel": {
+      "pipeline": "Pijplijn",
+      "answerCount": "{count, plural, one {# antwoord} other {# antwoorden}}",
       "yearsExperience": "{count}+ jaar ervaring",
       "profile": "Profiel",
       "resume": "Cv",
@@ -2289,7 +2298,13 @@
       "workExperience": "Werkervaring",
       "education": "Opleiding",
       "skills": "Vaardigheden",
+      "contactDetails": "Contactgegevens",
+      "email": "E-mail",
+      "phone": "Telefoon",
+      "address": "Adres",
+      "website": "Website",
       "applicationCount": "{count, plural, one {# sollicitatie} other {# sollicitaties}}",
+      "applications": "Sollicitaties",
       "applicationAnswers": "Antwoorden op sollicitaties"
     },
     "actionBar": {
@@ -2334,7 +2349,9 @@
       "download": "Downloaden",
       "resumePreviewFor": "Voorbeeld van het cv van {name}",
       "addFollowUp": "Opvolging toevoegen",
-      "viewHistory": "Geschiedenis bekijken"
+      "viewHistory": "Geschiedenis bekijken",
+      "decideFor": "Beslissen voor",
+      "portalAccessLink": "Toegangslink voor het portaal"
     },
     "editInterview": {
       "title": "Gesprek bewerken",
@@ -2376,6 +2393,11 @@
       "notesHint": "Alleen je team ziet deze. Ze worden nooit naar de kandidaat gestuurd.",
       "notifyCandidate": "De kandidaat op de hoogte stellen van wijzigingen",
       "notifyCandidateHint": "Alleen een nieuwe tijd, vorm, plaats of vergaderlink wordt verstuurd. Andere wijzigingen blijven intern."
+    },
+    "activityRail": {
+      "activity": "Activiteit",
+      "emptyTitle": "Nog geen activiteit",
+      "emptyDescription": "Fasewijzigingen, opmerkingen, berichten en AI-gebeurtenissen verschijnen hier."
     }
   },
   "candidateEmailPreference": {
@@ -5043,7 +5065,9 @@
         "mineFilter": "Mijn kandidaten",
         "ownerColumn": "Eigenaar",
         "bulkAction": "Eigenaar instellen",
-        "bulkSubject": "{count, plural, one {# geselecteerde sollicitatie} other {# geselecteerde sollicitaties}}"
+        "bulkSubject": "{count, plural, one {# geselecteerde sollicitatie} other {# geselecteerde sollicitaties}}",
+        "changeOwner": "Eigenaar wijzigen",
+        "menuItem": "Eigenaar instellen"
       },
       "requestFeedback": {
         "title": "Feedback vragen",
@@ -5116,45 +5140,8 @@
           "experienceEntries": "Werkervaring"
         }
       },
-      "summaryStrip": {
-        "label": "Samenvatting van de sollicitatie",
-        "application": "Sollicitatie",
-        "applied": "Gesolliciteerd op <date></date>",
-        "stage": "Fase",
-        "daysInStage": "{days, plural, one {# dag} other {# dagen}} in fase · termijn {sla} d",
-        "overSlaTitle": "Voorbij de limiet van {days} dagen voor deze fase",
-        "outcome": "Uitkomst",
-        "by": "door {name}",
-        "noReason": "Geen reden vastgelegd",
-        "owner": "Eigenaar",
-        "changeOwner": "Eigenaar: {name}. Eigenaar wijzigen",
-        "assignOwner": "Eigenaar toewijzen",
-        "noOwner": "Geen eigenaar",
-        "interview": "Gesprek",
-        "nextInterview": "Volgend gesprek",
-        "needsOutcome": "{count, plural, one {Uitkomst nodig} other {# hebben een uitkomst nodig}}",
-        "endedOn": "Afgelopen op <date></date>",
-        "with": "Met {name}",
-        "noneScheduled": "Niets gepland",
-        "feedback": "Feedback",
-        "feedbackCount": "{submitted} van {expected}",
-        "feedbackComplete": "Alles ingediend",
-        "feedbackMissing": "{count, plural, one {# nog te geven} other {# nog te geven}}",
-        "noFeedbackAsked": "Niet gevraagd",
-        "offer": "Aanbieding",
-        "openOffer": "Aanbieding openen",
-        "respondBy": "Reageren uiterlijk <date></date>",
-        "noOffer": "Nog geen aanbieding",
-        "lastActivity": "Laatste activiteit",
-        "noActivity": "Nog niets",
-        "otherApplications": "{count, plural, one {Solliciteerde ook op} other {Solliciteerde ook op}}"
-      },
-      "progress": {
-        "title": "Voortgang van de sollicitatie",
-        "label": "Voortgang in de pijplijn: {label}",
-        "done": "(afgerond)",
-        "current": "(huidige fase)",
-        "todo": "(nog niet bereikt)"
+      "stageStepper": {
+        "progress": "Voortgang pijplijn: {label}"
       }
     },
     "careerPage": {

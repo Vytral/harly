@@ -1,16 +1,15 @@
 import type { Route } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { resolveMergedCandidate } from "@/features/candidates/merge-redirect";
+import { ArrowLeft, MapPin } from "lucide-react";
 
 import { CandidateAvatarEdit } from "@/features/candidates/CandidateAvatarEdit";
-import { PageHeader } from "@/components/ui/PageHeader";
+import { Button } from "@/components/ui/button";
+import { ApplicationStatusBadge } from "@/components/ui/StatusBadge";
 import { CandidateActionBar } from "@/features/candidates/CandidateActionBar";
-import { ApplicationProgressCard } from "@/features/candidates/ApplicationProgressCard";
-import { ApplicationSummaryStrip } from "@/features/candidates/ApplicationSummaryStrip";
-import {
-  applicationProgress,
-  summarizeApplication,
-} from "@/features/candidates/application-summary";
+import { CandidateActivityRail } from "@/features/candidates/CandidateActivityRail";
+import { RejectionReasonTag } from "@/features/rejection-reasons/RejectionReasonTag";
 import { CandidateContactLinks } from "@/features/candidates/CandidateContactLinks";
 import { CandidateSummaryCard } from "@/features/candidates/CandidateSummaryCard";
 import { CandidatePager } from "@/features/candidates/CandidatePager";
@@ -21,9 +20,9 @@ import { CandidateTags } from "@/features/candidates/CandidateTags";
 import { CandidateReferrals } from "@/features/candidates/referrals/CandidateReferrals";
 import { ReferCandidateDrawer } from "@/features/candidates/referrals/ReferCandidateDrawer";
 import { DuplicateDetectionCard } from "@/features/candidates/DuplicateDetectionCard";
-import { IdentityShield, Redact } from "@/features/candidates/IdentityShield";
-import { getCandidateProfile, findSuspectDuplicates } from "@/features/candidates/data";
 import { listDismissedDuplicates } from "@/features/candidates/duplicate-dismissals";
+import { IdentityShield, Redact, RedactLink } from "@/features/candidates/IdentityShield";
+import { getCandidateProfile, findSuspectDuplicates } from "@/features/candidates/data";
 import { parseCandidateNavigation } from "@/features/candidates/origin";
 import { getCandidatePageNavigation } from "@/features/candidates/queue-neighbors";
 import { CandidateQueueNavigationProvider } from "@/features/candidates/queue-navigation-context";
@@ -242,6 +241,7 @@ export default async function CandidateDetailPage({
     status: application.status,
     ownerId: application.ownerId,
     ownerName: application.ownerName,
+    ownerImage: application.ownerImage,
   }));
   // Pickers that default to their first entry default to the application in focus.
   const scheduleApplications = focusFirst(
@@ -383,253 +383,212 @@ export default async function CandidateDetailPage({
     doneHref: navigation.doneHref,
   };
 
-  // The application in focus at a glance (summary strip) and its progress.
-  const focusedOption =
-    scheduleApplications.find((option) => option.applicationId === focusedApplicationId) ?? null;
-  const focusedStages = focusedApplication ? (stagesByJob[focusedApplication.jobId] ?? []) : [];
-  const focusedActivity = focusedApplication
-    ? serializedActivity.filter(
-        (event) => event.applicationId === null || event.applicationId === focusedApplication.id,
-      )
-    : [];
-  const summary = focusedApplication
-    ? summarizeApplication({
-        status: focusedApplication.status,
-        stageEnteredAt: focusedApplication.stageEnteredAt,
-        stageSlaDays: focusedApplication.stageSlaDays,
-        interviews: interviews
-          .filter((interview) => interview.applicationId === focusedApplication.id)
-          .map((interview) => ({
-            id: interview.id,
-            status: interview.status,
-            scheduledAt: interview.scheduledAt,
-            durationMins: interview.durationMins,
-            title: interview.title,
-            interviewerName: interview.interviewerName,
-            interviewerImage: interview.interviewerImage,
-            feedback: interview.feedback?.map((entry) => ({ status: entry.status })) ?? [],
-          })),
-        // Terms (respond-by date, approval) only for viewers who may see them.
-        offers: canSeeOfferTerms
-          ? offers
-              .filter((offer) => offer.applicationId === focusedApplication.id)
-              .map((offer) => ({
-                id: offer.id,
-                status: offer.status,
-                approvalStatus: offer.approvalStatus,
-                expiresAt: offer.expiresAt,
-              }))
-          : gateOffers
-              .filter((offer) => offer.applicationId === focusedApplication.id)
-              .map((offer) => ({ id: offer.id, status: offer.status })),
-        activity: focusedActivity,
-        now: new Date(renderedAt),
-      })
-    : null;
-  const progressSteps = focusedApplication
-    ? applicationProgress({
-        stages: focusedStages,
-        currentStageId: focusedApplication.currentStageId,
-        status: focusedApplication.status,
-        appliedAt: focusedApplication.appliedAt,
-        moves: focusedApplication.stageMoves,
-      })
-    : [];
-  const focusedGates = focusedApplicationId ? gatesByApplication[focusedApplicationId] : null;
-  const headlineLine = [candidate.headline, candidate.location].filter(Boolean).join(" · ");
-
-  return (
-    <CandidateQueueNavigationProvider value={queueNavigation}>
-    <div className="space-y-5">
-      <CandidateStickyHeader
+  const identity = (
+    <div className="flex min-w-0 items-start gap-4">
+      <CandidateAvatarEdit
+        candidateId={candidate.id}
+        workspaceId={workspaceId}
         name={fullName}
         avatarUrl={candidate.avatarUrl ?? null}
         fallbackSrcs={avatarFallbackSrcs}
-        stageName={focusedApplication?.currentStageName ?? null}
-        jobTitle={focusedApplication?.jobTitle ?? null}
-        phone={candidate.phone}
-        actions={<CandidateActionBar {...actionBarProps} variant="compact" />}
-      >
-        <IdentityShield anonymize={aiStatus.resumeAnonymization}>
-          <PageHeader
-            back={{ href: navigation.backHref as Route, label: navigation.backLabel }}
-            backAside={
-              <CandidatePager
-                prev={navigation.prev}
-                next={navigation.next}
-                position={navigation.position}
-                total={navigation.total}
-                label={navigation.label}
-                plain={
-                  navigation.origin.kind === "candidates" &&
-                  Object.keys(navigation.origin.filters).length === 0
-                }
-              />
-            }
-            leading={
-              <CandidateAvatarEdit
-                candidateId={candidate.id}
-                workspaceId={workspaceId}
-                name={fullName}
-                avatarUrl={candidate.avatarUrl ?? null}
-                fallbackSrcs={avatarFallbackSrcs}
-                className="[&_[data-slot=avatar]]:size-14"
-              />
-            }
-            title={<Redact>{fullName}</Redact>}
-            meta={
-              <div className="flex flex-col gap-1">
-                {headlineLine ? <p className="text-body text-soft-ink">{headlineLine}</p> : null}
-                <div className="-ml-2">
-                  <CandidateContactLinks
-                    email={candidate.email}
-                    phone={candidate.phone}
-                    linkedinUrl={candidate.linkedinUrl}
-                    githubUrl={candidate.githubUrl}
-                    websiteUrl={candidate.websiteUrl}
-                  />
-                </div>
-              </div>
-            }
-            actions={<CandidateActionBar {...actionBarProps} />}
-          />
-        </IdentityShield>
-      </CandidateStickyHeader>
-
-      {focusedApplication && summary ? (
-        <ApplicationSummaryStrip
-          candidateName={fullName}
-          applications={scheduleApplications}
-          application={{
-            id: focusedApplication.id,
-            jobTitle: focusedApplication.jobTitle,
-            status: focusedApplication.status,
-            currentStageName: focusedApplication.currentStageName,
-            source: focusedApplication.source,
-            appliedAt: focusedApplication.appliedAt.toISOString(),
-            stageEnteredAt: focusedApplication.stageEnteredAt?.toISOString() ?? null,
-            ownerId: focusedOption?.ownerId ?? focusedApplication.ownerId,
-            ownerName: focusedOption?.ownerName ?? focusedApplication.ownerName,
-            ownerImage: focusedApplication.ownerImage,
-            rejection: focusedApplication.rejection,
-          }}
-          summary={summary}
-          showOffer={canSeeOfferTerms && Boolean(focusedGates?.offersTab || summary.offer)}
-          canAssignOwner={canEditCandidates}
-        />
-      ) : null}
-
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
-        <div className="min-w-0 space-y-5">
-          {demoPortalPreview ? <DemoCandidatePortalCard candidateId={candidate.id} /> : null}
-
-          <DuplicateDetectionCard
-            candidateId={candidate.id}
-            candidateName={fullName}
-            suspects={suspectCandidates}
-            dismissed={dismissedDuplicates}
-            aiConfigured={aiConfigured}
-            canMerge={canEditCandidates && canDeleteCandidates}
-            canDismiss={canEditCandidates}
-          />
-
-          <CandidateProfileTabs
-            candidateId={candidate.id}
-            workspaceId={workspaceId}
-            candidateEmail={candidate.email}
-            candidateName={fullName}
-            candidateAvatarUrl={candidate.avatarUrl ?? null}
-            candidateSummary={candidate.summary}
-            candidateEducationEntries={candidate.educationEntries ?? []}
-            candidateExperienceEntries={candidate.experienceEntries ?? []}
-            focusedApplicationId={focusedApplicationId}
-            applications={applications.map((application) => ({
-              ...application,
-              appliedAt: application.appliedAt.toISOString(),
-            }))}
-            notes={notes}
-            files={files.map((file) => ({
-              ...file,
-              parsedSkills: Array.isArray(file.parsedSkills) ? file.parsedSkills : [],
-              parsedAt: file.parsedAt?.toISOString() ?? null,
-              createdAt: file.createdAt.toISOString(),
-            }))}
-            relatedDocuments={relatedDocuments}
-            activity={serializedActivity}
-            scorecards={scorecards}
-            hiddenScorecardCount={hiddenScorecardCount}
-            messages={messages}
-            interviews={interviews}
-            members={members}
-            aiEvaluations={aiEvaluations}
-            scheduleApplications={scheduleApplications}
-            scheduleMembers={members}
-            scheduleCal={{
-              enabled: calStatus.enabled,
-              bookingUrl: calStatus.bookingUrl,
-            }}
-            currentUserId={workspaceContext.user.id}
-            canModerateNotes={
-              workspaceContext.roleKey === "owner" || workspaceContext.roleKey === "admin"
-            }
-            aiConfigured={aiConfigured}
-            offers={offers}
-            gatesByApplication={gatesByApplication}
-            now={renderedAt}
-            offerAccess={{ canManage: canManageOffers, canDecide: canDecideOffers }}
-            offerSignatureChannel={esignStatus.offerSignatureChannel}
-            privacyRequests={canManageDsar ? privacyRequests.map((request) => ({
-              ...request,
-              createdAt: request.createdAt.toISOString(),
-              completedAt: request.completedAt?.toISOString() ?? null,
-            })) : []}
-            canFulfilErasure={canManageDsar && canDeleteCandidates}
-          />
+        className="[&_[data-slot=avatar]]:size-[52px]"
+      />
+      <div className="min-w-0 space-y-2">
+        <div>
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <h1 className="font-display text-[26px] leading-tight tracking-[-0.01em] text-near-ink [overflow-wrap:anywhere]">
+              <Redact>{fullName}</Redact>
+            </h1>
+            {focusedApplication ? (
+              <ApplicationStatusBadge status={focusedApplication.status} showActive />
+            ) : null}
+            {focusedApplication?.rejection ? (
+              <RejectionReasonTag rejection={focusedApplication.rejection} showStatus={false} />
+            ) : null}
+          </div>
+          {candidate.headline || candidate.location ? (
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[14px] leading-6 text-soft-ink">
+              {candidate.headline ? <span>{candidate.headline}</span> : null}
+              {candidate.headline && candidate.location ? (
+                <span aria-hidden>·</span>
+              ) : null}
+              {candidate.location ? (
+                <RedactLink
+                  href={`https://maps.google.com/?q=${encodeURIComponent(candidate.location)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 rounded transition-colors duration-150 hover:text-near-ink"
+                >
+                  <MapPin className="size-3.5 shrink-0" />
+                  {candidate.location}
+                </RedactLink>
+              ) : null}
+            </p>
+          ) : null}
         </div>
 
-        <div className="min-w-0 space-y-5">
-          {focusedApplication ? (
-            <ApplicationProgressCard
-              steps={progressSteps}
-              status={focusedApplication.status}
-              closedAt={
-                focusedApplication.status === "rejected"
-                  ? (focusedApplication.rejection?.rejectedAt ??
-                    focusedApplication.stageEnteredAt?.toISOString() ??
-                    null)
-                  : focusedApplication.status === "active"
-                    ? null
-                    : (focusedApplication.stageEnteredAt?.toISOString() ?? null)
-              }
+        <CandidateContactLinks
+          email={candidate.email}
+          phone={candidate.phone}
+          linkedinUrl={candidate.linkedinUrl}
+          githubUrl={candidate.githubUrl}
+          websiteUrl={candidate.websiteUrl}
+        />
+
+        <div className="flex flex-wrap items-center gap-2">
+          <CandidateTags
+            candidateId={candidate.id}
+            workspaceId={workspaceId}
+            tags={tags}
+          />
+          {canCollaborate ? (
+            <ReferCandidateDrawer
+              candidateId={candidate.id}
+              workspaceId={workspaceId}
+              jobs={jobOptions.map((job) => ({ id: job.id, title: job.title }))}
+              members={members}
+              currentUserId={workspaceContext.user.id}
+              canAttributeToOthers={canEditCandidates}
             />
           ) : null}
-          <CandidateSummaryCard
-            createdAt={candidate.createdAt.toISOString()}
-            tags={
-              <CandidateTags candidateId={candidate.id} workspaceId={workspaceId} tags={tags} />
-            }
-            referral={
-              canCollaborate || referrals.length > 0 ? (
-                <>
-                  {canCollaborate ? (
-                    <ReferCandidateDrawer
-                      candidateId={candidate.id}
-                      workspaceId={workspaceId}
-                      jobs={jobOptions.map((job) => ({ id: job.id, title: job.title }))}
-                      members={members}
-                      currentUserId={workspaceContext.user.id}
-                      canAttributeToOthers={canEditCandidates}
-                    />
-                  ) : null}
-                  <CandidateReferrals
-                    referrals={referrals}
-                    currentUserId={workspaceContext.user.id}
-                    canEditCandidates={canEditCandidates}
-                  />
-                </>
-              ) : null
-            }
-          />
+        </div>
+        <CandidateReferrals
+          referrals={referrals}
+          currentUserId={workspaceContext.user.id}
+          canEditCandidates={canEditCandidates}
+        />
+      </div>
+    </div>
+  );
+
+  return (
+    <CandidateQueueNavigationProvider value={queueNavigation}>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-3">
+        <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
+          <Link href={navigation.backHref as Route}>
+            <ArrowLeft className="size-4" />
+            {navigation.backLabel}
+          </Link>
+        </Button>
+
+        <CandidatePager
+          prev={navigation.prev}
+          next={navigation.next}
+          position={navigation.position}
+          total={navigation.total}
+          label={navigation.label}
+          plain={navigation.origin.kind === "candidates" && Object.keys(navigation.origin.filters).length === 0}
+        />
+      </div>
+
+      <div className="min-w-0 space-y-5">
+        <CandidateStickyHeader
+          name={fullName}
+          avatarUrl={candidate.avatarUrl ?? null}
+          fallbackSrcs={avatarFallbackSrcs}
+          stageName={focusedApplication?.currentStageName ?? null}
+          jobTitle={focusedApplication?.jobTitle ?? null}
+          phone={candidate.phone}
+          actions={<CandidateActionBar {...actionBarProps} variant="compact" />}
+        >
+          <IdentityShield anonymize={aiStatus.resumeAnonymization}>
+            <div className="rounded-[var(--radius-card)] bg-card p-5 shadow-[var(--shadow-card)] sm:p-6">
+              <CandidateActionBar {...actionBarProps} identity={identity} />
+            </div>
+          </IdentityShield>
+        </CandidateStickyHeader>
+
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <div className="min-w-0 space-y-5">
+            {demoPortalPreview ? <DemoCandidatePortalCard candidateId={candidate.id} /> : null}
+
+            <DuplicateDetectionCard
+              candidateId={candidate.id}
+              candidateName={fullName}
+              suspects={suspectCandidates}
+              dismissed={dismissedDuplicates}
+              aiConfigured={aiConfigured}
+              canMerge={canEditCandidates && canDeleteCandidates}
+              canDismiss={canEditCandidates}
+            />
+
+            <CandidateProfileTabs
+              candidateId={candidate.id}
+              workspaceId={workspaceId}
+              candidateEmail={candidate.email}
+              candidateName={fullName}
+              candidatePhone={candidate.phone}
+              candidateAddress={candidate.address ?? candidate.location}
+              candidateLinkedinUrl={candidate.linkedinUrl}
+              candidateGithubUrl={candidate.githubUrl}
+              candidateWebsiteUrl={candidate.websiteUrl}
+              candidateAvatarUrl={candidate.avatarUrl ?? null}
+              candidateSummary={candidate.summary}
+              candidateEducationEntries={candidate.educationEntries ?? []}
+              candidateExperienceEntries={candidate.experienceEntries ?? []}
+              focusedApplicationId={focusedApplicationId}
+              applications={applications.map((application) => ({
+                ...application,
+                appliedAt: application.appliedAt.toISOString(),
+              }))}
+              notes={notes}
+              files={files.map((file) => ({
+                ...file,
+                parsedSkills: Array.isArray(file.parsedSkills) ? file.parsedSkills : [],
+                parsedAt: file.parsedAt?.toISOString() ?? null,
+                createdAt: file.createdAt.toISOString(),
+              }))}
+              relatedDocuments={relatedDocuments}
+              activity={serializedActivity}
+              scorecards={scorecards}
+              hiddenScorecardCount={hiddenScorecardCount}
+              messages={messages}
+              interviews={interviews}
+              members={members}
+              aiEvaluations={aiEvaluations}
+              scheduleApplications={scheduleApplications}
+              scheduleMembers={members}
+              scheduleCal={{
+                enabled: calStatus.enabled,
+                bookingUrl: calStatus.bookingUrl,
+              }}
+              currentUserId={workspaceContext.user.id}
+              canModerateNotes={
+                workspaceContext.roleKey === "owner" || workspaceContext.roleKey === "admin"
+              }
+              aiConfigured={aiConfigured}
+              canCollaborate={canCollaborate}
+              offers={offers}
+              gatesByApplication={gatesByApplication}
+              now={renderedAt}
+              offerAccess={{ canManage: canManageOffers, canDecide: canDecideOffers }}
+              offerSignatureChannel={esignStatus.offerSignatureChannel}
+              privacyRequests={canManageDsar ? privacyRequests.map((request) => ({
+                ...request,
+                createdAt: request.createdAt.toISOString(),
+                completedAt: request.completedAt?.toISOString() ?? null,
+              })) : []}
+              canFulfilErasure={canManageDsar && canDeleteCandidates}
+            />
+          </div>
+
+          <div className="min-w-0 space-y-5">
+            <CandidateSummaryCard
+              jobTitle={focusedApplication?.jobTitle ?? null}
+              stageName={focusedApplication?.currentStageName ?? null}
+              source={focusedApplication?.source ?? null}
+              appliedAt={focusedApplication?.appliedAt.toISOString() ?? null}
+              createdAt={candidate.createdAt.toISOString()}
+              tags={tags}
+              applicationCount={applications.length}
+              rejection={focusedApplication?.rejection ?? null}
+            />
+            <CandidateActivityRail
+              activity={serializedActivity}
+              candidate={{ name: fullName, avatarUrl: candidate.avatarUrl ?? null }}
+            />
+          </div>
         </div>
       </div>
     </div>

@@ -2115,7 +2115,14 @@
     },
     "summaryCard": {
       "details": "Details",
+      "job": "Job",
+      "stage": "Stage",
+      "rejection": "Rejection",
+      "source": "Source",
+      "applied": "Applied",
+      "applications": "Applications",
       "tags": "Tags",
+      "noTags": "No tags",
       "added": "Added"
     },
     "addCandidate": {
@@ -2279,6 +2286,8 @@
       "generateOfferLetter": "Generate offer letter"
     },
     "detailsPanel": {
+      "pipeline": "Pipeline",
+      "answerCount": "{count, plural, one {# answer} other {# answers}}",
       "yearsExperience": "{count}+ years of experience",
       "profile": "Profile",
       "resume": "Resume",
@@ -2289,7 +2298,13 @@
       "workExperience": "Work experience",
       "education": "Education",
       "skills": "Skills",
+      "contactDetails": "Contact details",
+      "email": "Email",
+      "phone": "Phone",
+      "address": "Address",
+      "website": "Website",
       "applicationCount": "{count, plural, one {# application} other {# applications}}",
+      "applications": "Applications",
       "applicationAnswers": "Application answers"
     },
     "actionBar": {
@@ -2334,7 +2349,9 @@
       "download": "Download",
       "resumePreviewFor": "Resume preview for {name}",
       "addFollowUp": "Add follow-up",
-      "viewHistory": "View history"
+      "viewHistory": "View history",
+      "decideFor": "Decide for",
+      "portalAccessLink": "Portal access link"
     },
     "editInterview": {
       "title": "Edit interview",
@@ -2376,6 +2393,11 @@
       "notesHint": "Only your team sees these. They are never sent to the candidate.",
       "notifyCandidate": "Tell the candidate about changes",
       "notifyCandidateHint": "Only a new time, format, place or meeting link is sent. Other edits stay internal."
+    },
+    "activityRail": {
+      "activity": "Activity",
+      "emptyTitle": "No activity yet",
+      "emptyDescription": "Stage changes, comments, messages and AI events will appear here."
     }
   },
   "candidateEmailPreference": {
@@ -5043,7 +5065,9 @@
         "mineFilter": "My candidates",
         "ownerColumn": "Owner",
         "bulkAction": "Set owner",
-        "bulkSubject": "{count, plural, one {# selected application} other {# selected applications}}"
+        "bulkSubject": "{count, plural, one {# selected application} other {# selected applications}}",
+        "changeOwner": "Change owner",
+        "menuItem": "Set owner"
       },
       "requestFeedback": {
         "title": "Request feedback",
@@ -5116,45 +5140,8 @@
           "experienceEntries": "Work experience"
         }
       },
-      "summaryStrip": {
-        "label": "Application summary",
-        "application": "Application",
-        "applied": "Applied <date></date>",
-        "stage": "Stage",
-        "daysInStage": "{days, plural, one {# day} other {# days}} in stage · SLA {sla} d",
-        "overSlaTitle": "Past this stage's {days}-day limit",
-        "outcome": "Outcome",
-        "by": "by {name}",
-        "noReason": "No reason recorded",
-        "owner": "Owner",
-        "changeOwner": "Owner: {name}. Change owner",
-        "assignOwner": "Assign owner",
-        "noOwner": "No owner",
-        "interview": "Interview",
-        "nextInterview": "Next interview",
-        "needsOutcome": "{count, plural, one {Needs outcome} other {# need an outcome}}",
-        "endedOn": "Ended <date></date>",
-        "with": "With {name}",
-        "noneScheduled": "None scheduled",
-        "feedback": "Feedback",
-        "feedbackCount": "{submitted} of {expected}",
-        "feedbackComplete": "All submitted",
-        "feedbackMissing": "{count, plural, one {# still to give} other {# still to give}}",
-        "noFeedbackAsked": "Not requested",
-        "offer": "Offer",
-        "openOffer": "Open the offer",
-        "respondBy": "Respond by <date></date>",
-        "noOffer": "No offer yet",
-        "lastActivity": "Last activity",
-        "noActivity": "None yet",
-        "otherApplications": "{count, plural, one {Also applied to} other {Also applied to}}"
-      },
-      "progress": {
-        "title": "Application progress",
-        "label": "Pipeline progress: {label}",
-        "done": "(done)",
-        "current": "(current stage)",
-        "todo": "(not reached)"
+      "stageStepper": {
+        "progress": "Pipeline progress: {label}"
       }
     },
     "careerPage": {

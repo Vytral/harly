@@ -7,7 +7,9 @@ import Link from "next/link";
 import type { Route } from "next";
 import {
   CalendarClock,
-  FileText,
+  ClipboardCheck,
+  FilePlus2,
+  Folder,
   Mail,
   MessageSquare,
 } from "lucide-react";
@@ -21,12 +23,12 @@ import { ScheduleDrawer } from "@/features/candidates/ScheduleDrawer";
 import { GenerateDocumentDialog } from "@/features/documents/GenerateDocumentDialog";
 import { OffersPanel } from "@/features/offers/OffersPanel";
 import { Button } from "@/components/ui/button";
-import { IconTile } from "@/components/ui/icon-tile";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { focusFirst } from "@/features/candidates/application-focus";
 import {
   isProfileTab,
+  PORTAL_ACCESS_ANCHOR,
   PROFILE_TAB_PARAM,
   writeProfileTab,
   type ProfileTab,
@@ -64,6 +66,11 @@ export function CandidateProfileTabs({
   workspaceId,
   candidateEmail,
   candidateName,
+  candidatePhone,
+  candidateAddress,
+  candidateLinkedinUrl,
+  candidateGithubUrl,
+  candidateWebsiteUrl,
   candidateAvatarUrl = null,
   candidateSummary,
   candidateEducationEntries,
@@ -95,6 +102,7 @@ export function CandidateProfileTabs({
   canModerateNotes,
   privacyRequests = [],
   canFulfilErasure = false,
+  canCollaborate = true,
 }: CandidateProfileTabsProps) {
   const t = useTranslations("candidates.profileTabs");
   const mayViewOffers = offerAccess
@@ -165,7 +173,7 @@ export function CandidateProfileTabs({
         ) : null}
         <TabsTrigger value="activity">
           {t("activity")}
-          <TabCount value={activity.length} />
+          <TabCount value={activity.length + notes.length} />
         </TabsTrigger>
         {privacyRequests.length > 0 ? (
           <TabsTrigger value="privacy">
@@ -181,47 +189,48 @@ export function CandidateProfileTabs({
           applications={jobOptions}
           evaluations={aiEvaluations}
           aiConfigured={aiConfigured}
+          canGenerate={canCollaborate}
           variant="condensed"
           onViewDetailsAction={() => changeTab("evaluation")}
         />
+
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] bg-card px-5 py-4 shadow-[var(--shadow-card)]">
+          <div className="min-w-0">
+            <h2 className="text-title font-semibold text-near-ink">{t("documents")}</h2>
+            <p className="text-small text-soft-ink">
+              {t("documentsDescription", { name: candidateName })}
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" asChild>
+              <Link href={`/dashboard/documents?candidateId=${candidateId}` as Route}>
+                <Folder className="size-4" />
+                {t("viewAll")}
+              </Link>
+            </Button>
+            <Button size="sm" onClick={() => setGenerateOpen(true)}>
+              <FilePlus2 className="size-4" />
+              {t("generateDocument")}
+            </Button>
+          </div>
+        </div>
 
         <CandidateDetailsPanel
           candidateId={candidateId}
           workspaceId={workspaceId}
           files={files}
           applications={orderedApplications}
+          email={candidateEmail}
+          phone={candidatePhone}
+          address={candidateAddress}
+          linkedinUrl={candidateLinkedinUrl}
+          githubUrl={candidateGithubUrl}
+          websiteUrl={candidateWebsiteUrl}
           summary={candidateSummary}
           educationEntries={candidateEducationEntries}
           experienceEntries={candidateExperienceEntries}
         />
 
-        {/* Documents filed for the candidate: one line, outline actions. */}
-        <section
-          aria-labelledby="candidate-documents-heading"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] bg-card px-5 py-4 shadow-[var(--shadow-card)]"
-        >
-          <div className="flex min-w-0 items-center gap-2.5">
-            <IconTile icon={FileText} />
-            <div className="min-w-0">
-              <h2 id="candidate-documents-heading" className="text-title font-semibold text-near-ink">
-                {t("documents")}
-              </h2>
-              <p className="text-small text-soft-ink">
-                {t("documentsDescription", { name: candidateName })}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="outline" asChild>
-              <Link href={`/dashboard/documents?candidateId=${candidateId}` as Route}>
-                {t("viewAll")}
-              </Link>
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => setGenerateOpen(true)}>
-              {t("generateDocument")}
-            </Button>
-          </div>
-        </section>
       </TabsContent>
 
       {/* ── Interviews ── */}
@@ -312,13 +321,8 @@ export function CandidateProfileTabs({
         )}
       </TabsContent>
 
-      {/* ── Evaluation: automatic evaluation + scorecards ── */}
+      {/* ── Evaluation: the team's feedback first, the automatic evaluation below ── */}
       <TabsContent value="evaluation" className="mt-4 space-y-4">
-        <AiScoreCard
-          applications={jobOptions}
-          evaluations={aiEvaluations}
-          aiConfigured={aiConfigured}
-        />
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">
             {scorecards.length === 0
@@ -337,13 +341,15 @@ export function CandidateProfileTabs({
                 jobTitle: focusedApplication.jobTitle,
               }}
               trigger={
-                <Button size="sm" variant="outline">
+                <Button size="sm">
+                  <ClipboardCheck className="size-4" />
                   {t("addEvaluation")}
                 </Button>
               }
             />
           ) : (
-            <Button size="sm" variant="outline" disabled title={t("noApplicationToScore")}>
+            <Button size="sm" disabled title={t("noApplicationToScore")}>
+              <ClipboardCheck className="size-4" />
               {t("addEvaluation")}
             </Button>
           )}
@@ -351,6 +357,12 @@ export function CandidateProfileTabs({
         <ScorecardList
           scorecards={scorecards}
           hiddenCount={hiddenScorecardCount}
+        />
+        <AiScoreCard
+          applications={jobOptions}
+          evaluations={aiEvaluations}
+          aiConfigured={aiConfigured}
+          canGenerate={canCollaborate}
         />
       </TabsContent>
 
@@ -394,7 +406,9 @@ export function CandidateProfileTabs({
           />
         </div>
 
-        <CandidatePortalAccessCard candidateId={candidateId} />
+        <div id={PORTAL_ACCESS_ANCHOR} className="scroll-mt-24">
+          <CandidatePortalAccessCard candidateId={candidateId} />
+        </div>
 
         {activity.length > 0 ? (
           <div>
