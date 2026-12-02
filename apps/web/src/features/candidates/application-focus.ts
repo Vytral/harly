@@ -80,4 +80,5 @@ export type ProfileApplicationOption = {
   status: FocusableApplication["status"];
   ownerId: string | null;
   ownerName: string | null;
+  ownerImage?: string | null;
 };

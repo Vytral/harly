@@ -2114,7 +2114,14 @@
     },
     "summaryCard": {
       "details": "Details",
+      "job": "Job",
+      "stage": "Phase",
+      "rejection": "Absage",
+      "source": "Quelle",
+      "applied": "Beworben am",
+      "applications": "Bewerbungen",
       "tags": "Tags",
+      "noTags": "Keine Tags",
       "added": "Hinzugefügt"
     },
     "addCandidate": {
@@ -2278,6 +2285,8 @@
       "generateOfferLetter": "Angebotsschreiben erstellen"
     },
     "detailsPanel": {
+      "pipeline": "Pipeline",
+      "answerCount": "{count, plural, one {# Antwort} other {# Antworten}}",
       "yearsExperience": "{count}+ Jahre Berufserfahrung",
       "profile": "Profil",
       "resume": "Lebenslauf",
@@ -2288,7 +2297,13 @@
       "workExperience": "Berufserfahrung",
       "education": "Ausbildung",
       "skills": "Fähigkeiten",
+      "contactDetails": "Kontaktdaten",
+      "email": "E-Mail",
+      "phone": "Telefon",
+      "address": "Adresse",
+      "website": "Website",
       "applicationCount": "{count, plural, one {# Bewerbung} other {# Bewerbungen}}",
+      "applications": "Bewerbungen",
       "applicationAnswers": "Bewerbungsantworten"
     },
     "actionBar": {
@@ -2333,7 +2348,9 @@
       "download": "Herunterladen",
       "resumePreviewFor": "Vorschau des Lebenslaufs von {name}",
       "addFollowUp": "Wiedervorlage hinzufügen",
-      "viewHistory": "Verlauf ansehen"
+      "viewHistory": "Verlauf ansehen",
+      "decideFor": "Entscheiden für",
+      "portalAccessLink": "Zugangslink zum Portal"
     },
     "editInterview": {
       "title": "Vorstellungsgespräch bearbeiten",
@@ -2375,6 +2392,11 @@
       "notesHint": "Nur dein Team sieht diese. Sie werden nie an den Kandidaten gesendet.",
       "notifyCandidate": "Kandidat über Änderungen informieren",
       "notifyCandidateHint": "Gesendet wird nur ein neuer Termin, ein neues Format, ein neuer Ort oder ein neuer Meeting-Link. Andere Änderungen bleiben intern."
+    },
+    "activityRail": {
+      "activity": "Aktivität",
+      "emptyTitle": "Noch keine Aktivitäten",
+      "emptyDescription": "Phasenwechsel, Kommentare, Nachrichten und KI-Ereignisse erscheinen hier."
     }
   },
   "candidateEmailPreference": {
@@ -5036,7 +5058,9 @@
         "mineFilter": "Meine Kandidaten",
         "ownerColumn": "Verantwortlich",
         "bulkAction": "Verantwortliche Person festlegen",
-        "bulkSubject": "{count, plural, one {# ausgewählte Bewerbung} other {# ausgewählte Bewerbungen}}"
+        "bulkSubject": "{count, plural, one {# ausgewählte Bewerbung} other {# ausgewählte Bewerbungen}}",
+        "changeOwner": "Verantwortliche Person ändern",
+        "menuItem": "Verantwortliche Person festlegen"
       },
       "requestFeedback": {
         "title": "Feedback anfragen",
@@ -5109,45 +5133,8 @@
           "experienceEntries": "Berufserfahrung"
         }
       },
-      "summaryStrip": {
-        "label": "Bewerbungsübersicht",
-        "application": "Bewerbung",
-        "applied": "Beworben <date></date>",
-        "stage": "Phase",
-        "daysInStage": "{days, plural, one {# Tag} other {# Tage}} in der Phase · Frist {sla} T",
-        "overSlaTitle": "Über dem {days}-Tage-Limit dieser Phase",
-        "outcome": "Ergebnis",
-        "by": "von {name}",
-        "noReason": "Kein Grund erfasst",
-        "owner": "Verantwortlich",
-        "changeOwner": "Verantwortlich: {name}. Verantwortliche Person ändern",
-        "assignOwner": "Verantwortliche Person festlegen",
-        "noOwner": "Niemand verantwortlich",
-        "interview": "Interview",
-        "nextInterview": "Nächstes Interview",
-        "needsOutcome": "{count, plural, one {Ergebnis fehlt} other {# brauchen ein Ergebnis}}",
-        "endedOn": "Beendet <date></date>",
-        "with": "Mit {name}",
-        "noneScheduled": "Nichts geplant",
-        "feedback": "Feedback",
-        "feedbackCount": "{submitted} von {expected}",
-        "feedbackComplete": "Alle abgegeben",
-        "feedbackMissing": "{count, plural, one {# noch offen} other {# noch offen}}",
-        "noFeedbackAsked": "Nicht angefragt",
-        "offer": "Angebot",
-        "openOffer": "Angebot öffnen",
-        "respondBy": "Antwort bis <date></date>",
-        "noOffer": "Noch kein Angebot",
-        "lastActivity": "Letzte Aktivität",
-        "noActivity": "Noch keine",
-        "otherApplications": "{count, plural, one {Hat sich auch beworben bei} other {Hat sich auch beworben bei}}"
-      },
-      "progress": {
-        "title": "Bewerbungsfortschritt",
-        "label": "Pipeline-Fortschritt: {label}",
-        "done": "(erledigt)",
-        "current": "(aktuelle Phase)",
-        "todo": "(noch nicht erreicht)"
+      "stageStepper": {
+        "progress": "Pipeline-Fortschritt: {label}"
       }
     },
     "careerPage": {
