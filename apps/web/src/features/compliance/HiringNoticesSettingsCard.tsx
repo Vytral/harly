@@ -1,0 +1,153 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Scale } from "lucide-react";
+import { useTranslations } from "next-intl";
+
+import { toast } from "@/lib/notification-island/toast";
+import { Button } from "@/components/ui/button";
+import { Card, CardHeader } from "@/components/ui/card";
+import { FormFooter } from "@/components/ui/form-footer";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+
+import { saveHiringComplianceSettingsAction } from "./actions";
+import {
+  MAX_NOTICE_LENGTH,
+  NOTICE_KINDS,
+  NOTICE_PLACEMENTS,
+  type NoticeKind,
+  type NoticePlacement,
+  type NoticeSettings,
+} from "./config";
+
+/**
+ * Settings > Hiring: the notices a workspace can show on job pages and the
+ * application form. Each starts from an editable template; jobs follow the
+ * "show on every job" default unless they switch a notice on or off.
+ */
+export function HiringNoticesSettingsCard({
+  notices,
+  companyName,
+}: {
+  notices: Record<NoticeKind, NoticeSettings>;
+  companyName: string;
+}) {
+  const t = useTranslations("features.compliance.noticeSettings");
+  const tTitles = useTranslations("features.compliance.notices.titles");
+  const router = useRouter();
+  const [saved, setSaved] = useState(notices);
+  const [draft, setDraft] = useState(notices);
+  const [pending, startSave] = useTransition();
+  const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
+
+  function update(kind: NoticeKind, patch: Partial<NoticeSettings>) {
+    setDraft((current) => ({ ...current, [kind]: { ...current[kind], ...patch } }));
+  }
+
+  function save() {
+    startSave(async () => {
+      const result = await saveHiringComplianceSettingsAction({ notices: draft });
+      if (!result.ok) {
+        toast.error(result.error ?? t("saveFailed"));
+        return;
+      }
+      setSaved(draft);
+      toast.success(t("saved"));
+      router.refresh();
+    });
+  }
+
+  return (
+    <Card className="gap-0 p-0">
+      <CardHeader icon={Scale} title={t("title")} description={t("description")} className="px-5 pt-5 pb-4" />
+      <div className="divide-y divide-hairline border-t border-hairline">
+        {NOTICE_KINDS.map((kind) => {
+          const notice = draft[kind];
+          const id = `notice-${kind}`;
+          return (
+            <section key={kind} aria-labelledby={`${id}-title`} className="space-y-3 px-5 py-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h3 id={`${id}-title`} className="text-[13px] font-medium text-near-ink">
+                    {tTitles(kind)}
+                  </h3>
+                  <p className="text-[12.5px] leading-relaxed text-soft-ink">{t(`hints.${kind}`)}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <Label htmlFor={`${id}-enabled`} className="text-[12.5px] font-normal text-soft-ink">
+                    {t("everyJob")}
+                  </Label>
+                  <Switch
+                    id={`${id}-enabled`}
+                    checked={notice.enabled}
+                    onCheckedChange={(enabled) => update(kind, { enabled })}
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor={`${id}-text`} className="text-[12.5px] text-soft-ink">
+                    {t("text")}
+                  </Label>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => update(kind, { text: t(`templates.${kind}`, { company: companyName }) })}
+                  >
+                    {notice.text.trim() ? t("resetTemplate") : t("useTemplate")}
+                  </Button>
+                </div>
+                <Textarea
+                  id={`${id}-text`}
+                  rows={4}
+                  maxLength={MAX_NOTICE_LENGTH}
+                  value={notice.text}
+                  placeholder={t("placeholder")}
+                  onChange={(event) => update(kind, { text: event.target.value })}
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Label htmlFor={`${id}-placement`} className="text-[12.5px] text-soft-ink">
+                  {t("placement")}
+                </Label>
+                <Select
+                  value={notice.placement}
+                  onValueChange={(placement) => update(kind, { placement: placement as NoticePlacement })}
+                >
+                  <SelectTrigger id={`${id}-placement`} className="h-8 w-auto min-w-48">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {NOTICE_PLACEMENTS.map((placement) => (
+                      <SelectItem key={placement} value={placement}>
+                        {t(`placements.${placement}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </section>
+          );
+        })}
+      </div>
+      <FormFooter
+        dirty={dirty}
+        saving={pending}
+        onDiscard={() => setDraft(saved)}
+        onSave={save}
+        hint={t("templateNote")}
+      />
+    </Card>
+  );
+}

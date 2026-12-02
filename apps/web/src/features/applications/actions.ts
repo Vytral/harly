@@ -33,6 +33,11 @@ import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { parseResumeWithAI } from "@/lib/ai/surfaces/parse-resume";
 import { getServerLogger } from "@/lib/logger";
 import { enforceApplyThrottles } from "@/features/applications/throttle";
+import {
+  SELF_ID_CONSENT_FIELD,
+  parseSelfIdAnswers,
+} from "@/features/compliance/self-id-form";
+import { recordSelfIdentification } from "@/features/compliance/self-id-store";
 
 const aiParseLogger = getServerLogger().child({ component: "public-ai-parse" });
 import {
@@ -187,6 +192,8 @@ export type ApplyJobActionState = {
   questionErrors?: Record<string, string[]>;
   educationErrors?: Record<string, Record<string, string[]>>;
   experienceErrors?: Record<string, Record<string, string[]>>;
+  /** Voluntary self-identification problem, keyed by form field. */
+  selfIdErrors?: Record<string, string[]>;
 };
 
 function parseEntryArray<T>(
@@ -385,6 +392,23 @@ export async function submitApplicationAction(
     };
   }
 
+  // Voluntary self-identification: stored apart from the application, and only
+  // read here so a bad answer is reported before anything is created.
+  const selfId = jobContext.selfIdForm
+    ? parseSelfIdAnswers(jobContext.selfIdForm, (field) => formData.get(field))
+    : null;
+  if (selfId && !selfId.ok) {
+    return {
+      status: "error",
+      message: t("reviewFields"),
+      selfIdErrors: {
+        [selfId.field ?? SELF_ID_CONSENT_FIELD]: [
+          selfId.error === "consentRequired" ? t("selfId.consentRequired") : t("selfId.invalidAnswer"),
+        ],
+      },
+    };
+  }
+
   const consentGiven = formData.get("consentGiven") === "true";
   const [settings] = await db
     .select({ legalConfigured: workspaceSettings.legalConfigured })
@@ -448,6 +472,21 @@ export async function submitApplicationAction(
         status: "error",
         message: t(`failures.${result.code}`),
       };
+    }
+
+    if (result.ok && selfId?.ok && selfId.demographics) {
+      try {
+        await recordSelfIdentification({
+          workspaceId: jobContext.workspaceId,
+          candidateId: result.candidateId,
+          demographics: selfId.demographics,
+        });
+      } catch (error) {
+        // The application is in; losing the optional answers must not fail it.
+        getServerLogger()
+          .child({ component: "public-apply" })
+          .error({ err: error }, "Could not store voluntary self-identification");
+      }
     }
 
     revalidatePath("/dashboard/candidates");

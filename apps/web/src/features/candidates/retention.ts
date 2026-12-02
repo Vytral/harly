@@ -1,5 +1,7 @@
 import "server-only";
 
+import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
+
 import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 
 import {
@@ -172,6 +174,9 @@ export async function anonymizeCandidateForRetention(
       await tx.delete(candidateEmbeddings).where(eq(candidateEmbeddings.candidateId, candidateId));
       await tx.delete(evaluationJobs).where(eq(evaluationJobs.candidateId, candidateId));
       await tx.delete(candidateFiles).where(eq(candidateFiles.candidateId, candidateId));
+      // Self-identification is special-category data: once the retention
+      // period ends it goes, even though anonymized pipeline metrics stay.
+      await deleteSelfIdentification({ workspaceId, candidateId }, tx);
 
       const now = new Date();
       const [updated] = await tx

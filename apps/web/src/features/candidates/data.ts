@@ -1,5 +1,6 @@
 import "server-only";
 
+import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
 import { hasNoHiredApplication } from "@/features/candidates/lifecycle-sql";
 
 import {
@@ -2672,6 +2673,9 @@ export async function permanentlyDeleteCandidate(
 
   const now = new Date();
   const [deleted] = await db.transaction(async (tx) => {
+    // Voluntary self-identification answers go explicitly (the FK would also
+    // cascade), so erasure never depends on a constraint staying in place.
+    await deleteSelfIdentification({ workspaceId: workspace.id, candidateId }, tx);
     // Remove polymorphic/history rows before the candidate FK is gone. These
     // are the records that previously survived as orphaned traces.
     await tx

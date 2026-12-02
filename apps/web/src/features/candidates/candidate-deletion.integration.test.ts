@@ -62,6 +62,7 @@ import {
   aiConversations,
   applicationQuestions,
   applications,
+  candidateDemographics,
   candidateFiles,
   candidateMessages,
   candidateNotes,
@@ -99,6 +100,7 @@ import {
 } from "@harly/db";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { permanentlyDeleteCandidate } from "./data";
+import { recordSelfIdentification } from "@/features/compliance/self-id-store";
 import {
   listOpenJobsForWorkspaceSlug,
   permanentlyDeleteJob,
@@ -409,6 +411,23 @@ integration("permanent candidate deletion", () => {
         .from(aiConversations)
         .where(eq(aiConversations.candidateId, candidateId)),
     ).resolves.toHaveLength(0);
+  });
+
+  it("erases voluntary self-identification answers with the candidate", async () => {
+    await recordSelfIdentification({
+      workspaceId: context.workspaceId,
+      candidateId,
+      demographics: { gender: "female", ethnicity: "asian", disability: null, veteranStatus: "declined" },
+    });
+    expect(
+      await db.select().from(candidateDemographics).where(eq(candidateDemographics.candidateId, candidateId)),
+    ).toHaveLength(1);
+
+    const result = await permanentlyDeleteCandidate(candidateId, "integration");
+    expect(result.ok).toBe(true);
+    expect(
+      await db.select().from(candidateDemographics).where(eq(candidateDemographics.candidateId, candidateId)),
+    ).toHaveLength(0);
   });
 
   it("fails closed on storage and can retry idempotently", async () => {

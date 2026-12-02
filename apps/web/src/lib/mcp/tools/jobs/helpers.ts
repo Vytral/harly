@@ -382,6 +382,7 @@ export function applyApplicationFormPatch(
     },
     sections,
     questions: patch.questions ?? config.questions,
+    ...(config.compliance ? { compliance: config.compliance } : {}),
   };
 }
 

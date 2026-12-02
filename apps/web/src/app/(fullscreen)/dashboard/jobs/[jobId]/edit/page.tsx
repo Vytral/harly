@@ -9,6 +9,7 @@ import {
   listWorkspaceMembers,
 } from "@/features/jobs/hiring-team-data";
 import { JobForm } from "@/features/jobs/JobForm";
+import { getWorkspaceHiringCompliance } from "@/features/compliance/data";
 import { getPublicBoardBase } from "@/lib/public-urls";
 import { careerPreviewMessages } from "@/features/career-page/preview-messages";
 import { getWorkspaceAiStatus } from "@/lib/ai/config";
@@ -50,6 +51,7 @@ export default async function DashboardJobEditPage({
     careerPageData,
     canPublish,
     workspaceTimeZone,
+    hiringCompliance,
   ] = await Promise.all([
     listWorkspaceDepartments(),
     listJobHiringTeam(jobId),
@@ -59,6 +61,7 @@ export default async function DashboardJobEditPage({
     getCareerPageData(workspace.slug),
     can("jobs:publish"),
     getWorkspaceTimeZoneForJobs(workspace.id),
+    getWorkspaceHiringCompliance(workspace.id),
   ]);
   const { job } = result;
 
@@ -79,6 +82,7 @@ export default async function DashboardJobEditPage({
       previewWorkspace={careerPageData?.workspace ?? null}
       previewConfig={careerPageData?.config ?? null}
       previewBoardBase={await getPublicBoardBase(workspace.slug)}
+      hiringCompliance={hiringCompliance}
       previewMessages={careerPageData ? careerPreviewMessages(careerPageData.config.language) : undefined}
     />
   );

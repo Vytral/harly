@@ -45,6 +45,7 @@ import { EssentialsSection } from "./sections/EssentialsSection";
 import { DescriptionSection } from "./sections/DescriptionSection";
 import { CompensationSection } from "./sections/CompensationSection";
 import { ApplicationSection } from "./sections/ApplicationSection";
+import type { HiringComplianceSettings } from "@/features/compliance/config";
 import { AdvancedSection } from "./sections/AdvancedSection";
 import { ReviewSection } from "./sections/ReviewSection";
 import { JobEditorTopBar } from "./JobEditorTopBar";
@@ -93,6 +94,8 @@ type JobFormProps = {
   previewBoardBase?: string;
   /** Career-page messages in the career site's language, for the public preview. */
   previewMessages?: CareerPreviewMessages;
+  /** Workspace self-identification and notice settings (Settings > Hiring). */
+  hiringCompliance?: HiringComplianceSettings | null;
   /** New jobs only: lets the creator pick the hiring team up front. */
   newJobTeam?: { members: WorkspaceMemberOption[]; currentUserId: string };
 };
@@ -165,6 +168,7 @@ const FIELD_TO_SECTION: Record<string, SectionKey> = {
   salaryPeriod: "compensation",
   resumeRequired: "application",
   applicationPhoneVisibility: "application",
+  applicationComplianceJson: "application",
   applicationAddressVisibility: "application",
   applicationPhotoVisibility: "application",
   applicationHeadlineVisibility: "application",
@@ -231,6 +235,7 @@ export function JobForm({
   previewBoardBase,
   previewMessages,
   newJobTeam,
+  hiringCompliance = null,
 }: JobFormProps) {
   const t = useTranslations("jobs.form");
   // Without a resolved base, `/board/<slug>` still works: it redirects to the
@@ -539,6 +544,7 @@ export function JobForm({
         "applicationCoverLetterVisibility",
       ),
       applicationQuestionsJson: fd.get("applicationQuestionsJson"),
+      applicationComplianceJson: fd.get("applicationComplianceJson"),
     });
 
     const intent = (event.currentTarget as HTMLButtonElement).value;
@@ -808,6 +814,7 @@ export function JobForm({
                     <Card className="p-5">
                       <ApplicationSection
                         applicationConfig={applicationConfig}
+                        hiringCompliance={hiringCompliance}
                         aiContext={
                           aiOn ? { title, description, keywords } : undefined
                         }

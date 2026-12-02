@@ -2,6 +2,10 @@ import { z } from "zod";
 import { isPublishableJobDescription, jobReadableText } from "@harly/validators";
 
 import { slugify } from "@/lib/utils";
+import {
+  parseJobComplianceOverrides,
+  type JobComplianceOverrides,
+} from "@/features/compliance/config";
 import { MAX_JOB_OPENINGS } from "./lifecycle-constants";
 import { isValidThroughPast } from "./valid-through";
 import {
@@ -33,6 +37,16 @@ const optionalText = z.preprocess(
 );
 
 // Raw string fields (JSON blobs, HTML): FormData.get yields null when absent.
+/** The job's self-identification and notice switches, posted as JSON. Bad input means "follow the workspace". */
+function parseJobComplianceJson(raw: string | undefined): JobComplianceOverrides {
+  if (!raw) return {};
+  try {
+    return parseJobComplianceOverrides(JSON.parse(raw));
+  } catch {
+    return {};
+  }
+}
+
 const optionalRaw = z.preprocess(
   (value) => (value == null ? undefined : value),
   z.string().optional(),
@@ -150,6 +164,7 @@ export const jobFormSchema = z
       defaultJobApplicationConfig.sections.details.coverLetter.visibility,
     ),
     applicationQuestionsJson: optionalRaw,
+    applicationComplianceJson: optionalRaw,
   })
   .superRefine((values, ctx) => {
     const questionIssues = parseJobApplicationQuestionsStrict(
@@ -236,6 +251,8 @@ export const jobFormSchema = z
       },
       questions: parseJobApplicationQuestionsStrict(values.applicationQuestionsJson).questions,
     };
+    const compliance = parseJobComplianceJson(values.applicationComplianceJson);
+    if (Object.keys(compliance).length > 0) applicationConfig.compliance = compliance;
 
     const boardConfig: JobBoardConfig = {};
 

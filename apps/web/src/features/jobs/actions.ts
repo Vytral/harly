@@ -94,6 +94,7 @@ function parseJobFormData(formData: FormData) {
       "applicationCoverLetterVisibility",
     ),
     applicationQuestionsJson: formData.get("applicationQuestionsJson"),
+    applicationComplianceJson: formData.get("applicationComplianceJson"),
     openings: formData.get("openings"),
   });
 }
@@ -222,6 +223,12 @@ export async function updateJobAction(formData: FormData): Promise<SaveJobResult
     values.applicationConfig.questions = normalizeJobApplicationConfig(
       current.job.applicationConfig,
     ).questions;
+  }
+  // Same for the compliance switches: older clients and API callers omit them.
+  if (formData.get("applicationComplianceJson") === null) {
+    const { compliance } = normalizeJobApplicationConfig(current.job.applicationConfig);
+    if (compliance) values.applicationConfig.compliance = compliance;
+    else delete values.applicationConfig.compliance;
   }
 
   // Saving never changes status. A live job must stay publishable, though.

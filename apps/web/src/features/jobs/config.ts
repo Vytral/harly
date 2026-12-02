@@ -1,6 +1,10 @@
 import { z } from "zod";
 
 import { slugify } from "@/lib/utils";
+import {
+  jobComplianceOverridesSchema,
+  type JobComplianceOverrides,
+} from "@/features/compliance/config";
 
 export const jobQuestionTypes = [
   "text",
@@ -83,6 +87,8 @@ export type JobApplicationConfig = {
   profileLinks: JobProfileLinks;
   sections: JobApplicationSections;
   questions: JobApplicationQuestion[];
+  /** Self-identification and notice switches for this job; absent keys follow the workspace. */
+  compliance?: JobComplianceOverrides;
 };
 
 export type JobBoardConfig = {
@@ -405,6 +411,7 @@ const applicationConfigSchema = z
     profileLinksEnabled: z.boolean().optional(),
     sections: sectionsSchema.optional(),
     questions: z.array(questionSchema).max(MAX_JOB_QUESTIONS).default([]),
+    compliance: jobComplianceOverridesSchema.optional().catch(undefined),
   })
   .transform((config): JobApplicationConfig => {
     const profileLinks: JobProfileLinks =
@@ -449,6 +456,9 @@ const applicationConfigSchema = z
       profileLinks: derivedProfileLinks,
       sections,
       questions: config.questions,
+      ...(config.compliance && Object.keys(config.compliance).length > 0
+        ? { compliance: config.compliance }
+        : {}),
     };
   });
 

@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  defaultHiringComplianceSettings,
+  isSelfIdentificationEnabled,
+  parseJobComplianceOverrides,
+  readHiringComplianceSettings,
+  resolveNotices,
+} from "./config";
+
+describe("hiring compliance settings", () => {
+  it("is off by default and survives garbage", () => {
+    expect(readHiringComplianceSettings(undefined).selfIdentification.enabled).toBe(false);
+    expect(readHiringComplianceSettings({ compliance: "nope" })).toEqual(defaultHiringComplianceSettings);
+    expect(readHiringComplianceSettings({ compliance: { selfIdentification: { region: "mars" } } }).selfIdentification.region).toBe("us");
+  });
+
+  it("lets a job override the workspace switch in both directions", () => {
+    const off = readHiringComplianceSettings({});
+    const on = readHiringComplianceSettings({ compliance: { selfIdentification: { enabled: true } } });
+    expect(isSelfIdentificationEnabled(off, undefined)).toBe(false);
+    expect(isSelfIdentificationEnabled(off, { selfIdentification: true })).toBe(true);
+    expect(isSelfIdentificationEnabled(on, undefined)).toBe(true);
+    expect(isSelfIdentificationEnabled(on, { selfIdentification: false })).toBe(false);
+  });
+
+  it("only keeps valid overrides", () => {
+    expect(parseJobComplianceOverrides({ notices: { eeo: true, x: 1 } })).toEqual({ notices: { eeo: true } });
+    expect(parseJobComplianceOverrides({ selfIdentification: "yes" })).toEqual({});
+    expect(parseJobComplianceOverrides(null)).toEqual({});
+  });
+
+  it("resolves written, enabled notices for the place they are shown", () => {
+    const settings = readHiringComplianceSettings({
+      compliance: {
+        notices: {
+          eeo: { enabled: true, text: " We are an equal opportunity employer. ", placement: "both" },
+          payTransparency: { enabled: true, text: "Pay note", placement: "job" },
+          aiInHiring: { enabled: false, text: "AI note", placement: "form" },
+        },
+      },
+    });
+    expect(resolveNotices(settings, undefined, "form").map((n) => n.kind)).toEqual(["eeo"]);
+    expect(resolveNotices(settings, undefined, "job").map((n) => n.kind)).toEqual(["eeo", "payTransparency"]);
+    expect(resolveNotices(settings, { notices: { aiInHiring: true, eeo: false } }, "form").map((n) => n.kind)).toEqual(["aiInHiring"]);
+  });
+
+  it("skips a notice that is on but empty", () => {
+    const settings = readHiringComplianceSettings({ compliance: { notices: { eeo: { enabled: true, text: "  " } } } });
+    expect(resolveNotices(settings, undefined, "job")).toEqual([]);
+  });
+});

@@ -5,6 +5,7 @@ import {
 } from "@/features/jobs/data";
 import { getCareerPageData } from "@/features/career-page/data";
 import { JobForm } from "@/features/jobs/JobForm";
+import { getWorkspaceHiringCompliance } from "@/features/compliance/data";
 import { getPublicBoardBase } from "@/lib/public-urls";
 import { careerPreviewMessages } from "@/features/career-page/preview-messages";
 import { getWorkspaceAiStatus } from "@/lib/ai/config";
@@ -20,7 +21,7 @@ export default async function NewJobPage() {
   await requirePagePermission("jobs:create");
   const t = await getTranslations("jobs.form");
   const { organization: workspace, user } = await getWorkspaceContext();
-  const [departments, careerPageData, aiStatus, canPublish, workspaceTimeZone, canManageTeam] =
+  const [departments, careerPageData, aiStatus, canPublish, workspaceTimeZone, canManageTeam, hiringCompliance] =
     await Promise.all([
       listWorkspaceDepartments(),
       getCareerPageData(workspace.slug),
@@ -28,6 +29,7 @@ export default async function NewJobPage() {
       can("jobs:publish"),
       getWorkspaceTimeZoneForJobs(workspace.id),
       can("hiring_team:manage"),
+      getWorkspaceHiringCompliance(workspace.id),
     ]);
   const members = canManageTeam ? await listWorkspaceMembers() : [];
 
@@ -42,6 +44,7 @@ export default async function NewJobPage() {
       previewWorkspace={careerPageData?.workspace ?? null}
       previewConfig={careerPageData?.config ?? null}
       previewBoardBase={await getPublicBoardBase(workspace.slug)}
+      hiringCompliance={hiringCompliance}
       previewMessages={careerPageData ? careerPreviewMessages(careerPageData.config.language) : undefined}
       newJobTeam={canManageTeam ? { members, currentUserId: user.id } : undefined}
     />

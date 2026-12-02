@@ -1,5 +1,11 @@
 import "server-only";
 
+import {
+  isSelfIdentificationEnabled,
+  readHiringComplianceSettings,
+} from "@/features/compliance/config";
+import { resolveSelfIdForm } from "@/features/compliance/self-id-form";
+
 import { and, desc, eq } from "drizzle-orm";
 
 import { db, jobs, organization, workspaceSettings } from "@harly/db";
@@ -81,6 +87,7 @@ export async function getPublicJobApplicationContext(input: {
       applicationConfig: jobs.applicationConfig,
       legalConfigured: workspaceSettings.legalConfigured,
       consentText: workspaceSettings.consentCheckboxText,
+      careerConfig: workspaceSettings.careerPageConfig,
     })
     .from(jobs)
     .innerJoin(organization, eq(organization.id, jobs.workspaceId))
@@ -108,9 +115,14 @@ export async function getPublicJobApplicationContext(input: {
     row.applicationConfig,
   );
 
+  const compliance = readHiringComplianceSettings(row.careerConfig);
   return {
     id: row.id,
     workspaceId: row.workspaceId,
+    /** The self-identification questions this job asks, or null. */
+    selfIdForm: isSelfIdentificationEnabled(compliance, normalizedApplicationConfig.compliance)
+      ? resolveSelfIdForm(compliance.selfIdentification)
+      : null,
     keywords: Array.isArray(row.keywords) ? (row.keywords as string[]) : [],
     applicationConfig: {
       ...normalizedApplicationConfig,

@@ -37,6 +37,7 @@ import {
   type TrendSeries,
 } from "./charts";
 import type { ReportsData } from "./data";
+import { DiversityPanel, type DiversityReport } from "./DiversityPanel";
 import { REPORT_RANGE_DAYS } from "./ranges";
 import type { TrendBucket, TrendPointData } from "./trend";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -225,8 +226,10 @@ function ChartTable({
   );
 }
 
-export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs = false }: {
+export function ReportsDashboard({ data, diversity = null, canViewCandidates = false, canViewJobs = false }: {
   data: ReportsData;
+  /** Aggregate voluntary self-identification for the same window. */
+  diversity?: DiversityReport | null;
   canViewCandidates?: boolean;
   canViewJobs?: boolean;
 }) {
@@ -540,6 +543,16 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
           )}
         </Tile>
       </motion.div>
+
+      {diversity ? (
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: EASE_OUT, delay: 0.3 }}
+        >
+          <DiversityPanel report={diversity} rangeLabel={rangeLower} />
+        </motion.div>
+      ) : null}
 
       <p className="px-1 text-caption text-soft-ink">
         {t("footerTotals", {

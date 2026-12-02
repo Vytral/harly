@@ -1,5 +1,7 @@
 import "server-only";
 
+import { readHiringComplianceSettings } from "@/features/compliance/config";
+
 import {
   and,
   asc,
@@ -476,6 +478,7 @@ const getPublicJobDetailCached = cache(async function getPublicJobDetailCached(
     job: row.job,
     workspace: toBoardBranding(row.workspace),
     config: normalizeCareerPageConfig(row.careerConfig),
+    compliance: readHiringComplianceSettings(row.careerConfig),
   };
 });
 
