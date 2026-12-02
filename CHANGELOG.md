@@ -131,7 +131,7 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 
 ### Removed
 
-- The "For you today" card on Home, the candidate activity side panel, the job page's "Job actions" card, the internal account id on the Account page, and scoring keywords on public job pages.
+- The "For you today" card on Home, the job page's "Job actions" card, the internal account id on the Account page, and scoring keywords on public job pages.
 - The "Use an older passkey" sign-in option and its email-based passkey lookup; passkey sign-in without an email keeps working.
 
 ### Security
