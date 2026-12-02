@@ -2,6 +2,16 @@ CREATE TYPE "public"."interview_feedback_request_status" AS ENUM('pending', 'sub
 ALTER TYPE "public"."interview_status" ADD VALUE 'no_show';--> statement-breakpoint
 ALTER TYPE "public"."interview_sync_status" ADD VALUE 'abandoned';--> statement-breakpoint
 ALTER TYPE "public"."offer_status" ADD VALUE 'expired';--> statement-breakpoint
+CREATE TABLE "candidate_duplicate_dismissals" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"workspace_id" text NOT NULL,
+	"candidate_a_id" uuid NOT NULL,
+	"candidate_b_id" uuid NOT NULL,
+	"dismissed_by_id" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "candidate_duplicate_dismissals_order_check" CHECK ("candidate_duplicate_dismissals"."candidate_a_id" < "candidate_duplicate_dismissals"."candidate_b_id")
+);
+--> statement-breakpoint
 CREATE TABLE "email_suppressions" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"workspace_id" text NOT NULL,
@@ -137,6 +147,10 @@ ALTER TABLE "workspace_settings" ADD COLUMN "docuseal_webhook_secret_ciphertext"
 ALTER TABLE "workspace_settings" ADD COLUMN "docuseal_webhook_secret_iv" text;--> statement-breakpoint
 ALTER TABLE "workspace_settings" ADD COLUMN "docuseal_webhook_secret_tag" text;--> statement-breakpoint
 ALTER TABLE "workspace_settings" ADD COLUMN "offers_require_approval" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "candidate_duplicate_dismissals" ADD CONSTRAINT "candidate_duplicate_dismissals_workspace_id_organization_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "candidate_duplicate_dismissals" ADD CONSTRAINT "candidate_duplicate_dismissals_candidate_a_id_candidates_id_fk" FOREIGN KEY ("candidate_a_id") REFERENCES "public"."candidates"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "candidate_duplicate_dismissals" ADD CONSTRAINT "candidate_duplicate_dismissals_candidate_b_id_candidates_id_fk" FOREIGN KEY ("candidate_b_id") REFERENCES "public"."candidates"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "candidate_duplicate_dismissals" ADD CONSTRAINT "candidate_duplicate_dismissals_dismissed_by_id_user_id_fk" FOREIGN KEY ("dismissed_by_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "email_suppressions" ADD CONSTRAINT "email_suppressions_workspace_id_organization_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "email_suppressions" ADD CONSTRAINT "email_suppressions_created_by_id_user_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "email_template_variants" ADD CONSTRAINT "email_template_variants_workspace_id_organization_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -159,6 +173,8 @@ ALTER TABLE "offer_approvals" ADD CONSTRAINT "offer_approvals_requested_by_id_us
 ALTER TABLE "offer_approvals" ADD CONSTRAINT "offer_approvals_decided_by_id_user_id_fk" FOREIGN KEY ("decided_by_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "saved_views" ADD CONSTRAINT "saved_views_workspace_id_organization_id_fk" FOREIGN KEY ("workspace_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "saved_views" ADD CONSTRAINT "saved_views_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "candidate_duplicate_dismissals_pair_uidx" ON "candidate_duplicate_dismissals" USING btree ("workspace_id","candidate_a_id","candidate_b_id");--> statement-breakpoint
+CREATE INDEX "candidate_duplicate_dismissals_b_idx" ON "candidate_duplicate_dismissals" USING btree ("workspace_id","candidate_b_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "email_suppressions_workspace_email_idx" ON "email_suppressions" USING btree ("workspace_id","email");--> statement-breakpoint
 CREATE UNIQUE INDEX "email_template_variants_template_locale_idx" ON "email_template_variants" USING btree ("template_id","locale");--> statement-breakpoint
 CREATE INDEX "email_template_variants_workspace_idx" ON "email_template_variants" USING btree ("workspace_id");--> statement-breakpoint
