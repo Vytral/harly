@@ -170,6 +170,22 @@ describe("processInboundEmail", () => {
     );
   });
 
+  it("reads an HTML-only reply as text instead of storing an empty message", async () => {
+    mocks.selectResults.push(
+      [{ id: "application-1", candidateId: "candidate-1", jobId: "job-1" }],
+      [],
+    );
+
+    await processInboundEmail(
+      { ...email, textBody: "", htmlBody: "<p>Tuesday works.</p><p>Thanks!</p>" },
+      "workspace-1",
+    );
+
+    expect(mocks.values).toHaveBeenCalledWith(
+      expect.objectContaining({ direction: "inbound", textBody: "Tuesday works.\nThanks!" }),
+    );
+  });
+
   it("keeps a message without a reply token as an unlinked thread instead of dropping it", async () => {
     // The sender lookup finds nobody.
     mocks.selectResults.push([]);

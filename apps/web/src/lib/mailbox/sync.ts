@@ -219,7 +219,11 @@ async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number;
         if (duplicate) { skipped++; continue; }
         const receivedAt = parsed.date ?? new Date();
         const fromEmail = address(parsed.from) || "unknown@unknown";
-        const participant = fromEmail === config.address.toLowerCase() ? address(parsed.to) : fromEmail;
+        // A message the mailbox itself sent (a synced folder that holds Sent mail) is ours: it reads as
+        // written by the team, is never unread, and never raises an alert.
+        const sentByMailbox = fromEmail === config.address.toLowerCase();
+        const participant = sentByMailbox ? address(parsed.to) : fromEmail;
+        const seen = sentByMailbox || Boolean(message.flags?.has("\\Seen"));
         const references = Array.isArray(parsed.references) ? parsed.references.join(" ") : parsed.references ?? null;
         const threadId = await findOrCreateThread({ workspaceId, mailboxId: config.id, subject: parsed.subject ?? "", participantEmail: participant, inReplyTo: parsed.inReplyTo, references, receivedAt });
         const [owningThread] = await db
@@ -227,7 +231,7 @@ async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number;
           .from(mailThreads)
           .where(and(eq(mailThreads.id, threadId), eq(mailThreads.workspaceId, workspaceId)))
           .limit(1);
-        const [saved] = await db.insert(mailMessages).values({ workspaceId, threadId, candidateId: owningThread?.candidateId ?? null, applicationId: owningThread?.applicationId ?? null, imapUid: message.uid, messageId, inReplyTo: parsed.inReplyTo ?? null, references, direction: "inbound", fromEmail, toEmails: addresses(parsed.to), subject: parsed.subject ?? "(No subject)", textBody: parsed.text ?? "", htmlBody: parsed.html || null, receivedAt, readAt: message.flags?.has("\\Seen") ? receivedAt : null }).returning({ id: mailMessages.id });
+        const [saved] = await db.insert(mailMessages).values({ workspaceId, threadId, candidateId: owningThread?.candidateId ?? null, applicationId: owningThread?.applicationId ?? null, imapUid: message.uid, messageId, inReplyTo: parsed.inReplyTo ?? null, references, direction: sentByMailbox ? "outbound" : "inbound", fromEmail, toEmails: addresses(parsed.to), subject: parsed.subject ?? "(No subject)", textBody: parsed.text ?? "", htmlBody: parsed.html || null, receivedAt, readAt: seen ? receivedAt : null }).returning({ id: mailMessages.id });
         const storedAttachments: Array<Awaited<ReturnType<typeof uploadAttachment>>> = [];
         try {
           for (const attachment of parsed.attachments) {
@@ -245,14 +249,14 @@ async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number;
         }
         await db
           .update(mailThreads)
-          .set({ lastMessageAt: receivedAt, ...(message.flags?.has("\\Seen") ? {} : { unreadCount: sql`${mailThreads.unreadCount} + 1` }) })
+          .set({ lastMessageAt: receivedAt, ...(seen ? {} : { unreadCount: sql`${mailThreads.unreadCount} + 1` }) })
           .where(
             and(
               eq(mailThreads.id, threadId),
               eq(mailThreads.workspaceId, workspaceId),
             ),
           );
-        await notifyTeamOfSyncedMessage({ workspaceId, threadId, messageId: messageId ?? saved.id, fromEmail, mailboxAddress: config.address, subject: parsed.subject ?? "", receivedAt, seen: Boolean(message.flags?.has("\\Seen")) });
+        await notifyTeamOfSyncedMessage({ workspaceId, threadId, messageId: messageId ?? saved.id, fromEmail, mailboxAddress: config.address, subject: parsed.subject ?? "", receivedAt, seen });
         imported++;
       }
       await db.update(mailboxes).set({ uidValidity, lastUid: highestUid, lastSyncedAt: new Date(), lastHealthyAt: new Date(), lastError: nonFatalError }).where(eq(mailboxes.id, config.id));

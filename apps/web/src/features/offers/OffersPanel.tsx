@@ -1,18 +1,8 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  BadgeCheck,
-  CalendarClock,
-  Check,
-  RotateCcw,
-  Send,
-  ShieldCheck,
-  ThumbsDown,
-  X,
-} from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -58,7 +48,6 @@ export function OffersPanel({
   offerSignatureChannel,
   access,
   subject,
-  documentsAction,
 }: {
   /** What the viewer may do. Omitted means everything (the server still checks). */
   access?: { canManage: boolean; canDecide: boolean };
@@ -69,8 +58,6 @@ export function OffersPanel({
   offerSignatureChannel: "email" | "esign" | "native";
   /** Who the offers are for, shown at the top of the offer sheet. */
   subject?: { name: string; avatarUrl?: string | null; stageName?: string | null };
-  /** Secondary action next to "New offer" (e.g. generate an offer letter). */
-  documentsAction?: ReactNode;
 }) {
   const router = useRouter();
   const t = useTranslations("features.offers.offersPanel");
@@ -120,14 +107,11 @@ export function OffersPanel({
 
   return (
     <div className="space-y-4">
-      {(canManage && applications.length > 0) || documentsAction ? (
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {documentsAction}
-          {canManage && applications.length > 0 ? (
-            <Button size="sm" variant="outline" onClick={() => setCreateOpen(true)}>
-              {t("newOffer")}
-            </Button>
-          ) : null}
+      {canManage && applications.length > 0 ? (
+        <div className="flex justify-end">
+          <Button size="sm" onClick={() => setCreateOpen(true)}>
+            {t("createOffer")}
+          </Button>
         </div>
       ) : null}
 
@@ -188,17 +172,14 @@ export function OffersPanel({
                           {needsApproval ? (
                             <Button
                               size="sm"
-                              variant="outline"
                               disabled={isPending}
                               onClick={() => setDialog({ kind: "request", offer })}
                             >
-                              <ShieldCheck className="size-4" />
                               {t("requestApproval")}
                             </Button>
                           ) : (
                             <Button
                               size="sm"
-                              variant="outline"
                               disabled={isPending}
                               onClick={() =>
                                 offerSignatureChannel === "native"
@@ -206,7 +187,6 @@ export function OffersPanel({
                                   : run(() => sendOffer({ offerId: offer.id }), t("sent"))
                               }
                             >
-                              <Send className="size-4" />
                               {t("sendOffer")}
                             </Button>
                           )}
@@ -218,7 +198,6 @@ export function OffersPanel({
                             <>
                               <Button
                                 size="sm"
-                                variant="outline"
                                 disabled={isPending}
                                 onClick={() =>
                                   run(
@@ -227,7 +206,6 @@ export function OffersPanel({
                                   )
                                 }
                               >
-                                <Check className="size-4" />
                                 {t("approve")}
                               </Button>
                               <Button
@@ -236,7 +214,6 @@ export function OffersPanel({
                                 disabled={isPending}
                                 onClick={() => setDialog({ kind: "reject", offer })}
                               >
-                                <X className="size-4" />
                                 {t("reject")}
                               </Button>
                             </>
@@ -263,7 +240,6 @@ export function OffersPanel({
                         <>
                           <Button
                             size="sm"
-                            variant="outline"
                             disabled={isPending}
                             onClick={() =>
                               run(
@@ -272,7 +248,6 @@ export function OffersPanel({
                               )
                             }
                           >
-                            <BadgeCheck className="size-4" />
                             {t("markAccepted")}
                           </Button>
                           <Button
@@ -281,7 +256,6 @@ export function OffersPanel({
                             disabled={isPending}
                             onClick={() => setDialog({ kind: "decline", offer })}
                           >
-                            <ThumbsDown className="size-4" />
                             {t("declined")}
                           </Button>
                         </>
@@ -293,7 +267,6 @@ export function OffersPanel({
                           disabled={isPending}
                           onClick={() => setDialog({ kind: "extend", offer })}
                         >
-                          <CalendarClock className="size-4" />
                           {t("extendDeadline")}
                         </Button>
                       ) : null}
@@ -304,7 +277,6 @@ export function OffersPanel({
                           disabled={isPending}
                           onClick={() => setReissuing(offer)}
                         >
-                          <RotateCcw className="size-4" />
                           {t("reissue")}
                         </Button>
                       ) : null}

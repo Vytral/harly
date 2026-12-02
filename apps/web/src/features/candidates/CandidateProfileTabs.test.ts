@@ -30,10 +30,10 @@ vi.mock("@/features/candidates/AiScoreCard", () => ({
 vi.mock("@/features/candidates/CandidateDetailsPanel", () => ({
   CandidateDetailsPanel: () => createElement("section", { "data-part": "details" }),
 }));
-vi.mock("@/features/candidates/EmailDrawer", () => ({ EmailDrawer: () => null }));
+vi.mock("@/features/candidates/EmailDrawer", () => ({ EmailDrawer: () => null, toComposerTemplates: () => [] }));
 vi.mock("@/features/candidates/EvaluationDialog", () => ({ EvaluationDialog: () => null }));
 vi.mock("@/features/candidates/NoteForm", () => ({ NoteForm: () => null }));
-vi.mock("@/features/candidates/ScheduleDrawer", () => ({ ScheduleDrawer: () => null }));
+vi.mock("@/features/candidates/ScheduleDialog", () => ({ ScheduleDialog: () => null }));
 vi.mock("@/features/documents/GenerateDocumentDialog", () => ({ GenerateDocumentDialog: () => null }));
 vi.mock("@/features/offers/OffersPanel", () => ({ OffersPanel: () => null }));
 vi.mock("@/features/portal/CandidatePortalAccessCard", () => ({

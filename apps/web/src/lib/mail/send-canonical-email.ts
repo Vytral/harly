@@ -60,6 +60,19 @@ export function bareAddress(from: string): string {
   return (match ? match[1]! : from).trim();
 }
 
+/** The `In-Reply-To` and `References` headers of a reply, when it answers a stored message. */
+export function replyThreadingHeaders(
+  input: Pick<SendCanonicalEmailInput, "inReplyTo" | "references">,
+): Record<string, string> | undefined {
+  const inReplyTo = input.inReplyTo?.trim();
+  if (!inReplyTo) return undefined;
+  const references = input.references?.trim();
+  return {
+    "In-Reply-To": inReplyTo,
+    References: references && references.length > 0 ? references : inReplyTo,
+  };
+}
+
 /**
  * The address the message was actually sent from: the per-recruiter identity
  * when one applies, else the workspace provider's From, else the platform
@@ -292,6 +305,8 @@ async function persistAccepted(
       messageId: row.messageId,
       fromEmail,
       toEmails: [input.toEmail],
+      // Who the conversation is with, so the thread can be answered later.
+      participantEmail: input.toEmail,
       direction: "outbound",
       receivedAt: new Date(),
       readAt: new Date(),
@@ -479,6 +494,9 @@ export async function sendCanonicalEmail(
       messageId: row.messageId,
       idempotencyKey: input.idempotencyKey,
       attachments: input.attachments,
+      // A reply carries the headers mail clients thread by, and the candidate's
+      // answer comes back referencing this message.
+      headers: replyThreadingHeaders(input),
     });
     providerMessageId = provider.messageId ?? row.messageId;
     sentFrom = provider.from;
