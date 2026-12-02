@@ -36,6 +36,7 @@ export type DuplicateCheckInput = {
 const SYSTEM_PROMPT =
   "You are a data deduplication expert reviewing candidate profiles. " +
   "For each suspect candidate, determine if they are likely the same person as the target. " +
+  "Every suspect already has the same full name as the target, which alone is weak evidence: keep a suspect only when headline, skills, email or other details point to the same person. " +
   "Return only matches with confidence 'high' (near-certain same person) or 'medium' (probable same person). " +
   "Omit suspects that are clearly different people. " +
   "`reason` should be a short phrase explaining the match signal (e.g. 'Same name and email domain', 'Identical skills and headline'). " +

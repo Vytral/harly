@@ -85,7 +85,8 @@ import {
   getWorkspaceBlindFeedbackEnabled,
   splitVisibleScorecards,
 } from "@/features/scorecards/visibility";
-import { escapeLikePattern } from "@/features/search/patterns";
+import { findDuplicateSuspects } from "@/features/candidates/duplicate-candidates";
+import type { DuplicateReason } from "@/features/candidates/duplicate-signals";
 import { rejectionReasonLabels } from "@/features/rejection-reasons/data";
 import { rejectionReasonLabel } from "@/features/rejection-reasons/shared";
 import { stageEnteredAtSql } from "@/features/pipeline/sla-sql";
@@ -2932,48 +2933,33 @@ export type SuspectCandidate = {
   candidateId: string;
   fullName: string;
   email: string;
+  confidence: "high" | "medium";
+  reasons: DuplicateReason[];
 };
 
-/** Fuzzy name match , heuristic only, no AI. Used for the profile banner. */
+/**
+ * Candidates that share an email, phone, profile link or full name with this
+ * one (see `assessDuplicate`), without AI. Used for the profile banner. Pairs
+ * marked "not a duplicate" and candidates outside the caller's role scope never
+ * appear.
+ */
 export async function findSuspectDuplicates(
   candidateId: string,
-  firstName: string,
-  lastName: string,
   workspaceId: string,
 ): Promise<SuspectCandidate[]> {
-  const { ilike, ne, sql: drizzleSql } = await import("drizzle-orm");
-
-  const nameConditions = [
-    firstName.trim() ? ilike(candidates.firstName, `%${escapeLikePattern(firstName.trim())}%`) : undefined,
-    lastName.trim() ? ilike(candidates.lastName, `%${escapeLikePattern(lastName.trim())}%`) : undefined,
-  ].filter((condition): condition is NonNullable<typeof condition> => Boolean(condition));
-  if (nameConditions.length === 0) return [];
-
-  // Names of candidates outside the caller's role scope must not surface here.
   const actor = await resolveSearchActor();
   if (actor.workspaceId !== workspaceId) return [];
 
-  const rows = await db
-    .select({
-      candidateId: candidates.id,
-      fullName: drizzleSql<string>`concat(${candidates.firstName}, ' ', ${candidates.lastName})`,
-      email: candidates.email,
-    })
-    .from(candidates)
-    .where(
-      and(
-        eq(candidates.workspaceId, workspaceId),
-        ne(candidates.id, candidateId),
-        isNull(candidates.deletedAt),
-        candidateScopeSql(actor, candidates.id),
-        or(...nameConditions),
-      ),
-    )
-    .limit(5);
-
-  return rows.map((r) => ({
-    candidateId: r.candidateId,
-    fullName: r.fullName,
-    email: r.email,
+  const found = await findDuplicateSuspects({
+    workspaceId,
+    candidateId,
+    scope: candidateScopeSql(actor, candidates.id),
+  });
+  return (found?.suspects ?? []).map(({ candidate, assessment }) => ({
+    candidateId: candidate.id,
+    fullName: `${candidate.firstName} ${candidate.lastName}`,
+    email: candidate.email,
+    confidence: assessment.confidence,
+    reasons: assessment.reasons,
   }));
 }

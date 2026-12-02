@@ -4413,18 +4413,24 @@
         "tryDownload": "Versuche stattdessen, die Datei herunterzuladen."
       },
       "DuplicateDetectionCard": {
-        "possibleDuplicates": "Mögliche Duplikate",
-        "likelyDuplicate": "Wahrscheinliches Duplikat",
-        "possibleMatch": "Mögliche Übereinstimmung",
-        "similarNames": "{count, plural, one {# Kandidat:in mit ähnlichem Namen existiert in deinem Arbeitsbereich.} other {# Kandidat:innen mit ähnlichen Namen existieren in deinem Arbeitsbereich.}}",
+        "possibleDuplicates": "{count, plural, one {Mögliches doppeltes Profil} other {Mögliche doppelte Profile}}",
+        "likelyDuplicate": "Wahrscheinlich doppelt",
+        "possibleMatch": "Mögliches Duplikat",
         "verifyWithAi": "Mit KI prüfen",
         "checking": "Wird geprüft",
-        "viewCandidate": "{name} anzeigen",
-        "sharedIdentity": "Gemeinsame Identität: {signals}.",
-        "signals": {
-          "email": "dieselbe E-Mail-Adresse",
-          "phone": "dieselbe Telefonnummer",
-          "linkedin": "dasselbe LinkedIn-Profil"
+        "notDuplicate": "Kein Duplikat",
+        "undo": "Rückgängig",
+        "markedNotDuplicate": "Als Nicht-Duplikat von {name} markiert.",
+        "dismissedToast": "{name} wird nicht mehr als Duplikat vorgeschlagen.",
+        "restoredToast": "{name} kann wieder als Duplikat vorgeschlagen werden.",
+        "reasons": {
+          "email": "Gleiche E-Mail-Adresse",
+          "phone": "Gleiche Telefonnummer",
+          "linkedin": "Gleiches LinkedIn-Profil",
+          "github": "Gleiches GitHub-Profil",
+          "name": "Gleicher Name",
+          "location": "Gleicher Standort",
+          "headline": "Gleiche Kurzbeschreibung"
         }
       },
       "DurationInput": {
@@ -12989,6 +12995,11 @@
         },
         "capCandidates": "Dieser Import überschreitet {limit, number} Kandidaten. Wende dich an den Support, um eine Migration in Etappen durchzuführen.",
         "capOpportunities": "Dieser Import überschreitet {limit, number} Opportunities. Wende dich an den Support, um eine Migration in Etappen durchzuführen."
+      },
+      "duplicates": {
+        "invalidRequest": "Ungültige Anfrage.",
+        "noPermission": "Du darfst Duplikat-Entscheidungen für diese Kandidaten nicht ändern.",
+        "notFound": "Einer der Kandidaten existiert nicht mehr."
       }
     },
     "evaluations": {

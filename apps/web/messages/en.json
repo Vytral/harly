@@ -4413,18 +4413,24 @@
         "tryDownload": "Try downloading the file instead."
       },
       "DuplicateDetectionCard": {
-        "possibleDuplicates": "Possible duplicate candidates",
+        "possibleDuplicates": "{count, plural, one {Possible duplicate candidate} other {Possible duplicate candidates}}",
         "likelyDuplicate": "Likely duplicate",
-        "possibleMatch": "Possible match",
-        "similarNames": "{count, plural, one {# candidate with a similar name exists in your workspace.} other {# candidates with similar names exist in your workspace.}}",
+        "possibleMatch": "Possible duplicate",
         "verifyWithAi": "Verify with AI",
         "checking": "Checking",
-        "viewCandidate": "View {name}",
-        "sharedIdentity": "Shared identity: {signals}.",
-        "signals": {
-          "email": "same email",
-          "phone": "same phone number",
-          "linkedin": "same LinkedIn profile"
+        "notDuplicate": "Not a duplicate",
+        "undo": "Undo",
+        "markedNotDuplicate": "Marked as not a duplicate of {name}.",
+        "dismissedToast": "{name} will not be suggested as a duplicate again.",
+        "restoredToast": "{name} can be suggested as a duplicate again.",
+        "reasons": {
+          "email": "Same email",
+          "phone": "Same phone number",
+          "linkedin": "Same LinkedIn profile",
+          "github": "Same GitHub profile",
+          "name": "Same name",
+          "location": "Same location",
+          "headline": "Same headline"
         }
       },
       "DurationInput": {
@@ -12989,6 +12995,11 @@
         },
         "capCandidates": "This import exceeds {limit, number} candidates. Contact support to run a staged migration.",
         "capOpportunities": "This import exceeds {limit, number} opportunities. Contact support to run a staged migration."
+      },
+      "duplicates": {
+        "invalidRequest": "Invalid request.",
+        "noPermission": "You do not have permission to change duplicate decisions for these candidates.",
+        "notFound": "One of the candidates no longer exists."
       }
     },
     "evaluations": {
