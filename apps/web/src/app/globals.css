@@ -1135,6 +1135,19 @@ html body[data-scroll-locked] {
   padding-right: 0 !important;
 }
 
+/* The lock sets overflow: hidden on <body>. Browsers only hand that to the
+   viewport while <html> has overflow: visible, and <html> carries
+   overflow-x: clip, so <body> became a scroll container itself: the sticky
+   header scrolled away with the page and vanished whenever a menu, select or
+   dialog opened. Put the lock on <html> (the viewport) and leave <body> alone,
+   so the page keeps its scroll position and position: sticky keeps working. */
+html:has(body[data-scroll-locked]) {
+  overflow: hidden;
+}
+html body[data-scroll-locked] {
+  overflow: visible !important;
+}
+
 /* iOS Safari zooms the whole page when a focused field is under 16px and never
    zooms back out, which looks like a broken layout. Phones only: desktop keeps
    its denser sizes. Unlayered on purpose so it wins over text-sm/text-xs. */
