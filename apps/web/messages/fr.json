@@ -1447,22 +1447,22 @@
       "clear": "Effacer",
       "jobTitle": "Intitulé du poste",
       "created": "Créé le",
-      "pendingCandidates": "Candidatures en attente",
-      "candidates": "Candidatures",
       "actions": "Actions",
-      "active": "{count, plural, one {# actif} other {# actifs}}",
-      "nonePending": "Aucun en attente",
-      "newCandidates": "{count, plural, one {+# nouvelle candidature} other {+# nouvelles candidatures}}",
       "candidateCounts": "{total, plural, one {# candidature} other {# candidatures}} ; {active} actives",
-      "candidatesActive": "candidatures actives",
       "noMatches": "Aucun emploi ne correspond aux filtres.",
       "clearFilters": "Effacer les filtres",
       "draft": "Brouillon",
       "open": "Ouvert",
       "closed": "Fermé",
-      "hired": "{hired}/{openings} embauchés",
       "jobSingular": "poste",
-      "jobPlural": "postes"
+      "jobPlural": "postes",
+      "activeColumn": "Actives",
+      "newColumn": "Nouvelles (7 j)",
+      "offerColumn": "En offre",
+      "hiresColumn": "Embauches",
+      "recruiter": "Recruteur",
+      "unassigned": "Non assigné",
+      "hires": "{hired} sur {openings}"
     },
     "list": {
       "title": "Emplois",
@@ -1482,7 +1482,9 @@
       "emptyDescription": "Créez votre premier poste. Harly ajoute automatiquement les étapes de recrutement par défaut.",
       "loadError": "Impossible de charger les emplois",
       "loading": "Chargement…",
-      "applications": "Candidatures"
+      "applications": "Candidatures",
+      "all": "Tous les postes",
+      "views": "Vues des postes"
     },
     "actions": {
       "publicLinkCopied": "Lien public copié.",
@@ -1663,8 +1665,7 @@
       "generationFailed": "La génération par l’IA a échoué. Réessayez."
     },
     "identity": {
-      "deleted": "Supprimé {time}",
-      "noLocation": "Aucun lieu indiqué"
+      "deleted": "Supprimé {time}"
     },
     "departmentCombobox": {
       "selectOrCreate": "Choisir ou créer un service",

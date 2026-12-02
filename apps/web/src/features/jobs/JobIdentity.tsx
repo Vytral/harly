@@ -3,25 +3,25 @@ import { useFormatter, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 /**
- * Job title + "Department · Location" line for list rows. No row icon: the
- * same briefcase on every row carried no information (DESIGN.md, Icons).
+ * Job title plus one quiet meta line (department · location · workplace ·
+ * type, from `jobMeta`) for list rows. No row icon: the same briefcase on
+ * every row carried no information (DESIGN.md, Icons). A trashed job leads
+ * its meta line with when it was deleted.
  */
 export function JobIdentity({
   title,
-  department,
-  location,
+  meta,
   deletedAt,
   muted = false,
 }: {
   title: string;
-  department: string | null;
-  location: string | null;
+  meta: string[];
   deletedAt?: Date | null;
   muted?: boolean;
 }) {
   const t = useTranslations("jobs.identity");
   const format = useFormatter();
-  const place = [department, location].filter(Boolean).join(" · ");
+  const parts = deletedAt ? [t("deleted", { time: format.relativeTime(deletedAt) }), ...meta] : meta;
   return (
     <span className="block min-w-0">
       <span
@@ -32,8 +32,8 @@ export function JobIdentity({
       >
         {title}
       </span>
-      <span className="mt-0.5 block truncate text-caption text-soft-ink">
-        {deletedAt ? t("deleted", { time: format.relativeTime(deletedAt) }) : place || t("noLocation")}
+      <span className="mt-0.5 block truncate text-caption text-soft-ink" title={parts.join(" · ")}>
+        {parts.join(" · ")}
       </span>
     </span>
   );

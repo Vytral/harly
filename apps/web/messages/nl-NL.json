@@ -1447,22 +1447,22 @@
       "clear": "Wissen",
       "jobTitle": "Vacaturetitel",
       "created": "Aangemaakt",
-      "pendingCandidates": "Sollicitaties in afwachting",
-      "candidates": "Sollicitaties",
       "actions": "Acties",
-      "active": "{count, plural, one {# actief} other {# actief}}",
-      "nonePending": "Geen in behandeling",
-      "newCandidates": "{count, plural, one {+# nieuwe sollicitatie} other {+# nieuwe sollicitaties}}",
       "candidateCounts": "{total, plural, one {# sollicitatie} other {# sollicitaties}}; {active} actief",
-      "candidatesActive": "sollicitaties actief",
       "noMatches": "Geen vacatures gevonden met deze filters.",
       "clearFilters": "Filters wissen",
       "draft": "Concept",
       "open": "Open",
       "closed": "Gesloten",
-      "hired": "{hired}/{openings} aangenomen",
       "jobSingular": "vacature",
-      "jobPlural": "vacatures"
+      "jobPlural": "vacatures",
+      "activeColumn": "Actief",
+      "newColumn": "Nieuw (7d)",
+      "offerColumn": "Met aanbod",
+      "hiresColumn": "Aannames",
+      "recruiter": "Recruiter",
+      "unassigned": "Niet toegewezen",
+      "hires": "{hired} van {openings}"
     },
     "list": {
       "title": "Vacatures",
@@ -1482,7 +1482,9 @@
       "emptyDescription": "Maak je eerste vacature aan. Harly voegt automatisch de standaardfasen voor werving toe.",
       "loadError": "Vacatures konden niet worden geladen",
       "loading": "Laden…",
-      "applications": "Sollicitaties"
+      "applications": "Sollicitaties",
+      "all": "Alle vacatures",
+      "views": "Vacatureweergaven"
     },
     "actions": {
       "publicLinkCopied": "Openbare link gekopieerd.",
@@ -1663,8 +1665,7 @@
       "generationFailed": "AI-generatie is mislukt. Probeer het opnieuw."
     },
     "identity": {
-      "deleted": "Verwijderd {time}",
-      "noLocation": "Geen locatie ingesteld"
+      "deleted": "Verwijderd {time}"
     },
     "departmentCombobox": {
       "selectOrCreate": "Afdeling kiezen of maken",
