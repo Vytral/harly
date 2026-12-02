@@ -18,6 +18,7 @@ import {
   updateCandidateProfile,
 } from "@/features/candidates/actions";
 import { detectCandidateDuplicatesAction, generateAiEvaluationAction } from "@/features/candidates/ai-actions";
+import { describeReasons } from "@/features/candidates/duplicate-signals";
 import {
   findSuspectDuplicates,
   getCandidateProfile,
@@ -649,17 +650,17 @@ const candidatesFindDuplicates = defineMcpTool({
   name: "candidates_find_duplicates",
   title: "Find duplicate candidates",
   description:
-    "Look for other candidate records that may be the same person. method 'name_match' (default) is a quick name check with no AI; method 'ai' compares names, email, phone, LinkedIn and profile with the workspace AI model and returns high/medium confidence with a reason (needs AI configured; the candidate's profile is sent to the workspace's AI provider). Both need workspace-wide candidate access. Harly has no merge action: after a human confirms a duplicate, copy what matters and move the extra record to the trash with candidates_trash.",
+    "Look for other candidate records that may be the same person. method 'name_match' (default) is a quick rule-based check with no AI: same email, phone or profile link (high confidence) or the same first and last name (medium); a shared first or last name alone never matches, and pairs a recruiter marked \"not a duplicate\" are skipped; method 'ai' compares names, email, phone, LinkedIn and profile with the workspace AI model and returns high/medium confidence with a reason (needs AI configured; the candidate's profile is sent to the workspace's AI provider). Both need workspace-wide candidate access. Harly has no merge action: after a human confirms a duplicate, copy what matters and move the extra record to the trash with candidates_trash.",
   group: "candidates",
   scope: "candidates:read",
   permission: "candidates:view",
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   input: z.object({
     candidateId: candidateIdField,
-    method: z.enum(["name_match", "ai"]).default("name_match").describe("name_match = fast name heuristic; ai = AI comparison with confidence and reason."),
+    method: z.enum(["name_match", "ai"]).default("name_match").describe("name_match = fast rule-based check (email, phone, profile link, full name); ai = AI comparison with confidence and reason."),
   }),
   async run(input, ctx) {
-    const profile = await loadProfile(input.candidateId);
+    await loadProfile(input.candidateId);
     if (input.method === "ai") {
       await guard(() => requireCandidatePermission("collab:write", input.candidateId));
       const result = await detectCandidateDuplicatesAction({ candidateId: input.candidateId });
@@ -681,7 +682,7 @@ const candidatesFindDuplicates = defineMcpTool({
       throw new McpToolError("Duplicate checks need workspace-wide candidate access.", "forbidden");
     }
     const matches = await guard(() =>
-      findSuspectDuplicates(input.candidateId, profile.candidate.firstName, profile.candidate.lastName, ctx.workspaceId),
+      findSuspectDuplicates(input.candidateId, ctx.workspaceId),
     );
     return {
       method: "name_match" as const,
@@ -689,6 +690,8 @@ const candidatesFindDuplicates = defineMcpTool({
         candidateId: match.candidateId,
         name: match.fullName,
         email: match.email,
+        confidence: match.confidence,
+        reason: describeReasons(match.reasons),
         url: candidateUrl(ctx.appOrigin, match.candidateId),
       })),
     };

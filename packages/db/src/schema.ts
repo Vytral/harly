@@ -4059,6 +4059,47 @@ export const jobEmbeddings = pgTable(
   ],
 );
 
+// Candidate pairs a recruiter confirmed are different people. The duplicate
+// detector never suggests a dismissed pair again. The pair is stored once,
+// ordered (candidate_a_id < candidate_b_id) so either side finds it. Undoing
+// the decision deletes the row.
+export const candidateDuplicateDismissals = pgTable(
+  "candidate_duplicate_dismissals",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    candidateAId: uuid("candidate_a_id")
+      .notNull()
+      .references(() => candidates.id, { onDelete: "cascade" }),
+    candidateBId: uuid("candidate_b_id")
+      .notNull()
+      .references(() => candidates.id, { onDelete: "cascade" }),
+    dismissedById: text("dismissed_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("candidate_duplicate_dismissals_pair_uidx").on(
+      table.workspaceId,
+      table.candidateAId,
+      table.candidateBId,
+    ),
+    index("candidate_duplicate_dismissals_b_idx").on(
+      table.workspaceId,
+      table.candidateBId,
+    ),
+    check(
+      "candidate_duplicate_dismissals_order_check",
+      sql`${table.candidateAId} < ${table.candidateBId}`,
+    ),
+  ],
+);
+
 // Candidate tags
 export const candidateTags = pgTable(
   "candidate_tags",

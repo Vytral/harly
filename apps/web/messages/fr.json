@@ -4413,18 +4413,24 @@
         "tryDownload": "Essayez plutôt de télécharger le fichier."
       },
       "DuplicateDetectionCard": {
-        "possibleDuplicates": "Doublons possibles",
+        "possibleDuplicates": "{count, plural, one {Doublon possible} other {Doublons possibles}}",
         "likelyDuplicate": "Doublon probable",
-        "possibleMatch": "Correspondance possible",
-        "similarNames": "{count, plural, one {# candidat au nom similaire existe dans votre espace de travail.} other {# candidats aux noms similaires existent dans votre espace de travail.}}",
+        "possibleMatch": "Doublon possible",
         "verifyWithAi": "Vérifier avec l’IA",
         "checking": "Vérification",
-        "viewCandidate": "Voir {name}",
-        "sharedIdentity": "Identité commune : {signals}.",
-        "signals": {
-          "email": "même adresse e-mail",
-          "phone": "même numéro de téléphone",
-          "linkedin": "même profil LinkedIn"
+        "notDuplicate": "Pas un doublon",
+        "undo": "Annuler",
+        "markedNotDuplicate": "Marqué comme n’étant pas un doublon de {name}.",
+        "dismissedToast": "{name} ne sera plus suggéré comme doublon.",
+        "restoredToast": "{name} pourra de nouveau être suggéré comme doublon.",
+        "reasons": {
+          "email": "Même adresse e-mail",
+          "phone": "Même numéro de téléphone",
+          "linkedin": "Même profil LinkedIn",
+          "github": "Même profil GitHub",
+          "name": "Même nom",
+          "location": "Même lieu",
+          "headline": "Même titre"
         }
       },
       "DurationInput": {
@@ -12989,6 +12995,11 @@
         },
         "capCandidates": "Cet import dépasse {limit, number} candidats. Contactez le support pour effectuer une migration par étapes.",
         "capOpportunities": "Cet import dépasse {limit, number} opportunités. Contactez le support pour effectuer une migration par étapes."
+      },
+      "duplicates": {
+        "invalidRequest": "Demande non valide.",
+        "noPermission": "Vous n’avez pas l’autorisation de modifier les décisions sur les doublons de ces candidats.",
+        "notFound": "L’un des candidats n’existe plus."
       }
     },
     "evaluations": {

@@ -4413,18 +4413,24 @@
         "tryDownload": "Probeer in plaats daarvan het bestand te downloaden."
       },
       "DuplicateDetectionCard": {
-        "possibleDuplicates": "Mogelijke dubbele kandidaten",
+        "possibleDuplicates": "{count, plural, one {Mogelijke dubbele kandidaat} other {Mogelijke dubbele kandidaten}}",
         "likelyDuplicate": "Waarschijnlijk dubbel",
-        "possibleMatch": "Mogelijke overeenkomst",
-        "similarNames": "{count, plural, one {# kandidaat met een vergelijkbare naam staat in je werkruimte.} other {# kandidaten met vergelijkbare namen staan in je werkruimte.}}",
+        "possibleMatch": "Mogelijk dubbel",
         "verifyWithAi": "Controleren met AI",
         "checking": "Controleren",
-        "viewCandidate": "{name} bekijken",
-        "sharedIdentity": "Gedeelde identiteit: {signals}.",
-        "signals": {
-          "email": "zelfde e-mailadres",
-          "phone": "zelfde telefoonnummer",
-          "linkedin": "zelfde LinkedIn-profiel"
+        "notDuplicate": "Geen dubbel",
+        "undo": "Ongedaan maken",
+        "markedNotDuplicate": "Gemarkeerd als geen duplicaat van {name}.",
+        "dismissedToast": "{name} wordt niet meer als duplicaat voorgesteld.",
+        "restoredToast": "{name} kan weer als duplicaat worden voorgesteld.",
+        "reasons": {
+          "email": "Hetzelfde e-mailadres",
+          "phone": "Hetzelfde telefoonnummer",
+          "linkedin": "Hetzelfde LinkedIn-profiel",
+          "github": "Hetzelfde GitHub-profiel",
+          "name": "Dezelfde naam",
+          "location": "Dezelfde locatie",
+          "headline": "Dezelfde kopregel"
         }
       },
       "DurationInput": {
@@ -12989,6 +12995,11 @@
         },
         "capCandidates": "Deze import overschrijdt {limit, number} kandidaten. Neem contact op met support om een migratie in fases uit te voeren.",
         "capOpportunities": "Deze import overschrijdt {limit, number} opportunities. Neem contact op met support om een migratie in fases uit te voeren."
+      },
+      "duplicates": {
+        "invalidRequest": "Ongeldig verzoek.",
+        "noPermission": "Je hebt geen toestemming om duplicaatbeslissingen voor deze kandidaten te wijzigen.",
+        "notFound": "Een van de kandidaten bestaat niet meer."
       }
     },
     "evaluations": {

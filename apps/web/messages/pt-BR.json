@@ -4413,18 +4413,24 @@
         "tryDownload": "Tente baixar o arquivo."
       },
       "DuplicateDetectionCard": {
-        "possibleDuplicates": "Possíveis candidatos duplicados",
-        "likelyDuplicate": "Provável duplicata",
-        "possibleMatch": "Possível correspondência",
-        "similarNames": "{count, plural, one {# candidato com nome semelhante existe no seu espaço de trabalho.} other {# candidatos com nomes semelhantes existem no seu espaço de trabalho.}}",
+        "possibleDuplicates": "{count, plural, one {Possível candidato duplicado} other {Possíveis candidatos duplicados}}",
+        "likelyDuplicate": "Provável duplicado",
+        "possibleMatch": "Possível duplicado",
         "verifyWithAi": "Verificar com IA",
         "checking": "Verificando",
-        "viewCandidate": "Ver {name}",
-        "sharedIdentity": "Identidade compartilhada: {signals}.",
-        "signals": {
-          "email": "mesmo e-mail",
-          "phone": "mesmo número de telefone",
-          "linkedin": "mesmo perfil do LinkedIn"
+        "notDuplicate": "Não é duplicado",
+        "undo": "Desfazer",
+        "markedNotDuplicate": "Marcado como não duplicado de {name}.",
+        "dismissedToast": "{name} não será sugerido novamente como duplicado.",
+        "restoredToast": "{name} poderá voltar a ser sugerido como duplicado.",
+        "reasons": {
+          "email": "Mesmo e-mail",
+          "phone": "Mesmo número de telefone",
+          "linkedin": "Mesmo perfil do LinkedIn",
+          "github": "Mesmo perfil do GitHub",
+          "name": "Mesmo nome",
+          "location": "Mesma localização",
+          "headline": "Mesmo título"
         }
       },
       "DurationInput": {
@@ -12989,6 +12995,11 @@
         },
         "capCandidates": "Esta importação excede {limit, number} candidatos. Fale com o suporte para fazer uma migração em etapas.",
         "capOpportunities": "Esta importação excede {limit, number} oportunidades. Fale com o suporte para fazer uma migração em etapas."
+      },
+      "duplicates": {
+        "invalidRequest": "Solicitação inválida.",
+        "noPermission": "Você não tem permissão para alterar decisões de duplicados destes candidatos.",
+        "notFound": "Um dos candidatos não existe mais."
       }
     },
     "evaluations": {

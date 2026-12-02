@@ -23,6 +23,7 @@ import { ReferCandidateDrawer } from "@/features/candidates/referrals/ReferCandi
 import { DuplicateDetectionCard } from "@/features/candidates/DuplicateDetectionCard";
 import { IdentityShield, Redact } from "@/features/candidates/IdentityShield";
 import { getCandidateProfile, findSuspectDuplicates } from "@/features/candidates/data";
+import { listDismissedDuplicates } from "@/features/candidates/duplicate-dismissals";
 import { parseCandidateNavigation } from "@/features/candidates/origin";
 import { getCandidatePageNavigation } from "@/features/candidates/queue-neighbors";
 import { CandidateQueueNavigationProvider } from "@/features/candidates/queue-navigation-context";
@@ -222,14 +223,10 @@ export default async function CandidateDetailPage({
     gravatarEnabled,
   });
 
-  const [suspectCandidates, stagesByJob] = await Promise.all([
-    // Fuzzy duplicate check (heuristic only, no AI at load time)
-    findSuspectDuplicates(
-      candidate.id,
-      candidate.firstName,
-      candidate.lastName,
-      workspaceId,
-    ),
+  const [suspectCandidates, dismissedDuplicates, stagesByJob] = await Promise.all([
+    // Rule-based duplicate check (same email, phone, profile or full name; no AI at load time)
+    findSuspectDuplicates(candidate.id, workspaceId),
+    listDismissedDuplicates(candidate.id, workspaceId),
     // One query for the pipelines of every job the candidate applied to.
     listActiveStagesForJobs(applications.map((application) => application.jobId)),
   ]);
@@ -530,8 +527,10 @@ export default async function CandidateDetailPage({
             candidateId={candidate.id}
             candidateName={fullName}
             suspects={suspectCandidates}
+            dismissed={dismissedDuplicates}
             aiConfigured={aiConfigured}
             canMerge={canEditCandidates && canDeleteCandidates}
+            canDismiss={canEditCandidates}
           />
 
           <CandidateProfileTabs

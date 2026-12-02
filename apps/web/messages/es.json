@@ -4413,18 +4413,24 @@
         "tryDownload": "Intenta descargar el archivo en su lugar."
       },
       "DuplicateDetectionCard": {
-        "possibleDuplicates": "Posibles candidatos duplicados",
-        "likelyDuplicate": "Duplicado probable",
-        "possibleMatch": "Posible coincidencia",
-        "similarNames": "{count, plural, one {# candidato con un nombre parecido existe en tu espacio de trabajo.} other {# candidatos con nombres parecidos existen en tu espacio de trabajo.}}",
+        "possibleDuplicates": "{count, plural, one {Posible candidato duplicado} other {Posibles candidatos duplicados}}",
+        "likelyDuplicate": "Probable duplicado",
+        "possibleMatch": "Posible duplicado",
         "verifyWithAi": "Verificar con IA",
-        "checking": "Verificando",
-        "viewCandidate": "Ver a {name}",
-        "sharedIdentity": "Identidad compartida: {signals}.",
-        "signals": {
-          "email": "mismo correo electrónico",
-          "phone": "mismo número de teléfono",
-          "linkedin": "mismo perfil de LinkedIn"
+        "checking": "Comprobando",
+        "notDuplicate": "No es un duplicado",
+        "undo": "Deshacer",
+        "markedNotDuplicate": "Marcado como no duplicado de {name}.",
+        "dismissedToast": "{name} no se volverá a sugerir como duplicado.",
+        "restoredToast": "{name} podrá volver a sugerirse como duplicado.",
+        "reasons": {
+          "email": "Mismo correo electrónico",
+          "phone": "Mismo número de teléfono",
+          "linkedin": "Mismo perfil de LinkedIn",
+          "github": "Mismo perfil de GitHub",
+          "name": "Mismo nombre",
+          "location": "Misma ubicación",
+          "headline": "Mismo titular"
         }
       },
       "DurationInput": {
@@ -12989,6 +12995,11 @@
         },
         "capCandidates": "Esta importación supera los {limit, number} candidatos. Contacta con soporte para hacer una migración por fases.",
         "capOpportunities": "Esta importación supera las {limit, number} oportunidades. Contacta con soporte para hacer una migración por fases."
+      },
+      "duplicates": {
+        "invalidRequest": "Solicitud no válida.",
+        "noPermission": "No tienes permiso para cambiar las decisiones sobre duplicados de estos candidatos.",
+        "notFound": "Uno de los candidatos ya no existe."
       }
     },
     "evaluations": {
