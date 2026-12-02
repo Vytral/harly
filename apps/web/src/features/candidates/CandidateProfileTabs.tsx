@@ -17,7 +17,7 @@ import { CandidateDetailsPanel } from "@/features/candidates/CandidateDetailsPan
 import { EmailDrawer } from "@/features/candidates/EmailDrawer";
 import { EvaluationDialog } from "@/features/candidates/EvaluationDialog";
 import { NoteForm } from "@/features/candidates/NoteForm";
-import { ScheduleDrawer } from "@/features/candidates/ScheduleDrawer";
+import { ScheduleDialog } from "@/features/candidates/ScheduleDialog";
 import { GenerateDocumentDialog } from "@/features/documents/GenerateDocumentDialog";
 import { OffersPanel } from "@/features/offers/OffersPanel";
 import { Button } from "@/components/ui/button";
@@ -228,7 +228,7 @@ export function CandidateProfileTabs({
       <TabsContent value="interviews" className="mt-4 space-y-3">
         {maySchedule ? (
         <div className="flex justify-end">
-          <ScheduleDrawer
+          <ScheduleDialog
             candidateId={candidateId}
             workspaceId={workspaceId}
             candidateName={candidateName}

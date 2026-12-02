@@ -125,7 +125,7 @@ test.describe("candidate-to-hire native signing flow", () => {
     await moveTo("Screening", STAGE_IDS[1]);
     await moveTo("Interview", STAGE_IDS[2]);
 
-    // Schedule the interview through the dashboard drawer, not by inserting an
+    // Schedule the interview through the dashboard dialog, not by inserting an
     // interview row. At an Interview stage with nothing booked, scheduling is
     // the header's next step. Date/time are local browser values, picked with
     // the date picker (keyboard: today + 2 days) and the time select.
@@ -134,32 +134,32 @@ test.describe("candidate-to-hire native signing flow", () => {
       .last();
     await expect(scheduleButton).toBeVisible();
     await scheduleButton.click();
-    const scheduleDrawer = page.getByRole("dialog").last();
+    const scheduleDialog = page.getByRole("dialog").last();
     await expect(
-      scheduleDrawer.getByRole("heading", { name: "Schedule interview" }),
+      scheduleDialog.getByRole("heading", { name: "Schedule interview" }),
     ).toBeVisible();
-    await scheduleDrawer.locator("#schedule-date").click();
+    await scheduleDialog.locator("#schedule-date").click();
     const calendar = page.getByRole("dialog", { name: "Choose a date" });
     await expect(calendar).toBeVisible();
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Enter");
     await expect(calendar).toBeHidden();
-    await scheduleDrawer.locator("#schedule-time").click();
+    await scheduleDialog.locator("#schedule-time").click();
     await page.getByRole("option", { name: /^10:30/ }).click();
-    await scheduleDrawer
+    await scheduleDialog
       .locator("#schedule-location")
       .fill("https://meet.example.test/harly-e2e");
-    await scheduleDrawer
+    await scheduleDialog
       .locator("#schedule-notes")
       .fill("E2E product sense interview");
-    await scheduleDrawer
+    await scheduleDialog
       .getByRole("button", { name: "Schedule", exact: true })
       .click();
     await expect
       .poll(async () => Boolean((await readHiringState()).interview), {
         timeout: 30_000,
-        message: "interview was not persisted from the dashboard drawer",
+        message: "interview was not persisted from the dashboard dialog",
       })
       .toBe(true);
     state = await readHiringState();

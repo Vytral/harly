@@ -56,10 +56,10 @@ import type { TemplateValues } from "@/features/email-templates/interpolate";
 import { EvaluationDialog } from "@/features/candidates/EvaluationDialog";
 import { PdfViewer } from "@/features/candidates/PdfViewer";
 import {
-  ScheduleDrawer,
+  ScheduleDialog,
   type ScheduleCalConfig,
   type ScheduleMemberOption,
-} from "@/features/candidates/ScheduleDrawer";
+} from "@/features/candidates/ScheduleDialog";
 import { trashCandidateAction } from "@/features/candidates/actions";
 import { useCandidatePool } from "@/features/pool/CandidatePoolButton";
 import { RejectDialog } from "@/features/rejection-reasons/RejectDialog";
@@ -521,7 +521,7 @@ export function CandidateActionBar({
       </span>
       {maySchedule ? (
         <span ref={scheduleRef} className="hidden">
-          <ScheduleDrawer
+          <ScheduleDialog
             candidateId={candidate.id}
             workspaceId={candidate.workspaceId}
             candidateName={name}

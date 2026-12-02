@@ -61,7 +61,7 @@ vi.mock("@/features/candidates/use-application-decisions", () => ({
 vi.mock("@/features/offers/OfferDrawer", () => ({ OfferDrawer: () => null }));
 vi.mock("@/features/applications/HireWithoutOfferDialog", () => ({ HireWithoutOfferDialog: () => null }));
 vi.mock("@/features/candidates/PdfViewer", () => ({ PdfViewer: () => null }));
-vi.mock("@/features/candidates/ScheduleDrawer", () => ({ ScheduleDrawer: () => null }));
+vi.mock("@/features/candidates/ScheduleDialog", () => ({ ScheduleDialog: () => null }));
 vi.mock("@/features/candidates/actions", () => ({
   trashCandidateAction: vi.fn(),
 }));
