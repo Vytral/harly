@@ -42,6 +42,7 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - **Career site language.** Choose the career site's language in the career page builder (Template → Language). The career page, job pages, application form and its validation, legal pages, cookie banner and embed widget use it for every visitor. Existing career pages stay English; starting text for new or reset pages comes in the chosen language.
 - The staff sign-in and invite-only sign-up screens show "Looking for a job? See open positions" when the career page is published.
 - Dashboard stage moves can email the candidate on request: choosing a stage that suggests an update email asks first, with "Email the candidate" off by default; board drops offer "Email candidate" on the confirmation toast; bulk moves have a checkbox.
+- "Not a duplicate" on the duplicate-candidate alert remembers the decision for that pair, and it can be undone from the candidate page.
 
 ### Changed
 
@@ -93,6 +94,8 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - Stage time limits are called plazo / prazo / Frist / délai / termijn in the translated interfaces instead of "SLA". Team roles are translated.
 - Workspace security policies (IP allowlist, email domain, session risk, required 2FA) now also apply to `/account` and `/people`.
 - The job approval notice is a callout with a clear title and actions; when nobody can approve, it explains how to fix it.
+- Duplicate detection needs the same email, phone, LinkedIn or GitHub profile, or the same first and last name; people who only share a first or last name are no longer flagged, and each suggestion says why it matched. The MCP `candidates_find_duplicates` tool follows the same rule and returns a confidence and reason.
+- The jobs list shows one scannable row per job with status, active / new this week / in offer counts, hires against openings, the recruiter and the creation date; Trash is a tab next to All jobs, and filters, search and sort are kept in the address.
 
 ### Fixed
 
