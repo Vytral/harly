@@ -7,20 +7,24 @@ import { applicationTone, jobTone } from "@/lib/status-tone";
 
 /**
  * Chip for an application's terminal outcome (hired, rejected, withdrawn).
- * An active application renders nothing: its stage already says where it is.
+ * An active application renders nothing, since its stage already says where
+ * it is, unless `showActive` asks for the chip (the candidate page names the
+ * state of the application next to the person).
  */
 export function ApplicationStatusBadge({
   status,
   size,
   className,
+  showActive = false,
 }: {
   status: string;
   size?: StatusPillSize;
   className?: string;
+  showActive?: boolean;
 }) {
   const label = useApplicationStatusLabel();
   if (!isApplicationOutcome(status)) return null;
-  const tone = applicationTone(status);
+  const tone = status === "active" && showActive ? "success" : applicationTone(status);
   if (!tone) return null;
   return (
     <StatusPill tone={tone} size={size} className={className}>
