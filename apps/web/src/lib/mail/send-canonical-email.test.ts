@@ -106,7 +106,11 @@ vi.mock("@/lib/logger", () => ({
 import { DeliveryOutcomeUnknownError } from "@harly/emails";
 
 import { MailDeliveryConflictError } from "./delivery-state";
-import { sendCanonicalEmail, type SendCanonicalEmailInput } from "./send-canonical-email";
+import {
+  replyThreadingHeaders,
+  sendCanonicalEmail,
+  type SendCanonicalEmailInput,
+} from "./send-canonical-email";
 
 const INPUT: SendCanonicalEmailInput = {
   workspaceId: "ws-1",
@@ -165,6 +169,31 @@ describe("sendCanonicalEmail", () => {
 
     const react = state.send.mock.calls[0]![0].react as { props: { dangerouslySetInnerHTML: { __html: string } } };
     expect(react.props.dangerouslySetInnerHTML.__html).toBe("<p>Hi</p>");
+  });
+
+  it("sends a reply with the headers mail clients thread by", async () => {
+    state.send.mockResolvedValue({ messageId: "prov-1" });
+    state.insertCanonical.mockResolvedValue(CANONICAL_OK);
+
+    await sendCanonicalEmail({
+      ...INPUT,
+      inReplyTo: "<in-1@mail.example.net>",
+      references: "<out-1@ats.example.test> <in-1@mail.example.net>",
+    });
+
+    expect(state.send.mock.calls[0]![0].headers).toEqual({
+      "In-Reply-To": "<in-1@mail.example.net>",
+      References: "<out-1@ats.example.test> <in-1@mail.example.net>",
+    });
+  });
+
+  it("sends a first message without reply headers", async () => {
+    state.send.mockResolvedValue({ messageId: "prov-1" });
+    state.insertCanonical.mockResolvedValue(CANONICAL_OK);
+
+    await sendCanonicalEmail(INPUT);
+
+    expect(state.send.mock.calls[0]![0].headers).toBeUndefined();
   });
 
   it("never marks an accepted message failed when saving the conversation fails afterwards", async () => {
@@ -283,5 +312,18 @@ describe("sendCanonicalEmail", () => {
     expect(result.legacyWriteWarning).toBe(
       "Sent, but the delivery could not be recorded. It will not be sent again; check the sent folder before sending a new copy.",
     );
+  });
+});
+
+describe("replyThreadingHeaders", () => {
+  it("references the answered message when no reference chain is known", () => {
+    expect(replyThreadingHeaders({ inReplyTo: " <a@x.test> ", references: null })).toEqual({
+      "In-Reply-To": "<a@x.test>",
+      References: "<a@x.test>",
+    });
+  });
+
+  it("adds nothing for a message that answers nothing", () => {
+    expect(replyThreadingHeaders({ inReplyTo: null, references: "<a@x.test>" })).toBeUndefined();
   });
 });

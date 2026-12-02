@@ -14,7 +14,7 @@ import {
 
 import { AiScoreCard } from "@/features/candidates/AiScoreCard";
 import { CandidateDetailsPanel } from "@/features/candidates/CandidateDetailsPanel";
-import { EmailDrawer } from "@/features/candidates/EmailDrawer";
+import { EmailDrawer, toComposerTemplates } from "@/features/candidates/EmailDrawer";
 import { EvaluationDialog } from "@/features/candidates/EvaluationDialog";
 import { NoteForm } from "@/features/candidates/NoteForm";
 import { ScheduleDialog } from "@/features/candidates/ScheduleDialog";
@@ -34,30 +34,13 @@ import {
 
 import { ActivityTimeline } from "./candidate-profile/ActivityTimeline";
 import { ConversationThread } from "./candidate-profile/ConversationThread";
+import { groupIntoConversations } from "./candidate-profile/conversation";
 import { InterviewCard } from "./candidate-profile/InterviewCard";
 import { CandidatePortalAccessCard } from "@/features/portal/CandidatePortalAccessCard";
 import { PrivacyRequestCard } from "./candidate-profile/PrivacyRequestCard";
 import { ScorecardList } from "./candidate-profile/ScorecardList";
 import { EmptySection, TabCount } from "./candidate-profile/shared";
-import type {
-  CandidateMessage,
-  CandidateProfileTabsProps,
-} from "./candidate-profile/types";
-
-/** Groups a flat message list into threads, oldest message first inside each. */
-function groupIntoConversations(messages: CandidateMessage[]) {
-  const threads = messages.reduce((groups, message) => {
-    const key = message.threadId ?? `legacy:${message.id}`;
-    const group = groups.get(key) ?? [];
-    group.push(message);
-    groups.set(key, group);
-    return groups;
-  }, new Map<string, CandidateMessage[]>());
-
-  return Array.from(threads.values()).map((group) =>
-    group.sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-  );
-}
+import type { CandidateProfileTabsProps } from "./candidate-profile/types";
 
 export function CandidateProfileTabs({
   candidateId,
@@ -109,6 +92,7 @@ export function CandidateProfileTabs({
   }
   const [generateOpen, setGenerateOpen] = useState(false);
   const conversations = groupIntoConversations(messages);
+  const composerTemplates = toComposerTemplates(emailTemplates, emailTemplateValues);
   // The application in focus leads every per-application control on the tabs.
   const orderedApplications = focusFirst(
     applications,
@@ -300,12 +284,11 @@ export function CandidateProfileTabs({
               <ConversationThread
                 key={conversation[0]!.threadId ?? `legacy:${conversation[0]!.id}`}
                 conversation={conversation}
-                candidateId={candidateId}
                 candidateName={candidateName}
                 candidateAvatarUrl={candidateAvatarUrl}
                 candidateEmail={candidateEmail}
-                workspaceId={workspaceId}
                 aiConfigured={aiConfigured}
+                templates={composerTemplates}
               />
             ))}
           </div>

@@ -312,10 +312,10 @@ export async function replyMailboxThreadAction(input: {
 
   const [thread] = await db.select().from(mailThreads).where(await scopedThreadWhere(parsed.data.threadId, organization.id)).limit(1);
   if (!thread) return { ok: false, error: t("actions.threadNotFound") };
-  if (!thread.participantEmail) return { ok: false, error: t("actions.noReplyAddress") };
+  let replyAddress = thread.participantEmail;
   if (thread.candidateId) {
     const [activeCandidate] = await db
-      .select({ id: candidates.id })
+      .select({ id: candidates.id, email: candidates.email })
       .from(candidates)
       .where(
         and(
@@ -326,7 +326,10 @@ export async function replyMailboxThreadAction(input: {
       )
       .limit(1);
     if (!activeCandidate) return { ok: false, error: t("actions.candidateNoLongerActive") };
+    // Threads saved before the address was recorded are answered at the candidate's own address.
+    replyAddress ??= activeCandidate.email;
   }
+  if (!replyAddress) return { ok: false, error: t("actions.noReplyAddress") };
 
   const applicationId = await getActiveMailboxApplicationId({
     workspaceId: organization.id,
@@ -370,7 +373,7 @@ export async function replyMailboxThreadAction(input: {
   if (mailboxConfig) {
     // Same gates as the canonical sender: a suppressed address is not emailed,
     // and composer HTML is sanitized before it leaves.
-    const blocked = await findBlockingSuppression(organization.id, [thread.participantEmail], "transactional");
+    const blocked = await findBlockingSuppression(organization.id, [replyAddress], "transactional");
     if (blocked) {
       return { ok: false, error: canonicalSendFailureMessage(new SuppressedRecipientError(blocked.reason), t) };
     }
@@ -392,7 +395,7 @@ export async function replyMailboxThreadAction(input: {
       const transport = nodemailer.createTransport({ host: smtpTarget.host, tls: { servername: smtpTarget.servername }, port: mailboxConfig.smtp.port, secure: mailboxConfig.smtp.tls, auth: { user: mailboxConfig.smtp.user, pass: mailboxConfig.smtp.password } });
       const info = await transport.sendMail({
         from: mailboxConfig.address,
-        to: thread.participantEmail,
+        to: replyAddress,
         subject,
         text: parsed.data.body,
         html: safeHtml || undefined,
@@ -401,12 +404,12 @@ export async function replyMailboxThreadAction(input: {
         references: lastMessage?.messageId ?? undefined,
         messageId: delivery.messageId,
       });
-      const [saved] = await db.insert(mailMessages).values({ workspaceId: organization.id, threadId: thread.id, candidateId: thread.candidateId, applicationId, messageId: info.messageId || delivery.messageId, inReplyTo: lastMessage?.messageId ?? null, references: lastMessage?.messageId ?? null, direction: "outbound", fromEmail: mailboxConfig.address, toEmails: [thread.participantEmail], subject, textBody: parsed.data.body, receivedAt: now, readAt: now }).returning({ id: mailMessages.id });
+      const [saved] = await db.insert(mailMessages).values({ workspaceId: organization.id, threadId: thread.id, candidateId: thread.candidateId, applicationId, messageId: info.messageId || delivery.messageId, inReplyTo: lastMessage?.messageId ?? null, references: lastMessage?.messageId ?? null, direction: "outbound", fromEmail: mailboxConfig.address, toEmails: [replyAddress], subject, textBody: parsed.data.body, receivedAt: now, readAt: now }).returning({ id: mailMessages.id });
       await completeLegacyMailDelivery({ id: delivery.id, threadId: thread.id, mailMessageId: saved.id, providerMessageId: info.messageId });
       let sentCopySaved = true;
       if (mailboxConfig.smtp.sentFolder) {
         const { ImapFlow } = await import("imapflow");
-        const raw = Buffer.from([`From: ${mailboxConfig.address}`, `To: ${thread.participantEmail}`, `Subject: ${subject}`, `Message-ID: ${info.messageId || delivery.messageId}`, lastMessage?.messageId ? `In-Reply-To: ${lastMessage.messageId}` : "", "Content-Type: text/plain; charset=utf-8", "", parsed.data.body].filter(Boolean).join("\r\n"));
+        const raw = Buffer.from([`From: ${mailboxConfig.address}`, `To: ${replyAddress}`, `Subject: ${subject}`, `Message-ID: ${info.messageId || delivery.messageId}`, lastMessage?.messageId ? `In-Reply-To: ${lastMessage.messageId}` : "", "Content-Type: text/plain; charset=utf-8", "", parsed.data.body].filter(Boolean).join("\r\n"));
         try {
           const imapTarget = await pinMailHost(mailboxConfig.imap.host);
           const client = new ImapFlow({ host: imapTarget.host, servername: imapTarget.servername, port: mailboxConfig.imap.port, secure: mailboxConfig.imap.tls, auth: { user: mailboxConfig.imap.user, pass: mailboxConfig.imap.password }, logger: false });
@@ -437,7 +440,7 @@ export async function replyMailboxThreadAction(input: {
     threadId: thread.id,
     candidateId: thread.candidateId,
     applicationId,
-    toEmail: thread.participantEmail,
+    toEmail: replyAddress,
     subject,
     textBody: parsed.data.body,
     htmlBody: parsed.data.html ?? null,

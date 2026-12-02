@@ -4576,7 +4576,8 @@
           "read": "Lida",
           "unread": "Não lida",
           "bounced": "Devolvido",
-          "complained": "Marcado como spam"
+          "complained": "Marcado como spam",
+          "sent": "Enviado"
         },
         "candidateFallback": "Candidato",
         "you": "Você",
@@ -4585,7 +4586,14 @@
         "deliveryProblem": {
           "bounced": "Este e-mail foi devolvido. O endereço não aceita mensagens, então a Harly não enviará e-mails para ele novamente.",
           "complained": "O destinatário marcou este e-mail como spam, então a Harly não enviará e-mails para este endereço novamente."
-        }
+        },
+        "markRead": "Marcar como lido",
+        "markReadFailed": "Não foi possível marcar a conversa como lida.",
+        "replyPlaceholder": "Responder a {name}…",
+        "sendReply": "Enviar resposta",
+        "replySent": "Resposta enviada",
+        "sentCopyNotSaved": "Resposta enviada, mas não foi possível salvar uma cópia na pasta Enviados da caixa de e-mail.",
+        "draftFailed": "Não foi possível redigir uma resposta."
       },
       "interviewBriefSheet": {
         "title": "Resumo para a entrevista",

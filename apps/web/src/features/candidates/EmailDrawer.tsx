@@ -27,10 +27,21 @@ export type EmailTemplateOption = {
   body: string;
 };
 
+/** The workspace's email templates filled in with this candidate's details, for the composer. */
+export function toComposerTemplates(
+  templates: EmailTemplateOption[],
+  values: TemplateValues,
+): ComposerTemplate[] {
+  return templates.map((template) => ({
+    id: template.id,
+    name: template.name,
+    subject: interpolateTemplate(template.subject, values),
+    body: interpolateTemplate(template.body, values),
+  }));
+}
 
 export function EmailDrawer({
   candidateId,
-  threadId,
   workspaceId,
   email,
   name,
@@ -41,7 +52,6 @@ export function EmailDrawer({
   aiConfigured = false,
 }: {
   candidateId: string;
-  threadId?: string | null;
   workspaceId: string;
   email: string;
   name: string;
@@ -58,12 +68,7 @@ export function EmailDrawer({
   const [open, setOpen] = useState(false);
   const [selectedDraftType, setSelectedDraftType] = useState<EmailDraftType>("screening");
 
-  const composerTemplates: ComposerTemplate[] = templates.map((template) => ({
-    id: template.id,
-    name: template.name,
-    subject: interpolateTemplate(template.subject, templateValues),
-    body: interpolateTemplate(template.body, templateValues),
-  }));
+  const composerTemplates = toComposerTemplates(templates, templateValues);
 
   return (
     <Sheet open={open} onOpenChange={setOpen} mobilePresentation="bottom-on-mobile">
@@ -112,7 +117,7 @@ export function EmailDrawer({
             sendLabel={t("sendEmail")}
             onCancel={() => setOpen(false)}
             onDraftAI={async () => {
-              const result = await generateEmailDraftAction({ candidateId, threadId, type: selectedDraftType });
+              const result = await generateEmailDraftAction({ candidateId, type: selectedDraftType });
               if (!result.ok) {
                 if (result.reason === "not_configured") {
                   toast.error(result.error, { action: { label: t("setUpAi"), onClick: () => router.push("/settings/ai") } });
@@ -127,7 +132,6 @@ export function EmailDrawer({
               const result = await sendCandidateMessage({
                 candidateId,
                 workspaceId,
-                threadId,
                 idempotencyKey,
                 toEmail: email,
                 subject,

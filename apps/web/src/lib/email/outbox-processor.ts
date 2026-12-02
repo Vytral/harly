@@ -1296,7 +1296,7 @@ async function recordOutboundConversation(input: {
         .where(
           and(
             eq(candidates.workspaceId, input.workspaceId),
-            eq(candidates.email, input.toEmail),
+            sql`lower(${candidates.email}) = ${input.toEmail.trim().toLowerCase()}`,
             isNull(candidates.deletedAt),
           ),
         )
@@ -1348,7 +1348,7 @@ async function findActiveCandidateIdByEmail(
     .where(
       and(
         eq(candidates.workspaceId, workspaceId),
-        eq(candidates.email, email.toLowerCase()),
+        sql`lower(${candidates.email}) = ${email.trim().toLowerCase()}`,
         isNull(candidates.deletedAt),
       ),
     )

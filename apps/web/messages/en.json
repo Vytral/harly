@@ -4576,7 +4576,8 @@
           "read": "Read",
           "unread": "Unread",
           "bounced": "Bounced",
-          "complained": "Marked as spam"
+          "complained": "Marked as spam",
+          "sent": "Sent"
         },
         "candidateFallback": "Candidate",
         "you": "You",
@@ -4585,7 +4586,14 @@
         "deliveryProblem": {
           "bounced": "This email bounced. The address does not accept mail, so Harly will not email it again.",
           "complained": "The recipient marked this email as spam, so Harly will not email this address again."
-        }
+        },
+        "markRead": "Mark as read",
+        "markReadFailed": "Could not mark the conversation as read.",
+        "replyPlaceholder": "Reply to {name}…",
+        "sendReply": "Send reply",
+        "replySent": "Reply sent",
+        "sentCopyNotSaved": "Reply sent, but a copy could not be saved to the mailbox’s Sent folder.",
+        "draftFailed": "Could not draft a reply."
       },
       "interviewBriefSheet": {
         "title": "Interview Brief",

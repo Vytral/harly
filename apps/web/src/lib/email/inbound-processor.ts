@@ -19,6 +19,7 @@ import {
   insertCanonicalMessage,
   legacyMailFingerprint,
 } from "@/lib/mail/canonical";
+import { htmlToPlainText } from "@/lib/mail/html-text";
 
 const log = createLogger("inbound-email");
 
@@ -281,6 +282,13 @@ export async function processInboundEmail(
   const candidateId = target?.candidateId ?? null;
   const applicationId = target?.applicationId ?? null;
   const fromAddress = senderAddress(email.from);
+  // Many clients send HTML only; the conversation reads the text part, so an
+  // empty one is filled from the HTML instead of showing a blank message.
+  const textBody = email.textBody.trim()
+    ? email.textBody
+    : email.htmlBody
+      ? htmlToPlainText(email.htmlBody)
+      : "";
 
   const messageId =
     email.messageId ||
@@ -292,7 +300,7 @@ export async function processInboundEmail(
       fromEmail: email.from,
       toEmails: email.to,
       subject: email.subject,
-      body: email.textBody,
+      body: textBody,
       createdAt: email.receivedAt,
     });
   const inserted = await insertCanonicalMessage({
@@ -309,7 +317,7 @@ export async function processInboundEmail(
     direction: "inbound",
     fromEmail: email.from,
     toEmails: email.to,
-    textBody: email.textBody,
+    textBody,
   });
 
   const attachmentScope = applicationId ?? candidateId ?? "unlinked";

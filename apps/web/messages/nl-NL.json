@@ -4576,7 +4576,8 @@
           "read": "Gelezen",
           "unread": "Ongelezen",
           "bounced": "Gebounced",
-          "complained": "Gemarkeerd als spam"
+          "complained": "Gemarkeerd als spam",
+          "sent": "Verzonden"
         },
         "candidateFallback": "Kandidaat",
         "you": "Jij",
@@ -4585,7 +4586,14 @@
         "deliveryProblem": {
           "bounced": "Deze e-mail is gebounced. Het adres accepteert geen e-mail, dus Harly stuurt er niet opnieuw naartoe.",
           "complained": "De ontvanger heeft deze e-mail als spam gemarkeerd, dus Harly stuurt dit adres niet opnieuw een e-mail."
-        }
+        },
+        "markRead": "Markeren als gelezen",
+        "markReadFailed": "Kon het gesprek niet als gelezen markeren.",
+        "replyPlaceholder": "Antwoord aan {name}…",
+        "sendReply": "Antwoord versturen",
+        "replySent": "Antwoord verstuurd",
+        "sentCopyNotSaved": "Antwoord verstuurd, maar er kon geen kopie in de map Verzonden van de mailbox worden bewaard.",
+        "draftFailed": "Kon geen antwoord opstellen."
       },
       "interviewBriefSheet": {
         "title": "Gespreksbriefing",

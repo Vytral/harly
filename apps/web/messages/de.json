@@ -4576,7 +4576,8 @@
           "read": "Gelesen",
           "unread": "Ungelesen",
           "bounced": "Nicht zustellbar",
-          "complained": "Als Spam markiert"
+          "complained": "Als Spam markiert",
+          "sent": "Gesendet"
         },
         "candidateFallback": "Kandidat",
         "you": "Du",
@@ -4585,7 +4586,14 @@
         "deliveryProblem": {
           "bounced": "Diese E-Mail war nicht zustellbar. Die Adresse nimmt keine E-Mails an, daher sendet Harly nicht erneut dorthin.",
           "complained": "Der Empfänger hat diese E-Mail als Spam markiert, daher sendet Harly nicht erneut an diese Adresse."
-        }
+        },
+        "markRead": "Als gelesen markieren",
+        "markReadFailed": "Die Unterhaltung konnte nicht als gelesen markiert werden.",
+        "replyPlaceholder": "Antwort an {name}…",
+        "sendReply": "Antwort senden",
+        "replySent": "Antwort gesendet",
+        "sentCopyNotSaved": "Antwort gesendet, aber eine Kopie konnte nicht im Ordner „Gesendet“ des Postfachs gespeichert werden.",
+        "draftFailed": "Die Antwort konnte nicht entworfen werden."
       },
       "interviewBriefSheet": {
         "title": "Interview-Briefing",

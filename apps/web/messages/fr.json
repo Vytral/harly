@@ -4576,7 +4576,8 @@
           "read": "Lu",
           "unread": "Non lu",
           "bounced": "Non remis",
-          "complained": "Marqué comme spam"
+          "complained": "Marqué comme spam",
+          "sent": "Envoyé"
         },
         "candidateFallback": "Candidat",
         "you": "Vous",
@@ -4585,7 +4586,14 @@
         "deliveryProblem": {
           "bounced": "Cet e-mail n’a pas pu être remis. L’adresse n’accepte pas les e-mails, Harly ne lui écrira donc plus.",
           "complained": "Le destinataire a marqué cet e-mail comme spam, Harly n’écrira donc plus à cette adresse."
-        }
+        },
+        "markRead": "Marquer comme lu",
+        "markReadFailed": "Impossible de marquer la conversation comme lue.",
+        "replyPlaceholder": "Répondre à {name}…",
+        "sendReply": "Envoyer la réponse",
+        "replySent": "Réponse envoyée",
+        "sentCopyNotSaved": "Réponse envoyée, mais une copie n’a pas pu être enregistrée dans le dossier Envoyés de la boîte mail.",
+        "draftFailed": "Impossible de rédiger une réponse."
       },
       "interviewBriefSheet": {
         "title": "Fiche d’entretien",
