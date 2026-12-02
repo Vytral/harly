@@ -43,6 +43,7 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - The staff sign-in and invite-only sign-up screens show "Looking for a job? See open positions" when the career page is published.
 - Dashboard stage moves can email the candidate on request: choosing a stage that suggests an update email asks first, with "Email the candidate" off by default; board drops offer "Email candidate" on the confirmation toast; bulk moves have a checkbox.
 - "Not a duplicate" on the duplicate-candidate alert remembers the decision for that pair, and it can be undone from the candidate page.
+- "Portal access link" in the candidate ⋯ menu jumps to the one-time candidate portal link.
 
 ### Changed
 
@@ -96,6 +97,9 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - The job approval notice is a callout with a clear title and actions; when nobody can approve, it explains how to fix it.
 - Duplicate detection needs the same email, phone, LinkedIn or GitHub profile, or the same first and last name; people who only share a first or last name are no longer flagged, and each suggestion says why it matched. The MCP `candidates_find_duplicates` tool follows the same rule and returns a confidence and reason.
 - The jobs list shows one scannable row per job with status, active / new this week / in offer counts, hires against openings, the recruiter and the creation date; Trash is a tab next to All jobs, and filters, search and sort are kept in the address.
+- The candidate page keeps its previous layout, now at full width: header card with the decision bar (stage stepper, Evaluate, Move to stage and the next step), a Details card and an Activity feed. The automatic evaluation is a visible primary button again, and the Evaluation tab shows the team's feedback first, then the automatic evaluation.
+- Creating an offer no longer points you to a letter template: the Offers tab has one "Create offer" button and a letter template is optional. Offer action buttons share one style.
+- Scheduling an interview opens a centred dialog instead of a side drawer.
 
 ### Fixed
 
@@ -124,6 +128,7 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - Regenerating an automatic evaluation with nothing changed no longer adds another timeline entry, each entry carries the stored score, and fast repeated clicks run one evaluation.
 - The Playful career template shows the icons recruiters pick for chips and overview facts, and its value artwork, again.
 - Filter menus no longer list a raw "__all__" option next to "All". The offers inbox counts only sent offers as expiring soon.
+- Replying from a candidate's Communication tab continues the same thread with a "Re:" subject instead of opening a blank email; replies carry the headers mail clients thread by and can be answered later from the Inbox. Messages you sent no longer show as unread, HTML-only replies are no longer stored blank, emails to addresses that differ only in letter case appear in the conversation, and mail sent from the connected mailbox's own address counts as sent by the team.
 
 ### Removed
 
