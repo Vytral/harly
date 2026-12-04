@@ -792,7 +792,6 @@ export async function runInterviewEffects(
     database,
   });
 
-  let source: MeetingSource = "none";
   let row = input.interview;
   const previousLink = input.previous?.meetLink ?? null;
 
@@ -803,7 +802,7 @@ export async function runInterviewEffects(
       await syncCalBooking(shared, input, input.interview);
     } else {
       // A booking from Cal.com keeps its own conferencing: Harly creates no meeting.
-      source = input.externalBooking ? "kept" : await syncMeeting(shared, input, row);
+      const source: MeetingSource = input.externalBooking ? "kept" : await syncMeeting(shared, input, row);
       // Providers write their link onto the row; read it back.
       row = (await reloadInterview(input.workspaceId, row.id, database)) ?? row;
       const attendees = [
