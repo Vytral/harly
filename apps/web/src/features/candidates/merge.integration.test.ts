@@ -30,6 +30,8 @@ import {
   offers,
   poolEntries,
   scorecards,
+  signatureEnvelopes,
+  signatureRecipients,
   tasks,
   type Application,
 } from "@harly/db";
@@ -148,6 +150,27 @@ describe.skipIf(!runPipelineIntegration)("merge duplicate candidates (database)"
         createdById: admin,
       })
       .returning({ id: offers.id });
+    // The offer was sent for e-signature to the duplicate.
+    const [envelope] = await db
+      .insert(signatureEnvelopes)
+      .values({
+        workspaceId: fx.workspaceId,
+        provider: "docuseal",
+        providerEnvelopeId: `sub-${randomUUID()}`,
+        kind: "offer",
+        status: "sent",
+        offerId: offer!.id,
+      })
+      .returning({ id: signatureEnvelopes.id });
+    await db.insert(signatureRecipients).values({
+      workspaceId: fx.workspaceId,
+      envelopeId: envelope!.id,
+      providerRecipientId: "1",
+      email: "dup@example.test",
+      name: "Duplicate Example",
+      clientUserId: duplicate,
+      status: "sent",
+    });
     const [interview] = await db
       .insert(interviews)
       .values({
@@ -240,6 +263,10 @@ describe.skipIf(!runPipelineIntegration)("merge duplicate candidates (database)"
     expect((await db.select().from(candidatePortalNotifications).where(eq(candidatePortalNotifications.candidateId, survivor))).length).toBe(1);
     expect((await db.select().from(candidatePortalCredentials).where(eq(candidatePortalCredentials.candidateId, survivor))).length).toBe(1);
     expect((await db.select().from(candidatePortalSessions).where(eq(candidatePortalSessions.candidateId, duplicate))).length).toBe(0);
+
+    // The offer's signer follows the survivor; the envelope itself is untouched.
+    const [signer] = await db.select().from(signatureRecipients).where(eq(signatureRecipients.envelopeId, envelope!.id));
+    expect(signer).toMatchObject({ clientUserId: survivor, status: "sent", email: "dup@example.test" });
 
     // Timeline moved, merge recorded on the survivor, audit on both.
     const timeline = await db.select({ type: activityEvents.type }).from(activityEvents).where(and(eq(activityEvents.entityType, "candidate"), eq(activityEvents.entityId, survivor)));

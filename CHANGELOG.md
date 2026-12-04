@@ -103,6 +103,7 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 
 ### Fixed
 
+- Merging duplicate candidates no longer blocks an offer sent for e-signature through DocuSeal: the surviving candidate can open the signing page from the portal, and the offer's signer record moves with it.
 - ChatGPT can connect to Harly's MCP server again. ChatGPT now identifies itself with a client metadata document that prefers `private_key_jwt` but also offers `none`; Harly rejected it as an unverifiable app. Harly now accepts a client whose `token_endpoint_auth_methods_supported` includes `none`. If ChatGPT still shows the error, remove the Harly connector in ChatGPT and add it again.
 - Moving a candidate into a Rejected stage no longer rejects silently, without a reason and with an automatic email.
 - Feedback on one interview no longer overwrites another, and feedback submitted from the dashboard clears the review queue.
