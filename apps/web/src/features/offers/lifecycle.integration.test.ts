@@ -45,6 +45,7 @@ import {
   expireDueOffers,
   extendOfferDeadline,
   OfferDeadlineError,
+  remindCandidatesAboutOffers,
   warnExpiringOffers,
 } from "./deadlines";
 import { OfferDecisionError } from "./decision";
@@ -520,6 +521,36 @@ describe.skipIf(!runPipelineIntegration)("offer lifecycle (database)", () => {
       expect((await reload(soon.id)).expiryWarningSentAt).toBeInstanceOf(Date);
       expect((await reload(far.id)).expiryWarningSentAt).toBeNull();
       expect(await warnExpiringOffers(new Date())).toBe(0);
+    });
+
+    it("reminds a newer offer even when 500+ older sent offers can never be reminded", async () => {
+      const DAY = 24 * HOUR;
+      const longAgo = new Date(Date.now() - 30 * DAY);
+      // Older offers that are never eligible: out of reminders. They sort
+      // ahead of the due offer, so a window taken before the due check would
+      // be full of them.
+      for (let i = 0; i < 510; i += 6) {
+        await Promise.all(
+          Array.from({ length: 6 }, () => addOffer({ sentAt: longAgo, reminderCount: 3 })),
+        );
+      }
+      const notDueYet = await addOffer({ sentAt: new Date(Date.now() - HOUR) });
+      const due = await addOffer({ sentAt: new Date(Date.now() - 4 * DAY) });
+      const dueAfterReminder = await addOffer({
+        sentAt: new Date(Date.now() - 20 * DAY),
+        reminderCount: 1,
+        lastReminderAt: new Date(Date.now() - 4 * DAY),
+      });
+
+      const reminded = await remindCandidatesAboutOffers(new Date());
+      expect(reminded).toBeGreaterThanOrEqual(2);
+      expect((await reload(due.id)).reminderCount).toBe(1);
+      expect((await reload(dueAfterReminder.id)).reminderCount).toBe(2);
+      expect((await reload(notDueYet.id)).reminderCount).toBe(0);
+
+      // Same cadence window: nothing more goes out for those offers.
+      await remindCandidatesAboutOffers(new Date());
+      expect((await reload(due.id)).reminderCount).toBe(1);
     });
 
     it("extends the deadline of a sent offer and reopens an expired one", async () => {
