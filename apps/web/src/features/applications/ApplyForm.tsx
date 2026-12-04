@@ -61,6 +61,7 @@ import {
   type SelfIdForm,
 } from "@/features/compliance/self-id-form";
 import { SelfIdentificationFields } from "@/features/applications/SelfIdentificationFields";
+import { AttributionFields } from "@/features/applications/AttributionFields";
 
 const initialState: ApplyJobActionState = {
   status: "idle",
@@ -1884,6 +1885,7 @@ export function ApplyForm({
       className={flatVariant ? "space-y-8" : "space-y-6"}
     >
       <HoneypotField />
+      <AttributionFields />
       <input
         id="resumeFile"
         type="file"

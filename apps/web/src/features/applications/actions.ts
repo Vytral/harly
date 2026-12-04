@@ -1,5 +1,11 @@
 "use server";
 
+import {
+  ATTRIBUTION_FIELD_PREFIX,
+  readAttribution,
+  resolveApplicationSource,
+} from "@/lib/application-attribution";
+import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { eq } from "drizzle-orm";
 import { getLocale, getTranslations } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
@@ -452,8 +458,16 @@ export async function submitApplicationAction(
   }
 
   try {
+    // Where the candidate came from (tracking parameters and referrer carried
+    // by the job page's Apply link); unknown values keep "public_form".
+    const attribution = readAttribution((name) => formData.get(name), {
+      prefix: ATTRIBUTION_FIELD_PREFIX,
+      siteHost: getHarlyPublicOrigin(),
+    });
     const result = await createPublicApplication(input, parsed.data, {
       channel: "public_form",
+      source: resolveApplicationSource(attribution),
+      attribution,
       consent: {
         given: consentGiven,
         ipAddress: remoteIp,

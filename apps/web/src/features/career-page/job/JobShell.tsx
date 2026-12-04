@@ -16,6 +16,7 @@ import { withAlpha } from "../color";
 import { careerTheme } from "../theme";
 import { CareerFooter } from "../CareerFooter";
 import { buildJobMeta, formatCompensation, type JobLike } from "./jobMeta";
+import { attributionQuery } from "@/lib/application-attribution";
 
 const reveal =
   "duration-300 animate-in fade-in fill-mode-backwards motion-reduce:animate-none";
@@ -62,8 +63,22 @@ export function JobShell({
       : config.template === "playful"
         ? "max-w-5xl"
         : "max-w-4xl";
-  const overviewHref = `${base}/jobs/${job.slug}` as Route;
-  const applyHref = `${base}/apply/${job.slug}` as Route;
+  // Carry where the candidate came from (tracking parameters, external
+  // referrer) from page to page so the application records its source.
+  const [carry, setCarry] = useState("");
+  useEffect(() => {
+    // The address and referrer only exist in the browser, after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCarry(
+      attributionQuery(
+        new URLSearchParams(window.location.search),
+        document.referrer || null,
+        window.location.host,
+      ),
+    );
+  }, []);
+  const overviewHref = `${base}/jobs/${job.slug}${carry}` as Route;
+  const applyHref = `${base}/apply/${job.slug}${carry}` as Route;
   const meta = buildJobMeta(job, locale, tMeta, labels);
   // Honour hero.logoType here too, so the wordmark choice carries to job pages.
   const logo =

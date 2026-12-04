@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { ApplicationAttribution } from "@/lib/application-attribution";
 import {
   isSelfIdentificationEnabled,
   readHiringComplianceSettings,
@@ -156,6 +157,9 @@ export async function createPublicApplication(
     } | null;
     /** The candidate's language: page locale or Accept-Language. */
     locale?: string | null;
+    /** Where the candidate came from; sets `applications.source` when known. */
+    source?: string | null;
+    attribution?: ApplicationAttribution | null;
   } = {},
 ): Promise<PublicApplicationResult> {
   const [job] = await db
@@ -179,6 +183,8 @@ export async function createPublicApplication(
     workspaceId: job.workspaceId,
     jobId: job.id,
     channel: options.channel ?? "public_form",
+    ...(options.source ? { source: options.source } : {}),
+    attribution: options.attribution ?? null,
     candidate: { kind: "profile", values },
     submission: {
       coverLetter: values.coverLetter ?? null,

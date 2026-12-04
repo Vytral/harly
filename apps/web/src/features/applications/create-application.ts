@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { ApplicationAttribution } from "@/lib/application-attribution";
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { after } from "next/server";
 
@@ -149,6 +150,8 @@ export type CreateApplicationInput = {
   channel: ApplicationChannel;
   /** Overrides the channel's default `applications.source`. */
   source?: string;
+  /** Tracking parameters and referrer the candidate arrived with (public form). */
+  attribution?: ApplicationAttribution | null;
   candidate:
     | { kind: "existing"; candidateId: string }
     | { kind: "profile"; values: ApplicationFormValues };
@@ -481,6 +484,7 @@ export async function createApplicationInTx(
         resumeFileName: verifiedResume?.fileName ?? null,
         resumeFileType: verifiedResume?.fileType ?? null,
         resumeFileSize: verifiedResume?.fileSize ?? null,
+        ...(input.attribution ? { attribution: input.attribution } : {}),
       },
     })
     .returning();

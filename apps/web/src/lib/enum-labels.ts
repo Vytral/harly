@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { SOURCE_DISPLAY_NAMES } from "@/lib/application-attribution";
 import { useTranslations } from "next-intl";
 
 /**
@@ -62,6 +63,8 @@ export function workplaceTypeLabel(t: EnumTranslator, value: string): string {
 export function applicationSourceLabel(t: EnumTranslator, value: string): string {
   const key = value.trim().toLowerCase().replace(/[\s-]+/g, "_");
   if (has(APPLICATION_SOURCES, key)) return t(`applicationSource.${key}`);
+  const brand = SOURCE_DISPLAY_NAMES[key];
+  if (brand) return brand;
   return /^[a-z0-9_]+$/.test(value) ? humanize(value) : value;
 }
 
