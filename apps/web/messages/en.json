@@ -5626,6 +5626,64 @@
         "label": "Photo gallery"
       }
     },
+    "compliance": {
+      "notices": {
+        "titles": {
+          "accommodation": "Accommodation",
+          "privacy": "Privacy of your application"
+        }
+      },
+      "noticeSettings": {
+        "hints": {
+          "accommodation": "Tells applicants that accommodation is available in your hiring process. Some places require it, for example Ontario’s accessibility standards for recruitment.",
+          "privacy": "Explains why and how you collect applicants’ information and what rights they have, for example under Québec’s private sector privacy law."
+        },
+        "templates": {
+          "accommodation": "{company} welcomes applicants with disabilities. If you need an accommodation at any stage of our hiring process, reply to the confirmation email and let us know.",
+          "privacy": "{company} collects the information you give us in this application to assess it, to contact you about it and to keep records of our hiring process. You can ask to see or correct your information, or withdraw your consent to its use, by replying to the confirmation email."
+        }
+      },
+      "canada": {
+        "templateLabel": "Canadian template",
+        "templatePlaceholder": "Canadian template",
+        "templateOption": "{jurisdiction} ({language})",
+        "jurisdictions": {
+          "AB": "Alberta",
+          "BC": "British Columbia",
+          "MB": "Manitoba",
+          "NB": "New Brunswick",
+          "NL": "Newfoundland and Labrador",
+          "NS": "Nova Scotia",
+          "NT": "Northwest Territories",
+          "NU": "Nunavut",
+          "ON": "Ontario",
+          "PE": "Prince Edward Island",
+          "QC": "Québec",
+          "SK": "Saskatchewan",
+          "YT": "Yukon",
+          "CA": "Canada (general)"
+        },
+        "languages": {
+          "en": "English",
+          "fr": "French"
+        },
+        "warningsTitle": "Posting rules for this location",
+        "warningsNote": "These are reminders, not legal advice, and they never stop you from saving or publishing. Check with counsel what applies to your organization, including exemptions for small employers.",
+        "issues": {
+          "payRangeMissing": "Postings in {province} need the expected pay or a pay range. Add it under Compensation.",
+          "payRangeOpenEnded": "A pay range needs both a minimum and a maximum, or a single figure. “From” or “up to” amounts do not meet the rule in {province}.",
+          "payRangeTooWide": "In {province} the pay range cannot be wider than $50,000 a year. Monthly and hourly pay are converted to a year to compare.",
+          "payHistoryQuestion": "{province} does not allow asking applicants about their pay history. Remove the question about current or past pay.",
+          "canadianExperience": "{province} does not allow a Canadian experience requirement in a posting or its application form. Remove it.",
+          "aiDisclosureMissing": "AI is set up in this workspace and may help screen applicants for this job. {province} requires a statement in the posting when AI is used to screen, assess or select applicants. Turn on the AI notice for this job or add the statement to the description.",
+          "vacancyStatementMissing": "{province} requires the posting to say whether it is for an existing vacancy. Add a sentence to the description.",
+          "accommodationNoticeMissing": "Say that accommodation is available for applicants with disabilities in your recruitment process, in the description or with the accommodation notice.",
+          "frenchPostingMissing": "Postings and application forms in {province} must be in French (another language can be added). This posting does not look like it is in French.",
+          "otherLanguageRequirement": "This posting seems to require knowing a language other than French. In {province} the posting must state the reasons for that requirement.",
+          "privacyNoticeMissing": "Turn on the privacy notice for the application form: {province} requires telling applicants why and how their information is collected."
+        }
+      }
+    },
     "dashboard": {
       "applicationsBoardTable": {
         "job": "Job",

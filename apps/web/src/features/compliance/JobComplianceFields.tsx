@@ -13,8 +13,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { CANADA_RULES, checkCanadianPosting, type CanadaPostingInput } from "./canada";
 import {
   NOTICE_KINDS,
+  resolveNotices,
   type HiringComplianceSettings,
   type JobComplianceOverrides,
   type NoticeKind,
@@ -30,6 +32,9 @@ function fromChoice(choice: Choice): boolean | undefined {
   return choice === "inherit" ? undefined : choice === "on";
 }
 
+/** What the editor knows about the posting being written, for the Canadian posting checks. */
+export type JobPostingDraft = Omit<CanadaPostingInput, "jobNotices" | "formNotices">;
+
 /**
  * The job editor's switches for voluntary self-identification and the hiring
  * notices: follow the workspace (the default) or turn each on or off for this
@@ -38,11 +43,15 @@ function fromChoice(choice: Choice): boolean | undefined {
 export function JobComplianceFields({
   initial,
   workspace,
+  posting,
 }: {
   initial: JobComplianceOverrides | undefined;
   workspace: HiringComplianceSettings | null;
+  /** The posting as written so far. With it, jobs in Canada get non-blocking posting warnings. */
+  posting?: JobPostingDraft;
 }) {
   const t = useTranslations("features.compliance.jobFields");
+  const tCanada = useTranslations("features.compliance.canada");
   const tTitles = useTranslations("features.compliance.notices.titles");
   const [selfId, setSelfId] = useState<Choice>(toChoice(initial?.selfIdentification));
   const [notices, setNotices] = useState<Record<NoticeKind, Choice>>(() =>
@@ -52,7 +61,7 @@ export function JobComplianceFields({
     >,
   );
 
-  const json = useMemo(() => {
+  const overrides = useMemo(() => {
     const overrides: JobComplianceOverrides = {};
     const selfIdentification = fromChoice(selfId);
     if (selfIdentification !== undefined) overrides.selfIdentification = selfIdentification;
@@ -62,8 +71,19 @@ export function JobComplianceFields({
       if (value !== undefined) noticeOverrides[kind] = value;
     }
     if (Object.keys(noticeOverrides).length > 0) overrides.notices = noticeOverrides;
-    return JSON.stringify(overrides);
+    return overrides;
   }, [selfId, notices]);
+  const json = useMemo(() => JSON.stringify(overrides), [overrides]);
+
+  // Warnings only: they never stop a save or a publish.
+  const issues = useMemo(() => {
+    if (!posting) return [];
+    return checkCanadianPosting({
+      ...posting,
+      jobNotices: workspace ? resolveNotices(workspace, overrides, "job") : [],
+      formNotices: workspace ? resolveNotices(workspace, overrides, "form") : [],
+    });
+  }, [posting, workspace, overrides]);
 
   function choiceSelect(
     id: string,
@@ -130,6 +150,35 @@ export function JobComplianceFields({
           </div>
         ))}
       </div>
+      {issues.length > 0 ? (
+        <div
+          role="status"
+          className="space-y-2 rounded-lg border border-input bg-card-inset px-3.5 py-3 text-[13px] leading-relaxed"
+        >
+          <p className="font-medium text-near-ink">{tCanada("warningsTitle")}</p>
+          <ul className="space-y-2">
+            {issues.map((issue) => {
+              const rule = CANADA_RULES[issue.rule];
+              return (
+                <li key={`${issue.code}-${issue.rule}`} className="text-soft-ink">
+                  <span>
+                    {tCanada(`issues.${issue.code}`, { province: tCanada(`jurisdictions.${issue.province}`) })}
+                  </span>{" "}
+                  <a
+                    href={rule.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="whitespace-nowrap text-xs underline underline-offset-2"
+                  >
+                    {rule.citation}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="text-xs text-muted-foreground">{tCanada("warningsNote")}</p>
+        </div>
+      ) : null}
       <p className="text-xs text-muted-foreground">
         {t.rich("settingsLink", {
           link: (chunks) => (

@@ -10,6 +10,7 @@ import {
   parseSelfIdAnswers,
   resolveSelfIdForm,
   selfIdFieldName,
+  selfIdLanguageFor,
 } from "./self-id-form";
 
 const settings = (region: SelfIdentificationSettings["region"]): SelfIdentificationSettings => ({
@@ -98,5 +99,58 @@ describe("self-identification data stays apart", () => {
       .filter((file) => /compliance\/self-id|candidateDemographics|veteranStatus/.test(readFileSync(file, "utf8")))
       .map((file) => path.relative(root, file));
     expect(offenders).toEqual([]);
+  });
+});
+
+describe("Canada preset in French", () => {
+  const ca = settings("ca");
+
+  it("picks French only for French locales", () => {
+    expect(selfIdLanguageFor("fr")).toBe("fr");
+    expect(selfIdLanguageFor("fr-CA")).toBe("fr");
+    expect(selfIdLanguageFor("en")).toBe("en");
+    expect(selfIdLanguageFor("pt-BR")).toBe("en");
+    expect(selfIdLanguageFor(undefined)).toBe("en");
+  });
+
+  it("keeps English by default and for other locales", () => {
+    expect(resolveSelfIdForm(ca)?.language).toBe("en");
+    expect(resolveSelfIdForm(ca, "de")?.questions[1]?.label).toMatch(/Indigenous person/);
+  });
+
+  it("shows the official French definitions and French sources", () => {
+    const form = resolveSelfIdForm(ca, "fr-CA");
+    expect(form?.language).toBe("fr");
+    expect(form?.questions.map((question) => question.key)).toEqual(["gender", "indigenous", "visibleMinority", "disability"]);
+    const text = JSON.stringify(form);
+    expect(text).toContain("autochtones Les Indiens, les Inuit et les Métis");
+    expect(text).toContain("qui ne sont pas de race blanche ou qui n’ont pas la peau blanche");
+    expect(text).toContain("aptitudes réduites pour exercer un emploi");
+    expect(form?.sources[0]?.url).toContain("/fra/");
+  });
+
+  it("uses the same answer values in both languages", () => {
+    const en = resolveSelfIdForm(ca)!;
+    const fr = resolveSelfIdForm(ca, "fr")!;
+    expect(fr.questions.map((q) => q.options.map((o) => o.value))).toEqual(en.questions.map((q) => q.options.map((o) => o.value)));
+  });
+
+  it("parses answers given on the French form", () => {
+    const form = resolveSelfIdForm(ca, "fr")!;
+    const answers: Record<string, string> = {
+      [selfIdFieldName("indigenous")]: "yes",
+      [selfIdFieldName("visibleMinority")]: "no",
+      [selfIdFieldName("disability")]: "no_disability",
+      [SELF_ID_CONSENT_FIELD]: "true",
+    };
+    expect(parseSelfIdAnswers(form, (field) => answers[field])).toEqual({
+      ok: true,
+      demographics: { gender: null, ethnicity: "indigenous", disability: "no_disability", veteranStatus: null },
+    });
+  });
+
+  it("leaves other regions untouched", () => {
+    expect(resolveSelfIdForm(settings("us"), "fr")?.language).toBe("en");
+    expect(resolveSelfIdForm(settings("uk"), "fr")?.questions[0]?.label).toBe("What is your sex?");
   });
 });

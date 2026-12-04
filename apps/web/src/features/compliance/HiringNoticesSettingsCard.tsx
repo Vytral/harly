@@ -21,6 +21,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
 import { saveHiringComplianceSettingsAction } from "./actions";
+import { canadianNoticeTemplate, canadianTemplateChoices } from "./canada-notice-templates";
 import {
   MAX_NOTICE_LENGTH,
   NOTICE_KINDS,
@@ -44,6 +45,7 @@ export function HiringNoticesSettingsCard({
 }) {
   const t = useTranslations("features.compliance.noticeSettings");
   const tTitles = useTranslations("features.compliance.notices.titles");
+  const tCanada = useTranslations("features.compliance.canada");
   const router = useRouter();
   const [saved, setSaved] = useState(notices);
   const [draft, setDraft] = useState(notices);
@@ -99,14 +101,43 @@ export function HiringNoticesSettingsCard({
                   <Label htmlFor={`${id}-text`} className="text-[12.5px] text-soft-ink">
                     {t("text")}
                   </Label>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => update(kind, { text: t(`templates.${kind}`, { company: companyName }) })}
-                  >
-                    {notice.text.trim() ? t("resetTemplate") : t("useTemplate")}
-                  </Button>
+                  <div className="flex flex-wrap items-center justify-end gap-1">
+                    {canadianTemplateChoices(kind).length > 0 ? (
+                      <Select
+                        value=""
+                        onValueChange={(choice) => {
+                          const text = canadianNoticeTemplate(kind, choice, companyName);
+                          if (text) update(kind, { text });
+                        }}
+                      >
+                        <SelectTrigger
+                          id={`${id}-canada`}
+                          aria-label={tCanada("templateLabel")}
+                          className="h-8 w-auto min-w-44"
+                        >
+                          <SelectValue placeholder={tCanada("templatePlaceholder")} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {canadianTemplateChoices(kind).map((choice) => (
+                            <SelectItem key={choice.value} value={choice.value}>
+                              {tCanada("templateOption", {
+                                jurisdiction: tCanada(`jurisdictions.${choice.jurisdiction}`),
+                                language: tCanada(`languages.${choice.language}`),
+                              })}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => update(kind, { text: t(`templates.${kind}`, { company: companyName }) })}
+                    >
+                      {notice.text.trim() ? t("resetTemplate") : t("useTemplate")}
+                    </Button>
+                  </div>
                 </div>
                 <Textarea
                   id={`${id}-text`}
