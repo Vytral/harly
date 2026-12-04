@@ -9452,6 +9452,8 @@
         "pasteKey": "Paste your API key",
         "keyNotNeeded": "Leave blank if no key is needed",
         "getKey": "Get a key",
+        "connectOpenRouter": "Connect with OpenRouter",
+        "connectOpenRouterHint": "Sign in to OpenRouter and Harly stores a key for your own account. Usage is billed to your OpenRouter credits.",
         "useDefaultEndpoint": "Use default endpoint",
         "customApiEndpoint": "Custom API endpoint",
         "apiEndpoint": "API endpoint",
@@ -10674,6 +10676,19 @@
         "stepRestart": "Restart Harly. This page then shows the connect button.",
         "copy": "Copy {value}",
         "docs": "Configuration reference"
+      },
+      "openRouterConnect": {
+        "connected": "OpenRouter connected. The key is stored encrypted.",
+        "errors": {
+          "denied": "OpenRouter access was not granted. Please try again.",
+          "unauthorized": "Sign in to Harly first, then try again.",
+          "forbidden": "You do not have permission to change AI settings.",
+          "no_workspace": "No workspace is available for this account.",
+          "invalid_state": "The connection request expired or is invalid. Please start again.",
+          "exchange_failed": "OpenRouter did not return a key. Please try again.",
+          "save_failed": "The OpenRouter key could not be saved. Please try again.",
+          "encryption": "The server has no usable encryption key."
+        }
       }
     },
     "search": {

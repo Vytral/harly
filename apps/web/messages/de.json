@@ -9321,6 +9321,8 @@
         "pasteKey": "Füge deinen API-Schlüssel ein",
         "keyNotNeeded": "Leer lassen, wenn kein Schlüssel nötig ist",
         "getKey": "Schlüssel holen",
+        "connectOpenRouter": "Mit OpenRouter verbinden",
+        "connectOpenRouterHint": "Melden Sie sich bei OpenRouter an, und Harly speichert einen Schlüssel für Ihr eigenes Konto. Die Nutzung wird Ihrem OpenRouter-Guthaben berechnet.",
         "useDefaultEndpoint": "Standardendpunkt verwenden",
         "customApiEndpoint": "Eigener API-Endpunkt",
         "apiEndpoint": "API-Endpunkt",
@@ -10543,6 +10545,19 @@
         "stepRestart": "Starte Harly neu. Danach zeigt diese Seite die Schaltfläche zum Verbinden.",
         "copy": "{value} kopieren",
         "docs": "Konfigurationsreferenz"
+      },
+      "openRouterConnect": {
+        "connected": "OpenRouter verbunden. Der Schlüssel wird verschlüsselt gespeichert.",
+        "errors": {
+          "denied": "Der Zugriff auf OpenRouter wurde nicht gewährt. Bitte versuchen Sie es erneut.",
+          "unauthorized": "Melden Sie sich zuerst bei Harly an und versuchen Sie es dann erneut.",
+          "forbidden": "Sie haben keine Berechtigung, die KI-Einstellungen zu ändern.",
+          "no_workspace": "Für dieses Konto ist kein Workspace verfügbar.",
+          "invalid_state": "Die Verbindungsanfrage ist abgelaufen oder ungültig. Bitte starten Sie neu.",
+          "exchange_failed": "OpenRouter hat keinen Schlüssel zurückgegeben. Bitte versuchen Sie es erneut.",
+          "save_failed": "Der OpenRouter-Schlüssel konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
+          "encryption": "Der Server hat keinen nutzbaren Verschlüsselungsschlüssel."
+        }
       }
     },
     "search": {

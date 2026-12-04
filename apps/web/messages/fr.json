@@ -9321,6 +9321,8 @@
         "pasteKey": "Collez votre clé API",
         "keyNotNeeded": "Laissez vide si aucune clé n’est nécessaire",
         "getKey": "Obtenir une clé",
+        "connectOpenRouter": "Se connecter avec OpenRouter",
+        "connectOpenRouterHint": "Connectez-vous à OpenRouter et Harly enregistre une clé de votre propre compte. L'utilisation est facturée sur vos crédits OpenRouter.",
         "useDefaultEndpoint": "Utiliser le point de terminaison par défaut",
         "customApiEndpoint": "Point de terminaison API personnalisé",
         "apiEndpoint": "Point de terminaison API",
@@ -10543,6 +10545,19 @@
         "stepRestart": "Redémarrez Harly. Cette page affichera alors le bouton de connexion.",
         "copy": "Copier {value}",
         "docs": "Référence de configuration"
+      },
+      "openRouterConnect": {
+        "connected": "OpenRouter connecté. La clé est enregistrée chiffrée.",
+        "errors": {
+          "denied": "L'accès à OpenRouter n'a pas été accordé. Veuillez réessayer.",
+          "unauthorized": "Connectez-vous d'abord à Harly, puis réessayez.",
+          "forbidden": "Vous n'avez pas l'autorisation de modifier les paramètres d'IA.",
+          "no_workspace": "Aucun espace de travail n'est disponible pour ce compte.",
+          "invalid_state": "La demande de connexion a expiré ou n'est pas valide. Veuillez recommencer.",
+          "exchange_failed": "OpenRouter n'a pas renvoyé de clé. Veuillez réessayer.",
+          "save_failed": "Impossible d'enregistrer la clé OpenRouter. Veuillez réessayer.",
+          "encryption": "Le serveur n'a pas de clé de chiffrement utilisable."
+        }
       }
     },
     "search": {

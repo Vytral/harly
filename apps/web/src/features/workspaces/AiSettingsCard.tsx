@@ -683,6 +683,15 @@ export function AiSettingsForm({
                   : t("keyNotNeeded")
             }
           />
+          {provider === "openrouter" ? (
+            <div className="space-y-1.5 pt-1">
+              <Button asChild type="button" variant="outline" size="sm">
+                {/* Full navigation: the route redirects to OpenRouter. */}
+                <a href="/api/integrations/openrouter/install">{t("connectOpenRouter")}</a>
+              </Button>
+              <p className="text-xs text-muted-foreground">{t("connectOpenRouterHint")}</p>
+            </div>
+          ) : null}
           {info ? (
             <p className="text-xs text-muted-foreground">
               {tProviders(`${info.id}.apiKeyHint`)}{" "}

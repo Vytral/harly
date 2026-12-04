@@ -1,3 +1,4 @@
+import { OpenRouterConnectFeedback } from "@/features/workspaces/OpenRouterConnectFeedback";
 import { AiSettingsCard } from "@/features/workspaces/AiSettingsCard";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
@@ -29,6 +30,7 @@ export default async function AiSettingsPage() {
 
   return (
     <div className="space-y-5">
+      <OpenRouterConnectFeedback />
       {health.needsAttention ? (
         <IntegrationHealthNotice
           health={health}
