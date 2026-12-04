@@ -1,11 +1,12 @@
 ---
 title: "Managed cloud deployments"
-description: "Deploy Harly on Render, DigitalOcean, Railway, or Fly.io with a managed Postgres database, durable object storage, and a background scheduler."
+description: "Deploy Harly on Cloudflare, Render, DigitalOcean, Railway, or Fly.io with a managed Postgres database, durable object storage, and a background scheduler."
 ---
 
 Harly needs a persistent web process, PostgreSQL, durable file storage, and a
 separate scheduler worker. Vercel-only deployments are not supported because
-serverless functions cannot provide the scheduler lifecycle Harly requires.
+Vercel functions cannot provide the scheduler lifecycle Harly requires. The
+Cloudflare Workers preview runs the scheduler in Durable Objects instead.
 
 ## Choose a platform
 
