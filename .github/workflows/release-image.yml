@@ -309,7 +309,7 @@ jobs:
             release-manifest.json \
             fly.toml \
             render.yaml \
-            .do/app.yaml \
+            .do/deploy.template.yaml \
             deploy/digitalocean/app.template.yaml \
             deploy/cloudflare/.env.example \
             deploy/cloudflare-managed/Dockerfile \

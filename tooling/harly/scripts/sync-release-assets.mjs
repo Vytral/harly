@@ -11,7 +11,7 @@ const digitalOceanPath = path.join(
   root,
   "deploy/digitalocean/app.template.yaml",
 );
-const digitalOceanButtonPath = path.join(root, ".do/app.yaml");
+const digitalOceanButtonPath = path.join(root, ".do/deploy.template.yaml");
 const cloudflareImagePath = path.join(root, "deploy/cloudflare-managed/Dockerfile");
 const cloudflareEnvPath = path.join(root, "deploy/cloudflare/.env.example");
 const renderPath = path.join(root, "render.yaml");
