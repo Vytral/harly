@@ -1749,7 +1749,39 @@
       "suggesting": "Generando sugerencias…",
       "suggestWithAi": "Sugerir con IA",
       "generationFailed": "No se pudo generar con IA. Inténtalo de nuevo.",
-      "commonQuestions": "Añadir una pregunta de selección frecuente"
+      "commonQuestions": "Añadir una pregunta de selección frecuente",
+      "templates": {
+        "yes": "Sí",
+        "no": "No",
+        "work-authorization": {
+          "chip": "Autorización de trabajo",
+          "label": "¿Tienes autorización legal para trabajar en el país donde se encuentra este puesto?",
+          "labelCountry": "¿Tienes autorización legal para trabajar en {country}?"
+        },
+        "visa-sponsorship": {
+          "chip": "Patrocinio de visa",
+          "label": "¿Necesitarás, ahora o en el futuro, que te patrocinen una visa para trabajar en el país donde se encuentra este puesto?",
+          "labelCountry": "¿Necesitarás, ahora o en el futuro, que te patrocinen una visa para trabajar en {country}?"
+        },
+        "minimum-age": {
+          "chip": "Edad mínima",
+          "label": "¿Tienes al menos 18 años?"
+        },
+        "relocation": {
+          "chip": "Disponibilidad para mudarse",
+          "label": "¿Estás dispuesto/a a mudarte por este puesto?",
+          "labelLocation": "¿Estás dispuesto/a a mudarte a {location}?"
+        },
+        "notice-period": {
+          "chip": "Período de preaviso",
+          "label": "¿Cuál es tu período de preaviso?",
+          "immediately": "Disponible de inmediato",
+          "twoWeeks": "Hasta 2 semanas",
+          "oneMonth": "1 mes",
+          "twoMonths": "2 meses",
+          "threeMonths": "3 meses o más"
+        }
+      }
     },
     "identity": {
       "deleted": "Eliminado {time}",
@@ -2955,7 +2987,8 @@
           "amount": "{currency} {value}",
           "thousandAmount": "{currency} {value} mil",
           "perMonth": "/mes",
-          "perYear": "/año"
+          "perYear": "/año",
+          "perHour": "/h"
         },
         "workplaceOptions": {
           "remote": "Remoto",
@@ -2986,7 +3019,8 @@
           "amount": "{currency} {value}",
           "thousandAmount": "{currency} {value} mil",
           "perMonth": "/mes",
-          "perYear": "/año"
+          "perYear": "/año",
+          "perHour": "/h"
         },
         "workplaceOptions": {
           "remote": "Remoto",
@@ -4971,7 +5005,27 @@
         "scheduled": "Entrevista programada",
         "cancel": "Cancelar",
         "scheduling": "Programando…",
-        "schedule": "Programar"
+        "schedule": "Programar",
+        "titleOptional": "Título (opcional)",
+        "titlePlaceholder": "p. ej., Panel con el equipo de ingeniería",
+        "provider": "Videorreunión",
+        "providers": {
+          "auto": "Automático (el primero conectado)",
+          "zoom": "Zoom",
+          "teams": "Microsoft Teams",
+          "google_meet": "Google Meet",
+          "jitsi": "Jitsi Meet",
+          "external": "Mi propio enlace"
+        },
+        "candidateMessage": "Mensaje para el candidato",
+        "candidateMessagePlaceholder": "Qué debe preparar, a quién conocerá…",
+        "candidateMessageHint": "Se muestra en la invitación y en el evento del calendario.",
+        "notesHint": "Solo las ve tu equipo. Nunca se envían al candidato.",
+        "sendInvite": "Enviar correo de invitación",
+        "inviteHint": "El candidato recibe los detalles de la entrevista. Los entrevistadores siempre reciben su propia invitación.",
+        "inviteNoEmail": "Añade una dirección de correo a este candidato antes de enviar una invitación.",
+        "scheduleAndSend": "Programar y enviar invitación",
+        "conflictCandidate": "El candidato ya tiene {count, plural, one {# entrevista} other {# entrevistas}} a esta hora."
       },
       "trashCandidateActions": {
         "restore": "Restaurar",
@@ -8571,7 +8625,29 @@
         "privacyNote": "Los recuentos son de personas, no de postulaciones. Las contrataciones entre 1 y 4 no se muestran para que nadie pueda ser identificado. Las respuestas individuales nunca se muestran.",
         "subtitle": "Autoidentificación voluntaria de las postulaciones en {range}. Los grupos de menos de {size} personas se ocultan.",
         "suppressed": "Menos de {size} personas",
-        "title": "Diversidad"
+        "title": "Diversidad",
+        "dimensions": {
+          "gender": "Género",
+          "ethnicity": "Origen étnico",
+          "disability": "Discapacidad",
+          "veteranStatus": "Condición de veterano"
+        },
+        "values": {
+          "declined": "Prefirió no responder",
+          "female": "Mujer",
+          "male": "Hombre",
+          "woman": "Mujer",
+          "man": "Hombre",
+          "another_gender": "Otro género",
+          "hispanic_latino": "Hispano o latino",
+          "indigenous": "Indígena",
+          "visible_minority": "Minoría visible",
+          "not_designated": "Ninguno de los dos grupos",
+          "has_disability": "Con discapacidad",
+          "no_disability": "Sin discapacidad",
+          "protected_veteran": "Veterano protegido",
+          "not_protected_veteran": "No es veterano protegido"
+        }
       }
     },
     "review": {
@@ -10502,6 +10578,20 @@
         "settingsLink": "Las preguntas y los textos de los avisos se definen en <link>Configuración > Contratación</link>."
       },
       "noticeSettings": {
+        "hints": {
+          "accommodation": "Informa a los postulantes que existen adaptaciones en tu proceso de contratación. En algunos lugares es obligatorio, por ejemplo en las normas de accesibilidad de Ontario para el reclutamiento.",
+          "privacy": "Explica por qué y cómo recopilas la información de los postulantes y qué derechos tienen, por ejemplo según la ley de privacidad del sector privado de Québec.",
+          "eeo": "Tu declaración de igualdad de oportunidades en el empleo.",
+          "payTransparency": "Cómo se fija el salario y que los candidatos pueden hablar de él. Algunos lugares exigen indicar rangos salariales en las ofertas de puesto.",
+          "aiInHiring": "Informa a los candidatos de que la IA puede ayudar a revisar las postulaciones (por ejemplo, según la Local Law 144 de la ciudad de Nueva York o las normas de transparencia de la Ley de IA de la UE)."
+        },
+        "templates": {
+          "accommodation": "{company} da la bienvenida a postulantes con discapacidad. Si necesitas una adaptación en cualquier etapa de nuestro proceso de contratación, responde al correo de confirmación y avísanos.",
+          "privacy": "{company} recopila la información que nos entregas en esta postulación para evaluarla, contactarte al respecto y conservar registros de nuestro proceso de contratación. Puedes solicitar ver o corregir tu información, o retirar tu consentimiento para su uso, respondiendo al correo de confirmación.",
+          "eeo": "{company} es un empleador que ofrece igualdad de oportunidades. Consideramos a todos los postulantes cualificados sin distinción de raza, color, religión, sexo, orientación sexual, identidad de género, origen nacional, edad, discapacidad, condición de veterano ni ninguna otra característica protegida por la ley.",
+          "payTransparency": "El rango salarial indicado para este puesto es el que razonablemente esperamos pagar. La oferta final depende de las habilidades, la experiencia y la ubicación. No despediremos ni discriminaremos de ningún otro modo a los candidatos que pregunten por su propio salario o por el de otros candidatos, lo comenten o lo divulguen.",
+          "aiInHiring": "{company} puede utilizar herramientas asistidas por IA para ayudar a revisar las postulaciones a este puesto, por ejemplo, para comparar una postulación con los requisitos del puesto. Las personas revisan los resultados y toman todas las decisiones de contratación. Si prefieres que te evaluemos de otra manera o necesitas una adaptación, responde al correo de confirmación y avísanos."
+        },
         "description": "Declaraciones que se muestran en las páginas de los puestos y en el formulario de postulación.",
         "everyJob": "Todos los puestos",
         "placeholder": "Escribe el aviso o empieza desde la plantilla.",
@@ -10512,10 +10602,62 @@
         "templateNote": "Las plantillas son un punto de partida, no asesoramiento legal. Cada puesto puede activar o desactivar cada aviso.",
         "text": "Texto",
         "title": "Avisos en las ofertas de puesto",
-        "useTemplate": "Usar plantilla"
+        "useTemplate": "Usar plantilla",
+        "placements": {
+          "job": "Página del puesto",
+          "form": "Formulario de postulación",
+          "both": "Página del puesto y formulario de postulación"
+        }
       },
       "notices": {
+        "titles": {
+          "accommodation": "Adaptaciones",
+          "privacy": "Privacidad de tu postulación",
+          "eeo": "Igualdad de oportunidades",
+          "payTransparency": "Transparencia salarial",
+          "aiInHiring": "Uso de IA en la contratación"
+        },
         "label": "Avisos de contratación"
+      },
+      "canada": {
+        "templateLabel": "Plantilla para Canadá",
+        "templatePlaceholder": "Plantilla para Canadá",
+        "templateOption": "{jurisdiction} ({language})",
+        "jurisdictions": {
+          "AB": "Alberta",
+          "BC": "Columbia Británica",
+          "MB": "Manitoba",
+          "NB": "Nuevo Brunswick",
+          "NL": "Terranova y Labrador",
+          "NS": "Nueva Escocia",
+          "NT": "Territorios del Noroeste",
+          "NU": "Nunavut",
+          "ON": "Ontario",
+          "PE": "Isla del Príncipe Eduardo",
+          "QC": "Quebec",
+          "SK": "Saskatchewan",
+          "YT": "Yukón",
+          "CA": "Canadá (general)"
+        },
+        "languages": {
+          "en": "Inglés",
+          "fr": "Francés"
+        },
+        "warningsTitle": "Reglas de publicación para esta ubicación",
+        "warningsNote": "Son recordatorios, no asesoramiento legal, y nunca impiden guardar ni publicar. Consulta con un asesor legal qué se aplica a tu organización, incluidas las exenciones para empleadores pequeños.",
+        "issues": {
+          "payRangeMissing": "Las ofertas en {province} deben indicar la remuneración esperada o un rango salarial. Agrégalo en Compensación.",
+          "payRangeOpenEnded": "Un rango salarial necesita un mínimo y un máximo, o una sola cifra. Los montos «desde» o «hasta» no cumplen la regla de {province}.",
+          "payRangeTooWide": "En {province} el rango salarial no puede superar los $50.000 al año. Para comparar, la remuneración mensual y por hora se convierte a un año.",
+          "payHistoryQuestion": "{province} no permite preguntar a los postulantes por su historial salarial. Elimina la pregunta sobre la remuneración actual o pasada.",
+          "canadianExperience": "{province} no permite exigir experiencia canadiense en una oferta ni en su formulario de postulación. Elimina ese requisito.",
+          "aiDisclosureMissing": "En este espacio de trabajo hay IA configurada y puede ayudar a filtrar a los postulantes de este puesto. {province} exige una declaración en la oferta cuando se usa IA para filtrar, evaluar o seleccionar postulantes. Activa el aviso de IA para este puesto o agrega la declaración a la descripción.",
+          "vacancyStatementMissing": "{province} exige que la oferta indique si corresponde a una vacante existente. Agrega una frase a la descripción.",
+          "accommodationNoticeMissing": "Indica que hay adaptaciones disponibles para postulantes con discapacidad en tu proceso de reclutamiento, ya sea en la descripción o con el aviso de adaptaciones.",
+          "frenchPostingMissing": "Las ofertas y los formularios de postulación en {province} deben estar en francés (se puede agregar otro idioma). Esta oferta no parece estar en francés.",
+          "otherLanguageRequirement": "Esta oferta parece exigir el conocimiento de un idioma distinto del francés. En {province}, la oferta debe indicar los motivos de ese requisito.",
+          "privacyNoticeMissing": "Activa el aviso de privacidad en el formulario de postulación: {province} exige informar a los postulantes por qué y cómo se recopila su información."
+        }
       },
       "selfIdSettings": {
         "customDeclineNote": "Cada pregunta incluye además la opción «Prefiero no responder».",
@@ -10533,7 +10675,25 @@
         "saveFailed": "No se pudo guardar la configuración de autoidentificación",
         "saved": "Configuración de autoidentificación guardada",
         "sources": "Redacción oficial, conservada en inglés:",
-        "title": "Autoidentificación voluntaria"
+        "title": "Autoidentificación voluntaria",
+        "regions": {
+          "us": "Estados Unidos",
+          "uk": "Reino Unido",
+          "ca": "Canadá",
+          "custom": "Personalizado"
+        },
+        "regionNotes": {
+          "us": "Estilo EEO-1: sexo, «Are you Hispanic or Latino?» y raza con las definiciones de la EEOC, y condición de veterano protegido con la invitación previa a la oferta y las definiciones de la VEVRAA. La OFCCP discontinuó el formulario de discapacidad (CC-305) el 21 de septiembre de 2026, por lo que este modelo no pregunta por discapacidad.",
+          "uk": "Seguimiento de la igualdad: sexo, grupo étnico con las categorías del censo de 2021 de Inglaterra y Gales, y discapacidad según la definición de la Equality Act 2010.",
+          "ca": "Equidad en el empleo: los cuatro grupos designados por la Employment Equity Act (mujeres, pueblos aborígenes, personas con discapacidad y miembros de minorías visibles) con las definiciones de la ley.",
+          "custom": "Elige sobre qué temas preguntar y escribe la pregunta y las respuestas con tus propias palabras, en el idioma del sitio de empleo."
+        },
+        "dimensions": {
+          "gender": "Género",
+          "ethnicity": "Origen étnico",
+          "disability": "Discapacidad",
+          "veteranStatus": "Condición de veterano"
+        }
       }
     }
   },

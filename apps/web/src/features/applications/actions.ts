@@ -264,7 +264,7 @@ export async function submitApplicationAction(
 ): Promise<ApplyJobActionState> {
   const t = await getTranslations("server.applications.actions");
   const tValidation = await getTranslations("server.applications.validation");
-  const jobContext = await getPublicJobApplicationContext(input);
+  const jobContext = await getPublicJobApplicationContext({ ...input, locale: await getLocale() });
 
   if (!jobContext) {
     return {

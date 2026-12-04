@@ -1749,7 +1749,39 @@
       "suggesting": "Suggesting…",
       "suggestWithAi": "Suggest with AI",
       "generationFailed": "AI generation failed. Try again.",
-      "commonQuestions": "Add a common screening question"
+      "commonQuestions": "Add a common screening question",
+      "templates": {
+        "yes": "Yes",
+        "no": "No",
+        "work-authorization": {
+          "chip": "Work authorization",
+          "label": "Are you legally authorized to work in the country where this job is based?",
+          "labelCountry": "Are you legally authorized to work in {country}?"
+        },
+        "visa-sponsorship": {
+          "chip": "Visa sponsorship",
+          "label": "Will you now or in the future require visa sponsorship to work in the country where this job is based?",
+          "labelCountry": "Will you now or in the future require visa sponsorship to work in {country}?"
+        },
+        "minimum-age": {
+          "chip": "Minimum age",
+          "label": "Are you at least 18 years old?"
+        },
+        "relocation": {
+          "chip": "Willing to relocate",
+          "label": "Are you willing to relocate for this job?",
+          "labelLocation": "Are you willing to relocate to {location}?"
+        },
+        "notice-period": {
+          "chip": "Notice period",
+          "label": "What is your notice period?",
+          "immediately": "Available now",
+          "twoWeeks": "Up to 2 weeks",
+          "oneMonth": "1 month",
+          "twoMonths": "2 months",
+          "threeMonths": "3 months or more"
+        }
+      }
     },
     "identity": {
       "deleted": "Deleted {time}",
@@ -2955,7 +2987,8 @@
           "amount": "{currency} {value}",
           "thousandAmount": "{currency} {value}k",
           "perMonth": "/mo",
-          "perYear": "/yr"
+          "perYear": "/yr",
+          "perHour": "/hr"
         },
         "workplaceOptions": {
           "remote": "Remote",
@@ -2986,7 +3019,8 @@
           "amount": "{currency} {value}",
           "thousandAmount": "{currency} {value}k",
           "perMonth": "/mo",
-          "perYear": "/yr"
+          "perYear": "/yr",
+          "perHour": "/hr"
         },
         "workplaceOptions": {
           "remote": "Remote",
@@ -4971,7 +5005,27 @@
         "scheduled": "Interview scheduled",
         "cancel": "Cancel",
         "scheduling": "Scheduling…",
-        "schedule": "Schedule"
+        "schedule": "Schedule",
+        "titleOptional": "Title (optional)",
+        "titlePlaceholder": "e.g. Panel with engineering team",
+        "provider": "Video meeting",
+        "providers": {
+          "auto": "Automatic (first connected)",
+          "zoom": "Zoom",
+          "teams": "Microsoft Teams",
+          "google_meet": "Google Meet",
+          "jitsi": "Jitsi Meet",
+          "external": "My own link"
+        },
+        "candidateMessage": "Message for the candidate",
+        "candidateMessagePlaceholder": "What to prepare, who they will meet…",
+        "candidateMessageHint": "Shown in the invitation and the calendar event.",
+        "notesHint": "Only your team sees these. They are never sent to the candidate.",
+        "sendInvite": "Send invitation email",
+        "inviteHint": "The candidate receives the interview details. Interviewers always get their own invitation.",
+        "inviteNoEmail": "Add an email address to this candidate before sending an invitation.",
+        "scheduleAndSend": "Schedule & send invite",
+        "conflictCandidate": "The candidate already has {count, plural, one {# interview} other {# interviews}} at this time."
       },
       "trashCandidateActions": {
         "restore": "Restore",
@@ -5943,17 +5997,43 @@
       "notices": {
         "titles": {
           "accommodation": "Accommodation",
-          "privacy": "Privacy of your application"
-        }
+          "privacy": "Privacy of your application",
+          "eeo": "Equal opportunity",
+          "payTransparency": "Pay transparency",
+          "aiInHiring": "Use of AI in hiring"
+        },
+        "label": "Hiring notices"
       },
       "noticeSettings": {
         "hints": {
           "accommodation": "Tells applicants that accommodation is available in your hiring process. Some places require it, for example Ontario’s accessibility standards for recruitment.",
-          "privacy": "Explains why and how you collect applicants’ information and what rights they have, for example under Québec’s private sector privacy law."
+          "privacy": "Explains why and how you collect applicants’ information and what rights they have, for example under Québec’s private sector privacy law.",
+          "eeo": "Your equal employment opportunity statement.",
+          "payTransparency": "How pay is set and that candidates may discuss pay. Some places require pay ranges on job posts.",
+          "aiInHiring": "Tells candidates that AI may help review applications (for example under New York City Local Law 144 or the EU AI Act transparency rules)."
         },
         "templates": {
           "accommodation": "{company} welcomes applicants with disabilities. If you need an accommodation at any stage of our hiring process, reply to the confirmation email and let us know.",
-          "privacy": "{company} collects the information you give us in this application to assess it, to contact you about it and to keep records of our hiring process. You can ask to see or correct your information, or withdraw your consent to its use, by replying to the confirmation email."
+          "privacy": "{company} collects the information you give us in this application to assess it, to contact you about it and to keep records of our hiring process. You can ask to see or correct your information, or withdraw your consent to its use, by replying to the confirmation email.",
+          "eeo": "{company} is an equal opportunity employer. We consider all qualified applicants for employment without regard to race, color, religion, sex, sexual orientation, gender identity, national origin, age, disability, veteran status or any other characteristic protected by law.",
+          "payTransparency": "The pay range shown for this role is what we reasonably expect to pay. The final offer depends on skills, experience and location. We will not discharge or otherwise discriminate against candidates who ask about, discuss or disclose their own pay or the pay of other candidates.",
+          "aiInHiring": "{company} may use AI-assisted tools to help review applications for this role, for example to compare an application with the job's requirements. People review the results and make every hiring decision. If you would like another way to be assessed, or need an accommodation, reply to the confirmation email and let us know."
+        },
+        "description": "Statements shown on job pages and the application form.",
+        "everyJob": "Every job",
+        "placeholder": "Write the notice or start from the template.",
+        "placement": "Show on",
+        "resetTemplate": "Reset to template",
+        "saveFailed": "Could not save the notices",
+        "saved": "Notices saved",
+        "templateNote": "Templates are a starting point, not legal advice. Jobs can switch each notice on or off.",
+        "text": "Text",
+        "title": "Notices on job posts",
+        "useTemplate": "Use template",
+        "placements": {
+          "job": "Job page",
+          "form": "Application form",
+          "both": "Job page and application form"
         }
       },
       "canada": {
@@ -5994,6 +6074,53 @@
           "frenchPostingMissing": "Postings and application forms in {province} must be in French (another language can be added). This posting does not look like it is in French.",
           "otherLanguageRequirement": "This posting seems to require knowing a language other than French. In {province} the posting must state the reasons for that requirement.",
           "privacyNoticeMissing": "Turn on the privacy notice for the application form: {province} requires telling applicants why and how their information is collected."
+        }
+      },
+      "jobFields": {
+        "inherit": "Follow workspace setting",
+        "inheritOff": "Workspace setting (off)",
+        "inheritOn": "Workspace setting (on)",
+        "noticeNotWritten": "Not written yet: add the text in Settings > Hiring first.",
+        "off": "Off for this job",
+        "on": "On for this job",
+        "selfId": "Voluntary self-identification",
+        "selfIdHint": "Optional equal opportunity questions at the end of the form.",
+        "settingsLink": "The questions and notice texts are set in <link>Settings > Hiring</link>."
+      },
+      "selfIdSettings": {
+        "customDeclineNote": "Every question also gets an \"I don't wish to answer\" choice.",
+        "customOptions": "Answers, one per line (up to {max})",
+        "customQuestion": "Question",
+        "description": "Invite candidates to answer equal opportunity questions at the end of the application form. Answers are optional, kept apart from the application, never shown to the people who evaluate it, and only appear in the diversity report in aggregate. When this is off, you can still turn it on for single jobs in their application form.",
+        "jobOverrideHint": "Jobs can switch this on or off in their application form.",
+        "legalBody": "Data protection laws treat answers about ethnicity, health or disability as sensitive (special category) data. Under the EU and UK GDPR you need the candidate's explicit consent, which the form asks for, and some countries restrict asking about ethnicity at all. Confirm with your counsel which questions you may ask where you hire.",
+        "legalStorage": "Harly stores the answers separately, deletes them when the candidate is erased or anonymized, and reports only groups of five or more people.",
+        "legalTitle": "Sensitive data: confirm with your counsel",
+        "nothingToAsk": "Turn on at least one question with answers, or candidates see nothing.",
+        "previewTitle": "Candidates are asked",
+        "regionDescription": "Pick the official question set for where you hire, or write your own.",
+        "regionTitle": "Questions",
+        "saveFailed": "Could not save the self-identification settings",
+        "saved": "Self-identification settings saved",
+        "sources": "Official wording, kept in English:",
+        "title": "Voluntary self-identification",
+        "regions": {
+          "us": "United States",
+          "uk": "United Kingdom",
+          "ca": "Canada",
+          "custom": "Custom"
+        },
+        "regionNotes": {
+          "us": "EEO-1 style: sex, \"Are you Hispanic or Latino?\" and race with the EEOC definitions, and protected veteran status with the VEVRAA pre-offer invitation and definitions. The OFCCP discontinued the disability form (CC-305) on 21 September 2026, so this preset does not ask about disability.",
+          "uk": "Equality monitoring: sex, ethnic group with the 2021 Census categories for England and Wales, and disability as defined in the Equality Act 2010.",
+          "ca": "Employment equity: the four designated groups of the Employment Equity Act (women, Aboriginal peoples, persons with disabilities and members of visible minorities) with the Act's definitions.",
+          "custom": "Choose which topics to ask about and write the question and answers in your own words, in the career site's language."
+        },
+        "dimensions": {
+          "gender": "Gender",
+          "ethnicity": "Ethnicity",
+          "disability": "Disability",
+          "veteranStatus": "Veteran status"
         }
       }
     },
@@ -8629,7 +8756,29 @@
         "privacyNote": "Counts are people, not applications. Hire counts between 1 and 4 are withheld so no one can be identified. Individual answers are never shown.",
         "subtitle": "Voluntary self-identification from applications in the {range}. Groups of fewer than {size} people are hidden.",
         "suppressed": "Fewer than {size} people",
-        "title": "Diversity"
+        "title": "Diversity",
+        "dimensions": {
+          "gender": "Gender",
+          "ethnicity": "Ethnicity",
+          "disability": "Disability",
+          "veteranStatus": "Veteran status"
+        },
+        "values": {
+          "declined": "Declined to answer",
+          "female": "Female",
+          "male": "Male",
+          "woman": "Woman",
+          "man": "Man",
+          "another_gender": "Another gender",
+          "hispanic_latino": "Hispanic or Latino",
+          "indigenous": "Indigenous",
+          "visible_minority": "Visible minority",
+          "not_designated": "Neither group",
+          "has_disability": "Has a disability",
+          "no_disability": "No disability",
+          "protected_veteran": "Protected veteran",
+          "not_protected_veteran": "Not a protected veteran"
+        }
       }
     },
     "review": {
@@ -10546,53 +10695,6 @@
       "cancel": "Cancel",
       "renameView": "Rename {name}",
       "deleteView": "Delete {name}"
-    },
-    "compliance": {
-      "jobFields": {
-        "inherit": "Follow workspace setting",
-        "inheritOff": "Workspace setting (off)",
-        "inheritOn": "Workspace setting (on)",
-        "noticeNotWritten": "Not written yet: add the text in Settings > Hiring first.",
-        "off": "Off for this job",
-        "on": "On for this job",
-        "selfId": "Voluntary self-identification",
-        "selfIdHint": "Optional equal opportunity questions at the end of the form.",
-        "settingsLink": "The questions and notice texts are set in <link>Settings > Hiring</link>."
-      },
-      "noticeSettings": {
-        "description": "Statements shown on job pages and the application form.",
-        "everyJob": "Every job",
-        "placeholder": "Write the notice or start from the template.",
-        "placement": "Show on",
-        "resetTemplate": "Reset to template",
-        "saveFailed": "Could not save the notices",
-        "saved": "Notices saved",
-        "templateNote": "Templates are a starting point, not legal advice. Jobs can switch each notice on or off.",
-        "text": "Text",
-        "title": "Notices on job posts",
-        "useTemplate": "Use template"
-      },
-      "notices": {
-        "label": "Hiring notices"
-      },
-      "selfIdSettings": {
-        "customDeclineNote": "Every question also gets an \"I don't wish to answer\" choice.",
-        "customOptions": "Answers, one per line (up to {max})",
-        "customQuestion": "Question",
-        "description": "Invite candidates to answer equal opportunity questions at the end of the application form. Answers are optional, kept apart from the application, never shown to the people who evaluate it, and only appear in the diversity report in aggregate. When this is off, you can still turn it on for single jobs in their application form.",
-        "jobOverrideHint": "Jobs can switch this on or off in their application form.",
-        "legalBody": "Data protection laws treat answers about ethnicity, health or disability as sensitive (special category) data. Under the EU and UK GDPR you need the candidate's explicit consent, which the form asks for, and some countries restrict asking about ethnicity at all. Confirm with your counsel which questions you may ask where you hire.",
-        "legalStorage": "Harly stores the answers separately, deletes them when the candidate is erased or anonymized, and reports only groups of five or more people.",
-        "legalTitle": "Sensitive data: confirm with your counsel",
-        "nothingToAsk": "Turn on at least one question with answers, or candidates see nothing.",
-        "previewTitle": "Candidates are asked",
-        "regionDescription": "Pick the official question set for where you hire, or write your own.",
-        "regionTitle": "Questions",
-        "saveFailed": "Could not save the self-identification settings",
-        "saved": "Self-identification settings saved",
-        "sources": "Official wording, kept in English:",
-        "title": "Voluntary self-identification"
-      }
     }
   },
   "labels": {

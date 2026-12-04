@@ -8,6 +8,7 @@ import { normalizeJobApplicationConfig } from "@/features/jobs/config";
 import { getPublicJobDetail } from "@/features/jobs/data";
 import { resolveCaptchaSiteKey } from "@/lib/captcha";
 import { isPortalEnabled } from "@/lib/portal-auth";
+import { getLocale } from "@/i18n/server";
 
 /**
  * The hosted application page. The workspace-scoped board route and the
@@ -30,9 +31,10 @@ export async function PublicApplyPage({
   if (!detail) notFound();
   const { job, workspace, config, compliance } = detail;
   const applicationConfig = normalizeJobApplicationConfig(job.applicationConfig);
-  const [captcha, portalEnabled] = await Promise.all([
+  const [captcha, portalEnabled, locale] = await Promise.all([
     resolveCaptchaSiteKey(workspace.id),
     isPortalEnabled(),
+    getLocale(),
   ]);
 
   return (
@@ -51,7 +53,7 @@ export async function PublicApplyPage({
         companyName={workspace.name}
         selfIdForm={
           isSelfIdentificationEnabled(compliance, applicationConfig.compliance)
-            ? resolveSelfIdForm(compliance.selfIdentification)
+            ? resolveSelfIdForm(compliance.selfIdentification, locale)
             : null
         }
         notices={resolveNotices(compliance, applicationConfig.compliance, "form")}

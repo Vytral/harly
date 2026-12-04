@@ -1749,7 +1749,39 @@
       "suggesting": "Vorschläge werden erstellt…",
       "suggestWithAi": "Mit KI vorschlagen",
       "generationFailed": "Die KI-Erstellung ist fehlgeschlagen. Versuche es erneut.",
-      "commonQuestions": "Häufige Vorauswahlfrage hinzufügen"
+      "commonQuestions": "Häufige Vorauswahlfrage hinzufügen",
+      "templates": {
+        "yes": "Ja",
+        "no": "Nein",
+        "work-authorization": {
+          "chip": "Arbeitserlaubnis",
+          "label": "Besitzt du die Arbeitserlaubnis für das Land, in dem diese Stelle angesiedelt ist?",
+          "labelCountry": "Besitzt du die Arbeitserlaubnis für {country}?"
+        },
+        "visa-sponsorship": {
+          "chip": "Visa-Sponsoring",
+          "label": "Benötigst du jetzt oder in Zukunft Visa-Sponsoring, um in dem Land zu arbeiten, in dem diese Stelle angesiedelt ist?",
+          "labelCountry": "Benötigst du jetzt oder in Zukunft Visa-Sponsoring, um in {country} zu arbeiten?"
+        },
+        "minimum-age": {
+          "chip": "Mindestalter",
+          "label": "Bist du mindestens 18 Jahre alt?"
+        },
+        "relocation": {
+          "chip": "Umzugsbereitschaft",
+          "label": "Bist du bereit, für diese Stelle umzuziehen?",
+          "labelLocation": "Bist du bereit, nach {location} umzuziehen?"
+        },
+        "notice-period": {
+          "chip": "Kündigungsfrist",
+          "label": "Wie lang ist deine Kündigungsfrist?",
+          "immediately": "Sofort verfügbar",
+          "twoWeeks": "Bis zu 2 Wochen",
+          "oneMonth": "1 Monat",
+          "twoMonths": "2 Monate",
+          "threeMonths": "3 Monate oder mehr"
+        }
+      }
     },
     "identity": {
       "deleted": "Gelöscht {time}",
@@ -2955,7 +2987,8 @@
           "amount": "{currency} {value}",
           "thousandAmount": "{currency} {value} Tsd.",
           "perMonth": "/Monat",
-          "perYear": "/Jahr"
+          "perYear": "/Jahr",
+          "perHour": "/Std."
         },
         "workplaceOptions": {
           "remote": "Remote",
@@ -2986,7 +3019,8 @@
           "amount": "{currency} {value}",
           "thousandAmount": "{currency} {value} Tsd.",
           "perMonth": "/Monat",
-          "perYear": "/Jahr"
+          "perYear": "/Jahr",
+          "perHour": "/Std."
         },
         "workplaceOptions": {
           "remote": "Remote",
@@ -4971,7 +5005,27 @@
         "scheduled": "Vorstellungsgespräch geplant",
         "cancel": "Abbrechen",
         "scheduling": "Wird geplant…",
-        "schedule": "Planen"
+        "schedule": "Planen",
+        "titleOptional": "Titel (optional)",
+        "titlePlaceholder": "z. B. Panel mit dem Engineering-Team",
+        "provider": "Videomeeting",
+        "providers": {
+          "auto": "Automatisch (erster verbundener)",
+          "zoom": "Zoom",
+          "teams": "Microsoft Teams",
+          "google_meet": "Google Meet",
+          "jitsi": "Jitsi Meet",
+          "external": "Eigener Link"
+        },
+        "candidateMessage": "Nachricht an den Kandidaten",
+        "candidateMessagePlaceholder": "Was vorzubereiten ist, wen er treffen wird…",
+        "candidateMessageHint": "Wird in der Einladung und im Kalendereintrag angezeigt.",
+        "notesHint": "Nur dein Team sieht diese. Sie werden nie an den Kandidaten gesendet.",
+        "sendInvite": "Einladung per E-Mail senden",
+        "inviteHint": "Der Kandidat erhält die Interviewdetails. Interviewer bekommen immer ihre eigene Einladung.",
+        "inviteNoEmail": "Füge diesem Kandidaten eine E-Mail-Adresse hinzu, bevor du eine Einladung sendest.",
+        "scheduleAndSend": "Planen und Einladung senden",
+        "conflictCandidate": "Der Kandidat hat zu dieser Zeit bereits {count, plural, one {# Interview} other {# Interviews}}."
       },
       "trashCandidateActions": {
         "restore": "Wiederherstellen",
@@ -8571,7 +8625,29 @@
         "privacyNote": "Gezählt werden Personen, nicht Bewerbungen. Einstellungszahlen zwischen 1 und 4 werden zurückgehalten, damit niemand identifiziert werden kann. Einzelne Antworten werden nie angezeigt.",
         "subtitle": "Freiwillige Selbstauskunft aus Bewerbungen im Zeitraum {range}. Gruppen mit weniger als {size} Personen werden ausgeblendet.",
         "suppressed": "Weniger als {size} Personen",
-        "title": "Diversität"
+        "title": "Diversität",
+        "dimensions": {
+          "gender": "Geschlecht",
+          "ethnicity": "Ethnische Zugehörigkeit",
+          "disability": "Behinderung",
+          "veteranStatus": "Veteranenstatus"
+        },
+        "values": {
+          "declined": "Antwort verweigert",
+          "female": "Weiblich",
+          "male": "Männlich",
+          "woman": "Frau",
+          "man": "Mann",
+          "another_gender": "Anderes Geschlecht",
+          "hispanic_latino": "Hispanisch oder lateinamerikanisch",
+          "indigenous": "Indigen",
+          "visible_minority": "Sichtbare Minderheit",
+          "not_designated": "Keine der beiden Gruppen",
+          "has_disability": "Mit Behinderung",
+          "no_disability": "Ohne Behinderung",
+          "protected_veteran": "Geschützter Veteran",
+          "not_protected_veteran": "Kein geschützter Veteran"
+        }
       }
     },
     "review": {
@@ -10502,6 +10578,20 @@
         "settingsLink": "Die Fragen und Hinweistexte legst du unter <link>Einstellungen > Recruiting</link> fest."
       },
       "noticeSettings": {
+        "hints": {
+          "accommodation": "Teilt Bewerbenden mit, dass in deinem Auswahlverfahren Anpassungen möglich sind. Manche Regionen schreiben das vor, zum Beispiel die Barrierefreiheitsstandards für Recruiting in Ontario.",
+          "privacy": "Erklärt, warum und wie du Daten von Bewerbenden erhebst und welche Rechte sie haben, zum Beispiel nach dem Datenschutzgesetz für den Privatsektor in Québec.",
+          "eeo": "Deine Erklärung zur Chancengleichheit im Beruf.",
+          "payTransparency": "Wie das Gehalt festgelegt wird und dass Kandidat:innen über das Gehalt sprechen dürfen. Manche Länder verlangen Gehaltsspannen in Stellenanzeigen.",
+          "aiInHiring": "Weist Kandidat:innen darauf hin, dass KI bei der Prüfung von Bewerbungen helfen kann (zum Beispiel nach dem New York City Local Law 144 oder den Transparenzregeln des EU-KI-Gesetzes)."
+        },
+        "templates": {
+          "accommodation": "{company} freut sich über Bewerbungen von Menschen mit Behinderung. Wenn du in einer Phase unseres Auswahlverfahrens Anpassungen benötigst, antworte auf die Bestätigungs-E-Mail und sag uns Bescheid.",
+          "privacy": "{company} erhebt die Angaben, die du in dieser Bewerbung machst, um sie zu prüfen, dich dazu zu kontaktieren und unser Auswahlverfahren zu dokumentieren. Du kannst Einsicht in deine Daten oder deren Berichtigung verlangen oder deine Einwilligung zur Verwendung widerrufen, indem du auf die Bestätigungs-E-Mail antwortest.",
+          "eeo": "{company} ist ein Arbeitgeber, der Chancengleichheit fördert. Wir berücksichtigen alle qualifizierten Bewerbenden unabhängig von ethnischer Herkunft, Hautfarbe, Religion, Geschlecht, sexueller Orientierung, Geschlechtsidentität, nationaler Herkunft, Alter, Behinderung, Veteranenstatus oder anderen gesetzlich geschützten Merkmalen.",
+          "payTransparency": "Die für diese Stelle angegebene Gehaltsspanne entspricht dem, was wir realistischerweise zahlen werden. Das endgültige Angebot hängt von Fähigkeiten, Erfahrung und Standort ab. Wir kündigen Kandidat:innen nicht und benachteiligen sie auch nicht anderweitig, wenn sie nach ihrem eigenen Gehalt oder dem anderer Kandidat:innen fragen, darüber sprechen oder es offenlegen.",
+          "aiInHiring": "{company} setzt für diese Stelle möglicherweise KI-gestützte Werkzeuge ein, um Bewerbungen zu prüfen, zum Beispiel um eine Bewerbung mit den Anforderungen der Stelle abzugleichen. Menschen prüfen die Ergebnisse und treffen jede Einstellungsentscheidung. Wenn du auf andere Weise beurteilt werden möchtest oder eine Anpassung brauchst, antworte auf die Bestätigungs-E-Mail und sag uns Bescheid."
+        },
         "description": "Erklärungen, die auf Stellenseiten und im Bewerbungsformular angezeigt werden.",
         "everyJob": "Jede Stelle",
         "placeholder": "Schreibe den Hinweis oder beginne mit der Vorlage.",
@@ -10512,10 +10602,62 @@
         "templateNote": "Vorlagen sind ein Ausgangspunkt und keine Rechtsberatung. Stellen können jeden Hinweis ein- oder ausschalten.",
         "text": "Text",
         "title": "Hinweise in Stellenanzeigen",
-        "useTemplate": "Vorlage verwenden"
+        "useTemplate": "Vorlage verwenden",
+        "placements": {
+          "job": "Stellenseite",
+          "form": "Bewerbungsformular",
+          "both": "Stellenseite und Bewerbungsformular"
+        }
       },
       "notices": {
+        "titles": {
+          "accommodation": "Barrierefreiheit und Nachteilsausgleich",
+          "privacy": "Datenschutz bei deiner Bewerbung",
+          "eeo": "Chancengleichheit",
+          "payTransparency": "Entgelttransparenz",
+          "aiInHiring": "Einsatz von KI im Recruiting"
+        },
         "label": "Recruiting-Hinweise"
+      },
+      "canada": {
+        "templateLabel": "Kanadische Vorlage",
+        "templatePlaceholder": "Kanadische Vorlage",
+        "templateOption": "{jurisdiction} ({language})",
+        "jurisdictions": {
+          "AB": "Alberta",
+          "BC": "British Columbia",
+          "MB": "Manitoba",
+          "NB": "New Brunswick",
+          "NL": "Neufundland und Labrador",
+          "NS": "Nova Scotia",
+          "NT": "Nordwest-Territorien",
+          "NU": "Nunavut",
+          "ON": "Ontario",
+          "PE": "Prince Edward Island",
+          "QC": "Québec",
+          "SK": "Saskatchewan",
+          "YT": "Yukon",
+          "CA": "Kanada (allgemein)"
+        },
+        "languages": {
+          "en": "Englisch",
+          "fr": "Französisch"
+        },
+        "warningsTitle": "Veröffentlichungsregeln für diesen Standort",
+        "warningsNote": "Das sind Hinweise und keine Rechtsberatung, und sie hindern dich nie am Speichern oder Veröffentlichen. Lass dich rechtlich beraten, was für deine Organisation gilt, einschließlich Ausnahmen für kleine Arbeitgeber.",
+        "issues": {
+          "payRangeMissing": "Stellenanzeigen in {province} müssen das erwartete Gehalt oder eine Gehaltsspanne nennen. Ergänze es unter Vergütung.",
+          "payRangeOpenEnded": "Eine Gehaltsspanne braucht ein Minimum und ein Maximum oder einen einzelnen Betrag. Angaben wie „ab“ oder „bis zu“ erfüllen die Vorgabe in {province} nicht.",
+          "payRangeTooWide": "In {province} darf die Gehaltsspanne nicht größer als 50.000 $ pro Jahr sein. Monats- und Stundengehälter werden zum Vergleich auf ein Jahr umgerechnet.",
+          "payHistoryQuestion": "{province} erlaubt es nicht, Bewerbende nach ihrem bisherigen Gehalt zu fragen. Entferne die Frage nach dem aktuellen oder früheren Gehalt.",
+          "canadianExperience": "{province} erlaubt keine Anforderung kanadischer Berufserfahrung in einer Stellenanzeige oder im zugehörigen Bewerbungsformular. Entferne sie.",
+          "aiDisclosureMissing": "In diesem Workspace ist KI eingerichtet und kann bei der Vorauswahl der Bewerbenden für diese Stelle helfen. {province} verlangt eine Angabe in der Stellenanzeige, wenn KI zur Vorauswahl, Bewertung oder Auswahl von Bewerbenden eingesetzt wird. Schalte den KI-Hinweis für diese Stelle ein oder ergänze die Angabe in der Beschreibung.",
+          "vacancyStatementMissing": "{province} verlangt, dass die Stellenanzeige angibt, ob es sich um eine bestehende Vakanz handelt. Ergänze einen Satz in der Beschreibung.",
+          "accommodationNoticeMissing": "Gib in der Beschreibung oder mit dem Hinweis zur Barrierefreiheit an, dass in deinem Auswahlverfahren Anpassungen für Bewerbende mit Behinderung möglich sind.",
+          "frenchPostingMissing": "Stellenanzeigen und Bewerbungsformulare in {province} müssen auf Französisch sein (eine weitere Sprache kann ergänzt werden). Diese Stellenanzeige scheint nicht auf Französisch zu sein.",
+          "otherLanguageRequirement": "Diese Stellenanzeige scheint Kenntnisse einer anderen Sprache als Französisch zu verlangen. In {province} muss die Stellenanzeige die Gründe für diese Anforderung nennen.",
+          "privacyNoticeMissing": "Schalte den Datenschutzhinweis für das Bewerbungsformular ein: {province} verlangt, Bewerbende darüber zu informieren, warum und wie ihre Daten erhoben werden."
+        }
       },
       "selfIdSettings": {
         "customDeclineNote": "Jede Frage bietet außerdem die Antwort „Ich möchte nicht antworten“.",
@@ -10533,7 +10675,25 @@
         "saveFailed": "Die Einstellungen zur Selbstauskunft konnten nicht gespeichert werden",
         "saved": "Einstellungen zur Selbstauskunft gespeichert",
         "sources": "Offizieller Wortlaut, auf Englisch belassen:",
-        "title": "Freiwillige Selbstauskunft"
+        "title": "Freiwillige Selbstauskunft",
+        "regions": {
+          "us": "Vereinigte Staaten",
+          "uk": "Vereinigtes Königreich",
+          "ca": "Kanada",
+          "custom": "Benutzerdefiniert"
+        },
+        "regionNotes": {
+          "us": "Nach EEO-1: Geschlecht, „Are you Hispanic or Latino?“ und ethnische Herkunft (race) mit den Definitionen der EEOC sowie Status als geschützter Veteran mit der VEVRAA-Einladung vor dem Angebot und den Definitionen. Die OFCCP hat das Formular zur Behinderung (CC-305) am 21. September 2026 eingestellt, daher fragt diese Vorlage nicht nach einer Behinderung.",
+          "uk": "Equality Monitoring: Geschlecht, ethnische Gruppe mit den Kategorien des Zensus 2021 für England und Wales sowie Behinderung gemäß der Definition im Equality Act 2010.",
+          "ca": "Employment Equity: die vier designierten Gruppen des Employment Equity Act (Frauen, indigene Völker, Menschen mit Behinderungen und Angehörige sichtbarer Minderheiten) mit den Definitionen des Gesetzes.",
+          "custom": "Lege fest, zu welchen Themen gefragt wird, und formuliere Frage und Antworten selbst, in der Sprache der Karriereseite."
+        },
+        "dimensions": {
+          "gender": "Geschlecht",
+          "ethnicity": "Ethnische Zugehörigkeit",
+          "disability": "Behinderung",
+          "veteranStatus": "Veteranenstatus"
+        }
       }
     }
   },

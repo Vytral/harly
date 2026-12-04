@@ -1749,7 +1749,39 @@
       "suggesting": "Suggestions en cours…",
       "suggestWithAi": "Suggérer avec l’IA",
       "generationFailed": "La génération par l’IA a échoué. Réessayez.",
-      "commonQuestions": "Ajouter une question de présélection courante"
+      "commonQuestions": "Ajouter une question de présélection courante",
+      "templates": {
+        "yes": "Oui",
+        "no": "Non",
+        "work-authorization": {
+          "chip": "Autorisation de travail",
+          "label": "Êtes-vous légalement autorisé(e) à travailler dans le pays où se situe ce poste ?",
+          "labelCountry": "Êtes-vous légalement autorisé(e) à travailler en {country} ?"
+        },
+        "visa-sponsorship": {
+          "chip": "Parrainage de visa",
+          "label": "Aurez-vous besoin, maintenant ou à l’avenir, d’un parrainage de visa pour travailler dans le pays où se situe ce poste ?",
+          "labelCountry": "Aurez-vous besoin, maintenant ou à l’avenir, d’un parrainage de visa pour travailler en {country} ?"
+        },
+        "minimum-age": {
+          "chip": "Âge minimum",
+          "label": "Avez-vous au moins 18 ans ?"
+        },
+        "relocation": {
+          "chip": "Prêt(e) à déménager",
+          "label": "Êtes-vous prêt(e) à déménager pour ce poste ?",
+          "labelLocation": "Êtes-vous prêt(e) à déménager à {location} ?"
+        },
+        "notice-period": {
+          "chip": "Préavis",
+          "label": "Quelle est la durée de votre préavis ?",
+          "immediately": "Disponible immédiatement",
+          "twoWeeks": "Jusqu’à 2 semaines",
+          "oneMonth": "1 mois",
+          "twoMonths": "2 mois",
+          "threeMonths": "3 mois ou plus"
+        }
+      }
     },
     "identity": {
       "deleted": "Supprimé {time}",
@@ -2955,7 +2987,8 @@
           "amount": "{currency} {value}",
           "thousandAmount": "{currency} {value} k",
           "perMonth": "/mois",
-          "perYear": "/an"
+          "perYear": "/an",
+          "perHour": "/h"
         },
         "workplaceOptions": {
           "remote": "Télétravail",
@@ -2986,7 +3019,8 @@
           "amount": "{currency} {value}",
           "thousandAmount": "{currency} {value} k",
           "perMonth": "/mois",
-          "perYear": "/an"
+          "perYear": "/an",
+          "perHour": "/h"
         },
         "workplaceOptions": {
           "remote": "Télétravail",
@@ -4971,7 +5005,27 @@
         "scheduled": "Entretien planifié",
         "cancel": "Annuler",
         "scheduling": "Planification…",
-        "schedule": "Planifier"
+        "schedule": "Planifier",
+        "titleOptional": "Titre (facultatif)",
+        "titlePlaceholder": "p. ex. Entretien avec l’équipe d’ingénierie",
+        "provider": "Visioconférence",
+        "providers": {
+          "auto": "Automatique (premier connecté)",
+          "zoom": "Zoom",
+          "teams": "Microsoft Teams",
+          "google_meet": "Google Meet",
+          "jitsi": "Jitsi Meet",
+          "external": "Mon propre lien"
+        },
+        "candidateMessage": "Message pour le candidat",
+        "candidateMessagePlaceholder": "Ce qu’il faut préparer, qui il rencontrera…",
+        "candidateMessageHint": "Affiché dans l’invitation et dans l’événement du calendrier.",
+        "notesHint": "Seule votre équipe les voit. Elles ne sont jamais envoyées au candidat.",
+        "sendInvite": "Envoyer l’invitation par e-mail",
+        "inviteHint": "Le candidat reçoit les détails de l’entretien. Les intervieweurs reçoivent toujours leur propre invitation.",
+        "inviteNoEmail": "Ajoutez une adresse e-mail à ce candidat avant d’envoyer une invitation.",
+        "scheduleAndSend": "Planifier et envoyer l’invitation",
+        "conflictCandidate": "Le candidat a déjà {count, plural, one {# entretien} other {# entretiens}} à ce moment."
       },
       "trashCandidateActions": {
         "restore": "Restaurer",
@@ -8571,7 +8625,29 @@
         "privacyNote": "Les chiffres comptent des personnes, pas des candidatures. Les nombres d’embauches compris entre 1 et 4 ne sont pas communiqués afin que personne ne puisse être identifié. Les réponses individuelles ne sont jamais affichées.",
         "subtitle": "Auto-identification volontaire issue des candidatures de la période suivante : {range}. Les groupes de moins de {size} personnes sont masqués.",
         "suppressed": "Moins de {size} personnes",
-        "title": "Diversité"
+        "title": "Diversité",
+        "dimensions": {
+          "gender": "Genre",
+          "ethnicity": "Origine ethnique",
+          "disability": "Handicap",
+          "veteranStatus": "Statut d’ancien combattant"
+        },
+        "values": {
+          "declined": "A choisi de ne pas répondre",
+          "female": "Femme",
+          "male": "Homme",
+          "woman": "Femme",
+          "man": "Homme",
+          "another_gender": "Autre genre",
+          "hispanic_latino": "Hispanique ou latino",
+          "indigenous": "Autochtone",
+          "visible_minority": "Minorité visible",
+          "not_designated": "Aucun des deux groupes",
+          "has_disability": "En situation de handicap",
+          "no_disability": "Pas de handicap",
+          "protected_veteran": "Ancien combattant protégé",
+          "not_protected_veteran": "Pas un ancien combattant protégé"
+        }
       }
     },
     "review": {
@@ -10502,6 +10578,20 @@
         "settingsLink": "Les questions et les textes des mentions se définissent dans <link>Paramètres > Recrutement</link>."
       },
       "noticeSettings": {
+        "hints": {
+          "accommodation": "Indique aux candidats que des mesures d’adaptation sont offertes dans votre processus de recrutement. Certains territoires l’exigent, par exemple les normes d’accessibilité de l’Ontario pour le recrutement.",
+          "privacy": "Explique pourquoi et comment vous recueillez les renseignements des candidats et quels droits ils ont, par exemple en vertu de la loi québécoise sur la protection des renseignements personnels dans le secteur privé.",
+          "eeo": "Votre déclaration d’égalité des chances en matière d’emploi.",
+          "payTransparency": "Comment la rémunération est fixée et le fait que les candidats peuvent en discuter. Certains pays exigent d’indiquer les fourchettes de rémunération dans les offres.",
+          "aiInHiring": "Informe les candidats que l’IA peut aider à examiner les candidatures (par exemple au titre de la Local Law 144 de la ville de New York ou des règles de transparence de l’AI Act de l’UE)."
+        },
+        "templates": {
+          "accommodation": "{company} accueille avec plaisir les candidatures de personnes en situation de handicap. Si vous avez besoin de mesures d’adaptation à une étape de notre processus de recrutement, répondez au courriel de confirmation pour nous en informer.",
+          "privacy": "{company} recueille les renseignements que vous fournissez dans cette candidature afin de l’évaluer, de vous contacter à ce sujet et de conserver des dossiers de notre processus de recrutement. Vous pouvez demander à consulter ou à corriger vos renseignements, ou retirer votre consentement à leur utilisation, en répondant au courriel de confirmation.",
+          "eeo": "{company} est un employeur garantissant l’égalité des chances. Nous examinons toutes les candidatures qualifiées sans distinction de race, de couleur, de religion, de sexe, d’orientation sexuelle, d’identité de genre, d’origine nationale, d’âge, de handicap, de statut d’ancien combattant ou de toute autre caractéristique protégée par la loi.",
+          "payTransparency": "La fourchette de rémunération indiquée pour ce poste correspond à ce que nous prévoyons raisonnablement de verser. L’offre finale dépend des compétences, de l’expérience et du lieu. Nous ne licencierons ni ne discriminerons de quelque manière que ce soit les candidats qui s’informent sur leur propre rémunération ou celle d’autres candidats, en discutent ou la divulguent.",
+          "aiInHiring": "{company} peut utiliser des outils assistés par l’IA pour aider à examiner les candidatures à ce poste, par exemple pour comparer une candidature aux exigences du poste. Des personnes examinent les résultats et prennent chaque décision de recrutement. Si vous souhaitez être évalué(e) autrement, ou si vous avez besoin d’un aménagement, répondez à l’e-mail de confirmation pour nous en informer."
+        },
         "description": "Mentions affichées sur les pages d’offres et dans le formulaire de candidature.",
         "everyJob": "Tous les postes",
         "placeholder": "Rédigez la mention ou partez du modèle.",
@@ -10512,10 +10602,62 @@
         "templateNote": "Les modèles sont un point de départ, pas un avis juridique. Chaque poste peut activer ou désactiver chaque mention.",
         "text": "Texte",
         "title": "Mentions sur les offres d’emploi",
-        "useTemplate": "Utiliser le modèle"
+        "useTemplate": "Utiliser le modèle",
+        "placements": {
+          "job": "Page de l’offre",
+          "form": "Formulaire de candidature",
+          "both": "Page de l’offre et formulaire de candidature"
+        }
       },
       "notices": {
+        "titles": {
+          "accommodation": "Mesures d’adaptation",
+          "privacy": "Confidentialité de votre candidature",
+          "eeo": "Égalité des chances",
+          "payTransparency": "Transparence salariale",
+          "aiInHiring": "Recours à l’IA dans le recrutement"
+        },
         "label": "Mentions de recrutement"
+      },
+      "canada": {
+        "templateLabel": "Modèle canadien",
+        "templatePlaceholder": "Modèle canadien",
+        "templateOption": "{jurisdiction} ({language})",
+        "jurisdictions": {
+          "AB": "Alberta",
+          "BC": "Colombie-Britannique",
+          "MB": "Manitoba",
+          "NB": "Nouveau-Brunswick",
+          "NL": "Terre-Neuve-et-Labrador",
+          "NS": "Nouvelle-Écosse",
+          "NT": "Territoires du Nord-Ouest",
+          "NU": "Nunavut",
+          "ON": "Ontario",
+          "PE": "Île-du-Prince-Édouard",
+          "QC": "Québec",
+          "SK": "Saskatchewan",
+          "YT": "Yukon",
+          "CA": "Canada (général)"
+        },
+        "languages": {
+          "en": "Anglais",
+          "fr": "Français"
+        },
+        "warningsTitle": "Règles de publication pour ce lieu",
+        "warningsNote": "Ce sont des rappels et non des conseils juridiques, et ils ne vous empêchent jamais d’enregistrer ou de publier. Vérifiez auprès d’un conseiller juridique ce qui s’applique à votre organisation, y compris les exemptions pour les petits employeurs.",
+        "issues": {
+          "payRangeMissing": "Les offres en {province} doivent indiquer la rémunération prévue ou une fourchette de salaire. Ajoutez-la sous Rémunération.",
+          "payRangeOpenEnded": "Une fourchette de salaire doit comporter un minimum et un maximum, ou un seul montant. Les montants « à partir de » ou « jusqu’à » ne respectent pas la règle de {province}.",
+          "payRangeTooWide": "En {province}, la fourchette de salaire ne peut pas dépasser 50 000 $ par an. Les salaires mensuels et horaires sont convertis en salaire annuel pour la comparaison.",
+          "payHistoryQuestion": "{province} n’autorise pas à interroger les candidats sur leur historique de rémunération. Supprimez la question sur la rémunération actuelle ou passée.",
+          "canadianExperience": "{province} n’autorise pas d’exiger une expérience canadienne dans une offre ou son formulaire de candidature. Supprimez cette exigence.",
+          "aiDisclosureMissing": "L’IA est configurée dans cet espace de travail et peut aider à présélectionner les candidats pour ce poste. {province} exige une mention dans l’offre lorsque l’IA sert à présélectionner, évaluer ou choisir des candidats. Activez l’avis sur l’IA pour ce poste ou ajoutez la mention à la description.",
+          "vacancyStatementMissing": "{province} exige que l’offre précise s’il s’agit d’un poste vacant existant. Ajoutez une phrase à la description.",
+          "accommodationNoticeMissing": "Indiquez que des mesures d’adaptation sont offertes aux candidats en situation de handicap dans votre processus de recrutement, dans la description ou avec l’avis sur les mesures d’adaptation.",
+          "frenchPostingMissing": "Les offres et les formulaires de candidature en {province} doivent être en français (une autre langue peut s’y ajouter). Cette offre ne semble pas rédigée en français.",
+          "otherLanguageRequirement": "Cette offre semble exiger la connaissance d’une langue autre que le français. En {province}, l’offre doit énoncer les motifs de cette exigence.",
+          "privacyNoticeMissing": "Activez l’avis de confidentialité dans le formulaire de candidature : {province} exige d’informer les candidats des raisons et de la manière dont leurs renseignements sont recueillis."
+        }
       },
       "selfIdSettings": {
         "customDeclineNote": "Chaque question propose aussi le choix « Je ne souhaite pas répondre ».",
@@ -10533,7 +10675,25 @@
         "saveFailed": "Impossible d’enregistrer les paramètres d’auto-identification",
         "saved": "Paramètres d’auto-identification enregistrés",
         "sources": "Formulation officielle, conservée en anglais :",
-        "title": "Auto-identification volontaire"
+        "title": "Auto-identification volontaire",
+        "regions": {
+          "us": "États-Unis",
+          "uk": "Royaume-Uni",
+          "ca": "Canada",
+          "custom": "Personnalisé"
+        },
+        "regionNotes": {
+          "us": "Format EEO-1 : sexe, « Are you Hispanic or Latino? » et origine raciale avec les définitions de l’EEOC, ainsi que statut d’ancien combattant protégé avec l’invitation préalable à l’offre et les définitions du VEVRAA. L’OFCCP a abandonné le formulaire sur le handicap (CC-305) le 21 septembre 2026 ; ce préréglage ne pose donc pas de question sur le handicap.",
+          "uk": "Suivi de l’égalité : sexe, groupe ethnique selon les catégories du recensement de 2021 pour l’Angleterre et le pays de Galles, et handicap tel que défini par l’Equality Act 2010.",
+          "ca": "Équité en matière d’emploi : les quatre groupes désignés de la Loi sur l’équité en matière d’emploi (femmes, Autochtones, personnes handicapées et membres des minorités visibles), avec les définitions de la Loi.",
+          "custom": "Choisissez les sujets à aborder et rédigez la question et les réponses avec vos propres mots, dans la langue du site carrières."
+        },
+        "dimensions": {
+          "gender": "Genre",
+          "ethnicity": "Origine ethnique",
+          "disability": "Handicap",
+          "veteranStatus": "Statut d’ancien combattant"
+        }
       }
     }
   },
