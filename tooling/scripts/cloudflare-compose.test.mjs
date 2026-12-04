@@ -64,14 +64,21 @@ test("Cloudflare Compose deployment", { skip: !supportsOverrides && "requires Do
     assert.doesNotMatch(result.stdout, /fixture-token/);
   });
 
+  await t.test("a missing bundled database password stops startup with a clear message", () => {
+    const result = resolveCompose([]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /Set POSTGRES_PASSWORD/);
+  });
+
   await t.test("requires an external URL and skips the bundled database", () => {
-    const missing = resolveCompose(externalFile);
+    const missing = resolveCompose(externalFile, { POSTGRES_PASSWORD: "unused" });
     assert.notEqual(missing.status, 0);
     assert.match(missing.stderr, /Set HARLY_EXTERNAL_DATABASE_URL/);
 
     const result = resolveCompose([...externalFile, ...caFile], {
       HARLY_EXTERNAL_DATABASE_URL: externalUrl,
       HARLY_POSTGRES_CA_FILE: caPath,
+      POSTGRES_PASSWORD: "unused",
     });
     assert.equal(result.status, 0, result.stderr);
     const { services } = JSON.parse(result.stdout);

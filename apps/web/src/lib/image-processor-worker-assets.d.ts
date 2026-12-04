@@ -1,4 +1,4 @@
 declare module "@resvg/resvg-wasm/index_bg.wasm" {
-  const module: WebAssembly.Module;
-  export default module;
+  const wasm: WebAssembly.Module;
+  export default wasm;
 }

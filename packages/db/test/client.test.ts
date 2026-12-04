@@ -91,3 +91,20 @@ test("a callback cannot open a new pool after its scope ends", async () => {
   outside.resolve();
   await result.delayed;
 });
+
+test("db can be spied on and restored like the client it stands for", async () => {
+  await withDatabaseScope(alphaUrl, () => {
+    const real = db.transaction;
+    assert.equal("transaction" in db, true);
+    assert.equal(typeof Object.getOwnPropertyDescriptor(db, "transaction")?.value, "function");
+
+    // What vi.spyOn does: redefine the property, then restore it.
+    const stub = () => "stubbed";
+    Object.defineProperty(db, "transaction", { value: stub, writable: true });
+    assert.equal(db.transaction as unknown, stub);
+    Reflect.deleteProperty(db, "transaction");
+    assert.equal(typeof db.transaction, "function");
+    assert.notEqual(db.transaction as unknown, stub);
+    assert.equal(db.transaction.name, real.name);
+  });
+});

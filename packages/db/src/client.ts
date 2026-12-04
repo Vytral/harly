@@ -129,14 +129,36 @@ export async function withDatabaseScope<T>(
   });
 }
 
+// The proxy resolves every property from the active pool. Properties defined
+// on the proxy itself (a test spy such as `vi.spyOn(db, "transaction")`) take
+// precedence until they are deleted again, and descriptor/`in` lookups answer
+// from the active client, so the proxy behaves like the client it stands for.
 export const db = new Proxy({} as DatabaseClient["db"], {
-  get(_target, property) {
+  get(target, property) {
+    if (Object.prototype.hasOwnProperty.call(target, property)) return Reflect.get(target, property);
     const database = currentDatabase().db;
     const value: unknown = Reflect.get(database, property);
     if (typeof value === "function" && property !== "$client" && property !== "constructor") {
       return value.bind(database);
     }
     return value;
+  },
+  has(target, property) {
+    return Reflect.has(target, property) || Reflect.has(currentDatabase().db, property);
+  },
+  getOwnPropertyDescriptor(target, property) {
+    const own = Reflect.getOwnPropertyDescriptor(target, property);
+    if (own) return own;
+    const database = currentDatabase().db;
+    if (!Reflect.has(database, property)) return undefined;
+    // Reported as configurable so it can be redefined on the proxy (spies).
+    return { configurable: true, enumerable: true, writable: true, value: Reflect.get(database, property) };
+  },
+  defineProperty(target, property, descriptor) {
+    return Reflect.defineProperty(target, property, { ...descriptor, configurable: true });
+  },
+  deleteProperty(target, property) {
+    return Reflect.deleteProperty(target, property);
   },
 });
 
