@@ -1,10 +1,12 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
 import * as schema from "./schema";
 
 export function getDatabaseUrl() {
-  const explicit = process.env.DATABASE_URL;
+  const explicit = activeScope()?.connectionString ?? process.env.DATABASE_URL;
   if (explicit && explicit.trim() !== "") {
     return explicit;
   }
@@ -39,10 +41,10 @@ function positiveInteger(name: string, fallback: number): number {
   return parsed;
 }
 
-export function createDatabaseClient(connectionString = getDatabaseUrl()) {
-  const sql = postgres(connectionString, {
+function createPostgresClient(connectionString: string, max: number) {
+  return postgres(connectionString, {
     prepare: false,
-    max: positiveInteger("HARLY_DB_POOL_MAX", DEFAULT_POOL_MAX),
+    max,
     // Release idle connections instead of holding them for the life of the
     // process. Without this the pool only ever grows to its high-water mark.
     idle_timeout: positiveInteger("HARLY_DB_IDLE_TIMEOUT", 30),
@@ -53,29 +55,98 @@ export function createDatabaseClient(connectionString = getDatabaseUrl()) {
     // not leave this process pinned to a connection that is no longer valid.
     max_lifetime: positiveInteger("HARLY_DB_MAX_LIFETIME", 60 * 30),
   });
+}
 
-  const db = drizzle(sql, { schema });
+function createDatabase(connectionString: string, max: number) {
+  const sql = createPostgresClient(connectionString, max);
+  return { db: drizzle(sql, { schema }), sql };
+}
 
-  return { db, sql };
+export function createDatabaseClient(connectionString = getDatabaseUrl()) {
+  return createDatabase(connectionString, positiveInteger("HARLY_DB_POOL_MAX", DEFAULT_POOL_MAX));
 }
 
 type DatabaseClient = ReturnType<typeof createDatabaseClient>;
 type LockClient = ReturnType<typeof postgres>;
 
+type DatabaseScope = {
+  connectionString: string;
+  database?: DatabaseClient;
+  lockClients: Partial<Record<AdvisoryLockScope, LockClient>>;
+  closed: boolean;
+};
+
 declare global {
   var harlyDatabase: DatabaseClient | undefined;
-  var harlyAdvisoryLockClients: Partial<Record<"cron" | "mailbox", LockClient>> | undefined;
+  var harlyAdvisoryLockClients: Partial<Record<AdvisoryLockScope, LockClient>> | undefined;
+  var harlyDatabaseScope: AsyncLocalStorage<DatabaseScope> | undefined;
 }
 
-// Cached in every environment, not just development. Development needs it so a
-// hot reload does not leak a pool per reload; production needs it because the
-// web server loads this module from more than one bundle, and an uncached
-// client would give each of them its own pool against the same database.
-const globalDatabase = globalThis.harlyDatabase ?? createDatabaseClient();
-globalThis.harlyDatabase = globalDatabase;
+// The Worker wrapper and Next.js server bundles both need the same scope.
+const databaseScope = (globalThis.harlyDatabaseScope ??= new AsyncLocalStorage<DatabaseScope>());
 
-export const db = globalDatabase.db;
-export const sql = globalDatabase.sql;
+function activeScope(): DatabaseScope | undefined {
+  const scope = databaseScope.getStore();
+  if (scope?.closed) throw new Error("The Harly database scope has already closed.");
+  return scope;
+}
+
+function requireNodePools() {
+  if ("Cloudflare" in globalThis) {
+    throw new Error("Harly database work in Workers requires withDatabaseScope().");
+  }
+}
+
+function currentDatabase(): DatabaseClient {
+  const scope = activeScope();
+  if (scope) return (scope.database ??= createDatabase(scope.connectionString, 2));
+  requireNodePools();
+  return (globalThis.harlyDatabase ??= createDatabaseClient());
+}
+
+/**
+ * Worker TCP connections belong to a single invocation. Keep independent
+ * bounded pools so a cron lock and nested mailbox lock can coexist with the
+ * queries they protect. The caller owns the lifetime of any deferred work.
+ */
+export async function withDatabaseScope<T>(
+  connectionString: string,
+  run: () => T | Promise<T>,
+): Promise<T> {
+  if (!connectionString.trim()) throw new Error("A database connection URL is required.");
+  if (activeScope()?.connectionString === connectionString) return run();
+
+  const scope: DatabaseScope = { connectionString, lockClients: {}, closed: false };
+  return databaseScope.run(scope, async () => {
+    try {
+      return await run();
+    } finally {
+      scope.closed = true;
+      const clients = Object.values(scope.lockClients);
+      if (scope.database) clients.push(scope.database.sql);
+      await Promise.allSettled(clients.map((client) => client.end({ timeout: 2 })));
+    }
+  });
+}
+
+export const db = new Proxy({} as DatabaseClient["db"], {
+  get(_target, property) {
+    const database = currentDatabase().db;
+    const value: unknown = Reflect.get(database, property);
+    if (typeof value === "function" && property !== "$client" && property !== "constructor") {
+      return value.bind(database);
+    }
+    return value;
+  },
+});
+
+// Preserve the driver's call overloads while also resolving its methods from
+// the active pool. The target handles tagged templates and callable helpers.
+const scopedSql = (...args: unknown[]) => Reflect.apply(currentDatabase().sql, undefined, args);
+export const sql = new Proxy(scopedSql as DatabaseClient["sql"], {
+  get: (_target, property) => Reflect.get(currentDatabase().sql, property),
+});
+
 export { schema };
 
 /**
@@ -96,13 +167,15 @@ const LOCK_POOL_ENV: Record<AdvisoryLockScope, string> = {
 };
 
 export function advisoryLockSql(scope: AdvisoryLockScope): LockClient {
+  const request = activeScope();
+  if (request) {
+    const max = scope === "cron" ? 1 : 2;
+    return (request.lockClients[scope] ??= createPostgresClient(request.connectionString, max));
+  }
+  requireNodePools();
   const pools = (globalThis.harlyAdvisoryLockClients ??= {});
-  pools[scope] ??= postgres(getDatabaseUrl(), {
-    prepare: false,
-    max: positiveInteger(LOCK_POOL_ENV[scope], LOCK_POOL_DEFAULT_MAX[scope]),
-    idle_timeout: positiveInteger("HARLY_DB_IDLE_TIMEOUT", 30),
-    connect_timeout: positiveInteger("HARLY_DB_CONNECT_TIMEOUT", 10),
-    max_lifetime: positiveInteger("HARLY_DB_MAX_LIFETIME", 60 * 30),
-  });
-  return pools[scope];
+  return (pools[scope] ??= createPostgresClient(
+    getDatabaseUrl(),
+    positiveInteger(LOCK_POOL_ENV[scope], LOCK_POOL_DEFAULT_MAX[scope]),
+  ));
 }

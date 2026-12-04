@@ -12,10 +12,10 @@ import { requirePermission } from "@/features/workspaces/permissions-server";
 import { storage } from "@/lib/storage";
 import { deleteStorageObjects } from "./storage-cleanup";
 import {
-  serverVectorExtractor,
   validateVectorSaveInput,
   verifyVectorPayload,
 } from "./signature-vector";
+import { serverVectorExtractor } from "./signature-vector-server";
 
 const MAX_SIGNATURE_BYTES = 500 * 1024;
 const PNG_HEADER = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);

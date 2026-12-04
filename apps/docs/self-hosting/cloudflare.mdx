@@ -1,0 +1,80 @@
+---
+title: "Self-host with Cloudflare Tunnel"
+description: "Deploy Harly on a VPS with Docker Compose, Cloudflare Tunnel, and bundled or managed PostgreSQL."
+---
+
+Cloudflare terminates public HTTPS and forwards requests through an outbound tunnel. Your VPS runs the Harly web process, scheduler, one-time migration, and `cloudflared`. The app and its database have no published host ports. Uploads can stay in a persistent Docker volume or use S3-compatible storage such as Cloudflare R2.
+
+## Prepare the tunnel and VPS
+
+1. Use a Linux VPS with Docker Engine 24+ and Docker Compose 2.24.4+. The template uses Compose merge tags to change the base stack.
+2. Add your domain to Cloudflare. Create a [remotely managed Cloudflare Tunnel](https://developers.cloudflare.com/tunnel/setup/) and a public hostname route. Set the origin service to `http://app:3000`. Cloudflare creates the hostname's DNS record when you add the route. Save the connector token.
+3. Allow the connector's [outbound traffic](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/troubleshoot-tunnels/connectivity-prechecks/), including port 7844 over UDP or TCP. Enable an edge HTTPS redirect for the public hostname. Keep candidate pages, integrations, and API clients in mind before applying Access or interactive challenge rules to that hostname.
+4. Use a clean checkout of the Harly repository for this deployment. Run the commands below from its root.
+
+```bash
+install -m 600 deploy/cloudflare/.env.example deploy/cloudflare/.env
+```
+
+Edit `deploy/cloudflare/.env`. Set `HARLY_URL` to the public HTTPS origin, `HARLY_INITIAL_ADMIN_EMAIL` to the owner email, and `CLOUDFLARE_TUNNEL_TOKEN` to the connector token. Generate each Harly secret independently with `openssl rand -hex 32`. Leave `COMPOSE_PROFILES` unset so the bundled proxy and e-signature services stay disabled. The template pins the released Harly image and version together.
+
+## Choose PostgreSQL
+
+### Bundled PostgreSQL 16
+
+Set `POSTGRES_PASSWORD` to a random hexadecimal value. The database uses a Docker volume on the VPS.
+
+```bash
+harly_compose() {
+  docker compose --env-file deploy/cloudflare/.env \
+    -f compose.yaml -f deploy/cloudflare/compose.yaml "$@"
+}
+```
+
+### External PostgreSQL
+
+Provision an empty database first. Use a provider and region reachable from the VPS, preferably close to it. Harly's application, migrations, and background jobs need a **direct or session-mode** connection to a writable PostgreSQL server. They use session advisory locks, which require a stable database session. PostgreSQL 16 is the bundled baseline. Check the provider's PostgreSQL versions, backup policy and available connections before choosing a plan. Pricing below is in US dollars and was checked in November 2026.
+
+| Option | Connection for Harly | Cost considerations |
+| --- | --- | --- |
+| [Supabase](https://supabase.com/pricing) | Direct on port 5432 where IPv6 or the IPv4 add-on is available. Use the shared Supavisor **session** endpoint on port 5432 for an IPv4-only VPS. | Free includes 500 MB and can pause after a week of inactivity. Pro starts at US$25/month and includes daily backups. |
+| [Neon](https://neon.com/pricing) | Use the direct hostname. Keep `sslmode=verify-full` in the Harly URL and omit `channel_binding` for the current driver. | Usage-based compute and storage. Readiness checks and scheduled work can keep compute active and reduce scale-to-zero savings. |
+| [DigitalOcean Managed PostgreSQL](https://docs.digitalocean.com/products/databases/postgresql/details/pricing/) | Use the direct endpoint and install the provider CA when needed. | Starts at US$15/month for one node. High availability costs extra. |
+| Bundled | Docker-only PostgreSQL service | No separate database bill. Size the VPS for PostgreSQL RAM, CPU, disk, backups, and recovery. |
+
+External PostgreSQL removes the database process and its disk I/O from the VPS. Compare the price of the VPS size you can actually use, the database plan, network transfer, and backups to estimate total cost.
+
+Put the connection string in `HARLY_EXTERNAL_DATABASE_URL` as a single-quoted value. Percent-encode special characters in the username or password and use `sslmode=verify-full`. Copy the endpoint and username from your provider. For Supabase, use a dedicated project, disable the unused Data API before creating Harly tables, and enable SSL enforcement. For smaller plans, set `HARLY_DB_POOL_MAX=5`, `HARLY_DB_LOCK_POOL_MAX=3`, and `HARLY_DB_MAILBOX_LOCK_POOL_MAX=2` as a starting point for one Harly instance. Leave additional capacity for the scheduler, migrations, and administration. [Supabase connection guide](https://supabase.com/docs/guides/database/connecting-to-postgres) · [Supabase SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement)
+
+```bash
+harly_compose() {
+  docker compose --env-file deploy/cloudflare/.env \
+    -f compose.yaml -f deploy/cloudflare/compose.yaml \
+    -f deploy/cloudflare/compose.external-db.yaml "$@"
+}
+```
+
+If your endpoint uses a CA outside Node's trust store, save the provider's PEM certificate on the VPS and set `HARLY_POSTGRES_CA_FILE` to its absolute path. Make the public certificate readable by the container user. Add `-f deploy/cloudflare/compose.postgres-ca.yaml` after the external database file in the function above. Keep TLS verification enabled.
+
+## Start and verify
+
+Use the function for your chosen database mode throughout the deployment lifecycle.
+
+```bash
+harly_compose config --quiet
+harly_compose pull
+harly_compose up -d
+harly_compose ps -a
+harly_compose logs --tail=100 migrate scheduler cloudflared
+curl -fsS https://hiring.example.com/api/health/ready
+```
+
+The migration should exit with code zero, the app and scheduler should become healthy, and the connector should register with Cloudflare. Open the public `/setup` path and claim the owner with `HARLY_SETUP_SECRET`. Then verify a public candidate page and a sample upload. If you use `/mcp`, test a streaming client through the public hostname. Keep custom cache and transformation rules away from authenticated responses, API routes, and event streams. A plain Tunnel preserves the visitor address as the rightmost `X-Forwarded-For` hop, so leave `TRUSTED_PROXY_IPS` unset for that topology. [Cloudflare HTTP headers](https://developers.cloudflare.com/fundamentals/reference/http-headers/#x-forwarded-for) · [Tunnel troubleshooting](https://developers.cloudflare.com/tunnel/troubleshooting/)
+
+## Backups and updates
+
+Operate this template with Compose. For bundled PostgreSQL, schedule PostgreSQL dumps from the `postgres` container. With a managed database, enable provider backups or PITR where available, and test a restore from a logical dump. Use the provider's direct or session endpoint for `pg_dump` and configure its TLS trust separately from Node. Back up uploads, the restricted `.env`, and database data. See [Harly backups](/operations/backups) for what must be preserved.
+
+For an existing Harly database, rehearse the move on a separate destination. Stop the app and scheduler for the final copy, then dump and restore both `public` and `drizzle` with a compatible `pg_dump`/`pg_restore` version and without source ownership or ACLs. If the provider has already created the `public` schema, omit its schema creation entry from the restore list and keep its object entries. Preserve the migration history, uploads, and application secrets. Check readiness, sign-in, scheduled work, and an existing attachment before accepting writes on the destination. After cutover, stop the old PostgreSQL service using its original Compose configuration and retain its volume for rollback. Once the destination accepts writes, account for those changes before reverting.
+
+Before upgrading, back up the database and uploads, update `HARLY_IMAGE` and `HARLY_VERSION` together from `release-manifest.json` for the intended release, then run `harly_compose pull` and `harly_compose up -d` again. Recheck migration, readiness, and scheduler status. After rotating the tunnel token in Cloudflare, update the private env file and run `harly_compose up -d --force-recreate cloudflared`. Review the connector release independently when updating the template.

@@ -1,0 +1,46 @@
+---
+title: "Cloudflare Containers and Supabase"
+description: "Run Harly on Cloudflare-managed compute with a Git-connected Worker, Supabase PostgreSQL, and private object storage."
+---
+
+This deployment runs Harly on Cloudflare-managed compute. A Worker receives requests at your subdomain and routes them to one Harly container. The container runs migrations before opening the web port, then starts Harly and its existing scheduler. A Cloudflare Cron Trigger checks the instance every minute and starts it again after a stop, even without web traffic.
+
+Harly requires the Next.js server, native image processing, PostgreSQL sessions for background locks and realtime, and a scheduler with sub-minute jobs. A static Cloudflare Pages deployment with Supabase alone cannot provide those services. Supabase supplies standard relational PostgreSQL. Harly continues to own its schema, authentication, and application logic.
+
+The template lives at `deploy/cloudflare-managed`. For a VPS deployment, see [Cloudflare Tunnel](/self-hosting/cloudflare).
+
+## Configure data and uploads
+
+1. Create a dedicated [Supabase project](https://supabase.com/docs/guides/database/connecting-to-postgres). Disable the unused Data API and enable [SSL enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement).
+2. Copy the direct PostgreSQL URL or the shared **session** pooler URL on port 5432. Use a reachable direct endpoint, or the session pooler for IPv4 connectivity. Percent-encode special characters in credentials and add `sslmode=verify-full`. Harly uses session-level locks and PostgreSQL notifications. Transaction poolers, including Hyperdrive, cannot preserve those behaviors.
+3. Create a private [Cloudflare R2](https://developers.cloudflare.com/r2/get-started/s3/) bucket and a bucket-scoped S3 access key with object read and write permissions. Add a [bucket CORS rule](https://developers.cloudflare.com/r2/buckets/cors/) for the exact Harly HTTPS origin, `PUT`, and the headers required by presigned uploads. An S3-compatible provider can also be used. If using [Supabase Storage's S3 endpoint](https://supabase.com/docs/guides/storage/s3/authentication), test a browser upload and download with the chosen bucket, region, endpoint, and credentials before going live.
+
+## Connect Git and set the subdomain
+
+1. Use a Cloudflare account with Workers Paid and Containers enabled. Set up a Worker named `harly` and connect your Harly Git repository through [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/).
+2. Set the root directory to `deploy/cloudflare-managed`, build command to `npm ci`, and production deploy command to `npm run deploy`. The Docker build uses the full checkout as context and inherits the Harly release image by digest. Select a Node.js version accepted by the pinned `cf` CLI, such as Node 24.22 or later in the 24.x series. Use a dedicated Worker and database to test changes before promoting them. Set `workerName` to a distinct name in that branch’s config. Branch previews do not roll out this container.
+3. Set the **build variable** `HARLY_CLOUDFLARE_DOMAIN` to your subdomain, such as `hiring.example.com`. Cloudflare uses it for the custom domain. Use a hostname in a Cloudflare zone you control.
+4. Set the following **runtime secrets** in the Worker settings. Generate distinct values for Harly's five application secrets with `openssl rand -hex 32`.
+
+| Worker secret | Value |
+| --- | --- |
+| `HARLY_URL` | HTTPS origin for the custom domain, such as `https://hiring.example.com` |
+| `HARLY_INITIAL_ADMIN_EMAIL` | First administrator's email address |
+| `DATABASE_URL` | Verified-TLS PostgreSQL URL from the preceding section |
+| `BETTER_AUTH_SECRET`, `AI_ENCRYPTION_KEY`, `STORAGE_UPLOAD_SECRET`, `CRON_SECRET`, `HARLY_SETUP_SECRET` | Independently generated Harly secrets |
+| `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT` | Private bucket name, region (`auto` for R2), and provider's HTTPS S3 endpoint |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Bucket-scoped S3 credentials |
+| `HARLY_POSTGRES_CA_PEM` | Optional provider CA certificate in PEM format for endpoints outside Node's trust store |
+
+Set runtime values directly on the Worker. The Git build needs only the public hostname variable. The Worker passes an allowlisted set of settings to the container. For additional integrations, use the environment settings documented in [configuration](/deployment/configuration) and extend the allowlist as needed.
+
+For a manual deployment, run `npm ci` and `npm run check` in `deploy/cloudflare-managed`, then authenticate with `npx cf auth login` and run `npm run deploy` after configuring the same domain and secrets. Docker is required where the deployment image builds.
+
+## Verify and operate
+
+- Wait for Container provisioning and verify `/api/health/ready` on the public hostname. A brief 503 during provisioning, migration, or startup is expected. Check Container and Worker logs if readiness does not turn green.
+- Claim the owner at `/setup`. Test sign-in, candidate-facing pages, a private upload and download, and any mail or webhook integrations used in production.
+- Leave the app without browser traffic, then check that Worker Cron invocations and scheduler run records continue. Follow the same check after a container restart.
+- Back up PostgreSQL and uploads before updating. The container runs migrations before it starts serving the updated image. Confirm application and job health when the rollout completes. Plan a database restore before rolling back a release with incompatible schema changes.
+
+Workers Paid, allocated container resources, active CPU, database, and storage contribute to the bill. Keeping the scheduler active keeps the container warm. At the published rates, budget roughly US$32 per 730-hour month for the Workers plan and allocated memory and disk of an always-running `standard-1` instance, before active CPU, database, storage, and usage charges. [Cloudflare pricing](https://developers.cloudflare.com/containers/platform/pricing/) · [Supabase pricing](https://supabase.com/pricing)

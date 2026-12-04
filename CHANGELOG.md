@@ -13,6 +13,12 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+### Added
+
+- Try Harly on Cloudflare Workers without a container using the opt-in Workers and Supabase preview.
+- Deploy Harly on Cloudflare Containers from a Git-connected Worker, with managed PostgreSQL and private S3-compatible storage.
+- Self-host Harly on a VPS behind Cloudflare Tunnel using Docker Compose, with bundled PostgreSQL or a managed PostgreSQL endpoint such as Supabase in session mode.
+
 ## [0.5.2] - 2026-11-18
 
 This patch release fixes Harly AI with Anthropic models and makes the candidate portal reachable in the public demo. No migrations.
