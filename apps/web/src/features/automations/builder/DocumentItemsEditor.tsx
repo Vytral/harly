@@ -2,10 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
-import {
-  PlusIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { PlusIcon, TrashIcon } from "@/components/ui/icons/phosphor";
 import { builderFieldClass } from "./field-styles";
 
 export type DocumentItemDraft = { title: string; instructions?: string };
@@ -75,7 +72,7 @@ export function DocumentItemsEditor({
               aria-label={t("removeDocument", { index: index + 1 })}
               className="rounded-md p-1.5 text-soft-ink hover:bg-danger-rust/10 hover:text-danger-rust disabled:cursor-not-allowed disabled:opacity-30"
             >
-              <Trash2Icon className="size-3.5" />
+              <TrashIcon className="size-3.5" />
             </button>
           </div>
         </div>

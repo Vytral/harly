@@ -31,23 +31,28 @@ import {
 import {
   BulkAction,
   BulkActionBar,
-  DataTableCard,
+  DirectoryCard,
   FilterBar,
   FilterChip,
   FilterCountButton,
   SearchPill,
   TotalLine,
-  dataTable,
-  dataTd,
-  dataTh,
-  dataTr,
-} from "@/components/ui/data-table";
+  dirTable,
+  dirTd,
+  dirTh,
+  dirTr,
+} from "@/features/candidates/directory-chrome";
+import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { cn } from "@/lib/utils";
 import { scoreBand } from "@/lib/evaluation/score-band";
 
-/** Sources with a translated label. A source is taxonomy, not a status: no tone. */
-const KNOWN_SOURCES = new Set(["applied", "imported", "sourced", "referred"]);
+const SOURCE_TONE: Record<string, StatusPillTone> = {
+  applied: "info",
+  imported: "neutral",
+  sourced: "success",
+  referred: "warning",
+};
 
 const RECOMMENDATION_CLASS: Record<string, string> = {
   strong_yes: "bg-primary/10 text-primary",
@@ -63,7 +68,7 @@ function hasKey(map: object, key: string): boolean {
 }
 
 function sourceLabel(t: PoolT, source: string): string {
-  return KNOWN_SOURCES.has(source) ? t(`sources.${source}`) : source;
+  return hasKey(SOURCE_TONE, source) ? t(`sources.${source}`) : source;
 }
 
 function recommendationLabel(t: PoolT, recommendation: string): string | undefined {
@@ -199,20 +204,21 @@ export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
         icon={Bookmark}
         title={t("emptyTitle")}
         description={t("emptyDescription")}
-        action={{ href: "/dashboard/candidates", label: t("browseCandidates") }}
       />
     );
   }
 
   function renderSource(candidate: PoolCandidate) {
     return (
-      <Badge variant="secondary">{sourceLabel(t, candidate.source)}</Badge>
+      <StatusPill tone={SOURCE_TONE[candidate.source] ?? "neutral"} size="sm">
+        {sourceLabel(t, candidate.source)}
+      </StatusPill>
     );
   }
 
   function renderScore(candidate: PoolCandidate) {
     if (candidate.bestScore == null) {
-      return <span className="text-[13px] text-faint-ink">{t("notScored")}</span>;
+      return <span className="text-[13px] text-quiet-mist">{t("notScored")}</span>;
     }
     return (
       <div className="flex items-center gap-1.5">
@@ -302,7 +308,7 @@ export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
 
   return (
     <>
-      <DataTableCard>
+      <DirectoryCard>
         <FilterBar>
           <SearchPill
             value={search}
@@ -348,22 +354,22 @@ export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
             {/* Wide screens: a table inside an overflow container, so it scrolls
                 sideways instead of breaking the page. */}
             <div className="relative hidden overflow-x-auto md:block">
-              <table className={dataTable}>
+              <table className={dirTable}>
                 <thead>
                   <tr>
-                    <th scope="col" className={cn(dataTh, "w-12")}>
+                    <th scope="col" className={cn(dirTh, "w-12")}>
                       <Checkbox
                         aria-label={t("selectAll")}
                         checked={allSelected}
                         onCheckedChange={toggleSelectAll}
                       />
                     </th>
-                    <th scope="col" className={dataTh}>{t("headers.candidate")}</th>
-                    <th scope="col" className={dataTh}>{t("headers.skills")}</th>
-                    <th scope="col" className={dataTh}>{t("headers.score")}</th>
-                    <th scope="col" className={dataTh}>{t("headers.source")}</th>
-                    <th scope="col" className={dataTh}>{t("headers.added")}</th>
-                    <th scope="col" className={cn(dataTh, "w-14")}>
+                    <th scope="col" className={dirTh}>{t("headers.candidate")}</th>
+                    <th scope="col" className={dirTh}>{t("headers.skills")}</th>
+                    <th scope="col" className={dirTh}>{t("headers.score")}</th>
+                    <th scope="col" className={dirTh}>{t("headers.source")}</th>
+                    <th scope="col" className={dirTh}>{t("headers.added")}</th>
+                    <th scope="col" className={cn(dirTh, "w-14")}>
                       <span className="sr-only">{t("headers.actions")}</span>
                     </th>
                   </tr>
@@ -375,16 +381,16 @@ export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
                       <tr
                         key={candidate.candidateId}
                         data-state={selectedIds.has(candidate.candidateId) ? "selected" : undefined}
-                        className={dataTr}
+                        className={dirTr}
                       >
-                        <td className={dataTd}>
+                        <td className={dirTd}>
                           <Checkbox
                             aria-label={t("selectCandidate", { name })}
                             checked={selectedIds.has(candidate.candidateId)}
                             onCheckedChange={() => toggleSelect(candidate.candidateId)}
                           />
                         </td>
-                        <td className={cn(dataTd, "py-2")}>
+                        <td className={cn(dirTd, "py-2")}>
                           <Link
                             href={`/dashboard/candidates/${candidate.candidateId}`}
                             className="flex items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
@@ -405,13 +411,13 @@ export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
                             </div>
                           </Link>
                         </td>
-                        <td className={cn(dataTd, "max-w-[240px]")}>{renderSkills(candidate)}</td>
-                        <td className={dataTd}>{renderScore(candidate)}</td>
-                        <td className={dataTd}>{renderSource(candidate)}</td>
-                        <td className={cn(dataTd, "whitespace-nowrap text-[13px] text-soft-ink")} suppressHydrationWarning>
+                        <td className={cn(dirTd, "max-w-[240px]")}>{renderSkills(candidate)}</td>
+                        <td className={dirTd}>{renderScore(candidate)}</td>
+                        <td className={dirTd}>{renderSource(candidate)}</td>
+                        <td className={cn(dirTd, "whitespace-nowrap text-[13px] text-soft-ink")} suppressHydrationWarning>
                           {new Date(candidate.addedAt).toLocaleDateString(locale)}
                         </td>
-                        <td className={dataTd}>{renderRowActions(candidate)}</td>
+                        <td className={dirTd}>{renderRowActions(candidate)}</td>
                       </tr>
                     );
                   })}
@@ -469,7 +475,7 @@ export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
             </ul>
           </>
         )}
-      </DataTableCard>
+      </DirectoryCard>
 
       <BulkActionBar count={selectedIds.size} onClear={() => setSelectedIds(new Set())}>
         {openJobs.length > 0 && (

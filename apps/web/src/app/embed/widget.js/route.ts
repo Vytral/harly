@@ -32,7 +32,7 @@ export const runtime = "nodejs";
  *
  * Theming: every color is a CSS custom property scoped to `.oh-root`, so the
  * host can override any of them from its own stylesheet:
- *   --oh-accent  --oh-accent-near-ink  --oh-fg  --oh-muted  --oh-border  --oh-radius
+ *   --oh-accent  --oh-accent-ink  --oh-fg  --oh-muted  --oh-border  --oh-radius
  *   --oh-surface --oh-surface-2
  * The API's board accent seeds --oh-accent as a fallback; host CSS always wins.
  */
@@ -89,7 +89,7 @@ const WIDGET = String.raw`(function () {
     // host's own CSS targeting .oh-root.
     var themes =
       ".oh-root{" +
-        "--oh-accent:#111827;--oh-accent-near-ink:#ffffff;" +
+        "--oh-accent:#111827;--oh-accent-ink:#ffffff;" +
         "--oh-fg:currentColor;" +
         "--oh-muted:color-mix(in srgb, currentColor 62%, transparent);" +
         "--oh-border:color-mix(in srgb, currentColor 16%, transparent);" +
@@ -116,7 +116,7 @@ const WIDGET = String.raw`(function () {
       ".oh-card{border:1px solid var(--oh-border);border-radius:calc(var(--oh-radius) + 4px);padding:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--oh-surface);transition:border-color .15s ease,transform .15s ease}" +
       ".oh-card h3{margin:0 0 4px;font-size:1.05em}" +
       ".oh-meta{font-size:.85em;color:var(--oh-muted)}" +
-      ".oh-btn{padding:8px 14px;border:0;border-radius:var(--oh-radius);background:var(--oh-accent);color:var(--oh-accent-near-ink);cursor:pointer;font:inherit;font-weight:600;text-decoration:none;white-space:nowrap;transition:transform .12s ease,filter .15s ease}" +
+      ".oh-btn{padding:8px 14px;border:0;border-radius:var(--oh-radius);background:var(--oh-accent);color:var(--oh-accent-ink);cursor:pointer;font:inherit;font-weight:600;text-decoration:none;white-space:nowrap;transition:transform .12s ease,filter .15s ease}" +
       ".oh-btn:disabled{opacity:.55;cursor:not-allowed}" +
       ".oh-btn.secondary{background:var(--oh-surface-2);color:var(--oh-fg)}" +
       ".oh-btn:active{transform:scale(.97)}" +
@@ -150,12 +150,12 @@ const WIDGET = String.raw`(function () {
     if (board && board.accentColor) {
       root.style.setProperty("--oh-accent", board.accentColor);
       // Pick readable ink for the accent (simple luminance test).
-      root.style.setProperty("--oh-accent-near-ink", accentInk(board.accentColor));
+      root.style.setProperty("--oh-accent-ink", accentInk(board.accentColor));
     }
     // An explicit data-accent on the script tag wins over the workspace brand.
     if (/^#[0-9a-f]{6}$/i.test(accentAttr)) {
       root.style.setProperty("--oh-accent", accentAttr);
-      root.style.setProperty("--oh-accent-near-ink", accentInk(accentAttr));
+      root.style.setProperty("--oh-accent-ink", accentInk(accentAttr));
     }
   }
 

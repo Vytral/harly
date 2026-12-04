@@ -468,14 +468,12 @@ export type JobApprovalSummary = {
     requesterName: string;
     approverId: string;
     approverName: string;
-    approverImage?: string | null;
     requestedAt: Date;
   } | null;
   /** The most recent request that ended: its outcome and the approver's note. */
   last: {
     status: "approved" | "rejected" | "cancelled";
     approverName: string;
-    approverImage?: string | null;
     comment: string | null;
     decidedAt: Date | null;
   } | null;
@@ -489,7 +487,7 @@ export async function getJobApprovalSummary(jobId: string): Promise<JobApprovalS
     .from(user)
     .as("requester");
   const approver = db
-    .select({ id: user.id, name: user.name, image: user.image })
+    .select({ id: user.id, name: user.name })
     .from(user)
     .as("approver");
   const rows = await db
@@ -503,7 +501,6 @@ export async function getJobApprovalSummary(jobId: string): Promise<JobApprovalS
       decidedAt: jobApprovalRequests.decidedAt,
       requesterName: requester.name,
       approverName: approver.name,
-      approverImage: approver.image,
     })
     .from(jobApprovalRequests)
     .innerJoin(requester, eq(requester.id, jobApprovalRequests.requesterId))
@@ -527,7 +524,6 @@ export async function getJobApprovalSummary(jobId: string): Promise<JobApprovalS
           requesterName: open.requesterName,
           approverId: open.approverId,
           approverName: open.approverName,
-          approverImage: open.approverImage,
           requestedAt: open.createdAt,
         }
       : null,
@@ -536,7 +532,6 @@ export async function getJobApprovalSummary(jobId: string): Promise<JobApprovalS
         ? {
             status: ended.status,
             approverName: ended.approverName,
-            approverImage: ended.approverImage,
             comment: ended.comment,
             decidedAt: ended.decidedAt,
           }

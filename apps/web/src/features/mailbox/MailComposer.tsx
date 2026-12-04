@@ -1,12 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import {
-  Paperclip,
-  SendIcon,
-  X,
-} from "lucide-react";
-import { HarlyAILogoMark } from "@/components/ui/icons/HarlyAILogoMark";
+import { Paperclip, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
@@ -19,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SparkleFillIcon, PaperPlaneDuotoneIcon } from "@/components/ui/icons/phosphor";
 import { resolveUnknownMailDeliveryAction } from "@/features/mailbox/actions";
 import { htmlToPlainText } from "@/lib/mail/html-text";
 import { cn, randomId } from "@/lib/utils";
@@ -362,18 +358,18 @@ export function MailComposer({
         </Button>
         {aiConfigured && onDraftAI ? (
           <Button type="button" variant="outline" size="sm" onClick={draftWithAI} disabled={drafting || sending}>
-            <HarlyAILogoMark className="size-4" />
+            <SparkleFillIcon className="size-4 text-primary" />
             {drafting ? t("drafting") : aiDraftText}
           </Button>
         ) : null}
         <div className="ml-auto flex items-center gap-2">
           {footerNote ? <span className="text-[11px] text-muted-foreground">{footerNote}</span> : null}
-          <span className="hidden text-[11px] text-faint-ink sm:inline">{t("sendShortcut")}</span>
+          <span className="hidden text-[11px] text-quiet-mist sm:inline">{t("sendShortcut")}</span>
           {onCancel ? (
             <Button type="button" variant="ghost" size="sm" onClick={onCancel} disabled={sending}>{t("cancel")}</Button>
           ) : null}
           <Button type="button" onClick={handleSend} disabled={!canSend} className="active:scale-[0.97] motion-reduce:active:scale-100">
-            <SendIcon className="size-4" />
+            <PaperPlaneDuotoneIcon className="size-4" />
             {sending ? t("sending") : sendText}
           </Button>
         </div>

@@ -1,12 +1,10 @@
-import type { ComponentType, ReactNode, SVGProps } from "react"
+import type { ReactNode, SVGProps } from "react"
 
 import { cn } from "@/lib/utils"
 
 /**
- * Spot illustrations (DESIGN.md: at most one per page): a soft lime-wash blob
- * with an ink glyph and two lime accents. `SpotSuccess` marks a finished
- * moment; `SpotIcon` carries an empty state's icon, Harly's warm "nothing here
- * yet". They only use
+ * Spot illustrations: a soft lime-wash blob with an ink line icon and one lime
+ * accent, in the spirit of Deel's empty and success moments. They only use
  * theme tokens (lime-wash, near-ink, chartreuse-signal, card), so dark mode
  * follows without any per-theme assets. Decorative: aria-hidden by default.
  */
@@ -56,13 +54,63 @@ export function SpotSuccess(props: SpotProps) {
   )
 }
 
-/** An empty state's icon on the lime-wash blob (used by `EmptyState`). */
+export function SpotEmpty(props: SpotProps) {
+  return (
+    <Spot {...props}>
+      <path
+        d="M30 38a3 3 0 0 1 3-3h10l5 6h15a3 3 0 0 1 3 3v21a3 3 0 0 1-3 3H33a3 3 0 0 1-3-3V38Z"
+        fill="var(--pure-snow)"
+      />
+      <path d="M30 47h36" />
+      <path d="M42 57h12" stroke="var(--quiet-mist)" />
+    </Spot>
+  )
+}
+
+export function SpotInfo(props: SpotProps) {
+  return (
+    <Spot {...props}>
+      <circle cx="48" cy="48" r="20" fill="var(--pure-snow)" />
+      <path d="M48 47v11" />
+      <circle cx="48" cy="39" r="1.5" fill="currentColor" />
+    </Spot>
+  )
+}
+
+export function SpotWarning(props: SpotProps) {
+  return (
+    <Spot {...props}>
+      <path
+        d="M46.3 31.5a2 2 0 0 1 3.4 0l17 29A2 2 0 0 1 65 63.5H31a2 2 0 0 1-1.7-3l17-29Z"
+        fill="var(--pure-snow)"
+      />
+      <path d="M48 42v10" />
+      <circle cx="48" cy="57" r="1.5" fill="currentColor" />
+    </Spot>
+  )
+}
+
+export function SpotTrash(props: SpotProps) {
+  return (
+    <Spot {...props}>
+      <path d="M33 38h30l-2.2 22a3 3 0 0 1-3 2.7H38.2a3 3 0 0 1-3-2.7L33 38Z" fill="var(--pure-snow)" />
+      <path d="M30 38h36" />
+      <path d="M43 38v-4a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 53 34v4" />
+      <path d="M43 45v11M53 45v11" stroke="var(--quiet-mist)" />
+    </Spot>
+  )
+}
+
+/**
+ * The blob with any icon drawn inside it. Used by EmptyState so screens that
+ * already pass a Lucide/Phosphor glyph get the spot-illustration look.
+ */
 export function SpotIcon({
   icon: Icon,
-  size = 72,
+  size = 80,
   className,
 }: {
-  icon: ComponentType<{ className?: string; strokeWidth?: number }>
+  icon: React.ComponentType<{ className?: string }>
   size?: number
   className?: string
 }) {
@@ -77,7 +125,7 @@ export function SpotIcon({
         <circle cx="82" cy="18" r="3" fill="var(--chartreuse-signal)" />
         <circle cx="12" cy="76" r="2" fill="var(--chartreuse-signal)" />
       </svg>
-      <Icon className="relative size-[30%]" strokeWidth={1.8} />
+      <Icon className="relative size-[30%]" />
     </span>
   )
 }

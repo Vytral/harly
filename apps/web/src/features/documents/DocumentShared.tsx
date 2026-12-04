@@ -27,8 +27,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { StatusPill } from "@/components/ui/status-pill";
-import { activeTone } from "@/lib/status-tone";
+import {
+  StatusPill as BaseStatusPill,
+  type StatusPillTone,
+} from "@/components/ui/status-pill";
 import {
   createDocument,
   createDocumentCategory,
@@ -170,6 +172,27 @@ export function formatActivityType(
   if (known) return t(`activity.${known}`);
   const plain = type.replace(/^document\./, "").replaceAll("_", " ");
   return plain.charAt(0).toUpperCase() + plain.slice(1);
+}
+
+/**
+ * Documents-local name kept for existing callers. Delegates to the shared
+ * primitive. `className` still wins over the tone for status colours that a
+ * caller computes from its own metadata.
+ */
+export function StatusPill({
+  children,
+  className,
+  tone = "neutral",
+}: {
+  children: React.ReactNode;
+  className?: string;
+  tone?: StatusPillTone;
+}) {
+  return (
+    <BaseStatusPill tone={tone} size="sm" className={className}>
+      {children}
+    </BaseStatusPill>
+  );
 }
 
 export function UploadDialog({
@@ -640,7 +663,7 @@ function CategoryRow({ category }: { category: DocumentCategoryItem }) {
       ) : (
         <span className="min-w-0 flex-1 truncate text-sm">{category.name}</span>
       )}
-      <StatusPill size="sm" tone={activeTone(category.active)}>
+      <StatusPill tone={category.active ? "accent" : "neutral"}>
         {category.active ? t("active") : t("hidden")}
       </StatusPill>
       {editing ? (

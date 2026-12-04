@@ -54,11 +54,11 @@ export function SetupProgressRing({
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={offset}
-          className="text-near-ink transition-[stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none"
+          className="text-pine transition-[stroke-dashoffset] duration-500 ease-out motion-reduce:transition-none"
         />
       </svg>
       {showLabel ? (
-        <span className="absolute text-[9px] font-semibold tabular-nums text-near-ink">
+        <span className="absolute text-[9px] font-semibold tabular-nums text-pine">
           {clamped}
         </span>
       ) : null}

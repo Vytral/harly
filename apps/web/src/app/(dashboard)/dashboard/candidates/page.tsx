@@ -1,7 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowRight, CheckCircle2, Trash2, Users } from "lucide-react";
+import { ArrowRight, CheckCircle2, ClipboardCheck, Trash2, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -23,8 +23,7 @@ import {
   type CandidateApplicationStatus,
   type CandidateDirectoryFilters,
 } from "@/features/candidates/data";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { LinkTabs } from "@/components/ui/tabs";
+import { DirectoryTabs, PageTitleRow } from "@/features/candidates/directory-chrome";
 import { TrashCandidateActions } from "@/features/candidates/TrashCandidateActions";
 import { AddCandidateDrawer } from "@/features/candidates/AddCandidateDrawer";
 import { listEmailTemplates } from "@/features/email-templates/data";
@@ -196,11 +195,14 @@ const initialImportSource: ImportSource | undefined =
 
   return (
     <div className="space-y-6">
-      <PageHeader
+      <PageTitleRow
         title={isQueue ? t("reviewQueueTitle", { count: reviewQueue.total }) : t("title")}
-        description={isQueue ? t("reviewQueueDescription") : undefined}
-        actions={
-          <>
+        description={
+          isQueue
+            ? t("reviewQueueDescription")
+            : undefined
+        }
+      >
         {isQueue && firstQueueItem ? (
           <Button asChild>
             <Link href={candidateHref(firstQueueItem.candidateId, REVIEW_ORIGIN, firstQueueItem.applicationId) as Route}>
@@ -221,18 +223,27 @@ const initialImportSource: ImportSource | undefined =
             currentUserId={workspaceContext.user.id}
           />
         ) : null}
-          </>
-        }
-        tabs={
-          <LinkTabs
-            aria-label={t("views")}
-            items={[
-              { href: "/dashboard/candidates", label: t("all"), count: isQueue ? undefined : directory.total, active: !isTrash && !isQueue },
-              { href: "/dashboard/candidates?queue=review", label: t("reviewQueue"), count: reviewQueue.total, active: isQueue },
-              { href: "/dashboard/candidates?view=trash", label: t("trash"), count: trashed.length, active: isTrash },
-            ]}
-          />
-        }
+      </PageTitleRow>
+
+      <DirectoryTabs
+        label={t("views")}
+        items={[
+          { href: "/dashboard/candidates", label: t("all"), count: isQueue ? undefined : directory.total, active: !isTrash && !isQueue },
+          {
+            href: "/dashboard/candidates?queue=review",
+            label: t("reviewQueue"),
+            count: reviewQueue.total,
+            icon: <ClipboardCheck className="size-3.5" aria-hidden />,
+            active: isQueue,
+          },
+          {
+            href: "/dashboard/candidates?view=trash",
+            label: t("trash"),
+            count: trashed.length,
+            icon: <Trash2 className="size-3.5" aria-hidden />,
+            active: isTrash,
+          },
+        ]}
       />
 
       {isQueue ? (

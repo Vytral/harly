@@ -3,23 +3,19 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  CheckIcon,
-  ChevronLeftIcon,
-  Download,
-  File,
-  FileArchive,
-  FileImage,
-  FileText,
-  InboxIcon,
-  MailIcon,
-  SendIcon,
-} from "lucide-react";
+import { Download, File, FileArchive, FileImage, FileText } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { Kbd } from "@/components/dashboard/shortcuts";
+import {
+  CaretLeftIcon,
+  CheckIcon,
+  EnvelopeSimpleDuotoneIcon,
+  PaperPlaneDuotoneIcon,
+  TrayIcon,
+} from "@/components/ui/icons/phosphor";
 import { RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 import { MailComposer, type ComposerAttachment, type ComposerTemplate } from "@/features/mailbox/MailComposer";
@@ -130,7 +126,7 @@ function DaySeparator({ previous, current }: { previous: string | null; current:
   );
   if (!label) return null;
   return (
-    <div className="flex items-center gap-3 py-1 text-[11px] font-medium text-faint-ink" role="separator">
+    <div className="flex items-center gap-3 py-1 text-[11px] font-medium text-quiet-mist" role="separator">
       <span className="h-px flex-1 bg-hairline" />
       {label}
       <span className="h-px flex-1 bg-hairline" />
@@ -297,7 +293,7 @@ export function InboxThreadReader({
         <div className="flex min-w-0 items-start gap-3">
           {onBack ? (
             <Button variant="ghost" size="icon-sm" className="-ml-2 mt-0.5 shrink-0 lg:hidden" aria-label={t("backToConversations")} title={t("backToConversations")} onClick={onBack}>
-              <ChevronLeftIcon className="size-4" />
+              <CaretLeftIcon className="size-4" />
             </Button>
           ) : null}
           <UserAvatar name={participantName} src={thread.candidateAvatarUrl} size="md" className="mt-0.5 shrink-0" />
@@ -329,7 +325,7 @@ export function InboxThreadReader({
             aria-keyshortcuts={archived ? undefined : "E"}
             title={archived ? t("moveBackToInbox") : t("archiveShortcut")}
           >
-            <InboxIcon className="size-4" />
+            <TrayIcon className="size-4" />
           </Button>
           {onOpenContext ? (
             <Button size="sm" variant="outline" className="xl:hidden" onClick={onOpenContext}>
@@ -338,7 +334,7 @@ export function InboxThreadReader({
           ) : null}
           {canSendReply ? (
             <Button size="sm" className="hidden active:scale-[0.97] motion-reduce:active:scale-100 sm:inline-flex" onClick={() => onComposerOpenChange(true)} aria-expanded={composerOpen} aria-keyshortcuts="R">
-              <SendIcon className="size-4" />
+              <PaperPlaneDuotoneIcon className="size-4" />
               {t("reply")}
             </Button>
           ) : null}
@@ -371,7 +367,7 @@ export function InboxThreadReader({
           </div>
         ) : (
           <div className="flex h-full flex-col items-center justify-center px-6 py-16 text-center">
-            <MailIcon className="size-10 text-faint-ink" />
+            <EnvelopeSimpleDuotoneIcon className="size-10 text-quiet-mist" />
             <p className="mt-3 text-sm font-medium">{t("emptyTitle")}</p>
             <p className="mt-1 max-w-xs text-xs leading-5 text-soft-ink">{t("emptyDescription")}</p>
           </div>
@@ -381,7 +377,7 @@ export function InboxThreadReader({
       <footer className="shrink-0 border-t border-hairline bg-card px-4 py-3 sm:px-5">
         {!canReply && !hideSendingNotice ? (
           <div className="flex items-start gap-3 rounded-[var(--radius-inner)] bg-card-inset px-4 py-3">
-            <MailIcon className="mt-0.5 size-5 shrink-0 text-soft-ink" />
+            <EnvelopeSimpleDuotoneIcon className="mt-0.5 size-5 shrink-0 text-soft-ink" />
             <div className="min-w-0 text-sm">
               <p className="font-semibold">{t("notConnectedTitle")}</p>
               <p className="mt-1 text-xs leading-5 text-soft-ink">{t("notConnectedDescription")}</p>
@@ -422,7 +418,7 @@ export function InboxThreadReader({
             <button
               type="button"
               onClick={() => onComposerOpenChange(true)}
-              className="mx-auto flex h-11 w-full max-w-3xl items-center gap-3 rounded-full bg-card-inset px-4 text-left text-sm text-faint-ink transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+              className="mx-auto flex h-11 w-full max-w-3xl items-center gap-3 rounded-full bg-card-inset px-4 text-left text-sm text-quiet-mist transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
             >
               <span className="min-w-0 flex-1 truncate">{t("replyTo", { name: participantName })}</span>
               <Kbd>R</Kbd>

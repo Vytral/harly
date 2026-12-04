@@ -3,21 +3,19 @@ import { useTranslations } from "next-intl";
 import type { Route } from "next";
 import { Hourglass } from "lucide-react";
 
+import { Badge } from "@/components/ui/badge";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import type { NoMovementItem } from "@/features/dashboard/no-movement";
 import { candidateHref, DIRECTORY_ORIGIN } from "@/features/candidates/origin";
 import { stageLabel } from "@/features/pipeline/stage-label";
-import { TONE_TEXT_CLASS } from "@/lib/status-tone";
-import { Tile, TileLink, TileMoreLink } from "./primitives";
-import { CardHeader } from "@/components/ui/card";
+import { Tile, TileHeader, TileLink, EmptyHint } from "./primitives";
 
 export const NO_MOVEMENT_HREF = "/dashboard/candidates?mine=1&stalled=1";
 
 /**
  * My applications that have sat in a stage longer than its SLA. The header
  * count is the real total and "View all" opens the same set in the candidates
- * directory; each row opens that application. Home hides the card when
- * nothing is past its SLA.
+ * directory; each row opens that application.
  */
 export function NoMovementCard({
   data,
@@ -30,40 +28,54 @@ export function NoMovementCard({
   const tStages = useTranslations("labels.pipeline.stages");
   return (
     <Tile className={className}>
-      <CardHeader className="pt-5"
+      <TileHeader
         icon={Hourglass}
-        title={t("pastSlaTitle")}
+        title={t("title")}
         count={data.total}
         action={<TileLink href={NO_MOVEMENT_HREF as Route}>{t("viewAll")}</TileLink>}
       />
       <div className="flex flex-1 flex-col px-2 pb-3 pt-3">
-        <ul className="flex flex-1 flex-col gap-0.5">
-          {data.items.map((item) => (
-            <li key={item.applicationId}>
-              <Link
-                href={candidateHref(item.candidateId, DIRECTORY_ORIGIN, item.applicationId) as Route}
-                className="flex min-w-0 items-center gap-3 rounded-[var(--radius-md)] px-3 py-2.5 transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+        {data.items.length > 0 ? (
+          <ul className="flex flex-1 flex-col gap-0.5">
+            {data.items.map((item) => (
+              <li
+                key={item.applicationId}
+                className="rounded-[var(--radius-md)] pr-3 transition-colors hover:bg-row-wash"
               >
-                <UserAvatar name={item.name} src={item.avatarUrl} fallbackSrcs={item.avatarFallbackSrcs} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-body font-medium text-near-ink" title={item.name}>
-                    {item.name}
+                <Link
+                  href={candidateHref(item.candidateId, DIRECTORY_ORIGIN, item.applicationId) as Route}
+                  className="flex min-w-0 items-center gap-3 rounded-[var(--radius-md)] py-2.5 pl-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+                >
+                  <UserAvatar
+                    name={item.name}
+                    src={item.avatarUrl}
+                    fallbackSrcs={item.avatarFallbackSrcs}
+                    size="sm"
+                  />
+                  <div className="min-w-0 flex-[1.3]">
+                    <p className="truncate text-sm font-medium" title={item.name}>{item.name}</p>
+                    <p className="truncate text-xs text-soft-ink" title={item.job}>{item.job}</p>
+                  </div>
+                  <Badge variant="neutral" dot={false} className="hidden shrink-0 sm:inline-flex">
+                    {stageLabel(item.stage, tStages)}
+                  </Badge>
+                  <p className="w-28 shrink-0 text-right text-xs text-danger-rust">
+                    {t("days", { days: item.daysInStage, sla: item.slaDays })}
                   </p>
-                  <p className="truncate text-caption text-soft-ink">
-                    {item.job} · {stageLabel(item.stage, tStages)}
-                  </p>
-                </div>
-                <p className={`shrink-0 text-right text-caption tabular-nums ${TONE_TEXT_CLASS.warning}`}>
-                  {t("daysOverSla", { days: item.daysInStage, sla: item.slaDays })}
-                </p>
-              </Link>
-            </li>
-          ))}
-        </ul>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyHint icon={Hourglass} text={t("empty")} />
+        )}
         {data.total > data.items.length ? (
-          <TileMoreLink href={NO_MOVEMENT_HREF as Route}>
+          <Link
+            href={NO_MOVEMENT_HREF as Route}
+            className="mx-3 mt-1 rounded-[var(--radius-md)] px-3 py-2.5 text-center text-xs font-medium text-soft-ink transition hover:bg-row-wash"
+          >
             {t("more", { count: data.total - data.items.length })}
-          </TileMoreLink>
+          </Link>
         ) : null}
       </div>
     </Tile>

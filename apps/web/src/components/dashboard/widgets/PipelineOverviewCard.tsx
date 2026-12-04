@@ -4,11 +4,9 @@ import type { Route } from "next";
 import { GitBranch } from "lucide-react";
 
 import type { PipelineOverview } from "@/features/dashboard/widgets";
-import { Tile, TileLink} from "./primitives";
+import { Tile, TileHeader, TileLink, EmptyHint } from "./primitives";
 import { PipelineJobSelect } from "./PipelineJobSelect";
 import { stageLabel } from "@/features/pipeline/stage-label";
-import { CardHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
 
 /**
  * Funnel lanes, Applied to Hired. Token-based (dark-mode safe): quiet neutrals
@@ -43,7 +41,7 @@ export function PipelineOverviewCard({
 
   return (
     <Tile className={className}>
-      <CardHeader className="pt-5"
+      <TileHeader
         icon={GitBranch}
         title={t("title")}
         action={<TileLink href={pipelineHref}>{t("view")}</TileLink>}
@@ -96,12 +94,10 @@ export function PipelineOverviewCard({
             </div>
           </>
         ) : (
-          <EmptyState
-            variant="filtered"
-            className="py-8"
+          <EmptyHint
             icon={GitBranch}
             title={t("emptyTitle")}
-            description={t("emptyText")}
+            text={t("emptyText")}
             action={{ label: t("create"), href: "/dashboard/jobs/new" as Route }}
           />
         )}

@@ -13,12 +13,12 @@ const RATING_META = {
   strong: {
     icon: ThumbsUp,
     className: "text-primary",
-    accent: "bg-chartreuse-signal",
+    accent: "bg-lime",
   },
   mixed: {
     icon: Minus,
-    className: "text-warning-clay",
-    accent: "bg-warning-clay",
+    className: "text-clay",
+    accent: "bg-clay",
   },
   weak: {
     icon: ThumbsDown,
@@ -62,11 +62,11 @@ export function ScorecardList({
                     meta.className,
                   )}
                 >
-                  <meta.icon className="size-4" />
+                  <meta.icon className="size-4" strokeWidth={2} />
                   {t(`rating.${scorecard.rating}`)}
                 </span>
                 {scorecard.stageName ? (
-                  <Badge variant="secondary">{stageLabel(scorecard.stageName, tStages)}</Badge>
+                  <Badge variant="neutral">{stageLabel(scorecard.stageName, tStages)}</Badge>
                 ) : null}
               </div>
               {scorecard.comment ? (

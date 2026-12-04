@@ -26,7 +26,7 @@ export const dialogSizeClasses: Record<DialogSize, string> = {
 }
 
 export const dialogOverlayClasses =
-  "fixed inset-0 z-50 bg-near-ink/30 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-[180ms] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-[140ms] motion-reduce:animate-none motion-reduce:duration-0"
+  "fixed inset-0 z-50 bg-ink/30 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:duration-[180ms] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:duration-[140ms] motion-reduce:animate-none motion-reduce:duration-0"
 
 export const dialogContentClasses =
   "fixed top-[50%] left-[50%] z-50 grid max-h-[85dvh] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] content-start gap-5 overflow-y-auto rounded-[var(--radius-card)] bg-pure-snow p-6 text-near-ink shadow-[var(--shadow-float)] outline-none ease-out data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-[0.97] data-[state=open]:duration-[180ms] data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-[0.97] data-[state=closed]:duration-[140ms] motion-reduce:animate-none motion-reduce:duration-0"

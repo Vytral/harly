@@ -28,7 +28,8 @@ export function PageHeader({
   backAside,
   leading,
   title,
-  status,
+  status: statusProp,
+  titleBadge,
   meta,
   description,
   actions,
@@ -44,6 +45,8 @@ export function PageHeader({
   title: ReactNode;
   /** Inline status, usually a `StatusPill`. */
   status?: ReactNode;
+  /** Older name for `status`, kept for the pages that still pass it. */
+  titleBadge?: ReactNode;
   /**
    * Meta line under the title. Pass an array to join the items with a middle
    * dot; empty items are skipped.
@@ -56,6 +59,7 @@ export function PageHeader({
   tabs?: ReactNode;
   className?: string;
 }) {
+  const status = statusProp ?? titleBadge;
   const metaItems = Array.isArray(meta) ? meta.filter((item) => item !== null && item !== undefined && item !== false && item !== "") : null;
   return (
     <header data-slot="page-header" className={cn("flex flex-col gap-4", className)}>

@@ -6,10 +6,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { useTranslations } from "next-intl";
-import {
-  BellIcon,
-  BellOffIcon,
-} from "lucide-react";
+import { BellIcon, BellSlashIcon } from "@/components/ui/icons/phosphor";
 import type { PipelineOrigin } from "@/features/candidates/origin";
 import { CandidateCard } from "@/features/pipeline/CandidateCard";
 import type {
@@ -50,12 +47,6 @@ type StageColumnProps = {
   cardOrigin?: PipelineOrigin;
   onToggleStageEmail: (stageId: string, enabled: boolean) => void;
   onShowMore: (stageId: string) => void;
-  /**
-   * A terminal column (hired, rejected, withdrawn) folded into a narrow rail:
-   * its name and count, still a drop target. Toggling opens it in full.
-   */
-  collapsed?: boolean;
-  onToggleCollapsed?: () => void;
 };
 
 /**
@@ -101,8 +92,6 @@ export function StageColumn({
   cardOrigin,
   onToggleStageEmail,
   onShowMore,
-  collapsed = false,
-  onToggleCollapsed,
 }: StageColumnProps) {
   const { isOver, setNodeRef } = useDroppable({
     id: stage.id,
@@ -114,39 +103,6 @@ export function StageColumn({
   const t = useTranslations("features.pipeline.StageColumn");
   const tStages = useTranslations("labels.pipeline.stages");
   const displayName = stageLabel(stageDisplayName(stage), tStages);
-
-  if (collapsed) {
-    return (
-      <section
-        ref={setNodeRef}
-        aria-label={t("columnLabel", { name: displayName, count: totalCount })}
-        className={cn(
-          "flex min-h-40 min-w-0 flex-col items-center rounded-[var(--radius-card)] bg-card-inset/60 transition-colors duration-150",
-          isOver && "bg-lime-wash",
-        )}
-      >
-        <button
-          type="button"
-          onClick={onToggleCollapsed}
-          aria-expanded={false}
-          title={t("expandColumn", { name: displayName })}
-          className="flex w-full flex-1 flex-col items-center gap-3 rounded-[var(--radius-card)] px-1 py-3.5 outline-none transition-colors hover:bg-row-wash/60 focus-visible:ring-2 focus-visible:ring-near-ink"
-        >
-          <span className="sr-only">{t("expandColumn", { name: displayName })}</span>
-          <span aria-hidden className={cn("size-2 shrink-0 rounded-full", terminalDotClass(kind))} />
-          <span aria-hidden className="rounded-full bg-pure-snow px-2 py-0.5 text-micro tabular-nums text-soft-ink">
-            {totalCount}
-          </span>
-          <span
-            aria-hidden
-            className="text-small font-semibold text-soft-ink [writing-mode:vertical-rl]"
-          >
-            {isOver ? t("dropToMove") : displayName}
-          </span>
-        </button>
-      </section>
-    );
-  }
 
   return (
     <section
@@ -178,26 +134,16 @@ export function StageColumn({
             />
             <h2
               className={cn(
-                "truncate text-small font-semibold",
+                "truncate text-[13.5px] font-semibold",
                 terminal ? "text-soft-ink" : "text-near-ink",
               )}
             >
               {displayName}
             </h2>
-            <span className="font-chrome tabular-nums rounded-full bg-pure-snow px-2 py-0.5 text-micro leading-none text-soft-ink">
+            <span className="font-chrome tabular-nums rounded-full bg-pure-snow px-2 py-0.5 text-[11.5px] leading-none text-soft-ink">
               {totalCount}
             </span>
           </div>
-          {terminal && onToggleCollapsed ? (
-            <button
-              type="button"
-              onClick={onToggleCollapsed}
-              aria-expanded
-              className="ml-auto shrink-0 rounded-sm text-caption font-medium text-soft-ink underline-offset-4 outline-none hover:text-near-ink hover:underline focus-visible:ring-2 focus-visible:ring-near-ink"
-            >
-              {t("collapseColumn")}
-            </button>
-          ) : null}
 
           {/*
             The bell used to sit in every column header as a coloured toggle ,
@@ -207,7 +153,7 @@ export function StageColumn({
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label={t("stageSettings", { name: displayName })}
-              className="flex size-6 shrink-0 items-center justify-center rounded-full text-faint-ink opacity-0 transition-opacity hover:text-near-ink focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover/board:opacity-100 data-[state=open]:opacity-100"
+              className="flex size-6 shrink-0 items-center justify-center rounded-full text-quiet-mist opacity-0 transition-opacity hover:text-near-ink focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover/board:opacity-100 data-[state=open]:opacity-100"
             >
               <svg
                 width="14"
@@ -236,7 +182,7 @@ export function StageColumn({
                 onClick={() => onToggleStageEmail(stage.id, !emailOn)}
               >
                 {emailOn ? (
-                  <BellOffIcon className="size-4 text-soft-ink" />
+                  <BellSlashIcon className="size-4 text-soft-ink" />
                 ) : (
                   <BellIcon className="size-4 text-soft-ink" />
                 )}
@@ -283,7 +229,7 @@ export function StageColumn({
             <div
               className={cn(
                 "flex min-h-16 items-center justify-center rounded-[var(--radius-md)] text-center transition-colors",
-                isOver ? "text-success-olive" : "text-faint-ink",
+                isOver ? "text-success-olive" : "text-quiet-mist",
               )}
             >
               <span className="font-chrome text-[11px]">

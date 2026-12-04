@@ -3,15 +3,20 @@
 import { useDraggable } from "@dnd-kit/core";
 import { CSS } from "@dnd-kit/utilities";
 import {
+  Briefcase,
+  CalendarClock,
   CheckCircle2,
   Circle,
   Clock,
   GripVertical,
+  FileText,
   MoreHorizontal,
   Pencil,
   Trash2,
+  User,
 } from "lucide-react";
 
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
@@ -25,11 +30,10 @@ import {
 import type { TaskItem } from "./shared";
 import {
   OwnerAvatar,
-  priorityStyle,
+  PRIORITY,
   RelativeDate,
   STATUS_COLOR,
   STATUS_ICON,
-  TaskContextLine,
   type TaskHandlers,
 } from "./task-ui";
 
@@ -56,7 +60,7 @@ export function TaskMenu({ task, handlers }: { task: TaskItem; handlers: TaskHan
           <Circle className="mr-2 size-4 text-muted-foreground" /> {t("statuses.pending")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => handlers.setStatus(task.id, "in_progress")}>
-          <Clock className="mr-2 size-4 text-warning-clay" /> {t("statuses.in_progress")}
+          <Clock className="mr-2 size-4 text-clay" /> {t("statuses.in_progress")}
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => handlers.setStatus(task.id, "completed")}>
           <CheckCircle2 className="mr-2 size-4 text-primary" /> {t("statuses.completed")}
@@ -71,7 +75,60 @@ export function TaskMenu({ task, handlers }: { task: TaskItem; handlers: TaskHan
 }
 
 function Meta({ task }: { task: TaskItem }) {
-  return <TaskContextLine task={task} />;
+  const t = useTranslations("features.tasks.taskCard");
+  if (!task.candidateName && !task.jobTitle && !task.applicationId && !task.interviewId) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+      {task.candidateName && (
+        <span className="inline-flex items-center gap-1">
+          <User className="size-3" />
+          {task.candidateId ? (
+            <Link href={`/dashboard/candidates/${task.candidateId}`} className="hover:underline">
+              {task.candidateName}
+            </Link>
+          ) : (
+            task.candidateName
+          )}
+        </span>
+      )}
+      {task.jobTitle && (
+        <span className="inline-flex min-w-0 items-center gap-1">
+          <Briefcase className="size-3 shrink-0" />
+          {task.jobId ? (
+            <Link href={`/dashboard/jobs/${task.jobId}`} className="truncate hover:underline">
+              {task.jobTitle}
+            </Link>
+          ) : (
+            <span className="truncate">{task.jobTitle}</span>
+          )}
+        </span>
+      )}
+      {task.applicationId && (
+        <span className="inline-flex items-center gap-1">
+          <FileText className="size-3" />
+          {task.candidateId ? (
+            <Link href={`/dashboard/candidates/${task.candidateId}`} className="hover:underline">
+              {t("application")}
+            </Link>
+          ) : (
+            t("application")
+          )}
+        </span>
+      )}
+      {task.interviewId && (
+        <span className="inline-flex items-center gap-1">
+          <CalendarClock className="size-3" />
+          {task.candidateId ? (
+            <Link href={`/dashboard/candidates/${task.candidateId}`} className="hover:underline">
+              {t("interview")}
+            </Link>
+          ) : (
+            t("interview")
+          )}
+        </span>
+      )}
+    </div>
+  );
 }
 
 /** Presentational card , used by the draggable card and the drag overlay. */
@@ -88,7 +145,7 @@ export function TaskCardView({
 }) {
   const t = useTranslations("features.tasks.taskCard");
   const StatusIcon = STATUS_ICON[task.status];
-  const prio = priorityStyle(task.priority);
+  const prio = PRIORITY[task.priority];
   const done = task.status === "completed";
 
   return (
@@ -108,10 +165,10 @@ export function TaskCardView({
             aria-label={t("statusAction", { status: t(`statuses.${task.status}`) })}
             className={cn("mt-0.5 shrink-0 rounded-full transition hover:scale-110 active:scale-95", STATUS_COLOR[task.status])}
           >
-            <StatusIcon className="size-[18px]" />
+            <StatusIcon className="size-[18px]" strokeWidth={2} />
           </button>
         ) : (
-          <StatusIcon className={cn("mt-0.5 size-[18px] shrink-0", STATUS_COLOR[task.status])} />
+          <StatusIcon className={cn("mt-0.5 size-[18px] shrink-0", STATUS_COLOR[task.status])} strokeWidth={2} />
         )}
 
         <p className={cn("min-w-0 flex-1 text-sm font-medium leading-snug", done && "text-muted-foreground line-through")}>
@@ -127,16 +184,12 @@ export function TaskCardView({
       <div className="mt-2.5 space-y-2 pl-[28px]">
         <Meta task={task} />
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 text-caption">
-            {/* Priority as dot + text, never the dot alone. */}
-            <span className={cn("inline-flex items-center gap-1.5 font-medium", prio.text)}>
-              <span aria-hidden className={cn("size-1.5 rounded-full", prio.dot)} />
-              {t(`priorities.${task.priority}`)}
-            </span>
+          <span className="inline-flex items-center gap-1.5 text-xs">
+            <span aria-hidden className={cn("size-1.5 rounded-full", prio.dot)} />
             <RelativeDate
-              iso={task.dueDate}
-              closed={task.status === "completed" || task.status === "canceled"}
-            />
+            iso={task.dueDate}
+            closed={task.status === "completed" || task.status === "canceled"}
+          />
           </span>
           <OwnerAvatar name={task.ownerName} image={task.ownerImage} username={task.ownerUsername} />
         </div>

@@ -10,8 +10,8 @@ import {
   isTerminalRequestStatus,
   requestStatusesBefore,
   selectRequestReminder,
+  DOCUMENT_REQUEST_STATUS_META,
 } from "./requests-shared";
-import { documentRequestTone } from "@/lib/status-tone";
 
 const STATUSES = ["pending", "submitted", "accepted", "declined", "waived", "cancelled"] as const;
 
@@ -42,9 +42,10 @@ describe("document request status rules", () => {
     expect(isTerminalRequestStatus("unknown")).toBe(false);
   });
 
-  it("has a status tone for every status", () => {
+  it("has display metadata for every status", () => {
     for (const status of STATUSES) {
-      expect(documentRequestTone(status)).toBeTruthy();
+      expect(DOCUMENT_REQUEST_STATUS_META[status]).toBeDefined();
+      expect(DOCUMENT_REQUEST_STATUS_META[status].className.length).toBeGreaterThan(0);
     }
   });
 });

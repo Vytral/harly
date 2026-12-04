@@ -1,8 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { Route } from "next";
-import { useMemo, type ComponentType } from "react";
+import { useMemo } from "react";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -17,17 +18,18 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
-import { IconTile } from "@/components/ui/icon-tile";
 import { motion, useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEnumLabels, type EnumLabels } from "@/lib/enum-labels";
 
 import { Tile } from "@/components/dashboard/widgets/primitives";
-import { FilterChip } from "@/components/ui/data-table";
+import { FilterPill } from "@/components/ui/FilterPill";
+import { ValueSwap } from "@/components/ui/value-swap";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import { toSafeCsv } from "@/lib/csv";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import {
   FunnelChart,
   Histogram,
@@ -39,10 +41,7 @@ import {
 import type { ReportsData } from "./data";
 import { DiversityPanel, type DiversityReport } from "./DiversityPanel";
 import { REPORT_RANGE_DAYS } from "./ranges";
-import type { TrendBucket, TrendPointData } from "./trend";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { EmptyState } from "@/components/ui/empty-state";
-import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
+import { monthLabel } from "./window";
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
@@ -80,45 +79,6 @@ function formatDataAsOf(t: Translator, locale: string, generatedAt: string, time
   return t("dataAsOf", { date: formatted, timeZone });
 }
 
-/** A `YYYY-MM-DD` local day key as a UTC date, for calendar-only formatting. */
-function dayDate(key: string): Date {
-  const [year, month, day] = key.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day));
-}
-
-/**
- * Axis label and tooltip heading for a trend bucket, in the UI locale. Whole
- * months read "Nov" / "November 2026"; weeks and partial months show their
- * exact days, so the chart never claims more than the window covers.
- */
-function trendBucketLabels(point: TrendPointData, bucket: TrendBucket, locale: string) {
-  const from = dayDate(point.from);
-  const to = dayDate(point.to);
-  const utc = { timeZone: "UTC" } as const;
-  const dayFmt = new Intl.DateTimeFormat(locale, { ...utc, month: "short", day: "numeric" });
-  if (bucket === "day") {
-    return {
-      label: dayFmt.format(from),
-      sub: new Intl.DateTimeFormat(locale, { ...utc, weekday: "short", month: "short", day: "numeric", year: "numeric" }).format(from),
-    };
-  }
-  const withYear = new Intl.DateTimeFormat(locale, { ...utc, month: "short", day: "numeric", year: "numeric" });
-  // Built by hand: `formatRange` spacing differs between the server's and the
-  // browser's ICU, which breaks hydration.
-  const range = from.getTime() === to.getTime() ? withYear.format(from) : `${dayFmt.format(from)} – ${withYear.format(to)}`;
-  if (bucket === "week") {
-    return { label: dayFmt.format(from), sub: range };
-  }
-  const lastOfMonth = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth() + 1, 0));
-  const wholeMonth = from.getUTCDate() === 1 && to.getTime() === lastOfMonth.getTime();
-  return {
-    label: new Intl.DateTimeFormat(locale, { ...utc, month: "short" }).format(from),
-    sub: wholeMonth
-      ? new Intl.DateTimeFormat(locale, { ...utc, month: "long", year: "numeric" }).format(from)
-      : range,
-  };
-}
-
 function formatDays(t: Translator, value: number | null) {
   return value == null ? t("noData") : t("daysValue", { days: Math.round(value) });
 }
@@ -127,10 +87,22 @@ function formatPercent(value: number | null) {
   return value == null ? "—" : `${value}%`;
 }
 
+type IconComponent = React.ComponentType<{ className?: string; strokeWidth?: number }>;
+
 type EmptyPanelAction = { href: Route; label: string };
 
-function EmptyPanel({ text, action }: { text: string; action?: EmptyPanelAction }) {
-  return <EmptyState variant="inline" title={text} action={action} />;
+function EmptyPanel({ icon: Icon, text, action }: { icon: IconComponent; text: string; action?: EmptyPanelAction }) {
+  return (
+    <div className="m-3 flex flex-1 flex-col items-center justify-center gap-2 rounded-[var(--radius-inner)] bg-card-inset px-6 py-10 text-center">
+      <Icon className="size-5 text-quiet-mist" strokeWidth={1.6} />
+      <p className="text-sm text-soft-ink">{text}</p>
+      {action ? (
+        <Button asChild variant="outline" size="sm" className="mt-2">
+          <Link href={action.href}>{action.label}</Link>
+        </Button>
+      ) : null}
+    </div>
+  );
 }
 
 /** A delta badge. `null` means there is nothing to compare: show nothing. */
@@ -153,26 +125,69 @@ function DeltaBadge({ value, invert = false }: { value: number | null; invert?: 
   );
 }
 
+function StatCell({
+  icon: Icon,
+  label,
+  value,
+  hint,
+  delta,
+  invertDelta,
+  index,
+}: {
+  icon: IconComponent;
+  label: string;
+  value: string;
+  hint: string;
+  /** `undefined` hides the badge; `null` shows a dash. */
+  delta?: number | null;
+  invertDelta?: boolean;
+  index: number;
+}) {
+  const shouldReduceMotion = useReducedMotion();
+  return (
+    <motion.div
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: EASE_OUT, delay: index * 0.05 }}
+      className="rounded-[var(--radius-inner)] bg-card-inset p-4"
+    >
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex size-8 items-center justify-center rounded-[var(--radius-btn)] bg-pure-snow text-soft-ink">
+          <Icon className="size-4" strokeWidth={1.8} />
+        </span>
+        {delta !== undefined ? <DeltaBadge value={delta} invert={invertDelta} /> : null}
+      </div>
+      <p className="mt-4 text-xs font-medium text-soft-ink">{label}</p>
+      <p className="font-display mt-1 text-[28px] leading-none tabular-nums text-near-ink">
+        <ValueSwap value={value} />
+      </p>
+      <p className="mt-1 truncate text-xs text-soft-ink">{hint}</p>
+    </motion.div>
+  );
+}
+
 function CardHead({
-  icon,
+  icon: Icon,
   title,
   subtitle,
 }: {
-  icon: ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon: IconComponent;
   title: string;
   subtitle: string;
 }) {
   const t = useTranslations("features.reports.reportsDashboard");
   return (
     <div className="flex items-center gap-2.5">
-      <IconTile icon={icon} />
-      <h2 className="text-title font-semibold text-near-ink">{title}</h2>
+      <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow">
+        <Icon className="size-4 text-near-ink" strokeWidth={1.8} />
+      </span>
+      <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-near-ink">{title}</h2>
       <Tooltip>
         <TooltipTrigger asChild>
           <button
             type="button"
             aria-label={t("aboutLabel", { title })}
-            className="grid size-6 place-items-center rounded-full text-faint-ink transition-colors hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+            className="grid size-6 place-items-center rounded-full text-quiet-mist transition-colors hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
           >
             <Info className="size-3.5" strokeWidth={1.8} />
           </button>
@@ -249,36 +264,32 @@ export function ReportsDashboard({ data, diversity = null, canViewCandidates = f
   const { summary, comparison, range } = data;
   const rangeLabel = formatRangeLabel(t, range.days);
   const rangeLower = rangeLabel.toLowerCase();
-  const previousLabel = t("stats.previousPeriod");
   const rangeOptions = REPORT_RANGE_DAYS.map((days) => ({
     value: String(days),
     label: formatRangeLabel(t, days),
   }));
-  const trendHasData = data.trend.points.some((p) => p.applications > 0 || p.hires > 0);
+  const applicationsTotal = data.applicationsByMonth.reduce((s, p) => s + p.count, 0);
+  const hiresLast12 = data.hiresByMonth.reduce((s, p) => s + p.count, 0);
   const offersDecided = summary.offers.accepted + summary.offers.declined;
   const hasFunnel = data.funnel.some((s) => s.count > 0);
   const hasTimeToHire = data.timeToHire.some((bucket) => bucket.count > 0);
 
-  const trendLabels = useMemo(
-    () => data.trend.points.map((point) => trendBucketLabels(point, data.trend.bucket, locale)),
-    [data.trend, locale],
-  );
   const trendSeries: TrendSeries[] = useMemo(
     () => [
       {
         key: "applications",
         label: t("stats.applications"),
         color: "var(--chart-1)",
-        points: data.trend.points.map((p, i) => ({ ...trendLabels[i], value: p.applications })),
+        points: data.applicationsByMonth.map((p) => ({ label: monthLabel(p.month, locale), sub: p.month, value: p.count })),
       },
       {
         key: "hires",
         label: t("stats.hires"),
         color: "var(--chart-2)",
-        points: data.trend.points.map((p, i) => ({ ...trendLabels[i], value: p.hires })),
+        points: data.hiresByMonth.map((p) => ({ label: monthLabel(p.month, locale), sub: p.month, value: p.count })),
       },
     ],
-    [data.trend.points, trendLabels, t],
+    [data.applicationsByMonth, data.hiresByMonth, t, locale],
   );
 
   const funnelStages = useMemo(
@@ -362,21 +373,19 @@ export function ReportsDashboard({ data, diversity = null, canViewCandidates = f
     URL.revokeObjectURL(url);
   }
 
-  // The period is stated once, on the Period filter; hints compare with the
-  // previous period instead of repeating it.
   const stats = [
     {
       icon: Users,
       label: t("stats.applications"),
       value: comparison.applications.current.toLocaleString(locale),
-      hint: t("stats.previousHint", { label: previousLabel, value: comparison.applications.previous.toLocaleString(locale) }),
+      hint: t("stats.receivedHint", { range: rangeLower }),
       delta: comparison.applications.deltaPct,
     },
     {
       icon: Briefcase,
       label: t("stats.hires"),
       value: comparison.hires.current.toLocaleString(locale),
-      hint: t("stats.previousHint", { label: previousLabel, value: comparison.hires.previous.toLocaleString(locale) }),
+      hint: t("stats.hiredHint", { range: rangeLower }),
       delta: comparison.hires.deltaPct,
     },
     {
@@ -384,8 +393,8 @@ export function ReportsDashboard({ data, diversity = null, canViewCandidates = f
       label: t("stats.avgTimeToHire"),
       value: formatDays(t, summary.avgTimeToHireDays),
       hint: summary.avgTimeToHireDays == null
-        ? t("stats.noHires")
-        : t("stats.medianHint", { median: formatDays(t, data.timeToHireStats.medianDays) }),
+        ? t("stats.noHiresHint", { range: rangeLower })
+        : t("stats.applyToHireHint", { range: rangeLower }),
       delta: comparison.avgTimeToHireDays.deltaPct,
       invertDelta: true,
     },
@@ -394,19 +403,26 @@ export function ReportsDashboard({ data, diversity = null, canViewCandidates = f
       label: t("stats.offerAcceptance"),
       value: formatPercent(summary.offerAcceptRate),
       hint: offersDecided > 0
-        ? t("stats.offersDecided", { accepted: summary.offers.accepted, decided: offersDecided })
-        : t("stats.noOffersDecided"),
+        ? t("stats.offersDecidedHint", {
+          accepted: summary.offers.accepted,
+          decided: offersDecided,
+          range: rangeLower,
+        })
+        : t("stats.noOffersDecidedHint", { range: rangeLower }),
     },
   ];
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title={t("title")}
-        actions={
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-[28px] leading-tight text-near-ink">{t("title")}</h1>
+          <p className="mt-1 text-sm text-soft-ink">
+            {t("subtitle", { range: rangeLower })}
+          </p>
+        </div>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("filtersLabel")}>
-          <span className="text-caption text-soft-ink">{formatDataAsOf(t, locale, data.generatedAt, data.timeZone)}</span>
-          <FilterChip
+          <FilterPill
             label={t("period")}
             value={String(comparison.rangeDays)}
             onChange={(v) => router.push(`/dashboard/reports?range=${v}`)}
@@ -419,21 +435,21 @@ export function ReportsDashboard({ data, diversity = null, canViewCandidates = f
             {t("exportCsv")}
           </Button>
         </div>
-        }
-      />
+      </div>
 
-      <StatTileRow label={t("stats.label")}>
-        {stats.map((stat) => (
-          <StatTile
-            key={stat.label}
-            icon={stat.icon}
-            label={stat.label}
-            value={stat.value}
-            hint={stat.hint}
-            delta={stat.delta !== undefined ? <DeltaBadge value={stat.delta} invert={stat.invertDelta} /> : undefined}
-          />
+      <Card className="flex-row items-center gap-2.5 py-3.5 px-5">
+        <Info className="size-4 shrink-0 text-quiet-mist" strokeWidth={1.8} />
+        <p className="text-[13px] text-soft-ink">
+          <span className="font-medium text-near-ink">{t("displayingResults", { range: rangeLower })}</span>
+          {` · ${formatDataAsOf(t, locale, data.generatedAt, data.timeZone)}`}
+        </p>
+      </Card>
+
+      <Card className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
+        {stats.map((s, i) => (
+          <StatCell key={s.label} {...s} index={i} />
         ))}
-      </StatTileRow>
+      </Card>
 
       <motion.div
         initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
@@ -444,19 +460,23 @@ export function ReportsDashboard({ data, diversity = null, canViewCandidates = f
           <CardHead
             icon={LineChart}
             title={t("trend.title")}
-            subtitle={t(`trend.scope.${data.trend.bucket}`)}
+            subtitle={t("trend.subtitle")}
           />
-          {trendHasData ? (
+          {applicationsTotal > 0 || hiresLast12 > 0 ? (
             <>
               <TrendChart series={trendSeries} />
               <ChartTable
-                caption={t("trend.periodCaption", { range: rangeLower })}
-                headers={[t("table.period"), t("table.applications"), t("table.hires")]}
-                rows={data.trend.points.map((point, i) => [trendLabels[i].sub, point.applications, point.hires])}
+                caption={t("trend.caption")}
+                headers={[t("table.month"), t("table.applications"), t("table.hires")]}
+                rows={data.applicationsByMonth.map((point, i) => [
+                  point.month,
+                  point.count,
+                  data.hiresByMonth[i]?.count ?? 0,
+                ])}
               />
             </>
           ) : (
-            <EmptyPanel text={t("trend.empty")} action={jobsAction} />
+            <EmptyPanel icon={LineChart} text={t("trend.empty")} action={jobsAction} />
           )}
         </Tile>
       </motion.div>
@@ -493,7 +513,7 @@ export function ReportsDashboard({ data, diversity = null, canViewCandidates = f
               />
             </>
           ) : (
-            <EmptyPanel text={t("funnel.empty")} action={pipelineAction} />
+            <EmptyPanel icon={Funnel} text={t("funnel.empty")} action={pipelineAction} />
           )}
         </Tile>
 
@@ -520,7 +540,7 @@ export function ReportsDashboard({ data, diversity = null, canViewCandidates = f
               />
             </div>
           ) : (
-            <EmptyPanel text={t("timeToHire.empty", { range: rangeLower })} action={pipelineAction} />
+            <EmptyPanel icon={Hourglass} text={t("timeToHire.empty", { range: rangeLower })} action={pipelineAction} />
           )}
         </Tile>
       </motion.section>
@@ -539,7 +559,7 @@ export function ReportsDashboard({ data, diversity = null, canViewCandidates = f
           {sourceData.length ? (
             <SourceBars sources={sourceData} />
           ) : (
-            <EmptyPanel text={t("sources.empty", { range: rangeLower })} action={jobsAction} />
+            <EmptyPanel icon={Users} text={t("sources.empty", { range: rangeLower })} action={jobsAction} />
           )}
         </Tile>
       </motion.div>
@@ -554,10 +574,12 @@ export function ReportsDashboard({ data, diversity = null, canViewCandidates = f
         </motion.div>
       ) : null}
 
-      <p className="px-1 text-caption text-soft-ink">
-        {t("footerTotals", {
+      <p className="px-1 text-xs text-soft-ink">
+        {t("footer", {
           openRoles: summary.openRoles.toLocaleString(locale),
           candidates: summary.totalCandidates.toLocaleString(locale),
+          applications: applicationsTotal.toLocaleString(locale),
+          hires: hiresLast12.toLocaleString(locale),
         })}
       </p>
     </div>

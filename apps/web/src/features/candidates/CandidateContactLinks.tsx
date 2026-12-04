@@ -76,12 +76,12 @@ export function CandidateContactLinks({
       <div className="flex flex-wrap items-center gap-0.5">
         {email ? (
           <ContactLink href={`mailto:${email}`} label={t("email")} value={email}>
-            <Mail className="size-4 shrink-0" />
+            <Mail className="size-4 shrink-0" strokeWidth={1.6} />
           </ContactLink>
         ) : null}
         {phone ? (
           <ContactLink href={`tel:${phone}`} label={t("phone")} value={phone}>
-            <Phone className="size-4 shrink-0" />
+            <Phone className="size-4 shrink-0" strokeWidth={1.6} />
           </ContactLink>
         ) : null}
         {linkedinUrl ? (
@@ -96,7 +96,7 @@ export function CandidateContactLinks({
         ) : null}
         {websiteUrl ? (
           <ContactLink href={websiteUrl} label={t("website")} external>
-            <Globe className="size-4 shrink-0" />
+            <Globe className="size-4 shrink-0" strokeWidth={1.6} />
           </ContactLink>
         ) : null}
       </div>

@@ -39,7 +39,6 @@ export function decisionConfirmCopy(
     tone: status === "withdrawn" ? ("warning" as const) : ("default" as const),
     title: t(single ? `${key}SingleTitle` : `${key}Title`, values),
     description: t(single ? `${key}SingleDescription` : `${key}Description`, values),
-    // One person: the button says the decision ("Mark as hired"), not a count.
-    confirmLabel: t(single && status === "hired" ? "hireSingleConfirm" : `${key}Confirm`, values),
+    confirmLabel: t(`${key}Confirm`, values),
   };
 }

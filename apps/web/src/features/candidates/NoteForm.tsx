@@ -83,7 +83,7 @@ function renderBody(body: string, mentions: NoteMention[]) {
     typeof part === "string" ? (
       <span key={i}>{part}</span>
     ) : (
-      <span key={i} className="rounded bg-sage-wash px-1 font-medium text-sage-ink">
+      <span key={i} className="rounded bg-sage px-1 font-medium text-sage-ink">
         {part.mention}
       </span>
     ),
@@ -370,7 +370,7 @@ export function NoteForm({
                   });
                 }}
               >
-                <Icon className="size-3.5" />
+                <Icon className="size-3.5" strokeWidth={2} />
               </button>
             ))}
           </div>

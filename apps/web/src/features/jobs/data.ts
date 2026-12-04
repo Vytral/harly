@@ -22,13 +22,11 @@ import {
   candidateReferrals,
   candidates,
   defaultStageRows,
-  effectiveStageKind,
   jobHiringTeam,
   jobStages,
   jobs,
   member,
   organization,
-  user as authUsers,
   workspaceSettings,
 } from "@harly/db";
 import { createNotification } from "@/server/notify/inbox";
@@ -207,29 +205,13 @@ export async function listJobOptions() {
 }
 
 /** Jobs list enriched with per-role applicant counts for the dashboard table. */
-export type JobRecruiter = { userId: string; name: string; image: string | null };
-
 export async function listJobsWithStats() {
   const actor = await resolveSearchActor();
   const workspace = { id: actor.workspaceId };
   // Bind as ISO string , the raw sql template can't parametrize a JS Date here.
   const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
 
-  // A trashed candidate leaves the counts, as it leaves the pipeline board.
-  const liveCandidate = exists(
-    db
-      .select({ id: candidates.id })
-      .from(candidates)
-      .where(
-        and(
-          eq(candidates.id, applications.candidateId),
-          eq(candidates.workspaceId, workspace.id),
-          isNull(candidates.deletedAt),
-        ),
-      ),
-  );
-
-  const rows = await db
+  return db
     .select({
       id: jobs.id,
       title: jobs.title,
@@ -254,7 +236,19 @@ export async function listJobsWithStats() {
       and(
         eq(applications.workspaceId, workspace.id),
         eq(applications.jobId, jobs.id),
-        liveCandidate,
+        // A trashed candidate leaves the counts, as it leaves the pipeline board.
+        exists(
+          db
+            .select({ id: candidates.id })
+            .from(candidates)
+            .where(
+              and(
+                eq(candidates.id, applications.candidateId),
+                eq(candidates.workspaceId, workspace.id),
+                isNull(candidates.deletedAt),
+              ),
+            ),
+        ),
       ),
     )
     .where(
@@ -266,67 +260,6 @@ export async function listJobsWithStats() {
     )
     .groupBy(jobs.id)
     .orderBy(desc(jobs.createdAt));
-
-  if (rows.length === 0) return [];
-  const jobIds = rows.map((row) => row.id);
-
-  const [stageCounts, recruiterRows] = await Promise.all([
-    // Active applications per stage, so "in offer" follows the stored stage
-    // kind (a NULL kind from an older build falls back to its name).
-    db
-      .select({
-        jobId: applications.jobId,
-        kind: jobStages.kind,
-        name: jobStages.name,
-        total: sql<number>`count(*)::int`,
-      })
-      .from(applications)
-      .innerJoin(jobStages, eq(jobStages.id, applications.currentStageId))
-      .where(
-        and(
-          eq(applications.workspaceId, workspace.id),
-          inArray(applications.jobId, jobIds),
-          eq(applications.status, "active"),
-          liveCandidate,
-        ),
-      )
-      .groupBy(applications.jobId, jobStages.kind, jobStages.name),
-    db
-      .select({
-        jobId: jobHiringTeam.jobId,
-        userId: jobHiringTeam.userId,
-        name: authUsers.name,
-        image: authUsers.image,
-      })
-      .from(jobHiringTeam)
-      .innerJoin(authUsers, eq(authUsers.id, jobHiringTeam.userId))
-      .where(
-        and(
-          eq(jobHiringTeam.workspaceId, workspace.id),
-          inArray(jobHiringTeam.jobId, jobIds),
-          eq(jobHiringTeam.role, "recruiter"),
-        ),
-      )
-      .orderBy(asc(jobHiringTeam.createdAt), asc(authUsers.name)),
-  ]);
-
-  const offerByJob = new Map<string, number>();
-  for (const row of stageCounts) {
-    if (effectiveStageKind(row) !== "offer") continue;
-    offerByJob.set(row.jobId, (offerByJob.get(row.jobId) ?? 0) + row.total);
-  }
-  const recruitersByJob = new Map<string, JobRecruiter[]>();
-  for (const row of recruiterRows) {
-    const list = recruitersByJob.get(row.jobId) ?? [];
-    list.push({ userId: row.userId, name: row.name, image: row.image });
-    recruitersByJob.set(row.jobId, list);
-  }
-
-  return rows.map((row) => ({
-    ...row,
-    offerApplicants: offerByJob.get(row.id) ?? 0,
-    recruiters: recruitersByJob.get(row.id) ?? [],
-  }));
 }
 
 /**

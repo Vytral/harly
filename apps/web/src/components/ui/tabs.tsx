@@ -1,38 +1,10 @@
 "use client"
 
 import * as React from "react"
-import Link from "next/link"
-import type { Route } from "next"
+import { cva, type VariantProps } from "class-variance-authority"
 import { Tabs as TabsPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"
-
-/**
- * Tabs switch between views of the same object or page (DESIGN.md,
- * Components). One look everywhere: an underline row, 14/500 labels, an
- * optional quiet count. To change the presentation of the same data (List /
- * Board, chart metric) use `SegmentedControl`; filters are never tabs.
- *
- * Three entry points share the recipe:
- * - `Tabs` / `TabsList` / `TabsTrigger` / `TabsContent`: Radix tabs with panels.
- * - `TabBar`: a controlled button tablist without panels (popover filters).
- * - `LinkTabs`: route-driven tabs where each tab is a link (`?view=trash`).
- */
-
-const tabListClass = "flex w-full min-w-0 items-center gap-5 overflow-x-auto border-b border-hairline scrollbar-hide"
-
-const tabTriggerClass = cn(
-  "relative -mb-px inline-flex h-9 shrink-0 items-center gap-1.5 border-b-2 border-transparent text-body font-medium whitespace-nowrap text-soft-ink transition-colors duration-150",
-  "hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink focus-visible:ring-offset-2",
-  "disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-)
-
-const tabActiveClass = "border-near-ink text-near-ink"
-
-function TabCount({ count }: { count: number | undefined }) {
-  if (count === undefined) return null
-  return <span className="text-small font-normal tabular-nums text-faint-ink">{count}</span>
-}
 
 function Tabs({
   className,
@@ -44,14 +16,44 @@ function Tabs({
       data-slot="tabs"
       data-orientation={orientation}
       orientation={orientation}
-      className={cn("flex flex-col gap-4", className)}
+      className={cn(
+        "group/tabs flex gap-2 data-[orientation=horizontal]:flex-col",
+        className
+      )}
       {...props}
     />
   )
 }
 
-function TabsList({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.List>) {
-  return <TabsPrimitive.List data-slot="tabs-list" className={cn(tabListClass, className)} {...props} />
+const tabsListVariants = cva(
+  "group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-[3px] text-muted-foreground group-data-[orientation=horizontal]/tabs:h-9 group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col data-[variant=line]:rounded-none",
+  {
+    variants: {
+      variant: {
+        default: "bg-muted",
+        line: "gap-1 bg-transparent",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  }
+)
+
+function TabsList({
+  className,
+  variant = "default",
+  ...props
+}: React.ComponentProps<typeof TabsPrimitive.List> &
+  VariantProps<typeof tabsListVariants>) {
+  return (
+    <TabsPrimitive.List
+      data-slot="tabs-list"
+      data-variant={variant}
+      className={cn(tabsListVariants({ variant }), className)}
+      {...props}
+    />
+  )
 }
 
 function TabsTrigger({
@@ -66,92 +68,34 @@ function TabsTrigger({
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
-      className={cn(tabTriggerClass, "data-[state=active]:border-near-ink data-[state=active]:text-near-ink", className)}
+      className={cn(
+        "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 group-data-[variant=default]/tabs-list:data-[state=active]:shadow-sm group-data-[variant=line]/tabs-list:data-[state=active]:shadow-none dark:text-muted-foreground dark:hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent dark:group-data-[variant=line]/tabs-list:data-[state=active]:border-transparent dark:group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent",
+        "data-[state=active]:bg-background data-[state=active]:text-foreground dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30 dark:data-[state=active]:text-foreground",
+        "after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:bottom-[-5px] group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-right-1 group-data-[orientation=vertical]/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-[state=active]:after:opacity-100",
+        className
+      )}
       {...props}
     >
       {children}
-      <TabCount count={count} />
+      {count === undefined ? null : (
+        <span className="text-xs font-normal tabular-nums text-muted-foreground">{count}</span>
+      )}
     </TabsPrimitive.Trigger>
   )
 }
 
-function TabsContent({ className, ...props }: React.ComponentProps<typeof TabsPrimitive.Content>) {
-  return <TabsPrimitive.Content data-slot="tabs-content" className={cn("flex-1 outline-none", className)} {...props} />
-}
-
-export type TabItem<T extends string> = {
-  value: T
-  label: React.ReactNode
-  count?: number
-}
-
-/** Controlled button tablist with no panels (the content below re-filters). */
-function TabBar<T extends string>({
-  items,
-  value,
-  onValueChange,
-  "aria-label": ariaLabel,
+function TabsContent({
   className,
-}: {
-  items: ReadonlyArray<TabItem<T>>
-  value: T
-  onValueChange: (value: T) => void
-  "aria-label": string
-  className?: string
-}) {
+  ...props
+}: React.ComponentProps<typeof TabsPrimitive.Content>) {
   return (
-    <div role="tablist" aria-label={ariaLabel} className={cn(tabListClass, className)}>
-      {items.map((item) => {
-        const active = item.value === value
-        return (
-          <button
-            key={item.value}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={() => onValueChange(item.value)}
-            className={cn(tabTriggerClass, active && tabActiveClass)}
-          >
-            {item.label}
-            <TabCount count={item.count} />
-          </button>
-        )
-      })}
-    </div>
+    <TabsPrimitive.Content
+      data-slot="tabs-content"
+      className={cn("flex-1 outline-none", className)}
+      {...props}
+    />
   )
 }
 
-/** Route-driven tabs: each tab is a link; the page decides which one is active. */
-function LinkTabs({
-  items,
-  "aria-label": ariaLabel,
-  className,
-}: {
-  items: ReadonlyArray<{ href: Route; label: React.ReactNode; count?: number; active: boolean }>
-  "aria-label": string
-  className?: string
-}) {
-  return (
-    <nav aria-label={ariaLabel} className={cn(tabListClass, className)}>
-      {items.map((item) => (
-        <Link
-          key={item.href}
-          href={item.href}
-          aria-current={item.active ? "page" : undefined}
-          className={cn(tabTriggerClass, item.active && tabActiveClass)}
-        >
-          {item.label}
-          <TabCount count={item.count} />
-        </Link>
-      ))}
-    </nav>
-  )
-}
-
-/**
- * The recipe as classes, for tab rows that need a control the components do
- * not cover (for example a "More" popover at the end of the row).
- */
-const tabClasses = { list: tabListClass, trigger: tabTriggerClass, active: tabActiveClass } as const
-
-export { Tabs, TabsList, TabsTrigger, TabsContent, TabBar, LinkTabs, tabClasses }
+export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants }

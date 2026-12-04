@@ -53,7 +53,7 @@ function SelectTrigger({
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <ChevronsUpDownIcon className="size-3.5 text-faint-ink" />
+        <ChevronsUpDownIcon className="size-3.5 text-quiet-mist" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   )
@@ -160,7 +160,7 @@ function SelectScrollUpButton({
     <SelectPrimitive.ScrollUpButton
       data-slot="select-scroll-up-button"
       className={cn(
-        "flex cursor-default items-center justify-center py-1 text-faint-ink hover:text-near-ink",
+        "flex cursor-default items-center justify-center py-1 text-quiet-mist hover:text-near-ink",
         className
       )}
       {...props}
@@ -178,7 +178,7 @@ function SelectScrollDownButton({
     <SelectPrimitive.ScrollDownButton
       data-slot="select-scroll-down-button"
       className={cn(
-        "flex cursor-default items-center justify-center py-1 text-faint-ink hover:text-near-ink",
+        "flex cursor-default items-center justify-center py-1 text-quiet-mist hover:text-near-ink",
         className
       )}
       {...props}

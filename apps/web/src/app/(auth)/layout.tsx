@@ -9,9 +9,20 @@ export default function AuthLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // The canvas lives in AuthShell so screens outside this group match.
   // Password managers (Keeper, LastPass…) inject nodes into these forms before
   // React hydrates. The boundary keeps React's recovery to this subtree instead
   // of re-rendering the whole document, root <head> scripts included.
-  return <Suspense>{children}</Suspense>;
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-paper text-foreground antialiased">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div className="absolute -top-40 left-1/2 h-[480px] w-[760px] -translate-x-1/2 rounded-full bg-sage opacity-50 blur-3xl" />
+      </div>
+      <div className="relative z-10">
+        <Suspense>{children}</Suspense>
+      </div>
+    </div>
+  );
 }

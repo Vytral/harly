@@ -6,7 +6,7 @@ import { getAuthBranding } from "@/features/auth/branding.server";
 import { organizationExists } from "@/lib/self-host";
 import { getWorkspaceByInviteToken } from "@/features/workspaces/data";
 import { isRootBoardPublished } from "@/features/career-page/data";
-import { AuthCard, AuthNotice, AuthShell, authShellLinkClassName } from "../_components/auth-shell";
+import { AuthShell, AuthCard } from "../_components/auth-shell";
 import { OpenPositionsLink } from "../_components/open-positions-link";
 import { SignupForm } from "./_components/signup-form";
 
@@ -34,7 +34,6 @@ export default async function SignupPage({
     isRootBoardPublished(),
   ]);
   const googleEnabled = methods.social.includes("google");
-  const closed = inviteOnly && !inviteWorkspace;
 
   return (
     <AuthShell
@@ -42,20 +41,18 @@ export default async function SignupPage({
       rightSlot={
         <Link
           href="/login"
-          className={authShellLinkClassName}
+          className="font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           {t("signIn")}
         </Link>
       }
     >
       <AuthCard
-        title={closed ? t("inviteOnlyTitle") : t("title")}
+        title={t("title")}
         subtitle={
           inviteWorkspace
             ? t("joinSubtitle", { name: inviteWorkspace.organizationName })
-            : closed
-              ? undefined
-              : t("subtitle")
+            : t("subtitle")
         }
         footer={
           <div className="space-y-2">
@@ -69,8 +66,15 @@ export default async function SignupPage({
           </div>
         }
       >
-        {closed ? (
-          <AuthNotice>{t("inviteHelp")}</AuthNotice>
+        {inviteOnly && !inviteWorkspace ? (
+          <div className="rounded-lg bg-muted px-4 py-3">
+            <p className="text-sm font-medium text-foreground">
+              {t("inviteOnly")}
+            </p>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              {t("inviteHelp")}
+            </p>
+          </div>
         ) : (
           <SignupForm
             googleEnabled={googleEnabled && !inviteWorkspace}

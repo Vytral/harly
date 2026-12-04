@@ -1,15 +1,13 @@
 "use client";
 
-import { useId, useState, useTransition, type ReactNode } from "react";
-import type { Route } from "next";
-import Link from "next/link";
+import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Loader2, ShieldCheck } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
-import { IconTile } from "@/components/ui/icon-tile";
-import { UserAvatar } from "@/components/ui/UserAvatar";
+import { Callout } from "@/components/ui/callout";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -28,7 +26,6 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/lib/notification-island/toast";
-import { cn } from "@/lib/utils";
 
 import { getJobActionErrorKey } from "./action-errors";
 import {
@@ -49,7 +46,6 @@ export type JobApprovalPanelProps = {
     requesterName: string;
     approverId: string;
     approverName: string;
-    approverImage?: string | null;
     requestedAt: Date;
   } | null;
   last: {
@@ -67,18 +63,15 @@ export type JobApprovalPanelProps = {
   canDecide: boolean;
   /** Viewer is an owner or admin: may withdraw or reassign anyone's request. */
   isOversight: boolean;
-  /** Viewer may edit roles, so the "nobody can approve" notice links to them. */
-  canManageRoles?: boolean;
 };
 
 type PanelDialog = "request" | "approve" | "reject" | "reassign" | "withdraw" | null;
 
 /**
- * Approval notice on the job page: ask a named person to sign off on a draft,
- * see who has it and since when, and, for the approver, approve (which
- * publishes) or reject with a reason. The requester can withdraw or hand the
- * request to someone else. When nobody can approve, it says how to fix that and
- * links to the roles for a viewer who can.
+ * Approval in the job editor: ask a named person to sign off on a draft, see who
+ * has it and since when, and, for the approver, approve (which publishes) or
+ * reject with a reason. The requester can withdraw or hand the request to
+ * someone else.
  */
 export function JobApprovalPanel({
   jobId,
@@ -91,7 +84,6 @@ export function JobApprovalPanel({
   canRequest,
   canDecide,
   isOversight,
-  canManageRoles = false,
 }: JobApprovalPanelProps) {
   const t = useTranslations("jobs.approval");
   const tErrors = useTranslations("jobs.errors");
@@ -140,119 +132,95 @@ export function JobApprovalPanel({
     ? format.dateTime(pending.requestedAt, { dateStyle: "medium" })
     : "";
 
-  const canAskAgain = jobStatus === "draft" && canRequest && approvers.length > 0;
-  const requestButton = (label: string) => (
-    <Button size="sm" variant="outline" onClick={() => setDialog("request")}>
-      {label}
-    </Button>
-  );
-
-  let callout: {
-    title: ReactNode;
-    body?: ReactNode;
-    actions?: ReactNode;
-    tone?: "neutral" | "warning";
-  } | null = null;
-  if (pending) {
-    callout = {
-      title: (
-        <span className="inline-flex min-w-0 items-center gap-2">
-          <UserAvatar
-            name={pending.approverName}
-            src={pending.approverImage}
-            size="sm"
-            className="size-5 text-[8px]"
-          />
-          <span className="truncate">{t("callout.pendingTitle", { approver: pending.approverName })}</span>
-        </span>
-      ),
-      body: t("requestedBy", { requester: pending.requesterName, date: requestedOn }),
-      actions: (
-        <>
-          {isApprover && canDecide ? (
-            <>
-              <Button size="sm" onClick={() => setDialog("approve")}>
-                <CheckCircle2 className="size-4" />
-                {t("approve")}
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => setDialog("reject")}>
-                {t("reject")}
-              </Button>
-            </>
-          ) : null}
-          {canManage ? (
-            <>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setDialog("reassign")}
-                disabled={approvers.length === 0}
-              >
-                {t("changeApprover")}
-              </Button>
-              <Button size="sm" variant="ghost" onClick={() => setDialog("withdraw")}>
-                {t("withdraw")}
-              </Button>
-            </>
-          ) : null}
-        </>
-      ),
-    };
-  } else if (last) {
-    callout = {
-      tone: last.status === "rejected" ? "warning" : "neutral",
-      title: t(`last.${last.status}`, { approver: last.approverName }),
-      body: last.comment ? <span className="whitespace-pre-line">{last.comment}</span> : undefined,
-      actions: canAskAgain ? requestButton(t("callout.requestAgain")) : undefined,
-    };
-  } else if (jobStatus === "draft" && canRequest) {
-    callout =
-      approvers.length > 0
-        ? {
-            title: t("callout.requestTitle"),
-            body: t("intro"),
-            actions: requestButton(t("request")),
-          }
-        : {
-            title: t("callout.noApproversTitle"),
-            body: canManageRoles ? t("callout.noApproversFix") : t("callout.noApproversAskAdmin"),
-            actions: canManageRoles ? (
-              <Button size="sm" variant="outline" asChild>
-                <Link href={"/settings/roles" as Route}>
-                  {t("callout.openRoles")}
-                  <ArrowRight className="size-4" />
-                </Link>
-              </Button>
-            ) : undefined,
-          };
-  }
-
   return (
     <>
-      {callout ? (
-        <section
-          aria-labelledby={`${ids}-title`}
-          className={cn(
-            "flex flex-col gap-3 rounded-[var(--radius-card)] p-4 sm:flex-row sm:items-center sm:gap-4",
-            callout.tone === "warning"
-              ? "border border-warning-clay/25 bg-warning-clay/10"
-              : "bg-card shadow-[var(--shadow-card)]",
+      <Card className="gap-3 bg-card-inset py-4 shadow-none">
+        <CardHeader className="px-4">
+          <CardTitle className="flex items-center gap-2">
+            <ShieldCheck className="size-4 text-soft-ink" aria-hidden />
+            {t("title")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 px-4">
+          {pending ? (
+            <>
+              <p className="text-[13px] text-near-ink">
+                {t("waitingFor", { approver: pending.approverName })}
+              </p>
+              <p className="text-[12.5px] text-soft-ink">
+                {t("requestedBy", { requester: pending.requesterName, date: requestedOn })}
+              </p>
+              <div className="flex flex-col gap-1.5">
+                {isApprover && canDecide ? (
+                  <>
+                    <Button size="sm" className="w-full justify-start" onClick={() => setDialog("approve")}>
+                      <CheckCircle2 className="size-4" />
+                      {t("approve")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full justify-start"
+                      onClick={() => setDialog("reject")}
+                    >
+                      {t("reject")}
+                    </Button>
+                  </>
+                ) : null}
+                {canManage ? (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full justify-start"
+                      onClick={() => setDialog("reassign")}
+                      disabled={approvers.length === 0}
+                    >
+                      {t("changeApprover")}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="w-full justify-start"
+                      onClick={() => setDialog("withdraw")}
+                    >
+                      {t("withdraw")}
+                    </Button>
+                  </>
+                ) : null}
+              </div>
+            </>
+          ) : (
+            <>
+              {last ? (
+                <Callout tone={last.status === "approved" ? "success" : last.status === "rejected" ? "warning" : "info"}>
+                  <span className="block font-medium">
+                    {t(`last.${last.status}`, { approver: last.approverName })}
+                  </span>
+                  {last.comment ? <span className="mt-1 block whitespace-pre-line">{last.comment}</span> : null}
+                </Callout>
+              ) : null}
+              {jobStatus === "draft" && canRequest ? (
+                approvers.length > 0 ? (
+                  <>
+                    <p className="text-[12.5px] text-soft-ink">{t("intro")}</p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="w-full justify-start"
+                      onClick={() => setDialog("request")}
+                    >
+                      {t("request")}
+                    </Button>
+                  </>
+                ) : (
+                  <p className="text-[12.5px] text-soft-ink">{t("noApprovers")}</p>
+                )
+              ) : null}
+            </>
           )}
-        >
-          <div className="flex min-w-0 flex-1 items-start gap-3">
-            <IconTile icon={ShieldCheck} />
-            <div className="min-w-0 flex-1 pt-0.5">
-              <h2 id={`${ids}-title`} className="text-body font-semibold text-near-ink">
-                {callout.title}
-              </h2>
-              {callout.body ? <p className="mt-0.5 text-small text-soft-ink">{callout.body}</p> : null}
-            </div>
-          </div>
-          {callout.actions ? (
-            <div className="flex flex-wrap gap-2 sm:shrink-0 sm:justify-end">{callout.actions}</div>
-          ) : null}
-        </section>
-      ) : null}
+        </CardContent>
+      </Card>
 
       <Dialog
         open={dialog === "request" || dialog === "reassign"}

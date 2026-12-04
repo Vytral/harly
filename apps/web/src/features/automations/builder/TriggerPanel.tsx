@@ -10,13 +10,13 @@ import { triggerMeta } from "./catalog";
 import { BuilderSelect } from "./inspector/BuilderSelect";
 import { builderFieldClass } from "./field-styles";
 import {
-  ArrowRightToLineIcon,
+  ArrowLineRightIcon,
   BriefcaseIcon,
   CalendarIcon,
-  CircleCheckIcon,
-  CircleUserIcon,
+  CheckCircleIcon,
+  UserCircleIcon,
   UserPlusIcon,
-} from "lucide-react";
+} from "@/components/ui/icons/phosphor";
 
 /**
  * The WHEN panel: Human event selection with contextual quick-scopes
@@ -220,11 +220,11 @@ function ToneGlyph({
     case "apply":
       return <UserPlusIcon className={className} />;
     case "stage":
-      return <ArrowRightToLineIcon className={className} />;
+      return <ArrowLineRightIcon className={className} />;
     case "outcome":
-      return <CircleCheckIcon className={className} />;
+      return <CheckCircleIcon className={className} />;
     case "candidate":
-      return <CircleUserIcon className={className} />;
+      return <UserCircleIcon className={className} />;
     case "interview":
       return <CalendarIcon className={className} />;
     case "job":

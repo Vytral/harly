@@ -14,9 +14,7 @@ import { InterviewerSelect, type InterviewerOption } from "./InterviewerSelect";
 import { PanelSelect } from "./PanelSelect";
 import { DurationInput } from "./DurationInput";
 import { Button } from "@/components/ui/button";
-import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
-import { TimeSelect } from "@/components/ui/time-select";
 import {
   Dialog,
   DialogClose,
@@ -231,22 +229,24 @@ export function EditInterviewDialog({
 
               <div className="grid grid-cols-2 gap-3">
                 <Field label={t("date")} htmlFor="edit-date">
-                  <DatePicker
+                  <Input
                     id="edit-date"
+                    type="date"
                     value={date}
-                    onChange={(next) => {
-                      setDate(next);
-                      checkTimeAvailability(next, time, durationMins);
+                    onChange={(e) => {
+                      setDate(e.target.value);
+                      checkTimeAvailability(e.target.value, time, durationMins);
                     }}
                   />
                 </Field>
                 <Field label={t("time")} htmlFor="edit-time">
-                  <TimeSelect
+                  <Input
                     id="edit-time"
+                    type="time"
                     value={time}
-                    onChange={(next) => {
-                      setTime(next);
-                      checkTimeAvailability(date, next, durationMins);
+                    onChange={(e) => {
+                      setTime(e.target.value);
+                      checkTimeAvailability(date, e.target.value, durationMins);
                     }}
                   />
                 </Field>

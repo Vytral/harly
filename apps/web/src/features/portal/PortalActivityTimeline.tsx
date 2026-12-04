@@ -5,12 +5,12 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 import {
-  ArrowRightToLineIcon,
+  CheckCircleIcon,
+  ArrowLineRightIcon,
   CalendarIcon,
-  CircleCheckIcon,
-  CircleXIcon,
-  StarIcon,
-} from "lucide-react";
+  StarFillIcon,
+  XCircleIcon,
+} from "@/components/ui/icons/phosphor";
 
 export type ActivityItem = {
   id: string;
@@ -26,12 +26,12 @@ type PortalActivityTimelineProps = {
 };
 
 const ICON_MAP: Record<ActivityItem["type"], React.ComponentType<{ className?: string }>> = {
-  applied: CircleCheckIcon,
-  stage_change: ArrowRightToLineIcon,
+  applied: CheckCircleIcon,
+  stage_change: ArrowLineRightIcon,
   interview_scheduled: CalendarIcon,
-  interview_completed: CircleCheckIcon,
-  offer: StarIcon,
-  rejected: CircleXIcon,
+  interview_completed: CheckCircleIcon,
+  offer: StarFillIcon,
+  rejected: XCircleIcon,
 };
 
 const DOT_STYLES: Record<ActivityItem["type"], string> = {
@@ -39,7 +39,7 @@ const DOT_STYLES: Record<ActivityItem["type"], string> = {
   stage_change: "bg-card-inset text-near-ink",
   interview_scheduled: "bg-lime-wash text-near-ink",
   interview_completed: "bg-sage-wash text-success-olive",
-  offer: "bg-chartreuse-signal text-chartreuse-ink",
+  offer: "bg-lime text-lime-ink",
   rejected: "bg-danger-rust/10 text-danger-rust",
 };
 

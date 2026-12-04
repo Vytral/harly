@@ -50,12 +50,8 @@ import { interviewTypeLabel } from "@/features/interviews/shared";
 import type { Permission } from "@/features/workspaces/permissions";
 import { taskDueState } from "@/features/tasks/shared";
 import { daysSince } from "@/lib/date";
-import { candidateAvatarFallbackSrcs } from "@/lib/candidate-avatar";
-import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
 
 const DAY_MS = 86_400_000;
-/** Offer terms are compensation data: the same permissions as the offers inbox. */
-const OFFER_READ_PERMISSIONS = ["offers:manage", "offers:decide", "offers:approve"] as const satisfies readonly Permission[];
 const PERF_DAYS = 14;
 const RISK_WINDOW_DAYS = 30;
 
@@ -84,10 +80,6 @@ export type DashboardWidgetAccess = {
   noMovement: boolean;
   /** Job and offer approval requests waiting for this actor's decision. */
   approvals: boolean;
-  /** Offers sent to candidates and waiting on their answer. */
-  offers: boolean;
-  /** Open jobs whose pipeline needs attention (no applicants, no hires). */
-  jobsAtRisk: boolean;
   tasks: boolean;
   /** Canonical hiring metrics are workspace-wide, so only unrestricted actors see them. */
   performance: boolean;
@@ -103,8 +95,6 @@ export const getDashboardWidgetAccess = cache(async (): Promise<DashboardWidgetA
     pipeline: has("candidates:view"),
     noMovement: has("candidates:view"),
     approvals: has("jobs:approve") || has("offers:approve"),
-    offers: hasAnyPermission(actor, OFFER_READ_PERMISSIONS),
-    jobsAtRisk: has("reports:read"),
     tasks: has("tasks:read"),
     performance: has("reports:read") && isUnrestrictedScope(actor.scope),
   };
@@ -250,35 +240,20 @@ const UNCLOSED_INTERVIEWS_SHOWN = 4;
 const UNCLOSED_LOOKBACK_DAYS = 14;
 
 /**
- * Today's interviews and the ones waiting for an outcome.
- *
- * - `items` / `total`: every interview on the workspace's local day, canceled
- *   ones excluded (`items` is the first few). `date` is that local day as
- *   `YYYY-MM-DD`, ready for `/dashboard/calendars?date=`.
- * - `upcoming`: the part of today's schedule still ahead (scheduled and not
- *   ended yet).
- * - `unclosed`: scheduled interviews whose end time has passed (within the
- *   last two weeks, today's included) without being completed, canceled or
- *   marked as a no-show, so the coordinator can close them.
- *
- * `upcoming` and `unclosed` never share an interview, so Home lists each one
- * once.
+ * Interviews on the workspace's local day, canceled ones excluded. `total`
+ * counts every remaining interview of the day; `items` is the first few. `date`
+ * is that local day as `YYYY-MM-DD`, ready for `/dashboard/calendars?date=`.
  *
  * Someone who can manage interviews sees the whole workspace; an interviewer
- * (feedback permission only) sees the interviews they are on.
+ * (feedback permission only) sees the interviews they are on. `unclosed` lists
+ * interviews whose time passed without being completed, canceled or marked as
+ * a no-show, so the coordinator can close them.
  */
 export const getTodayInterviews = cache(async () => {
   const { organization: workspace } = await getWorkspaceContext();
   const actor = await widgetActor();
   if (!hasAnyPermission(actor, ["interviews:manage", "interviews:feedback"])) {
-    return {
-      total: 0,
-      items: [],
-      date: null,
-      mine: false,
-      upcoming: { total: 0, items: [] },
-      unclosed: { total: 0, items: [] },
-    };
+    return { total: 0, items: [], date: null, mine: false, unclosed: { total: 0, items: [] } };
   }
   const tl = await getTranslations("labels.interviews");
   const mine = !actorHasPermission(actor, "interviews:manage");
@@ -292,16 +267,11 @@ export const getTodayInterviews = cache(async () => {
   const select = {
     id: interviews.id,
     scheduledAt: interviews.scheduledAt,
-    durationMins: interviews.durationMins,
-    status: interviews.status,
     type: interviews.type,
     title: interviews.title,
     candidateId: candidates.id,
     first: candidates.firstName,
     last: candidates.lastName,
-    candidateEmail: candidates.email,
-    candidateAvatarUrl: candidates.avatarUrl,
-    candidateGithubUrl: candidates.githubUrl,
     jobTitle: jobs.title,
     interviewer: user.name,
     interviewerImage: user.image,
@@ -336,7 +306,6 @@ export const getTodayInterviews = cache(async () => {
           ...where,
         ),
       );
-  const gravatarEnabled = await getWorkspaceGravatarEnabled(workspace.id);
   const toItem = (r: Awaited<ReturnType<ReturnType<typeof base>["limit"]>>[number]) => ({
     id: r.id,
     scheduledAt: r.scheduledAt,
@@ -346,10 +315,6 @@ export const getTodayInterviews = cache(async () => {
     hasCustomTitle: r.title !== null,
     candidateId: r.candidateId,
     candidate: `${r.first} ${r.last}`,
-    candidateAvatarUrl: r.candidateAvatarUrl,
-    candidateAvatarFallbackSrcs: candidateAvatarFallbackSrcs(r.candidateEmail, r.candidateGithubUrl, {
-      gravatarEnabled,
-    }),
     job: r.jobTitle,
     interviewer: r.interviewer ?? null,
     interviewerImage: r.interviewerImage ?? null,
@@ -361,11 +326,8 @@ export const getTodayInterviews = cache(async () => {
     lt(interviews.scheduledAt, end),
     ne(interviews.status, "canceled"),
   ]).orderBy(asc(interviews.scheduledAt));
-  const upcoming = rows.filter(
-    (r) => r.status === "scheduled" && r.scheduledAt.getTime() + r.durationMins * 60_000 >= now.getTime(),
-  );
 
-  const lookback = new Date(now.getTime() - UNCLOSED_LOOKBACK_DAYS * DAY_MS);
+  const lookback = new Date(now.getTime() - UNCLOSED_LOOKBACK_DAYS * 86_400_000);
   const unclosedRows = await base([
     eq(interviews.status, "scheduled"),
     gte(interviews.scheduledAt, lookback),
@@ -377,10 +339,6 @@ export const getTodayInterviews = cache(async () => {
     date: localDateKey(now, timeZone),
     mine,
     items: rows.slice(0, TODAY_INTERVIEWS_SHOWN).map(toItem),
-    upcoming: {
-      total: upcoming.length,
-      items: upcoming.slice(0, TODAY_INTERVIEWS_SHOWN).map(toItem),
-    },
     unclosed: {
       total: unclosedRows.length,
       items: unclosedRows.slice(0, UNCLOSED_INTERVIEWS_SHOWN).map(toItem),
@@ -400,23 +358,6 @@ const NO_MOVEMENT_SHOWN = 5;
  */
 export const getCandidatesNeedingReview = cache(async () =>
   getReviewQueue(await widgetActor(), { limit: REVIEW_SHOWN }),
-);
-
-/**
- * Resumes waiting for MY screening review: the review-queue items that are
- * not feedback (see `getFeedbackOwed`), oldest first.
- */
-export const getResumeReviews = cache(async () =>
-  getReviewQueue(await widgetActor(), { limit: REVIEW_SHOWN, section: "review" }),
-);
-
-/**
- * Feedback I owe: interviews I was on that ended without my scorecard, and
- * feedback a teammate asked me for. The other half of the review queue, so no
- * application is in both lists.
- */
-export const getFeedbackOwed = cache(async () =>
-  getReviewQueue(await widgetActor(), { limit: REVIEW_SHOWN, section: "feedback" }),
 );
 
 /** My active applications past their stage's SLA (see `no-movement.ts`). */
@@ -538,15 +479,9 @@ export const getJobsAtRisk = cache(async () => {
 
 // ── Hiring performance (KPIs + daily series) ────────────────────────────────
 
-/**
- * Below this previous-period count a percent change is noise ("+1000%" for
- * 2 → 22), so no delta is shown.
- */
-export const MIN_DELTA_BASE = 5;
-
-/** Percent change, or null when the previous value is too small to compare (rendered as a dash). */
-export function pctDelta(cur: number, prev: number): number | null {
-  if (prev < MIN_DELTA_BASE) return null;
+/** Percent change, or null with no previous value (rendered as a dash). */
+function pctDelta(cur: number, prev: number): number | null {
+  if (prev === 0) return null;
   return Math.round(((cur - prev) / prev) * 100);
 }
 
@@ -588,9 +523,7 @@ export const getHiringPerformance = cache(async () => {
   const acceptanceDelta = rateNow != null && ratePrior != null ? rateNow - ratePrior : null;
 
   const toSeries = (points: { key: string; count: number }[]) =>
-    // `key` is the local day (`YYYY-MM-DD`) the client formats in the UI locale;
-    // `label` stays an English label for API and AI readers.
-    points.map((p) => ({ key: p.key, label: dayLabel(p.key), value: p.count }));
+    points.map((p) => ({ label: dayLabel(p.key), value: p.count }));
 
   return {
     rangeLabel: t("lastDays", { count: PERF_DAYS }),
@@ -744,96 +677,10 @@ export type InboxEntry = {
   href: string;
 };
 
-// ── Offers out with candidates ──────────────────────────────────────────────
-
-const OFFERS_OUT_SHOWN = 5;
-/** A sent offer whose respond-by date is this close needs a nudge (DESIGN.md, Offer: warning). */
-export const OFFER_EXPIRING_DAYS = 3;
-
-export type OfferOutItem = {
-  id: string;
-  candidate: string;
-  avatarUrl: string | null;
-  avatarFallbackSrcs: string[];
-  job: string;
-  sentAt: Date | null;
-  expiresAt: Date | null;
-  /** Whole days until the respond-by date (0 = today), null without one. */
-  daysLeft: number | null;
-  /** Still sent although the respond-by date has passed (the expiry job has not run yet). */
-  pastDeadline: boolean;
-  href: string;
-};
-
-/**
- * Offers sent to candidates that are still waiting on their answer, the
- * closest respond-by date first (offers without one last). `expiringSoon`
- * counts the ones due within `OFFER_EXPIRING_DAYS` or already past it. Needs
- * one of the offer permissions the offers inbox needs, and the job scope
- * applies.
- */
-export const getOffersOut = cache(async () => {
-  const actor = await widgetActor();
-  if (!hasAnyPermission(actor, OFFER_READ_PERMISSIONS)) {
-    return { total: 0, expiringSoon: 0, items: [] as OfferOutItem[] };
-  }
-  const now = new Date();
-  const gravatarEnabled = await getWorkspaceGravatarEnabled(actor.workspaceId);
-  const rows = await db
-    .select({
-      id: offers.id,
-      applicationId: offers.applicationId,
-      candidateId: candidates.id,
-      first: candidates.firstName,
-      last: candidates.lastName,
-      email: candidates.email,
-      avatarUrl: candidates.avatarUrl,
-      githubUrl: candidates.githubUrl,
-      jobTitle: jobs.title,
-      sentAt: offers.sentAt,
-      expiresAt: offers.expiresAt,
-    })
-    .from(offers)
-    .innerJoin(
-      candidates,
-      and(eq(candidates.id, offers.candidateId), eq(candidates.workspaceId, actor.workspaceId), isNull(candidates.deletedAt)),
-    )
-    .innerJoin(
-      jobs,
-      and(eq(jobs.id, offers.jobId), eq(jobs.workspaceId, actor.workspaceId), isNull(jobs.deletedAt), jobScopeSql(actor)),
-    )
-    .where(and(eq(offers.workspaceId, actor.workspaceId), eq(offers.status, "sent")))
-    .orderBy(asc(sql`${offers.expiresAt} is null`), asc(offers.expiresAt), asc(offers.sentAt), asc(offers.id));
-
-  const items: OfferOutItem[] = rows.map((row) => {
-    const daysLeft = row.expiresAt ? Math.ceil((row.expiresAt.getTime() - now.getTime()) / DAY_MS) : null;
-    return {
-      id: row.id,
-      candidate: `${row.first} ${row.last}`.trim(),
-      avatarUrl: row.avatarUrl,
-      avatarFallbackSrcs: candidateAvatarFallbackSrcs(row.email, row.githubUrl, { gravatarEnabled }),
-      job: row.jobTitle,
-      sentAt: row.sentAt,
-      expiresAt: row.expiresAt,
-      daysLeft: daysLeft === null ? null : Math.max(0, daysLeft),
-      pastDeadline: row.expiresAt !== null && row.expiresAt < now,
-      href: `/dashboard/candidates/${row.candidateId}?application=${row.applicationId}`,
-    };
-  });
-  return {
-    total: items.length,
-    expiringSoon: items.filter((item) => item.pastDeadline || (item.daysLeft !== null && item.daysLeft <= OFFER_EXPIRING_DAYS)).length,
-    items: items.slice(0, OFFERS_OUT_SHOWN),
-  };
-});
-
-export type OffersOut = Awaited<ReturnType<typeof getOffersOut>>;
-
 export type PipelineOverview = Awaited<ReturnType<typeof getPipelineOverview>>;
 export type ReviewCandidates = Awaited<ReturnType<typeof getCandidatesNeedingReview>>;
 export type InterviewsToSchedule = Awaited<ReturnType<typeof getInterviewsToSchedule>>;
-export type TodayInterviews = Awaited<ReturnType<typeof getTodayInterviews>>;
-export type TodayInterview = TodayInterviews["items"][number];
+export type TodayInterview = Awaited<ReturnType<typeof getTodayInterviews>>["items"][number];
 export type RiskJob = Awaited<ReturnType<typeof getJobsAtRisk>>[number] & {
   severity: "critical" | "danger" | "warning";
 };
@@ -855,7 +702,6 @@ export const getMyDashboardTasks = cache(async () => {
   if (!actorHasPermission(actor, "tasks:read")) return { total: 0, dueNow: 0, items: [] };
   const { organization: workspace, user: currentUser } = await getWorkspaceContext();
   const now = new Date();
-  const gravatarEnabled = await getWorkspaceGravatarEnabled(workspace.id);
 
   const rows = await db
     .select({
@@ -866,9 +712,6 @@ export const getMyDashboardTasks = cache(async () => {
       status: tasks.status,
       candidateFirst: candidates.firstName,
       candidateLast: candidates.lastName,
-      candidateEmail: candidates.email,
-      candidateAvatarUrl: candidates.avatarUrl,
-      candidateGithubUrl: candidates.githubUrl,
       candidateId: tasks.candidateId,
       jobTitle: jobs.title,
     })
@@ -925,17 +768,6 @@ export const getMyDashboardTasks = cache(async () => {
           ? `${r.candidateFirst} ${r.candidateLast}`
           : r.jobTitle ?? null,
       candidateId: r.candidateId,
-      // The related candidate, shown as the row's avatar; null for a job-only task.
-      candidate:
-        r.candidateFirst && r.candidateLast
-          ? {
-              name: `${r.candidateFirst} ${r.candidateLast}`,
-              avatarUrl: r.candidateAvatarUrl,
-              avatarFallbackSrcs: candidateAvatarFallbackSrcs(r.candidateEmail, r.candidateGithubUrl, {
-                gravatarEnabled,
-              }),
-            }
-          : null,
     };
   });
 

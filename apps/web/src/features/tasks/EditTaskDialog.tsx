@@ -15,7 +15,6 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { InterviewerSelect, type InterviewerOption } from "@/features/candidates/InterviewerSelect";
@@ -23,9 +22,15 @@ import { updateTask } from "./actions";
 import { TaskLinkFields, type TaskContextOptions, type TaskLinkValues } from "./TaskLinkFields";
 import type { TaskItem, TaskPriority } from "./shared";
 import { TASK_PRIORITIES } from "./shared";
-import { priorityOptionClass } from "./task-ui";
 
 type Member = { id: string; name: string; image: string | null };
+
+const PRIORITY_COLOR: Record<TaskPriority, string> = {
+  low: "border-hairline text-soft-ink",
+  medium: "border-status-quiet-ink/40 text-status-quiet-ink",
+  high: "border-warning/40 text-warning",
+  urgent: "border-destructive/40 text-destructive",
+};
 
 function toInterviewerOption(m: Member): InterviewerOption {
   return { userId: m.id, name: m.name, image: m.image };
@@ -168,10 +173,12 @@ export function EditTaskDialog({
                 <Calendar className="mr-1 inline size-3" />
                 {t("dueDate")}
               </label>
-              <DatePicker
+              <Input
                 id="edit-task-due-date"
+                type="date"
                 value={dueDate}
-                onChange={setDueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className="h-9"
               />
             </div>
           </div>
@@ -193,7 +200,7 @@ export function EditTaskDialog({
                   className={cn(
                     "rounded-[var(--radius-btn)] border px-3 py-1.5 text-xs font-medium capitalize transition-colors",
                     priority === p
-                      ? cn(priorityOptionClass(p), "bg-pure-snow")
+                      ? cn(PRIORITY_COLOR[p], "bg-pure-snow")
                       : "border-transparent bg-card-inset text-soft-ink hover:text-near-ink",
                   )}
                 >

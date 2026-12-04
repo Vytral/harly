@@ -29,9 +29,6 @@ import {
   isPendingMyReview,
   needsScheduling,
   REVIEW_STAGE_KINDS,
-  reviewQueueSection,
-  type ReviewQueueAction,
-  type ReviewQueueSection,
   type ReviewStageKind,
 } from "./rules";
 
@@ -64,7 +61,7 @@ export type ReviewQueueItem = {
   /** `other` for feedback a teammate requested on an application outside review stages. */
   stageKind: ReviewStageKind | "other";
   /** Stable code for the work owed; the UI resolves its label. */
-  action: ReviewQueueAction;
+  action: "interviewFeedback" | "resumeReview" | "requestedFeedback";
   /** Days since the application entered its current stage. */
   ageDays: number;
 };
@@ -73,18 +70,12 @@ export type SchedulingItem = {
   applicationId: string;
   candidateId: string;
   name: string;
-  avatarUrl: string | null;
-  avatarFallbackSrcs: string[];
   job: string;
   stage: string;
   ageDays: number;
 };
 
 type Options = { limit?: number };
-type QueueOptions = Options & {
-  /** Only one Home section of the queue (`./rules`, `reviewQueueSection`). Totals follow it. */
-  section?: ReviewQueueSection;
-};
 
 /** Active applications in review-type stages within the actor's scope. */
 const loadReviewStageRows = cache(async (actor: WorkspaceSearchActor) => {
@@ -292,7 +283,7 @@ const oldestFirst = (
 
 export async function getReviewQueue(
   actor: WorkspaceSearchActor,
-  { limit, section }: QueueOptions = {},
+  { limit }: Options = {},
 ): Promise<{ total: number; waitingOverWeek: number; items: ReviewQueueItem[] }> {
   if (!actorHasPermission(actor, "candidates:view")) {
     return { total: 0, waitingOverWeek: 0, items: [] };
@@ -349,9 +340,7 @@ export async function getReviewQueue(
     new Set(rows.map((r) => r.applicationId)),
     gravatarEnabled,
   );
-  const all = [...stageItems, ...feedbackOnly]
-    .filter((item) => !section || reviewQueueSection(item.action) === section)
-    .sort(oldestFirst);
+  const all = [...stageItems, ...feedbackOnly].sort(oldestFirst);
 
   return {
     total: all.length,
@@ -366,7 +355,7 @@ export async function getNeedsScheduling(
   { limit }: Options = {},
 ): Promise<{ total: number; items: SchedulingItem[] }> {
   if (!actorHasPermission(actor, "candidates:view")) return { total: 0, items: [] };
-  const { rows, gravatarEnabled } = await loadReviewStageRows(actor);
+  const { rows } = await loadReviewStageRows(actor);
 
   const waiting = rows
     .filter((r) =>
@@ -386,8 +375,6 @@ export async function getNeedsScheduling(
       applicationId: r.applicationId,
       candidateId: r.candidateId,
       name: r.name,
-      avatarUrl: r.avatarUrl,
-      avatarFallbackSrcs: candidateAvatarFallbackSrcs(r.email, r.githubUrl, { gravatarEnabled }),
       job: r.jobTitle,
       stage: r.stageName,
       ageDays: r.ageDays,

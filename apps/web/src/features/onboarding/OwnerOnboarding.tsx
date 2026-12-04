@@ -18,18 +18,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FileDropzone } from "@/components/ui/FileDropzone";
+import { BuildingsIcon } from "@/components/ui/icons/settings";
 import {
-  BadgeCheckIcon,
-  BotIcon,
-  Building2Icon,
+  CaretRightIcon,
   CheckIcon,
-  ChevronRightIcon,
-  CircleUserIcon,
-  DownloadIcon,
-  MegaphoneIcon,
-  PaletteIcon,
-  UsersIcon,
-} from "lucide-react";
+  DownloadDuotoneIcon,
+  MegaphoneDuotoneIcon,
+  PaletteDuotoneIcon,
+  RobotDuotoneIcon,
+  SealCheckDuotoneIcon,
+  UserCircleIcon,
+  UsersThreeDuotoneIcon,
+} from "@/components/ui/icons/phosphor";
 import { cn, slugify } from "@/lib/utils";
 import {
   OnboardingShell,
@@ -83,9 +83,9 @@ export function OwnerOnboarding({
   const t = useTranslations("accessOwnerOnboarding");
   const router = useRouter();
   const steps: OnboardingStepMeta[] = [
-    ...(!initialOrg && !suggestedCompanyName ? [{key: "workspace", label: t("company"), desc: t("companyDesc"), icon: Building2Icon}] : []),
-    {key: "branding", label: t("branding"), desc: t("brandingDesc"), icon: PaletteIcon},
-    {key: "profile", label: t("you"), desc: t("youDesc"), icon: CircleUserIcon},
+    ...(!initialOrg && !suggestedCompanyName ? [{key: "workspace", label: t("company"), desc: t("companyDesc"), icon: BuildingsIcon}] : []),
+    {key: "branding", label: t("branding"), desc: t("brandingDesc"), icon: PaletteDuotoneIcon},
+    {key: "profile", label: t("you"), desc: t("youDesc"), icon: UserCircleIcon},
   ];
   const [step, setStep] = useState(0);
   const [done, setDone] = useState(false);
@@ -307,7 +307,7 @@ function StepBranding({ logoUrl, onLogo, tagline, onTagline, color, onColor }: {
               aria-label={t("useColor", {color: s})}
               className={cn(
                 "size-8 rounded-full ring-2 ring-offset-2 ring-offset-card transition active:scale-95 motion-reduce:active:scale-100",
-                color.toLowerCase() === s.toLowerCase() ? "ring-near-ink" : "ring-transparent",
+                color.toLowerCase() === s.toLowerCase() ? "ring-pine" : "ring-transparent",
               )}
               style={{ backgroundColor: s }}
               aria-pressed={color.toLowerCase() === s.toLowerCase()}
@@ -330,7 +330,7 @@ function StepBranding({ logoUrl, onLogo, tagline, onTagline, color, onColor }: {
               className="pointer-events-none size-4 rounded-full border border-black/10"
               style={{ backgroundColor: color }}
             />
-            <PaletteIcon className="pointer-events-none size-3.5 text-muted-foreground" />
+            <PaletteDuotoneIcon className="pointer-events-none size-3.5 text-muted-foreground" />
             <span className="pointer-events-none">{t("custom")}</span>
           </label>
         </div>
@@ -397,13 +397,13 @@ function Launchpad({
   // The first hour starts with a job. AI is offered last, only when it is not
   // configured, and is plainly optional.
   const nextSteps = useMemo(() => {
-    const list: { icon: typeof MegaphoneIcon; label: string; hint: string; href: Route; primary: boolean }[] = [
-      { icon: MegaphoneIcon, label: t("createJob"), hint: t("createJobHelp"), href: "/dashboard/jobs/new" as Route, primary: true },
-      { icon: UsersIcon, label: t("invite"), hint: t("inviteHelp"), href: "/settings/members" as Route, primary: false },
-      { icon: DownloadIcon, label: t("import"), hint: t("importHelp"), href: "/dashboard/candidates" as Route, primary: false },
+    const list: { icon: typeof MegaphoneDuotoneIcon; label: string; hint: string; href: Route; primary: boolean }[] = [
+      { icon: MegaphoneDuotoneIcon, label: t("createJob"), hint: t("createJobHelp"), href: "/dashboard/jobs/new" as Route, primary: true },
+      { icon: UsersThreeDuotoneIcon, label: t("invite"), hint: t("inviteHelp"), href: "/settings/members" as Route, primary: false },
+      { icon: DownloadDuotoneIcon, label: t("import"), hint: t("importHelp"), href: "/dashboard/candidates" as Route, primary: false },
     ];
     if (!aiConfigured) {
-      list.push({ icon: BotIcon, label: t("connectAi"), hint: t("connectAiHelp"), href: "/settings/ai" as Route, primary: false });
+      list.push({ icon: RobotDuotoneIcon, label: t("connectAi"), hint: t("connectAiHelp"), href: "/settings/ai" as Route, primary: false });
     }
     return list;
   }, [aiConfigured, t]);
@@ -419,9 +419,9 @@ function Launchpad({
         initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 18 }}
-        className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-sage-wash text-near-ink ring-1 ring-near-ink/10"
+        className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-sage text-pine ring-1 ring-pine/10"
       >
-        <BadgeCheckIcon className="size-8" />
+        <SealCheckDuotoneIcon className="size-8" />
       </motion.span>
       <h2 className="mt-5 font-display text-2xl tracking-tight text-foreground">
         {t("ready", {workspace: workspaceName || t("workspace")})}
@@ -432,21 +432,21 @@ function Launchpad({
 
       <div className="mt-7 space-y-2 text-left">
         {doneItems.map((d) => (
-          <div key={d} className="flex items-center gap-2.5 rounded-xl border border-near-ink/15 bg-sage-wash/30 px-4 py-2.5">
-            <CheckIcon className="size-4 text-near-ink" />
+          <div key={d} className="flex items-center gap-2.5 rounded-xl border border-pine/15 bg-sage/30 px-4 py-2.5">
+            <CheckIcon className="size-4 text-pine" />
             <span className="text-sm font-medium text-foreground">{d}</span>
           </div>
         ))}
         {nextSteps.map((s) => {
           const Icon = s.icon;
           return (
-            <Link key={s.label} href={s.href} className={cn("group flex items-center gap-3 rounded-xl border px-4 py-2.5 transition-colors hover:border-near-ink/30 hover:bg-muted/40", s.primary ? "border-near-ink/30 bg-sage-wash/40" : "bg-card")}>
-              <Icon className={cn("size-5 shrink-0", s.primary ? "text-near-ink" : "text-muted-foreground")} />
+            <Link key={s.label} href={s.href} className={cn("group flex items-center gap-3 rounded-xl border px-4 py-2.5 transition-colors hover:border-pine/30 hover:bg-muted/40", s.primary ? "border-pine/30 bg-sage/40" : "bg-card")}>
+              <Icon className={cn("size-5 shrink-0", s.primary ? "text-pine" : "text-muted-foreground")} />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium text-foreground">{s.label}</span>
                 <span className="block text-xs text-muted-foreground">{s.hint}</span>
               </span>
-              <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+              <CaretRightIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
             </Link>
           );
         })}

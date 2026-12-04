@@ -250,6 +250,7 @@ export function MinimalTemplate({
                             <span className="min-w-0 break-words">{job.title}</span>
                             <ArrowUpRight
                               className="size-3.5 shrink-0 -translate-x-1 opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100 motion-reduce:transition-none"
+                              strokeWidth={2}
                               aria-hidden
                             />
                           </span>

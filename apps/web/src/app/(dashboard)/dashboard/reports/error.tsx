@@ -25,7 +25,7 @@ export default function ReportsError({
       role="alert"
       className="flex min-h-[50dvh] flex-col items-center justify-center gap-4 px-4 text-center"
     >
-      <AlertTriangle className="size-10 text-muted-foreground" />
+      <AlertTriangle className="size-10 text-muted-foreground" strokeWidth={1.6} />
       <div>
         <h1 className="text-lg font-semibold">{t("title")}</h1>
         <p className="mt-1 max-w-md text-sm text-muted-foreground">{t("description")}</p>

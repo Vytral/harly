@@ -294,7 +294,7 @@ function DatePicker({
             className={cn(
               fieldControlClassName,
               "flex h-9 items-center justify-between gap-2 py-1 text-left data-[state=open]:border-near-ink",
-              !selected && "text-faint-ink",
+              !selected && "text-quiet-mist",
               className,
             )}
           >
@@ -389,7 +389,7 @@ function DatePicker({
                             isSelected
                               ? "bg-near-ink font-medium text-pure-snow"
                               : "hover:bg-row-wash",
-                            !enabled && "cursor-not-allowed text-faint-ink hover:bg-transparent",
+                            !enabled && "cursor-not-allowed text-quiet-mist hover:bg-transparent",
                           )}
                         >
                           {cell.day}

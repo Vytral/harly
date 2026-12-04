@@ -1,12 +1,20 @@
+import Link from "next/link";
 import type { Route } from "next";
+import { FileSignature } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
-import { listOffersInbox, parseOfferInboxStatus, type OfferInboxStatus } from "@/features/offers/inbox";
-import { OffersInboxTable } from "@/features/offers/OffersInboxTable";
+import { Button } from "@/components/ui/button";
+import {
+  listOffersInbox,
+  OFFER_INBOX_STATUSES,
+  parseOfferInboxStatus,
+  type OfferInboxStatus,
+} from "@/features/offers/inbox";
+import { OffersInboxFilters } from "@/features/offers/OffersInboxFilters";
+import { OffersInboxList } from "@/features/offers/OffersInboxList";
 import { requireAnyPagePermission } from "@/features/workspaces/permissions-server";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -35,73 +43,81 @@ export default async function OffersPage({ searchParams }: OffersPageProps) {
 
   const inbox = await listOffersInbox({ status, expiringSoon, jobId, ownerId, page });
 
-  function href(params: { status?: OfferInboxStatus; view?: "expiring" }) {
+  function href(params: { status?: OfferInboxStatus; view?: "expiring"; page?: number }) {
     const next = new URLSearchParams();
     if (params.status) next.set("status", params.status);
     if (params.view) next.set("view", params.view);
     if (jobId) next.set("job", jobId);
     if (ownerId) next.set("owner", ownerId);
+    if (params.page && params.page > 1) next.set("page", String(params.page));
     const qs = next.toString();
     return `/dashboard/offers${qs ? `?${qs}` : ""}` as Route;
   }
 
-  // The four views a recruiter works from, as filter tiles (Deel 05/13). The
-  // other statuses stay in the Status filter of the table toolbar. Selecting
-  // the selected tile again clears the filter.
-  const tiles: { key: string; label: string; count: number; tone: "neutral" | "info" | "warning" | "success"; active: boolean; to: Route }[] = [
-    { key: "awaiting_approval", label: tStatus("awaiting_approval"), count: inbox.counts.awaiting_approval, tone: "info", active: status === "awaiting_approval", to: href({ status: "awaiting_approval" }) },
-    { key: "draft", label: tStatus("draft"), count: inbox.counts.draft, tone: "neutral", active: status === "draft", to: href({ status: "draft" }) },
-    { key: "sent", label: tStatus("sent"), count: inbox.counts.sent, tone: "info", active: status === "sent", to: href({ status: "sent" }) },
-    { key: "expiring", label: tStatus("expiring"), count: inbox.counts.expiringSoon, tone: "warning", active: expiringSoon, to: href({ view: "expiring" }) },
-    { key: "accepted", label: tStatus("accepted"), count: inbox.counts.accepted, tone: "success", active: status === "accepted", to: href({ status: "accepted" }) },
+  const tabs: { key: string; label: string; count: number; to: Route; active: boolean }[] = [
+    { key: "all", label: tStatus("all"), count: OFFER_INBOX_STATUSES.reduce((sum, key) => sum + inbox.counts[key], 0), to: href({}), active: !status && !expiringSoon },
+    { key: "expiring", label: tStatus("expiring"), count: inbox.counts.expiringSoon, to: href({ view: "expiring" }), active: expiringSoon },
+    ...OFFER_INBOX_STATUSES.map((key) => ({
+      key,
+      label: tStatus(key),
+      count: inbox.counts[key],
+      to: href({ status: key }),
+      active: status === key && !expiringSoon,
+    })),
   ];
+  const lastPage = Math.max(1, Math.ceil(inbox.total / inbox.pageSize));
   const filtered = Boolean(status || expiringSoon || jobId || ownerId);
-  const anyOffer = Object.values(inbox.counts).some((count) => count > 0) || filtered;
 
   return (
     <div className="space-y-5">
-      <PageHeader title={t("title")} />
+      <h1 className="font-display text-[28px] leading-9 tracking-tight text-near-ink">{t("title")}</h1>
 
-      {anyOffer ? (
+      <nav aria-label={t("views.label")} className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto pb-1">
+        {tabs.map((tab) => (
+          <Link
+            key={tab.key}
+            href={tab.to}
+            aria-current={tab.active ? "page" : undefined}
+            className={cn(
+              "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
+              tab.active ? "bg-near-ink text-pure-snow" : "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink",
+            )}
+          >
+            {tab.label}
+            <span className="tabular-nums opacity-70">{tab.count}</span>
+          </Link>
+        ))}
+      </nav>
+
+      <OffersInboxFilters jobs={inbox.jobs} owners={inbox.owners} jobId={jobId} ownerId={ownerId} />
+
+      {inbox.items.length > 0 ? (
         <>
-          <StatTileRow label={t("views.overviewLabel")}>
-            {tiles.map((tile) => (
-              <StatTile
-                key={tile.key}
-                kind="status"
-                tone={tile.tone}
-                label={tile.label}
-                value={tile.count}
-                muted={tile.count === 0 && !tile.active}
-                selected={tile.active}
-                href={tile.active ? href({}) : tile.to}
-              />
-            ))}
-          </StatTileRow>
-
-          {inbox.items.length > 0 ? (
-            <OffersInboxTable
-              items={inbox.items}
-              total={inbox.total}
-              page={inbox.page}
-              pageSize={inbox.pageSize}
-              status={status}
-              expiringSoon={expiringSoon}
-              jobs={inbox.jobs}
-              owners={inbox.owners}
-              jobId={jobId}
-              ownerId={ownerId}
-            />
-          ) : (
-            <EmptyState
-              title={t("emptyFilteredTitle")}
-              description={t("emptyFilteredHint")}
-              action={{ href: "/dashboard/offers" as Route, label: t("clearFilters") }}
-            />
-          )}
+          <OffersInboxList items={inbox.items} />
+          {lastPage > 1 ? (
+            <div className="flex items-center justify-between text-[13px] text-soft-ink">
+              <span>{t("pageOf", { page: inbox.page, pages: lastPage })}</span>
+              <div className="flex gap-2">
+                {inbox.page > 1 ? (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={href({ status, view: expiringSoon ? "expiring" : undefined, page: inbox.page - 1 })}>{t("previous")}</Link>
+                  </Button>
+                ) : null}
+                {inbox.page < lastPage ? (
+                  <Button asChild variant="outline" size="sm">
+                    <Link href={href({ status, view: expiringSoon ? "expiring" : undefined, page: inbox.page + 1 })}>{t("next")}</Link>
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
         </>
       ) : (
-        <EmptyState title={t("emptyTitle")} description={t("emptyDescription")} />
+        <EmptyState
+          icon={FileSignature}
+          title={filtered ? t("emptyFilteredTitle") : t("emptyTitle")}
+          description={filtered ? t("emptyFilteredDescription") : t("emptyDescription")}
+        />
       )}
     </div>
   );

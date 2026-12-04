@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { SidePanel } from "@/components/ui/side-panel";
 import { Textarea } from "@/components/ui/textarea";
 
 const NO_JOB = "__none__";
@@ -83,36 +83,33 @@ export function ReferCandidateDrawer({
   }
 
   return (
-    <Sheet
+    <SidePanel
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
         if (!next) reset();
       }}
-      mobilePresentation="bottom-on-mobile"
-    >
-      <SheetTrigger asChild>
-        {trigger ?? (
+      trigger={
+        trigger ?? (
           <Button type="button" variant="ghost" size="sm" className="h-6 gap-1 px-2 text-xs text-soft-ink">
             <UserPlus className="size-3.5" />
             {t("refer")}
           </Button>
-        )}
-      </SheetTrigger>
-      <SheetContent
-        title={t("title")}
-        description={t("description")}
-        footer={
-          <>
-            <Button variant="outline" disabled={isPending} onClick={() => setOpen(false)}>
-              {t("cancel")}
-            </Button>
-            <Button onClick={submit} disabled={isPending}>
-              {isPending ? t("saving") : t("addReferral")}
-            </Button>
-          </>
-        }
-      >
+        )
+      }
+      title={t("title")}
+      description={t("description")}
+      footer={
+        <>
+          <Button variant="outline" disabled={isPending} onClick={() => setOpen(false)}>
+            {t("cancel")}
+          </Button>
+          <Button onClick={submit} disabled={isPending}>
+            {isPending ? t("saving") : t("addReferral")}
+          </Button>
+        </>
+      }
+    >
       <div className="space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="refer-candidate-referrer">{t("referredBy")}</Label>
@@ -173,7 +170,6 @@ export function ReferCandidateDrawer({
           </label>
         ) : null}
       </div>
-      </SheetContent>
-    </Sheet>
+    </SidePanel>
   );
 }

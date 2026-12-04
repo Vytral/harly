@@ -1,13 +1,7 @@
+import Link from "next/link";
 import type { Route } from "next";
 import { useTranslations } from "next-intl";
 
-import { LinkTabs } from "@/components/ui/tabs";
-
-/**
- * Files and Templates, the two views of Documents, as underline tabs under the
- * page header (`PageHeader` `tabs`). A tab the viewer cannot open is left out;
- * with only one left, there is nothing to switch and no row is drawn.
- */
 export function DocumentsWorkspaceTabs({
   active,
   canReadDocuments,
@@ -18,14 +12,37 @@ export function DocumentsWorkspaceTabs({
   canManageTemplates: boolean;
 }) {
   const t = useTranslations("features.documents.documentsWorkspaceTabs");
-  const items = [
-    canReadDocuments
-      ? { href: "/dashboard/documents" as Route, label: t("files"), active: active === "files" }
-      : null,
-    canManageTemplates
-      ? { href: "/dashboard/documents?view=templates" as Route, label: t("templates"), active: active === "templates" }
-      : null,
-  ].filter((item): item is { href: Route; label: string; active: boolean } => item !== null);
-  if (items.length < 2) return null;
-  return <LinkTabs aria-label={t("label")} items={items} />;
+  return (
+    <nav
+      aria-label={t("label")}
+      className="flex w-fit gap-1 rounded-full bg-soft-kraft p-1"
+    >
+      {canReadDocuments ? (
+        <Link
+          href={"/dashboard/documents" as Route}
+          aria-current={active === "files" ? "page" : undefined}
+          className={
+            active === "files"
+              ? "rounded-full bg-pure-snow px-3.5 py-1.5 text-sm font-medium text-near-ink"
+              : "rounded-full px-3.5 py-1.5 text-sm text-soft-ink transition-colors hover:text-near-ink"
+          }
+        >
+          {t("files")}
+        </Link>
+      ) : null}
+      {canManageTemplates ? (
+        <Link
+          href={"/dashboard/documents?view=templates" as Route}
+          aria-current={active === "templates" ? "page" : undefined}
+          className={
+            active === "templates"
+              ? "rounded-full bg-pure-snow px-3.5 py-1.5 text-sm font-medium text-near-ink"
+              : "rounded-full px-3.5 py-1.5 text-sm text-soft-ink transition-colors hover:text-near-ink"
+          }
+        >
+          {t("workflowTemplates")}
+        </Link>
+      ) : null}
+    </nav>
+  );
 }

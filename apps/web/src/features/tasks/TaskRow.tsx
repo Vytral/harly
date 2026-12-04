@@ -1,5 +1,7 @@
 "use client";
 
+import { Briefcase, CalendarClock, FileText, User } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
@@ -7,18 +9,20 @@ import type { TaskItem } from "./shared";
 import { TaskMenu } from "./TaskCard";
 import {
   OwnerAvatar,
-  priorityStyle,
+  PRIORITY,
   RelativeDate,
   STATUS_COLOR,
   STATUS_ICON,
-  TaskContextLine,
   type TaskHandlers,
 } from "./task-ui";
+
+const chipCls =
+  "inline-flex items-center gap-1 rounded-full bg-card-inset px-2 py-0.5";
 
 export function TaskRow({ task, handlers }: { task: TaskItem; handlers: TaskHandlers }) {
   const t = useTranslations("features.tasks.taskRow");
   const StatusIcon = STATUS_ICON[task.status];
-  const prio = priorityStyle(task.priority);
+  const prio = PRIORITY[task.priority];
   const done = task.status === "completed";
   const busy = handlers.pending.has(task.id);
 
@@ -43,10 +47,61 @@ export function TaskRow({ task, handlers }: { task: TaskItem; handlers: TaskHand
       </button>
 
       <div className="min-w-0 flex-1">
-        <p className={cn("truncate text-sm font-medium leading-snug text-near-ink", done && "text-faint-ink line-through")}>
+        <p className={cn("truncate text-sm font-medium leading-snug text-near-ink", done && "text-quiet-mist line-through")}>
           {task.title}
         </p>
-        <TaskContextLine task={task} className="mt-1" />
+        {(task.candidateName || task.jobTitle || task.applicationId || task.interviewId) && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-soft-ink">
+            {task.candidateName && (
+              <span className={chipCls}>
+                <User className="size-3" />
+                {task.candidateId ? (
+                  <Link href={`/dashboard/candidates/${task.candidateId}`} className="hover:underline">
+                    {task.candidateName}
+                  </Link>
+                ) : (
+                  task.candidateName
+                )}
+              </span>
+            )}
+            {task.jobTitle && (
+              <span className={cn(chipCls, "min-w-0")}>
+                <Briefcase className="size-3 shrink-0" />
+                {task.jobId ? (
+                  <Link href={`/dashboard/jobs/${task.jobId}`} className="truncate hover:underline">
+                    {task.jobTitle}
+                  </Link>
+                ) : (
+                  <span className="truncate">{task.jobTitle}</span>
+                )}
+              </span>
+            )}
+            {task.applicationId && (
+              <span className={chipCls}>
+                <FileText className="size-3" />
+                {task.candidateId ? (
+                  <Link href={`/dashboard/candidates/${task.candidateId}`} className="hover:underline">
+                    {t("application")}
+                  </Link>
+                ) : (
+                  t("application")
+                )}
+              </span>
+            )}
+            {task.interviewId && (
+              <span className={chipCls}>
+                <CalendarClock className="size-3" />
+                {task.candidateId ? (
+                  <Link href={`/dashboard/candidates/${task.candidateId}`} className="hover:underline">
+                    {t("interview")}
+                  </Link>
+                ) : (
+                  t("interview")
+                )}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex shrink-0 items-center gap-3">

@@ -48,8 +48,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { InfoRow, InfoRows } from "@/components/ui/info-row";
-import { DatePicker } from "@/components/ui/date-picker";
-import { EmptyState } from "@/components/ui/empty-state";
+import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import {
   Select,
@@ -60,7 +59,6 @@ import {
 } from "@/components/ui/select";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { StatusPill } from "@/components/ui/status-pill";
-import { TONE_TEXT_CLASS } from "@/lib/status-tone";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { DocxViewer } from "@/features/candidates/DocxViewer";
@@ -96,40 +94,23 @@ import {
   isPreviewable,
   type DocumentDetailBundle,
 } from "./shared";
-import { cn } from "@/lib/utils";
 
-/** Shown when the file cannot be shown in the page (missing, damaged or not previewable). */
-function PreviewUnavailable({ documentId, failed = false }: { documentId: string; failed?: boolean }) {
-  const t = useTranslations("features.documents.documentDetailView");
-  return (
-    <EmptyState
-      variant="inline"
-      icon={FileText}
-      title={failed ? t("previewFailed") : t("previewUnavailable")}
-      action={
-        <Button size="sm" variant="outline" asChild>
-          <a href={`/api/documents/${documentId}?download=1`}>
-            <Download />
-            {t("download")}
-          </a>
-        </Button>
-      }
-    />
-  );
-}
+const TONE_TO_PILL = {
+  neutral: "neutral",
+  success: "success",
+  warning: "warning",
+  danger: "danger",
+} as const;
 
 function DocumentPreview({ document }: { document: DocumentDetailBundle["document"] }) {
   const t = useTranslations("features.documents.documentPreview");
-  const [failed, setFailed] = useState(false);
   const url = `/api/documents/${document.id}`;
-  if (failed) return <PreviewUnavailable documentId={document.id} failed />;
   if (document.mimeType === "application/pdf")
     return (
       <PdfViewer
         fileUrl={url}
         fileName={document.name}
         className="min-h-[70vh]"
-        onLoadError={() => setFailed(true)}
       />
     );
   if (
@@ -187,11 +168,12 @@ function ExpiresAtField({
   return (
     <div className="space-y-1.5 sm:text-right">
       <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-        <DatePicker
+        <Input
+          type="date"
           aria-label={t("ariaLabel")}
           value={value}
           disabled={!editable || isPending}
-          onChange={setValue}
+          onChange={(event) => setValue(event.target.value)}
           className="h-8 w-40"
         />
         {dirty ? (
@@ -205,7 +187,7 @@ function ExpiresAtField({
         ) : null}
       </div>
       {hint && !dirty ? (
-        <p className={cn("text-caption", hint.tone === "danger" || hint.tone === "warning" ? TONE_TEXT_CLASS[hint.tone] : "text-soft-ink")}>
+        <p className={`text-[12px] ${hint.tone === "danger" ? "text-danger-rust" : hint.tone === "warning" ? "text-warning-clay" : "text-soft-ink"}`}>
           {hint.days < 0 ? t("passed", { label: hint.label }) : t("expires", { label: hint.label })}
         </p>
       ) : null}
@@ -482,8 +464,8 @@ export function DocumentDetailView({
 
       <PageHeader
         title={document.name}
-        status={
-          <StatusPill tone={state.tone}>{state.label}</StatusPill>
+        titleBadge={
+          <StatusPill tone={TONE_TO_PILL[state.tone]}>{state.label}</StatusPill>
         }
         description={headerDescription}
         actions={
@@ -510,7 +492,7 @@ export function DocumentDetailView({
         </Callout>
       ) : null}
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr]">
         <div className="lg:col-start-2 lg:row-start-1">
           <SignatureStatusCard
             data={data}
@@ -530,7 +512,10 @@ export function DocumentDetailView({
         <Card className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <CardContent>
             <Tabs value={tab} onValueChange={setTab}>
-              <TabsList>
+              <TabsList
+                variant="line"
+                className="w-full justify-start gap-5 border-b border-hairline [&>button]:flex-none [&>button]:px-0.5"
+              >
                 <TabsTrigger value="preview">{t("tabs.preview")}</TabsTrigger>
                 <TabsTrigger value="versions">{t("tabs.versions", { count: versions.length })}</TabsTrigger>
                 <TabsTrigger value="activity">{t("tabs.activity", { count: document.activity.length })}</TabsTrigger>
@@ -539,7 +524,16 @@ export function DocumentDetailView({
                 {isPreviewable(document.mimeType) ? (
                   <DocumentPreview document={document} />
                 ) : (
-                  <PreviewUnavailable documentId={document.id} />
+                  <div className="flex min-h-40 flex-col items-center justify-center gap-3 rounded-[var(--radius-inner)] bg-card-inset text-sm text-soft-ink">
+                    <FileText className="size-6" />
+                    {t("previewUnavailable")}
+                    <Button size="sm" variant="outline" asChild>
+                      <a href={`/api/documents/${document.id}?download=1`}>
+                        <Download />
+                        {t("download")}
+                      </a>
+                    </Button>
+                  </div>
                 )}
               </TabsContent>
               <TabsContent value="versions" className="mt-4">
@@ -578,29 +572,7 @@ export function DocumentDetailView({
             </CardHeader>
             <CardContent className="space-y-3">
               <InfoRows>
-                <InfoRow
-                  label={t("linkedTo")}
-                  value={
-                    document.associations.length > 0 ? (
-                      <span className="flex flex-wrap gap-x-1.5">
-                        {document.associations.map((linked, index) => (
-                          <span key={`${linked.type}:${linked.id}`}>
-                            {linked.href ? (
-                              <Link href={linked.href as Route} className="rounded-sm text-near-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink">
-                                {linked.name}
-                              </Link>
-                            ) : (
-                              linked.name
-                            )}
-                            {index < document.associations.length - 1 ? <span className="text-faint-ink"> ·</span> : null}
-                          </span>
-                        ))}
-                      </span>
-                    ) : (
-                      document.associationLabels.join(" · ") || t("workspace")
-                    )
-                  }
-                />
+                <InfoRow label={t("linkedTo")} value={document.associationLabels.join(" · ") || t("workspace")} />
                 <InfoRow
                   label={t("owner")}
                   value={
@@ -615,6 +587,7 @@ export function DocumentDetailView({
                   }
                 />
                 <InfoRow label={t("updated")} value={formatDate(document.updatedAt, locale)} />
+                <InfoRow label={t("checksum")} value={<span className="font-mono text-[12px]" title={document.checksum}>{document.checksum.slice(0, 12)}…</span>} />
               </InfoRows>
             </CardContent>
             <SettingRows className="border-t border-hairline">
@@ -720,8 +693,11 @@ export function DocumentDetailView({
           </Card>
 
           <details className="group rounded-[var(--radius-card)] bg-card shadow-[var(--shadow-card)]">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-title font-semibold [&::-webkit-details-marker]:hidden">
-              <span>{t("governance")}</span>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 text-[15px] font-semibold tracking-[-0.01em] [&::-webkit-details-marker]:hidden">
+              <span className="flex items-center gap-2">
+                <Gavel className="size-4 text-soft-ink" />
+                {t("governance")}
+              </span>
               <span className="flex items-center gap-2">
                 {activeHolds.length > 0 ? (
                   <StatusPill size="sm" tone="warning">
@@ -732,14 +708,8 @@ export function DocumentDetailView({
               </span>
             </summary>
             <div className="space-y-3 px-5 pb-5">
-              <p className="text-caption text-soft-ink">
+              <p className="text-[12.5px] leading-snug text-soft-ink">
                 {t("governanceNote")}
-              </p>
-              <p className="text-caption text-soft-ink">
-                {t("checksum")}:{" "}
-                <span className="font-mono text-near-ink" title={document.checksum}>
-                  {document.checksum.slice(0, 12)}…
-                </span>
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant="outline" asChild>
@@ -760,7 +730,7 @@ export function DocumentDetailView({
                   {activeHolds.map((hold) => (
                     <li key={hold.id} className="rounded-[var(--radius-inner)] bg-card-inset px-3 py-2">
                       {hold.reason}
-                      {hold.reference ? <span className="block text-faint-ink">{t("holdReference", { reference: hold.reference })}</span> : null}
+                      {hold.reference ? <span className="block text-quiet-mist">{t("holdReference", { reference: hold.reference })}</span> : null}
                     </li>
                   ))}
                 </ul>

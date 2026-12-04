@@ -60,7 +60,7 @@ export function PortalPrivacyControls({ erasureRequest }: { erasureRequest: Eras
           <span
             className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${erasureMeta.className}`}
           >
-            <erasureMeta.icon className="size-4" />
+            <erasureMeta.icon className="size-4" strokeWidth={1.8} />
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">

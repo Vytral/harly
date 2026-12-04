@@ -15,9 +15,6 @@ export type TaskItem = {
   ownerUsername: string | null;
   candidateId: string | null;
   candidateName: string | null;
-  /** The related candidate's photo and fallbacks, for the row's small avatar. */
-  candidateAvatarUrl?: string | null;
-  candidateAvatarFallbackSrcs?: string[];
   applicationId: string | null;
   jobId: string | null;
   jobTitle: string | null;

@@ -116,7 +116,7 @@ export function TemplatePanel({
                   isActive ? "border-transparent bg-chartreuse-signal text-near-ink" : "border-hairline",
                 )}
               >
-                {isActive ? <CheckIcon className="size-3 stroke-[2.5]" /> : null}
+                {isActive ? <CheckIcon className="size-3" strokeWidth={2.5} /> : null}
               </span>
             </button>
           );

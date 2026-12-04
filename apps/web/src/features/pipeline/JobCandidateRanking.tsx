@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown as CaretDown, X } from "lucide-react";
+import { ChevronDown as CaretDown, FileText, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
 import { bulkGenerateAiEvaluationsForJobAction } from "@/features/candidates/ai-actions";
 import type { PipelineApplication, PipelineStage } from "@/features/pipeline/data";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { RULES_EVALUATION_VERSION } from "@/lib/evaluation/version";
 import { cn } from "@/lib/utils";
@@ -21,19 +23,6 @@ const RECOMMENDATION_META = {
   maybe: { labelKey: "recommendationMaybe", className: "bg-warning/10 text-warning" },
   no: { labelKey: "recommendationNo", className: "bg-destructive/10 text-destructive" },
 } as const;
-
-function subscribeToStorage(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  return () => window.removeEventListener("storage", onChange);
-}
-
-function readStorage(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
 
 function needsEvaluation(application: PipelineApplication) {
   return (
@@ -75,16 +64,6 @@ export function JobCandidateRanking({
   const t = useTranslations("features.pipeline.JobCandidateRanking");
   const [ranking, setRanking] = useState(false);
   const [showOrder, setShowOrder] = useState(false);
-  const dismissKey = `harly.pipeline.suggestedOrder.dismissed.${jobId}`;
-  // How many were unrated when the line was dismissed; null = not dismissed.
-  // Read after hydration (the server never knows), kept in this browser only.
-  const storedDismissal = useSyncExternalStore(
-    subscribeToStorage,
-    () => readStorage(dismissKey),
-    () => null,
-  );
-  const [dismissedNow, setDismissedNow] = useState<number | null>(null);
-  const dismissedAt = dismissedNow ?? (storedDismissal === null ? null : Number(storedDismissal));
   const stageNameById = useMemo(
     () => new Map(stages.map((stage) => [stage.id, stage.name])),
     [stages],
@@ -112,16 +91,6 @@ export function JobCandidateRanking({
       ),
     [activeApplications],
   );
-
-  function dismiss() {
-    setShowOrder(false);
-    setDismissedNow(unscored);
-    try {
-      window.localStorage.setItem(dismissKey, String(unscored));
-    } catch {
-      // Storage unavailable (private window): the line hides for this visit only.
-    }
-  }
 
   async function rankUnscored() {
     if (unscored === 0) return;
@@ -179,53 +148,62 @@ export function JobCandidateRanking({
    */
   if (activeApplications.length === 0) return null;
 
-  // Dismissed per job, until more applications are waiting for a rating.
-  const visible = dismissedAt === null || unscored > dismissedAt || showOrder;
-  if (!visible) return null;
-
   return (
-    <section aria-label={t("heading")} className="space-y-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-soft-ink">
-        <span>
-          {unscored === 0
-            ? t("allRated", { count: scored })
-            : t("notRatedYet", { unscored, total: activeApplications.length, jobTitle })}
-        </span>
-        {unscored === 0 ? null : (
-          <button
-            type="button"
-            onClick={rankUnscored}
-            disabled={ranking}
-            className="rounded-sm font-medium text-near-ink underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-near-ink disabled:opacity-60"
-          >
-            {ranking ? t("evaluating") : aiConfigured ? t("rateTheRest") : t("evaluateTheRest")}
-          </button>
-        )}
+    <Card className="bg-lime-wash/70 py-4 dark:bg-card">
+      <CardContent className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            {/* Framed as a suggestion from a colleague, not a verdict. */}
+            <p className="text-[14px] font-medium text-near-ink">
+              {t("heading")}
+            </p>
+            <p className="truncate text-[12px] text-soft-ink">
+              {unscored === 0
+                ? t("allRated", { count: scored })
+                : t("notRatedYet", { unscored, total: activeApplications.length, jobTitle })}
+            </p>
+          </div>
+          {unscored === 0 ? null : (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={rankUnscored}
+                disabled={ranking}
+              >
+                <Users
+                  className={cn(
+                    "size-4",
+                    ranking && "animate-pulse motion-reduce:animate-none",
+                  )}
+                />
+                {ranking ? t("evaluating") : aiConfigured ? t("rateTheRest") : t("evaluateTheRest")}
+              </Button>
+            )}
+        </div>
+
+        {/*
+          Collapsed by default. The board is what this page is for, and a
+          five-row machine-ranked list sitting permanently above it means the
+          first thing a recruiter reads every morning is a score, not a person.
+          Open it when you want a second opinion.
+        */}
         <button
           type="button"
           onClick={() => setShowOrder((value) => !value)}
           aria-expanded={showOrder}
-          className="inline-flex items-center gap-1 rounded-sm font-medium text-near-ink underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-near-ink"
+          className="flex items-center gap-1.5 rounded-md text-[13px] font-medium text-soft-ink transition-colors hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
         >
           <CaretDown
-            aria-hidden
-            className={cn("size-3.5 transition-transform duration-200", !showOrder && "-rotate-90")}
+            className={cn(
+              "size-3.5 transition-transform duration-200",
+              !showOrder && "-rotate-90",
+            )}
           />
           {showOrder ? t("hideSuggestedOrder") : t("showSuggestedOrder")}
         </button>
-        <button
-          type="button"
-          onClick={dismiss}
-          aria-label={t("dismiss")}
-          title={t("dismiss")}
-          className="ml-auto inline-flex size-7 items-center justify-center rounded-full text-soft-ink outline-none transition-colors hover:bg-row-wash hover:text-near-ink focus-visible:ring-2 focus-visible:ring-near-ink"
-        >
-          <X aria-hidden className="size-4" />
-        </button>
-      </div>
 
         {showOrder ? (
-          <div className="divide-y divide-hairline overflow-hidden rounded-[var(--radius-card)] bg-pure-snow shadow-[var(--shadow-card)]">
+          <div className="divide-y divide-hairline overflow-hidden rounded-[var(--radius-inner)] bg-pure-snow">
             {activeApplications.map((application) => {
               const recommendation = application.aiRecommendation;
               const meta = recommendation
@@ -300,8 +278,12 @@ export function JobCandidateRanking({
         ) : null}
 
         {showOrder && scored > 0 ? (
-          <p className="text-caption text-soft-ink">{t("basisNote")}</p>
+          <p className="flex items-center gap-1.5 text-[12px] text-soft-ink">
+            <FileText className="size-3.5 shrink-0" />
+            {t("basisNote")}
+          </p>
         ) : null}
-    </section>
+      </CardContent>
+    </Card>
   );
 }

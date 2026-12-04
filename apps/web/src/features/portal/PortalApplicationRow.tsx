@@ -3,9 +3,7 @@ import type { Route } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
-import {
-  ChevronRightIcon,
-} from "lucide-react";
+import { CaretRightIcon } from "@/components/ui/icons/phosphor";
 import { formatShort } from "@/lib/date";
 import type { PortalProgressTone } from "./application-progress";
 import { candidateVisibleStageId, portalApplicationProgress } from "./application-progress";
@@ -82,7 +80,7 @@ export async function PortalApplicationRow({
             </div>
           ) : null}
         </div>
-        <ChevronRightIcon className="size-4 shrink-0 text-soft-ink transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-foreground" />
+        <CaretRightIcon className="size-4 shrink-0 text-soft-ink transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-foreground" />
       </Link>
     </li>
   );

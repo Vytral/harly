@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 
 import { ApplyForm } from "@/features/applications/ApplyForm";
+import { isSelfIdentificationEnabled, resolveNotices } from "@/features/compliance/config";
+import { resolveSelfIdForm } from "@/features/compliance/self-id-form";
 import { JobChrome } from "@/features/career-page/job/JobChrome";
 import { normalizeJobApplicationConfig } from "@/features/jobs/config";
 import { getPublicJobDetail } from "@/features/jobs/data";
@@ -26,7 +28,8 @@ export async function PublicApplyPage({
 }) {
   const detail = await getPublicJobDetail({ workspaceSlug, jobSlug });
   if (!detail) notFound();
-  const { job, workspace, config } = detail;
+  const { job, workspace, config, compliance } = detail;
+  const applicationConfig = normalizeJobApplicationConfig(job.applicationConfig);
   const [captcha, portalEnabled] = await Promise.all([
     resolveCaptchaSiteKey(workspace.id),
     isPortalEnabled(),
@@ -44,7 +47,14 @@ export async function PublicApplyPage({
       <ApplyForm
         jobSlug={job.slug}
         workspaceSlug={workspace.slug}
-        applicationConfig={normalizeJobApplicationConfig(job.applicationConfig)}
+        applicationConfig={applicationConfig}
+        companyName={workspace.name}
+        selfIdForm={
+          isSelfIdentificationEnabled(compliance, applicationConfig.compliance)
+            ? resolveSelfIdForm(compliance.selfIdentification)
+            : null
+        }
+        notices={resolveNotices(compliance, applicationConfig.compliance, "form")}
         variant={
           config.template === "ashby"
             ? "ashby"

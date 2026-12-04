@@ -32,7 +32,7 @@ export async function PipelineViewToggle({
               : "text-soft-ink hover:text-near-ink",
           )}
         >
-          <it.icon className="size-4" />
+          <it.icon className="size-4" strokeWidth={1.8} />
           {it.label}
         </Link>
       ))}

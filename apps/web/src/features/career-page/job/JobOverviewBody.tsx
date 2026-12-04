@@ -12,6 +12,8 @@ import { ThirdPartyEmbed } from "@/components/ThirdPartyEmbed";
 import { RichBody } from "@/features/career-page/RichBody";
 import { CareerProcess } from "@/features/career-page/CareerProcess";
 import type { CareerPageConfig } from "@/features/career-page/config";
+import type { ResolvedNotice } from "@/features/compliance/config";
+import { HiringNotices } from "@/features/compliance/HiringNotices";
 
 type JobLike = {
   description: string;
@@ -54,6 +56,7 @@ export async function JobOverviewBody({
   process,
   accent,
   rounded,
+  notices = [],
 }: {
   job: JobLike;
   /** Optional "How we hire" block from the career-page config. Rendered after
@@ -62,6 +65,8 @@ export async function JobOverviewBody({
   /** Accent for the step numbers (theme accent ?? workspace primary). */
   accent?: string;
   rounded?: "soft" | "sharp";
+  /** Hiring notices placed on the job page (equal opportunity, pay, AI). */
+  notices?: ResolvedNotice[];
 }) {
   const t = await getTranslations("features.careerPage.jobOverviewBody");
   const allSections = parseJobContentSections(job.contentSections);
@@ -152,6 +157,9 @@ export async function JobOverviewBody({
         </section>
       ) : null}
 
+      {notices.length > 0 ? (
+        <HiringNotices notices={notices} className="border-t border-hairline pt-8" />
+      ) : null}
     </article>
   );
 }

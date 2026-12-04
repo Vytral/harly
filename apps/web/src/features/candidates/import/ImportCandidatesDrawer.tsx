@@ -35,7 +35,6 @@ import {
   WorkableLogo,
 } from "@/components/ui/icons/brands";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
-import { DropZone } from "@/components/ui/drop-zone";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SecretInput } from "@/components/ui/secret-input";
@@ -48,7 +47,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Sheet, SheetClose, SheetTrigger } from "@/components/ui/sheet";
-import { dataTd, dataTh } from "@/components/ui/data-table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
 export type ImportJobOption = { id: string; title: string };
@@ -483,13 +489,14 @@ export function ImportCandidatesDrawer({
             {source === "csv" ? (
               <div className="space-y-2">
                 <Label htmlFor="import-file">{t("sources.csv")}</Label>
-                <DropZone
+                <Input
                   id="import-file"
+                  type="file"
                   accept=".csv,.tsv,text/csv,text/tab-separated-values"
-                  title={file?.fileName}
-                  onFiles={(files) => {
-                    const selected = files[0];
+                  onChange={(e) => {
+                    const selected = e.target.files?.[0];
                     if (selected) void handleFile(selected);
+                    e.target.value = "";
                   }}
                 />
                 <p className="text-xs text-muted-foreground">
@@ -749,29 +756,27 @@ export function ImportCandidatesDrawer({
                 <div className="space-y-2">
                   <Label>{t("preview")}</Label>
                   <div className="max-h-64 overflow-auto rounded-lg border">
-                    <table className="w-full border-collapse text-left text-small">
-                      <thead>
-                        <tr>
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
                           {IMPORT_FIELDS.filter(
                             (field) => field.key !== "fullName",
                           ).map((field) => (
-                            <th key={field.key} scope="col" className={dataTh}>
-                              {tField(field.key)}
-                            </th>
+                            <TableHead key={field.key}>{tField(field.key)}</TableHead>
                           ))}
-                        </tr>
-                      </thead>
-                      <tbody>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {rowsToImport
                           .slice(0, PREVIEW_ROWS)
                           .map((row, index) => (
-                            <tr key={index} className="border-t border-hairline">
+                            <TableRow key={index}>
                               {IMPORT_FIELDS.filter(
                                 (field) => field.key !== "fullName",
                               ).map((field) => (
-                                <td
+                                <TableCell
                                   key={field.key}
-                                  className={`${dataTd} h-10 whitespace-nowrap text-soft-ink`}
+                                  className="text-muted-foreground"
                                 >
                                   {row.values[
                                     field.key as Exclude<
@@ -779,12 +784,12 @@ export function ImportCandidatesDrawer({
                                       "fullName"
                                     >
                                   ] || t("notProvided")}
-                                </td>
+                                </TableCell>
                               ))}
-                            </tr>
+                            </TableRow>
                           ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {rowsToImport.length > PREVIEW_ROWS

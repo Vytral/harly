@@ -10,10 +10,10 @@ import { PortalOfferDeclineDialog } from "@/features/portal/PortalOfferDeclineDi
 import { PortalOfferSignDialog } from "@/features/portal/PortalOfferSignDialog";
 import { formatOfferComp } from "@/features/offers/shared";
 import {
-  CircleCheckIcon,
-  CircleXIcon,
+  CheckCircleIcon,
   FileTextIcon,
-} from "lucide-react";
+  XCircleIcon,
+} from "@/components/ui/icons/phosphor";
 
 type PortalOffer = {
   id: string;
@@ -81,7 +81,7 @@ export function PortalOfferSignCard({
       {offer.notes ? <p className="whitespace-pre-line text-sm text-muted-foreground">{offer.notes}</p> : null}
       <a
         href={`/api/portal/offers/${offer.id}/letter?download=1`}
-        className="inline-flex text-sm font-semibold text-near-ink underline-offset-4 hover:underline"
+        className="inline-flex text-sm font-semibold text-pine underline-offset-4 hover:underline"
       >
         {offer.status === "accepted" && canSign ? t("downloadSigned") : t("downloadLetter")}
       </a>
@@ -108,9 +108,9 @@ export function PortalOfferSignCard({
   // no CTA. signedPending is stale here (refresh will clear it).
   if (offer.status === "accepted") {
     return (
-      <div className="rounded-2xl border border-near-ink/30 bg-near-ink/5 p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+      <div className="rounded-2xl border border-pine/30 bg-pine/5 p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="flex items-start gap-3">
-          <CircleCheckIcon className="size-6 shrink-0 text-near-ink" />
+          <CheckCircleIcon className="size-6 shrink-0 text-pine" />
           <div>
             <h2 className="text-lg font-semibold text-foreground">{t("accepted")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -120,7 +120,7 @@ export function PortalOfferSignCard({
             {canSign ? (
               <a
                 href={`/api/portal/offers/${offer.id}/evidence`}
-                className="mt-3 inline-flex text-sm font-semibold text-near-ink underline-offset-4 hover:underline"
+                className="mt-3 inline-flex text-sm font-semibold text-pine underline-offset-4 hover:underline"
               >
                 {t("exportEvidence")}
               </a>
@@ -135,7 +135,7 @@ export function PortalOfferSignCard({
     return (
       <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="flex items-start gap-3">
-          <CircleXIcon className="size-6 shrink-0 text-destructive" />
+          <XCircleIcon className="size-6 shrink-0 text-destructive" />
           <div>
             <h2 className="text-lg font-semibold text-foreground">{t("declined")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -151,7 +151,7 @@ export function PortalOfferSignCard({
     return (
       <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="flex items-start gap-3">
-          <CircleXIcon className="size-6 shrink-0 text-muted-foreground" />
+          <XCircleIcon className="size-6 shrink-0 text-muted-foreground" />
           <div>
             <h2 className="text-lg font-semibold text-foreground">{t("expired")}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
@@ -168,7 +168,7 @@ export function PortalOfferSignCard({
     <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-near-ink/10 text-near-ink">
+          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-pine/10 text-pine">
             <FileTextIcon className="size-5" />
           </div>
           <div>
@@ -212,8 +212,8 @@ export function PortalOfferSignCard({
       {termsBlock}
 
       {signedPending && !isNative && (
-        <div className="mt-4 flex items-center gap-2 rounded-lg border border-near-ink/20 bg-near-ink/5 px-3.5 py-2.5 text-sm text-near-ink-hover">
-          <span className="size-2 shrink-0 animate-pulse rounded-full bg-near-ink" />
+        <div className="mt-4 flex items-center gap-2 rounded-lg border border-pine/20 bg-pine/5 px-3.5 py-2.5 text-sm text-pine-strong">
+          <span className="size-2 shrink-0 animate-pulse rounded-full bg-pine" />
           {t("verifying")}
         </div>
       )}

@@ -17,7 +17,6 @@ import {
   FolderCog,
   LayoutGrid,
   List,
-  MoreHorizontal,
   Search,
   Trash2,
   Upload,
@@ -27,6 +26,7 @@ import { toast } from "@/lib/notification-island/toast";
 
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Command,
@@ -37,13 +37,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { DropOverlay } from "@/components/ui/drop-zone";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { FilterChip } from "@/components/ui/data-table";
+import { FilterPill } from "@/components/ui/FilterPill";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -54,9 +48,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { StatTile, StatTileRow } from "@/components/ui/stat-tile";
+import { StatTile } from "@/components/ui/stat-tile";
 import { StatusPill } from "@/components/ui/status-pill";
-import { documentStateTone, TONE_TEXT_CLASS, type StatusTone } from "@/lib/status-tone";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { cn } from "@/lib/utils";
 import { DocumentsWorkspaceTabs } from "./DocumentsWorkspaceTabs";
@@ -76,8 +69,7 @@ import {
 import { GenerateDocumentDialog } from "./GenerateDocumentDialog";
 import {
   DOCUMENT_LIST_GRID,
-  isSignatureStatus,
-  SIGNATURE_STATUSES,
+  SIGNATURE_STATUS_META,
   describeExpiry,
   documentStateMeta,
   documentTypeLabel,
@@ -85,7 +77,6 @@ import {
   type DocumentHubData,
   type DocumentListItem,
 } from "./shared";
-import { EmptyState } from "@/components/ui/empty-state";
 
 /** Which slice of the library the stat tiles are filtering to. */
 export type HubFocus = "active" | "pending" | "expiring" | "lapsed" | "archived";
@@ -118,6 +109,13 @@ function sortLabels(t: Translator): Record<string, string> {
   };
 }
 
+const TONE_TO_PILL = {
+  neutral: "neutral",
+  success: "success",
+  warning: "warning",
+  danger: "danger",
+} as const;
+
 function matchesFocus(document: DocumentListItem, focus: HubFocus, now: number) {
   if (focus === "archived") return document.status === "archived";
   if (document.status !== "active") return false;
@@ -134,7 +132,7 @@ function StateCell({ document }: { document: DocumentListItem }) {
   const tLabels = useTranslations("labels.documents");
   const state = documentStateMeta(document, tLabels);
   return (
-    <StatusPill size="sm" tone={state.tone}>
+    <StatusPill size="sm" tone={TONE_TO_PILL[state.tone]}>
       {state.label}
     </StatusPill>
   );
@@ -145,12 +143,12 @@ function ExpiresCell({ document }: { document: DocumentListItem }) {
   const tLabels = useTranslations("labels.documents");
   const locale = useLocale();
   const hint = describeExpiry(document.expiresAt, tLabels);
-  if (!document.expiresAt || !hint) return <span className="text-faint-ink">{t("noDate")}</span>;
+  if (!document.expiresAt || !hint) return <span className="text-quiet-mist">{t("noDate")}</span>;
   return (
     <span
       className={cn(
-        hint.tone === "danger" && document.signatureStatus !== "signed" && TONE_TEXT_CLASS.danger,
-        hint.tone === "warning" && TONE_TEXT_CLASS.warning,
+        hint.tone === "danger" && document.signatureStatus !== "signed" && "text-danger-rust",
+        hint.tone === "warning" && "text-warning-clay",
       )}
       title={hint.days < 0 ? t("passedTitle", { label: hint.label }) : t("expiresTitle", { label: hint.label })}
     >
@@ -176,8 +174,7 @@ function OwnerCell({ document }: { document: DocumentListItem }) {
   );
 }
 
-/** Empty library or no matches, through the shared EmptyState. */
-function DocumentsEmpty({
+function EmptyState({
   data,
   filtered,
   onUpload,
@@ -193,32 +190,38 @@ function DocumentsEmpty({
   const t = useTranslations("features.documents.documentsHub");
   const empty = data.documents.length === 0;
   return (
-    <EmptyState
-      variant="filtered"
-      icon={FolderCog}
-      title={empty ? t("emptyLibraryTitle") : t("noMatchesTitle")}
-      description={empty ? t("emptyLibraryHint") : t("noMatchesHint")}
-      action={
-        empty && data.canManage ? (
-          <Button size="sm" onClick={onUpload}>
-            <Upload className="size-4" />
-            {t("uploadFirst")}
-          </Button>
-        ) : !empty && filtered ? (
+    <div className="flex min-h-64 flex-col items-center justify-center gap-1.5 px-6 py-14 text-center">
+      <span className="mb-3 flex size-12 items-center justify-center rounded-[var(--radius-btn)] bg-lime-wash text-sage-ink">
+        <FolderCog className="size-5" />
+      </span>
+      <p className="text-[15px] font-semibold text-near-ink">
+        {empty ? t("emptyLibraryTitle") : t("noMatchesTitle")}
+      </p>
+      <p className="max-w-sm text-sm leading-6 text-soft-ink">
+        {empty
+          ? t("emptyLibraryHint")
+          : t("noMatchesHint")}
+      </p>
+      <div className="mt-4 flex flex-wrap justify-center gap-2">
+        {empty && data.canManage ? (
+          <>
+            <Button size="sm" onClick={onUpload}>
+              <Upload className="size-4" />
+              {t("uploadFirst")}
+            </Button>
+            <Button size="sm" variant="outline" onClick={onGenerate}>
+              <FileText className="size-4" />
+              {t("generateFromTemplate")}
+            </Button>
+          </>
+        ) : null}
+        {!empty && filtered ? (
           <Button size="sm" variant="outline" onClick={onClear}>
             {t("clearFilters")}
           </Button>
-        ) : undefined
-      }
-      secondaryAction={
-        empty && data.canManage ? (
-          <Button size="sm" variant="outline" onClick={onGenerate}>
-            <FileText className="size-4" />
-            {t("generateFromTemplate")}
-          </Button>
-        ) : undefined
-      }
-    />
+        ) : null}
+      </div>
+    </div>
   );
 }
 
@@ -252,7 +255,7 @@ function LinkedPicker({
           <span className="max-w-32 truncate font-medium text-near-ink">
             {current?.label ?? (value ? t("linkedPicker.selected") : t("filters.anyone"))}
           </span>
-          <ChevronsUpDown className="size-3.5 text-faint-ink" />
+          <ChevronsUpDown className="size-3.5 text-quiet-mist" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72 p-0">
@@ -317,41 +320,12 @@ function SortHeader({
     <button
       type="button"
       onClick={() => onSort(sortKey)}
-      className="inline-flex items-center gap-1 text-left outline-none hover:text-near-ink focus-visible:text-near-ink"
+      className="inline-flex items-center gap-1 text-left uppercase outline-none hover:text-near-ink focus-visible:text-near-ink"
     >
       {label}
       {active ? dir === "asc" ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" /> : null}
       {active ? <span className="sr-only">{dir === "asc" ? t("sortedAscending") : t("sortedDescending")}</span> : null}
     </button>
-  );
-}
-
-/**
- * The records a document is linked to, by name, each opening its page. The
- * links sit above the row's own link (`relative z-10`).
- */
-function LinkedRecords({ document, fallback }: { document: DocumentListItem; fallback: string }) {
-  if (document.associations.length === 0) {
-    return <span className="text-soft-ink">{document.associationLabels.join(" · ") || fallback}</span>;
-  }
-  return (
-    <>
-      {document.associations.map((linked, index) => (
-        <span key={`${linked.type}:${linked.id}`}>
-          {index > 0 ? <span className="text-faint-ink"> · </span> : null}
-          {linked.href ? (
-            <Link
-              href={linked.href as Route}
-              className="relative z-10 rounded-sm text-near-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
-            >
-              {linked.name}
-            </Link>
-          ) : (
-            <span className="text-soft-ink">{linked.name}</span>
-          )}
-        </span>
-      ))}
-    </>
   );
 }
 
@@ -376,7 +350,7 @@ export function DocumentsHub({
     FOCUSES.includes(initialFilters.focus as HubFocus) ? (initialFilters.focus as HubFocus) : "active",
   );
   const [signature, setSignature] = useState(
-    initialFilters.signature && isSignatureStatus(initialFilters.signature) ? initialFilters.signature : "all",
+    initialFilters.signature && initialFilters.signature in SIGNATURE_STATUS_META ? initialFilters.signature : "all",
   );
   const [mine, setMine] = useState(initialFilters.mine === "1");
   const [linked, setLinked] = useState<Linked>(
@@ -596,12 +570,12 @@ export function DocumentsHub({
   }
 
   const inArchive = focus === "archived";
-  const tiles: Array<{ key: HubFocus; label: string; tone: StatusTone }> = [
-    { key: "active", label: t("tiles.active"), tone: "neutral" },
-    { key: "pending", label: t("tiles.awaitingSignature"), tone: documentStateTone("pending") },
-    { key: "expiring", label: t("tiles.expiring"), tone: "warning" },
-    { key: "lapsed", label: t("tiles.datePassed"), tone: documentStateTone("lapsed") },
-    { key: "archived", label: t("tiles.archived"), tone: documentStateTone("archived") },
+  const tiles: Array<{ key: HubFocus; label: string; tone?: string }> = [
+    { key: "active", label: t("tiles.active") },
+    { key: "pending", label: t("tiles.awaitingSignature"), tone: "text-warning-clay" },
+    { key: "expiring", label: t("tiles.expiring"), tone: "text-warning-clay" },
+    { key: "lapsed", label: t("tiles.datePassed"), tone: "text-danger-rust" },
+    { key: "archived", label: t("tiles.archived") },
   ];
 
   return (
@@ -635,44 +609,23 @@ export function DocumentsHub({
       <DropOverlay active={pageDragging}>
         {linkedName ? t("dropToLinked", { name: linkedName }) : t("dropToWorkspace")}
       </DropOverlay>
+      <DocumentsWorkspaceTabs active="files" canReadDocuments canManageTemplates={canManageTemplates} />
       <PageHeader
         className="duration-500 animate-in fade-in slide-in-from-bottom-1"
         title={t("title")}
-        tabs={<DocumentsWorkspaceTabs active="files" canReadDocuments canManageTemplates={canManageTemplates} />}
+        description={t("description")}
         actions={
           <>
-            {/* Below 1280 px the secondary actions fold into one menu so the header keeps one row. */}
-            <Button variant="outline" className="max-xl:hidden" onClick={() => setCategoriesOpen(true)}>
+            <Button variant="outline" onClick={() => setCategoriesOpen(true)}>
               <FolderCog className="size-4" />
               {t("categories")}
             </Button>
             {data.canManage ? (
-              <Button variant="outline" className="max-xl:hidden" onClick={() => setGenerateOpen(true)}>
-                <FileText className="size-4" />
-                {t("generateDocument")}
-              </Button>
-            ) : null}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="xl:hidden" aria-label={t("moreActions")} title={t("moreActions")}>
-                  <MoreHorizontal className="size-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onSelect={() => setCategoriesOpen(true)}>
-                  <FolderCog />
-                  {t("categories")}
-                </DropdownMenuItem>
-                {data.canManage ? (
-                  <DropdownMenuItem onSelect={() => setGenerateOpen(true)}>
-                    <FileText />
-                    {t("generateDocument")}
-                  </DropdownMenuItem>
-                ) : null}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            {data.canManage ? (
               <>
+                <Button variant="outline" onClick={() => setGenerateOpen(true)}>
+                  <FileText className="size-4" />
+                  {t("generateDocument")}
+                </Button>
                 <Button onClick={() => setUploadOpen(true)} disabled={uploadProgress !== null}>
                   <Upload className="size-4" />
                   {uploadProgress ? t("uploading", { done: uploadProgress.done, total: uploadProgress.total }) : t("uploadDocument")}
@@ -705,24 +658,29 @@ export function DocumentsHub({
           </span>
         </Callout>
       ) : null}
-      <StatTileRow label={t("tiles.label")}>
+      <Card className="grid grid-cols-2 gap-3 p-4 duration-500 animate-in fade-in slide-in-from-bottom-2 sm:grid-cols-3 lg:grid-cols-5">
         {tiles.map((tile) => (
-          <StatTile
+          <button
             key={tile.key}
-            kind="status"
-            tone={tile.tone}
-            label={tile.label}
-            value={counts[tile.key]}
-            selected={focus === tile.key}
-            muted={counts[tile.key] === 0}
-            onSelect={() => {
+            type="button"
+            aria-pressed={focus === tile.key}
+            onClick={() => {
               setFocus(tile.key);
               clearSelection();
               update("focus", tile.key);
             }}
-          />
+            className="rounded-[var(--radius-inner)] text-left outline-none focus-visible:ring-[3px] focus-visible:ring-near-ink/20"
+          >
+            <StatTile
+              className="h-full cursor-pointer hover:bg-soft-kraft data-[selected]:hover:bg-pure-snow"
+              label={tile.label}
+              selected={focus === tile.key}
+              muted={counts[tile.key] === 0}
+              value={<span className={tile.tone}>{counts[tile.key]}</span>}
+            />
+          </button>
         ))}
-      </StatTileRow>
+      </Card>
       <section className="space-y-3 duration-500 animate-in fade-in slide-in-from-bottom-2">
         <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap">
           <div className="relative min-w-0 flex-1 lg:min-w-64">
@@ -739,7 +697,7 @@ export function DocumentsHub({
             />
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <FilterChip
+            <FilterPill
               label={t("filters.category")}
               value={category}
               onChange={(value) => {
@@ -750,18 +708,18 @@ export function DocumentsHub({
               labelMap={{ all: t("filters.all"), ...Object.fromEntries(data.categories.map((item) => [item.id, item.name])) }}
               allValue="all"
             />
-            <FilterChip
+            <FilterPill
               label={t("filters.signature")}
               value={signature}
               onChange={(value) => {
                 setSignature(value);
                 update("signature", value);
               }}
-              options={["all", ...SIGNATURE_STATUSES]}
-              labelMap={{ all: t("filters.all"), ...Object.fromEntries(SIGNATURE_STATUSES.map((key) => [key, tLabels(`signatureStatus.${key}`)])) }}
+              options={["all", ...Object.keys(SIGNATURE_STATUS_META)]}
+              labelMap={{ all: t("filters.all"), ...Object.fromEntries(Object.keys(SIGNATURE_STATUS_META).map((key) => [key, tLabels(`signatureStatus.${key}`)])) }}
               allValue="all"
             />
-            <FilterChip
+            <FilterPill
               label={t("filters.owner")}
               value={mine ? "mine" : "all"}
               onChange={(value) => {
@@ -780,7 +738,7 @@ export function DocumentsHub({
                 update("linked", next);
               }}
             />
-            <FilterChip
+            <FilterPill
               label={t("filters.sort")}
               value={`${sort.key}:${sort.dir}`}
               onChange={(value) => {
@@ -902,7 +860,7 @@ export function DocumentsHub({
       {view === "list" ? (
         <section className="overflow-hidden rounded-[var(--radius-card)] bg-card shadow-[var(--shadow-card)] duration-500 animate-in fade-in slide-in-from-bottom-3">
           <div
-            className={`hidden h-10 items-center gap-4 border-b border-hairline bg-card-inset px-4 text-caption font-medium text-soft-ink md:grid ${DOCUMENT_LIST_GRID}`}
+            className={`hidden gap-4 border-b border-hairline px-4 py-3 text-[11px] font-medium tracking-wide text-soft-ink md:grid ${DOCUMENT_LIST_GRID}`}
           >
             {data.canManage ? (
               <span className="flex items-center">
@@ -912,14 +870,14 @@ export function DocumentsHub({
               <span />
             )}
             <SortHeader label={t("columns.name")} sortKey="name" active={sort.key === "name"} dir={sort.dir} onSort={onSort} />
-            <span>{t("columns.status")}</span>
-            <span>{t("columns.linkedTo")}</span>
-            <span>{t("columns.owner")}</span>
+            <span className="uppercase">{t("columns.status")}</span>
+            <span className="uppercase">{t("columns.linkedTo")}</span>
+            <span className="uppercase">{t("columns.owner")}</span>
             <SortHeader label={t("columns.expires")} sortKey="expires" active={sort.key === "expires"} dir={sort.dir} onSort={onSort} />
             <SortHeader label={t("columns.updated")} sortKey="updated" active={sort.key === "updated"} dir={sort.dir} onSort={onSort} />
           </div>
           {filtered.length === 0 ? (
-            <DocumentsEmpty
+            <EmptyState
               data={data}
               filtered={filtersActive}
               onUpload={() => setUploadOpen(true)}
@@ -971,8 +929,8 @@ export function DocumentsHub({
                         <ExpiresCell document={document} />
                       </span>
                     </span>
-                    <span className="hidden min-w-0 truncate text-small md:block">
-                      <LinkedRecords document={document} fallback={t("workspace")} />
+                    <span className="hidden truncate text-xs text-soft-ink md:block">
+                      {document.associationLabels.join(" · ")}
                     </span>
                     <span className="hidden items-center gap-2 truncate text-xs text-soft-ink md:flex">
                       <OwnerCell document={document} />
@@ -989,7 +947,7 @@ export function DocumentsHub({
         </section>
       ) : filtered.length === 0 ? (
         <section className="overflow-hidden rounded-[var(--radius-card)] bg-card shadow-[var(--shadow-card)] duration-500 animate-in fade-in slide-in-from-bottom-3">
-          <DocumentsEmpty
+          <EmptyState
             data={data}
             filtered={filtersActive}
             onUpload={() => setUploadOpen(true)}
@@ -1030,10 +988,7 @@ export function DocumentsHub({
                     {documentTypeLabel(document.mimeType, tLabels)} · {formatDocumentSize(document.sizeBytes)}
                   </span>
                   <span className="mt-1 truncate text-xs text-soft-ink">
-                    {document.associationLabels.join(" · ")}
-                  </span>
-                  <span className="truncate text-xs text-soft-ink">
-                    {document.ownerName ? t("ownerLabel", { name: document.ownerName }) : t("workspace")}
+                    {document.associationLabels.join(" · ")} · {document.ownerName ?? t("workspace")}
                   </span>
                   <span className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-3">
                     <StateCell document={document} />

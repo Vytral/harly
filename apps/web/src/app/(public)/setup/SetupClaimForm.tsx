@@ -2,8 +2,6 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { cn } from "@/lib/utils";
-import { authInputClassName, authLabelClassName, authPrimaryButtonClassName } from "@/components/ui/auth-fields";
 
 export function SetupClaimForm() {
   const t = useTranslations("accessSetup");
@@ -48,7 +46,7 @@ export function SetupClaimForm() {
       <div>
         <label
           htmlFor="setup-token"
-          className={authLabelClassName}
+          className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
         >
           {t("token")}
         </label>
@@ -64,7 +62,7 @@ export function SetupClaimForm() {
             setError(null);
           }}
           placeholder={t("tokenPlaceholder")}
-          className={cn(authInputClassName, "mt-2 font-mono placeholder:font-sans disabled:opacity-60")}
+          className="mt-2 w-full border-0 border-b border-input bg-transparent pb-2.5 font-mono text-base sm:text-sm text-foreground outline-none transition placeholder:font-sans placeholder:text-muted-foreground focus:border-ring disabled:opacity-60"
           required
         />
       </div>
@@ -78,7 +76,7 @@ export function SetupClaimForm() {
       <button
         type="submit"
         disabled={pending || !token || done}
-        className={authPrimaryButtonClassName}
+        className="flex w-full items-center justify-center gap-2 rounded-lg bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-pine-strong active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground disabled:active:scale-100 motion-reduce:active:scale-100"
       >
         {done ? (
           <>

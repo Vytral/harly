@@ -4,6 +4,8 @@ import { canonicalBoardLinks, jobPostingJsonLd, serializeJsonLd } from "../seo";
 import { JobChrome } from "./JobChrome";
 import { JobOverviewBody } from "./JobOverviewBody";
 import { effectiveRounded } from "../theme";
+import { resolveNotices } from "@/features/compliance/config";
+import { normalizeJobApplicationConfig } from "@/features/jobs/config";
 
 type PublicJobDetail = NonNullable<Awaited<ReturnType<typeof getPublicJobDetail>>>;
 
@@ -21,7 +23,12 @@ export async function PublicJobOverview({
   boardRoot: string;
   portalEnabled: boolean;
 }) {
-  const { job, workspace, config } = detail;
+  const { job, workspace, config, compliance } = detail;
+  const notices = resolveNotices(
+    compliance,
+    normalizeJobApplicationConfig(job.applicationConfig).compliance,
+    "job",
+  );
   const jsonLd = config.seo.indexable
     ? jobPostingJsonLd(workspace, job, (await canonicalBoardLinks(workspace.slug)).jobUrl(job.slug))
     : null;
@@ -47,6 +54,7 @@ export async function PublicJobOverview({
           process={config.process}
           accent={config.theme.accent ?? workspace.primaryColor ?? undefined}
           rounded={effectiveRounded(config)}
+          notices={notices}
         />
       </JobChrome>
     </>

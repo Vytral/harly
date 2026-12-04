@@ -1,19 +1,12 @@
+import Image from "next/image";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
-import type { Route } from "next";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import { auth } from "@/lib/auth";
 import { JoinWorkspaceButton } from "@/features/workspaces/JoinWorkspaceButton";
 import { getWorkspaceByInviteToken } from "@/features/workspaces/data";
-import { getAuthBranding } from "@/features/auth/branding.server";
-import { roleLabel } from "@/features/workspaces/permissions";
-import {
-  authPrimaryButtonClassName,
-  authSecondaryButtonClassName,
-} from "@/components/ui/auth-fields";
-import { AuthCard, AuthShell, authShellLinkClassName } from "@/app/(auth)/_components/auth-shell";
 import { NOINDEX_METADATA } from "@/lib/seo/noindex";
 
 type JoinPageProps = {
@@ -38,47 +31,72 @@ export default async function JoinPage({ params }: JoinPageProps) {
 
   const session = await auth.api.getSession({ headers: await headers() });
 
-  const branding = await getAuthBranding();
-  const roleName = roles[workspace.role] ?? roleLabel(workspace.role);
-  const loginHref = `/login?redirect=${encodeURIComponent(`/join/${token}`)}` as Route;
-
   return (
-    <AuthShell
-      branding={branding}
-      rightSlot={
-        session ? null : (
-          <Link href={loginHref} className={authShellLinkClassName}>
+    <div className="flex min-h-screen flex-col">
+      <header className="flex items-center justify-between px-8 py-6">
+        <Link href="/" className="font-display text-lg tracking-tight text-pine">
+          Harly
+        </Link>
+        {!session ? (
+          <Link
+            href={`/login?redirect=${encodeURIComponent(`/join/${token}`)}`}
+            className="text-sm font-medium text-muted-foreground transition hover:text-foreground"
+          >
             {t("signIn")}
           </Link>
-        )
-      }
-    >
-      <AuthCard
-        title={t("joinName", { name: workspace.organizationName })}
-        subtitle={t.rich("joinRole", {
-          role: roleName,
-          strong: (chunks) => <span className="font-medium text-near-ink">{chunks}</span>,
-        })}
-      >
-        {!session ? (
-          <div className="space-y-3">
-            <Link href={loginHref} className={authPrimaryButtonClassName}>
-              {t("signInJoin")}
-            </Link>
-            <Link
-              href={`/signup?invite=${encodeURIComponent(token)}`}
-              className={authSecondaryButtonClassName}
-            >
-              {t("createAccountJoin")}
-            </Link>
-            <p className="text-center text-caption text-soft-ink">
-              {t("signInJoinHelp")}
-            </p>
+        ) : null}
+      </header>
+
+      <main className="flex flex-1 flex-col items-center justify-center px-6 pb-20">
+        {workspace.organizationLogo && (
+          <div className="mb-6">
+            <Image
+              src={workspace.organizationLogo}
+              alt={workspace.organizationName}
+              width={56}
+              height={56}
+              className="h-14 w-14 rounded-xl object-cover"
+              unoptimized
+            />
           </div>
-        ) : (
-          <JoinWorkspaceButton token={token} />
         )}
-      </AuthCard>
-    </AuthShell>
+
+        <div className="w-full max-w-sm">
+          <p className="text-center text-[11px] font-semibold uppercase tracking-[0.12em] text-pine">
+            {t("invitation")}
+          </p>
+          <h1 className="mt-3 text-center font-display text-3xl tracking-tight text-foreground">
+            {t("joinName", {name: workspace.organizationName})}
+          </h1>
+          <p className="mt-2 text-center text-sm leading-6 text-muted-foreground">
+            {t.rich("joinRole", {role: roles[workspace.role] ?? workspace.role.replace("_", " "), strong: (chunks) => <span className="font-semibold capitalize text-foreground">{chunks}</span>})}
+          </p>
+
+          <div className="mt-10">
+            {!session ? (
+              <div className="space-y-3">
+                <Link
+                  href={`/login?redirect=${encodeURIComponent(`/join/${token}`)}`}
+                  className="block w-full rounded-lg bg-primary py-3.5 text-center text-sm font-semibold text-primary-foreground transition hover:bg-pine-strong"
+                >
+                  {t("signInJoin")}
+                </Link>
+                <Link
+                  href={`/signup?invite=${encodeURIComponent(token)}`}
+                  className="block w-full rounded-lg border border-border py-3.5 text-center text-sm font-semibold text-foreground transition hover:bg-muted"
+                >
+                  {t("createAccountJoin")}
+                </Link>
+                <p className="text-center text-xs text-muted-foreground">
+                  {t("signInJoinHelp")}
+                </p>
+              </div>
+            ) : (
+              <JoinWorkspaceButton token={token} />
+            )}
+          </div>
+        </div>
+      </main>
+    </div>
   );
 }

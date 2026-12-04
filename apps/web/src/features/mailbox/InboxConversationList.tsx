@@ -4,9 +4,7 @@ import { useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import {
-  MailIcon,
-} from "lucide-react";
+import { EnvelopeSimpleDuotoneIcon } from "@/components/ui/icons/phosphor";
 import { RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 import { ThreadChips } from "@/features/mailbox/InboxThreadMeta";
@@ -55,7 +53,7 @@ function ThreadRow({ thread, selected, unread, onSelect }: { thread: InboxThread
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-2">
             <span className={cn("min-w-0 truncate text-[13.5px]", unread ? "font-semibold text-near-ink" : "font-medium text-near-ink/90")}>{name}</span>
-            <time className="shrink-0 text-[11px] tabular-nums text-faint-ink" dateTime={thread.lastMessageAt}>
+            <time className="shrink-0 text-[11px] tabular-nums text-quiet-mist" dateTime={thread.lastMessageAt}>
               <RelativeTime value={thread.lastMessageAt} />
             </time>
           </span>
@@ -115,7 +113,7 @@ export function InboxConversationList({
     return (
       <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-6 py-10 text-center">
         <span className="flex size-11 items-center justify-center rounded-[var(--radius-inner)] bg-card-inset text-soft-ink">
-          <MailIcon className="size-5" />
+          <EnvelopeSimpleDuotoneIcon className="size-5" />
         </span>
         <h3 className="mt-4 text-sm font-semibold">{searching ? t("noMatching") : t("nothingIn", { filter: filterLabel })}</h3>
         <p className="mt-1.5 max-w-[16rem] text-xs leading-5 text-soft-ink">

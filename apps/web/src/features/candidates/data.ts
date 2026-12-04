@@ -24,7 +24,6 @@ import {
   activityEvents,
   aiEvaluations,
   applicationAnswers,
-  applicationStageHistory,
   applications,
   applicationQuestions,
   candidates,
@@ -90,7 +89,6 @@ import { findDuplicateSuspects } from "@/features/candidates/duplicate-candidate
 import type { DuplicateReason } from "@/features/candidates/duplicate-signals";
 import { rejectionReasonLabels } from "@/features/rejection-reasons/data";
 import { rejectionReasonLabel } from "@/features/rejection-reasons/shared";
-import { stageEnteredAtSql } from "@/features/pipeline/sla-sql";
 import { deleteConversationsForCandidate } from "@/features/ai-chat/data";
 import {
   interviewTypeLabel,
@@ -1009,7 +1007,6 @@ export async function getCandidateProfile(candidateId: string) {
     ? (candidate.experienceEntries as CandidateExperienceEntry[])
     : [];
 
-  const rejectedByUsers = alias(authUsers, "rejected_by_users");
   const candidateApplications = await db
     .select({
       id: applications.id,
@@ -1026,14 +1023,9 @@ export async function getCandidateProfile(candidateId: string) {
       rejectionReasonCode: applications.rejectionReasonCode,
       rejectionNote: applications.rejectionNote,
       rejectedAt: applications.rejectedAt,
-      rejectedByName: rejectedByUsers.name,
       ownerId: applications.ownerId,
       ownerName: authUsers.name,
       ownerImage: authUsers.image,
-      // When it entered its current stage, and that stage's SLA, for the
-      // header's "4 d in stage" (features/pipeline/sla.ts).
-      stageEnteredAt: stageEnteredAtSql().mapWith(applications.createdAt),
-      stageSlaDays: jobStages.slaDays,
     })
     .from(applications)
     .innerJoin(
@@ -1045,7 +1037,6 @@ export async function getCandidateProfile(candidateId: string) {
       ),
     )
     .leftJoin(authUsers, eq(authUsers.id, applications.ownerId))
-    .leftJoin(rejectedByUsers, eq(rejectedByUsers.id, applications.rejectedById))
     .leftJoin(
       jobStages,
       and(
@@ -1132,32 +1123,6 @@ export async function getCandidateProfile(candidateId: string) {
       answer: answer.answer,
     });
     answersByApplication.set(answer.applicationId, existing);
-  }
-
-  // Every stage move of the visible applications, oldest first: the header's
-  // application progress dates each step from it.
-  const stageMoves =
-    applicationIdsForAnswers.length > 0
-      ? await db
-          .select({
-            applicationId: applicationStageHistory.applicationId,
-            toStageId: applicationStageHistory.toStageId,
-            at: applicationStageHistory.createdAt,
-          })
-          .from(applicationStageHistory)
-          .where(
-            and(
-              eq(applicationStageHistory.workspaceId, workspace.id),
-              inArray(applicationStageHistory.applicationId, applicationIdsForAnswers),
-            ),
-          )
-          .orderBy(asc(applicationStageHistory.createdAt))
-      : [];
-  const stageMovesByApplication = new Map<string, Array<{ stageId: string; at: Date }>>();
-  for (const move of stageMoves) {
-    const existing = stageMovesByApplication.get(move.applicationId) ?? [];
-    existing.push({ stageId: move.toStageId, at: move.at });
-    stageMovesByApplication.set(move.applicationId, existing);
   }
 
   const notes = await db
@@ -1917,7 +1882,6 @@ export async function getCandidateProfile(candidateId: string) {
         rejectionReasonCode,
         rejectionNote,
         rejectedAt,
-        rejectedByName,
         storedStageKind,
         jobDeletedAt,
         ...application
@@ -1935,12 +1899,9 @@ export async function getCandidateProfile(candidateId: string) {
                 reasonLabel: rejectionReasonLabel(rejectionReasonCode, reasonLabels),
                 note: rejectionNote,
                 rejectedAt: rejectedAt?.toISOString() ?? null,
-                rejectedByName,
               }
             : null,
         answers: answersByApplication.get(application.id) ?? [],
-        /** Stage moves, oldest first. */
-        stageMoves: stageMovesByApplication.get(application.id) ?? [],
       }),
     ),
     notes: notes.map((note) => ({

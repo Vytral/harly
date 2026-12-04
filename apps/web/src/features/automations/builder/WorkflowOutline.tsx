@@ -3,9 +3,7 @@
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import {
-  SearchIcon,
-} from "lucide-react";
+import { SearchIcon } from "@/components/ui/icons/phosphor";
 import { cn } from "@/lib/utils";
 
 import { NODE_KIND_KEY, getNodeVisualMeta, nodeTitle } from "./node-copy";

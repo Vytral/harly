@@ -8,6 +8,18 @@ export type OfferStatus =
   | "expired"
   | "withdrawn";
 
+export const OFFER_STATUS_META: Record<
+  OfferStatus,
+  { variant: "neutral" | "info" | "success" | "danger" }
+> = {
+  draft: { variant: "neutral" },
+  sent: { variant: "info" },
+  accepted: { variant: "success" },
+  declined: { variant: "danger" },
+  expired: { variant: "neutral" },
+  withdrawn: { variant: "neutral" },
+};
+
 /**
  * Statuses of an offer that is still being worked on. At most one open offer
  * exists per application (enforced by a partial unique index) and every path

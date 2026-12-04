@@ -67,7 +67,7 @@ export function PortalNextStep({ step, orgName }: { step: PortalNextStepData; or
     return (
       <section className="flex items-start gap-4 rounded-2xl border border-hairline bg-card p-5">
         <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-card-inset text-soft-ink">
-          <Coffee className="size-5" />
+          <Coffee className="size-5" strokeWidth={1.8} />
         </span>
         <div className="min-w-0">
           <p className="text-[15px] font-semibold text-near-ink">{step.headline}</p>
@@ -85,16 +85,16 @@ export function PortalNextStep({ step, orgName }: { step: PortalNextStepData; or
         "flex flex-col gap-4 sm:flex-row sm:items-center",
       )}
     >
-      <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 size-48 rounded-full bg-chartreuse-signal/25 blur-3xl" />
-      <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-chartreuse-signal text-chartreuse-ink">
-        <Icon className="size-5" />
+      <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 size-48 rounded-full bg-lime/25 blur-3xl" />
+      <span className="relative grid size-11 shrink-0 place-items-center rounded-xl bg-lime text-lime-ink">
+        <Icon className="size-5" strokeWidth={1.9} />
       </span>
       <div className="relative min-w-0 flex-1">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-chartreuse-signal">{action.eyebrow}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-lime">{action.eyebrow}</p>
         <p className="mt-1 text-[17px] font-semibold leading-snug">{action.title}</p>
         <p className="mt-1 text-[13.5px] leading-5 text-pure-snow/70">{action.body}</p>
       </div>
-      <Button asChild className="relative shrink-0 bg-chartreuse-signal text-chartreuse-ink hover:bg-chartreuse-signal/90">
+      <Button asChild className="relative shrink-0 bg-lime text-lime-ink hover:bg-lime/90">
         <Link href={action.href as Route}>{action.cta}</Link>
       </Button>
     </section>

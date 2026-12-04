@@ -251,7 +251,7 @@ export function CandidateCard({
             ) : null}
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-body font-medium leading-tight text-near-ink">
+            <p className="truncate text-[14px] font-medium leading-tight text-near-ink">
               {fullName}
             </p>
             <div className="mt-1 flex min-w-0 items-center gap-2 overflow-hidden">

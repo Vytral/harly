@@ -93,7 +93,7 @@ export function JobEditorRail({
                         !isDone && !isActive && "bg-soft-kraft text-soft-ink",
                       )}
                     >
-                      {isDone ? <Check className="size-3.5 stroke-[2.5]" /> : index + 1}
+                      {isDone ? <Check className="size-3.5" strokeWidth={3} /> : index + 1}
                     </span>
                     <span className="min-w-0 truncate">{s.label}</span>
                     {isDone ? <span className="sr-only">{t("visited")}</span> : null}

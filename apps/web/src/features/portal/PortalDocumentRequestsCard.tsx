@@ -11,17 +11,17 @@ import {
   submitDocumentRequestAction,
 } from "@/features/portal/document-actions";
 import {
+  DOCUMENT_REQUEST_STATUS_META,
   canCandidateUpload,
   isTerminalRequestStatus,
   type DocumentRequestItem,
 } from "@/features/documents/requests-shared";
 import {
-  CircleCheckIcon,
+  CheckCircleIcon,
+  FileArrowUpIcon,
   FileTextIcon,
-  FileUpIcon,
-  LoaderCircleIcon,
-} from "lucide-react";
-import { documentRequestTone, TONE_CHIP_CLASS } from "@/lib/status-tone";
+  SpinnerIcon,
+} from "@/components/ui/icons/phosphor";
 
 const ACCEPT = ".pdf,.doc,.docx,.png,.jpg,.jpeg,.gif,.webp";
 const MAX_BYTES = 25 * 1024 * 1024;
@@ -94,7 +94,7 @@ function RequestRow({ request }: { request: DocumentRequestItem }) {
   const [isPending, start] = useTransition();
   const [isSigning, startSigning] = useTransition();
   const tLabels = useTranslations("labels.documents");
-  const statusChipClass = TONE_CHIP_CLASS[documentRequestTone(request.status)];
+  const meta = DOCUMENT_REQUEST_STATUS_META[request.status];
   const uploadable = canCandidateUpload(request.status);
   const resolved = isTerminalRequestStatus(request.status);
   const canSign = request.documentId && request.signatureStatus === "pending" && request.signatureProvider === "native";
@@ -182,12 +182,12 @@ function RequestRow({ request }: { request: DocumentRequestItem }) {
             request.status === "accepted" ? "bg-sage-wash text-success-olive" : "bg-card text-quiet-mist",
           )}
         >
-          <CircleCheckIcon className="size-4" />
+          <CheckCircleIcon className="size-4" />
         </div>
         <span className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
           {request.title}
         </span>
-        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", statusChipClass)}>
+        <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", meta.className)}>
           {tLabels(`requestStatus.${request.status}`)}
         </span>
       </div>
@@ -204,7 +204,7 @@ function RequestRow({ request }: { request: DocumentRequestItem }) {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-sm font-semibold text-foreground">{request.title}</h3>
-              <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", statusChipClass)}>
+              <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", meta.className)}>
                 {tLabels(`requestStatus.${request.status}`)}
               </span>
             </div>
@@ -246,7 +246,7 @@ function RequestRow({ request }: { request: DocumentRequestItem }) {
                 "disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
               )}
             >
-              {isPending ? <LoaderCircleIcon className="size-4 animate-spin" /> : <FileUpIcon className="size-4" />}
+              {isPending ? <SpinnerIcon className="size-4 animate-spin" /> : <FileArrowUpIcon className="size-4" />}
               {isPending ? t("uploading") : request.status === "declined" ? t("reupload") : t("upload")}
             </button>
           </>
@@ -265,7 +265,7 @@ function RequestRow({ request }: { request: DocumentRequestItem }) {
           </button>
         ) : request.status === "submitted" ? (
           <span className="inline-flex shrink-0 items-center gap-1.5 text-sm text-muted-foreground">
-            <LoaderCircleIcon className="size-3.5 animate-spin" />
+            <SpinnerIcon className="size-3.5 animate-spin" />
             {t("inReview")}
           </span>
         ) : null}

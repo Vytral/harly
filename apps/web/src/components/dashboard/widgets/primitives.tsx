@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Route } from "next";
+import type { LucideIcon } from "lucide-react";
 
-import { IconTile } from "@/components/ui/icon-tile";
 import { cn } from "@/lib/utils";
 
 /**
@@ -29,6 +29,40 @@ export function Tile({
   );
 }
 
+/**
+ * Widget header. The title is content, so it stays in the speaking face; the
+ * count is a label, so it takes the chrome face , the same split the human
+ * table uses for names versus status pills.
+ */
+export function TileHeader({
+  icon: Icon,
+  title,
+  count,
+  action,
+}: {
+  icon: LucideIcon;
+  title: string;
+  count?: number;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-5 pt-5">
+      <h2 className="flex min-w-0 items-center gap-2.5 text-[15px] font-semibold tracking-[-0.01em] text-near-ink">
+        <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow">
+          <Icon className="size-4 text-near-ink" strokeWidth={1.8} />
+        </span>
+        {title}
+        {typeof count === "number" && count > 0 ? (
+          <span className="font-chrome rounded-full bg-soft-kraft px-1.5 text-[11px] leading-[18px] text-soft-ink tabular">
+            {count}
+          </span>
+        ) : null}
+      </h2>
+      {action}
+    </div>
+  );
+}
+
 /** Quiet text link. Ink, not the accent , a "view all" is not a live signal. */
 export function TileLink({
   href,
@@ -40,10 +74,44 @@ export function TileLink({
   return (
     <Link
       href={href}
-      className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[var(--radius-btn)] bg-card-inset px-2.5 text-small font-medium text-near-ink transition-colors hover:bg-soft-kraft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+      className="inline-flex h-7 shrink-0 items-center gap-1 rounded-[var(--radius-btn)] bg-card-inset px-2.5 text-[12.5px] font-medium text-near-ink transition-colors hover:bg-soft-kraft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
     >
       {children}
     </Link>
+  );
+}
+
+export function EmptyHint({
+  icon: Icon,
+  text,
+  title,
+  action,
+}: {
+  icon: LucideIcon;
+  text: string;
+  /** Optional bold lead line above the explanation. */
+  title?: string;
+  /** One clear next step; rendered as a small outline button. */
+  action?: { label: string; href: Route };
+}) {
+  return (
+    <div className="m-4 flex flex-1 flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] bg-warm-paper px-6 py-10 text-center">
+      <span className="grid size-10 place-items-center rounded-full bg-pure-snow shadow-[var(--shadow-card)]">
+        <Icon className="size-[18px] text-soft-ink" strokeWidth={1.6} />
+      </span>
+      {title ? (
+        <p className="text-[14px] font-medium text-near-ink">{title}</p>
+      ) : null}
+      <p className="max-w-[28ch] text-pretty text-[13px] text-soft-ink">{text}</p>
+      {action ? (
+        <Link
+          href={action.href}
+          className="mt-1 inline-flex h-8 items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow px-3 text-[12.5px] font-medium text-near-ink transition-colors hover:bg-card-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+        >
+          {action.label}
+        </Link>
+      ) : null}
+    </div>
   );
 }
 
@@ -76,47 +144,5 @@ export function TileRow({
     >
       {children}
     </Link>
-  );
-}
-
-/** "N more …" under a widget's list: opens the full set. */
-export function TileMoreLink({ href, children }: { href: Route; children: React.ReactNode }) {
-  return (
-    <Link
-      href={href}
-      className="mx-3 mt-1 rounded-[var(--radius-md)] px-3 py-2 text-center text-caption font-medium text-soft-ink transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
-    >
-      {children}
-    </Link>
-  );
-}
-
-/**
- * A Home section with nothing to show, folded into one line (DESIGN.md,
- * Density): the title, a short status and the link to the full list.
- */
-export function CollapsedTile({
-  icon,
-  title,
-  summary,
-  action,
-  className,
-}: {
-  /** The section's icon, the same one its full card shows. */
-  icon?: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-  title: React.ReactNode;
-  summary: React.ReactNode;
-  action?: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <section
-      className={cn(tileClass, "flex min-h-14 min-w-0 items-center gap-3 px-5 py-3", className)}
-    >
-      {icon ? <IconTile icon={icon} /> : null}
-      <h2 className="shrink-0 text-title font-semibold text-near-ink">{title}</h2>
-      <p className="min-w-0 flex-1 truncate text-small text-soft-ink">{summary}</p>
-      {action}
-    </section>
   );
 }

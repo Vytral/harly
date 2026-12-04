@@ -78,7 +78,7 @@ export function BuilderSidebar({
                 : "text-soft-ink hover:bg-card-inset hover:text-near-ink",
             )}
           >
-            <Icon className="size-[18px] shrink-0" />
+            <Icon className="size-[18px] shrink-0" strokeWidth={1.7} />
             <span className="leading-none">{label}</span>
             {errors > 0 ? (
               <span

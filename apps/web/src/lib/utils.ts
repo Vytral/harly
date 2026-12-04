@@ -1,18 +1,5 @@
 import { clsx, type ClassValue } from "clsx";
-import { extendTailwindMerge } from "tailwind-merge";
-
-/**
- * The type scale in globals.css adds `text-micro … text-hero`. Without this,
- * tailwind-merge reads them as text colours and drops them next to
- * `text-soft-ink`.
- */
-const twMerge = extendTailwindMerge({
-  extend: {
-    theme: {
-      text: ["micro", "caption", "small", "body", "title", "heading", "page", "hero"],
-    },
-  },
-});
+import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

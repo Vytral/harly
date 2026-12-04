@@ -11,7 +11,6 @@ import { PortalLoginForm } from "@/features/portal/PortalLoginForm";
 import { getSinglePortalWorkspace } from "@/lib/portal-auth";
 import { getPortalAuthMethods } from "@/lib/portal-auth-methods";
 import { getWorkspaceEmailSender } from "@/lib/email";
-import { LanguageSelector } from "@/i18n/LanguageSelector";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +36,6 @@ async function getOrgBranding(workspaceId: string) {
       tagline: workspaceSettings.tagline,
       primaryColor: workspaceSettings.primaryColor,
       heroImageUrl: workspaceSettings.heroImageUrl,
-      hideHarlyBranding: workspaceSettings.hideHarlyBranding,
     })
     .from(organization)
     .leftJoin(
@@ -65,7 +63,6 @@ async function getOrgBranding(workspaceId: string) {
       tagline: null,
       primaryColor: null,
       heroImageUrl: null,
-      hideHarlyBranding: false,
     }),
     departments,
   };
@@ -77,10 +74,7 @@ export default async function PortalLoginPage() {
 
   if (!workspace) {
     return (
-      <main className="relative flex min-h-screen items-center justify-center bg-background px-6 text-center">
-        <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
-          <LanguageSelector variant="compact" />
-        </div>
+      <main className="flex min-h-screen items-center justify-center bg-background px-6 text-center">
         <div className="max-w-sm space-y-2">
           <h1 className="text-xl font-semibold">{t("unavailableTitle")}</h1>
           <p className="text-sm text-muted-foreground">
@@ -122,8 +116,6 @@ export default async function PortalLoginPage() {
               className="absolute inset-0 size-full object-cover"
             />
             <div className="absolute inset-0 bg-black/30" />
-            {/* Scrim behind the company name and tagline so they stay readable on busy photos. */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-black/10 to-transparent lg:bg-gradient-to-r lg:from-black/45 lg:via-black/15" />
           </>
         ) : (
           <>
@@ -184,10 +176,7 @@ export default async function PortalLoginPage() {
       </div>
 
       {/* Right panel , login form */}
-      <div className="relative flex flex-1 items-center justify-center px-6 py-12 lg:px-16">
-        <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
-          <LanguageSelector variant="compact" />
-        </div>
+      <div className="flex flex-1 items-center justify-center px-6 py-12 lg:px-16">
         <div className="w-full max-w-sm space-y-8">
           <div>
             <h2 className="text-2xl font-bold tracking-tight text-foreground">
@@ -215,15 +204,13 @@ export default async function PortalLoginPage() {
             />
           </Suspense>
 
-          {org.hideHarlyBranding ? null : (
-            <p className="text-center text-xs text-muted-foreground">
-              {t.rich("poweredBy", {
-                b: (chunks) => (
-                  <span className="font-medium text-foreground">{chunks}</span>
-                ),
-              })}
-            </p>
-          )}
+          <p className="text-center text-xs text-muted-foreground">
+            {t.rich("poweredBy", {
+              b: (chunks) => (
+                <span className="font-medium text-foreground">{chunks}</span>
+              ),
+            })}
+          </p>
         </div>
       </div>
     </div>

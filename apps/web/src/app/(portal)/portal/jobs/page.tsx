@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { desc, eq, and, inArray } from "drizzle-orm";
 import type { Route } from "next";
-import { getLocale, getTranslations } from "next-intl/server";
-import { formatCompensation } from "@/features/career-page/job/jobMeta";
+import { getTranslations } from "next-intl/server";
 import { enumLabels } from "@/lib/enum-labels";
 
 import { applications, db, jobs } from "@harly/db";
@@ -12,24 +11,48 @@ import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShell } from "@/features/portal/PortalShellServer";
 import {
-  BriefcaseIcon,
-  ChevronRightIcon,
-  DollarSignIcon,
   MapPinIcon,
-} from "lucide-react";
+  CurrencyDollarIcon,
+  CaretRightIcon,
+  BriefcaseIcon,
+} from "@/components/ui/icons/phosphor";
 import { StatusPill } from "@/components/ui/status-pill";
 import { PortalEmptyState } from "@/features/portal/PortalEmptyState";
 
 export const dynamic = "force-dynamic";
 
+type PortalT = Awaited<ReturnType<typeof getTranslations>>;
+
 const OTHER_DEPARTMENT = "Other";
+
+function formatSalary(
+  t: PortalT,
+  min: number | null,
+  max: number | null,
+  currency: string | null,
+  period: string | null,
+): string | null {
+  if (!min && !max) return null;
+  const cur = currency ?? "USD";
+  const fmt = (v: number) =>
+    v >= 1000
+      ? t("salary.thousandAmount", { currency: cur, value: Math.round(v / 1000) })
+      : t("salary.amount", { currency: cur, value: v });
+  const suffix = t(
+    period === "monthly"
+      ? "salary.perMonth"
+      : period === "hourly"
+        ? "salary.perHour"
+        : "salary.perYear",
+  );
+  if (min && max) return t("salary.range", { min: fmt(min), max: fmt(max), period: suffix });
+  if (min) return t("salary.from", { amount: fmt(min), period: suffix });
+  return t("salary.upTo", { amount: fmt(max!), period: suffix });
+}
 
 export default async function PortalJobsPage() {
   const t = await getTranslations("pages.portalJobs.page");
   const labels = enumLabels(await getTranslations("labels.enums"));
-  // The same salary wording as the public job page.
-  const tMeta = await getTranslations("labels.careerPage.jobMeta");
-  const locale = await getLocale();
   const cookieStore = await cookies();
   const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
   if (!token) redirect("/portal/login" as Route);
@@ -119,8 +142,7 @@ export default async function PortalJobsPage() {
                 </div>
                 <ul className="space-y-2.5">
                   {byDept[dept].map((job) => {
-                    const salary = formatCompensation(job, locale, tMeta);
-                    const workplace = labels.distinctWorkplace(job);
+                    const salary = formatSalary(t, job.salaryMin, job.salaryMax, job.currency, job.salaryPeriod);
                     const applicationId = appliedByJob.get(job.id);
                     return (
                       <li key={job.id}>
@@ -144,17 +166,17 @@ export default async function PortalJobsPage() {
                                   {job.location}
                                 </span>
                               ) : null}
-                              {workplace ? <span>{workplace}</span> : null}
+                              {job.workplaceType ? <span>{labels.workplaceType(job.workplaceType)}</span> : null}
                               {job.employmentType ? <span>{labels.employmentType(job.employmentType)}</span> : null}
                               {salary ? (
                                 <span className="inline-flex items-center gap-1">
-                                  <DollarSignIcon className="size-3.5" />
+                                  <CurrencyDollarIcon className="size-3.5" />
                                   {salary}
                                 </span>
                               ) : null}
                             </div>
                           </div>
-                          <ChevronRightIcon className="size-4 shrink-0 text-soft-ink transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-near-ink" />
+                          <CaretRightIcon className="size-4 shrink-0 text-soft-ink transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-near-ink" />
                         </Link>
                       </li>
                     );

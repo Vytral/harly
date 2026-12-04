@@ -10,26 +10,65 @@ import { workspaceRequiresOfferApproval } from "./approval-policy";
 import { deriveApproval } from "./approval-state";
 import { hashOfferTerms } from "./core";
 import { loadApprovals } from "./data";
-import { candidateAvatarFallbackSrcs } from "@/lib/candidate-avatar";
-import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
-import { OPEN_OFFER_STATUSES, type OfferStatus } from "./shared";
+import { OPEN_OFFER_STATUSES, type OfferApprovalState, type OfferStatus } from "./shared";
 
-export {
-  EXPIRING_SOON_DAYS,
-  OFFER_INBOX_PAGE_SIZE,
-  OFFER_INBOX_STATUSES,
-  parseOfferInboxStatus,
-  type OfferInboxFilters,
-  type OfferInboxItem,
-  type OfferInboxStatus,
-} from "./inbox-shared";
-import {
-  EXPIRING_SOON_DAYS,
-  OFFER_INBOX_PAGE_SIZE,
-  type OfferInboxFilters,
-  type OfferInboxItem,
-  type OfferInboxStatus,
-} from "./inbox-shared";
+/**
+ * The offers inbox: every offer the caller may see, across jobs. "Awaiting
+ * approval" is not an offer status (the offer stays a draft while a request is
+ * pending), so the inbox filters on it as its own view.
+ */
+export const OFFER_INBOX_STATUSES = [
+  "draft",
+  "awaiting_approval",
+  "sent",
+  "accepted",
+  "declined",
+  "expired",
+  "withdrawn",
+] as const;
+export type OfferInboxStatus = (typeof OFFER_INBOX_STATUSES)[number];
+
+export function parseOfferInboxStatus(value: string | undefined): OfferInboxStatus | undefined {
+  return (OFFER_INBOX_STATUSES as readonly string[]).includes(value ?? "")
+    ? (value as OfferInboxStatus)
+    : undefined;
+}
+
+/** Open offers whose respond-by date falls within this many days count as expiring soon. */
+export const EXPIRING_SOON_DAYS = 7;
+export const OFFER_INBOX_PAGE_SIZE = 25;
+
+export type OfferInboxFilters = {
+  status?: OfferInboxStatus;
+  expiringSoon?: boolean;
+  jobId?: string;
+  ownerId?: string;
+  /** Only offers still being worked on (draft or sent). */
+  openOnly?: boolean;
+  page?: number;
+  pageSize?: number;
+};
+
+export type OfferInboxItem = {
+  id: string;
+  applicationId: string;
+  candidateId: string;
+  candidateName: string;
+  jobId: string;
+  jobTitle: string;
+  title: string;
+  status: OfferStatus;
+  approvalStatus: OfferApprovalState | null;
+  requiresApproval: boolean;
+  viewerCanApprove: boolean;
+  expiresAt: string | null;
+  /** Still open although its respond-by date has passed (the expiry job has not run yet). */
+  pastDeadline: boolean;
+  sentAt: string | null;
+  createdAt: string;
+  ownerId: string;
+  ownerName: string | null;
+};
 
 export type OfferInbox = {
   items: OfferInboxItem[];
@@ -130,9 +169,6 @@ export async function listOffersInbox(filters: OfferInboxFilters = {}): Promise<
       candidateId: candidates.id,
       first: candidates.firstName,
       last: candidates.lastName,
-      candidateEmail: candidates.email,
-      candidateAvatarUrl: candidates.avatarUrl,
-      candidateGithubUrl: candidates.githubUrl,
       jobId: jobs.id,
       jobTitle: jobs.title,
       title: offers.title,
@@ -150,7 +186,6 @@ export async function listOffersInbox(filters: OfferInboxFilters = {}): Promise<
       createdAt: offers.createdAt,
       ownerId: offers.createdById,
       ownerName: authUsers.name,
-      ownerImage: authUsers.image,
     })
     .from(offers)
     .innerJoin(
@@ -180,10 +215,9 @@ export async function listOffersInbox(filters: OfferInboxFilters = {}): Promise<
     .limit(pageSize)
     .offset((page - 1) * pageSize);
 
-  const [requiresApproval, rounds, gravatarEnabled] = await Promise.all([
+  const [requiresApproval, rounds] = await Promise.all([
     workspaceRequiresOfferApproval(actor.workspaceId),
     rows.length ? loadApprovals(actor.workspaceId, rows.map((row) => row.id)) : Promise.resolve(new Map()),
-    getWorkspaceGravatarEnabled(actor.workspaceId),
   ]);
 
   const items: OfferInboxItem[] = rows.map((row) => {
@@ -208,10 +242,6 @@ export async function listOffersInbox(filters: OfferInboxFilters = {}): Promise<
       applicationId: row.applicationId,
       candidateId: row.candidateId,
       candidateName: `${row.first} ${row.last}`.trim(),
-      candidateAvatarUrl: row.candidateAvatarUrl,
-      candidateAvatarFallbackSrcs: candidateAvatarFallbackSrcs(row.candidateEmail, row.candidateGithubUrl, {
-        gravatarEnabled,
-      }),
       jobId: row.jobId,
       jobTitle: row.jobTitle,
       title: row.title,
@@ -230,21 +260,6 @@ export async function listOffersInbox(filters: OfferInboxFilters = {}): Promise<
       createdAt: row.createdAt.toISOString(),
       ownerId: row.ownerId,
       ownerName: row.ownerName,
-      ownerImage: row.ownerImage,
-      salaryAmount: row.salaryAmount,
-      currency: row.currency,
-      salaryPeriod: row.salaryPeriod,
-      hasEquity: Boolean(row.equity && row.equity.trim()),
-      startDate: row.startDate?.toISOString() ?? null,
-      approvalRound: history[0]
-        ? {
-            status: history[0].status,
-            requestedByName: history[0].requestedByName ?? null,
-            decidedByName: history[0].decidedByName ?? null,
-            requestedAt: history[0].createdAt,
-            decidedAt: history[0].decidedAt,
-          }
-        : null,
     };
   });
 

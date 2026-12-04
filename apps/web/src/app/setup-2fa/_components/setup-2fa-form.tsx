@@ -14,11 +14,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  CheckIcon,
+  SpinnerIcon,
   CopyIcon,
-  DownloadIcon,
-  LoaderCircleIcon,
-} from "lucide-react";
+  CheckIcon,
+  DownloadDuotoneIcon,
+} from "@/components/ui/icons/phosphor";
 
 type Step = "password" | "configure" | "done";
 
@@ -100,9 +100,9 @@ export function Setup2FAForm() {
   if (step === "done") {
     return (
       <div className="space-y-6">
-        <div className="flex items-start gap-3 rounded-xl border border-near-ink/20 bg-sage-wash/10 p-4">
-          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-near-ink/15">
-            <CheckIcon className="size-3 text-near-ink" />
+        <div className="flex items-start gap-3 rounded-xl border border-pine/20 bg-sage/10 p-4">
+          <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-pine/15">
+            <CheckIcon className="size-3 text-pine" />
           </span>
           <div className="space-y-1">
             <p className="text-sm font-medium">{t("active")}</p>
@@ -135,7 +135,7 @@ export function Setup2FAForm() {
             <Label htmlFor="2fa-pw">{t("password")}</Label>
             <Link
               href="/forgot-password"
-              className="text-xs font-medium text-muted-foreground transition hover:text-near-ink"
+              className="text-xs font-medium text-muted-foreground transition hover:text-pine"
             >
               {t("forgotPassword")}
             </Link>
@@ -172,7 +172,7 @@ export function Setup2FAForm() {
           onClick={handleEnable}
           disabled={!password || isPending}
         >
-          {isPending && <LoaderCircleIcon className="mr-1.5 size-4 animate-spin" />}
+          {isPending && <SpinnerIcon className="mr-1.5 size-4" />}
           {t("continue")}
         </Button>
       </div>
@@ -198,7 +198,7 @@ export function Setup2FAForm() {
       {/* Backup codes */}
       {backupCodes.length > 0 && (
         <div className="space-y-2">
-          <p className="text-small font-medium text-near-ink">
+          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             {t("backupCodes")}
           </p>
           <div className="grid grid-cols-2 gap-1 rounded-lg border bg-card p-2.5 font-mono text-xs">
@@ -224,7 +224,7 @@ export function Setup2FAForm() {
               className="h-7 text-xs"
               onClick={downloadBackupCodes}
             >
-              <DownloadIcon className="mr-1 size-3" />
+              <DownloadDuotoneIcon className="mr-1 size-3" />
               {t("download")}
             </Button>
           </div>
@@ -255,7 +255,7 @@ export function Setup2FAForm() {
             onClick={handleVerify}
             disabled={otp.length !== 6 || isPending}
           >
-            {isPending && <LoaderCircleIcon className="mr-1.5 size-3.5 animate-spin" />}
+            {isPending && <SpinnerIcon className="mr-1.5 size-3.5" />}
             {t("verify")}
           </Button>
         </div>

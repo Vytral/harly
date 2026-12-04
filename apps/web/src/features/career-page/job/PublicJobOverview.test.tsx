@@ -12,6 +12,8 @@ vi.mock("@/lib/public-urls", () => ({
   getPublicBoardBase: async (slug: string) => (slug === "acme" ? "" : `/board/${slug}`),
 }));
 
+import { defaultHiringComplianceSettings } from "@/features/compliance/config";
+
 import { PublicJobOverview } from "./PublicJobOverview";
 
 function detail(indexable: boolean) {
@@ -37,6 +39,7 @@ function detail(indexable: boolean) {
     },
     workspace: { name: "Acme", websiteUrl: null, logoUrl: null, slug: "acme" },
     config: { seo: { indexable }, theme: {}, process: [] },
+    compliance: defaultHiringComplianceSettings,
   };
 }
 

@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 
 import { getAuthBranding } from "@/features/auth/branding.server";
 import { isStaffEmailDeliveryConfigured } from "@/features/auth/login-methods.server";
-import { AuthCard, AuthShell, authShellLinkClassName } from "../_components/auth-shell";
+import { AuthShell, AuthCard } from "../_components/auth-shell";
 import { ForgotPasswordForm } from "./_components/forgot-password-form";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ export default async function ForgotPasswordPage() {
       rightSlot={
         <Link
           href="/login"
-          className={authShellLinkClassName}
+          className="font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           {t("back")}
         </Link>

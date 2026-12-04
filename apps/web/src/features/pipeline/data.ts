@@ -15,7 +15,6 @@ import {
 
 import { db } from "@harly/db";
 import {
-  activityEvents,
   aiEvaluations,
   applications,
   applicationStageHistory,
@@ -23,7 +22,6 @@ import {
   candidateReferrals,
   candidates,
   effectiveStageKind,
-  interviews,
   jobHiringTeam,
   jobs,
   jobStages,
@@ -93,12 +91,6 @@ export type PipelineApplication = {
   isFeaturedReferral: boolean;
   /** An offer on this application was accepted: it may be hired (step gate). */
   hasAcceptedOffer: boolean;
-  /** The next scheduled interview that has not started yet. */
-  nextInterviewAt: string | null;
-  /** A scheduled interview has ended and nobody recorded its outcome. */
-  interviewNeedsOutcome: boolean;
-  /** Newest activity on the application. */
-  lastActivityAt: string | null;
 };
 
 export type PipelineData =
@@ -463,49 +455,6 @@ export async function getPipelineData(
       .orderBy(asc(applications.pipelineOrder), desc(applications.appliedAt)),
   ]);
 
-  // Next interview, interviews waiting for an outcome and the last activity,
-  // one grouped query each for the job's applications.
-  const applicationIds = jobApplications.map((application) => application.id);
-  const [interviewRows, activityRows] = applicationIds.length
-    ? await Promise.all([
-        db
-          .select({
-            applicationId: interviews.applicationId,
-            nextAt: sql<Date | null>`min(${interviews.scheduledAt}) filter (where ${interviews.scheduledAt} > now())`.mapWith(
-              (value: string | Date | null) => (value === null ? null : new Date(value)),
-            ),
-            needsOutcome: sql<boolean>`bool_or(${interviews.scheduledAt} + make_interval(mins => ${interviews.durationMins}) <= now())`,
-          })
-          .from(interviews)
-          .where(
-            and(
-              eq(interviews.workspaceId, workspace.id),
-              inArray(interviews.applicationId, applicationIds),
-              eq(interviews.status, "scheduled"),
-            ),
-          )
-          .groupBy(interviews.applicationId),
-        db
-          .select({
-            applicationId: activityEvents.entityId,
-            lastAt: max(activityEvents.createdAt),
-          })
-          .from(activityEvents)
-          .where(
-            and(
-              eq(activityEvents.workspaceId, workspace.id),
-              eq(activityEvents.entityType, "application"),
-              inArray(activityEvents.entityId, applicationIds),
-            ),
-          )
-          .groupBy(activityEvents.entityId),
-      ])
-    : [[], []];
-  const interviewByApplication = new Map(interviewRows.map((row) => [row.applicationId, row]));
-  const lastActivityByApplication = new Map(
-    activityRows.map((row) => [row.applicationId, row.lastAt]),
-  );
-
   const candidateIds = Array.from(new Set(jobApplications.map((a) => a.candidateId)));
   const featuredReferralRows = candidateIds.length
     ? await db
@@ -562,12 +511,6 @@ export async function getPipelineData(
       lastStageMovedAt: application.lastStageMovedAt
         ? new Date(application.lastStageMovedAt).toISOString()
         : null,
-      nextInterviewAt: interviewByApplication.get(application.id)?.nextAt?.toISOString() ?? null,
-      interviewNeedsOutcome: interviewByApplication.get(application.id)?.needsOutcome === true,
-      lastActivityAt: (() => {
-        const at = lastActivityByApplication.get(application.id);
-        return at ? new Date(at).toISOString() : null;
-      })(),
     })),
     stages: stages.map(({ kind, ...stage }) => ({
       ...stage,

@@ -9,14 +9,7 @@ import { RelativeTime } from "@/lib/date-hydration";
 import { toast } from "@/lib/notification-island/toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
-import {
-  BanIcon,
-  ChevronDownIcon,
-  CircleAlertIcon,
-  CircleCheckIcon,
-  CircleXIcon,
-  ClockIcon,
-} from "lucide-react";
+import { CheckCircleIcon, XCircleIcon, ClockIcon, ProhibitIcon, CaretDownIcon, WarningCircleIcon } from "@/components/ui/icons/phosphor";
 
 import { cancelRunAction, getRunAction, listRunsAction, reassignRunApprovalAction, replayRunFromStepAction, resolveRunApprovalAction, resolveRunUncertainAction, retryRunAction } from "../actions";
 import {
@@ -26,7 +19,6 @@ import {
 import { actionMeta } from "./catalog";
 import { BuilderSelect } from "./inspector/BuilderSelect";
 import type { SerializedRun, SerializedRunStep } from "./types";
-import { automationRunTone } from "@/lib/status-tone";
 
 /**
  * Run history for a workflow: the latest runs with status badges, each
@@ -182,7 +174,7 @@ function RunRow({
           </p>
         </div>
         {run.error && <span className="truncate text-xs text-danger-rust">{run.error}</span>}
-        <ChevronDownIcon
+        <CaretDownIcon
           aria-hidden
           className={cn("size-3.5 shrink-0 text-soft-ink transition-transform", open && "rotate-180")}
         />
@@ -541,18 +533,18 @@ function StatusBadge({ status }: { status: string }) {
   const t = useTranslations("features.automations.runsTimeline");
   const reduceMotion = useReducedMotion();
   const statusMap: Record<string, { icon: typeof ClockIcon; tone: StatusPillTone; label: string }> = {
-    running: { icon: ClockIcon, tone: automationRunTone("running"), label: t("statusBadges.running") },
-    succeeded: { icon: CircleCheckIcon, tone: automationRunTone("succeeded"), label: t("statusBadges.succeeded") },
-    failed: { icon: CircleXIcon, tone: automationRunTone("failed"), label: t("statusBadges.failed") },
-    skipped: { icon: BanIcon, tone: automationRunTone("skipped"), label: t("statusBadges.skipped") },
-    dead_letter: { icon: CircleXIcon, tone: automationRunTone("dead_letter"), label: t("statusBadges.deadLetter") },
-    cancelled: { icon: BanIcon, tone: automationRunTone("cancelled"), label: t("statusBadges.cancelled") },
-    waiting: { icon: ClockIcon, tone: automationRunTone("waiting"), label: t("statusBadges.waiting") },
-    retrying: { icon: ClockIcon, tone: automationRunTone("retrying"), label: t("statusBadges.retrying") },
-    completed_with_warnings: { icon: CircleCheckIcon, tone: automationRunTone("completed_with_warnings"), label: t("statusBadges.completedWithWarnings") },
-    stopped: { icon: BanIcon, tone: automationRunTone("stopped"), label: t("statusBadges.stopped") },
-    uncertain: { icon: CircleXIcon, tone: automationRunTone("uncertain"), label: t("statusBadges.uncertain") },
-    queued: { icon: ClockIcon, tone: automationRunTone("queued"), label: t("statusBadges.queued") },
+    running: { icon: ClockIcon, tone: "info", label: t("statusBadges.running") },
+    succeeded: { icon: CheckCircleIcon, tone: "success", label: t("statusBadges.succeeded") },
+    failed: { icon: XCircleIcon, tone: "danger", label: t("statusBadges.failed") },
+    skipped: { icon: ProhibitIcon, tone: "neutral", label: t("statusBadges.skipped") },
+    dead_letter: { icon: XCircleIcon, tone: "danger", label: t("statusBadges.deadLetter") },
+    cancelled: { icon: ProhibitIcon, tone: "neutral", label: t("statusBadges.cancelled") },
+    waiting: { icon: ClockIcon, tone: "neutral", label: t("statusBadges.waiting") },
+    retrying: { icon: ClockIcon, tone: "info", label: t("statusBadges.retrying") },
+    completed_with_warnings: { icon: CheckCircleIcon, tone: "warning", label: t("statusBadges.completedWithWarnings") },
+    stopped: { icon: ProhibitIcon, tone: "neutral", label: t("statusBadges.stopped") },
+    uncertain: { icon: XCircleIcon, tone: "danger", label: t("statusBadges.uncertain") },
+    queued: { icon: ClockIcon, tone: "neutral", label: t("statusBadges.queued") },
   };
   const selected = statusMap[status] ?? { icon: ClockIcon, tone: "neutral" as const, label: status };
   const Icon = selected.icon;
@@ -579,9 +571,9 @@ function StatusBadge({ status }: { status: string }) {
 
 function StepStatus({ status }: { status: SerializedRunStep["status"] }) {
   const t = useTranslations("features.automations.runsTimeline");
-  if (status === "succeeded") return <CircleCheckIcon aria-label={t("stepStatus.succeeded")} className="size-4 text-success" />;
-  if (status === "failed") return <CircleXIcon aria-label={t("stepStatus.failed")} className="size-4 text-danger-rust" />;
-  if (status === "uncertain") return <CircleAlertIcon aria-label={t("stepStatus.uncertain")} className="size-4 text-danger-rust" />;
+  if (status === "succeeded") return <CheckCircleIcon aria-label={t("stepStatus.succeeded")} className="size-4 text-success" />;
+  if (status === "failed") return <XCircleIcon aria-label={t("stepStatus.failed")} className="size-4 text-danger-rust" />;
+  if (status === "uncertain") return <WarningCircleIcon aria-label={t("stepStatus.uncertain")} className="size-4 text-danger-rust" />;
   if (status === "waiting") return <ClockIcon aria-label={t("stepStatus.waiting")} className="size-4 text-warning" />;
   if (status === "running") return <span aria-label={t("stepStatus.running")} className="text-status-quiet-ink">…</span>;
   return <span aria-label={t("stepStatus.noStatus")} className="text-soft-ink">–</span>;

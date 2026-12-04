@@ -38,8 +38,8 @@ export default async function SetupPage() {
 
       <main className="flex flex-1 flex-col items-center justify-center px-6 pb-16 sm:px-8">
         <div className="auth-card-enter w-full max-w-sm">
-          <span className="inline-flex items-center gap-2 rounded-full bg-sage-wash/60 px-3 py-1 text-xs font-semibold text-sage-ink">
-            <span className="size-1.5 rounded-full bg-near-ink" />
+          <span className="inline-flex items-center gap-2 rounded-full bg-sage/60 px-3 py-1 text-xs font-semibold text-sage-ink">
+            <span className="size-1.5 rounded-full bg-pine" />
             {t("firstRun")}
           </span>
 
@@ -47,7 +47,7 @@ export default async function SetupPage() {
             {t("heading")}
           </h1>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            {t.rich("instructions", { code: (chunks) => <code className="rounded bg-soft-kraft px-1.5 py-0.5 font-mono text-[0.8em] text-foreground">{chunks}</code> })}
+            {t.rich("instructions", { code: (chunks) => <code className="rounded bg-kraft px-1.5 py-0.5 font-mono text-[0.8em] text-foreground">{chunks}</code> })}
           </p>
 
           <SetupClaimForm />

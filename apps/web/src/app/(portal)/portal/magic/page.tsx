@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 
 import { portalPrimaryButtonClass } from "@/features/portal/portal-form-ui";
-import { LanguageSelector } from "@/i18n/LanguageSelector";
 
 export const dynamic = "force-dynamic";
 
@@ -33,10 +32,7 @@ export default async function PortalMagicLinkPage({
     : (params.token ?? "");
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center bg-background px-6 py-12">
-      <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
-        <LanguageSelector variant="compact" />
-      </div>
+    <main className="flex min-h-screen items-center justify-center bg-background px-6 py-12">
       <div className="w-full max-w-sm space-y-6">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">

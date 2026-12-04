@@ -22,19 +22,26 @@ import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusPill } from "@/components/ui/status-pill";
-import { signatureTone, signerTone } from "@/lib/status-tone";
 import { createSignatureShareLink, remindSignatureRecipient } from "./actions";
 import { SignatureTimeline } from "./SignatureTimeline";
 import type { SignatureTimeline as Timeline } from "@/lib/esign/native/timeline";
 import { formatDate } from "./DocumentShared";
 import { RemoteSigningDisabledNote } from "./DocumentDetailDialogs";
 import {
-  isSignatureStatus,
+  SIGNATURE_STATUS_META,
+  SIGNER_STATE_META,
   type DocumentHubData,
   type DocumentListItem,
   type DocumentSignatureDetail,
   type DocumentSignerItem,
 } from "./shared";
+
+const TONE_TO_PILL = {
+  neutral: "neutral",
+  success: "success",
+  warning: "warning",
+  danger: "danger",
+} as const;
 
 type Translator = ReturnType<typeof useTranslations>;
 
@@ -132,6 +139,7 @@ function SignerRow({
   const t = useTranslations("features.documents.signatureStatusCard");
   const tLabels = useTranslations("labels.documents");
   const locale = useLocale();
+  const meta = SIGNER_STATE_META[signer.state];
   const detail = signerDetail(t, signer, locale);
   const done = signer.state === "signed";
   return (
@@ -156,7 +164,7 @@ function SignerRow({
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <p className="min-w-0 truncate text-[13.5px] font-medium text-near-ink">{signer.name}</p>
-          <StatusPill size="sm" tone={signerTone(signer.state)}>
+          <StatusPill size="sm" tone={TONE_TO_PILL[meta.tone]}>
             {tLabels(`signerState.${signer.state}`)}
           </StatusPill>
         </div>
@@ -209,7 +217,7 @@ export function SignatureStatusCard({
   const actions = useSignerActions(document);
   const tLabels = useTranslations("labels.documents");
   const locale = useLocale();
-  const statusKey = isSignatureStatus(document.signatureStatus) ? document.signatureStatus : "unsigned";
+  const statusKey = document.signatureStatus in SIGNATURE_STATUS_META ? document.signatureStatus : "unsigned";
   const status = document.signatureStatus;
   const provider = document.signatureProvider;
   const isNative = provider === "native";
@@ -218,7 +226,7 @@ export function SignatureStatusCard({
   const signers = signature?.signers ?? [];
   const canStart = canManage && !archived && (status === "unsigned" || status === "declined" || status === "expired");
   const signed = status === "signed";
-  const tone = signatureTone(statusKey);
+  const tone = status === "signed" ? "success" : status === "pending" ? "warning" : status === "unsigned" ? "neutral" : "danger";
 
   return (
     <Card data-slot="signature-status-card" className="gap-4">
@@ -228,7 +236,7 @@ export function SignatureStatusCard({
             <LockKeyhole className="size-4 text-soft-ink" />
             {t("title")}
           </span>
-          <StatusPill size="sm" tone={tone}>
+          <StatusPill size="sm" tone={TONE_TO_PILL[tone]}>
             {tLabels(`signatureStatus.${statusKey}`)}
           </StatusPill>
         </CardTitle>

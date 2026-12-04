@@ -4,17 +4,17 @@
  * server-only imports.
  */
 
-/** Labels live in `labels.documents.requestStatus.<status>`; tones in `lib/status-tone.ts`. */
-export const DOCUMENT_REQUEST_STATUSES = [
-  "pending",
-  "submitted",
-  "accepted",
-  "declined",
-  "waived",
-  "cancelled",
-] as const;
+/** Labels live in `labels.documents.requestStatus.<status>`. */
+export const DOCUMENT_REQUEST_STATUS_META = {
+  pending: { className: "bg-status-quiet text-status-quiet-ink" },
+  submitted: { className: "bg-warning-clay/10 text-warning-clay" },
+  accepted: { className: "bg-sage-wash text-success-olive" },
+  declined: { className: "bg-danger-rust/10 text-danger-rust" },
+  waived: { className: "bg-status-quiet text-status-quiet-ink" },
+  cancelled: { className: "bg-status-quiet text-status-quiet-ink" },
+} as const;
 
-export type DocumentRequestStatus = (typeof DOCUMENT_REQUEST_STATUSES)[number];
+export type DocumentRequestStatus = keyof typeof DOCUMENT_REQUEST_STATUS_META;
 
 export type DocumentSignatureStatus = "unsigned" | "pending" | "signed" | "declined" | "expired";
 

@@ -9,17 +9,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
-import {
-  taskPriorityTone,
-  taskStatusTone,
-  TONE_CSS_COLOR,
-  TONE_DOT_CLASS,
-  TONE_TEXT_CLASS,
-} from "@/lib/status-tone";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { PersonLink } from "@/components/people/PersonLink";
 import {
@@ -39,32 +31,38 @@ export const STATUS_ICON: Record<TaskStatus, LucideIcon> = {
   canceled: XCircle,
 };
 
-/** Status icon colour, from the shared status tones (DESIGN.md). */
 export const STATUS_COLOR: Record<TaskStatus, string> = {
-  pending: TONE_TEXT_CLASS[taskStatusTone("pending")],
-  in_progress: TONE_TEXT_CLASS[taskStatusTone("in_progress")],
-  completed: TONE_TEXT_CLASS[taskStatusTone("completed")],
-  canceled: TONE_TEXT_CLASS[taskStatusTone("canceled")],
+  pending: "text-muted-foreground",
+  in_progress: "text-clay",
+  completed: "text-success-olive",
+  canceled: "text-muted-foreground",
+};
+
+export const STATUS_DOT: Record<TaskStatus, string> = {
+  pending: "bg-muted-foreground/40",
+  in_progress: "bg-clay",
+  completed: "bg-primary",
+  canceled: "bg-muted-foreground/40",
 };
 
 /** Column top-accent colour, for at-a-glance board scanning. */
 export const STATUS_ACCENT: Record<TaskStatus, string> = {
-  pending: TONE_CSS_COLOR[taskStatusTone("pending")],
-  in_progress: TONE_CSS_COLOR[taskStatusTone("in_progress")],
-  completed: TONE_CSS_COLOR[taskStatusTone("completed")],
-  canceled: TONE_CSS_COLOR[taskStatusTone("canceled")],
+  pending: "var(--ink-soft)",
+  in_progress: "var(--clay)",
+  completed: "var(--primary)",
+  canceled: "var(--ink-soft)",
 };
 
-/** Priority as text + dot in its tone. Due dates carry no colour unless overdue. */
-export function priorityStyle(priority: TaskPriority): { dot: string; text: string } {
-  const tone = taskPriorityTone(priority);
-  return { dot: TONE_DOT_CLASS[tone], text: TONE_TEXT_CLASS[tone] };
-}
-
-/** Selected priority option in the create and edit dialogs. */
-export function priorityOptionClass(priority: TaskPriority): string {
-  return cn("border-current/40", TONE_TEXT_CLASS[taskPriorityTone(priority)]);
-}
+/** Priority carries urgency through colour , muted → slate → clay → rust. */
+export const PRIORITY: Record<
+  TaskPriority,
+  { dot: string; text: string; spine: string }
+> = {
+  low: { dot: "bg-quiet-mist", text: "text-soft-ink", spine: "transparent" },
+  medium: { dot: "bg-slate-info", text: "text-slate-info", spine: "var(--slate-info)" },
+  high: { dot: "bg-clay", text: "text-clay", spine: "var(--clay)" },
+  urgent: { dot: "bg-rust", text: "text-rust", spine: "var(--rust)" },
+};
 
 // ── shared mutation handlers passed down to rows + cards ─────────────────────
 
@@ -105,10 +103,10 @@ export function urgencyOf(iso: string | null, todayStart: string): UrgencyKey {
 export const URGENCY_ORDER: UrgencyKey[] = ["overdue", "today", "week", "later", "none"];
 
 export const URGENCY_DOT: Record<UrgencyKey, string> = {
-  overdue: TONE_DOT_CLASS.danger,
-  today: TONE_DOT_CLASS.warning,
-  week: TONE_DOT_CLASS.info,
-  later: TONE_DOT_CLASS.neutral,
+  overdue: "bg-danger-rust",
+  today: "bg-warning-clay",
+  week: "bg-slate-info",
+  later: "bg-quiet-mist",
   none: "bg-quiet-mist/60",
 };
 
@@ -126,17 +124,17 @@ export function RelativeDate({
   const locale = useLocale();
   // Reading the clock is impure, so it lives in useMemo (not the render body).
   const view = useMemo(() => {
-    if (!iso) return { label: t("noDate"), cls: "text-faint-ink", dot: "bg-quiet-mist/60" };
+    if (!iso) return { label: t("noDate"), cls: "text-quiet-mist", dot: "bg-quiet-mist/60" };
     const dateKey = taskDateKey(iso);
-    if (!dateKey) return { label: t("noDate"), cls: "text-faint-ink", dot: "bg-quiet-mist/60" };
+    if (!dateKey) return { label: t("noDate"), cls: "text-quiet-mist", dot: "bg-quiet-mist/60" };
     const d = new Date(`${dateKey}T12:00:00`);
     const label = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(d);
     if (closed) return { label, cls: "text-soft-ink", dot: "bg-quiet-mist" };
     const today = currentTaskDateKey();
-    if (dateKey < today) return { label, cls: TONE_TEXT_CLASS.danger, dot: TONE_DOT_CLASS.danger };
-    // The priority carries the colour on a row; a date is only red once it is
-    // overdue (DESIGN.md, Status colour). Today reads in ink, not clay.
-    if (dateKey === today) return { label, cls: "text-near-ink", dot: "bg-near-ink" };
+    if (dateKey < today) return { label, cls: "text-danger-rust", dot: "bg-danger-rust" };
+    if (dateKey === today) return { label, cls: "text-warning-clay", dot: "bg-warning-clay" };
+    const daysAway = Math.round((Date.parse(`${dateKey}T00:00:00`) - Date.parse(`${today}T00:00:00`)) / DAY);
+    if (daysAway <= 2) return { label, cls: "text-warning-clay", dot: "bg-warning-clay" };
     return { label, cls: "text-soft-ink", dot: "bg-quiet-mist" };
   }, [closed, iso, locale, t]);
 
@@ -150,68 +148,6 @@ export function RelativeDate({
       <span aria-hidden className={cn("size-1.5 rounded-full", view.dot)} />
       {view.label}
     </span>
-  );
-}
-
-/**
- * What a task is about, as one quiet line of links: "Priya Nair · Senior
- * Frontend Engineer · Interview". No per-row icons, and no "Application" chip:
- * every candidate task is about an application, so it carried no information.
- */
-export function TaskContextLine({ task, className }: { task: TaskItem; className?: string }) {
-  const t = useTranslations("features.tasks.taskRow");
-  const parts: React.ReactNode[] = [];
-  if (task.candidateName) {
-    // The candidate is a person, so they get their face (DESIGN.md, People).
-    const avatar = (
-      <UserAvatar
-        name={task.candidateName}
-        src={task.candidateAvatarUrl}
-        fallbackSrcs={task.candidateAvatarFallbackSrcs}
-        size="sm"
-        className="size-4 text-[7px]"
-      />
-    );
-    parts.push(
-      task.candidateId ? (
-        <Link
-          key="candidate"
-          href={`/dashboard/candidates/${task.candidateId}`}
-          className="inline-flex items-center gap-1.5 hover:text-near-ink hover:underline"
-        >
-          {avatar}
-          {task.candidateName}
-        </Link>
-      ) : (
-        <span key="candidate" className="inline-flex items-center gap-1.5">
-          {avatar}
-          {task.candidateName}
-        </span>
-      ),
-    );
-  }
-  if (task.jobTitle) {
-    parts.push(
-      task.jobId ? (
-        <Link key="job" href={`/dashboard/jobs/${task.jobId}`} className="min-w-0 truncate hover:text-near-ink hover:underline">
-          {task.jobTitle}
-        </Link>
-      ) : (
-        <span key="job" className="min-w-0 truncate">{task.jobTitle}</span>
-      ),
-    );
-  }
-  if (task.interviewId) parts.push(<span key="interview">{t("interview")}</span>);
-  if (parts.length === 0) return null;
-  return (
-    <p className={cn("flex min-w-0 flex-wrap items-center gap-x-1.5 text-caption text-soft-ink", className)}>
-      {parts.map((part, index) => (
-        <span key={index} className="inline-flex min-w-0 items-center gap-x-1.5">
-          {index > 0 ? <span aria-hidden className="text-faint-ink">·</span> : null}
-          {part}
-        </span>
-      ))}
-    </p>
   );
 }
 

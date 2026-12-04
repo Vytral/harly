@@ -33,10 +33,10 @@ export function PortalStageProgress({
   function segmentFill(idx: number): string | null {
     if (hired) return "bg-success-olive";
     if (currentIdx < 0 || idx > currentIdx) return null;
-    if (idx < currentIdx) return "bg-foreground";
+    if (idx < currentIdx) return "bg-near-ink";
     if (status === "rejected") return "bg-danger-rust";
     if (status === "withdrawn") return "bg-soft-ink";
-    return "bg-chartreuse-signal";
+    return "bg-lime";
   }
 
   return (
@@ -72,13 +72,13 @@ export function PortalStageProgress({
       </div>
 
       {!compact ? (
-        <ol className="mt-3 hidden gap-1.5 sm:flex" aria-hidden="true">
+        <ol className="mt-2.5 hidden gap-1.5 sm:flex" aria-hidden="true">
           {steps.map((step, idx) => (
             <li
               key={step.id}
               className={cn(
-                "min-w-0 flex-1 truncate text-[12px] leading-tight",
-                idx === currentIdx ? "font-semibold text-foreground" : idx < currentIdx ? "text-foreground/80" : "text-soft-ink",
+                "min-w-0 flex-1 truncate text-caption",
+                idx === currentIdx ? "font-semibold text-near-ink" : idx < currentIdx ? "text-near-ink" : "text-soft-ink",
               )}
               title={step.label}
             >

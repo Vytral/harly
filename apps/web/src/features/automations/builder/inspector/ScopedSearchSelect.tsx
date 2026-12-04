@@ -3,9 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
-import {
-  ChevronDownIcon,
-} from "lucide-react";
+import { CaretDownIcon } from "@/components/ui/icons/phosphor";
 import {
   Command,
   CommandEmpty,
@@ -159,7 +157,7 @@ export function ScopedSearchSelect({
           <span className={cn("truncate", !selected && "text-soft-ink")}>
             {selected ? selected.label : value || placeholder}
           </span>
-          <ChevronDownIcon className="size-3.5 text-soft-ink" />
+          <CaretDownIcon className="size-3.5 text-soft-ink" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--radix-popover-trigger-width) p-0">

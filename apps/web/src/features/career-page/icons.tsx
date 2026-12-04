@@ -80,15 +80,17 @@ export function careerIcon(name: string | undefined | null): LucideIcon | null {
 export function CareerIcon({
   name,
   className,
+  strokeWidth = 1.8,
   style,
 }: {
   name: string | undefined | null;
   className?: string;
+  strokeWidth?: number;
   style?: React.CSSProperties;
 }) {
   const Icon = careerIcon(name);
   if (!Icon) return null;
   // createElement (not <Icon/>) so the lint rule doesn't read this as deriving a
   // component during render , Icon is a stable registry reference.
-  return createElement(Icon, { className, style });
+  return createElement(Icon, { className, strokeWidth, style });
 }

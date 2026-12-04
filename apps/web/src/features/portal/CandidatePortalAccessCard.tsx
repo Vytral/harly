@@ -2,11 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { KeyRound } from "lucide-react";
 
 import { issueCandidatePortalCodeAction } from "@/features/portal/admin-actions";
 import { Button } from "@/components/ui/button";
-import { IconTile } from "@/components/ui/icon-tile";
 import { toast } from "@/lib/notification-island/toast";
 
 type Issued = { kind: "access" | "reset"; url: string; expiresAt: string };
@@ -45,17 +43,14 @@ export function CandidatePortalAccessCard({ candidateId }: { candidateId: string
   return (
     <section
       aria-labelledby={`portal-access-${candidateId}`}
-      className="rounded-[var(--radius-card)] bg-card px-5 py-4 shadow-[var(--shadow-card)]"
+      className="rounded-xl border bg-card p-4"
     >
-      <div className="flex items-center gap-2.5">
-        <IconTile icon={KeyRound} />
-        <div className="min-w-0">
-          <h3 id={`portal-access-${candidateId}`} className="text-title font-semibold text-near-ink">
-            {t("title")}
-          </h3>
-          <p className="text-small text-soft-ink">{t("description")}</p>
-        </div>
-      </div>
+      <h3 id={`portal-access-${candidateId}`} className="text-sm font-semibold">
+        {t("title")}
+      </h3>
+      <p className="mt-1 text-xs text-muted-foreground">
+        {t("description")}
+      </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button size="sm" variant="outline" disabled={pending} onClick={() => issue("access")}>
           {t("createAccessLink")}

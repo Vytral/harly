@@ -44,7 +44,7 @@ function Column({
         className="flex items-center gap-2 rounded-[var(--radius-inner)] bg-card-inset px-3 py-2"
         style={{ borderTopColor: STATUS_ACCENT[status], borderTopWidth: 2 }}
       >
-        <Icon className={cn("size-4 shrink-0", STATUS_COLOR[status])} />
+        <Icon className={cn("size-4 shrink-0", STATUS_COLOR[status])} strokeWidth={2} />
         <h2 className="truncate text-sm font-semibold">{tStatus(status)}</h2>
         <span className="rounded-full bg-muted px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
           {tasks.length}
@@ -67,8 +67,9 @@ function Column({
         )}
       >
         {tasks.length === 0 ? (
-          <div className="flex flex-col items-center gap-1.5 py-6 text-center">
-            <p className="text-caption text-soft-ink">
+          <div className="flex flex-1 flex-col items-center justify-center gap-1.5 py-12 text-center">
+            <Icon className="size-5 text-muted-foreground/40" strokeWidth={1.5} />
+            <p className="text-xs text-muted-foreground">
               {isOver ? t("dropHere") : t("dragCardHere")}
             </p>
           </div>

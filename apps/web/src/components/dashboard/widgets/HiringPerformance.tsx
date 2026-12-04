@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { BarChart3, TrendingDown, TrendingUp } from "lucide-react";
 
 import {
@@ -12,11 +12,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { HiringPerformance as PerfData } from "@/features/dashboard/widgets";
-import { StatusPill } from "@/components/ui/status-pill";
+import { cn } from "@/lib/utils";
 import { Tile } from "./primitives";
-import { TrendChart, type TrendSeries } from "@/features/reports/charts";
-import { CardHeader } from "@/components/ui/card";
-import { EmptyState } from "@/components/ui/empty-state";
+import { PerformanceChart } from "./PerformanceChart";
 
 type ChartMetric = "applications" | "interviews" | "hires";
 
@@ -28,30 +26,7 @@ export function HiringPerformance({
   className?: string;
 }) {
   const t = useTranslations("shell.hiringPerformance");
-  const locale = useLocale();
   const [metric, setMetric] = useState<ChartMetric>("applications");
-
-  // One bar per local day, labelled in the UI locale (the same chart as Reports).
-  const chartSeries: TrendSeries[] = useMemo(() => {
-    const day = new Intl.DateTimeFormat(locale, { timeZone: "UTC", month: "short", day: "numeric" });
-    const long = new Intl.DateTimeFormat(locale, { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
-    const toDate = (key: string) => {
-      const [y, m, d] = key.split("-").map(Number);
-      return new Date(Date.UTC(y, m - 1, d));
-    };
-    return [
-      {
-        key: metric,
-        label: t(metric),
-        color: "var(--chart-1)",
-        points: data.series[metric].map((p) => ({
-          label: day.format(toDate(p.key)),
-          sub: long.format(toDate(p.key)),
-          value: p.value,
-        })),
-      },
-    ];
-  }, [data.series, metric, locale, t]);
 
   const kpis = [
     { key: "applications", ...data.metrics.applications },
@@ -69,12 +44,13 @@ export function HiringPerformance({
 
   return (
     <Tile className={className}>
-      <CardHeader
-        className="pt-5"
-        icon={BarChart3}
-        title={t("title")}
-        description={empty ? undefined : t("period")}
-        action={
+      <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-5">
+        <h2 className="flex items-center gap-2.5 text-[15px] font-semibold tracking-[-0.01em] text-near-ink">
+          <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow">
+            <BarChart3 className="size-4" strokeWidth={1.8} />
+          </span>
+          {t("title")}
+        </h2>
         <div className="flex items-center gap-2">
           {empty ? null : (
             <Select
@@ -94,13 +70,9 @@ export function HiringPerformance({
             </Select>
           )}
         </div>
-        }
-      />
+      </div>
 
       <div className="grid gap-5 px-5 pb-5 pt-4 2xl:grid-cols-[minmax(260px,0.9fr)_1.3fr]">
-        {/* Two roomy tiles per row: the label may wrap to two lines (long in
-            Spanish or German) instead of truncating, and the comparison period
-            is said once under the title rather than in every tile. */}
         <div className="grid grid-cols-2 gap-3">
           {kpis.map((kpi) => {
             // A null value or delta means "no data" (for example, no offers were
@@ -111,30 +83,50 @@ export function HiringPerformance({
             return (
               <div
                 key={kpi.key}
-                className="flex min-w-0 flex-col justify-between gap-2 rounded-[var(--radius-inner)] bg-card-inset px-4 py-3.5"
+                className="rounded-[var(--radius-inner)] bg-card-inset p-4"
               >
-                <p className="line-clamp-2 text-caption font-medium text-pretty text-soft-ink">
+                <p className="truncate text-[12.5px] font-medium text-soft-ink">
                   {t(kpi.key)}
                 </p>
-                <div className="flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
-                  <p className="font-display text-[28px] leading-none tabular-nums text-near-ink">
-                    {empty || kpi.value == null
-                      ? "—"
-                      : kpi.isRate
-                        ? `${kpi.value}%`
-                        : kpi.value}
-                  </p>
+                <p className="font-display mt-1.5 text-[28px] leading-none tabular-nums text-near-ink">
+                  {empty || kpi.value == null
+                    ? "—"
+                    : kpi.isRate
+                      ? `${kpi.value}%`
+                      : kpi.value}
+                </p>
+                <p
+                  className={cn(
+                    "mt-1 flex items-center gap-1 text-xs font-medium",
+                    !hasDelta
+                      ? "text-soft-ink"
+                      : up
+                        ? "text-success-olive"
+                        : "text-danger-rust",
+                  )}
+                >
                   {hasDelta ? (
-                    <StatusPill tone={up ? "success" : "danger"} size="sm" icon={up ? TrendingUp : TrendingDown}>
-                      <span className="tabular-nums">
-                        {up ? "+" : ""}
-                        {kpi.deltaPct}
-                        {kpi.isRate ? "pp" : "%"}
-                      </span>
-                      <span className="sr-only"> {t("vsPrevious")}</span>
-                    </StatusPill>
+                    up ? (
+                      <TrendingUp className="size-3.5" strokeWidth={1.8} />
+                    ) : (
+                      <TrendingDown className="size-3.5" strokeWidth={1.8} />
+                    )
                   ) : null}
-                </div>
+                  {hasDelta ? (
+                    <>
+                      {up ? "+" : ""}
+                      {kpi.deltaPct}
+                      {kpi.isRate ? "pp" : "%"}
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                  {empty ? null : (
+                    <span className="font-normal text-soft-ink">
+                      {t("vsPrevious")}
+                    </span>
+                  )}
+                </p>
               </div>
             );
           })}
@@ -142,17 +134,17 @@ export function HiringPerformance({
 
         <div className="flex min-w-0 items-center">
           {empty ? (
-            <EmptyState
-              variant="filtered"
-              className="w-full py-8"
-              icon={BarChart3}
-              title={t("emptyTitle")}
-              description={t("emptyText")}
-            />
-          ) : (
-            <div className="w-full min-w-0">
-              <TrendChart series={chartSeries} />
+            <div className="flex min-h-[184px] w-full flex-col items-center justify-center gap-2 rounded-[var(--radius-inner)] bg-warm-paper px-6 py-8 text-center">
+              <BarChart3 className="size-5 text-quiet-mist" strokeWidth={1.6} />
+              <p className="text-[14px] font-medium text-near-ink">
+                {t("emptyTitle")}
+              </p>
+              <p className="max-w-[34ch] text-pretty text-[13px] text-soft-ink">
+                {t("emptyText")}
+              </p>
             </div>
+          ) : (
+            <PerformanceChart points={data.series[metric]} ariaLabel={t("trend")} />
           )}
         </div>
       </div>

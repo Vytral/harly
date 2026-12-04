@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, BrainCircuit } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 
 import { AiButton } from "@/components/ui/AiButton";
@@ -112,7 +112,7 @@ export function InterviewBriefSheet({
             {brief.redFlags.length > 0 ? (
               <div className="rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-3 dark:border-amber-900/50 dark:bg-amber-950/30">
                 <div className="mb-1.5 flex items-center gap-1.5 font-medium text-amber-700 dark:text-amber-400">
-                  <AlertTriangle className="size-3.5 shrink-0" />
+                  <AlertTriangle className="size-3.5 shrink-0" strokeWidth={2} />
                   {t("watchFor")}
                 </div>
                 <ul className="space-y-1 text-amber-700/90 dark:text-amber-400/80">
@@ -128,6 +128,9 @@ export function InterviewBriefSheet({
           </div>
         ) : (
           <div className="flex flex-col items-center gap-3 py-12 text-center">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+              <BrainCircuit className="size-5" strokeWidth={1.8} />
+            </span>
             <p className="max-w-[240px] text-sm text-muted-foreground">
               {t("emptyState")}
             </p>

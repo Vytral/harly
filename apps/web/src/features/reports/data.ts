@@ -5,7 +5,6 @@ import { getRolePolicy, requirePermission } from "@/features/workspaces/permissi
 import {
   getHireStats,
   getHiringKpis,
-  getDailySeries,
   getMonthlyCounts,
   getPopulationCounts,
   getSourceEffectiveness,
@@ -15,7 +14,6 @@ import {
 } from "./canonical";
 import { normalizeReportRange, reportRangeLabel, type ReportRangeDays } from "./ranges";
 import { assertUnrestrictedReportsActor, type ReportsActor } from "./scope";
-import { bucketTrend, trendBucketFor, type TrendBucket, type TrendPointData } from "./trend";
 import {
   monthLabel,
   percentChange,
@@ -100,11 +98,6 @@ export type ReportsData = {
   applicationsByMonth: MonthlyPoint[];
   /** Trailing 12 calendar months, in the workspace time zone. */
   hiresByMonth: MonthlyPoint[];
-  /**
-   * The trend chart: the selected window exactly, in buckets sized to it
-   * (`./trend`). Its sums equal the Applications and Hires tiles.
-   */
-  trend: { bucket: TrendBucket; points: TrendPointData[] };
   /** Workspace-wide funnel for applications received in range. */
   funnel: FunnelStage[];
   sources: SourceRow[];
@@ -142,7 +135,7 @@ export async function loadReportsData({
   const trailing = trailingMonths(12, timeZone, now);
   const trailingWindow: ReportWindow = trailing.window;
 
-  const [population, kpis, priorKpis, hireStats, funnel, sources, applicationMonths, hireMonths, applicationDays, hireDays] =
+  const [population, kpis, priorKpis, hireStats, funnel, sources, applicationMonths, hireMonths] =
     await Promise.all([
       getPopulationCounts(workspaceId),
       getHiringKpis({ workspaceId, window }),
@@ -152,10 +145,7 @@ export async function loadReportsData({
       getSourceEffectiveness({ workspaceId, window }),
       getMonthlyCounts({ workspaceId, window: trailingWindow }, "applications"),
       getMonthlyCounts({ workspaceId, window: trailingWindow }, "hires"),
-      getDailySeries({ workspaceId, window }, "applications"),
-      getDailySeries({ workspaceId, window }, "hires"),
     ]);
-  const trendBucket = trendBucketFor(rangeDays);
 
   const toMonthly = (counts: Map<string, number>): MonthlyPoint[] =>
     trailing.keys.map((key) => ({
@@ -184,7 +174,6 @@ export async function loadReportsData({
     },
     applicationsByMonth: toMonthly(applicationMonths),
     hiresByMonth: toMonthly(hireMonths),
-    trend: { bucket: trendBucket, points: bucketTrend(applicationDays, hireDays, trendBucket) },
     funnel: funnel.stages.map((stage) => ({
       kind: stage.kind,
       name: stage.label,

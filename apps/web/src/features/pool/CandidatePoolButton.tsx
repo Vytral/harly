@@ -7,9 +7,7 @@ import { toast } from "@/lib/notification-island/toast";
 
 import { addToPoolAction, removeFromPoolAction } from "@/features/pool/actions";
 import { Button } from "@/components/ui/button";
-import {
-  BookmarkIcon,
-} from "lucide-react";
+import { BookmarkSimpleIcon } from "@/components/ui/icons/phosphor";
 import { cn } from "@/lib/utils";
 
 type CandidatePoolButtonProps = {
@@ -74,12 +72,12 @@ export function CandidatePoolButton({
     >
       {inPool ? (
         <>
-          <BookmarkIcon className="size-4 fill-current" />
+          <BookmarkSimpleIcon className="size-4 fill-current" />
           {size !== "icon" && <span className="ml-1.5">{t("labelInPool")}</span>}
         </>
       ) : (
         <>
-          <BookmarkIcon className="size-4" />
+          <BookmarkSimpleIcon className="size-4" />
           {size !== "icon" && <span className="ml-1.5">{t("labelAdd")}</span>}
         </>
       )}

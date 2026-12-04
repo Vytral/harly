@@ -21,16 +21,6 @@ import { BuilderSelect } from "./BuilderSelect";
 import { ScopedSearchSelect } from "./ScopedSearchSelect";
 import { useDebouncedCommit } from "./use-debounced-commit";
 import { builderFieldClass } from "../field-styles";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { TimeSelect } from "@/components/ui/time-select";
 import { DocumentItemsEditor } from "../DocumentItemsEditor";
 import { DocumentAttachmentsEditor } from "../DocumentAttachmentsEditor";
 import { SignatureRecipientsEditor } from "../SignatureRecipientsEditor";
@@ -1240,28 +1230,24 @@ function ConfigFieldEditor({
             disabled={binding?.kind === "trigger" || binding?.kind === "output"}
           />
         )}
-        {/* An action picker: it always shows the prompt and appends the pick. */}
-        <Select value="" onValueChange={appendVariable} disabled={Boolean(binding && binding.kind !== "literal")}>
-          <SelectTrigger
-            size="sm"
-            aria-label={t("insertVariableInto", { label: field.label })}
-            className="mt-1.5 w-full text-caption"
-          >
-            <SelectValue placeholder={t("insertVariable")} />
-          </SelectTrigger>
-          <SelectContent position="popper" className="max-h-72 max-w-[min(420px,calc(100vw-24px))]">
-            {Array.from(new Set(TEMPLATE_VARIABLES.map((variable) => variable.group))).map((group) => (
-              <SelectGroup key={group}>
-                <SelectLabel>{tVars(`groups.${group}`)}</SelectLabel>
-                {TEMPLATE_VARIABLES.filter((variable) => variable.group === group).map((variable) => (
-                  <SelectItem key={variable.key} value={variable.key} className="text-caption">
-                    {tVars(`variables.${variable.labelKey}`)} · {`{{${variable.key}}}`}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            ))}
-          </SelectContent>
-        </Select>
+        <select
+          aria-label={t("insertVariableInto", { label: field.label })}
+          value=""
+          disabled={Boolean(binding && binding.kind !== "literal")}
+          onChange={(event) => appendVariable(event.target.value)}
+          className="mt-1.5 h-8 w-full rounded-lg border border-border bg-pure-snow px-2 text-[11px] text-soft-ink outline-none focus:border-foreground/40 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <option value="">{t("insertVariable")}</option>
+          {Array.from(new Set(TEMPLATE_VARIABLES.map((variable) => variable.group))).map((group) => (
+            <optgroup key={group} label={tVars(`groups.${group}`)}>
+              {TEMPLATE_VARIABLES.filter((variable) => variable.group === group).map((variable) => (
+                <option key={variable.key} value={variable.key}>
+                  {tVars(`variables.${variable.labelKey}`)} · {`{{${variable.key}}}`}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
         <div className="mt-1.5">
           <BindingPicker graph={graph} nodeId={nodeId} value={binding} onChange={onChange} />
         </div>
@@ -1417,15 +1403,15 @@ function DelayFields({
         <>
           <label className="block">
             <span className="mb-1 block text-xs font-medium text-foreground">{t("localTime")}</span>
-            <TimeSelect
-              aria-label={t("localTime")}
+            <input
+              type="time"
               value={node.localTime ?? "09:00"}
-              onChange={(localTime) => onChangeNode({
+              onChange={(event) => onChangeNode({
                 ...node,
-                localTime,
+                localTime: event.target.value,
                 ...(!node.timeZone ? { timeZone: defaultTimeZone } : {}),
               })}
-              className="text-xs"
+              className={inputClass}
             />
           </label>
           <label className="block">

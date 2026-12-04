@@ -124,17 +124,17 @@ export function PortalFooter({
             <CookiePreferencesButton className="hover:text-foreground" />
           </div>
 
-          {/* Powered by Harly, unless the workspace removed Harly branding */}
+          {/* Powered by Harly */}
           {hideHarlyBranding ? null : (
-            <a
-              href="https://github.com/Vytral/harly"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <span className="font-medium">{t("poweredBy")}</span>
-              <span className="font-display font-semibold text-foreground">Harly</span>
-            </a>
+          <a
+            href="https://github.com/Vytral/harly"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <span className="font-medium">{t("poweredBy")}</span>
+            <span className="font-display font-semibold text-foreground">Harly</span>
+          </a>
           )}
         </div>
       </div>

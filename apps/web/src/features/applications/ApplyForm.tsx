@@ -53,6 +53,14 @@ import { Button } from "@/components/ui/button";
 import { CaptchaWidget } from "@/components/CaptchaWidget";
 import { HoneypotField } from "@/components/HoneypotField";
 import type { CaptchaProvider } from "@/lib/captcha";
+import { HiringNotices } from "@/features/compliance/HiringNotices";
+import type { ResolvedNotice } from "@/features/compliance/config";
+import {
+  parseSelfIdAnswers,
+  SELF_ID_CONSENT_FIELD,
+  type SelfIdForm,
+} from "@/features/compliance/self-id-form";
+import { SelfIdentificationFields } from "@/features/applications/SelfIdentificationFields";
 
 const initialState: ApplyJobActionState = {
   status: "idle",
@@ -80,6 +88,12 @@ type ApplyFormProps = {
   legalBasePath?: string;
   /** ISO country of the job, used as the phone field's starting country. */
   phoneCountry?: string | null;
+  /** Company name used in the voluntary self-identification wording. */
+  companyName?: string;
+  /** Voluntary self-identification questions, when the job asks them. */
+  selfIdForm?: SelfIdForm | null;
+  /** Hiring notices placed on the application form. */
+  notices?: ResolvedNotice[];
 };
 
 type TextField =
@@ -698,6 +712,9 @@ export function ApplyForm({
   legalPages = null,
   legalBasePath = "/legal",
   phoneCountry = null,
+  companyName = "",
+  selfIdForm = null,
+  notices = [],
 }: ApplyFormProps) {
   const t = useTranslations("features.applications.applyForm");
   const tStorage = useTranslations("labels.storageValidation");
@@ -756,6 +773,7 @@ export function ApplyForm({
   const [isUploadingResume, setIsUploadingResume] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [consentGiven, setConsentGiven] = useState(false);
+  const [selfIdErrors, setSelfIdErrors] = useState<Record<string, string[]>>({});
   const [consentError, setConsentError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmittingForm, setIsSubmittingForm] = useState(false);
@@ -847,7 +865,9 @@ export function ApplyForm({
 
   function focusField(field: string) {
     const form = formRef.current;
-    const element = form?.elements.namedItem(field);
+    const named = form?.elements.namedItem(field);
+    // Radio groups come back as a list; focus their first option.
+    const element = named instanceof RadioNodeList ? named[0] : named;
 
     if (element instanceof HTMLElement) {
       // Smooth-scroll the offending field into view before focusing, so the
@@ -972,6 +992,22 @@ export function ApplyForm({
     dispatch({ type: "SET_EDUCATION_ERRORS", errors: nextEducationErrors });
     dispatch({ type: "SET_EXPERIENCE_ERRORS", errors: nextExperienceErrors });
 
+    // The optional self-identification, checked with the same rules the server applies.
+    let nextSelfIdErrors: Record<string, string[]> = {};
+    if (selfIdForm && formRef.current) {
+      const data = new FormData(formRef.current);
+      const result = parseSelfIdAnswers(selfIdForm, (field) => data.get(field));
+      if (!result.ok) {
+        nextSelfIdErrors = {
+          [result.field ?? SELF_ID_CONSENT_FIELD]: [
+            result.error === "consentRequired" ? t("selfId.consentRequired") : t("selfId.invalidAnswer"),
+          ],
+        };
+      }
+    }
+    setSelfIdErrors(nextSelfIdErrors);
+    const firstSelfIdError = Object.keys(nextSelfIdErrors)[0];
+
     const firstError = Object.keys(nextErrors)[0];
     const firstQuestionError = Object.keys(nextQuestionErrors)[0];
     const firstEducationError = Object.keys(nextEducationErrors)[0];
@@ -981,7 +1017,8 @@ export function ApplyForm({
       firstError ||
       firstQuestionError ||
       firstEducationError ||
-      firstExperienceError
+      firstExperienceError ||
+      firstSelfIdError
     ) {
       focusField(
         focusTargetForField(firstError) ??
@@ -991,7 +1028,9 @@ export function ApplyForm({
             : undefined) ??
           (firstExperienceError
             ? `experience-company-${firstExperienceError}`
-            : ""),
+            : undefined) ??
+          firstSelfIdError ??
+          "",
       );
       return false;
     }
@@ -1360,7 +1399,8 @@ export function ApplyForm({
         : undefined) ??
       (firstExperienceError
         ? `experience-company-${firstExperienceError}`
-        : undefined);
+        : undefined) ??
+      (state.selfIdErrors ? Object.keys(state.selfIdErrors)[0] : undefined);
 
     if (firstError) {
       focusField(firstError);
@@ -1375,7 +1415,7 @@ export function ApplyForm({
           style={{ backgroundColor: "var(--board-primary)" }}
           aria-hidden
         >
-          <Check className="size-6" />
+          <Check className="size-6" strokeWidth={2.5} />
         </span>
         <p className="mt-4 text-xs font-medium uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
           {t("success.eyebrow")}
@@ -1901,7 +1941,7 @@ export function ApplyForm({
                         style={{ backgroundColor: "var(--board-primary)" }}
                         aria-hidden
                       >
-                        <Check className="size-3 stroke-[2.5]" />
+                        <Check className="size-3" strokeWidth={3} />
                       </span>
                       {resumeFile.name} ({formatFileSize(resumeFile.size)})
                     </p>
@@ -1935,7 +1975,7 @@ export function ApplyForm({
                       }}
                       aria-hidden
                     >
-                      <UploadCloud className="size-5" />
+                      <UploadCloud className="size-5" strokeWidth={1.6} />
                     </span>
                     <p className="text-sm text-zinc-700 dark:text-zinc-300">
                       {isDragging
@@ -1969,7 +2009,7 @@ export function ApplyForm({
                       }}
                       aria-hidden
                     >
-                      <Upload className="size-[18px]" />
+                      <Upload className="size-[18px]" strokeWidth={1.8} />
                     </span>
                     <div>
                       <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
@@ -2003,7 +2043,7 @@ export function ApplyForm({
                       style={{ backgroundColor: "var(--board-primary)" }}
                       aria-hidden
                     >
-                      <Check className="size-3 stroke-[2.5]" />
+                      <Check className="size-3" strokeWidth={3} />
                     </span>
                     {resumeFile.name} ({formatFileSize(resumeFile.size)})
                   </p>
@@ -2028,7 +2068,7 @@ export function ApplyForm({
                         color: "var(--board-primary)",
                       }}
                     >
-                      <Paperclip className="size-4" />
+                      <Paperclip className="size-4" strokeWidth={2} />
                       {isDragging ? t("resume.dropHere") : t("resume.uploadFile")}
                     </span>
                     <span className="text-sm text-zinc-500 dark:text-zinc-400">
@@ -2176,7 +2216,7 @@ export function ApplyForm({
                 </FieldLabel>
                 <div className="relative mt-1.5">
                   <InputIcon>
-                    <MapPin className="size-4" />
+                    <MapPin className="size-4" strokeWidth={1.8} />
                   </InputIcon>
                   <input
                     name="address"
@@ -2257,7 +2297,7 @@ export function ApplyForm({
                         onClick={addEducationEntry}
                         className={secondaryButtonClass}
                       >
-                        <Plus className="size-4" />
+                        <Plus className="size-4" strokeWidth={2} />
                         {t("profile.addEducation")}
                       </button>
                     </div>
@@ -2293,7 +2333,7 @@ export function ApplyForm({
                         onClick={addExperienceEntry}
                         className={secondaryButtonClass}
                       >
-                        <Plus className="size-4" />
+                        <Plus className="size-4" strokeWidth={2} />
                         {t("profile.addExperience")}
                       </button>
                     </div>
@@ -2328,7 +2368,7 @@ export function ApplyForm({
                   onClick={() => setShowLinks(true)}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3.5 py-2 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800/50"
                 >
-                  <Plus className="size-4" />
+                  <Plus className="size-4" strokeWidth={2} />
                   {t("links.add")}
                 </button>
               ) : (
@@ -2418,7 +2458,7 @@ export function ApplyForm({
                       <p className={hintClass}>{t("links.websiteExample")}</p>
                       <div className="relative mt-1.5">
                         <InputIcon>
-                          <Globe className="size-4" />
+                          <Globe className="size-4" strokeWidth={1.8} />
                         </InputIcon>
                         <input
                           name="websiteUrl"
@@ -2627,6 +2667,27 @@ export function ApplyForm({
             </section>
           ) : null}
 
+          {selfIdForm ? (
+            <SelfIdentificationFields
+              form={selfIdForm}
+              companyName={companyName}
+              errors={{ ...(state.selfIdErrors ?? {}), ...selfIdErrors }}
+              onChange={(field) =>
+                setSelfIdErrors((current) => {
+                  if (!(field in current)) return current;
+                  const next = { ...current };
+                  delete next[field];
+                  return next;
+                })
+              }
+              flat={true}
+              cardClassName={""}
+              inputClassName={input}
+            />
+          ) : null}
+
+          <HiringNotices notices={notices} />
+
           {captchaSiteKey ? (
             <div className="flex justify-center">
               <CaptchaWidget provider={captchaProvider} siteKey={captchaSiteKey} resetKey={captchaResetKey} />
@@ -2682,7 +2743,7 @@ export function ApplyForm({
                 ? t("submit.submitting")
                 : t("submit.submit")}
             {!isSubmittingForm && !isPending ? (
-              <Send className="size-4" />
+              <Send className="size-4" strokeWidth={2} />
             ) : null}
           </button>
         </>
@@ -2724,7 +2785,7 @@ export function ApplyForm({
                     style={{ backgroundColor: "var(--board-primary)" }}
                     aria-hidden
                   >
-                    <Check className="size-3 stroke-[2.5]" />
+                    <Check className="size-3" strokeWidth={3} />
                   </span>
                   {t("resume.uploaded", {
                     name: resumeFile.name,
@@ -2753,7 +2814,7 @@ export function ApplyForm({
                     }}
                     aria-hidden
                   >
-                    <UploadCloud className="size-5" />
+                    <UploadCloud className="size-5" strokeWidth={1.8} />
                   </span>
                   <p className="text-sm text-zinc-700 dark:text-zinc-300">
                     {isDragging
@@ -2936,7 +2997,7 @@ export function ApplyForm({
                     onClick={() => setShowLinks(true)}
                     className={`inline-flex items-center gap-1.5 ${rBtnLg} border border-zinc-200 px-3.5 py-2 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800/50`}
                   >
-                    <Plus className="size-4" />
+                    <Plus className="size-4" strokeWidth={2} />
                     {t("links.add")}
                   </button>
                 ) : (
@@ -3018,7 +3079,7 @@ export function ApplyForm({
                         </FieldLabel>
                         <div className="relative mt-1.5">
                           <InputIcon>
-                            <Globe className="size-4" />
+                            <Globe className="size-4" strokeWidth={1.8} />
                           </InputIcon>
                           <input
                             name="websiteUrl"
@@ -3077,7 +3138,7 @@ export function ApplyForm({
                         onClick={addEducationEntry}
                         className={secondaryButtonClass}
                       >
-                        <Plus className="size-4" />
+                        <Plus className="size-4" strokeWidth={2} />
                         {t("profile.addEducation")}
                       </button>
                     </div>
@@ -3113,7 +3174,7 @@ export function ApplyForm({
                         onClick={addExperienceEntry}
                         className={secondaryButtonClass}
                       >
-                        <Plus className="size-4" />
+                        <Plus className="size-4" strokeWidth={2} />
                         {t("profile.addExperience")}
                       </button>
                     </div>
@@ -3279,6 +3340,27 @@ export function ApplyForm({
               </div>
             </section>
           ) : null}
+
+          {selfIdForm ? (
+            <SelfIdentificationFields
+              form={selfIdForm}
+              companyName={companyName}
+              errors={{ ...(state.selfIdErrors ?? {}), ...selfIdErrors }}
+              onChange={(field) =>
+                setSelfIdErrors((current) => {
+                  if (!(field in current)) return current;
+                  const next = { ...current };
+                  delete next[field];
+                  return next;
+                })
+              }
+              flat={false}
+              cardClassName={card}
+              inputClassName={input}
+            />
+          ) : null}
+
+          <HiringNotices notices={notices} />
 
           {captchaSiteKey ? (
             <div className="flex justify-center">

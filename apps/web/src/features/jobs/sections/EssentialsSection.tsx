@@ -6,7 +6,6 @@ import { DepartmentCombobox } from "../DepartmentCombobox";
 import { MAX_JOB_OPENINGS } from "../lifecycle-constants";
 import { validThroughToDateInput } from "../valid-through";
 import { FieldBox, fieldBoxControlClassName, fieldBoxSelectTriggerClassName } from "@/components/ui/field-box";
-import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -153,9 +152,10 @@ export function EssentialsSection({
       ) : null}
 
       <FieldBox label={t("postingExpires")} htmlFor="validThrough" hint={t("postingExpiresHint")}>
-        <DatePicker
+        <Input
           id="validThrough"
           name="validThrough"
+          type="date"
           defaultValue={validThroughToDateInput(job?.validThrough, workspaceTimeZone)}
           className={fieldBoxControlClassName}
         />

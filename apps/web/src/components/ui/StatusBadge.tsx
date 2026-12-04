@@ -1,54 +1,70 @@
+import type { ApplicationOutcome } from "@harly/db/stage-kind";
 import { useTranslations } from "next-intl";
 
-import { StatusPill, type StatusPillSize } from "@/components/ui/status-pill";
+import { Badge } from "@/components/ui/badge";
 import { useApplicationStatusLabel } from "@/features/pipeline/use-labels";
-import { isApplicationOutcome } from "@/lib/stage-visuals";
-import { applicationTone, jobTone } from "@/lib/status-tone";
+import { isApplicationOutcome, type StageTone } from "@/lib/stage-visuals";
 
-/**
- * Chip for an application's terminal outcome (hired, rejected, withdrawn).
- * An active application renders nothing, since its stage already says where
- * it is, unless `showActive` asks for the chip (the candidate page names the
- * state of the application next to the person).
- */
+type BadgeVariant = React.ComponentProps<typeof Badge>["variant"];
+
+const toneVariant: Record<StageTone, BadgeVariant> = {
+  neutral: "secondary",
+  progress: "info",
+  success: "success",
+  danger: "danger",
+  quiet: "neutral",
+};
+
+const applicationStatusVariant: Record<ApplicationOutcome, BadgeVariant> = {
+  active: "success",
+  hired: "success",
+  rejected: "danger",
+  withdrawn: "neutral",
+};
+
+const jobStatusMap: Record<string, { variant: BadgeVariant; labelKey: "draft" | "open" | "closed" }> = {
+  draft: { variant: "neutral", labelKey: "draft" },
+  open: { variant: "success", labelKey: "open" },
+  closed: { variant: "warning", labelKey: "closed" },
+};
+
+/** Badge variant for a tone; shared so every stage or outcome badge agrees. */
+export function toneBadgeVariant(tone: StageTone): BadgeVariant {
+  return toneVariant[tone];
+}
+
 export function ApplicationStatusBadge({
   status,
-  size,
   className,
-  showActive = false,
 }: {
   status: string;
-  size?: StatusPillSize;
   className?: string;
+  /** Accepted for callers that ask for the active chip; active always shows here. */
   showActive?: boolean;
 }) {
   const label = useApplicationStatusLabel();
-  if (!isApplicationOutcome(status)) return null;
-  const tone = status === "active" && showActive ? "success" : applicationTone(status);
-  if (!tone) return null;
+  if (!isApplicationOutcome(status)) {
+    return <Badge variant="neutral" className={className}>{status}</Badge>;
+  }
   return (
-    <StatusPill tone={tone} size={size} className={className}>
+    <Badge variant={applicationStatusVariant[status]} className={className}>
       {label(status)}
-    </StatusPill>
+    </Badge>
   );
 }
 
-const JOB_STATUS_LABEL_KEYS = { draft: "draft", open: "open", closed: "closed" } as const;
-
 export function JobStatusBadge({
   status,
-  size,
   className,
 }: {
   status: string;
-  size?: StatusPillSize;
   className?: string;
 }) {
   const t = useTranslations("ui.statusBadge");
-  const labelKey = JOB_STATUS_LABEL_KEYS[status as keyof typeof JOB_STATUS_LABEL_KEYS];
+  const entry = jobStatusMap[status];
   return (
-    <StatusPill tone={jobTone(status)} size={size} className={className}>
-      {labelKey ? t(labelKey) : status}
-    </StatusPill>
+    <Badge variant={entry?.variant ?? "neutral"} className={className}>
+      {entry ? t(entry.labelKey) : status}
+    </Badge>
   );
 }

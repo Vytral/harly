@@ -13,16 +13,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import {
-  Bell,
-  ChevronRightIcon,
-  Filter,
-  GitBranch,
-  ListChecks,
+  CaretRightIcon,
   PlusIcon,
-  Trash2Icon,
-  Workflow,
-  type LucideIcon,
-} from "lucide-react";
+  TrashIcon,
+  LightningIcon,
+  MagicWandDuotoneIcon,
+} from "@/components/ui/icons/phosphor";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 import {
@@ -30,28 +26,13 @@ import {
   deleteWorkflowAction,
   toggleWorkflowAction,
 } from "./actions";
-import {
-  templateCopy,
-  WORKFLOW_TEMPLATES,
-  type WorkflowTemplate,
-  type WorkflowTemplateCategory,
-} from "./builder/templates";
-import { IconTile } from "@/components/ui/icon-tile";
-
-const CATEGORY_ICON: Record<WorkflowTemplateCategory, LucideIcon> = {
-  Notification: Bell,
-  Triage: Filter,
-  Pipeline: GitBranch,
-  Onboarding: ListChecks,
-};
+import { templateCopy, WORKFLOW_TEMPLATES, type WorkflowTemplate } from "./builder/templates";
 import { describeGraphWorkflow, describeWorkflow, graphActionCount } from "./builder/preview";
 import { triggerMeta } from "./builder/catalog";
 import type { SerializedWorkflow } from "./builder/types";
 import { restoreAtIndex } from "./list-restore";
 import { PendingApprovalsPanel } from "./PendingApprovalsPanel";
 import type { PendingWorkflowApproval } from "./data";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { StatusPill } from "@/components/ui/status-pill";
 
 export function AutomationsManager({
   initialWorkflows,
@@ -134,28 +115,28 @@ export function AutomationsManager({
     });
   }
 
+  if (isEmpty && !showTemplates) {
+    return <EmptyState onShowTemplates={() => setShowTemplates(true)} />;
+  }
+
   return (
     <div className="w-full">
       <Header
         count={workflows.length}
-        showBrowse={!isEmpty && !showTemplates}
         onCreate={() => setShowTemplates(true)}
       />
 
       <PendingApprovalsPanel initialApprovals={initialApprovals} />
 
-      {/* With no recipe yet, the starter recipes are the page: pick one or start from scratch. */}
-      {isEmpty || showTemplates ? (
+      {showTemplates && (
         <TemplateGallery
           onPick={fromTemplate}
-          onClose={isEmpty ? undefined : () => setShowTemplates(false)}
+          onClose={() => setShowTemplates(false)}
           pending={pending}
-          empty={isEmpty}
         />
-      ) : null}
+      )}
 
-      {isEmpty ? null : (
-      <Card className="mt-5 gap-0 divide-y divide-hairline overflow-hidden py-0">
+      <Card className="mt-6 gap-0 divide-y divide-hairline overflow-hidden py-0">
         {workflows.map((w, i) => (
           <WorkflowCard
             key={w.id}
@@ -168,7 +149,6 @@ export function AutomationsManager({
           />
         ))}
       </Card>
-      )}
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
@@ -190,27 +170,29 @@ export function AutomationsManager({
   );
 }
 
-function Header({ count, showBrowse, onCreate }: { count: number; showBrowse: boolean; onCreate: () => void }) {
+function Header({ count, onCreate }: { count: number; onCreate: () => void }) {
   const t = useTranslations("features.automations.AutomationsManager");
   return (
-    <PageHeader
-      title={t("title")}
-      meta={count > 0 ? t("recipeCount", { count }) : undefined}
-      actions={
-      <>
-        {showBrowse ? (
-          <Button type="button" variant="outline" onClick={onCreate}>
-            {t("browseTemplates")}
-          </Button>
-        ) : null}
-        <Button asChild>
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="font-display text-[28px] leading-tight text-near-ink">
+          {t("title")}
+        </h1>
+        <p className="mt-1 text-sm text-soft-ink">
+          {t("countSummary", { count })}
+        </p>
+      </div>
+      <div className="flex items-center gap-2">
+        <Button asChild variant="outline">
           <Link href={"/dashboard/automations/new" as Route}>
             <PlusIcon className="size-4" /> {t("startFromScratch")}
           </Link>
         </Button>
-      </>
-      }
-    />
+        <Button type="button" onClick={onCreate}>
+          <MagicWandDuotoneIcon className="size-4" /> {t("templates")}
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -242,12 +224,6 @@ function WorkflowCard({
   const actionCount = graph ? graphActionCount(graph) : workflow.actions.length;
   const canToggle = workflow.status === "published" || workflow.status === "paused";
 
-  // Live is success, edits waiting to be published need our action, the rest is neutral.
-  const statusTone = workflow.hasUnpublishedChanges
-    ? "warning"
-    : workflow.status === "published"
-      ? "success"
-      : "neutral";
   const statusLabel = workflow.hasUnpublishedChanges
     ? t("status.editsPending")
     : workflow.status === "published"
@@ -267,13 +243,32 @@ function WorkflowCard({
         href={`/dashboard/automations/${workflow.id}` as Route}
         className="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
       >
+        <span
+          className={cn(
+            "grid size-9 shrink-0 place-items-center rounded-[var(--radius-btn)] border transition-colors",
+            workflow.enabled
+              ? "border-transparent bg-chartreuse-signal text-chartreuse-ink"
+              : "border-hairline bg-pure-snow text-soft-ink",
+          )}
+        >
+          <LightningIcon className="size-4" />
+        </span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-body font-medium text-near-ink">{workflow.name}</span>
-            <StatusPill tone={statusTone}>{statusLabel}</StatusPill>
+            <span className="truncate text-sm font-semibold text-near-ink">{workflow.name}</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-soft-kraft px-2 py-0.5 text-[11px] font-medium text-near-ink">
+              <span
+                aria-hidden
+                className={cn(
+                  "size-1.5 rounded-full",
+                  workflow.status === "published" ? "bg-success-olive" : "bg-quiet-mist",
+                )}
+              />
+              {statusLabel}
+            </span>
           </span>
-          <span className="mt-0.5 line-clamp-1 block text-small text-soft-ink">{nl}</span>
-          <span className="mt-1 block text-xs text-faint-ink">
+          <span className="mt-0.5 line-clamp-1 block text-[13px] text-soft-ink">{nl}</span>
+          <span className="mt-1 block text-xs text-quiet-mist">
             {t.rich("workflowMeta", {
               trigger: meta.label,
               count: actionCount,
@@ -293,7 +288,7 @@ function WorkflowCard({
         aria-label={t("deleteLabel", { name: workflow.name })}
         className="inline-flex size-8 items-center justify-center rounded-full text-soft-ink transition-colors hover:bg-soft-kraft hover:text-danger-rust focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink disabled:opacity-50"
       >
-        <Trash2Icon className="size-4" />
+        <TrashIcon className="size-4" />
       </button>
       <Switch
         checked={workflow.enabled}
@@ -301,7 +296,54 @@ function WorkflowCard({
         disabled={disabled || !canToggle}
         aria-label={workflow.enabled ? t("disableLabel") : t("enableLabel")}
       />
-      <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-faint-ink" />
+      <CaretRightIcon aria-hidden className="size-4 shrink-0 text-quiet-mist" />
+    </div>
+  );
+}
+
+function EmptyState({ onShowTemplates }: { onShowTemplates: () => void }) {
+  const t = useTranslations("features.automations.AutomationsManager");
+  const choice =
+    "group flex w-full items-center gap-4 rounded-[var(--radius-card)] bg-card p-4 text-left shadow-[var(--shadow-card)] transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink";
+  return (
+    <div className="mx-auto w-full max-w-2xl space-y-4 py-6">
+      <div className="flex items-start gap-4 rounded-[var(--radius-card)] bg-lime-wash p-5">
+        <span className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-btn)] bg-pure-snow text-near-ink">
+          <MagicWandDuotoneIcon className="size-5" />
+        </span>
+        <div>
+          <h1 className="font-display text-xl text-near-ink">
+            {t("emptyTitle")}
+          </h1>
+          <p className="mt-1.5 max-w-md text-sm leading-relaxed text-soft-ink">
+            {t.rich("emptyBody", {
+              b: (chunks) => (
+                <strong className="font-medium text-near-ink">{chunks}</strong>
+              ),
+            })}
+          </p>
+        </div>
+      </div>
+      <button type="button" onClick={onShowTemplates} className={choice}>
+        <span className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
+          <MagicWandDuotoneIcon className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-near-ink">{t("chooseTemplate")}</span>
+          <span className="mt-0.5 block text-[13px] text-soft-ink">{t("chooseTemplateHint")}</span>
+        </span>
+        <CaretRightIcon aria-hidden className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
+      </button>
+      <Link href={"/dashboard/automations/new" as Route} className={choice}>
+        <span className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
+          <PlusIcon className="size-5" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold text-near-ink">{t("startFromScratch")}</span>
+          <span className="mt-0.5 block text-[13px] text-soft-ink">{t("buildOwnHint")}</span>
+        </span>
+        <CaretRightIcon aria-hidden className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
+      </Link>
     </div>
   );
 }
@@ -310,43 +352,27 @@ function TemplateGallery({
   onPick,
   onClose,
   pending,
-  empty,
 }: {
   onPick: (t: WorkflowTemplate) => void;
-  /** Omitted while there is no recipe: the gallery is then the page's content. */
-  onClose?: () => void;
+  onClose: () => void;
   pending: boolean;
-  empty: boolean;
 }) {
   const t = useTranslations("features.automations.AutomationsManager");
   const tl = useTranslations("labels.automations");
   return (
-    <Card className="mt-5 gap-3 p-5">
-      <div
-        className={cn(
-          "flex items-center justify-between gap-3",
-          // The empty page opens on Harly's lime wash, as the first screen always has.
-          empty && "-mx-2 -mt-2 rounded-[var(--radius-inner)] bg-lime-wash px-3 py-3",
-        )}
-      >
-        <div className="flex min-w-0 items-center gap-3">
-          <IconTile icon={Workflow} size={empty ? "lg" : "md"} />
-          <div className="min-w-0">
-            <h2 className="text-title font-semibold text-near-ink">
-              {empty ? t("noRecipesTitle") : t("starterRecipes")}
-            </h2>
-            <p className="mt-0.5 text-small text-soft-ink">
-              {empty
-                ? t.rich("emptyBody", { b: (chunks) => <strong className="font-medium text-near-ink">{chunks}</strong> })
-                : t("pickTemplateHint")}
-            </p>
-          </div>
+    <Card className="mt-6 gap-3 p-5">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-near-ink">
+            {t("starterRecipes")}
+          </h2>
+          <p className="mt-0.5 text-[13px] text-soft-ink">
+            {t("pickTemplateHint")}
+          </p>
         </div>
-        {onClose ? (
-          <Button type="button" variant="soft" size="sm" onClick={onClose}>
-            {t("close")}
-          </Button>
-        ) : null}
+        <Button type="button" variant="soft" size="sm" onClick={onClose}>
+          {t("close")}
+        </Button>
       </div>
       <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
         {WORKFLOW_TEMPLATES.map((template) => {
@@ -359,16 +385,19 @@ function TemplateGallery({
             disabled={pending}
             className="group flex items-center gap-3 rounded-[var(--radius-inner)] p-3 text-left transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink disabled:opacity-60"
           >
-            {/* The category's glyph: it differs per recipe kind, so it carries meaning. */}
-            <IconTile icon={CATEGORY_ICON[template.category]} size="sm" className="self-start" />
+            <span className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
+              <LightningIcon className="size-4" />
+            </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-body font-medium text-near-ink">{copy.name}</span>
-              <span className="block text-caption text-faint-ink">{copy.category}</span>
-              <span className="mt-0.5 line-clamp-2 block text-small text-soft-ink">
+              <span className="block text-[11px] font-medium uppercase tracking-wider text-quiet-mist">
+                {copy.category}
+              </span>
+              <span className="block text-sm font-semibold text-near-ink">{copy.name}</span>
+              <span className="mt-0.5 line-clamp-2 block text-[13px] leading-snug text-soft-ink">
                 {copy.description}
               </span>
             </span>
-            <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-faint-ink transition-transform group-hover:translate-x-0.5" />
+            <CaretRightIcon aria-hidden className="size-4 shrink-0 text-quiet-mist transition-transform group-hover:translate-x-0.5" />
           </button>
           );
         })}

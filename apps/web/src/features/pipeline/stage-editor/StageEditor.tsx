@@ -180,7 +180,11 @@ export function StageEditor({
           {state.loaded ? (
             <>
               {active.length === 0 ? (
-                <EmptyState variant="inline" title={t("noActiveStagesDescription")} />
+                <EmptyState
+                  compact
+                  title={t("noActiveStages")}
+                  description={t("noActiveStagesDescription")}
+                />
               ) : (
                 <DndContext
                   sensors={sensors}

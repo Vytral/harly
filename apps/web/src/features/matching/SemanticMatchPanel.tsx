@@ -19,14 +19,14 @@ import { EmptyState } from "@/components/ui/empty-state";
 import {
   TargetIcon,
   UserPlusIcon,
-} from "lucide-react";
+} from "@/components/ui/icons/phosphor";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { duration, easing, resolveTransition } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 function matchTone(pct: number) {
-  if (pct >= 75) return "text-near-ink";
-  if (pct >= 55) return "text-warning-clay";
+  if (pct >= 75) return "text-pine";
+  if (pct >= 55) return "text-clay";
   return "text-muted-foreground";
 }
 
@@ -100,7 +100,7 @@ export function SemanticMatchPanel({
       <div className="flex items-start justify-between gap-3">
         <div>
           <h3 className="flex items-center gap-2 font-semibold tracking-tight">
-            <TargetIcon className="size-4 text-near-ink" />
+            <TargetIcon className="size-4 text-pine" />
             {t("title")}
           </h3>
           <p className="mt-1 text-sm text-muted-foreground">

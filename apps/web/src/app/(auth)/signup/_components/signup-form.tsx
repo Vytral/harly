@@ -13,8 +13,6 @@ import {
   EyeOffIcon,
   GoogleIcon,
 } from "../../_components/auth-methods";
-import { cn } from "@/lib/utils";
-import { authEyeButtonClassName, authInputClassName, authLabelClassName, authPrimaryButtonClassName } from "@/components/ui/auth-fields";
 
 export function SignupForm({
   googleEnabled = false,
@@ -130,7 +128,7 @@ export function SignupForm({
         <div>
           <label
             htmlFor="password"
-            className={authLabelClassName}
+            className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
           >
             {t("password")}
           </label>
@@ -143,12 +141,12 @@ export function SignupForm({
               value={password}
               onChange={(e) => { setPassword(e.target.value); setError(null); }}
               placeholder={t("minLengthPlaceholder")}
-              className={cn(authInputClassName, "pr-10")}
+              className="auth-field w-full border-0 border-b border-input bg-transparent pb-2.5 pr-10 text-base md:text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
             />
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className={authEyeButtonClassName}
+              className="absolute right-0 top-0 text-muted-foreground transition-colors hover:text-foreground"
               aria-label={showPassword ? t("hidePassword") : t("showPassword")}
             >
               {showPassword ? <EyeOffIcon /> : <EyeIcon />}
@@ -159,7 +157,7 @@ export function SignupForm({
         <div>
           <label
             htmlFor="confirm-password"
-            className={authLabelClassName}
+            className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
           >
             {t("confirmPassword")}
           </label>
@@ -172,12 +170,12 @@ export function SignupForm({
               value={confirmPassword}
               onChange={(e) => { setConfirmPassword(e.target.value); setError(null); }}
               placeholder={t("repeatPlaceholder")}
-              className={cn(authInputClassName, "pr-10")}
+              className="auth-field w-full border-0 border-b border-input bg-transparent pb-2.5 pr-10 text-base md:text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
             />
             <button
               type="button"
               onClick={() => setShowConfirm((v) => !v)}
-              className={authEyeButtonClassName}
+              className="absolute right-0 top-0 text-muted-foreground transition-colors hover:text-foreground"
               aria-label={showConfirm ? t("hidePassword") : t("showPassword")}
             >
               {showConfirm ? <EyeOffIcon /> : <EyeIcon />}
@@ -191,7 +189,7 @@ export function SignupForm({
           type="submit"
           autoComplete="off"
           disabled={isBusy || !canSubmit ? true : undefined}
-          className={authPrimaryButtonClassName}
+          className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--pine-strong)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
         >
           {pending === "email" ? (
             <>
@@ -206,7 +204,7 @@ export function SignupForm({
 
       {googleEnabled ? (
         <>
-          <div className="flex items-center gap-4 text-caption text-soft-ink">
+          <div className="flex items-center gap-4 text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
             <div className="h-px flex-1 bg-border" />
             {t("or")}
             <div className="h-px flex-1 bg-border" />
@@ -254,7 +252,7 @@ function Field({
     <div>
       <label
         htmlFor={id}
-        className={authLabelClassName}
+        className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
       >
         {label}
       </label>
@@ -267,7 +265,7 @@ function Field({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={cn(authInputClassName, "mt-2")}
+        className="auth-field mt-2 w-full border-0 border-b border-input bg-transparent pb-2.5 text-base md:text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
       />
     </div>
   );

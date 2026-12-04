@@ -11,7 +11,7 @@ import { getTranslations } from "next-intl/server";
 export default async function JobEditLoading() {
   const t = await getTranslations("jobs.list");
   return (
-    <div aria-busy="true" className="flex h-dvh w-full flex-col overflow-hidden bg-warm-paper">
+    <div aria-busy="true" className="flex h-dvh w-full flex-col overflow-hidden bg-paper">
       <span className="sr-only">{t("loading")}</span>
 
       <header className="relative z-40 flex h-14 shrink-0 items-center gap-3 border-b border-hairline bg-pure-snow/80 px-3">

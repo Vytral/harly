@@ -126,11 +126,10 @@ test.describe("candidate-to-hire native signing flow", () => {
     await moveTo("Interview", STAGE_IDS[2]);
 
     // Schedule the interview through the dashboard dialog, not by inserting an
-    // interview row. At an Interview stage with nothing booked, scheduling is
-    // the header's next step. Date/time are local browser values, picked with
-    // the date picker (keyboard: today + 2 days) and the time select.
+    // interview row. Date/time are local browser values, picked with the date
+    // picker (keyboard: today + 2 days) and the time select.
     const scheduleButton = page
-      .getByRole("button", { name: "Schedule interview", exact: true })
+      .getByRole("button", { name: "Schedule", exact: true })
       .last();
     await expect(scheduleButton).toBeVisible();
     await scheduleButton.click();

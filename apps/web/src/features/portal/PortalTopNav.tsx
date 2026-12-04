@@ -10,13 +10,13 @@ import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { spring } from "@/lib/motion";
 import {
-  BellIcon,
-  BriefcaseIcon,
-  CircleUserIcon,
-  FileTextIcon,
   HouseIcon,
-} from "lucide-react";
-import { CountBadge } from "@/components/dashboard/CountBadge";
+  BellIcon,
+  UserCircleIcon,
+  BriefcaseIcon,
+  FileTextIcon,
+} from "@/components/ui/icons/phosphor";
+import { headerCornerBadge, headerRoundButton } from "@/components/dashboard/header-styles";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,13 +25,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-/**
- * The portal's round header buttons (bell, avatar): translucent white at rest,
- * solid white when hovered, open or on their page.
- */
-const portalRoundButton =
-  "relative inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-pure-snow/60 text-near-ink/80 transition-colors duration-150 ease-out hover:bg-pure-snow hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink data-[state=open]:bg-pure-snow data-[state=open]:text-near-ink";
 
 type PortalTopNavProps = {
   orgName: string;
@@ -196,10 +189,10 @@ export function PortalTopNav({
             <Link
               href={"/portal/notifications" as Route}
               aria-label={unread > 0 ? t("unreadNotifications", { count: unread }) : t("notifications")}
-              className={cn(portalRoundButton, "max-md:hidden", isActive(pathname, "/portal/notifications") && "bg-pure-snow text-near-ink")}
+              className={cn(headerRoundButton, "max-md:hidden", isActive(pathname, "/portal/notifications") && "bg-pure-snow text-near-ink")}
             >
               <BellIcon className="size-[18px]" />
-              <CountBadge count={unread} placement="corner" />
+              {unread > 0 ? <span className={headerCornerBadge}>{unread > 99 ? "99+" : unread}</span> : null}
             </Link>
 
             <DropdownMenu>
@@ -224,7 +217,7 @@ export function PortalTopNav({
                 <DropdownMenuSeparator />
                 <DropdownMenuItem asChild>
                   <Link href={"/portal/profile" as Route}>
-                    <CircleUserIcon className="size-4" />
+                    <UserCircleIcon className="size-4" />
                     {t("profilePrivacy")}
                   </Link>
                 </DropdownMenuItem>

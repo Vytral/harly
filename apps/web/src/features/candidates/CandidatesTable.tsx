@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { Route } from "next";
 import {
-  BookmarkIcon,
   CheckCircle2,
   Download,
   Mail,
@@ -66,22 +65,22 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { StatusPill } from "@/components/ui/status-pill";
-import { FILTER_ALL } from "@/components/ui/data-table";
+import { FILTER_ALL } from "@/components/ui/FilterPill";
 import {
   BulkAction,
   BulkActionBar,
-  DataTableCard,
+  DirectoryCard,
   FilterBar,
   FilterChip,
   FilterCountButton,
   SearchPill,
   TotalLine,
-  ToggleChip,
-  dataTable,
-  dataTd,
-  dataTh,
-  dataTr,
-} from "@/components/ui/data-table";
+  dirTable,
+  dirTd,
+  dirTh,
+  dirTr,
+} from "@/features/candidates/directory-chrome";
+import { BookmarkSimpleIcon } from "@/components/ui/icons/phosphor";
 import { bulkHireBlock } from "@/features/applications/next-steps";
 import { WithGateReason } from "@/features/applications/gate-ui";
 import {
@@ -89,7 +88,6 @@ import {
   type HireWithoutOfferTarget,
 } from "@/features/applications/HireWithoutOfferDialog";
 import { cn } from "@/lib/utils";
-import { applicationTone } from "@/lib/status-tone";
 
 export type CandidateRow = {
   id: string;
@@ -671,13 +669,9 @@ export function CandidatesTable({
     (mineOn ? 1 : 0) +
     (stalledOn ? 1 : 0);
 
-  // An Owner column that says "No owner" on every row is noise: show it once
-  // someone in the list has one.
-  const showOwner = filtered.some((row) => row.ownerName);
-
   return (
     <>
-      <DataTableCard>
+      <DirectoryCard>
         <FilterBar>
           <SearchPill
             value={query}
@@ -733,22 +727,31 @@ export function CandidatesTable({
               options={tagOptions}
             />
           ) : null}
-          <ToggleChip pressed={mineOn} onPressedChange={(on) => navigateWithFilter("mine", on ? "1" : "")}>
+          <button
+            type="button"
+            aria-pressed={mineOn}
+            onClick={() => navigateWithFilter("mine", mineOn ? "" : "1")}
+            className={cn(
+              "h-9 shrink-0 rounded-full px-3.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-near-ink",
+              mineOn ? "bg-near-ink text-pure-snow" : "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink",
+            )}
+          >
             {tOwnership("mine")}
-          </ToggleChip>
-          <ToggleChip pressed={stalledOn} onPressedChange={(on) => navigateWithFilter("stalled", on ? "1" : "")}>
+          </button>
+          <button
+            type="button"
+            aria-pressed={stalledOn}
+            onClick={() => navigateWithFilter("stalled", stalledOn ? "" : "1")}
+            className={cn(
+              "h-9 shrink-0 rounded-full px-3.5 text-[13px] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-near-ink",
+              stalledOn ? "bg-near-ink text-pure-snow" : "bg-soft-kraft text-soft-ink hover:bg-row-wash hover:text-near-ink",
+            )}
+          >
             {tOwnership("overSla")}
-          </ToggleChip>
-        </FilterBar>
-
-        <TotalLine
-          total={total}
-          noun={tx("nounSingular")}
-          pluralNoun={tx("nounPlural")}
-          trailing={
-            <div className="flex flex-wrap items-center justify-end gap-2">
+          </button>
           <FilterChip
             label={t("sort")}
+            showValue
             value={sortKey}
             onChange={(v) => { setSortKey(v as SortKey); navigateWithFilter("sort", v); }}
             options={["recent", "oldest", "modified", "name"]}
@@ -763,7 +766,7 @@ export function CandidatesTable({
           {canExport ? (
             <Button
               variant="soft"
-              className="h-8 rounded-full"
+              className="ml-auto h-9 rounded-full"
               onClick={exportCsv}
               disabled={isPending}
             >
@@ -771,7 +774,14 @@ export function CandidatesTable({
               {selectedCount > 0 ? t("exportSelected", { count: selectedCount }) : t("exportCsv")}
             </Button>
           ) : null}
-            {pageInfo && (pageInfo.page > 1 || pageInfo.hasNextPage) ? (
+        </FilterBar>
+
+        <TotalLine
+          total={total}
+          noun={tx("nounSingular")}
+          pluralNoun={tx("nounPlural")}
+          trailing={
+            pageInfo && (pageInfo.page > 1 || pageInfo.hasNextPage) ? (
               <div className="flex items-center gap-2">
                   <span className="hidden tabular-nums sm:inline">{t("page", { page: pageInfo.page })}</span>
                 <Button
@@ -789,31 +799,29 @@ export function CandidatesTable({
                   onClick={() => navigateWithFilter("page", String(pageInfo.page + 1))}
                 >{t("next")}</Button>
               </div>
-            ) : null}
-            </div>
+            ) : null
           }
         />
 
         {filtered.length > 0 ? (
           <div className="relative overflow-x-auto">
-            <table className={dataTable}>
+            <table className={dirTable}>
               <thead>
                 <tr>
-                  <th scope="col" className={cn(dataTh, "w-12")}>
+                  <th scope="col" className={cn(dirTh, "w-12")}>
                     <Checkbox
                       checked={allVisibleSelected}
                       onCheckedChange={toggleAll}
                       aria-label={t("selectAll")}
                     />
                   </th>
-                  <th scope="col" className={dataTh}>{t("candidate")}</th>
-                  <th scope="col" className={cn(dataTh, "hidden md:table-cell")}>{t("department")}</th>
-                  <th scope="col" className={cn(dataTh, "hidden md:table-cell")}>{t("stage")}</th>
-                  {showOwner ? (
-                    <th scope="col" className={cn(dataTh, "hidden xl:table-cell")}>{tOwner("ownerColumn")}</th>
-                  ) : null}
-                  <th scope="col" className={cn(dataTh, "hidden lg:table-cell")}>{t("applied")}</th>
-                  <th scope="col" className={cn(dataTh, "w-14")}>
+                  <th scope="col" className={dirTh}>{t("candidate")}</th>
+                  <th scope="col" className={cn(dirTh, "hidden md:table-cell")}>{t("department")}</th>
+                  <th scope="col" className={cn(dirTh, "hidden md:table-cell")}>{t("stage")}</th>
+                  <th scope="col" className={cn(dirTh, "hidden xl:table-cell")}>{tOwner("ownerColumn")}</th>
+                  <th scope="col" className={cn(dirTh, "hidden lg:table-cell")}>{t("applied")}</th>
+                  <th scope="col" className={dirTh}>{t("status")}</th>
+                  <th scope="col" className={cn(dirTh, "w-14")}>
                     <span className="sr-only">{t("actions")}</span>
                   </th>
                 </tr>
@@ -825,9 +833,9 @@ export function CandidatesTable({
                     <tr
                       key={row.id}
                       data-state={isSelected ? "selected" : undefined}
-                      className={dataTr}
+                      className={dirTr}
                     >
-                      <td className={dataTd}>
+                      <td className={dirTd}>
                         <Checkbox
                           checked={isSelected}
                           onCheckedChange={() => toggleOne(row.id)}
@@ -835,7 +843,7 @@ export function CandidatesTable({
                         />
                       </td>
 
-                      <td className={cn(dataTd, "max-w-[360px] py-2")}>
+                      <td className={cn(dirTd, "max-w-[360px] py-2")}>
                         <Link
                           href={profileHref(row) as Route}
                           className="flex min-w-0 items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
@@ -852,7 +860,7 @@ export function CandidatesTable({
                                 {row.fullName}
                               </p>
                               {row.inPool ? (
-                                <StatusPill tone="warning" size="sm" icon={BookmarkIcon}>
+                                <StatusPill tone="warning" size="sm" icon={BookmarkSimpleIcon}>
                                   {t("inPool")}
                                 </StatusPill>
                               ) : null}
@@ -892,18 +900,14 @@ export function CandidatesTable({
                         </Link>
                       </td>
 
-                      <td className={cn(dataTd, "hidden text-near-ink md:table-cell")}>
-                        {row.department ?? <span className="text-faint-ink">{t("none")}</span>}
+                      <td className={cn(dirTd, "hidden text-near-ink md:table-cell")}>
+                        {row.department ?? <span className="text-quiet-mist">{t("none")}</span>}
                       </td>
 
-                      <td className={cn(dataTd, "hidden md:table-cell")}>
-                        {row.status && applicationTone(row.status) ? (
-                          // A terminal outcome (hired, rejected, withdrawn) is the
-                          // status; an active application shows its stage.
-                          <ApplicationStatusBadge status={row.status} />
-                        ) : row.stage ? (
+                      <td className={cn(dirTd, "hidden md:table-cell")}>
+                        {row.stage ? (
                           <>
-                            <p className="text-small font-medium text-near-ink">
+                            <p className="text-[13px] font-medium text-near-ink">
                               {stageLabel(row.stage)}
                             </p>
                             <PipelineSpine
@@ -912,7 +916,7 @@ export function CandidatesTable({
                             />
                           </>
                         ) : (
-                          <span className="text-[13px] text-faint-ink">
+                          <span className="text-[13px] text-quiet-mist">
                             {t("noApplication")}
                           </span>
                         )}
@@ -923,18 +927,23 @@ export function CandidatesTable({
                         ) : null}
                       </td>
 
-                      {showOwner ? (
-                        <td className={cn(dataTd, "hidden text-small text-near-ink xl:table-cell")}>
-                          {row.ownerName ?? <span className="text-faint-ink">{tOwner("noOwner")}</span>}
-                        </td>
-                      ) : null}
-
-                      <td className={cn(dataTd, "hidden whitespace-nowrap text-[13px] text-soft-ink lg:table-cell")}>
-                        {row.appliedLabel ?? <span className="text-faint-ink">{t("none")}</span>}
+                      <td className={cn(dirTd, "hidden text-[13px] text-near-ink xl:table-cell")}>
+                        {row.ownerName ?? <span className="text-quiet-mist">{tOwner("noOwner")}</span>}
                       </td>
 
+                      <td className={cn(dirTd, "hidden whitespace-nowrap text-[13px] text-soft-ink lg:table-cell")}>
+                        {row.appliedLabel ?? <span className="text-quiet-mist">{t("none")}</span>}
+                      </td>
 
-                      <td className={dataTd}>
+                      <td className={dirTd}>
+                        {row.status ? (
+                          <ApplicationStatusBadge status={row.status} />
+                        ) : (
+                          <span className="text-quiet-mist">{t("none")}</span>
+                        )}
+                      </td>
+
+                      <td className={dirTd}>
                         <RowActions
                           row={row}
                           disabled={isPending}
@@ -972,7 +981,7 @@ export function CandidatesTable({
             className="rounded-none border-0 bg-transparent"
           />
         )}
-      </DataTableCard>
+      </DirectoryCard>
 
       <BulkActionBar count={selectedCount} onClear={() => setSelected(new Set())}>
         <BulkAction disabled={isPending} onClick={() => setBulkEmailOpen(true)}>
@@ -1151,7 +1160,7 @@ function RowActions({
         ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onTogglePool}>
-          <BookmarkIcon
+          <BookmarkSimpleIcon
             className={cn("size-4", row.inPool && "fill-current")}
           />
           {row.inPool ? t("removeFromPool") : t("addToPool")}

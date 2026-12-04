@@ -18,7 +18,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FileDropzone } from "@/components/ui/FileDropzone";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { SidePanel } from "@/components/ui/side-panel";
 import { Textarea } from "@/components/ui/textarea";
 
 export type EditableCandidate = {
@@ -64,28 +64,25 @@ export function EditCandidateDrawer({
     );
 
   return (
-    <Sheet
+    <SidePanel
       open={open}
       onOpenChange={(next) => {
         if (next) setExperience(candidate.experienceEntries);
         setOpen(next);
       }}
-      mobilePresentation="bottom-on-mobile"
-    >
-      {trigger ? <SheetTrigger asChild>{trigger}</SheetTrigger> : null}
-      <SheetContent
-        title={t("title")}
-        description={t("description")}
-        footer={
-          <>
-            <Button variant="outline" disabled={isPending} onClick={() => setOpen(false)}>
-              {t("cancel")}
-            </Button>
-            <Button type="submit" form="edit-candidate-form" disabled={isPending}>
-              {isPending ? t("saving") : t("save")}
-            </Button>
-          </>
-        }
+      trigger={trigger}
+      title={t("title")}
+      description={t("description")}
+      footer={
+        <>
+          <Button variant="outline" disabled={isPending} onClick={() => setOpen(false)}>
+            {t("cancel")}
+          </Button>
+          <Button type="submit" form="edit-candidate-form" disabled={isPending}>
+            {isPending ? t("saving") : t("save")}
+          </Button>
+        </>
+      }
       >
       <form
           id="edit-candidate-form"
@@ -274,8 +271,7 @@ export function EditCandidateDrawer({
             ))}
           </div>
       </form>
-      </SheetContent>
-    </Sheet>
+    </SidePanel>
   );
 }
 

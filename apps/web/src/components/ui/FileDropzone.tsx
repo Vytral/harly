@@ -145,7 +145,7 @@ export function FileDropzone({
                   onChange(null);
                 }}
                 aria-label={t("removeImage")}
-                className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border bg-card text-muted-foreground shadow-sm transition-colors hover:bg-danger-rust/10 hover:text-danger-rust"
+                className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full border bg-card text-muted-foreground shadow-sm transition-colors hover:bg-rust/10 hover:text-rust"
               >
                 <X className="size-3" />
               </button>
@@ -200,7 +200,7 @@ export function FileDropzone({
                   onChange(null);
                 }}
                 aria-label={t("removeImage")}
-                className="inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-danger-rust/10 hover:text-danger-rust active:scale-[0.97] motion-reduce:transition-none"
+                className="inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-rust/10 hover:text-rust active:scale-[0.97] motion-reduce:transition-none"
               >
                 <X className="size-4" />
               </button>
@@ -243,7 +243,7 @@ export function FileDropzone({
           "relative flex w-full flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border-2 border-dashed px-4 py-6 text-center transition-all duration-200 ease-out will-change-transform motion-reduce:transition-none",
           ratio,
           dragOver
-            ? "scale-[1.01] border-near-ink bg-sage-wash/50"
+            ? "scale-[1.01] border-pine bg-sage/50"
             : "border-input bg-muted/30 hover:border-ring hover:bg-muted/50",
           (disabled || uploading) && "pointer-events-none opacity-70",
         )}
@@ -256,7 +256,7 @@ export function FileDropzone({
         <span
           className={cn(
             "flex size-11 items-center justify-center rounded-full transition-colors duration-200 motion-reduce:transition-none",
-            dragOver ? "bg-primary text-primary-foreground" : "bg-sage-wash text-sage-ink",
+            dragOver ? "bg-primary text-primary-foreground" : "bg-sage text-sage-ink",
           )}
         >
           {uploading ? (

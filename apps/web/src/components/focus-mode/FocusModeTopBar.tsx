@@ -25,8 +25,8 @@ export function FocusModeTopBar({
     <header
       className={cn(
         "relative z-40 flex h-12 shrink-0 items-center gap-3 px-3",
-        "border-b border-border/70 bg-pure-snow/70 backdrop-blur-md",
-        "supports-[backdrop-filter]:bg-pure-snow/55",
+        "border-b border-border/70 bg-paper-raised/70 backdrop-blur-md",
+        "supports-[backdrop-filter]:bg-paper-raised/55",
         className,
       )}
     >

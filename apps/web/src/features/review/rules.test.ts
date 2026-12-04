@@ -5,7 +5,6 @@ import {
   isPendingMyReview,
   needsScheduling,
   reviewApplicationHref,
-  reviewQueueSection,
   type ReviewStageRow,
 } from "./rules";
 
@@ -112,13 +111,5 @@ describe("reviewApplicationHref", () => {
     expect(reviewApplicationHref("cand", "app")).toBe(
       "/dashboard/candidates/cand?queue=review&application=app",
     );
-  });
-});
-
-describe("reviewQueueSection", () => {
-  it("puts resume reviews in the review section and every kind of feedback in the feedback section", () => {
-    expect(reviewQueueSection("resumeReview")).toBe("review");
-    expect(reviewQueueSection("interviewFeedback")).toBe("feedback");
-    expect(reviewQueueSection("requestedFeedback")).toBe("feedback");
   });
 });

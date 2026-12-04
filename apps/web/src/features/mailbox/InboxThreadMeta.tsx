@@ -5,8 +5,15 @@ import { useTranslations } from "next-intl";
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import type { InboxThread } from "@/features/mailbox/data";
 import type { MailboxTranslator } from "@/features/mailbox/inbox-filters";
-import { isApplicationOutcome } from "@/lib/stage-visuals";
-import { applicationTone } from "@/lib/status-tone";
+import { isApplicationOutcome, outcomeTone } from "@/lib/stage-visuals";
+
+const TONE_TO_PILL: Record<string, StatusPillTone> = {
+  neutral: "neutral",
+  progress: "info",
+  success: "success",
+  danger: "danger",
+  quiet: "neutral",
+};
 
 /** Outcome names reuse the candidates table labels, which already exist in every language. */
 const outcomeLabelKey = (outcome: string) => `candidates.table.${outcome}`;
@@ -19,8 +26,7 @@ const outcomeLabelKey = (outcome: string) => `candidates.table.${outcome}`;
 export function threadStage(thread: InboxThread, t: MailboxTranslator): { label: string; tone: StatusPillTone } | null {
   if (!thread.applicationId) return null;
   const outcome = isApplicationOutcome(thread.applicationStatus) ? thread.applicationStatus : "active";
-  const outcomeChipTone = applicationTone(outcome);
-  if (outcomeChipTone) return { label: t(outcomeLabelKey(outcome)), tone: outcomeChipTone };
+  if (outcome !== "active") return { label: t(outcomeLabelKey(outcome)), tone: TONE_TO_PILL[outcomeTone(outcome)] ?? "neutral" };
   return { label: thread.applicationStageName || t(outcomeLabelKey("active")), tone: "info" };
 }
 

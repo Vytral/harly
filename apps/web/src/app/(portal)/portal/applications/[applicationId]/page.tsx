@@ -28,9 +28,7 @@ import { PortalOfferSignCard } from "@/features/portal/PortalOfferSignCard";
 import { PortalDocumentRequestsCard } from "@/features/portal/PortalDocumentRequestsCard";
 import { listDocumentRequestsForPortal } from "@/features/documents/requests-data";
 import { PortalActivityTimeline, type ActivityItem } from "@/features/portal/PortalActivityTimeline";
-import {
-  ChevronLeftIcon,
-} from "lucide-react";
+import { CaretLeftIcon } from "@/components/ui/icons/phosphor";
 import { formatShort } from "@/lib/date";
 import { interviewTypeTitle } from "@/features/interviews/shared";
 
@@ -236,7 +234,7 @@ export default async function ApplicationDetailPage({
           href={"/portal/applications" as Route}
           className="inline-flex items-center gap-1 rounded-md text-[13px] font-medium text-soft-ink transition-colors hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
         >
-          <ChevronLeftIcon className="size-3.5" />
+          <CaretLeftIcon className="size-3.5" />
           {t("backToApplications")}
         </Link>
 
@@ -253,10 +251,10 @@ export default async function ApplicationDetailPage({
 
         {/* Where it stands: one status card with the plain-language summary. */}
         <section aria-labelledby="status-title" className="rounded-2xl border border-hairline bg-card p-5 sm:p-6">
-          <h2 id="status-title" className="text-[20px] font-semibold tracking-tight text-near-ink">
+          <h2 id="status-title" className="text-heading font-semibold text-near-ink">
             {progress.headline}
           </h2>
-          <p className="mt-1.5 max-w-2xl text-[14px] leading-6 text-soft-ink">{progress.body}</p>
+          <p className="mt-1 max-w-2xl text-body text-soft-ink">{progress.body}</p>
           <PortalStageProgress
             steps={progress.steps}
             currentIndex={progress.currentIndex}

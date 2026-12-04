@@ -31,7 +31,7 @@ export async function ReviewQueueList({ items }: { items: ReviewQueueItem[] }) {
               href={candidateHref(item.candidateId, REVIEW_ORIGIN, item.applicationId) as Route}
               className="group flex min-h-[64px] items-center gap-3 px-5 py-3 outline-none transition-colors hover:bg-row-wash/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-near-ink"
             >
-              <span className="w-6 shrink-0 text-right text-[12.5px] tabular-nums text-faint-ink">
+              <span className="w-6 shrink-0 text-right text-[12.5px] tabular-nums text-quiet-mist">
                 {index + 1}
               </span>
               <UserAvatar
@@ -63,7 +63,7 @@ export async function ReviewQueueList({ items }: { items: ReviewQueueItem[] }) {
               >
                 {waitingLabel(item.ageDays)}
               </span>
-              <ChevronRight className="size-4 shrink-0 text-faint-ink" aria-hidden />
+              <ChevronRight className="size-4 shrink-0 text-quiet-mist" aria-hidden />
             </Link>
           </li>
         ))}

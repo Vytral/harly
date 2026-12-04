@@ -24,8 +24,7 @@ import { SubNav } from "@/components/dashboard/SubNav";
 import { useStickyBar } from "@/components/dashboard/StickyBarContext";
 import { UserMenu } from "@/components/dashboard/UserMenu";
 import { WorkspaceSwitcher } from "@/components/dashboard/WorkspaceSwitcher";
-import { CountBadge } from "@/components/dashboard/CountBadge";
-import { headerRoundButton, pageContainer } from "@/components/dashboard/header-styles";
+import { headerRoundButton } from "@/components/dashboard/header-styles";
 import {
   hasNavPermission,
   isNavActive,
@@ -150,7 +149,6 @@ export function AppHeader({
       : null;
 
   return (
-    <>
     <div
       className={cn(
         "sticky top-0 z-30 grid transition-[grid-template-rows] duration-[var(--motion-slow)] ease-out",
@@ -166,17 +164,11 @@ export function AppHeader({
           stickyBarVisible && "pointer-events-none",
         )}
       >
-        {/* Only this 64 px row is sticky; the sub-nav scrolls away with the
-            page. The header shares the page container, so the logo, the page
-            title and the table edge line up. From xl the equal 1fr side
-            columns put the pills on the true centre line. */}
-        <header
-          className={cn(
-            pageContainer,
-            "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 md:gap-x-4 lg:h-16 xl:grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)]",
-          )}
-        >
-          <div className="flex h-14 items-center lg:h-16">
+        {/* Equal 1fr side columns put the pills on the true centre line; with
+            `auto` sides they drifted left because the action cluster is wider
+            than the logo. */}
+        <header className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 px-3 md:gap-x-4 xl:h-16 xl:grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] md:px-5">
+          <div className="flex h-14 items-center xl:h-16">
             <WorkspaceSwitcher
               workspace={workspace}
               workspaceOptions={workspaceOptions}
@@ -186,12 +178,13 @@ export function AppHeader({
             />
           </div>
 
-          {/* Below lg: its own scrollable row under the logo/actions row. From
-              lg the pills share the top row with the actions (the "More" pill
-              holds the rest), so the sticky band stays 64 px. */}
+          {/* Below xl: its own scrollable row under the logo/actions row (the six
+              pills do not fit beside the actions at tablet widths and used to
+              run under the create button). lg and up: centred between the
+              switcher and the actions. */}
           <nav
             aria-label={t("main")}
-            className="scrollbar-hide col-span-3 row-start-2 -mx-4 overflow-x-auto px-4 pb-2 lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:px-1 lg:py-1"
+            className="scrollbar-hide col-span-3 row-start-2 -mx-3 overflow-x-auto px-3 pb-2 xl:col-span-1 xl:col-start-2 xl:row-start-1 xl:mx-0 xl:px-1 xl:py-1 xl:pb-1"
           >
             <LayoutGroup id="header-pills">
               <ul className="flex w-max items-center gap-1 xl:mx-auto">
@@ -217,7 +210,7 @@ export function AppHeader({
             </LayoutGroup>
           </nav>
 
-          <div className="col-start-3 row-start-1 flex h-14 items-center justify-end gap-1.5 md:gap-2 lg:h-16">
+          <div className="col-start-3 row-start-1 flex h-14 items-center justify-end gap-1.5 md:gap-2 xl:h-16">
             <QuickCreateButton
               userPermissions={userPermissions}
               onInvite={canInvite ? () => setInviteOpen(true) : undefined}
@@ -235,10 +228,10 @@ export function AppHeader({
                     className={cn(
                       headerRoundButton,
                       "hidden lg:inline-flex",
-                      settingsActive && "bg-row-wash",
+                      settingsActive && "bg-pure-snow text-near-ink",
                     )}
                   >
-                    <Settings className="size-[18px]" />
+                    <Settings className="size-[18px]" strokeWidth={1.8} />
                   </Link>
                 </TooltipTrigger>
                 <TooltipContent>{t("settings")}</TooltipContent>
@@ -260,18 +253,17 @@ export function AppHeader({
             />
           </div>
         </header>
-      </div>
-    </div>
 
-    {subNavItems && activeGroup ? (
-      <SubNav
-        label={t(activeGroup.item.messageKey)}
-        icon={activeGroup.item.icon}
-        items={subNavItems}
-        pathname={pathname}
-        counts={counts}
-      />
-    ) : null}
+        {subNavItems && activeGroup ? (
+          <SubNav
+            label={t(activeGroup.item.messageKey)}
+            icon={activeGroup.item.icon}
+            items={subNavItems}
+            pathname={pathname}
+            counts={counts}
+          />
+        ) : null}
+      </div>
 
       {/* Toast-like island: floats just under the band, nothing when idle. */}
       {/* Status island: bottom-centre, the same dark pill as toasts (one
@@ -301,7 +293,7 @@ export function AppHeader({
           onOpenChange={setInviteOpen}
         />
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -318,6 +310,17 @@ function ActivePillBackdrop() {
       transition={reduceMotion ? { duration: 0 } : spring.pill}
       className="absolute inset-0 rounded-full bg-pure-snow shadow-[var(--shadow-card)] dark:bg-soft-kraft"
     />
+  );
+}
+
+function CountBadge({ count }: { count: number }) {
+  const t = useTranslations("shell.nav");
+  if (count <= 0) return null;
+  return (
+    <span className="font-chrome relative min-w-[18px] rounded-full bg-chartreuse-signal px-1.5 text-center text-[11px] leading-[18px] text-chartreuse-ink">
+      {count > 99 ? "99+" : count}
+      <span className="sr-only"> {t("pending")}</span>
+    </span>
   );
 }
 
@@ -349,9 +352,9 @@ function NavPill({
       )}
     >
       {active ? <ActivePillBackdrop /> : null}
-      <Icon className="relative size-[18px] shrink-0" />
+      <Icon className="relative size-[18px] shrink-0" strokeWidth={1.8} />
       <span className="relative">{t(item.messageKey)}</span>
-      <CountBadge count={count} srLabel={t("pending")} />
+      <CountBadge count={count} />
     </Link>
   );
 }
@@ -382,13 +385,14 @@ function MorePill({
         )}
       >
         {active ? <ActivePillBackdrop /> : null}
-        <LayoutGrid className="relative size-[18px] shrink-0" />
+        <LayoutGrid className="relative size-[18px] shrink-0" strokeWidth={1.8} />
         <span className="relative">{t("more")}</span>
         <ChevronDown
           className={cn(
             "relative size-3.5 shrink-0 transition-transform duration-150 ease-out",
             open && "rotate-180",
           )}
+          strokeWidth={2}
         />
       </PopoverTrigger>
       <PopoverContent
@@ -426,7 +430,7 @@ function MorePill({
                         : "bg-card-inset text-near-ink group-hover:bg-pure-snow",
                     )}
                   >
-                    <Icon className="size-[18px]" />
+                    <Icon className="size-[18px]" strokeWidth={1.8} />
                   </span>
                   <span className="text-[12.5px] font-medium leading-4 text-near-ink">
                     {t(item.messageKey)}
@@ -458,7 +462,7 @@ function SearchButton({ onClick }: { onClick: () => void }) {
             "xl:w-auto xl:gap-2 xl:pl-3 xl:pr-1.5",
           )}
         >
-          <Search className="size-[18px]" />
+          <Search className="size-[18px]" strokeWidth={1.8} />
           <kbd className="font-chrome hidden rounded-full bg-near-ink/[0.07] px-2 py-0.5 text-[11.5px] text-soft-ink xl:inline-block">
             ⌘K
           </kbd>
@@ -466,8 +470,8 @@ function SearchButton({ onClick }: { onClick: () => void }) {
       </TooltipTrigger>
       <TooltipContent className="flex items-center gap-2 xl:hidden">
         {t("search")}
-        <kbd className="font-chrome text-[11px] text-faint-ink">⌘K</kbd>
-        <kbd className="font-chrome text-[11px] text-faint-ink">/</kbd>
+        <kbd className="font-chrome text-[11px] text-quiet-mist">⌘K</kbd>
+        <kbd className="font-chrome text-[11px] text-quiet-mist">/</kbd>
       </TooltipContent>
     </Tooltip>
   );

@@ -17,10 +17,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { FileDropzone } from "@/components/ui/FileDropzone";
 import {
-  BadgeCheckIcon,
-  ShieldCheckIcon,
+  SealCheckDuotoneIcon,
+  ShieldCheckDuotoneIcon,
   UserPlusIcon,
-} from "lucide-react";
+} from "@/components/ui/icons/phosphor";
 import {
   OnboardingShell,
   StepField,
@@ -51,7 +51,7 @@ export function RecruiterOnboarding({
   const t = useTranslations("accessRecruiterOnboarding");
   const steps: OnboardingStepMeta[] = [
     { key: "profile", label: t("profile"), desc: t("profileDesc"), icon: UserPlusIcon },
-    { key: "security", label: t("security"), desc: t("securityDesc"), icon: ShieldCheckIcon },
+    { key: "security", label: t("security"), desc: t("securityDesc"), icon: ShieldCheckDuotoneIcon },
   ];
   const router = useRouter();
   const reduceMotion = useReducedMotion();
@@ -102,9 +102,9 @@ export function RecruiterOnboarding({
           initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 320, damping: 18 }}
-          className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-sage-wash text-near-ink ring-1 ring-near-ink/10"
+          className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-sage text-pine ring-1 ring-pine/10"
         >
-          <BadgeCheckIcon className="size-8" />
+          <SealCheckDuotoneIcon className="size-8" />
         </motion.span>
         <h2 className="mt-5 font-display text-2xl font-semibold tracking-tight text-foreground">
           {t("done")}
@@ -202,8 +202,8 @@ export function RecruiterOnboarding({
           </StepField>
           <StepField className="mt-6">
             {twoFactorEnabled ? (
-              <div className="flex items-center gap-3 rounded-xl border border-near-ink/20 bg-sage-wash/30 px-4 py-3.5">
-                <ShieldCheckIcon className="size-5 text-near-ink" />
+              <div className="flex items-center gap-3 rounded-xl border border-pine/20 bg-sage/30 px-4 py-3.5">
+                <ShieldCheckDuotoneIcon className="size-5 text-pine" />
                 <p className="text-sm font-medium text-foreground">{t("securityActive")}</p>
               </div>
             ) : (

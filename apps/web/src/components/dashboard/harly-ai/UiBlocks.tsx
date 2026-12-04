@@ -8,17 +8,8 @@ import { ArrowRight, CheckCircle2, Info, TriangleAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { TimeSelect } from "@/components/ui/time-select";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { updateTask } from "@/features/tasks/actions";
 import { toast } from "@/lib/notification-island/toast";
@@ -32,9 +23,6 @@ import {
 } from "@/lib/ai/agent/ui-blocks-schema";
 
 type Send = (message: string) => void;
-
-/** Radix Select reserves "" for "no value", so the empty choice gets a stand-in. */
-const NO_CHOICE = "__harly_no_choice__";
 
 /**
  * Renders a `presentUi` tool call. Streaming input is partial, so blocks are
@@ -376,42 +364,20 @@ function FormBlock({ block, onSend, disabled }: { block: Extract<UiBlock, { kind
                     className="min-h-16 text-[13px]"
                   />
                 ) : field.type === "select" ? (
-                  <Select
-                    value={values[field.name] ? values[field.name] : NO_CHOICE}
-                    onValueChange={(next) =>
-                      setValues((v) => ({ ...v, [field.name]: next === NO_CHOICE ? "" : next }))
-                    }
+                  <select
+                    id={id}
+                    value={values[field.name]}
+                    onChange={(e) => setValues((v) => ({ ...v, [field.name]: e.target.value }))}
                     disabled={sent}
+                    className="h-9 rounded-[var(--radius-btn)] border border-mist-border bg-pure-snow px-2.5 text-[13px] text-near-ink focus-visible:border-near-ink focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-near-ink/10"
                   >
-                    <SelectTrigger id={id} className="w-full text-small">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NO_CHOICE}>{t("choose")}</SelectItem>
-                      {/* Radix reserves "" for "no value"; the empty choice above covers it. */}
-                      {(field.options ?? []).filter(Boolean).map((option) => (
-                        <SelectItem key={option} value={option}>
-                          {option}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : field.type === "date" ? (
-                  <DatePicker
-                    id={id}
-                    value={values[field.name] ?? ""}
-                    onChange={(next) => setValues((v) => ({ ...v, [field.name]: next }))}
-                    disabled={sent}
-                    className="text-small"
-                  />
-                ) : field.type === "time" ? (
-                  <TimeSelect
-                    id={id}
-                    value={values[field.name] ?? ""}
-                    onChange={(next) => setValues((v) => ({ ...v, [field.name]: next }))}
-                    disabled={sent}
-                    className="text-small"
-                  />
+                    <option value="">{t("choose")}</option>
+                    {(field.options ?? []).map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </select>
                 ) : (
                   <Input
                     id={id}

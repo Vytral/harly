@@ -2,9 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 
 import { cn } from "@/lib/utils";
-import {
-  ArrowUpRightIcon,
-} from "lucide-react";
+import { ArrowUpRightIcon } from "@/components/ui/icons/phosphor";
 
 type PortalEmptyStateProps = {
   icon: React.ComponentType<{ className?: string }>;

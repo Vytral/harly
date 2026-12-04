@@ -21,6 +21,7 @@ import {
 import { toast } from "@/lib/notification-island/toast";
 
 import { AiButton } from "@/components/ui/AiButton";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -51,8 +52,6 @@ import { cn } from "@/lib/utils";
 
 import { InterviewBriefSheet } from "./InterviewBriefSheet";
 import { SummarizeNotesSheet } from "./SummarizeNotesSheet";
-import { StatusPill } from "@/components/ui/status-pill";
-import { interviewTone, TONE_DOT_CLASS } from "@/lib/status-tone";
 
 const INTERVIEW_MODE_ICON = {
   video: Video,
@@ -60,12 +59,28 @@ const INTERVIEW_MODE_ICON = {
   onsite: MapPin,
 } as const;
 
-const INTERVIEW_STATUS_LABEL_KEY = {
-  scheduled: "scheduled",
-  completed: "completed",
-  canceled: "canceled",
-  no_show: "noShow",
-} as const;
+const INTERVIEW_STATUS_META = {
+  scheduled: {
+    labelKey: "scheduled",
+    variant: "neutral" as const,
+    accent: "bg-slate-info",
+  },
+  completed: {
+    labelKey: "completed",
+    variant: "secondary" as const,
+    accent: "bg-lime",
+  },
+  canceled: {
+    labelKey: "canceled",
+    variant: "danger" as const,
+    accent: "bg-destructive",
+  },
+  no_show: {
+    labelKey: "noShow",
+    variant: "danger" as const,
+    accent: "bg-destructive",
+  },
+};
 
 function providerLabelFor(provider: string) {
   if (provider === "google_calendar") return "Google Calendar";
@@ -105,10 +120,10 @@ export function InterviewCard({
     minute: "2-digit",
   });
   const ModeIcon = INTERVIEW_MODE_ICON[interview.mode];
+  const statusMeta = INTERVIEW_STATUS_META[interview.status];
   const isPast = interview.status !== "scheduled";
   // Scheduled, but its time has gone by: somebody still has to close it.
   const endedUnclosed = interview.status === "scheduled" && Boolean(interview.endedUnclosed);
-  const statusTone = interviewTone(endedUnclosed ? "needs_closing" : interview.status);
   // Feedback belongs to an interview that took place (same rule as the server).
   const feedbackBlock = interviewFeedbackBlock(interview, new Date(now));
   const others = interview.participants.filter((p) => p.role !== "lead");
@@ -159,7 +174,7 @@ export function InterviewCard({
     >
       <span
         aria-hidden
-        className={cn("absolute inset-y-0 left-0 w-1", TONE_DOT_CLASS[statusTone])}
+        className={cn("absolute inset-y-0 left-0 w-1", statusMeta.accent)}
       />
       <div className="space-y-3 p-6 pl-7">
         {/* Title row: title left, status + edit right */}
@@ -192,13 +207,13 @@ export function InterviewCard({
                 }
               />
             ) : null}
-            <StatusPill tone={statusTone}>{t(INTERVIEW_STATUS_LABEL_KEY[interview.status])}</StatusPill>
+            <Badge variant={statusMeta.variant}>{t(statusMeta.labelKey)}</Badge>
           </div>
         </div>
 
         {/* Mode pill */}
         <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
-          <ModeIcon className="size-3.5" />
+          <ModeIcon className="size-3.5" strokeWidth={1.8} />
           {interviewModeLabel(interview.mode, ilt)}
         </span>
 
@@ -207,6 +222,7 @@ export function InterviewCard({
           <div className="flex items-center gap-2 text-sm text-foreground/90">
             <MapPin
               className="size-4 shrink-0 text-muted-foreground"
+              strokeWidth={1.8}
             />
             <span className="truncate">{interview.location}</span>
           </div>
@@ -263,7 +279,7 @@ export function InterviewCard({
         {/* What the candidate reads, then what only the team reads */}
         {interview.candidateMessage ? (
           <div className="flex items-start gap-2 text-sm text-foreground/90">
-            <FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />
             <span>
               <span className="block text-xs font-medium text-muted-foreground">{t("candidateMessage")}</span>
               <span className="whitespace-pre-line">{interview.candidateMessage}</span>
@@ -272,7 +288,7 @@ export function InterviewCard({
         ) : null}
         {interview.notes ? (
           <div className="flex items-start gap-2 text-sm text-muted-foreground">
-            <EyeOff className="mt-0.5 size-4 shrink-0" />
+            <EyeOff className="mt-0.5 size-4 shrink-0" strokeWidth={1.8} />
             <span>
               <span className="block text-xs font-medium">{t("internalNotes")}</span>
               <span className="whitespace-pre-line">{interview.notes}</span>

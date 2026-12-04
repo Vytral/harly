@@ -5,8 +5,6 @@ import {
   Briefcase,
   CalendarDays,
   ClipboardCheck,
-  ClipboardList,
-  Contact,
   FileSignature,
   FileText,
   Globe,
@@ -16,7 +14,6 @@ import {
   ListTodo,
   NotebookTabs,
   Settings,
-  SquareCheck,
   UserRound,
   Users,
   Workflow,
@@ -62,8 +59,7 @@ export type ResolvedNavGroup = {
 /**
  * PRIMARY NAV , the header pills (DESIGN.md , Layout language).
  *
- * A group pill and its first child never share an icon (the sub-nav would
- * repeat the location). Pills are *groups*: each carries `children` that become the sub-nav row under
+ * Pills are *groups*: each carries `children` that become the sub-nav row under
  * the header. A group pill links to its first permitted child, is hidden when
  * the viewer may open none of them, and reads as active when any child is.
  * Home and Reports are single destinations (no children).
@@ -80,7 +76,7 @@ export const primaryNav: NavItem[] = [
       {
         messageKey: "jobs",
         href: "/dashboard/jobs",
-        icon: ClipboardList,
+        icon: Briefcase,
         requiredPermission: "jobs:view",
       },
       {
@@ -114,7 +110,7 @@ export const primaryNav: NavItem[] = [
       {
         messageKey: "candidates",
         href: "/dashboard/candidates",
-        icon: Contact,
+        icon: Users,
         requiredPermission: "candidates:view",
         inactiveWhenQuery: { queue: "review" },
       },
@@ -141,7 +137,7 @@ export const primaryNav: NavItem[] = [
       {
         messageKey: "tasks",
         href: "/dashboard/tasks",
-        icon: SquareCheck,
+        icon: ListTodo,
         badge: "tasks",
         requiredPermission: "tasks:read",
       },
@@ -179,6 +175,7 @@ export const moreNav: NavItem[] = [
   },
   {
     messageKey: "templates",
+    shellTitle: true,
     href: "/dashboard/templates",
     icon: FileText,
     requiredPermission: "templates:manage",

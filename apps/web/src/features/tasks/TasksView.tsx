@@ -10,7 +10,7 @@ import { toast } from "@/lib/notification-island/toast";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FilterChip } from "@/components/ui/data-table";
+import { FilterPill } from "@/components/ui/FilterPill";
 import { PageTitle } from "@/components/dashboard/PageTitleContext";
 import { deleteTask, updateTask } from "./actions";
 import { CreateTaskDialog } from "./CreateTaskDialog";
@@ -244,7 +244,7 @@ export function TasksView({
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full sm:w-60">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint-ink" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-quiet-mist" />
           <Input
             type="search"
             aria-label={t("searchLabel")}
@@ -255,7 +255,7 @@ export function TasksView({
           />
         </div>
 
-        <FilterChip
+        <FilterPill
           label={t("assignee")}
           value={assignee}
           onChange={(v) => setFilter("assignee", v)}
@@ -263,7 +263,7 @@ export function TasksView({
           labelMap={{ all: t("all"), ...Object.fromEntries(members.map((m) => [m.id, m.name])) }}
           allValue="all"
         />
-        <FilterChip
+        <FilterPill
           label={t("priority")}
           value={priority}
           onChange={(v) => setFilter("priority", v)}
@@ -271,7 +271,7 @@ export function TasksView({
           labelMap={{ all: t("all"), ...priorityLabels }}
           allValue="all"
         />
-        <FilterChip
+        <FilterPill
           label={t("status")}
           value={status}
           onChange={(v) => setFilter("status", v)}
@@ -279,7 +279,7 @@ export function TasksView({
           labelMap={{ all: t("all"), [OPEN_STATUSES]: t("open"), ...statusLabels }}
           allValue="all"
         />
-        <FilterChip
+        <FilterPill
           label={t("due")}
           value={due}
           onChange={(v) => setFilter("due", v)}
@@ -296,8 +296,8 @@ export function TasksView({
         />
 
         <div className="flex items-center gap-1.5 sm:ml-auto">
-          <SummaryChip count={summary.open} label={t("summaryOpen")} tone="bg-status-quiet-ink" />
-          <SummaryChip count={summary.overdue} label={t("summaryOverdue")} tone="bg-danger-rust" />
+          <SummaryChip count={summary.open} label={t("summaryOpen")} tone="bg-slate-info" />
+          <SummaryChip count={summary.overdue} label={t("summaryOverdue")} tone="bg-rust" />
           <SummaryChip count={summary.done} label={t("summaryDone")} tone="bg-success-olive" />
         </div>
 

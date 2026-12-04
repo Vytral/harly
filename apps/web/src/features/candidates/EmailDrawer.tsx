@@ -1,5 +1,6 @@
 "use client";
 
+import { SubjectRow } from "@/components/ui/subject-row";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -8,7 +9,6 @@ import Link from "next/link";
 
 import { sendCandidateMessage, generateEmailDraftAction } from "@/features/candidates/actions";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
-import { SubjectRow } from "@/components/ui/subject-row";
 import { EMAIL_DRAFT_TYPES, type EmailDraftType } from "@/features/candidates/email-draft-types";
 import {
   interpolateTemplate,

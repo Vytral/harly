@@ -5,11 +5,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import {
-  ChevronRightIcon,
-  CircleCheckIcon,
-  CircleUserIcon,
+  CaretRightIcon,
+  CheckCircleIcon,
+  UserCircleIcon,
   XIcon,
-} from "lucide-react";
+} from "@/components/ui/icons/phosphor";
 import type { PortalProfileCompletion } from "./profile-completion";
 
 const DISMISS_KEY = "portal:profile-complete-dismissed";
@@ -36,7 +36,7 @@ export function PortalProfileCompletionCard({
 
     return (
       <div className="flex items-center gap-3 rounded-2xl border border-hairline bg-sage-wash px-4 py-3">
-        <CircleCheckIcon className="size-5 shrink-0 text-success-olive" />
+        <CheckCircleIcon className="size-5 shrink-0 text-success-olive" />
         <p className="text-sm text-success-olive">
           {t("complete")}
         </p>
@@ -65,7 +65,7 @@ export function PortalProfileCompletionCard({
     <section className="rounded-2xl border border-hairline bg-card p-5">
       <div className="flex items-start gap-3">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-lime-wash text-near-ink">
-          <CircleUserIcon className="size-5" />
+          <UserCircleIcon className="size-5" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -88,7 +88,7 @@ export function PortalProfileCompletionCard({
             aria-valuenow={completion.percentage}
           >
             <div
-              className="animate-segment-fill h-full rounded-full bg-chartreuse-signal"
+              className="animate-segment-fill h-full rounded-full bg-lime"
               style={{ width: `${completion.percentage}%` }}
             />
           </div>
@@ -100,7 +100,7 @@ export function PortalProfileCompletionCard({
             className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-foreground underline-offset-2 hover:underline"
           >
             {t("action")}
-            <ChevronRightIcon className="size-4" />
+            <CaretRightIcon className="size-4" />
           </Link>
         </div>
       </div>

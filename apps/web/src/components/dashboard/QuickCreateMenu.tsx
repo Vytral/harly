@@ -77,27 +77,23 @@ const WORK: CreateAction[] = [
   },
 ];
 
-/** Row recipe: plain 16 px icon, label + one-line hint, 40 px tall. */
-const itemClass = "min-h-10 items-start gap-2.5 rounded-[var(--radius-md)] px-2 py-1";
-
-function ItemContent({ icon: Icon, label, hint }: { icon: CreateAction["icon"]; label: string; hint: string }) {
-  return (
-    <>
-      <Icon className="mt-0.5 size-4 shrink-0 text-soft-ink" />
-      <span className="min-w-0">
-        <span className="block text-small font-medium text-near-ink">{label}</span>
-        <span className="block truncate text-caption text-soft-ink">{hint}</span>
-      </span>
-    </>
-  );
-}
-
 function ActionItem({ action }: { action: CreateAction }) {
   const t = useTranslations("shell.quickCreate");
+  const Icon = action.icon;
   return (
-    <DropdownMenuItem asChild className={itemClass}>
+    <DropdownMenuItem asChild className="gap-3 rounded-[var(--radius-btn)] px-2 py-2">
       <Link href={action.href}>
-        <ItemContent icon={action.icon} label={t(action.label)} hint={t(action.hint)} />
+        <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
+          <Icon className="size-4" strokeWidth={1.8} />
+        </span>
+        <span className="min-w-0">
+          <span className="block text-[13.5px] font-medium leading-tight text-near-ink">
+            {t(action.label)}
+          </span>
+          <span className="block truncate text-[12px] leading-tight text-soft-ink">
+            {t(action.hint)}
+          </span>
+        </span>
       </Link>
     </DropdownMenuItem>
   );
@@ -142,12 +138,12 @@ export function QuickCreateButton({
             aria-keyshortcuts={ariaKeys("create.open")}
             className={cn(
               "inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-near-ink text-pure-snow",
-              "transition-[background-color,transform] duration-150 ease-out hover:bg-near-ink-hover active:scale-95",
+              "transition-[background-color,transform] duration-150 ease-out hover:bg-pine-strong active:scale-95",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink focus-visible:ring-offset-2 focus-visible:ring-offset-warm-paper",
               "data-[state=open]:[&>svg]:rotate-45",
             )}
           >
-            <Plus className="size-[18px] transition-transform duration-200 ease-out" />
+            <Plus className="size-[18px] transition-transform duration-200 ease-out" strokeWidth={2.25} />
           </DropdownMenuTrigger>
         </TooltipTrigger>
         <TooltipContent>{withHint(t("create"), "create.open")}</TooltipContent>
@@ -173,8 +169,21 @@ export function QuickCreateButton({
         {onInvite ? (
           <>
             <DropdownMenuSeparator className="my-1.5" />
-            <DropdownMenuItem onSelect={onInvite} className={itemClass}>
-              <ItemContent icon={UsersRound} label={t("invite")} hint={t("inviteHint")} />
+            <DropdownMenuItem
+              onSelect={onInvite}
+              className="gap-3 rounded-[var(--radius-btn)] px-2 py-2"
+            >
+              <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
+                <UsersRound className="size-4" strokeWidth={1.8} />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-[13.5px] font-medium leading-tight text-near-ink">
+                  {t("invite")}
+                </span>
+                <span className="block truncate text-[12px] leading-tight text-soft-ink">
+                  {t("inviteHint")}
+                </span>
+              </span>
             </DropdownMenuItem>
           </>
         ) : null}

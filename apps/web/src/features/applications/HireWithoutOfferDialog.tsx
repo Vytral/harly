@@ -15,7 +15,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { SubjectRow } from "@/components/ui/subject-row";
 import { Textarea } from "@/components/ui/textarea";
 import {
   MAX_HIRE_WITHOUT_OFFER_REASON_LENGTH,
@@ -29,7 +28,6 @@ export type HireWithoutOfferTarget = {
   applicationId: string;
   candidateName: string;
   jobTitle?: string | null;
-  /** For the subject row; optional. */
   avatarUrl?: string | null;
   stageName?: string | null;
 };
@@ -54,7 +52,7 @@ export function HireWithoutOfferDialog({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent size="md">
+      <DialogContent className="sm:max-w-md">
         {target ? (
           <HireWithoutOfferForm
             key={target.applicationId}
@@ -121,12 +119,6 @@ function HireWithoutOfferForm({
             : t("descriptionNoJob")}
         </DialogDescription>
       </DialogHeader>
-      <SubjectRow
-        name={target.candidateName}
-        avatarUrl={target.avatarUrl}
-        jobTitle={target.jobTitle}
-        stageName={target.stageName}
-      />
       <div className="space-y-1.5">
         <Label htmlFor={`${id}-reason`}>{t("reasonLabel")}</Label>
         <Textarea
@@ -145,7 +137,7 @@ function HireWithoutOfferForm({
         />
         <p
           id={`${id}-help`}
-          className={missing ? "text-caption text-danger-ink" : "text-caption text-soft-ink"}
+          className={missing ? "text-xs text-danger-rust" : "text-xs text-soft-ink"}
         >
           {missing ? t("reasonRequired") : t("reasonHelp")}
         </p>

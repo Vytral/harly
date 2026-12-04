@@ -116,7 +116,6 @@ export type InterviewFeedbackItem = {
 export type UpcomingInterviewItem = CandidateInterviewItem & {
   candidateId: string;
   candidateName: string;
-  candidateAvatarUrl?: string | null;
   jobId: string;
 };
 

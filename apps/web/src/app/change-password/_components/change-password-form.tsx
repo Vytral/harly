@@ -9,9 +9,7 @@ import { completeForcedPasswordChangeAction } from "@/features/security/actions"
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  LoaderCircleIcon,
-} from "lucide-react";
+import { SpinnerIcon } from "@/components/ui/icons/phosphor";
 
 export function ChangePasswordForm() {
   const t = useTranslations("accessChangePassword");
@@ -73,7 +71,7 @@ export function ChangePasswordForm() {
         onClick={submit}
         disabled={isPending || password.length < 8 || password !== confirm}
       >
-        {isPending && <LoaderCircleIcon className="mr-1.5 size-4 animate-spin" />}
+        {isPending && <SpinnerIcon className="mr-1.5 size-4" />}
         {t("submit")}
       </Button>
     </div>

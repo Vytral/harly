@@ -26,8 +26,6 @@ import {
   type AuthMethodDescriptor,
   type AuthMethodId,
 } from "../../_components/auth-methods";
-import { cn } from "@/lib/utils";
-import { authEyeButtonClassName, authInputClassName, authLabelClassName, authPrimaryButtonClassName } from "@/components/ui/auth-fields";
 
 async function activateFirstOrganization(
   t: ReturnType<typeof useTranslations>,
@@ -356,7 +354,7 @@ export function LoginForm({
           <div>
             <label
               htmlFor="email"
-              className={authLabelClassName}
+              className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
             >
               {t("email") }
             </label>
@@ -368,7 +366,7 @@ export function LoginForm({
               value={email}
               onChange={(e) => { setEmail(e.target.value); setError(null); }}
               placeholder={t("emailPlaceholder")}
-              className={cn(authInputClassName, "mt-2")}
+              className="auth-field mt-2 w-full border-0 border-b border-input bg-transparent pb-2.5 text-base md:text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
             />
           </div>
 
@@ -376,7 +374,7 @@ export function LoginForm({
             <div className="flex items-baseline justify-between">
               <label
                 htmlFor="password"
-                className={authLabelClassName}
+                className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
               >
                 {t("password") }
               </label>
@@ -396,12 +394,12 @@ export function LoginForm({
                 value={password}
                 onChange={(e) => { setPassword(e.target.value); setError(null); }}
                 placeholder={t("passwordPlaceholder")}
-                className={cn(authInputClassName, "pr-10")}
+                className="auth-field w-full border-0 border-b border-input bg-transparent pb-2.5 pr-10 text-base md:text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className={authEyeButtonClassName}
+                className="absolute right-0 top-0 text-muted-foreground transition-colors hover:text-foreground"
                 aria-label={showPassword ? t("hidePassword") : t("showPassword")}
               >
                 {showPassword ? <EyeOffIcon /> : <EyeIcon />}
@@ -425,7 +423,7 @@ export function LoginForm({
           <div>
             <label
               htmlFor="email"
-              className={authLabelClassName}
+              className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
             >
               {t("workEmail") }
             </label>
@@ -437,7 +435,7 @@ export function LoginForm({
               value={email}
               onChange={(e) => { setEmail(e.target.value); setError(null); }}
               placeholder={t("emailPlaceholder")}
-              className={cn(authInputClassName, "mt-2")}
+              className="auth-field mt-2 w-full border-0 border-b border-input bg-transparent pb-2.5 text-base md:text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
             />
             <p className="mt-2 text-xs text-muted-foreground">
               {t("ssoHelp")}
@@ -509,7 +507,7 @@ function ContinueButton({
       // a reload hydrates `disabled={null}` against the client's `true`.
       autoComplete="off"
       disabled={disabled || pending ? true : undefined}
-      className={authPrimaryButtonClassName}
+      className="flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-[var(--pine-strong)] disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
     >
       {pending ? (
         <>
@@ -526,7 +524,7 @@ function ContinueButton({
 function OrDivider() {
   const t = useTranslations("accessLogin");
   return (
-    <div className="flex items-center gap-4 text-caption text-soft-ink">
+    <div className="flex items-center gap-4 text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
       <div className="h-px flex-1 bg-border" />
       {t("or")}
       <div className="h-px flex-1 bg-border" />
