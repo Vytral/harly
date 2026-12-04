@@ -413,7 +413,9 @@ export function CandidateActionBar({
         }
         open={moveMenuOpen}
         onOpenChange={setMoveMenuOpen}
-        className={compact ? undefined : "max-sm:flex-1"}
+        // On phones the "Move to …" button takes its own full-width row so a
+        // long stage name never pushes it off the screen.
+        className={compact ? undefined : "min-w-0 max-sm:flex-1 max-sm:basis-full"}
       />
     ) : null;
 
@@ -868,7 +870,7 @@ export function CandidateActionBar({
           />
         </div>
 
-        <div className="ml-auto flex items-center gap-2 max-sm:w-full">
+        <div className="ml-auto flex flex-wrap items-center gap-2 max-sm:w-full">
           {isActive ? reject : null}
           {evaluateInBar ? (
             <span ref={evaluateRef} className="contents">

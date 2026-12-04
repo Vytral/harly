@@ -89,6 +89,7 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 - Workspace security policies (IP allowlist, email domain, session risk, required 2FA) now also apply to `/account` and `/people`.
 - Duplicate detection needs the same email, phone, LinkedIn or GitHub profile, or the same first and last name; people who only share a first or last name are no longer flagged, and each suggestion says why it matched. The MCP `candidates_find_duplicates` tool follows the same rule and returns a confidence and reason.
 - **Gravatar is on by default for new workspaces**, so candidates who have a Gravatar profile show their picture instead of initials. Existing workspaces keep their current choice; owners and admins can turn it on or off in Settings → Hiring.
+- On phones, the candidate page's decision bar wraps so "Move to …" is never cut off, and the empty automatic-evaluation row no longer truncates its text.
 - **Wider pages.** Dashboard pages use the full width of the screen up to 1600 px instead of 1280 px.
 - The candidate page keeps its previous layout, now at full width: header card with the decision bar (stage stepper, Evaluate, Move to stage and the next step), a Details card and an Activity feed. The automatic evaluation is a visible primary button again, and the Evaluation tab shows the team's feedback first, then the automatic evaluation.
 - Creating an offer no longer points you to a letter template: the Offers tab has one "Create offer" button and a letter template is optional. Offer action buttons share one style.

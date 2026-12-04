@@ -248,12 +248,12 @@ export function AiScoreCard({
           if (!evaluation) {
             return (
               <Card key={application.id} className="gap-0 py-0">
-                <CardContent className="flex items-center justify-between gap-3 px-4 py-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
+                <CardContent className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <div className="flex min-w-0 flex-1 basis-56 items-center gap-2.5">
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
                       <HarlyAILogoMark className="size-4" />
                     </span>
-                    <p className="truncate text-sm text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       {t("noEvaluationForJob", { job: application.jobTitle })}
                     </p>
                   </div>
