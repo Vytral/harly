@@ -9766,6 +9766,13 @@
         "title": "Fotos de perfil de Gravatar",
         "description": "Muestra fotos de perfil de Gravatar. Esto envía a gravatar.com un hash de la dirección de correo de cada candidato. Si está desactivado, los candidatos sin foto subida muestran sus iniciales."
       },
+      "resumePhotoSettingsCard": {
+        "updateFailed": "No se pudo actualizar la configuración.",
+        "enabled": "Fotos del currículum activadas",
+        "disabled": "Fotos del currículum desactivadas",
+        "title": "Usar la foto del currículum",
+        "description": "Cuando un candidato no ha subido una foto, usa el retrato que aparece en su propio currículum (PDF o Word) como su imagen. La imagen se lee en tu servidor y no se envía nada a terceros. Los reclutadores pueden quitar o reemplazar la foto en cualquier momento."
+      },
       "harlySignConnectPanel": {
         "updateFailed": "No se pudo actualizar la configuración de firma de ofertas.",
         "docusealEnabled": "DocuSeal activado para ofertas",
@@ -13013,6 +13020,9 @@
         "lowerRoleGrantOnly": "Solo puedes otorgar un rol con menos privilegios que el tuyo."
       },
       "gravatarSettingsActions": {
+        "invalidSetting": "Ajuste no válido."
+      },
+      "resumePhotoSettingsActions": {
         "invalidSetting": "Ajuste no válido."
       },
       "signatureSettingsActions": {

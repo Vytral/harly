@@ -9897,6 +9897,13 @@
         "title": "Gravatar profile pictures",
         "description": "Show profile pictures from Gravatar. This sends a hash of each candidate's email address to gravatar.com. Candidates without an uploaded photo show initials when this is off."
       },
+      "resumePhotoSettingsCard": {
+        "updateFailed": "Could not update setting.",
+        "enabled": "Resume photos enabled",
+        "disabled": "Resume photos disabled",
+        "title": "Use the photo in the resume",
+        "description": "When a candidate has not uploaded a photo, use the portrait found in their own resume (PDF or Word) as their picture. The image is read on your server and nothing is sent to third parties. Recruiters can remove or replace the photo at any time."
+      },
       "harlySignConnectPanel": {
         "updateFailed": "Could not update offer signature settings.",
         "docusealEnabled": "DocuSeal enabled for offers",
@@ -13013,6 +13020,9 @@
         "lowerRoleGrantOnly": "You can only grant a role with lower privileges than your own."
       },
       "gravatarSettingsActions": {
+        "invalidSetting": "Invalid setting."
+      },
+      "resumePhotoSettingsActions": {
         "invalidSetting": "Invalid setting."
       },
       "signatureSettingsActions": {

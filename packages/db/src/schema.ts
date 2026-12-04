@@ -681,6 +681,10 @@ export const workspaceSettings = pgTable("workspace_settings", {
   // On by default for new workspaces: it sends a hash of each candidate's
   // email address to gravatar.com, and an admin can turn it off.
   gravatarEnabled: boolean("gravatar_enabled").default(true).notNull(),
+  // Use the portrait embedded in a candidate's own resume (PDF or DOCX) as
+  // their avatar when they have no photo. Read locally, nothing is sent to a
+  // third party; on by default and an admin can turn it off.
+  useResumePhoto: boolean("use_resume_photo").default(true).notNull(),
   // Blind feedback: an interviewer sees other people's scorecards on an
   // application only after submitting their own. Admins can turn it off.
   blindFeedbackEnabled: boolean("blind_feedback_enabled").default(true).notNull(),

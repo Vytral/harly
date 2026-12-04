@@ -163,6 +163,27 @@ Gravatar. Workspaces created before 0.5.4 keep the choice they had; those
 created before the setting existed start with it off until an admin turns it on. Upload a photo to replace
 any avatar.
 
+### Photo from the resume
+
+Many resumes include the candidate's portrait. When a candidate has no photo
+and applies with a PDF or Word resume, Harly uses the portrait found in that
+resume as their avatar. This is on by default.
+
+- Harly reads the image on your own server, from the stored resume file. It
+  looks at the first page of a PDF, or the pictures in the body of a Word
+  document, and picks one by size and shape. It does not recognize faces and
+  does not call any third-party service.
+- Logos, flat colour blocks and images that fill the page are ignored, so a
+  resume without a portrait keeps showing initials (or Gravatar when enabled).
+- The picture is re-encoded as a square WebP of at most 512 px with its
+  metadata removed, and stored like any photo uploaded by a recruiter.
+- It only fills an empty avatar. A photo uploaded by the candidate or a
+  recruiter is never replaced, and recruiters can remove or replace the photo
+  from the candidate's profile.
+- To turn it off, a workspace owner or admin switches off **Settings → Hiring →
+  Use the photo in the resume**. Photos already taken from resumes stay until
+  they are removed or replaced.
+
 ## Search recents in the browser
 
 The search palette (⌘K) remembers the last eight results you opened, so you can
