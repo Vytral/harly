@@ -958,6 +958,22 @@ async function withdrawLockedSiblings(
   return withdrawals;
 }
 
+/** Message of the refusal for a bulk hire naming one candidate twice. */
+export const DUPLICATE_CANDIDATE_HIRE_MESSAGE =
+  "Hire a candidate through one application at a time: the selection contains more than one application of the same candidate, and hiring one withdraws the others.";
+
+function assertNoCandidateHiredTwice(rows: readonly ApplicationContextRow[]) {
+  const seen = new Set<string>();
+  for (const { application } of rows) {
+    // An application that is already hired stays as it is: no second hire.
+    if (application.status === "hired") continue;
+    if (seen.has(application.candidateId)) {
+      throw new TransitionError("invalidTransition", DUPLICATE_CANDIDATE_HIRE_MESSAGE);
+    }
+    seen.add(application.candidateId);
+  }
+}
+
 /**
  * Apply a hire, withdrawal, reactivation or move inside the caller's own
  * transaction, for flows that must commit it together with their own writes
@@ -1269,6 +1285,10 @@ export async function transitionApplications(input: {
       if (locked.length !== applicationIds.length || rows.length !== applicationIds.length) {
         throw new TransitionError("notFound", "One or more applications were not found.");
       }
+      // Hiring withdraws the candidate's other applications. Two selected
+      // applications of one candidate cannot both be hired: the first hire
+      // would withdraw the second, whose row above is already stale.
+      if (planned.kind === "hire") assertNoCandidateHiredTwice(rows);
       const ctx = await buildApplyContext(tx, {
         workspaceId: input.workspaceId,
         actorUserId: input.actor.userId,

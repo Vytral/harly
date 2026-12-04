@@ -182,6 +182,37 @@ describe("transitionApplications", () => {
     expect(transaction).not.toHaveBeenCalled();
   });
 
+  it("refuses a bulk hire of two applications of one candidate before writing anything", async () => {
+    const rowOf = (id: string, candidateId: string, status: string) => ({
+      application: { id, candidateId, status },
+    });
+    const rows = [rowOf("a1", "cand-1", "active"), rowOf("a2", "cand-1", "active")];
+    const writes = vi.fn();
+    // Any query chain: `.for("update")` is the lock, awaiting the chain is the read.
+    const chain: Record<string, unknown> = {};
+    for (const method of ["from", "innerJoin", "leftJoin", "where"]) chain[method] = () => chain;
+    chain.orderBy = () => chain;
+    chain.for = async () => rows.map(({ application }) => ({ id: application.id }));
+    chain.then = (resolve: (value: unknown) => unknown) => resolve(rows);
+    const tx = { select: () => chain, update: writes, insert: writes };
+    const database = {
+      select: () => chain,
+      transaction: async (run: (tx: unknown) => Promise<unknown>) => run(tx),
+    } as unknown as typeof db;
+
+    await expect(
+      transitionApplications({
+        workspaceId: WORKSPACE,
+        actor: actorOf(vi.fn(async () => undefined)),
+        applicationIds: ["a1", "a2"],
+        transition: { kind: "hire", withoutOfferReason: "Hired verbally" },
+        database,
+        retryOnConflict: false,
+      }),
+    ).rejects.toMatchObject({ code: "invalidTransition" });
+    expect(writes).not.toHaveBeenCalled();
+  });
+
   it("retries a lost race and surfaces the conflict when retries run out", async () => {
     const { database, transaction } = fakeDatabase(null);
     transaction.mockRejectedValue(new ConcurrencyConflictError());

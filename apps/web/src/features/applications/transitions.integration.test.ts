@@ -673,6 +673,33 @@ describe.skipIf(!runPipelineIntegration)("application transitions (database)", (
       expect(portal.map((p) => p.type)).toEqual(["application_hired"]);
     });
 
+    it("refuses a bulk hire naming two applications of one candidate and changes nothing", async () => {
+      const other = await fx.addJob();
+      const first = await newApplication(fx.stages.offer!.id);
+      const [secondRow] = await db
+        .insert(applications)
+        .values({
+          workspaceId: fx.workspaceId,
+          candidateId: first.candidateId,
+          jobId: other.jobId,
+          currentStageId: other.stages.interview!.id,
+        })
+        .returning({ id: applications.id });
+
+      await expect(
+        transitionApplications({
+          workspaceId: fx.workspaceId,
+          actor,
+          applicationIds: [first.applicationId, secondRow!.id],
+          transition: { kind: "hire", withoutOfferReason: "Accepted verbally" },
+        }),
+      ).rejects.toMatchObject({ code: "invalidTransition" });
+
+      expect((await app(first.applicationId)).status).toBe("active");
+      expect((await app(secondRow!.id)).status).toBe("active");
+      expect(webhookNames()).not.toContain("application.hired");
+    });
+
     it("voids an offer's native envelope when its application is withdrawn", async () => {
       const { applicationId, candidateId } = await newApplication(fx.stages.offer!.id);
       const [offer] = await db
