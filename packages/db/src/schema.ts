@@ -678,9 +678,9 @@ export const workspaceSettings = pgTable("workspace_settings", {
   // system emails (invites, welcome) show the workspace name instead of Harly.
   hideHarlyBranding: boolean("hide_harly_branding").default(false).notNull(),
   // Show Gravatar profile pictures for candidates without an uploaded photo.
-  // Off by default: enabling it sends a hash of each candidate's email address
-  // to gravatar.com, so only a workspace admin can turn it on.
-  gravatarEnabled: boolean("gravatar_enabled").default(false).notNull(),
+  // On by default for new workspaces: it sends a hash of each candidate's
+  // email address to gravatar.com, and an admin can turn it off.
+  gravatarEnabled: boolean("gravatar_enabled").default(true).notNull(),
   // Blind feedback: an interviewer sees other people's scorecards on an
   // application only after submitting their own. Admins can turn it off.
   blindFeedbackEnabled: boolean("blind_feedback_enabled").default(true).notNull(),

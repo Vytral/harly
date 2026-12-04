@@ -12,7 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { saveGravatarEnabledAction } from "@/features/workspaces/gravatar-settings-actions";
 
 /**
- * Workspace opt-in for Gravatar pictures. Off by default: when on, the server
+ * Workspace setting for Gravatar pictures, on by default: when on, the server
  * sends a hash of each candidate's email address to gravatar.com, so this copy
  * says so plainly.
  */

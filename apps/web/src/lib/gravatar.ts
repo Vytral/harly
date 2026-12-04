@@ -7,8 +7,8 @@ import { eq } from "drizzle-orm";
 import { db, workspaceSettings } from "@harly/db";
 
 /**
- * Whether a workspace shows Gravatar pictures. Off unless an admin turned it on,
- * because a Gravatar lookup sends a hash of the candidate's email to gravatar.com.
+ * Whether a workspace shows Gravatar pictures. On unless an admin turned it
+ * off; a Gravatar lookup sends a hash of the candidate's email to gravatar.com.
  */
 export async function getWorkspaceGravatarEnabled(organizationId: string): Promise<boolean> {
   const [row] = await db
@@ -16,7 +16,7 @@ export async function getWorkspaceGravatarEnabled(organizationId: string): Promi
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, organizationId))
     .limit(1);
-  return row?.gravatarEnabled === true;
+  return row ? row.gravatarEnabled : true;
 }
 
 /**

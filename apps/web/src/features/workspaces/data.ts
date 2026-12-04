@@ -163,7 +163,7 @@ async function getWorkspaceBranding(
     sidebarLogoUrl: settings?.sidebarLogoUrl ?? null,
     sidebarLogoDarkUrl: settings?.sidebarLogoDarkUrl ?? null,
     hideHarlyBranding: settings?.hideHarlyBranding ?? false,
-    gravatarEnabled: settings?.gravatarEnabled ?? false,
+    gravatarEnabled: settings?.gravatarEnabled ?? true,
     blindFeedbackEnabled: settings?.blindFeedbackEnabled ?? true,
     timezone: settings?.timezone ?? null,
   };

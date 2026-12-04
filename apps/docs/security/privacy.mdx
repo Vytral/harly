@@ -152,15 +152,15 @@ changes. Before enabling:
 
 ## Candidate avatars and Gravatar
 
-Gravatar is off by default. When a candidate has no uploaded photo, Harly
-shows initials. A workspace owner or admin can turn on **Settings → Gravatar
-profile pictures** to show pictures from [Gravatar](https://gravatar.com)
-instead. When it is on, Harly sends a SHA-256 hash of each candidate's email
+Gravatar is on by default for new workspaces. When a candidate has no
+uploaded photo, Harly shows their picture from [Gravatar](https://gravatar.com)
+if they have one, and initials otherwise. A workspace owner or admin can turn
+it off in **Settings → Hiring → Gravatar profile pictures**. When it is on, Harly sends a SHA-256 hash of each candidate's email
 address to `www.gravatar.com`. The image request is made by the viewer's
 browser, so Gravatar also receives that browser's IP address. While the setting
 is off, no email hash is sent to Gravatar and the page does not connect to
-Gravatar. Turning it on applies only from that point. Workspaces that existed
-before this setting was added start with it off. Upload a photo to replace
+Gravatar. Workspaces created before 0.5.4 keep the choice they had; those
+created before the setting existed start with it off until an admin turns it on. Upload a photo to replace
 any avatar.
 
 ## Search recents in the browser

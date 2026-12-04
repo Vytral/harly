@@ -1,0 +1,1 @@
+ALTER TABLE "workspace_settings" ALTER COLUMN "gravatar_enabled" SET DEFAULT true;
