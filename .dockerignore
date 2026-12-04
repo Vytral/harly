@@ -27,3 +27,9 @@ backups
 Archivo.zip
 .DS_Store
 *.log
+
+**/.cloudflare
+**/.dev.vars*
+
+**/.open-next
+**/.wrangler

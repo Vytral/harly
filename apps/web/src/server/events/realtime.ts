@@ -93,9 +93,39 @@ export function subscribeRealtime(workspaceId: string, subscriber: Subscriber) {
   };
 }
 
+type RealtimeBinding = {
+  getByName(name: string): { fetch(url: string, init?: RequestInit): Promise<Response> };
+};
+
+async function workersRealtime(workspaceId: string) {
+  const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+  const { HARLY_REALTIME } = getCloudflareContext().env as unknown as {
+    HARLY_REALTIME: RealtimeBinding;
+  };
+  return HARLY_REALTIME.getByName(workspaceId);
+}
+
+export async function openWorkersRealtimeStream(workspaceId: string) {
+  if (process.env.HARLY_WORKERS_RUNTIME !== "1") return undefined;
+  const room = await workersRealtime(workspaceId);
+  const url = new URL("https://realtime.internal/");
+  url.searchParams.set("workspace", workspaceId);
+  return room.fetch(url.href);
+}
+
 export async function publishRealtimeEvent(
   event: RealtimeEnvelope,
 ): Promise<void> {
+  if (process.env.HARLY_WORKERS_RUNTIME === "1") {
+    const room = await workersRealtime(event.workspaceId);
+    const response = await room.fetch("https://realtime.internal/", {
+      method: "POST",
+      body: formatSseEvent(event),
+    });
+    if (!response.ok) throw new Error(`Realtime delivery failed with HTTP ${response.status}.`);
+    return;
+  }
+
   const payload = JSON.stringify(event);
   if (Buffer.byteLength(payload, "utf8") > 7_500) {
     throw new Error("Realtime event payload exceeds PostgreSQL NOTIFY limit.");

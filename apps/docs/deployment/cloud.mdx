@@ -11,6 +11,8 @@ serverless functions cannot provide the scheduler lifecycle Harly requires.
 
 | Platform | Best for | Database | Upload storage | Deployment path |
 | --- | --- | --- | --- | --- |
+| Cloudflare Workers (preview) | Serverless hosting without a container | Supabase or other external PostgreSQL | R2 or S3-compatible bucket | [Deploy Cloudflare Workers](/deployment/cloudflare-workers) |
+| Cloudflare Containers | Git-connected managed hosting with a Cloudflare subdomain | Supabase or other external PostgreSQL | R2 or S3-compatible bucket | [Deploy Cloudflare Containers](/deployment/cloudflare) |
 | Render | Blueprint-based setup | Managed PostgreSQL | S3-compatible bucket | Deploy from `render.yaml` |
 | DigitalOcean | App Platform and managed infrastructure | Managed PostgreSQL | S3-compatible bucket | Deploy button (trial) or `doctl` |
 | Railway | Config-as-code for one service; CLI for the full stack | Railway PostgreSQL | S3-compatible bucket | `railway.toml` or `harly` |
@@ -20,6 +22,9 @@ serverless functions cannot provide the scheduler lifecycle Harly requires.
   App Platform filesystems are ephemeral. Use S3, R2, or another S3-compatible
   provider before accepting candidate resumes or attachments.
 </Warning>
+
+To run on your own VPS with a public hostname managed by Cloudflare, use the
+[Cloudflare Tunnel template](/self-hosting/cloudflare).
 
 ## Render
 

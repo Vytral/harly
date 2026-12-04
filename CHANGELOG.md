@@ -15,6 +15,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
+- Try Harly on Cloudflare Workers without a container using the opt-in Workers and Supabase preview.
+- Deploy Harly on Cloudflare Containers from a Git-connected Worker, with managed PostgreSQL and private S3-compatible storage.
+- Self-host Harly on a VPS behind Cloudflare Tunnel using Docker Compose, with bundled PostgreSQL or a managed PostgreSQL endpoint such as Supabase in session mode.
 - Recruiters can now add, edit and remove a candidate's work experience from the candidate edit panel. Previously work experience could only be set through the API, the application form or an import, and the dashboard only displayed it (#149).
 
 ## [0.5.3] - 2026-11-22

@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "harly-workers",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-11-27",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "harly-workers" }],
+  "triggers": { "crons": ["* * * * *"] },
+  "images": { "binding": "HARLY_IMAGES" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "HARLY_JOBS", "class_name": "HarlyJob" },
+      { "name": "HARLY_REALTIME", "class_name": "HarlyRealtime" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["HarlyJob", "HarlyRealtime"] }],
+  "minify": true,
+  "limits": { "cpu_ms": 300000 },
+  "observability": { "enabled": true },
+  "vars": {
+    "STORAGE_PROVIDER": "s3",
+    "RATE_LIMIT_STORE": "database"
+  }
+}

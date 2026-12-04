@@ -27,6 +27,8 @@ Use 64-bit Linux (`amd64` or `arm64`), Docker Engine 24+, Compose 2.20+, and Pos
   Actual disk capacity must include database growth, attachments, and backups. S3 storage removes attachment growth from the VPS but not database growth.
 </Note>
 
+For a VPS without inbound HTTP ports, use the [Cloudflare Tunnel template](/self-hosting/cloudflare). It supports bundled PostgreSQL or a managed database.
+
 ## Point DNS at the VPS
 
 Before running the installer, point a domain or, preferably, a subdomain such as `careers.example.com` at the VPS public IP:

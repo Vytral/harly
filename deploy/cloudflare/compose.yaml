@@ -1,0 +1,30 @@
+# Apply after the root compose.yaml.
+services:
+  app:
+    ports: !reset []
+    networks: [default, tunnel]
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/run/secrets/cloudflare_tunnel_token"]
+    restart: unless-stopped
+    networks: [tunnel]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options:
+        max-size: ${HARLY_LOG_MAX_SIZE:-10m}
+        max-file: ${HARLY_LOG_MAX_FILES:-3}
+    depends_on:
+      app:
+        condition: service_healthy
+    secrets:
+      - cloudflare_tunnel_token
+
+networks:
+  tunnel:
+
+secrets:
+  cloudflare_tunnel_token:
+    environment: CLOUDFLARE_TUNNEL_TOKEN

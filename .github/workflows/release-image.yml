@@ -311,6 +311,8 @@ jobs:
             render.yaml \
             .do/deploy.template.yaml \
             deploy/digitalocean/app.template.yaml \
+            deploy/cloudflare/.env.example \
+            deploy/cloudflare-managed/Dockerfile \
             tooling/harly/src/release.ts
           git commit -m "chore(release): publish $RELEASE_VERSION [skip ci]"
 

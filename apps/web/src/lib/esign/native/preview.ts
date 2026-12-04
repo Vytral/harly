@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import sharp from "sharp";
+import { renderSvgToPng } from "@/lib/image-processor-node";
 
 export async function createSignaturePreview(input: {
   documentName: string;
@@ -22,5 +22,5 @@ export async function createSignaturePreview(input: {
     <text x="28" y="446" fill="#6b7280" font-family="monospace" font-size="10">SHA-256 ${digest}</text>
     <text x="28" y="520" fill="#9ca3af" font-family="Arial" font-size="9">Preview artifact — verify against the signed PDF hash.</text>
   </svg>`;
-  return sharp(Buffer.from(svg)).png().toBuffer();
+  return renderSvgToPng(svg);
 }
