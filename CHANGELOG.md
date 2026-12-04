@@ -13,7 +13,9 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
-This release reworks the hiring flow end to end: every way of moving, rejecting, hiring, scheduling or making an offer now follows the same rules, each action is available only at the step where it makes sense, candidates can reply to every email, and offers have a full lifecycle. The interface keeps the look of 0.5.3, with pages that use the full width of the screen and redesigned settings. It includes a database migration that runs automatically on start.
+## [0.6.0] - 2026-12-04
+
+This release reworks the hiring flow end to end: every way of moving, rejecting, hiring, scheduling or making an offer now follows the same rules, each action is available only at the step where it makes sense, candidates can reply to every email, and offers have a full lifecycle. It adds voluntary self-identification and hiring notices (with Canadian rules), records where career site applicants come from, and lets ChatGPT connect over MCP again. The interface keeps the look of 0.5.3, with pages that use the full width of the screen and redesigned settings. Three database migrations (`0169` to `0171`) run automatically on start; take a backup first (`harly backup`).
 
 **Breaking for API and automation users:** hiring now needs an accepted offer or an explicit reason, and offers can only be created at an Offer stage. See Changed.
 
@@ -1134,7 +1136,8 @@ upgrade holds locks until it commits. On managed Postgres, check that
 `statement_timeout` and `idle_in_transaction_session_timeout` are high enough to
 let it finish.
 
-[Unreleased]: https://github.com/Vytral/harly/compare/v0.5.3...HEAD
+[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Vytral/harly/releases/tag/v0.6.0
 [0.5.3]: https://github.com/Vytral/harly/releases/tag/v0.5.3
 [0.5.2]: https://github.com/Vytral/harly/releases/tag/v0.5.2
 [0.5.1]: https://github.com/Vytral/harly/releases/tag/v0.5.1

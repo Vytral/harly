@@ -187,7 +187,7 @@ setQuiet(quiet);
 const interactive = Boolean(
   !json && !flags.has("--non-interactive") && process.stdin.isTTY && process.stdout.isTTY && !process.env.CI,
 );
-const cliVersion = "0.7.2";
+const cliVersion = "0.8.0";
 let jsonResultWritten = false;
 
 function humanOut(message: string): void {
