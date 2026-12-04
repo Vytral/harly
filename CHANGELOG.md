@@ -98,6 +98,7 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 
 ### Fixed
 
+- ChatGPT can connect to Harly's MCP server again. ChatGPT now identifies itself with a client metadata document that prefers `private_key_jwt` but also offers `none`; Harly rejected it as an unverifiable app. Harly now accepts a client whose `token_endpoint_auth_methods_supported` includes `none`. If ChatGPT still shows the error, remove the Harly connector in ChatGPT and add it again.
 - Moving a candidate into a Rejected stage no longer rejects silently, without a reason and with an automatic email.
 - Feedback on one interview no longer overwrites another, and feedback submitted from the dashboard clears the review queue.
 - Calendar syncs no longer retry forever or recreate events for cancelled or past interviews. Rescheduling through the API or AI no longer resets the duration to 45 minutes or drops the video link. Phone-to-video changes get a link with Google Calendar connected. Interviews can't be scheduled on closed applications. Queued interview emails are not sent after a cancellation. The Outlook calendar permission scope is corrected.
