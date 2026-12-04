@@ -199,6 +199,25 @@ ALTER TABLE "offers" ADD CONSTRAINT "offers_approved_by_id_user_id_fk" FOREIGN K
 ALTER TABLE "scorecards" ADD CONSTRAINT "scorecards_interview_id_interviews_id_fk" FOREIGN KEY ("interview_id") REFERENCES "public"."interviews"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "applications_workspace_owner_idx" ON "applications" USING btree ("workspace_id","owner_id");--> statement-breakpoint
 CREATE INDEX "candidates_merged_into_idx" ON "candidates" USING btree ("merged_into_id");--> statement-breakpoint
+-- Older versions checked for a pending approval request and inserted in two
+-- steps, so concurrent requests could leave two pending rows for one job. Keep
+-- the newest pending request per job and close the others before the unique
+-- index below is created, or the upgrade would fail on those databases.
+WITH ranked_pending_approvals AS (
+  SELECT
+    "id",
+    row_number() OVER (
+      PARTITION BY "job_id"
+      ORDER BY "created_at" DESC, "id" DESC
+    ) AS "rank"
+  FROM "job_approval_requests"
+  WHERE "status" = 'pending'
+)
+UPDATE "job_approval_requests"
+SET "status" = 'cancelled', "decided_at" = now()
+FROM ranked_pending_approvals
+WHERE "job_approval_requests"."id" = ranked_pending_approvals."id"
+  AND ranked_pending_approvals."rank" > 1;--> statement-breakpoint
 CREATE UNIQUE INDEX "job_approval_requests_pending_job_idx" ON "job_approval_requests" USING btree ("job_id") WHERE "job_approval_requests"."status" = 'pending';--> statement-breakpoint
 CREATE INDEX "offers_supersedes_idx" ON "offers" USING btree ("supersedes_offer_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "scorecards_workspace_application_author_interview_uidx" ON "scorecards" USING btree ("workspace_id","application_id","author_id","interview_id") WHERE "scorecards"."application_id" is not null and "scorecards"."interview_id" is not null;--> statement-breakpoint
