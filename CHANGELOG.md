@@ -104,6 +104,7 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 ### Fixed
 
 - Hiring several applications at once no longer records two hires for one candidate. A bulk hire that includes more than one application of the same candidate is refused with a clear error and nothing is changed; hire the intended application, which withdraws the others.
+- Candidate offer reminders no longer stop for newer offers once many older sent offers have used up their reminders or have reminders turned off.
 - ChatGPT can connect to Harly's MCP server again. ChatGPT now identifies itself with a client metadata document that prefers `private_key_jwt` but also offers `none`; Harly rejected it as an unverifiable app. Harly now accepts a client whose `token_endpoint_auth_methods_supported` includes `none`. If ChatGPT still shows the error, remove the Harly connector in ChatGPT and add it again.
 - Moving a candidate into a Rejected stage no longer rejects silently, without a reason and with an automatic email.
 - Feedback on one interview no longer overwrites another, and feedback submitted from the dashboard clears the review queue.

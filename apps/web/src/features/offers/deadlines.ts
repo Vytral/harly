@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, lte, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, lte, or, sql } from "drizzle-orm";
 
 import {
   activityEvents,
@@ -38,6 +38,8 @@ import { persistOfferEvent, publishOfferEvents } from "./events";
 const log = createLogger("offer-deadlines");
 
 const BATCH_SIZE = 100;
+const DEFAULT_REMINDER_CADENCE_DAYS = 3;
+const DEFAULT_MAX_REMINDERS = 3;
 
 // ---------------------------------------------------------------------------
 // Expiry
@@ -179,13 +181,31 @@ export async function remindCandidatesAboutOffers(now = new Date()): Promise<num
     .from(offers)
     .innerJoin(applications, and(eq(applications.id, offers.applicationId), eq(applications.status, "active")))
     .leftJoin(workspaceSettings, eq(workspaceSettings.organizationId, offers.workspaceId))
-    .where(and(eq(offers.status, "sent"), or(isNull(offers.expiresAt), gt(offers.expiresAt, now))))
-    .orderBy(asc(offers.sentAt))
-    .limit(BATCH_SIZE * 5);
+    .where(
+      and(
+        eq(offers.status, "sent"),
+        or(isNull(offers.expiresAt), gt(offers.expiresAt, now)),
+        // Everything isCandidateReminderDue() checks is applied here too, so the
+        // LIMIT only ever counts offers that are actually due. Offers that are
+        // out of reminders, have reminders off or are not due yet cannot fill the
+        // batch and starve newer offers.
+        sql`coalesce(${workspaceSettings.signatureReminderCadenceDays}, ${DEFAULT_REMINDER_CADENCE_DAYS}) > 0`,
+        sql`${offers.reminderCount} < coalesce(${workspaceSettings.signatureMaxReminders}, ${DEFAULT_MAX_REMINDERS})`,
+        sql`coalesce(${offers.lastReminderAt}, ${offers.sentAt}) is not null`,
+        sql`coalesce(${offers.lastReminderAt}, ${offers.sentAt})
+          + coalesce(${workspaceSettings.signatureReminderCadenceDays}, ${DEFAULT_REMINDER_CADENCE_DAYS}) * interval '24 hours'
+          <= ${now.toISOString()}::timestamptz`,
+      ),
+    )
+    .orderBy(sql`coalesce(${offers.lastReminderAt}, ${offers.sentAt}) asc`)
+    .limit(BATCH_SIZE);
 
   let sent = 0;
   for (const row of candidatesDue) {
-    const policy = { cadenceDays: row.cadenceDays ?? 3, maxReminders: row.maxReminders ?? 3 };
+    const policy = {
+      cadenceDays: row.cadenceDays ?? DEFAULT_REMINDER_CADENCE_DAYS,
+      maxReminders: row.maxReminders ?? DEFAULT_MAX_REMINDERS,
+    };
     if (
       !isCandidateReminderDue({
         now,
