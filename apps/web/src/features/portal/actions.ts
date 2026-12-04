@@ -45,6 +45,7 @@ import { getApplicationConflictMessage } from "@/features/applications/data";
 import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import { clientIp, enforceRateLimit } from "@/server/api/ratelimit";
 import { offerHasExpired } from "@/features/offers/core";
+import { resolveMergedCandidateId } from "@/features/candidates/merged-pointer";
 import { freshEsignContext, getSubmission } from "@/lib/esign/client";
 import { signerSigningUrl } from "@/lib/esign/offer-signing";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
@@ -432,12 +433,30 @@ export async function createOfferSigningViewAction(input: {
 
   // Correlate with provider-owned submitter fields and the local recipient row.
   // Submission metadata is intentionally not used as identity.
+  // The signer may have been created for a duplicate profile that was merged
+  // into this candidate afterwards. DocuSeal keeps the duplicate's id as
+  // external_id, so a recorded id counts when this candidate is the one it was
+  // merged into. Nothing else widens access: the offer itself is already
+  // bound to the signed-in candidate above.
+  const recordedIds = new Set(
+    [recipient.clientUserId, ...submission.submitters.map((s) => s.external_id)].filter(
+      (id): id is string => Boolean(id),
+    ),
+  );
+  const ownIds = new Set<string>([session.candidateId]);
+  for (const id of recordedIds) {
+    if (ownIds.has(id)) continue;
+    if ((await resolveMergedCandidateId(session.workspaceId, id)) === session.candidateId) {
+      ownIds.add(id);
+    }
+  }
   const signer = submission.submitters.find(
     (candidate) =>
       String(candidate.id) === recipient.providerRecipientId &&
-      candidate.external_id === session.candidateId &&
+      candidate.external_id != null &&
+      ownIds.has(candidate.external_id) &&
       candidate.email?.toLowerCase() === recipient.email.toLowerCase() &&
-      (!recipient.clientUserId || recipient.clientUserId === session.candidateId),
+      (!recipient.clientUserId || ownIds.has(recipient.clientUserId)),
   );
   const signingUrl = signerSigningUrl(ctx.baseUrl, signer);
   if (!signingUrl) {

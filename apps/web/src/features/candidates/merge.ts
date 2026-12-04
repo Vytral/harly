@@ -50,6 +50,7 @@ import {
   offers,
   poolEntries,
   savedSignatures,
+  signatureRecipients,
   scorecards,
   tasks,
 } from "@harly/db";
@@ -568,6 +569,19 @@ export async function mergeCandidates(input: {
           eq(savedSignatures.ownerId, duplicateId),
         ),
       );
+    // Signature recipients record which candidate they were created for. The
+    // survivor now owns the offer, so the portal must see its signer as theirs.
+    // The provider's own copy (DocuSeal external_id) cannot change; the portal
+    // follows the merge pointer for that (see resolveMergedCandidateId).
+    await tx
+      .update(signatureRecipients)
+      .set({ clientUserId: survivorId })
+      .where(
+        and(
+          eq(signatureRecipients.workspaceId, workspaceId),
+          eq(signatureRecipients.clientUserId, duplicateId),
+        ),
+      );
     // The duplicate's own timeline becomes part of the survivor's.
     await tx
       .update(activityEvents)
@@ -756,25 +770,4 @@ export function blockerMessage(blocker: MergeBlocker): string {
   }
 }
 
-/**
- * Where an old link to a merged candidate leads: the surviving candidate's
- * id, followed through any chain of earlier merges. Null when the candidate
- * was not merged.
- */
-export async function resolveMergedCandidateId(
-  workspaceId: string,
-  candidateId: string,
-): Promise<string | null> {
-  let current = candidateId;
-  for (let depth = 0; depth < 10; depth += 1) {
-    const [row] = await db
-      .select({ mergedIntoId: candidates.mergedIntoId })
-      .from(candidates)
-      .where(and(eq(candidates.workspaceId, workspaceId), eq(candidates.id, current)))
-      .limit(1);
-    if (!row?.mergedIntoId) return current === candidateId ? null : current;
-    current = row.mergedIntoId;
-  }
-  return null;
-}
-
+export { resolveMergedCandidateId } from "./merged-pointer";
