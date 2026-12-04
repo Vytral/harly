@@ -9321,6 +9321,8 @@
         "pasteKey": "Plak je API-sleutel",
         "keyNotNeeded": "Laat leeg als er geen sleutel nodig is",
         "getKey": "Sleutel ophalen",
+        "connectOpenRouter": "Verbinden met OpenRouter",
+        "connectOpenRouterHint": "Log in bij OpenRouter en Harly slaat een sleutel van je eigen account op. Gebruik wordt in rekening gebracht op je OpenRouter-tegoed.",
         "useDefaultEndpoint": "Standaardendpoint gebruiken",
         "customApiEndpoint": "Eigen API-endpoint",
         "apiEndpoint": "API-endpoint",
@@ -10543,6 +10545,19 @@
         "stepRestart": "Herstart Harly. Daarna toont deze pagina de verbindingsknop.",
         "copy": "{value} kopiëren",
         "docs": "Configuratiereferentie"
+      },
+      "openRouterConnect": {
+        "connected": "OpenRouter verbonden. De sleutel wordt versleuteld opgeslagen.",
+        "errors": {
+          "denied": "Toegang tot OpenRouter is niet verleend. Probeer het opnieuw.",
+          "unauthorized": "Log eerst in bij Harly en probeer het opnieuw.",
+          "forbidden": "Je hebt geen toestemming om de AI-instellingen te wijzigen.",
+          "no_workspace": "Er is geen werkruimte beschikbaar voor dit account.",
+          "invalid_state": "Het verbindingsverzoek is verlopen of ongeldig. Begin opnieuw.",
+          "exchange_failed": "OpenRouter heeft geen sleutel teruggegeven. Probeer het opnieuw.",
+          "save_failed": "De OpenRouter-sleutel kon niet worden opgeslagen. Probeer het opnieuw.",
+          "encryption": "De server heeft geen bruikbare versleutelingssleutel."
+        }
       }
     },
     "search": {

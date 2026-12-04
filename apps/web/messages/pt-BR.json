@@ -9321,6 +9321,8 @@
         "pasteKey": "Cole sua chave de API",
         "keyNotNeeded": "Deixe em branco se nenhuma chave for necessária",
         "getKey": "Obter uma chave",
+        "connectOpenRouter": "Conectar com o OpenRouter",
+        "connectOpenRouterHint": "Entre no OpenRouter e o Harly guardará uma chave da sua própria conta. O uso é cobrado dos seus créditos do OpenRouter.",
         "useDefaultEndpoint": "Usar endpoint padrão",
         "customApiEndpoint": "Endpoint de API personalizado",
         "apiEndpoint": "Endpoint da API",
@@ -10543,6 +10545,19 @@
         "stepRestart": "Reinicie o Harly. Esta página passará a mostrar o botão de conectar.",
         "copy": "Copiar {value}",
         "docs": "Referência de configuração"
+      },
+      "openRouterConnect": {
+        "connected": "OpenRouter conectado. A chave foi salva criptografada.",
+        "errors": {
+          "denied": "O acesso ao OpenRouter não foi concedido. Tente novamente.",
+          "unauthorized": "Entre no Harly primeiro e tente novamente.",
+          "forbidden": "Você não tem permissão para alterar as configurações de IA.",
+          "no_workspace": "Nenhum workspace disponível para esta conta.",
+          "invalid_state": "A solicitação de conexão expirou ou é inválida. Comece novamente.",
+          "exchange_failed": "O OpenRouter não retornou uma chave. Tente novamente.",
+          "save_failed": "Não foi possível salvar a chave do OpenRouter. Tente novamente.",
+          "encryption": "O servidor não tem uma chave de criptografia utilizável."
+        }
       }
     },
     "search": {
