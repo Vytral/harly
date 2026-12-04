@@ -11,8 +11,11 @@ import {
  *
  * Preset wording is the official English text of the source it cites (see
  * SELF_ID_SOURCES); it is shown in English whatever the career site language,
- * because no official translation exists for most of it. Only the interface
- * around it (intro, "I don't wish to answer", consent) is translated.
+ * because no official translation exists for most of it. The exception is the
+ * Canada preset, whose definitions are official in both languages (the
+ * Employment Equity Act is enacted in English and French): it is shown in
+ * French when the career site language is French. Only the interface around
+ * it (intro, "I don't wish to answer", consent) is translated.
  *
  * Verified 2026-12-01:
  * - US race/ethnicity: EEOC EEO-1 Component 1 Instruction Booklet, Appendix B
@@ -24,8 +27,13 @@ import {
  *   as inconsistent with the ADA, so the US preset does not ask about it.
  * - UK: ONS 2021 Census ethnic groups (GOV.UK "List of ethnic groups");
  *   disability as defined in the Equality Act 2010, s. 6(1).
- * - Canada: Employment Equity Act (S.C. 1995, c. 44), s. 3 definitions,
- *   current to 2026-11-12.
+ * - Canada: Employment Equity Act (S.C. 1995, c. 44), s. 3 definitions, English
+ *   and French, consolidation current to 2026-11-26. The modernization
+ *   proposals (Black people and 2SLGBTQI+ people as designated groups, "Indigenous"
+ *   and "racialized" terminology) are not enacted: the consolidated text still
+ *   reads "Aboriginal peoples" and "members of visible minorities", so the
+ *   preset keeps the Act's four designated groups. The question labels (as
+ *   opposed to the definitions) are Harly's own plain-language wording.
  */
 
 /** Answer value meaning "I don't wish to answer". Never shown as text. */
@@ -51,8 +59,12 @@ export type SelfIdQuestion = {
 
 export type SelfIdSource = { label: string; url: string };
 
+export type SelfIdLanguage = "en" | "fr";
+
 export type SelfIdForm = {
   region: SelfIdRegion;
+  /** Language of the preset wording (labels and definitions). */
+  language: SelfIdLanguage;
   /** True when labels are official English wording that must not be translated. */
   officialWording: boolean;
   questions: SelfIdQuestion[];
@@ -88,6 +100,11 @@ export const SELF_ID_SOURCES: Record<Exclude<SelfIdRegion, "custom">, SelfIdSour
     },
   ],
 };
+
+/** French when the career site or form locale is French (`fr`, `fr-CA`, ...), English otherwise. */
+export function selfIdLanguageFor(locale: string | null | undefined): SelfIdLanguage {
+  return locale?.toLowerCase().split(/[-_]/)[0] === "fr" ? "fr" : "en";
+}
 
 const YES = "yes";
 const NO = "no";
@@ -303,6 +320,67 @@ const CA_QUESTIONS: SelfIdQuestion[] = [
   },
 ];
 
+/**
+ * Canada preset in French. Definitions are the official French text of the
+ * Loi sur l’équité en matière d’emploi (L.C. 1995, ch. 44), art. 3. Option
+ * values are the same as in English, so answers are language independent.
+ */
+const CA_QUESTIONS_FR: SelfIdQuestion[] = [
+  {
+    key: "gender",
+    dimension: "gender",
+    label: "Quel est votre genre?",
+    options: [
+      { value: "woman", label: "Femme" },
+      { value: "man", label: "Homme" },
+      { value: "another_gender", label: "Autre genre" },
+    ],
+  },
+  {
+    key: "indigenous",
+    dimension: "ethnicity",
+    label: "Êtes-vous une personne autochtone (Premières Nations, Inuit ou Métis)?",
+    definitions: [
+      "Loi sur l’équité en matière d’emploi, art. 3 : « autochtones Les Indiens, les Inuit et les Métis. »",
+    ],
+    options: [
+      { value: YES, label: "Oui" },
+      { value: NO, label: "Non" },
+    ],
+  },
+  {
+    key: "visibleMinority",
+    dimension: "ethnicity",
+    label: "Faites-vous partie d’une minorité visible?",
+    definitions: [
+      "Loi sur l’équité en matière d’emploi, art. 3 : « minorités visibles Font partie des minorités visibles les personnes, autres que les autochtones, qui ne sont pas de race blanche ou qui n’ont pas la peau blanche. »",
+    ],
+    options: [
+      { value: YES, label: "Oui" },
+      { value: NO, label: "Non" },
+    ],
+  },
+  {
+    key: "disability",
+    dimension: "disability",
+    label: "Êtes-vous une personne handicapée?",
+    definitions: [
+      "Loi sur l’équité en matière d’emploi, art. 3 : « personnes handicapées Les personnes qui ont une déficience durable ou récurrente soit de leurs capacités physiques, mentales ou sensorielles, soit d’ordre psychiatrique ou en matière d’apprentissage et : a) soit considèrent qu’elles ont des aptitudes réduites pour exercer un emploi; b) soit pensent qu’elles risquent d’être classées dans cette catégorie par leur employeur ou par d’éventuels employeurs en raison d’une telle déficience. La présente définition vise également les personnes dont les limitations fonctionnelles liées à leur déficience font l’objet de mesures d’adaptation pour leur emploi ou dans leur lieu de travail. »",
+    ],
+    options: [
+      { value: "has_disability", label: "Oui" },
+      { value: "no_disability", label: "Non" },
+    ],
+  },
+];
+
+const CA_SOURCES_FR: SelfIdSource[] = [
+  {
+    label: "Loi sur l’équité en matière d’emploi (L.C. 1995, ch. 44), article 3",
+    url: "https://laws-lois.justice.gc.ca/fra/lois/E-5.401/page-1.html",
+  },
+];
+
 const PRESET_QUESTIONS: Record<Exclude<SelfIdRegion, "custom">, SelfIdQuestion[]> = {
   us: US_QUESTIONS,
   uk: UK_QUESTIONS,
@@ -314,7 +392,8 @@ export function selfIdDimensionsFor(settings: SelfIdentificationSettings): SelfI
   return Array.from(new Set(selfIdQuestionsFor(settings).map((question) => question.dimension)));
 }
 
-function selfIdQuestionsFor(settings: SelfIdentificationSettings): SelfIdQuestion[] {
+function selfIdQuestionsFor(settings: SelfIdentificationSettings, language: SelfIdLanguage = "en"): SelfIdQuestion[] {
+  if (settings.region === "ca" && language === "fr") return CA_QUESTIONS_FR;
   if (settings.region !== "custom") return PRESET_QUESTIONS[settings.region];
   return SELF_ID_DIMENSIONS.flatMap((dimension) => {
     const custom = settings.custom[dimension];
@@ -330,15 +409,22 @@ function selfIdQuestionsFor(settings: SelfIdentificationSettings): SelfIdQuestio
   });
 }
 
-/** The questions to render, or null when there is nothing to ask. */
-export function resolveSelfIdForm(settings: SelfIdentificationSettings): SelfIdForm | null {
-  const questions = selfIdQuestionsFor(settings);
+/**
+ * The questions to render, or null when there is nothing to ask. Pass the
+ * career site or form locale to get the Canada preset in French; every other
+ * preset stays in its official language.
+ */
+export function resolveSelfIdForm(settings: SelfIdentificationSettings, locale?: string | null): SelfIdForm | null {
+  const language = selfIdLanguageFor(locale);
+  const questions = selfIdQuestionsFor(settings, language);
   if (questions.length === 0) return null;
+  const french = settings.region === "ca" && language === "fr";
   return {
     region: settings.region,
+    language: french ? "fr" : "en",
     officialWording: settings.region !== "custom",
     questions,
-    sources: settings.region === "custom" ? [] : SELF_ID_SOURCES[settings.region],
+    sources: settings.region === "custom" ? [] : french ? CA_SOURCES_FR : SELF_ID_SOURCES[settings.region],
   };
 }
 

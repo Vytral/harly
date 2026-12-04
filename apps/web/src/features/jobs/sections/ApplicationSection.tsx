@@ -9,7 +9,7 @@ import type {
   JobApplicationFieldConfig,
 } from "../config";
 import { JobQuestionBuilder } from "../JobQuestionBuilder";
-import { JobComplianceFields } from "@/features/compliance/JobComplianceFields";
+import { JobComplianceFields, type JobPostingDraft } from "@/features/compliance/JobComplianceFields";
 import type { HiringComplianceSettings } from "@/features/compliance/config";
 import { cn } from "@/lib/utils";
 
@@ -99,8 +99,11 @@ export function ApplicationSection({
   applicationConfig,
   aiContext,
   hiringCompliance = null,
+  postingDraft,
 }: {
   applicationConfig: JobApplicationConfig;
+  /** The posting as written so far, for the Canadian posting warnings. */
+  postingDraft?: JobPostingDraft;
   /** Workspace self-identification and notice settings, to show what "follow the workspace" means. */
   hiringCompliance?: HiringComplianceSettings | null;
   aiContext?: {
@@ -204,6 +207,7 @@ export function ApplicationSection({
         <JobComplianceFields
           initial={applicationConfig.compliance}
           workspace={hiringCompliance}
+          posting={postingDraft}
         />
       </FieldGroup>
     </div>

@@ -78,6 +78,8 @@ export function getApplicationConflictMessage(error: unknown): string | null {
 export async function getPublicJobApplicationContext(input: {
   jobSlug: string;
   workspaceSlug?: string;
+  /** Career site or form locale: the Canada self-identification preset is shown in French for `fr`. */
+  locale?: string;
 }) {
   const [row] = await db
     .select({
@@ -121,7 +123,7 @@ export async function getPublicJobApplicationContext(input: {
     workspaceId: row.workspaceId,
     /** The self-identification questions this job asks, or null. */
     selfIdForm: isSelfIdentificationEnabled(compliance, normalizedApplicationConfig.compliance)
-      ? resolveSelfIdForm(compliance.selfIdentification)
+      ? resolveSelfIdForm(compliance.selfIdentification, input.locale)
       : null,
     keywords: Array.isArray(row.keywords) ? (row.keywords as string[]) : [],
     applicationConfig: {

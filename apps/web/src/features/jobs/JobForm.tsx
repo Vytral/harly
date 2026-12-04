@@ -46,6 +46,7 @@ import { DescriptionSection } from "./sections/DescriptionSection";
 import { CompensationSection } from "./sections/CompensationSection";
 import { ApplicationSection } from "./sections/ApplicationSection";
 import type { HiringComplianceSettings } from "@/features/compliance/config";
+import type { JobPostingDraft } from "@/features/compliance/JobComplianceFields";
 import { AdvancedSection } from "./sections/AdvancedSection";
 import { ReviewSection } from "./sections/ReviewSection";
 import { JobEditorTopBar } from "./JobEditorTopBar";
@@ -470,6 +471,28 @@ export function JobForm({
       : null;
   const aiOn = Boolean(aiConfigured);
 
+  // What the Canadian posting checks read, kept in step with the editor.
+  const postingDraft = useMemo<JobPostingDraft>(
+    () => ({
+      country: extraFields.jobLocationCountry,
+      region: extraFields.jobLocationRegion,
+      location: extraFields.location,
+      salaryMin: extraFields.salaryMin ?? null,
+      salaryMax: extraFields.salaryMax ?? null,
+      currency: extraFields.currency,
+      salaryPeriod:
+        extraFields.salaryPeriod === "annual" ||
+        extraFields.salaryPeriod === "monthly" ||
+        extraFields.salaryPeriod === "hourly"
+          ? extraFields.salaryPeriod
+          : null,
+      text: [description, ...sections.map((section) => section.body)],
+      questionLabels: extraFields.questions.map((question) => question.label),
+      aiScreening: aiOn,
+    }),
+    [extraFields, description, sections, aiOn],
+  );
+
   async function handleExit() {
     if (!(await confirmDiscard())) return;
     // An existing job goes back to its overview; a new one has nowhere to go but the list.
@@ -802,6 +825,7 @@ export function JobForm({
                       <ApplicationSection
                         applicationConfig={applicationConfig}
                         hiringCompliance={hiringCompliance}
+                        postingDraft={postingDraft}
                         aiContext={
                           aiOn ? { title, description, keywords } : undefined
                         }

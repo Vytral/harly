@@ -49,4 +49,32 @@ describe("hiring compliance settings", () => {
     const settings = readHiringComplianceSettings({ compliance: { notices: { eeo: { enabled: true, text: "  " } } } });
     expect(resolveNotices(settings, undefined, "job")).toEqual([]);
   });
+
+  it("keeps settings saved before the Canadian notices existed", () => {
+    const saved = {
+      compliance: {
+        notices: { eeo: { enabled: true, text: "EEO", placement: "both" } },
+      },
+    };
+    const settings = readHiringComplianceSettings(saved);
+    expect(settings.notices.eeo.enabled).toBe(true);
+    expect(settings.notices.accommodation).toEqual({ enabled: false, text: "", placement: "both" });
+    expect(settings.notices.privacy).toEqual({ enabled: false, text: "", placement: "form" });
+  });
+
+  it("resolves the new notices and their job overrides", () => {
+    const settings = readHiringComplianceSettings({
+      compliance: {
+        notices: {
+          accommodation: { enabled: true, text: "Accommodation is available.", placement: "both" },
+          privacy: { enabled: false, text: "Privacy notice", placement: "form" },
+        },
+      },
+    });
+    expect(resolveNotices(settings, undefined, "job").map((n) => n.kind)).toEqual(["accommodation"]);
+    expect(resolveNotices(settings, { notices: { privacy: true } }, "form").map((n) => n.kind)).toEqual(["accommodation", "privacy"]);
+    expect(parseJobComplianceOverrides({ notices: { privacy: false, accommodation: true } })).toEqual({
+      notices: { privacy: false, accommodation: true },
+    });
+  });
 });

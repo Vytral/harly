@@ -16,7 +16,7 @@ export type SelfIdRegion = (typeof SELF_ID_REGIONS)[number];
 export const SELF_ID_DIMENSIONS = ["gender", "ethnicity", "disability", "veteranStatus"] as const;
 export type SelfIdDimension = (typeof SELF_ID_DIMENSIONS)[number];
 
-export const NOTICE_KINDS = ["eeo", "payTransparency", "aiInHiring"] as const;
+export const NOTICE_KINDS = ["eeo", "payTransparency", "aiInHiring", "accommodation", "privacy"] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
 export const NOTICE_PLACEMENTS = ["job", "form", "both"] as const;
@@ -68,6 +68,8 @@ export const DEFAULT_NOTICE_PLACEMENT: Record<NoticeKind, NoticePlacement> = {
   eeo: "both",
   payTransparency: "job",
   aiInHiring: "both",
+  accommodation: "both",
+  privacy: "form",
 };
 
 export const defaultHiringComplianceSettings: HiringComplianceSettings = {
@@ -76,6 +78,8 @@ export const defaultHiringComplianceSettings: HiringComplianceSettings = {
     eeo: { enabled: false, text: "", placement: DEFAULT_NOTICE_PLACEMENT.eeo },
     payTransparency: { enabled: false, text: "", placement: DEFAULT_NOTICE_PLACEMENT.payTransparency },
     aiInHiring: { enabled: false, text: "", placement: DEFAULT_NOTICE_PLACEMENT.aiInHiring },
+    accommodation: { enabled: false, text: "", placement: DEFAULT_NOTICE_PLACEMENT.accommodation },
+    privacy: { enabled: false, text: "", placement: DEFAULT_NOTICE_PLACEMENT.privacy },
   },
 };
 
@@ -124,6 +128,8 @@ export const hiringComplianceSettingsSchema = z.object({
       eeo: noticeSchema("eeo"),
       payTransparency: noticeSchema("payTransparency"),
       aiInHiring: noticeSchema("aiInHiring"),
+      accommodation: noticeSchema("accommodation"),
+      privacy: noticeSchema("privacy"),
     })
     .default(defaultHiringComplianceSettings.notices),
 });
@@ -146,6 +152,8 @@ export const jobComplianceOverridesSchema = z
         eeo: z.boolean().optional(),
         payTransparency: z.boolean().optional(),
         aiInHiring: z.boolean().optional(),
+        accommodation: z.boolean().optional(),
+        privacy: z.boolean().optional(),
       })
       .optional(),
   })
