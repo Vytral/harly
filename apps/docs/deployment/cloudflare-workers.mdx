@@ -1,0 +1,49 @@
+---
+title: "Cloudflare Workers and Supabase"
+description: "Try Harly's opt-in serverless deployment on Cloudflare Workers with Supabase PostgreSQL and private object storage."
+---
+
+<Warning>
+  This target is a preview. Validate your workflows in an isolated environment before moving an existing installation. The Docker, VPS, and Cloudflare Containers paths continue to use the Node runtime.
+</Warning>
+
+Harly runs its Next.js server on Cloudflare Workers using OpenNext. Supabase provides standard PostgreSQL. The deployment uses Durable Objects for the scheduler and workspace live updates, Cloudflare Images for image conversion, and private S3-compatible object storage for files. It uses Harly's existing schema, migration history, authentication, and API.
+
+## Prepare the project
+
+1. Start with a dedicated Supabase project, a Cloudflare account with Workers Paid and Images, and a private S3-compatible bucket. Cloudflare R2 is the documented storage path. Add bucket CORS for the application origin as described in [configuration](/deployment/configuration).
+2. Use a **direct** PostgreSQL endpoint or a **session** pooler with TLS. Use `sslmode=verify-full`. Verify that the endpoint and its certificate chain work from Cloudflare's runtime. Disable the unused Supabase Data API. Keep a separate PostgreSQL URL for the migration operator if required by your provider. [Supabase connection options](https://supabase.com/docs/guides/database/connecting-to-postgres)
+3. Keep the Worker and its self-reference service binding in `apps/web/wrangler.jsonc` on the same Worker name. Configure a [custom domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) and set `HARLY_URL` to its exact HTTPS origin. Use a separate Worker name, database, secrets, and bucket for staging.
+4. Store `DATABASE_URL`, `BETTER_AUTH_SECRET`, `AI_ENCRYPTION_KEY`, `STORAGE_UPLOAD_SECRET`, `CRON_SECRET`, `HARLY_SETUP_SECRET`, `HARLY_INITIAL_ADMIN_EMAIL`, `HARLY_URL`, and the necessary `S3_*` values as **runtime** settings in the Worker. Use independently generated Harly secrets. The build uses fixtures for Next.js route analysis, so it needs no production database URL, storage credentials, or application secrets.
+
+## Build, migrate, and deploy
+
+Install dependencies from the monorepo root with the pinned package manager. Run these commands from the checkout using Node 22 or newer.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm --filter web build:workers
+pnpm --filter web typecheck
+pnpm --filter web check:workers
+```
+
+Run TypeScript validation as a separate command so Webpack can release memory first. Include the typecheck in release CI. The package check enforces Cloudflare’s 64 MiB uncompressed upload limit before deployment.
+
+For a new or upgraded target, run the standard Harly migrator from a trusted Node environment with the destination PostgreSQL URL and required Harly runtime variables already in that process environment. This command obtains the same session lock as the container release migrator.
+
+```bash
+pnpm --filter web migrate:workers
+pnpm --filter web deploy:workers
+```
+
+To use [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/), connect the repository from the Cloudflare dashboard and use the repository root, build command `pnpm --filter web build:workers && pnpm --filter web typecheck`, and production deploy command `pnpm --filter web deploy:workers`. Run migrations before pushing or promoting a revision that needs them. Give preview deployments separate resources and keep production secrets out of the build environment.
+
+## Check compatibility before moving traffic
+
+- Check `/api/health/ready`, claim the owner at `/setup`, and sign in.
+- Publish a test vacancy and submit a synthetic application with a CV. Check the private upload and download, image normalization, and PDF viewer.
+- Verify a dashboard update arrives through the realtime endpoint. Scheduled invocations seed the recurring Durable Object alarms. Check job records after an idle period and after redeploying the Worker.
+- Verify each integration you use. Custom outbound URLs, including generic webhooks and remote logos, require the Node deployment while Workers lacks the DNS pinning guarantee used by Harly. Verify IMAP, SMTP, and other third-party integrations in staging before using them in production.
+- Monitor simultaneous PostgreSQL sessions, especially during scheduled work. Use a direct or session endpoint with sufficient capacity for peak concurrency.
+
+For an existing installation, rehearse on a separate database and object store first. Back up PostgreSQL and uploads, preserve the existing application and encryption secrets, and plan a write freeze and rollback before changing the public hostname. Keep your existing deployment available until you have verified your workflows on Workers. See [the portable backup guide](/operations/backups).

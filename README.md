@@ -119,6 +119,9 @@ runs the same commands.
 | Render | [Deploy to Render](https://render.com/deploy?repo=https://github.com/Vytral/harly) | Provisions web, scheduler, and managed PostgreSQL from `render.yaml`; S3-compatible storage is required for uploads. |
 | DigitalOcean App Platform | [Deploy on DigitalOcean](https://cloud.digitalocean.com/apps/new?repo=https://github.com/Vytral/harly/tree/main) | Trial install from `.do/deploy.template.yaml` (single container, dev database); use `doctl` with `deploy/digitalocean/app.template.yaml` for production. S3-compatible storage is required for uploads. |
 | Railway | `harly deploy railway` | The CLI provisions the full multi-service topology through Railway's API. |
+| Cloudflare Workers + Supabase (preview) | [Worker configuration](apps/web/wrangler.jsonc) | Runs Harly on Workers with external PostgreSQL, private S3-compatible storage, and Durable Objects for background jobs and realtime. |
+| Cloudflare Containers + Supabase | [Managed deployment template](deploy/cloudflare-managed) | Runs Harly on Cloudflare-managed compute with Git deployment, external PostgreSQL, and private S3-compatible storage. |
+| Cloudflare Tunnel | [Self-hosting template](deploy/cloudflare) · [Setup guide](https://docs.harly.dev/self-hosting/cloudflare) | Runs on your VPS with no inbound HTTP ports, with bundled or external PostgreSQL. |
 | Fly.io | `harly deploy fly prepare` | Generates the deployment configuration; attach Managed Postgres and deploy. |
 
 See the [cloud deployment guide](https://docs.harly.dev/deployment/cloud) for

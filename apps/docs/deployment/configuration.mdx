@@ -50,6 +50,20 @@ your platform's secret manager) and restart the app.
   [proxy modes](/self-hosting/proxy-modes) for reverse-proxy setup.
 </Warning>
 
+## Cloudflare hosting and external PostgreSQL
+
+| Variable | Purpose |
+| --- | --- |
+| `HARLY_WORKERS_BUILD` | Internal switch set by `build:workers` to select Workers adapters. |
+| `HARLY_WORKERS_RUNTIME` | Internal build marker set by Next.js configuration. |
+| `HARLY_CLOUDFLARE_DOMAIN` | Custom hostname passed to the managed Cloudflare build. It must match the hostname in the runtime `HARLY_URL`. |
+| `HARLY_POSTGRES_CA_PEM` | Optional PEM certificate stored as a Worker secret for managed PostgreSQL endpoints outside Node’s trust store. |
+| `CLOUDFLARE_TUNNEL_TOKEN` | Connector token for a remotely managed tunnel. The Compose template mounts it as a secret for `cloudflared`. |
+| `HARLY_EXTERNAL_DATABASE_URL` | PostgreSQL connection URL required by the external database Compose override. Passed as `DATABASE_URL` to the app, migrator, and scheduler. Use a direct or session-mode endpoint with `sslmode=verify-full`. |
+| `HARLY_POSTGRES_CA_FILE` | Absolute path to a readable provider CA certificate in PEM format when using the optional CA override. The override mounts it read-only and sets `NODE_EXTRA_CA_CERTS` for all three Harly services. |
+
+See the [native Workers preview](/deployment/cloudflare-workers) or the [managed Cloudflare guide](/deployment/cloudflare) for Workers and Containers. See the [Cloudflare Tunnel guide](/self-hosting/cloudflare) for the Compose files and provider settings.
+
 ## Required runtime values
 
 ```dotenv

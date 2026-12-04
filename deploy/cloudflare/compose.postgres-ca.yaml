@@ -1,0 +1,16 @@
+# Optional for providers that issue PostgreSQL certificates from a private CA.
+x-postgres-ca: &postgres-ca
+  environment:
+    NODE_EXTRA_CA_CERTS: /etc/harly/postgres-ca.crt
+  volumes:
+    - type: bind
+      source: ${HARLY_POSTGRES_CA_FILE:?Set HARLY_POSTGRES_CA_FILE to the provider CA certificate}
+      target: /etc/harly/postgres-ca.crt
+      read_only: true
+      bind:
+        create_host_path: false
+
+services:
+  migrate: *postgres-ca
+  app: *postgres-ca
+  scheduler: *postgres-ca

@@ -188,6 +188,10 @@ async function fetchPinned(
   init: RequestInit,
   allowPrivate = false,
 ): Promise<Response> {
+  if (process.env.HARLY_WORKERS_RUNTIME === "1") {
+    // The Workers HTTP shim cannot guarantee that it honors a pinned lookup.
+    throw new Error("Custom outbound URLs require the Node.js deployment.");
+  }
   const resolved = await resolveSafeAddress(url.hostname, allowPrivate);
   const headers = Object.fromEntries(new Headers(init.headers).entries());
   const body = init.body;

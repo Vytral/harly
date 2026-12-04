@@ -44,10 +44,12 @@ const contentSecurityPolicyReportOnly = [
   "base-uri 'self'",
   "frame-ancestors 'self'",
 ].join("; ");
+const workersBuild = process.env.HARLY_WORKERS_BUILD === "1";
 
 const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_HARLY_VERSION: harlyVersion ?? "",
+    HARLY_WORKERS_RUNTIME: workersBuild ? "1" : "0",
   },
   output: "standalone",
   outputFileTracingRoot: path.join(process.cwd(), "../.."),
@@ -97,7 +99,31 @@ const nextConfig: NextConfig = {
     "@harly/api",
     "@harly/config",
   ],
-  serverExternalPackages: ["postgres", "unpdf"],
+  serverExternalPackages: [
+    "postgres", "unpdf",
+    ...(workersBuild ? ["@pdf-lib/fontkit", "pdf-lib", "imapflow", "mailparser", "nodemailer", "mammoth"] : []),
+  ],
+  ...(workersBuild && {
+    // Check types in a separate process so Webpack can release its heap first.
+    typescript: { ignoreBuildErrors: true },
+    webpack(config, { isServer, webpack }) {
+      if (isServer) {
+        config.plugins.push(new webpack.NormalModuleReplacementPlugin(
+          /code-highlight-client$/,
+          path.join(process.cwd(), "cloudflare/shiki-server.ts"),
+        ));
+        config.plugins.push(new webpack.NormalModuleReplacementPlugin(
+          /^\.\/catalogs$/,
+          path.join(process.cwd(), "src/i18n/catalogs-workers.ts"),
+        ));
+        config.plugins.push(new webpack.NormalModuleReplacementPlugin(
+          /(?:image-processor-node|unicode-font-node)$/,
+          path.join(process.cwd(), "src/lib/image-processor-workers.ts"),
+        ));
+      }
+      return config;
+    },
+  }),
   async headers() {
     return [
       {

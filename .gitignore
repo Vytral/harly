@@ -97,3 +97,10 @@ public/images/figma-preview/
 
 # JetBrains IDE settings
 .idea/
+
+/deploy/cloudflare-managed/.cloudflare/
+/deploy/cloudflare-managed/.dev.vars*
+
+/apps/web/.open-next/
+/apps/web/.wrangler/
+/apps/web/.dev.vars*

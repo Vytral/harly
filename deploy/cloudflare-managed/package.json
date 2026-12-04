@@ -1,0 +1,14 @@
+{
+  "name": "harly-cloudflare-managed",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "deploy": "cf deploy --containers-rollout immediate",
+    "check": "cf deploy --dry-run"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.0-rc.7",
+    "cf": "1.0.0-rc.6",
+    "vite": "8.4.0"
+  }
+}

@@ -37,6 +37,9 @@ const ALLOWLIST = new Map([
   // Set by the Docker image or by compose.yaml itself.
   ...["HARLY_CACHE_DIR", "HARLY_INTERNAL_URL", "HARLY_MIGRATIONS_DIR", "HARLY_SERVER_PATH"]
     .map((name) => [name, "set by the container image"]),
+  // Configured by Wrangler or injected by the Workers entry point.
+  ...["WORKER_SELF_REFERENCE", "HARLY_JOBS", "HARLY_IMAGES", "HARLY_RENDER_SVG", "HARLY_READ_FONT"]
+    .map((name) => [name, "Cloudflare runtime binding rather than a dotenv setting"]),
   // Build-time, test-only or developer-tooling variables.
   ["HARLY_DISABLE_WEBPACK_BUILD_WORKER", "build-only"],
   ["NEXT_PUBLIC_HARLY_VERSION", "build-time fallback; HARLY_VERSION is the runtime setting"],
@@ -53,7 +56,7 @@ const ALLOWLIST = new Map([
 // VPS_*) live in the skipped directories below and in *.test.* files, so they
 // need no entry here.
 const SKIPPED_DIRECTORIES = new Set([
-  "node_modules", ".next", ".turbo", ".git", "dist", "build", "coverage",
+  "node_modules", ".next", ".open-next", ".wrangler", ".turbo", ".git", "dist", "build", "coverage",
   "test", "tests", "__tests__", "e2e", "test-support",
 ]);
 const SKIPPED_PATHS = new Set(["apps/docs", "docs"]);
