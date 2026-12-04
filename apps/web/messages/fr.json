@@ -9764,6 +9764,13 @@
         "title": "Photos de profil Gravatar",
         "description": "Affiche les photos de profil issues de Gravatar. Cela envoie un hachage de l’adresse e-mail de chaque candidat à gravatar.com. Sans cette option, les candidats sans photo importée affichent leurs initiales."
       },
+      "resumePhotoSettingsCard": {
+        "updateFailed": "Impossible de mettre à jour ce paramètre.",
+        "enabled": "Photo du CV activée",
+        "disabled": "Photo du CV désactivée",
+        "title": "Utiliser la photo du CV",
+        "description": "Lorsqu’un candidat n’a pas importé de photo, utilise le portrait figurant dans son propre CV (PDF ou Word) comme image. L’image est lue sur votre serveur et rien n’est envoyé à des tiers. Les recruteurs peuvent supprimer ou remplacer la photo à tout moment."
+      },
       "harlySignConnectPanel": {
         "updateFailed": "Impossible de mettre à jour les paramètres de signature des offres.",
         "docusealEnabled": "DocuSeal activé pour les offres",
@@ -12998,6 +13005,9 @@
         "lowerRoleGrantOnly": "Vous ne pouvez accorder qu’un rôle moins privilégié que le vôtre."
       },
       "gravatarSettingsActions": {
+        "invalidSetting": "Paramètre non valide."
+      },
+      "resumePhotoSettingsActions": {
         "invalidSetting": "Paramètre non valide."
       },
       "signatureSettingsActions": {

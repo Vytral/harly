@@ -9764,6 +9764,13 @@
         "title": "Gravatar-Profilbilder",
         "description": "Zeigt Profilbilder von Gravatar an. Dafür wird ein Hash der E-Mail-Adresse jedes Kandidaten an gravatar.com gesendet. Kandidaten ohne hochgeladenes Foto zeigen bei deaktivierter Option ihre Initialen."
       },
+      "resumePhotoSettingsCard": {
+        "updateFailed": "Einstellung konnte nicht aktualisiert werden.",
+        "enabled": "Foto aus dem Lebenslauf aktiviert",
+        "disabled": "Foto aus dem Lebenslauf deaktiviert",
+        "title": "Foto aus dem Lebenslauf verwenden",
+        "description": "Hat ein Kandidat kein Foto hochgeladen, wird das Porträt aus seinem eigenen Lebenslauf (PDF oder Word) als Bild verwendet. Das Bild wird auf Ihrem Server gelesen, es wird nichts an Dritte gesendet. Recruiter können das Foto jederzeit entfernen oder ersetzen."
+      },
       "harlySignConnectPanel": {
         "updateFailed": "Einstellungen zur Angebotssignatur konnten nicht aktualisiert werden.",
         "docusealEnabled": "DocuSeal für Angebote aktiviert",
@@ -12998,6 +13005,9 @@
         "lowerRoleGrantOnly": "Du kannst nur eine Rolle mit weniger Rechten als deiner eigenen vergeben."
       },
       "gravatarSettingsActions": {
+        "invalidSetting": "Ungültige Einstellung."
+      },
+      "resumePhotoSettingsActions": {
         "invalidSetting": "Ungültige Einstellung."
       },
       "signatureSettingsActions": {

@@ -9764,6 +9764,13 @@
         "title": "Gravatar-profielfoto’s",
         "description": "Toon profielfoto’s van Gravatar. Hiervoor wordt een hash van het e-mailadres van elke kandidaat naar gravatar.com gestuurd. Kandidaten zonder geüploade foto krijgen initialen te zien als dit uit staat."
       },
+      "resumePhotoSettingsCard": {
+        "updateFailed": "Kon de instelling niet bijwerken.",
+        "enabled": "Foto uit cv ingeschakeld",
+        "disabled": "Foto uit cv uitgeschakeld",
+        "title": "De foto uit het cv gebruiken",
+        "description": "Als een kandidaat geen foto heeft geüpload, wordt het portret uit zijn of haar eigen cv (PDF of Word) als afbeelding gebruikt. De afbeelding wordt op uw server gelezen en er wordt niets naar derden gestuurd. Recruiters kunnen de foto op elk moment verwijderen of vervangen."
+      },
       "harlySignConnectPanel": {
         "updateFailed": "Kon de instellingen voor handtekeningen bij aanbiedingen niet bijwerken.",
         "docusealEnabled": "DocuSeal ingeschakeld voor aanbiedingen",
@@ -12998,6 +13005,9 @@
         "lowerRoleGrantOnly": "Je kunt alleen een rol met minder rechten dan je eigen rol toekennen."
       },
       "gravatarSettingsActions": {
+        "invalidSetting": "Ongeldige instelling."
+      },
+      "resumePhotoSettingsActions": {
         "invalidSetting": "Ongeldige instelling."
       },
       "signatureSettingsActions": {
