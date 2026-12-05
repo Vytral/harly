@@ -6,7 +6,8 @@
     "greeting": "Hallo {name},",
     "ignore": "Heb je deze link niet aangevraagd? Dan kun je deze e-mail negeren.",
     "signIn": "Inloggen",
-    "logo": "Logo van {name}"
+    "logo": "Logo van {name}",
+    "unsubscribe": "Unsubscribe from bulk and automated emails"
   },
   "reset": {
     "subject": "Je wachtwoord opnieuw instellen",
@@ -114,6 +115,12 @@
     "start": "Startdatum",
     "expires": "Reageren vóór",
     "button": "Aanbod bekijken",
+    "reminderSubject": "Reminder: your offer from {company} — {job}",
+    "reminderHeading": "Your offer is waiting",
+    "reminderBody": "Your offer to join {company} as <strong>{job}</strong> is still open. Here's a reminder of what we're offering:",
+    "extendedSubject": "More time to respond: your offer from {company} — {job}",
+    "extendedHeading": "We extended your deadline",
+    "extendedBody": "We gave you more time to respond to your offer to join {company} as <strong>{job}</strong>. The updated terms are below:",
     "outro": "Bekijk het aanbod via de link hierboven of beantwoord deze e-mail als je vragen hebt. We horen graag van je."
   },
   "offerWithdrawn": {
@@ -173,5 +180,59 @@
   },
   "customTemplate": {
     "preview": "Een bericht van {company}."
+  },
+  "privacyRequest": {
+    "subject": "We received your data request - {company}",
+    "preview": "{company} received your request to erase your personal data.",
+    "heading": "We received your request",
+    "body": "{company} received your request to erase your personal data. A member of the team will review it and confirm once it is complete.",
+    "next": "If you did not make this request, or you have a question, reply to this email."
+  },
+  "interviewReminder": {
+    "subject": "Reminder: your interview for {job} at {company}",
+    "preview": "Your {type} is coming up on {when}.",
+    "heading": "Your interview is coming up",
+    "body": "Hi {name}, a reminder about your <strong>{type}</strong> for <strong>{job}</strong> at {company}.",
+    "time": "When",
+    "outro": "Need to change the time? Reply to this email or use your candidate portal."
+  },
+  "interviewTeamNotice": {
+    "candidate": "Candidate",
+    "role": "Role",
+    "when": "When",
+    "panel": "Panel",
+    "internalNotes": "Internal notes",
+    "openCandidate": "Open candidate",
+    "giveFeedback": "Give feedback",
+    "scheduled": {
+      "subject": "Interview: {candidate} for {job}",
+      "preview": "You are interviewing {candidate} on {when}.",
+      "heading": "You have an interview",
+      "body": "Hi {name}, you are on the <strong>{type}</strong> with <strong>{candidate}</strong> for <strong>{job}</strong>. The calendar file is attached."
+    },
+    "rescheduled": {
+      "subject": "Interview updated: {candidate} for {job}",
+      "preview": "The interview with {candidate} changed.",
+      "heading": "Interview updated",
+      "body": "Hi {name}, the <strong>{type}</strong> with <strong>{candidate}</strong> for <strong>{job}</strong> changed. The updated calendar file is attached."
+    },
+    "canceled": {
+      "subject": "Interview canceled: {candidate} for {job}",
+      "preview": "The interview with {candidate} was canceled.",
+      "heading": "Interview canceled",
+      "body": "Hi {name}, the <strong>{type}</strong> with <strong>{candidate}</strong> for <strong>{job}</strong> on {when} was canceled."
+    },
+    "reminder": {
+      "subject": "Reminder: interview with {candidate}",
+      "preview": "You are interviewing {candidate} on {when}.",
+      "heading": "Interview coming up",
+      "body": "Hi {name}, a reminder that you are interviewing <strong>{candidate}</strong> for <strong>{job}</strong>."
+    },
+    "feedback_due": {
+      "subject": "Feedback needed: {candidate} for {job}",
+      "preview": "Your feedback on {candidate} is due.",
+      "heading": "Your feedback is due",
+      "body": "Hi {name}, please share how the <strong>{type}</strong> with <strong>{candidate}</strong> for <strong>{job}</strong> went. The team is waiting on it."
+    }
   }
 }
