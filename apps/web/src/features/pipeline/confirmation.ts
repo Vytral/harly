@@ -18,3 +18,27 @@ export function bulkDecisionConfirmCopy(
     confirmLabel: hire ? t("hireConfirm", { count }) : t("rejectConfirm", { count }),
   };
 }
+
+export type DecisionStatus = "hired" | "active" | "withdrawn";
+
+/**
+ * Copy for confirming a hire, reactivation or withdrawal, whichever screen it
+ * comes from. Rejecting is not here: it always opens the rejection dialog. With
+ * `target` (one application) the prompt names the person and the job.
+ */
+export function decisionConfirmCopy(
+  t: Translator,
+  status: DecisionStatus,
+  count: number,
+  target?: { name: string; job?: string | null },
+) {
+  const single = count === 1 && target;
+  const values = { count, name: target?.name ?? "", job: target?.job ?? "" };
+  const key = { hired: "hire", active: "reactivate", withdrawn: "withdraw" }[status];
+  return {
+    tone: status === "withdrawn" ? ("warning" as const) : ("default" as const),
+    title: t(single ? `${key}SingleTitle` : `${key}Title`, values),
+    description: t(single ? `${key}SingleDescription` : `${key}Description`, values),
+    confirmLabel: t(`${key}Confirm`, values),
+  };
+}

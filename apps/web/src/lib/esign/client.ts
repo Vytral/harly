@@ -79,6 +79,8 @@ export type DocusealSubmitter = {
   external_id: string | null;
   completed_at: string | null;
   declined_at: string | null;
+  /** Why the signer declined, when DocuSeal reports it. */
+  decline_reason?: string | null;
   /** Hosted signing URL for this submitter (`${baseUrl}/s/{slug}`). */
   embed_src?: string;
 };

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash, randomUUID } from "node:crypto";
-import { and, desc, eq, inArray, notExists, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, notExists, sql } from "drizzle-orm";
 
 import {
   db,
@@ -148,8 +148,18 @@ export async function findOrCreateCanonicalThread(input: CanonicalThreadInput) {
     .where(
       and(
         eq(mailThreads.workspaceId, input.workspaceId),
-        input.candidateId && input.applicationId ? eq(mailThreads.candidateId, input.candidateId) : sql`false`,
-        input.applicationId ? eq(mailThreads.applicationId, input.applicationId) : sql`false`,
+        // Without headers to follow, a message joins an open conversation only
+        // when it is the same candidate (and the same application, or none on
+        // both sides) with the same subject. An unlinked sender never matches by
+        // subject: two strangers writing "Hello" are not one conversation.
+        input.candidateId
+          ? and(
+              eq(mailThreads.candidateId, input.candidateId),
+              input.applicationId
+                ? eq(mailThreads.applicationId, input.applicationId)
+                : isNull(mailThreads.applicationId),
+            )
+          : sql`false`,
         eq(mailThreads.normalizedSubject, normalizeMailSubject(input.subject)),
         eq(mailThreads.status, "open"),
       ),
@@ -234,7 +244,25 @@ export async function insertCanonicalMessage(input: CanonicalMessageInput) {
         ),
       ),
     );
-    return { messageId: input.messageId ?? "", threadId: thread.id, duplicate: true };
+    // Return the row that won the race: its UUID (not the provider
+    // Message-ID) is what callers use for attachments and links, and its
+    // thread is the one that actually holds the message.
+    const [winner] = input.messageId
+      ? await db
+          .select({ id: mailMessages.id, threadId: mailMessages.threadId })
+          .from(mailMessages)
+          .where(
+            and(
+              eq(mailMessages.workspaceId, input.workspaceId),
+              eq(mailMessages.messageId, input.messageId),
+            ),
+          )
+          .limit(1)
+      : [];
+    if (!winner) {
+      throw new Error("Mail message insert conflicted but no existing message was found.");
+    }
+    return { messageId: winner.id, threadId: winner.threadId, duplicate: true };
   }
   if (input.attachments?.length) {
     await db.insert(mailAttachments).values(input.attachments.map((attachment) => ({

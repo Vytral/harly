@@ -9,6 +9,8 @@ import type {
   JobApplicationFieldConfig,
 } from "../config";
 import { JobQuestionBuilder } from "../JobQuestionBuilder";
+import { JobComplianceFields, type JobPostingDraft } from "@/features/compliance/JobComplianceFields";
+import type { HiringComplianceSettings } from "@/features/compliance/config";
 import { cn } from "@/lib/utils";
 
 function VisibilityField({
@@ -96,8 +98,14 @@ function FieldGroup({
 export function ApplicationSection({
   applicationConfig,
   aiContext,
+  hiringCompliance = null,
+  postingDraft,
 }: {
   applicationConfig: JobApplicationConfig;
+  /** The posting as written so far, for the Canadian posting warnings. */
+  postingDraft?: JobPostingDraft;
+  /** Workspace self-identification and notice settings, to show what "follow the workspace" means. */
+  hiringCompliance?: HiringComplianceSettings | null;
   aiContext?: {
     title: string;
     description: string;
@@ -190,6 +198,17 @@ export function ApplicationSection({
             aiContext={aiContext}
           />
         </div>
+      </FieldGroup>
+
+      <FieldGroup
+        title={t("compliance")}
+        description={t("complianceDescription")}
+      >
+        <JobComplianceFields
+          initial={applicationConfig.compliance}
+          workspace={hiringCompliance}
+          posting={postingDraft}
+        />
       </FieldGroup>
     </div>
   );

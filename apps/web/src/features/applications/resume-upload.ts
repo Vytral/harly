@@ -18,6 +18,22 @@ export type VerifiedResumeUpload = {
   fileSize: number;
 };
 
+const DOCX_CONTENT_TYPES_ENTRY = "[Content_Types].xml";
+const DOCX_WORD_PART = "word/";
+
+/**
+ * A .docx is a zip, but so is every other zip. File names in a zip are stored
+ * uncompressed in its local and central headers, so the package is a Word
+ * document only if it carries the Office content-types part and a `word/` part.
+ */
+function isWordPackage(bytes: Uint8Array): boolean {
+  const buffer = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return (
+    buffer.includes(DOCX_CONTENT_TYPES_ENTRY, 0, "latin1") &&
+    buffer.includes(DOCX_WORD_PART, 0, "latin1")
+  );
+}
+
 function detectResumeContentType(bytes: Uint8Array): ResumeContentType | null {
   const prefix = Buffer.from(bytes.subarray(0, 8));
   if (prefix.subarray(0, 5).toString("ascii") === "%PDF-") {
@@ -32,7 +48,10 @@ function detectResumeContentType(bytes: Uint8Array): ResumeContentType | null {
   ) {
     return "application/msword";
   }
-  if (prefix.subarray(0, 4).toString("ascii") === "PK\u0003\u0004") {
+  if (
+    prefix.subarray(0, 4).toString("ascii") === "PK\u0003\u0004" &&
+    isWordPackage(bytes)
+  ) {
     return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   }
   return null;

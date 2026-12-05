@@ -1,11 +1,13 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { desc, eq, and, inArray, isNull } from "drizzle-orm";
+import { desc, eq, and, inArray } from "drizzle-orm";
 import type { Route } from "next";
 import { getTranslations } from "next-intl/server";
+import { enumLabels } from "@/lib/enum-labels";
 
 import { applications, db, jobs } from "@harly/db";
+import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShell } from "@/features/portal/PortalShellServer";
 import {
@@ -23,29 +25,6 @@ type PortalT = Awaited<ReturnType<typeof getTranslations>>;
 
 const OTHER_DEPARTMENT = "Other";
 
-const WORKPLACE_KEYS: Record<string, "remote" | "hybrid" | "onsite"> = {
-  remote: "remote",
-  hybrid: "hybrid",
-  onsite: "onsite",
-};
-
-const EMPLOYMENT_KEYS: Record<string, "fullTime" | "partTime" | "contract" | "internship"> = {
-  full_time: "fullTime",
-  part_time: "partTime",
-  contract: "contract",
-  internship: "internship",
-};
-
-function workplaceLabel(t: PortalT, value: string): string {
-  const key = WORKPLACE_KEYS[value];
-  return key ? t(`workplaceOptions.${key}`) : value;
-}
-
-function employmentLabel(t: PortalT, value: string): string {
-  const key = EMPLOYMENT_KEYS[value];
-  return key ? t(`employmentOptions.${key}`) : value;
-}
-
 function formatSalary(
   t: PortalT,
   min: number | null,
@@ -59,7 +38,13 @@ function formatSalary(
     v >= 1000
       ? t("salary.thousandAmount", { currency: cur, value: Math.round(v / 1000) })
       : t("salary.amount", { currency: cur, value: v });
-  const suffix = t(period === "monthly" ? "salary.perMonth" : "salary.perYear");
+  const suffix = t(
+    period === "monthly"
+      ? "salary.perMonth"
+      : period === "hourly"
+        ? "salary.perHour"
+        : "salary.perYear",
+  );
   if (min && max) return t("salary.range", { min: fmt(min), max: fmt(max), period: suffix });
   if (min) return t("salary.from", { amount: fmt(min), period: suffix });
   return t("salary.upTo", { amount: fmt(max!), period: suffix });
@@ -67,6 +52,7 @@ function formatSalary(
 
 export default async function PortalJobsPage() {
   const t = await getTranslations("pages.portalJobs.page");
+  const labels = enumLabels(await getTranslations("labels.enums"));
   const cookieStore = await cookies();
   const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
   if (!token) redirect("/portal/login" as Route);
@@ -92,8 +78,7 @@ export default async function PortalJobsPage() {
     .where(
       and(
         eq(jobs.workspaceId, session.workspaceId),
-        eq(jobs.status, "open"),
-        isNull(jobs.deletedAt),
+        publicJobVisibilityConditions(),
       ),
     )
     .orderBy(desc(jobs.publishedAt));
@@ -181,8 +166,8 @@ export default async function PortalJobsPage() {
                                   {job.location}
                                 </span>
                               ) : null}
-                              {job.workplaceType ? <span>{workplaceLabel(t, job.workplaceType)}</span> : null}
-                              {job.employmentType ? <span>{employmentLabel(t, job.employmentType)}</span> : null}
+                              {job.workplaceType ? <span>{labels.workplaceType(job.workplaceType)}</span> : null}
+                              {job.employmentType ? <span>{labels.employmentType(job.employmentType)}</span> : null}
                               {salary ? (
                                 <span className="inline-flex items-center gap-1">
                                   <CurrencyDollarIcon className="size-3.5" />

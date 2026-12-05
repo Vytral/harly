@@ -1,5 +1,45 @@
 # Changelog
 
+## Unreleased
+
+## 0.8.0 — 2026-12-04
+
+### Added
+
+- `harly init` writes `RESEND_WEBHOOK_SECRET` to the generated `.env`. Set it to the signing secret of a Resend webhook for `email.bounced` and `email.complained` so Harly marks bounced addresses and stops emailing them.
+- `harly init` writes `HARLY_ALLOW_PRIVATE_MAIL_HOSTS=false` to the generated `.env`, and the generated `compose.yaml` forwards it. Set it to `true` only if the workspace mailbox or outbound SMTP server is on an internal address.
+
+### Security
+
+- `harly backup` creates `backups/` with mode 0700 and writes archives readable only by their owner, and warns that an unencrypted backup includes `.env`.
+
+## 0.7.2 — 2026-11-22
+
+### Fixed
+
+- `harly deploy digitalocean` sets `HARLY_INTERNAL_URL=${web.PRIVATE_URL}` on the scheduler worker. Without it the scheduler could not reach the web service and scheduled jobs never ran; add the variable to the scheduler component of apps created with an earlier version.
+
+## 0.7.1 — 2026-11-18
+
+### Added
+
+- `harly backup prune [directory] --keep N` deletes all but the newest N archives in `backups/` (`--dry-run` previews). `harly update` and `harly restore` name their automatic rollback archives `harly-auto-<timestamp>` and keep only the newest 5. Archives you create with `harly backup` are never deleted automatically.
+- `harly init` generates `DOCUSEAL_SECRET_KEY_BASE`, so the bundled e-signature service starts with `COMPOSE_PROFILES=proxy,esign`.
+
+### Removed
+
+- Anonymous install telemetry is gone. `harly init` no longer asks about it and sends nothing, and the `harly telemetry` command and the `HARLY_TELEMETRY` and `HARLY_TELEMETRY_URL` settings no longer exist. `--telemetry` and `--no-telemetry` are still accepted and ignored, so existing install scripts keep working. A saved telemetry choice in the CLI preferences file is ignored.
+
+### Changed
+
+- `harly init` writes a copy of the repository's `compose.yaml` (embedded at build time) instead of a separate template. New installs forward OAuth credentials (Microsoft, GitHub, LinkedIn, Slack, Zoom), `TRUSTED_PROXY_IPS`, `RATE_LIMIT_STORE`, `LOG_LEVEL`, `NATIVE_SIGN_SESSION_SECRET`, retention settings, Turnstile, database pool timeouts and the bundled `docuseal` service, and the generated `.env.example` lists every setting. Existing installs keep their `compose.yaml`; `harly update` does not rewrite it.
+- Help text and the README use the global `harly` command instead of `npx`.
+- The CLI documentation has a command reference (`status`, `update`/`upgrade`, `updater`, `install-global`). Resource-profile thresholds in the docs match the installer.
+
+### Fixed
+
+- `harly restore` rejects an archive whose `manifest.json` is missing, malformed or does not list `database.dump` with a clear error, before anything is changed, instead of crashing.
+
 ## 0.7.0 — 2026-11-07
 
 ### Telemetry (opt-in)

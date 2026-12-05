@@ -5,15 +5,16 @@ import { format, formatDistanceToNow } from "date-fns";
 import { dateFnsLocale } from "@/lib/date-fns-locale";
 import { useLocale, useTranslations } from "next-intl";
 
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import {
-  AuditDuotoneIcon,
-  CaretDownIcon,
   CheckIcon,
+  ChevronDownIcon,
   CopyIcon,
-  DownloadDuotoneIcon,
+  DownloadIcon,
   SearchIcon,
-} from "@/components/ui/icons/phosphor";
+  ScrollTextIcon,
+} from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { cn, copyText } from "@/lib/utils";
@@ -35,7 +36,7 @@ type AuditLogRow = {
 
 const severityStyle: Record<Severity, { dot: string; active: string }> = {
   info: { dot: "bg-muted-foreground/50", active: "bg-muted text-foreground" },
-  warning: { dot: "bg-clay", active: "bg-clay/15 text-clay" },
+  warning: { dot: "bg-warning-clay", active: "bg-warning-clay/15 text-warning-clay" },
   critical: {
     dot: "bg-destructive",
     active: "bg-destructive/10 text-destructive",
@@ -131,13 +132,15 @@ export function AuditLogsCard({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={AuditDuotoneIcon}
+        icon={ScrollTextIcon}
         title={t("title")}
         description={t("description")}
         badge={
-          <StatusPill tone="neutral" dot={false}>
-            {t("lastEvents", { count: logs.length })}
-          </StatusPill>
+          logs.length > 0 ? (
+            <StatusPill tone="neutral" dot={false}>
+              {t("lastEvents", { count: logs.length })}
+            </StatusPill>
+          ) : undefined
         }
       />
 
@@ -193,7 +196,7 @@ export function AuditLogsCard({
         {canExport ? (
           <div className="flex items-center gap-2">
             <a href={exportHref} className="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors hover:bg-accent">
-              <DownloadDuotoneIcon className="size-4" />
+              <DownloadIcon className="size-4" />
               CSV
             </a>
             <a href={jsonExportHref} className="inline-flex h-9 items-center rounded-md border px-3 text-sm font-medium transition-colors hover:bg-accent">
@@ -207,8 +210,10 @@ export function AuditLogsCard({
       <div className="overflow-hidden rounded-xl border">
         <div className="max-h-[32rem] overflow-y-auto">
           <table className="w-full border-collapse text-sm">
-            <thead className="sticky top-0 z-10 bg-card/95 backdrop-blur-sm">
-              <tr className="border-b text-left text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+            {/* No column heads above an empty table. */}
+            {filtered.length > 0 ? (
+            <thead className="sticky top-0 z-10 bg-card-inset">
+              <tr className="border-b text-left text-caption font-medium text-soft-ink">
                 <th className="w-8 py-2.5 pl-4" />
                 <th className="py-2.5 pr-4">{t("when")}</th>
                 <th className="py-2.5 pr-4">{t("action")}</th>
@@ -217,13 +222,13 @@ export function AuditLogsCard({
                 <th className="py-2.5 pr-4">{t("severityColumn")}</th>
               </tr>
             </thead>
+            ) : null}
             <tbody className="divide-y">
               {filtered.length === 0 && (
                 <tr>
                   <td colSpan={6} className="py-16">
                     <div className="flex flex-col items-center gap-2 text-center">
-                      <AuditDuotoneIcon className="size-8 text-muted-foreground/40" />
-                      <p className="text-sm font-medium text-foreground">
+                                            <p className="text-sm font-medium text-foreground">
                         {hasFilter ? t("noMatching") : t("noEvents")}
                       </p>
                       <p className="max-w-[28ch] text-xs text-muted-foreground">
@@ -264,7 +269,7 @@ export function AuditLogsCard({
                             }}
                             className="flex size-5 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted active:scale-95"
                           >
-                            <CaretDownIcon
+                            <ChevronDownIcon
                               className={cn(
                                 "size-3 transition-transform duration-150",
                                 expanded && "rotate-180",

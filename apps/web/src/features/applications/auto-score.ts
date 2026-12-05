@@ -4,7 +4,6 @@ import { and, eq } from "drizzle-orm";
 import { aiEngineVersion, sourceScopedEvaluationFields } from "@/features/evaluations/source-fields";
 
 import {
-  activityEvents,
   applicationAnswers,
   applicationQuestions,
   applications,
@@ -207,7 +206,7 @@ export async function scheduleAutoScore(
         result = rulesEvaluation.result;
       }
     }
-    const persisted = await persistCandidateEvaluation({
+    await persistCandidateEvaluation({
       workspaceId,
       candidateId: row.candidateId,
       applicationId: row.applicationId,
@@ -231,25 +230,7 @@ export async function scheduleAutoScore(
       usedResume: resumeText !== null,
       generatedById: null,
       inputFingerprintSource: scoreInput,
-    });
-
-    await db.insert(activityEvents).values({
-      workspaceId,
-      actorId: null,
-      entityType: "application",
-      entityId: row.applicationId,
-      type:
-        source === "ai"
-          ? "evaluation.ai_generated"
-          : "evaluation.rules_generated",
-      metadata: {
-        score: result.score,
-        recommendation: result.recommendation,
-        jobTitle: row.jobTitle,
-        source,
-        auto: true,
-        inputHash: persisted.inputHash,
-      },
+      activity: { actorId: null, jobTitle: row.jobTitle, trigger: { auto: true } },
     });
 
     if (source === "ai" && aiConfig) {
@@ -494,24 +475,10 @@ export async function evaluateApplicationForWorkflow(input: {
       generatedById: input.actorUserId ?? null,
       inputFingerprintSource: scoreInput,
       database,
-    });
-
-    await database.insert(activityEvents).values({
-      workspaceId,
-      actorId: input.actorUserId ?? null,
-      entityType: "application",
-      entityId: row.applicationId,
-      type:
-        source === "ai"
-          ? "evaluation.ai_generated"
-          : "evaluation.rules_generated",
-      metadata: {
-        score: result.score,
-        recommendation: result.recommendation,
+      activity: {
+        actorId: input.actorUserId ?? null,
         jobTitle: row.jobTitle,
-        source,
-        workflow: true,
-        inputHash: persisted.inputHash,
+        trigger: { workflow: true },
       },
     });
 

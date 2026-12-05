@@ -1,4 +1,4 @@
-import { Button, Link, Section, Text } from "@react-email/components";
+import { Button, Link, Section, Text } from "react-email";
 
 import { emailTranslator } from "../i18n";
 import { HarlyLayout, type WorkspaceEmailBranding } from "./HarlyLayout";

@@ -1,6 +1,6 @@
 /**
  * Client-safe builder for prefilled Cal.com booking links. No server-only deps
- * so the ScheduleDrawer (client) can build a candidate self-scheduling link.
+ * so the ScheduleDialog (client) can build a candidate self-scheduling link.
  *
  * Cal.com booking pages accept `name`, `email` and `metadata[<key>]` query
  * params to prefill the form. We stuff our own ids into metadata so the inbound

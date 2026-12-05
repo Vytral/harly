@@ -7,6 +7,8 @@ import { PipelineJobSelect } from "@/features/pipeline/PipelineJobSelect";
 import { PipelineList } from "@/features/pipeline/PipelineList";
 import { PipelineSummaryCard } from "@/features/pipeline/PipelineSummaryCard";
 import { PipelineViewToggle } from "@/features/pipeline/PipelineViewToggle";
+import { SavedViewsMenu } from "@/features/saved-views/SavedViewsMenu";
+import { listMySavedViews } from "@/features/saved-views/data";
 import { StageEditorTrigger } from "@/features/pipeline/stage-editor/StageEditorTrigger";
 import { getPipelineData, type PipelineData } from "@/features/pipeline/data";
 import { getWorkspaceAiStatus } from "@/lib/ai/config";
@@ -30,11 +32,13 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
   const t = await getTranslations("pages.dashboardPipeline.page");
   const { job, jobId, view: rawView } = await searchParams;
   const view = rawView === "board" ? "board" : "list";
-  const { organization: workspace } = await getWorkspaceContext();
-  const [data, aiStatus, canEditJobs] = await Promise.all([
+  const { organization: workspace, user: currentUser } = await getWorkspaceContext();
+  const [data, aiStatus, canEditJobs, canAssignOwner, savedViews] = await Promise.all([
     getPipelineData(jobId ?? job),
     getWorkspaceAiStatus(workspace.id),
     can("jobs:edit"),
+    can("candidates:edit"),
+    listMySavedViews("pipeline"),
   ]);
 
   if (data.kind === "empty") {
@@ -62,6 +66,7 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
             jobTitle={data.selectedJob.title}
           />
         ) : null}
+        <SavedViewsMenu surface="pipeline" views={savedViews} />
         {data.stages.length > 0 ? (
           <PipelineViewToggle jobId={data.selectedJob.id} view={view} />
         ) : null}
@@ -114,6 +119,9 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
           key={`list-${data.selectedJob.id}`}
           stages={data.stages}
           applications={data.applications}
+          currentUserId={currentUser.id}
+          onHiringTeam={data.onHiringTeam}
+          canAssignOwner={canAssignOwner}
         />
       ) : (
         <PipelineBoard
@@ -122,6 +130,9 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
           selectedJob={data.selectedJob}
           stages={data.stages}
           applications={data.applications}
+          currentUserId={currentUser.id}
+          onHiringTeam={data.onHiringTeam}
+          canAssignOwner={canAssignOwner}
         />
       )}
     </div>
@@ -134,12 +145,12 @@ function pipelineBoardKey(
   applications: PipelineDataReady["applications"],
 ) {
   const stageVersion = stages
-    .map((stage) => `${stage.id}:${stage.order}:${stage.emailConfig.candidateUpdatesEnabled}`)
+    .map((stage) => `${stage.id}:${stage.order}:${stage.emailConfig.candidateUpdatesEnabled}:${stage.slaDays ?? ""}`)
     .join(",");
   const applicationVersion = applications
     .map(
       (application) =>
-        `${application.id}:${application.currentStageId}:${application.pipelineOrder}:${application.status}:${application.lastStageMovedAt ?? ""}:${application.aiScore ?? ""}`,
+        `${application.id}:${application.currentStageId}:${application.pipelineOrder}:${application.status}:${application.lastStageMovedAt ?? ""}:${application.ownerId ?? ""}:${application.aiScore ?? ""}`,
     )
     .join(",");
   return `${jobId}:${stageVersion}:${applicationVersion}`;

@@ -6,6 +6,8 @@ import {
 } from "@harly/db/stage-kind";
 
 import type { PipelineApplication, PipelineStage } from "@/features/pipeline/data";
+import { stageMoveOffersEmail } from "@/features/pipeline/stage-email-offer";
+import { textsMatchQuery } from "@/features/search/query";
 import type { RejectionDecision } from "@/features/rejection-reasons/shared";
 
 /**
@@ -119,22 +121,21 @@ export function getOverTarget(
   return null;
 }
 
+/**
+ * Board and list search: every word of the query appears in the candidate's
+ * name, email or the application's source, in any order. The candidate page's
+ * previous / next (`queue-neighbors`) applies the same rule in SQL.
+ */
 export function matchesSearch(application: PipelineApplication, query: string) {
-  if (!query.trim()) {
-    return true;
-  }
-
-  const haystack = [
-    application.candidateFirstName,
-    application.candidateLastName,
-    application.candidateEmail,
-    application.jobTitle,
-    application.source ?? "",
-  ]
-    .join(" ")
-    .toLowerCase();
-
-  return haystack.includes(query.trim().toLowerCase());
+  return textsMatchQuery(
+    [
+      application.candidateFirstName,
+      application.candidateLastName,
+      application.candidateEmail,
+      application.source,
+    ],
+    query,
+  );
 }
 
 // ── Operations ──────────────────────────────────────────────────────────────
@@ -163,6 +164,11 @@ export type MoveOperation = OperationBase & {
   orderedApplicationIds: string[];
   /** Whether the drag was started from the keyboard (focus is restored). */
   keyboard: boolean;
+  /**
+   * The move went to a stage that suggests emailing the candidate. The move
+   * itself is always quiet; the settled toast offers the email.
+   */
+  offersEmail?: boolean;
 };
 
 export type StatusOperation = OperationBase & {
@@ -179,6 +185,8 @@ export type BulkMoveOperation = OperationBase & {
   toStageId: string;
   toStageName: string;
   outcome: ApplicationOutcome;
+  /** The recruiter chose to email the candidates; quiet when omitted. */
+  notifyCandidate?: boolean;
 };
 
 export type BoardOperation = MoveOperation | StatusOperation | BulkMoveOperation;
@@ -298,6 +306,13 @@ export function planDropOperation(input: {
     index,
     outcome: applicationStatusForStage(toStage),
     keyboard: input.keyboard,
+    offersEmail: stageMoveOffersEmail({
+      fromOrder: stages.find((stage) => stage.id === current.stageId)?.order ?? null,
+      toStage: {
+        order: toStage.order,
+        candidateUpdatesEnabled: toStage.emailConfig.candidateUpdatesEnabled,
+      },
+    }),
   };
 
   const after = applyOperation(columns, { ...operation, orderedApplicationIds: [] });
@@ -445,7 +460,20 @@ export type WriteOutcome =
   | { ok: false; thrown: boolean; error?: string };
 
 export type SettledToast =
-  | { tone: "success" | "warning" | "error"; message: string };
+  | { tone: "success" | "warning" | "error"; message: string }
+  | {
+      /** A quiet move whose stage suggests emailing the candidate: the toast carries the action. */
+      tone: "moved";
+      message: string;
+      emailAction: {
+        label: string;
+        sentMessage: string;
+        failedMessage: string;
+        workspaceId: string;
+        applicationId: string;
+        stageId: string;
+      };
+    };
 
 export type Settlement = {
   entries: QueueEntry[];
@@ -486,6 +514,19 @@ export function settleWrite(
     const toasts: SettledToast[] = [];
     if (outcome.warning) {
       toasts.push({ tone: "warning", message: warningMessage(operation, outcome.warning, t) });
+    } else if (operation.kind === "move" && operation.offersEmail) {
+      toasts.push({
+        tone: "moved",
+        message: t("movedToast", { stage: operation.toStageName }),
+        emailAction: {
+          label: t("emailCandidateAction"),
+          sentMessage: t("emailCandidateSent", { subject: operation.subject }),
+          failedMessage: t("emailCandidateFailed"),
+          workspaceId: operation.workspaceId,
+          applicationId: operation.applicationId,
+          stageId: operation.toStageId,
+        },
+      });
     }
     const refresh = !hasUnfinished(result.entries);
     return {

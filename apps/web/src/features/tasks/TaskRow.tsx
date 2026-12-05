@@ -110,7 +110,10 @@ export function TaskRow({ task, handlers }: { task: TaskItem; handlers: TaskHand
           {t(`priorities.${task.priority}`)}
         </span>
         <span className="hidden sm:inline-flex">
-          <RelativeDate iso={task.dueDate} />
+          <RelativeDate
+            iso={task.dueDate}
+            closed={task.status === "completed" || task.status === "canceled"}
+          />
         </span>
         <OwnerAvatar name={task.ownerName} image={task.ownerImage} username={task.ownerUsername} />
         <TaskMenu task={task} handlers={handlers} />

@@ -21,14 +21,14 @@ import { StatCell } from "@/features/workspaces/settings-ui";
 import { CalcomLogo } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  CheckCircleIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
   CopyIcon,
-  GearSixIcon,
-  KeyDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-  WebhooksDuotoneIcon,
-} from "@/components/ui/icons/phosphor";
+  KeyRoundIcon,
+  LoaderCircleIcon,
+  SettingsIcon,
+  WebhookIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -46,13 +46,13 @@ export function CalConnectPanel({
   status,
   canEdit,
   webhookUrl,
-  tileClassName,
+  tileSurface,
   description,
 }: {
   status: WorkspaceCalStatus;
   canEdit: boolean;
   webhookUrl: string | null;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.calConnectPanel");
@@ -62,8 +62,8 @@ export function CalConnectPanel({
 
   const statusTone = status.hasApiKey
     ? status.enabled
-      ? "on"
-      : "off"
+      ? "success"
+      : "neutral"
     : "neutral";
   const statusLabel = status.hasApiKey
     ? status.enabled
@@ -93,24 +93,23 @@ export function CalConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={CalcomLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Cal.com"
         description={description}
         statusLabel={statusLabel}
         statusTone={statusTone}
         action={
-          canEdit ? (
+          canEdit && status.encryptionReady ? (
             <>
               <Button
                 variant={status.hasApiKey ? "outline" : "default"}
-                disabled={!status.encryptionReady}
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
               >
                 {status.hasApiKey ? (
-                  <GearSixIcon className="size-4" />
+                  <SettingsIcon className="size-4" />
                 ) : (
-                  <KeyDuotoneIcon className="size-4" />
+                  <KeyRoundIcon className="size-4" />
                 )}
                 {status.hasApiKey
                   ? open
@@ -137,8 +136,8 @@ export function CalConnectPanel({
       />
 
       {!status.encryptionReady ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+        <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionKeyMissing", {
               code: (chunks) => (
@@ -221,12 +220,12 @@ function WebhookCell({
       type="button"
       onClick={registerWebhook}
       disabled={registering}
-      className="inline-flex items-center gap-1.5 text-sm font-medium text-pine transition-colors hover:text-pine-strong disabled:opacity-60"
+      className="inline-flex items-center gap-1.5 text-sm font-medium text-near-ink transition-colors hover:text-near-ink-hover disabled:opacity-60"
     >
       {registering ? (
-        <SpinnerIcon className="size-3.5" />
+        <LoaderCircleIcon className="size-3.5 animate-spin" />
       ) : (
-        <WebhooksDuotoneIcon className="size-3.5" />
+        <WebhookIcon className="size-3.5" />
       )}
       {status.hasWebhookSecret ? t("reregister") : t("register")}
     </button>
@@ -311,7 +310,7 @@ function CalConnectForm({
           href="https://cal.com/docs/api-reference/v2/introduction"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-pine transition-colors hover:text-pine-strong"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-near-ink transition-colors hover:text-near-ink-hover"
         >
           {t("apiDocs")}
           <ArrowUpRightIcon className="size-3.5" />
@@ -416,8 +415,8 @@ function CalConnectForm({
         />
 
         {test.kind === "error" ? (
-          <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-            <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+          <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
+            <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
             <p>{test.message}</p>
           </div>
         ) : null}
@@ -431,14 +430,14 @@ function CalConnectForm({
           disabled={testing || !canTest || !status.encryptionReady}
         >
           {testing ? (
-            <SpinnerIcon className="size-4" />
+            <LoaderCircleIcon className="size-4 animate-spin" />
           ) : test.kind === "ok" ? (
-            <CheckCircleIcon className="size-4 text-pine" />
+            <CircleCheckIcon className="size-4 text-near-ink" />
           ) : null}
           {test.kind === "ok" ? t("connectionOk") : t("testConnection")}
         </Button>
         <Button onClick={save} disabled={saving || !status.encryptionReady}>
-          {saving ? <SpinnerIcon className="size-4" /> : null}
+          {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
           {t("save")}
         </Button>
       </div>

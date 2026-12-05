@@ -240,3 +240,96 @@ describe("getPublishBlockers", () => {
     expect(getPublishBlockers({ contentSections: [{ title: "Requirements", body: "<p>&nbsp;&#160;&#xA0;</p>" }] })).toHaveLength(1);
   });
 });
+
+describe("jobFormSchema: openings, pay period and screening questions", () => {
+  const base = { title: "Engineer" };
+
+  it("defaults to one opening and bounds the number", () => {
+    const ok = jobFormSchema.parse(base);
+    expect(ok.openings).toBe(1);
+    expect(jobFormSchema.parse({ ...base, openings: "3" }).openings).toBe(3);
+    expect(jobFormSchema.safeParse({ ...base, openings: "0" }).success).toBe(false);
+    expect(jobFormSchema.safeParse({ ...base, openings: "501" }).success).toBe(false);
+    expect(jobFormSchema.safeParse({ ...base, openings: "2.5" }).success).toBe(false);
+  });
+
+  it.each(["annual", "monthly", "hourly"])("accepts the %s pay period", (salaryPeriod) => {
+    const result = jobFormSchema.safeParse({
+      ...base,
+      salaryMin: "20",
+      salaryMax: "30",
+      currency: "USD",
+      salaryPeriod,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects an unknown pay period", () => {
+    expect(
+      jobFormSchema.safeParse({ ...base, salaryMin: "1", currency: "USD", salaryPeriod: "weekly" })
+        .success,
+    ).toBe(false);
+  });
+
+  it("reports a bad screening question instead of silently dropping it", () => {
+    const result = jobFormSchema.safeParse({
+      ...base,
+      applicationQuestionsJson: JSON.stringify([
+        { label: "Fine", type: "text" },
+        { label: "", type: "text" },
+      ]),
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.path).toEqual(["applicationQuestionsJson"]);
+    }
+  });
+
+  it("reports malformed JSON and more than ten questions", () => {
+    expect(
+      jobFormSchema.safeParse({ ...base, applicationQuestionsJson: "{not json" }).success,
+    ).toBe(false);
+    const eleven = Array.from({ length: 11 }, (_, index) => ({ label: `Question ${index}`, type: "text" }));
+    expect(
+      jobFormSchema.safeParse({ ...base, applicationQuestionsJson: JSON.stringify(eleven) }).success,
+    ).toBe(false);
+  });
+
+  it("reports two questions that would share an id", () => {
+    const result = jobFormSchema.safeParse({
+      ...base,
+      applicationQuestionsJson: JSON.stringify([
+        { label: "Why us?", type: "text" },
+        { label: "Why us?", type: "textarea" },
+      ]),
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts an empty list", () => {
+    expect(jobFormSchema.safeParse({ ...base, applicationQuestionsJson: "[]" }).success).toBe(true);
+  });
+});
+
+describe("getPublishBlockers: apply-until date", () => {
+  const now = new Date("2026-06-01T12:00:00.000Z");
+  const content = { description: "<p>A real description of the role.</p>" };
+
+  it("blocks a closing date that is already behind us", () => {
+    expect(
+      getPublishBlockers({ ...content, validThrough: new Date("2026-05-31T23:59:59.999Z") }, now),
+    ).toEqual(["validThroughPast"]);
+  });
+
+  it("allows a future or missing date", () => {
+    expect(getPublishBlockers({ ...content, validThrough: new Date("2026-06-02T00:00:00Z") }, now)).toEqual([]);
+    expect(getPublishBlockers({ ...content, validThrough: null }, now)).toEqual([]);
+  });
+
+  it("reports both problems at once, content first", () => {
+    expect(
+      getPublishBlockers({ description: "", validThrough: new Date("2020-01-01") }, now),
+    ).toEqual(["descriptionRequired", "validThroughPast"]);
+  });
+});
+

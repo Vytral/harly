@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import { PortalInterviewItem, type PortalInterviewItemData } from "./PortalInterviewItem";
 
 export type PortalNextStepData =
-  | { kind: "offer"; applicationId: string; jobTitle: string; offerTitle: string | null }
+  | { kind: "offer"; applicationId: string; jobTitle: string; offerTitle: string | null; requiresSignature: boolean }
   | { kind: "documents"; applicationId: string; jobTitle: string; count: number }
   | { kind: "interview"; applicationId: string; jobTitle: string; interview: PortalInterviewItemData }
   | { kind: "waiting"; headline: string; body: string };
@@ -44,8 +44,10 @@ export function PortalNextStep({ step, orgName }: { step: PortalNextStepData; or
       ? {
           icon: FileSignature,
           eyebrow: t("actionNeeded"),
-          title: step.offerTitle ? t("reviewAndSign", { title: step.offerTitle }) : t("offerTitle"),
-          body: t("offerBody", { orgName, jobTitle: step.jobTitle }),
+          title: step.offerTitle
+            ? t(step.requiresSignature ? "reviewAndSign" : "reviewOfferTitle", { title: step.offerTitle })
+            : t("offerTitle"),
+          body: t(step.requiresSignature ? "offerBody" : "offerReviewBody", { orgName, jobTitle: step.jobTitle }),
           cta: t("reviewOffer"),
           href: `/portal/applications/${step.applicationId}`,
         }

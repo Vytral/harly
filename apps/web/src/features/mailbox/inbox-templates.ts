@@ -1,4 +1,8 @@
-import { interpolateTemplate, type TemplateValues } from "@/features/email-templates/interpolate";
+import {
+  interpolateTemplate,
+  TEMPLATE_VARIABLES_BY_TYPE,
+  type TemplateValues,
+} from "@/features/email-templates/interpolate";
 import type { ComposerTemplate } from "@/features/mailbox/MailComposer";
 
 /** The slice of a stored template the inbox needs. */
@@ -32,4 +36,15 @@ export function buildInboxTemplates(templates: InboxTemplateSource[], values: Te
       subject: interpolateTemplate(template.subject, values),
       body: interpolateTemplate(template.body, values),
     }));
+}
+
+/**
+ * Whether a stored template can start a bulk email: it must be a free-form
+ * type, and every variable it uses must be one a bulk email fills for each
+ * candidate. Same rule as the inbox applies to a reply, with the bulk values.
+ */
+export function usableInBulkEmail(template: Pick<InboxTemplateSource, "type" | "subject" | "body">): boolean {
+  const available = new Set<string>(TEMPLATE_VARIABLES_BY_TYPE.general);
+  const fillable = (text: string) => [...text.matchAll(VARIABLE)].every((match) => available.has(canonical(match[1])));
+  return REPLY_TEMPLATE_TYPES.has(template.type) && fillable(template.subject) && fillable(template.body);
 }

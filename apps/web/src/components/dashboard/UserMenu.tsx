@@ -70,9 +70,9 @@ function ThemeItem() {
       onSelect={() => setTheme(dark ? "light" : "dark")}
     >
       {dark ? (
-        <Sun className="size-4 text-muted-foreground" strokeWidth={1.5} />
+        <Sun className="size-4 text-muted-foreground" />
       ) : (
-        <Moon className="size-4 text-muted-foreground" strokeWidth={1.5} />
+        <Moon className="size-4 text-muted-foreground" />
       )}
       {dark ? t("lightMode") : t("darkMode")}
     </DropdownMenuItem>
@@ -220,7 +220,6 @@ export function UserMenu({
               <Link href={`/people/${user.username}` as Route}>
                 <ExternalLink
                   className="size-4 text-muted-foreground"
-                  strokeWidth={1.5}
                 />
                 {t("viewProfile")}
               </Link>
@@ -230,7 +229,6 @@ export function UserMenu({
             <Link href={"/account" as Route}>
               <UserRound
                 className="size-4 text-muted-foreground"
-                strokeWidth={1.5}
               />
               {t("accountSettings")}
             </Link>
@@ -240,7 +238,6 @@ export function UserMenu({
               <Link href="/settings">
                 <Building2
                   className="size-4 text-muted-foreground"
-                  strokeWidth={1.5}
                 />
                 {t("organizationSettings")}
               </Link>
@@ -253,7 +250,6 @@ export function UserMenu({
             >
               <UserPlus
                 className="size-4 text-muted-foreground"
-                strokeWidth={1.5}
               />
               {t("inviteTeammates")}
             </DropdownMenuItem>
@@ -271,7 +267,6 @@ export function UserMenu({
             >
               <ListChecks
                 className="size-4 text-muted-foreground"
-                strokeWidth={1.5}
               />
               {t("showSetupChecklist")}
             </DropdownMenuItem>
@@ -311,14 +306,14 @@ export function UserMenu({
               </div>
               <DropdownMenuItem asChild className={itemClass}>
                 <a href={DOCS_URL} target="_blank" rel="noreferrer">
-                  <BookOpen className="size-4 text-muted-foreground" strokeWidth={1.5} />
+                  <BookOpen className="size-4 text-muted-foreground" />
                   <span className="flex-1">{t("documentation")}</span>
                   <ExternalLink className="size-3 text-muted-foreground/60" />
                 </a>
               </DropdownMenuItem>
               <DropdownMenuItem asChild className={itemClass}>
                 <a href={ISSUES_URL} target="_blank" rel="noreferrer">
-                  <MessageSquare className="size-4 text-muted-foreground" strokeWidth={1.5} />
+                  <MessageSquare className="size-4 text-muted-foreground" />
                   <span className="flex-1">{t("reportIssue")}</span>
                   <ExternalLink className="size-3 text-muted-foreground/60" />
                 </a>
@@ -341,7 +336,7 @@ export function UserMenu({
             }}
             className="gap-2.5 rounded-lg px-2 py-2 text-sm"
           >
-            <LogOut className="size-4" strokeWidth={1.5} />
+            <LogOut className="size-4" />
             {isPending ? t("signingOut") : t("signOut")}
           </DropdownMenuItem>
         </div>

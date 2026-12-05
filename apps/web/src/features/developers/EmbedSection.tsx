@@ -18,7 +18,10 @@ import {
 } from "@/features/developers/embed-snippets";
 import { CodePanel } from "@/features/developers/developers-ui";
 import { SectionHeader } from "@/features/workspaces/settings-ui";
-import { ArrowsClockwiseIcon, CodeDuotoneIcon } from "@/components/ui/icons/phosphor";
+import {
+  RefreshCwIcon,
+  CodeIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
@@ -97,7 +100,7 @@ export function EmbedSection({
   return (
     <Card className="gap-6 p-6">
       <SectionHeader
-        icon={CodeDuotoneIcon}
+        icon={CodeIcon}
         title={t("title")}
         description={t("description")}
       />
@@ -234,7 +237,7 @@ export function EmbedSection({
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-medium text-near-ink">{t("livePreview")}</p>
             <Button type="button" variant="ghost" size="sm" onClick={() => setPreviewNonce((n) => n + 1)}>
-              <ArrowsClockwiseIcon className="size-3.5" /> {t("reload")}
+              <RefreshCwIcon className="size-3.5" /> {t("reload")}
             </Button>
           </div>
           <div

@@ -20,6 +20,11 @@ import {
 
 import { ApiError } from "@harly/api";
 import {
+  getMemberPermissions,
+  getRolePermissions,
+  getRolePolicy,
+} from "@/features/workspaces/member-permissions";
+import {
   getWorkspaceContext,
   getWorkspaceContextOrNull,
   type WorkspaceContext,
@@ -27,6 +32,7 @@ import {
 import { isUnrestrictedScope } from "@/features/search/scope";
 import {
   BUILTIN_ROLES,
+  effectiveRoleKey,
   BUILTIN_ROLE_PERMISSIONS,
   PERMISSIONS,
   exceedsPrivilege,
@@ -39,58 +45,19 @@ import {
   builtinRoleScope,
   rolePolicyIsStrictlyBelow,
   unrestrictedRoleScope,
-  type BuiltinRole,
   type Permission,
   type RoleScope,
 } from "@/features/workspaces/permissions";
 import { getTranslations } from "@/i18n/server";
 
-/**
- * Resolve the permission set for a role key within a workspace.
- *
- * Owner is always all-powerful. For everyone else (built-in or custom), a row
- * in `custom_roles` keyed by the role wins , that's how built-in roles get
- * tuned. With no override, built-ins fall back to their code defaults.
- */
-export async function getRolePermissions(
-  workspaceId: string,
-  roleKey: string,
-): Promise<Permission[]> {
-  if (roleIsAllPowerful(roleKey)) {
-    return [...PERMISSIONS];
-  }
-
-  const [row] = await db
-    .select({
-      permissions: customRoles.permissions,
-      updatedAt: customRoles.updatedAt,
-    })
-    .from(customRoles)
-    .where(
-      and(
-        eq(customRoles.workspaceId, workspaceId),
-        eq(customRoles.key, roleKey),
-      ),
-    )
-    .limit(1);
-
-  if (row) {
-    const perms = Array.isArray(row.permissions)
-      ? (row.permissions as string[])
-      : [];
-    return withLegacyRoleDefaults(
-      roleKey,
-      PERMISSIONS.filter((p) => perms.includes(p)),
-      row.updatedAt,
-    );
-  }
-
-  if (isBuiltinRole(roleKey)) {
-    return [...BUILTIN_ROLE_PERMISSIONS[roleKey as BuiltinRole]];
-  }
-
-  return [];
-}
+export {
+  getMemberPermissions,
+  getMemberPolicy,
+  getRolePermissions,
+  getRolePolicy,
+  type MemberPolicy,
+  type RolePolicy,
+} from "@/features/workspaces/member-permissions";
 
 /**
  * Resolve the permission set for an actor (user) within a workspace.
@@ -106,27 +73,16 @@ export async function getActorPermissions(
     sessionContext.organization.id === workspaceId &&
     sessionContext.user.id === actorId
   ) {
-    const roleKey = sessionContext.roleKey ?? sessionContext.role ?? "admin";
+    // Fail closed: a context without a resolvable role gets no permissions
+    // (never a default privileged role).
+    const roleKey = sessionContext.roleKey ?? sessionContext.role;
+    if (!roleKey) return [];
     return getRolePermissions(workspaceId, roleKey);
   }
 
-  const [row] = await db
-    .select({ role: authMembers.role })
-    .from(authMembers)
-    .where(
-      and(
-        eq(authMembers.organizationId, workspaceId),
-        eq(authMembers.userId, actorId),
-      ),
-    )
-    .limit(1);
-
-  if (!row) {
-    return [];
-  }
-
-  return getRolePermissions(workspaceId, row.role);
+  return getMemberPermissions(workspaceId, actorId);
 }
+
 
 async function noPermissionMessage(): Promise<string> {
   const t = await getTranslations("server.workspaces.permissions");
@@ -167,55 +123,6 @@ export async function hasActorPermission(
 ): Promise<boolean> {
   const permissions = await getActorPermissions(workspaceId, actorId);
   return permissions.includes(permission);
-}
-
-export type RolePolicy = {
-  permissions: Permission[];
-  scope: RoleScope;
-};
-
-/** Resolve capabilities and tenant-local constraints for a role. */
-export async function getRolePolicy(
-  workspaceId: string,
-  roleKey: string,
-): Promise<RolePolicy> {
-  if (roleIsAllPowerful(roleKey)) {
-    return { permissions: [...PERMISSIONS], scope: unrestrictedRoleScope() };
-  }
-
-  const [row] = await db
-    .select({
-      permissions: customRoles.permissions,
-      scope: customRoles.scope,
-      updatedAt: customRoles.updatedAt,
-    })
-    .from(customRoles)
-    .where(
-      and(
-        eq(customRoles.workspaceId, workspaceId),
-        eq(customRoles.key, roleKey),
-      ),
-    )
-    .limit(1);
-
-  if (row) {
-    const rawPermissions = Array.isArray(row.permissions)
-      ? (row.permissions as string[])
-      : [];
-    return {
-      permissions: withLegacyRoleDefaults(
-        roleKey,
-        PERMISSIONS.filter((permission) => rawPermissions.includes(permission)),
-        row.updatedAt,
-      ),
-      scope: builtinRoleScope(roleKey, row.scope),
-    };
-  }
-
-  return {
-    permissions: await getRolePermissions(workspaceId, roleKey),
-    scope: builtinRoleDefaultScope(roleKey),
-  };
 }
 
 /** Permission set for the current user in the active workspace. */
@@ -671,11 +578,14 @@ export async function listWorkspaceRoles(): Promise<WorkspaceRoleSummary[]> {
 
   const membersByRole = new Map<string, WorkspaceRoleMember[]>();
   const counts = new Map<string, number>();
+  const customKeys = rows.map((r) => r.key);
   for (const m of memberRows) {
-    counts.set(m.role, (counts.get(m.role) ?? 0) + 1);
-    const list = membersByRole.get(m.role) ?? [];
+    // Legacy keys (`member`) count under the built-in role they resolve to.
+    const key = effectiveRoleKey(m.role, customKeys);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+    const list = membersByRole.get(key) ?? [];
     list.push({ id: m.id, name: m.name, image: m.image });
-    membersByRole.set(m.role, list);
+    membersByRole.set(key, list);
   }
 
   const overrides = new Map(rows.map((r) => [r.key, r]));

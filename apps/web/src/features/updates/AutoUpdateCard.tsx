@@ -5,14 +5,17 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
-import { Button } from "@/components/ui/button";
+import { FormFooter } from "@/components/ui/form-footer";
 import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { ClockCountdownDuotoneIcon } from "@/components/ui/icons/phosphor";
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import {
+  TimerIcon,
+} from "lucide-react";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 
 import { saveAutoUpdateSettingsAction } from "./actions";
 import { formatWhen } from "./UpdatesPanel";
@@ -58,6 +61,15 @@ export function AutoUpdateCard({ initial }: { initial: AutoUpdateView }) {
     return [...new Set(["UTC", ...zones, timezone])];
   }, [timezone]);
 
+  function discard() {
+    setEnabled(initial.enabled);
+    setLevel(initial.level);
+    setStartHour(initial.startHour);
+    setEndHour(initial.endHour);
+    setTimezone(initial.timezone);
+    setDays(initial.days);
+  }
+
   const dirty =
     enabled !== initial.enabled ||
     level !== initial.level ||
@@ -101,10 +113,10 @@ export function AutoUpdateCard({ initial }: { initial: AutoUpdateView }) {
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={ClockCountdownDuotoneIcon}
+        icon={TimerIcon}
         title={t("title")}
         description={t("description")}
-        badge={<StatusPill tone={initial.enabled ? "on" : "off"}>{initial.enabled ? t("on") : t("off")}</StatusPill>}
+        badge={<StatusPill tone={initial.enabled ? "success" : "neutral"}>{initial.enabled ? t("on") : t("off")}</StatusPill>}
         action={
           <Switch
             checked={enabled}
@@ -176,19 +188,22 @@ export function AutoUpdateCard({ initial }: { initial: AutoUpdateView }) {
         {windowError ? <p className="text-xs text-danger-rust">{windowError}</p> : null}
       </fieldset>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[12.5px] text-soft-ink">
-          {initial.enabled && initial.nextWindowAt
+      <FormFooter
+        dirty={dirty}
+        saving={pending}
+        disabled={enabled && windowError !== null}
+        onDiscard={discard}
+        onSave={save}
+        hint={
+          initial.enabled && initial.nextWindowAt
             ? t("nextWindow", {
                 when: formatWhen(initial.nextWindowAt, initial.timezone, locale),
                 timeZone: initial.timezone,
               })
-            : t("nothingInstalled")}
-        </p>
-        <Button onClick={save} disabled={!dirty || pending || (enabled && windowError !== null)}>
-          {t("save")}
-        </Button>
-      </div>
+            : t("nothingInstalled")
+        }
+        className="static -mx-6 -mb-6"
+      />
     </Card>
   );
 }

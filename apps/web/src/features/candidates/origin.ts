@@ -18,6 +18,8 @@ export const DIRECTORY_FILTER_KEYS = [
   "status",
   "source",
   "tag",
+  "mine",
+  "stalled",
   "sort",
 ] as const;
 export type DirectoryFilterKey = (typeof DIRECTORY_FILTER_KEYS)[number];
@@ -37,6 +39,14 @@ export type CandidateOrigin =
       stage?: string;
       q?: string;
       view?: "board";
+      /** Board status filter, restored on Back and applied by the pager. */
+      status?: "active" | "hired" | "rejected" | "withdrawn";
+      /** Board "hide empty columns", restored on Back. */
+      hideEmpty?: true;
+      /** "My candidates": only applications the user owns. */
+      mine?: true;
+      /** "No movement": only applications past their stage's SLA. */
+      stalled?: true;
     };
 
 export type PipelineOrigin = Extract<CandidateOrigin, { kind: "pipeline" }>;
@@ -95,6 +105,7 @@ export function cleanDirectoryFilters(
     if (!value) continue;
     if (key === "status" && !(DIRECTORY_STATUSES as readonly string[]).includes(value)) continue;
     if (key === "sort" && !(DIRECTORY_SORTS as readonly string[]).includes(value)) continue;
+    if ((key === "mine" || key === "stalled") && value !== "1") continue;
     filters[key] = value;
   }
   return filters;
@@ -119,6 +130,10 @@ export function pipelineOrigin(input: {
   stage?: string | null;
   q?: string | null;
   view?: string | null;
+  status?: string | null;
+  hideEmpty?: boolean | string | null;
+  mine?: boolean | string | null;
+  stalled?: boolean | string | null;
 }): PipelineOrigin {
   const origin: PipelineOrigin = {
     kind: "pipeline",
@@ -129,6 +144,15 @@ export function pipelineOrigin(input: {
   if (stage) origin.stage = stage;
   if (q) origin.q = q;
   if (input.view === "board") origin.view = "board";
+  if (
+    input.status &&
+    (DIRECTORY_STATUSES as readonly string[]).includes(input.status)
+  ) {
+    origin.status = input.status as NonNullable<PipelineOrigin["status"]>;
+  }
+  if (input.hideEmpty === true || input.hideEmpty === "1") origin.hideEmpty = true;
+  if (input.mine === true || input.mine === "1") origin.mine = true;
+  if (input.stalled === true || input.stalled === "1") origin.stalled = true;
   return origin;
 }
 
@@ -149,6 +173,10 @@ export function parseCandidateNavigation(params: ParamSource): CandidateNavigati
           stage: read(params, "stage"),
           q: read(params, "q"),
           view: read(params, "view"),
+          status: read(params, "status"),
+          hideEmpty: read(params, "hideEmpty"),
+          mine: read(params, "mine"),
+          stalled: read(params, "stalled"),
         }),
         applicationId,
       };
@@ -181,15 +209,23 @@ export function candidateNavigationParams(
       if (origin.stage) params.set("stage", origin.stage);
       if (origin.q) params.set("q", origin.q);
       if (origin.view) params.set("view", origin.view);
+      if (origin.status) params.set("status", origin.status);
+      if (origin.hideEmpty) params.set("hideEmpty", "1");
+      if (origin.mine) params.set("mine", "1");
+      if (origin.stalled) params.set("stalled", "1");
       if (application) params.set("application", application);
       break;
     case "candidates": {
       const filters = cleanDirectoryFilters(origin.filters);
       const keys = DIRECTORY_FILTER_KEYS.filter((key) => filters[key]);
       // The unfiltered directory is the default origin: keep its links bare.
-      if (keys.length === 0) break;
-      params.set("from", "candidates");
-      for (const key of keys) params.set(key, filters[key]!);
+      if (keys.length > 0) {
+        params.set("from", "candidates");
+        for (const key of keys) params.set(key, filters[key]!);
+      }
+      // A row filtered by job, stage, status or source stands for one
+      // application: open the profile on it.
+      if (application) params.set("application", application);
       break;
     }
   }
@@ -206,11 +242,12 @@ export function candidateHref(
   candidateId: string,
   origin: CandidateOrigin = DIRECTORY_ORIGIN,
   applicationId?: string | null,
+  /** Profile tab to open on (`communication`, `offers`...). */
+  tab?: string,
 ): string {
-  return withQuery(
-    `/dashboard/candidates/${encodeURIComponent(candidateId)}`,
-    candidateNavigationParams(origin, applicationId),
-  );
+  const params = candidateNavigationParams(origin, applicationId);
+  if (tab) params.set("tab", tab);
+  return withQuery(`/dashboard/candidates/${encodeURIComponent(candidateId)}`, params);
 }
 
 /** Where "Back" goes: the origin list, with its filters. */
@@ -223,6 +260,10 @@ export function originHref(origin: CandidateOrigin): string {
       if (origin.view) params.set("view", origin.view);
       if (origin.stage) params.set("stage", origin.stage);
       if (origin.q) params.set("q", origin.q);
+      if (origin.status) params.set("status", origin.status);
+      if (origin.hideEmpty) params.set("hideEmpty", "1");
+      if (origin.mine) params.set("mine", "1");
+      if (origin.stalled) params.set("stalled", "1");
       return withQuery("/dashboard/pipeline", params);
     }
     case "candidates": {

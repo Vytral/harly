@@ -7,7 +7,7 @@ const ROWS = [0, 1, 2, 3, 4];
 
 export default function DocumentsLoading() {
   return (
-    <SkeletonRegion className="mx-auto max-w-[1400px] space-y-6">
+    <SkeletonRegion className="space-y-6">
       {/* Files / Templates switch */}
       <div className="flex w-fit items-center gap-1">
         <Skeleton className="h-10 w-20 rounded-full" />

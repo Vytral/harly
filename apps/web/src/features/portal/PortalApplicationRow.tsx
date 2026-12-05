@@ -6,7 +6,7 @@ import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { CaretRightIcon } from "@/components/ui/icons/phosphor";
 import { formatShort } from "@/lib/date";
 import type { PortalProgressTone } from "./application-progress";
-import { portalApplicationProgress } from "./application-progress";
+import { candidateVisibleStageId, portalApplicationProgress } from "./application-progress";
 import type { PortalApplicationSummary } from "./applications-data";
 import { PortalStageProgress } from "./PortalStageProgress";
 
@@ -29,9 +29,16 @@ export async function PortalApplicationRow({
 }) {
   const t = await getTranslations("features.portal.PortalApplicationRow");
   const tProgress = await getTranslations("labels.portal.applicationProgress");
-  const progress = portalApplicationProgress({
+  // The offer step stays hidden until an offer reaches the candidate.
+  const visibleStageId = candidateVisibleStageId({
     stages: application.stages,
     currentStageId: application.currentStageId,
+    status: application.status,
+    offerShown: application.offerShown,
+  });
+  const progress = portalApplicationProgress({
+    stages: application.stages,
+    currentStageId: visibleStageId,
     status: application.status,
     showStages,
     orgName,
@@ -58,19 +65,17 @@ export async function PortalApplicationRow({
               ? t("metaApplied", { meta, date: appliedOn })
               : t("applied", { date: appliedOn })}
           </p>
-          {application.stages.length > 0 && showStages ? (
+          {progress.steps.length > 0 ? (
             <div className="mt-3 flex items-center gap-3">
               <PortalStageProgress
-                stages={application.stages}
-                currentStageId={application.currentStageId}
+                steps={progress.steps}
+                currentIndex={progress.currentIndex}
                 status={application.status}
                 variant="compact"
                 className="max-w-56"
               />
-              <span className={closed ? "shrink-0 text-[12px] text-soft-ink" : "shrink-0 text-[12px] font-medium text-foreground"}>
-                {progress.step && application.status === "active"
-                  ? t("stepProgress", { stage: progress.currentStageName ?? "", step: progress.step, total: progress.total })
-                  : progress.headline}
+              <span className={closed ? "shrink-0 text-caption text-soft-ink" : "shrink-0 text-caption font-medium text-near-ink"}>
+                {application.status === "active" ? (progress.currentStepLabel ?? progress.headline) : progress.headline}
               </span>
             </div>
           ) : null}

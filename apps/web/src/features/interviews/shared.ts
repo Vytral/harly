@@ -13,14 +13,43 @@ export type InterviewType =
   | "onsite"
   | "final";
 export type InterviewMode = "video" | "phone" | "onsite";
-export type InterviewStatus = "scheduled" | "completed" | "canceled";
+
+/**
+ * Interview type choices for the schedule and edit forms, in display order.
+ * `labelKey` is the key under the scheduling drawers' messages and
+ * `dialogLabelKey` the key under the edit dialog's messages.
+ */
+export const INTERVIEW_TYPE_OPTIONS = [
+  { key: "screening", labelKey: "screening", dialogLabelKey: "typeScreening" },
+  { key: "technical", labelKey: "technical", dialogLabelKey: "typeTechnical" },
+  { key: "culture_fit", labelKey: "cultureFit", dialogLabelKey: "typeCultureFit" },
+  { key: "onsite", labelKey: "onsite", dialogLabelKey: "typeOnsite" },
+  { key: "final", labelKey: "final", dialogLabelKey: "typeFinal" },
+] as const satisfies readonly {
+  key: InterviewType;
+  labelKey: string;
+  dialogLabelKey: string;
+}[];
+export type InterviewStatus = "scheduled" | "completed" | "canceled" | "no_show";
+
+/** Statuses of an interview that already happened or was called off. */
+export const CLOSED_INTERVIEW_STATUSES: readonly InterviewStatus[] = [
+  "completed",
+  "canceled",
+  "no_show",
+];
 export type InterviewSyncProvider =
   | "google_calendar"
   | "zoom"
   | "microsoft_teams"
   | "jitsi";
 export type InterviewSyncOperation = "upsert" | "cancel";
-export type InterviewSyncStatus = "pending" | "synced" | "failed" | "canceled";
+export type InterviewSyncStatus =
+  | "pending"
+  | "synced"
+  | "failed"
+  | "canceled"
+  | "abandoned";
 
 export type InterviewSyncItem = {
   id: string;
@@ -42,17 +71,46 @@ export type CandidateInterviewItem = {
   durationMins: number;
   title: string | null;
   location: string | null;
+  /** Internal notes for the hiring team. Never sent to the candidate. */
   notes: string | null;
+  /** Message the candidate sees in the invitation and the portal. */
+  candidateMessage: string | null;
   interviewerId: string | null;
   interviewerName: string | null;
   interviewerImage: string | null;
+  /** Everyone on the interview, the lead first. Empty for unassigned ones. */
+  participants: InterviewParticipantItem[];
   jobTitle: string;
   gcalEventId: string | null;
   meetLink: string | null;
   teamsMeetingId: string | null;
   zoomMeetingId: string | null;
+  candidateConfirmedAt: string | null;
+  rescheduleRequestedAt: string | null;
+  /** Still scheduled although its time has passed: somebody has to close it. */
+  endedUnclosed?: boolean;
+  /** The viewer's own scorecard for this interview, to preload the drawer. */
+  myFeedback?: { rating: "strong" | "mixed" | "weak"; comment: string | null } | null;
+  /** Who still owes feedback and who gave it. */
+  feedback?: InterviewFeedbackItem[];
   syncs?: InterviewSyncItem[];
   briefContent?: InterviewBrief | null;
+};
+
+export type InterviewParticipantRole = "lead" | "interviewer" | "observer";
+
+export type InterviewParticipantItem = {
+  userId: string;
+  name: string | null;
+  image: string | null;
+  role: InterviewParticipantRole;
+};
+
+export type InterviewFeedbackItem = {
+  userId: string;
+  name: string | null;
+  status: "pending" | "submitted" | "waived";
+  dueAt: string;
 };
 
 export type UpcomingInterviewItem = CandidateInterviewItem & {

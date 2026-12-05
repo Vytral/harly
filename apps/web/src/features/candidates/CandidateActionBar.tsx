@@ -1,29 +1,61 @@
 "use client";
 
-import { ConfirmDialog, useConfirm } from "@/components/ui/confirm-dialog";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ComponentType, ReactNode, RefObject } from "react";
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState } from "react";
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
-  Briefcase,
+  BanIcon,
+  Bookmark,
   CalendarClock,
   CheckCircle2,
-  ChevronDown,
   ClipboardCheck,
+  ClipboardPlus,
   Download,
   FileText,
+  KeyRound,
   Mail,
+  MessageSquarePlus,
   MoreHorizontal,
   Pencil,
-  RotateCcw,
   Trash2,
   UserMinus,
+  UserPlus,
 } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 
-import { Badge } from "@/components/ui/badge";
+import { UserAvatar } from "@/components/ui/UserAvatar";
+import { ApplicationFocusSelector } from "@/features/candidates/ApplicationFocusSelector";
+import { AssignOwnerDialog } from "@/features/candidates/AssignOwnerDialog";
+import { CandidateStageStepper } from "@/features/candidates/CandidateStageStepper";
+import {
+  focusFirst,
+  type JobStageOption,
+  type ProfileApplicationOption,
+} from "@/features/candidates/application-focus";
+import { FollowUpDialog } from "@/features/candidates/FollowUpDialog";
+import { RequestFeedbackDialog } from "@/features/candidates/RequestFeedbackDialog";
+import { MoveStageMenu } from "@/features/candidates/MoveStageMenu";
+import { StageEmailMoveDialog } from "@/features/pipeline/StageEmailMoveDialog";
+import {
+  applicationActions,
+  phaseKind,
+  resolveNextStep,
+  type GateInterview,
+  type GateOffer,
+} from "@/features/applications/next-steps";
+import {
+  disabledReason,
+  isVisible,
+  MenuGateReason,
+  WithGateReason,
+} from "@/features/applications/gate-ui";
+import { HireWithoutOfferDialog } from "@/features/applications/HireWithoutOfferDialog";
+import { openPortalAccess, openProfileTab } from "@/features/candidates/profile-tab";
+import { useApplicationDecisions } from "@/features/candidates/use-application-decisions";
+import { OfferDrawer } from "@/features/offers/OfferDrawer";
 import {
   EditCandidateDrawer,
   type EditableCandidate,
@@ -33,24 +65,14 @@ import {
   type EmailTemplateOption,
 } from "@/features/candidates/EmailDrawer";
 import type { TemplateValues } from "@/features/email-templates/interpolate";
-import { EvaluationDrawer } from "@/features/candidates/EvaluationDrawer";
-import {
-  MoveStageButton,
-  type MoveStageTarget,
-} from "@/features/candidates/MoveStageButton";
+import { EvaluationDialog } from "@/features/candidates/EvaluationDialog";
 import { PdfViewer } from "@/features/candidates/PdfViewer";
-import { CandidateStageStepper } from "@/features/candidates/CandidateStageStepper";
-import { BookmarkSimpleIcon, ProhibitIcon } from "@/components/ui/icons/phosphor";
 import {
-  ScheduleDrawer,
-  type ScheduleApplicationOption,
+  ScheduleDialog,
   type ScheduleCalConfig,
   type ScheduleMemberOption,
-} from "@/features/candidates/ScheduleDrawer";
-import {
-  bulkUpdateCandidateStatusAction,
-  trashCandidateAction,
-} from "@/features/candidates/actions";
+} from "@/features/candidates/ScheduleDialog";
+import { trashCandidateAction } from "@/features/candidates/actions";
 import { useCandidatePool } from "@/features/pool/CandidatePoolButton";
 import { RejectDialog } from "@/features/rejection-reasons/RejectDialog";
 import { Button } from "@/components/ui/button";
@@ -85,202 +107,6 @@ function isPdfResume(
   );
 }
 
-type CandidateStatus = "active" | "hired" | "rejected" | "withdrawn";
-
-// Reject / withdraw live in their own prominent RejectButton; this menu covers
-// the remaining lifecycle transitions.
-const STATUS_ACTIONS: Array<{
-  status: CandidateStatus;
-  labelKey: "markHired" | "reactivate";
-  icon: ComponentType<{ className?: string }>;
-  confirmKey: "confirmHire" | "confirmReactivate";
-  destructive?: boolean;
-}> = [
-  {
-    status: "hired",
-    labelKey: "markHired",
-    icon: CheckCircle2,
-    confirmKey: "confirmHire",
-  },
-  {
-    status: "active",
-    labelKey: "reactivate",
-    icon: RotateCcw,
-    confirmKey: "confirmReactivate",
-  },
-];
-
-export function decisionApplicationIds(
-  applications: ScheduleApplicationOption[],
-  selectedApplicationId: string | null,
-) {
-  const selected =
-    applications.find(
-      (application) => application.applicationId === selectedApplicationId,
-    ) ?? applications[0];
-  return selected ? [selected.applicationId] : [];
-}
-
-function decisionApplication(
-  applications: ScheduleApplicationOption[],
-  selectedApplicationId: string | null,
-) {
-  const selected =
-    applications.find(
-      (application) => application.applicationId === selectedApplicationId,
-    ) ?? applications[0];
-  return selected ?? null;
-}
-
-/**
- * "Decide for" job context pill. A native select is laid transparently over
- * the pill so keyboard, screen-reader and mobile pickers keep working for
- * free; with a single application it is a static pill without the chevron.
- */
-function DecisionApplicationSelector({
-  applications,
-  selectedApplicationId,
-  onChange,
-  className,
-}: {
-  applications: ScheduleApplicationOption[];
-  selectedApplicationId: string | null;
-  onChange: (applicationId: string) => void;
-  className?: string;
-}) {
-  const t = useTranslations("candidates.actionBar");
-  const selected = decisionApplication(applications, selectedApplicationId);
-  if (!selected) return null;
-
-  const pillClass =
-    "inline-flex h-8 min-w-0 max-w-full items-center gap-1.5 rounded-full border border-hairline bg-card px-3 text-[13px] font-medium text-near-ink";
-
-  if (applications.length < 2) {
-    return (
-      <span className={cn(pillClass, className)} title={t("jobTitle", { job: selected.jobTitle })}>
-        <Briefcase className="size-3.5 shrink-0 text-soft-ink" strokeWidth={1.8} />
-        <span className="truncate">{selected.jobTitle}</span>
-      </span>
-    );
-  }
-
-  return (
-    <label
-      title={t("decideFor")}
-      className={cn(
-        pillClass,
-        "relative cursor-pointer transition-colors duration-150 hover:bg-card-inset focus-within:ring-[3px] focus-within:ring-ring/50",
-        className,
-      )}
-    >
-      <Briefcase className="size-3.5 shrink-0 text-soft-ink" strokeWidth={1.8} />
-      <span className="truncate">{selected.jobTitle}</span>
-      <ChevronDown className="size-3.5 shrink-0 text-soft-ink" strokeWidth={1.8} />
-      <select
-        aria-label={t("applicationToUpdate")}
-        className="absolute inset-0 size-full cursor-pointer opacity-0"
-        value={selected.applicationId}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {applications.map((application) => (
-          <option key={application.applicationId} value={application.applicationId}>
-            {application.jobTitle}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-/**
- * Status mutations for one application (withdraw / hire / reactivate).
- * Hoisted so the decision bar and the ⋯ menu share one pending state and the
- * same confirm + toast behavior. Rejecting goes through RejectDialog.
- */
-function useApplicationStatus(
-  name: string,
-  application: ScheduleApplicationOption | null,
-) {
-  const t = useTranslations("candidates.actionBar");
-  const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const confirm = useConfirm();
-
-  async function withdraw() {
-    if (!application) {
-      toast.error(t("noApplicationToUpdate"));
-      return;
-    }
-    if (
-      !(await confirm({
-        tone: "warning",
-        title: t("confirmWithdrawTitle", { name }),
-        description: t("confirmWithdrawDescription", { job: application.jobTitle }),
-        confirmLabel: t("markWithdrawn"),
-      }))
-    ) {
-      return;
-    }
-    startTransition(async () => {
-      const result = await bulkUpdateCandidateStatusAction({
-        applicationIds: [application.applicationId],
-        status: "withdrawn",
-      });
-      if (result.success) {
-        if (result.emailWarning) {
-          toast.warning(t("withdrawnWarning", { name, warning: result.emailWarning }));
-        } else {
-          toast.success(t("withdrawnSuccess", { name }));
-        }
-        (router as { refresh?: () => void }).refresh?.();
-      } else {
-        toast.error(result.error ?? t("updateCandidateError"));
-      }
-    });
-  }
-
-  async function change(
-    status: CandidateStatus,
-    label: string,
-    confirmMessage: string,
-  ) {
-    if (!application) {
-      toast.error(t("noApplicationToUpdate"));
-      return;
-    }
-    if (
-      !(await confirm({
-        title: confirmMessage
-          .replace("{name}", name)
-          .replace("{job}", application.jobTitle),
-        description: t("statusChangeDescription"),
-        confirmLabel: label,
-      }))
-    ) {
-      return;
-    }
-
-    startTransition(async () => {
-      const result = await bulkUpdateCandidateStatusAction({
-        applicationIds: [application.applicationId],
-        status,
-      });
-      if (result.success) {
-        if (result.emailWarning) {
-          toast.warning(t("statusUpdateWarning", { name, status: label.toLowerCase(), warning: result.emailWarning }));
-        } else {
-          toast.success(t("statusUpdateSuccess", { name, status: label.toLowerCase() }));
-        }
-        (router as { refresh?: () => void }).refresh?.();
-      } else {
-        toast.error(result.error ?? t("updateStatusError"));
-      }
-    });
-  }
-
-  return { isPending, withdraw, change };
-}
-
 /** Reject: outline with rust text. Withdraw lives in the ⋯ menu. */
 function RejectButton({
   onReject,
@@ -307,7 +133,7 @@ function RejectButton({
       title={withHint(t("rejectCandidate"), "candidate.reject")}
       aria-keyshortcuts={ariaKeys("candidate.reject")}
     >
-      <ProhibitIcon className="size-4" />
+      <BanIcon className="size-4" />
       {compact ? <span className="sr-only">{t("reject")}</span> : t("reject")}
     </Button>
   );
@@ -358,17 +184,23 @@ export function CandidateActionBar({
   resumeUrl,
   resumeFileName = null,
   resumeFileType = null,
-  stageName,
   applications,
+  focusedApplicationId,
+  stagesByJob = {},
+  offers = [],
+  interviews = [],
+  now,
+  offerAccess = { canManage: false, canDecide: false },
+  offerDocuments = [],
   members,
+  currentUserId,
   cal,
-  move,
-  moveTargets = [],
   emailTemplates = [],
   emailTemplateValues = {},
   inPool = false,
   variant = "full",
   aiConfigured = false,
+  eligibleReviewerCount,
   access,
   identity,
 }: {
@@ -377,50 +209,120 @@ export function CandidateActionBar({
   resumeUrl: string | null;
   resumeFileName?: string | null;
   resumeFileType?: string | null;
-  stageName: string | null;
-  applications: ScheduleApplicationOption[];
+  /** Every application the viewer can see; the focused one is what the bar acts on. */
+  applications: ProfileApplicationOption[];
+  focusedApplicationId: string | null;
+  /** Active stages per job, for the stage menu. */
+  stagesByJob?: Record<string, JobStageOption[]>;
+  /** Offers of the visible applications (status and approval only). */
+  offers?: ReadonlyArray<GateOffer & { applicationId: string }>;
+  /** Interviews of the visible applications, for the next step. */
+  interviews?: ReadonlyArray<GateInterview & { applicationId: string }>;
+  /** Server time of the render, so the gates judge interviews the same way. */
+  now: string;
+  offerAccess?: { canManage: boolean; canDecide: boolean };
+  offerDocuments?: Array<{ id: string; name: string; mimeType: string }>;
   members: ScheduleMemberOption[];
+  currentUserId: string;
   cal: ScheduleCalConfig;
-  move: MoveStageTarget | null;
-  moveTargets?: MoveStageTarget[];
   emailTemplates?: EmailTemplateOption[];
   emailTemplateValues?: TemplateValues;
   inPool?: boolean;
+  /**
+   * `full`: the header card's actions and decision bar. `compact`: the sticky
+   * bar shown once the header scrolls away.
+   */
   variant?: "full" | "compact";
   aiConfigured?: boolean;
+  /** Teammates who could be asked for feedback on the focused application; unknown when omitted. */
+  eligibleReviewerCount?: number;
   /** What the viewer may do. Omitted means everything (the server still checks). */
-  access?: { canReject?: boolean; canDelete?: boolean };
+  access?: {
+    canMove?: boolean;
+    canReject?: boolean;
+    canDelete?: boolean;
+    canEdit?: boolean;
+    canRequestFeedback?: boolean;
+  };
   /** Full variant only: the identity block rendered at the left of row 1. */
   identity?: ReactNode;
 }) {
   const t = useTranslations("candidates.actionBar");
+  const tOwner = useTranslations("features.candidates.ownership");
+  const tMove = useTranslations("features.candidates.moveStageMenu");
   const tFeature = useTranslations("features.candidates.CandidateActionBar");
-  const [selectedApplicationId, setSelectedApplicationId] = useState(
-    applications[0]?.applicationId ?? null,
-  );
-  const selectedDecisionIds = decisionApplicationIds(
-    applications,
-    selectedApplicationId,
-  );
-  const selectedApplication =
-    applications.find(
-      (application) => application.applicationId === selectedDecisionIds[0],
-    ) ?? null;
-  const selectedMoveTarget =
-    moveTargets.find(
-      (target) => target.applicationId === selectedApplication?.applicationId,
-    ) ?? move;
+  const tGate = useTranslations("features.applications.gating");
+  const tStep = useTranslations("features.applications.gating.nextStep");
+  const tFeedback = useTranslations("features.candidates.requestFeedback");
 
-  const status = useApplicationStatus(name, selectedApplication);
+  // ONE application in focus for the whole page (the URL says which); the
+  // header, the sticky bar, the summary strip and the tabs read the same one.
+  const focused =
+    applications.find((application) => application.applicationId === focusedApplicationId) ??
+    applications[0] ??
+    null;
+  const stages = focused ? (stagesByJob[focused.jobId] ?? []) : [];
+  const focusedOffers = offers.filter(
+    (offer) => offer.applicationId === focused?.applicationId,
+  );
+  const focusedInterviews = interviews.filter(
+    (interview) => interview.applicationId === focused?.applicationId,
+  );
+  // One rule table decides what this application allows now and its next step.
+  const gateInput = focused
+    ? {
+        status: focused.status,
+        phase: phaseKind({
+          stages,
+          currentStageId: focused.currentStageId,
+          currentKind: focused.stageKind,
+        }),
+        offers: focusedOffers,
+        interviews: focusedInterviews,
+        hasOfferStage: stages.some((stage) => stage.kind === "offer"),
+        permissions: {
+          canMove: access?.canMove !== false,
+          canReject: access?.canReject !== false,
+          canEdit: access?.canEdit !== false,
+          canManageOffers: offerAccess.canManage,
+          canRequestFeedback: access?.canRequestFeedback !== false,
+        },
+        eligibleReviewerCount,
+        now: new Date(now),
+      }
+    : null;
+  const gates = gateInput ? applicationActions(gateInput) : null;
+  const primary = gateInput
+    ? resolveNextStep({ ...gateInput, stages, currentStageId: focused?.currentStageId ?? null })
+    : ({ kind: "none" } as const);
+  const isActive = focused?.status === "active";
+  const mayAssignOwner = access?.canEdit !== false;
+  const candidateIsHired = applications.some((application) => application.status === "hired");
+
   const pool = useCandidatePool(candidate.id, inPool);
   const [resumeOpen, setResumeOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
+  const [offerOpen, setOfferOpen] = useState(false);
+  const [followUpOpen, setFollowUpOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [ownerOpen, setOwnerOpen] = useState(false);
+  const [moveMenuOpen, setMoveMenuOpen] = useState(false);
+  const [hireWithoutOfferOpen, setHireWithoutOfferOpen] = useState(false);
+  const router = useRouter();
+  const decisions = useApplicationDecisions({
+    name,
+    application: focused,
+    onRequestReject: () => setRejectOpen(true),
+    hireNeedsReason: gates?.hire.state !== "allowed" && gates?.hireWithoutOffer.state === "allowed",
+    onRequestHireWithoutOffer: () => setHireWithoutOfferOpen(true),
+    avatarUrl: candidate.avatarUrl ?? null,
+    stages,
+  });
   const scheduleRef = useRef<HTMLSpanElement>(null);
   const editRef = useRef<HTMLSpanElement>(null);
   const emailRef = useRef<HTMLSpanElement>(null);
   const evaluateRef = useRef<HTMLSpanElement>(null);
-  const moveRef = useRef<HTMLSpanElement>(null);
   // Menu selections run after the menu has closed and returned focus, so a
   // drawer or dialog they open is not immediately stolen back by the trigger.
   const afterMenuClose = useRef<(() => void) | null>(null);
@@ -430,33 +332,215 @@ export function CandidateActionBar({
   const clickTrigger = (ref: RefObject<HTMLSpanElement | null>) =>
     ref.current?.querySelector("button")?.click();
 
-  const applicationSelector = (
-    <DecisionApplicationSelector
-      applications={applications}
-      selectedApplicationId={selectedApplicationId}
-      onChange={setSelectedApplicationId}
-    />
+  // Drawers that default to the first application default to the focused one.
+  const focusedApplications = focusFirst(
+    applications,
+    focused?.applicationId ?? null,
+    (application) => application.applicationId,
   );
 
-  const isHired = selectedApplication?.status === "hired";
-  const moveTarget = isHired ? null : selectedMoveTarget;
+  // Scheduling, evaluating and asking for feedback belong to an open application.
+  const maySchedule = !gates || isVisible(gates.scheduleInterview);
+  const mayEvaluate = Boolean(gates && isVisible(gates.evaluate));
+  const mayReject = Boolean(gates && isVisible(gates.reject));
+  const mayDelete = access?.canDelete !== false;
+  const feedbackGate = gates?.requestFeedback ?? null;
+  const mayRequestFeedback = Boolean(feedbackGate && isVisible(feedbackGate));
+
+  /*
+   * Keyboard shortcuts and ⌘K actions. Only the full bar owns them (the sticky
+   * "compact" bar is a second copy of the same controls), and every one drives
+   * the visible control or the same hidden trigger, so disabled and pending
+   * states apply exactly as for a mouse click.
+   */
+  const owner = variant === "full";
+  const canMove = Boolean(gates && isVisible(gates.moveStage)) && stages.length > 0;
+  const canReject = mayReject && !decisions.isPending;
+  const openMove = () => setMoveMenuOpen(true);
+  const openReject = () => setRejectOpen(true);
+  const openEvaluate = () => clickTrigger(evaluateRef);
+  const openSchedule = () => clickTrigger(scheduleRef);
+  const openEmail = () => clickTrigger(emailRef);
+
+  useShortcut("candidate.move", openMove, { enabled: owner && canMove });
+  useShortcut("candidate.reject", openReject, { enabled: owner && canReject });
+  useShortcut("candidate.evaluate", openEvaluate, { enabled: owner && mayEvaluate });
+  useShortcut("candidate.schedule", openSchedule, { enabled: owner && maySchedule });
+
+  usePublishCandidateActions(
+    {
+      ...(canMove ? { move: { label: tMove("moveToStage"), run: openMove } } : {}),
+      ...(canReject ? { reject: { label: t("rejectEllipsis"), run: openReject } } : {}),
+      ...(mayEvaluate ? { evaluate: { label: t("evaluate"), run: openEvaluate } } : {}),
+      ...(maySchedule ? { schedule: { label: t("scheduleInterview"), run: openSchedule } } : {}),
+      email: { label: t("email"), run: openEmail },
+    },
+    owner,
+  );
+
+  const compact = variant === "compact";
+  const reject = mayReject ? (
+    <RejectButton
+      compact={compact}
+      pending={decisions.isPending}
+      onReject={openReject}
+      className={compact ? undefined : "max-sm:flex-1"}
+    />
+  ) : null;
+
+  // Secondary: the stage menu (the split "Move to …" button IS the primary
+  // when advancing is the next step).
+  const offerStage = stages.find((stage) => stage.kind === "offer") ?? null;
+  const stageMenu =
+    focused && canMove ? (
+      <MoveStageMenu
+        stages={stages}
+        currentStageId={focused.currentStageId}
+        nextStage={primary.kind === "advance" ? primary.stage : null}
+        pending={decisions.isPending}
+        onSelect={decisions.requestStage}
+        extraActions={
+          gates?.moveToOfferAndDraft.state === "allowed" && offerStage
+            ? [
+                {
+                  key: "moveToOfferAndDraft",
+                  label: tGate("moveToOfferAndDraft"),
+                  onSelect: () =>
+                    decisions.moveToStage(offerStage, { onMoved: () => setOfferOpen(true) }),
+                },
+              ]
+            : undefined
+        }
+        open={moveMenuOpen}
+        onOpenChange={setMoveMenuOpen}
+        // On phones the "Move to …" button takes its own full-width row so a
+        // long stage name never pushes it off the screen.
+        className={compact ? undefined : "min-w-0 max-sm:flex-1 max-sm:basis-full"}
+      />
+    ) : null;
+
+  const stageEmailDialog = focused ? (
+    <StageEmailMoveDialog {...decisions.stageEmailDialog} />
+  ) : null;
+
+  const viewHistory = (
+    <Button size="sm" variant="outline" onClick={() => openProfileTab("activity")}>
+      {t("viewHistory")}
+    </Button>
+  );
+
+  const primaryButton = (() => {
+    const className = compact ? undefined : "max-sm:flex-1";
+    switch (primary.kind) {
+      case "recordOutcome":
+        return (
+          <Button size="sm" className={className} onClick={() => openProfileTab("interviews")}>
+            {tStep("recordOutcome")}
+          </Button>
+        );
+      case "schedule":
+        return maySchedule ? (
+          <Button size="sm" className={className} onClick={openSchedule}>
+            {tStep("schedule")}
+          </Button>
+        ) : null;
+      case "createOffer":
+        return (
+          <Button size="sm" className={className} onClick={() => setOfferOpen(true)}>
+            {primary.again ? tStep("createNewOffer") : tStep("createOffer")}
+          </Button>
+        );
+      case "sendOffer":
+      case "requestApproval":
+      case "recordDecision":
+        return (
+          <Button size="sm" className={className} onClick={() => openProfileTab("offers")}>
+            {tStep(primary.kind)}
+          </Button>
+        );
+      case "awaitingApproval":
+        return (
+          <WithGateReason reason="awaitingApproval">
+            <Button size="sm" className={className} disabled>
+              {tStep("awaitingApproval")}
+            </Button>
+          </WithGateReason>
+        );
+      case "hire":
+        return (
+          <Button
+            size="sm"
+            className={className}
+            disabled={decisions.isPending}
+            onClick={() => void decisions.hire()}
+          >
+            {tStep("hire")}
+          </Button>
+        );
+      case "reactivate":
+        return (
+          <Button
+            size="sm"
+            variant="outline"
+            className={className}
+            disabled={decisions.isPending}
+            onClick={() => void decisions.reactivate()}
+          >
+            {tStep("reactivate")}
+          </Button>
+        );
+      default:
+        return null;
+    }
+  })();
+
+  const rejectDialog = focused ? (
+    <RejectDialog
+      open={rejectOpen}
+      onOpenChange={setRejectOpen}
+      targets={[
+        {
+          applicationId: focused.applicationId,
+          candidateName: name,
+          avatarUrl: candidate.avatarUrl ?? null,
+          jobTitle: focused.jobTitle,
+        },
+      ]}
+    />
+  ) : null;
+
+  const offerDrawer =
+    focused && offerAccess.canManage ? (
+      <OfferDrawer
+        open={offerOpen}
+        onOpenChange={setOfferOpen}
+        applications={[{ id: focused.applicationId, jobTitle: focused.jobTitle }]}
+        documents={offerDocuments}
+        offer={null}
+        subject={{
+          name,
+          avatarUrl: candidate.avatarUrl ?? null,
+          stageName: focused.currentStageName,
+        }}
+      />
+    ) : null;
 
   /**
-   * Which verb this stage is actually about (DESIGN.md , "Primary action
-   * changes with stage"). Advancing is always available via MoveStageButton.
+   * Which verb this stage is about (DESIGN.md, "Primary action changes with
+   * stage"), from the stage KIND, never its name.
    *
    *   Applied / Screening → Evaluate  (is this person any good?)
    *   Interview           → Schedule  (get them in a room)
    *   Offer / Hired       → Email     (talk terms)
    */
-  const stage = (stageName ?? "").toLowerCase();
-  const stageActionKey: StageActionKey = stage.includes("interview")
-    ? "schedule"
-    : stage.includes("offer") || stage.includes("hire")
-      ? "email"
-      : selectedApplication
-        ? "evaluate"
-        : "email";
+  const stageActionKey: StageActionKey =
+    focused?.stageKind === "interview"
+      ? "schedule"
+      : focused?.stageKind === "offer" || focused?.stageKind === "hired"
+        ? "email"
+        : focused
+          ? "evaluate"
+          : "email";
 
   const triggerButton = (
     key: StageActionKey,
@@ -484,7 +568,7 @@ export function CandidateActionBar({
     <Button
       size="sm"
       variant="ghost"
-      className="hidden size-8 p-0 text-muted-foreground hover:text-foreground md:inline-flex"
+      className="hidden size-8 p-0 text-soft-ink hover:text-near-ink md:inline-flex"
       title={shortcut ? withHint(label, shortcut) : label}
       aria-keyshortcuts={shortcut ? ariaKeys(shortcut) : undefined}
     >
@@ -493,175 +577,105 @@ export function CandidateActionBar({
     </Button>
   );
 
-  const email = (
+  const emailDrawer = (
     <EmailDrawer
       candidateId={candidate.id}
       workspaceId={candidate.workspaceId}
       email={candidate.email}
       name={name}
+      avatarUrl={candidate.avatarUrl ?? null}
       templates={emailTemplates}
       templateValues={emailTemplateValues}
       aiConfigured={aiConfigured}
-      trigger={
-        variant === "compact"
-          ? compactTrigger(Mail, t("email"))
-          : triggerButton("email", Mail, t("email"))
-      }
+      trigger={compact ? compactTrigger(Mail, t("email")) : triggerButton("email", Mail, t("email"))}
     />
   );
 
-  const schedule = (
-    <ScheduleDrawer
+  const scheduleDrawer = maySchedule ? (
+    <ScheduleDialog
       candidateId={candidate.id}
       workspaceId={candidate.workspaceId}
       candidateName={name}
       candidateEmail={candidate.email}
-      applications={applications}
+      candidateAvatarUrl={candidate.avatarUrl ?? null}
+      applications={focusedApplications}
       members={members}
       cal={cal}
       trigger={
-        variant === "compact"
+        compact
           ? compactTrigger(CalendarClock, t("schedule"), "candidate.schedule")
           : triggerButton("schedule", CalendarClock, t("schedule"), "candidate.schedule")
       }
     />
-  );
-
-  const evaluate = selectedApplication ? (
-    <EvaluationDrawer
-      candidateId={candidate.id}
-      workspaceId={candidate.workspaceId}
-      applicationId={selectedApplication.applicationId}
-      stageName={selectedApplication.currentStageName ?? stageName}
-      trigger={
-        variant === "compact"
-          ? compactTrigger(ClipboardCheck, t("evaluate"), "candidate.evaluate")
-          : triggerButton("evaluate", ClipboardCheck, t("evaluate"), "candidate.evaluate")
-      }
-    />
   ) : null;
 
-  const rejectDialog = selectedApplication ? (
-    <RejectDialog
-      open={rejectOpen}
-      onOpenChange={setRejectOpen}
-      targets={[
-        {
-          applicationId: selectedApplication.applicationId,
-          candidateName: name,
-          jobTitle: selectedApplication.jobTitle,
-        },
-      ]}
-    />
-  ) : null;
-
-  const mayReject = access?.canReject !== false;
-  const mayDelete = access?.canDelete !== false;
-  const reject = isHired || !mayReject ? null : (
-    <RejectButton
-      compact={variant === "compact"}
-      pending={status.isPending}
-      onReject={() => {
-        if (!selectedApplication) {
-          toast.error(t("noApplicationToUpdate"));
-          return;
+  const evaluateDialog =
+    focused && mayEvaluate ? (
+      <EvaluationDialog
+        candidateId={candidate.id}
+        workspaceId={candidate.workspaceId}
+        applicationId={focused.applicationId}
+        stageName={focused.currentStageName}
+        subject={{ name, avatarUrl: candidate.avatarUrl ?? null, jobTitle: focused.jobTitle }}
+        trigger={
+          compact
+            ? compactTrigger(ClipboardCheck, t("evaluate"), "candidate.evaluate")
+            : triggerButton("evaluate", ClipboardCheck, t("evaluate"), "candidate.evaluate")
         }
-        setRejectOpen(true);
-      }}
-      className={variant === "compact" ? undefined : "max-sm:flex-1"}
-    />
-  );
+      />
+    ) : null;
 
-  /*
-   * Keyboard shortcuts and ⌘K actions. Only the full bar owns them (the sticky
-   * "compact" bar is a second copy of the same buttons), and every one drives
-   * the visible control: it clicks the same trigger or opens the same dialog,
-   * so disabled and pending states apply exactly as for a mouse click.
-   */
-  const owner = variant === "full";
-  const canMove = Boolean(moveTarget?.nextStage);
-  const canReject = !isHired && Boolean(selectedApplication) && !status.isPending;
-  const canEvaluate = Boolean(selectedApplication);
-  const openMove = () => clickTrigger(moveRef);
-  const openReject = () => setRejectOpen(true);
-  const openEvaluate = () => clickTrigger(evaluateRef);
-  const openSchedule = () => clickTrigger(scheduleRef);
-  const openEmail = () => clickTrigger(emailRef);
-
-  useShortcut("candidate.move", openMove, { enabled: owner && canMove });
-  useShortcut("candidate.reject", openReject, { enabled: owner && canReject && mayReject });
-  useShortcut("candidate.evaluate", openEvaluate, { enabled: owner && canEvaluate });
-  useShortcut("candidate.schedule", openSchedule, { enabled: owner });
-
-  usePublishCandidateActions(
-    {
-      ...(canMove && moveTarget?.nextStage
-        ? { move: { label: t("moveToStage", { stage: moveTarget.nextStage.name }), run: openMove } }
-        : {}),
-      ...(canReject && mayReject ? { reject: { label: t("rejectEllipsis"), run: openReject } } : {}),
-      ...(canEvaluate ? { evaluate: { label: t("evaluate"), run: openEvaluate } } : {}),
-      schedule: { label: t("scheduleInterview"), run: openSchedule },
-      email: { label: t("email"), run: openEmail },
-    },
-    owner,
-  );
-
-  // ── Compact (sticky bar): fast-path actions only ──
-  if (variant === "compact") {
+  // ── Compact (sticky bar): the same decision, fewer words ──
+  if (compact) {
     return (
       <div className="flex items-center gap-1.5">
-        {applicationSelector ? (
-          <span className="hidden min-w-0 max-w-48 md:block">
-            {applicationSelector}
+        <span className="hidden min-w-0 max-w-48 md:block">
+          <ApplicationFocusSelector
+            applications={applications}
+            focusedApplicationId={focused?.applicationId ?? null}
+          />
+        </span>
+        <span ref={emailRef} className="contents">
+          {emailDrawer}
+        </span>
+        {scheduleDrawer ? (
+          <span ref={scheduleRef} className="contents">
+            {scheduleDrawer}
           </span>
         ) : null}
-        {email}
-        {schedule}
-        {evaluate}
-        {reject}
-        <MoveStageButton target={moveTarget} />
+        {evaluateDialog ? (
+          <span ref={evaluateRef} className="contents">
+            {evaluateDialog}
+          </span>
+        ) : null}
+        {isActive ? reject : null}
+        {stageMenu}
+        {primaryButton}
         {rejectDialog}
+        {stageEmailDialog}
+        {offerDrawer}
       </div>
     );
   }
-
-  /*
-   * ── Full: header row 1 (identity · contact actions · ⋯) + decision bar ──
-   *
-   * Row 1 right: Email, Schedule (≥sm) and the ⋯ menu that collects the rare
-   * actions (status, withdraw, pool, edit, resume, delete). Row 2 is the
-   * decision bar: job context pill, stage stepper, then Reject · the stage's
-   * contextual action · the primary "Move to <next stage>".
-   */
-  const menuStatusItems = STATUS_ACTIONS.map(
-    ({ status: next, labelKey, confirmKey, icon: Icon }) => {
-      const label = t(labelKey);
-      return (
-      <DropdownMenuItem
-        key={next}
-        onSelect={() => queueAfterMenu(() => status.change(next, label, t(confirmKey, { name, job: selectedApplication?.jobTitle ?? "" })))}
-      >
-        <Icon className="size-4" />
-        {label}
-      </DropdownMenuItem>
-    );
-    },
-  );
 
   const resumeIsPdf = resumeUrl
     ? isPdfResume(resumeUrl, resumeFileType, resumeFileName)
     : false;
 
-  // Schedule / Email already sit in row 1 (emphasized for this stage); only
-  // Evaluate needs its own slot in the decision bar.
-  const contextual =
-    stageActionKey === "evaluate" ? (
-      <span ref={evaluateRef} className="contents">
-        {evaluate}
-      </span>
-    ) : null;
-  const stepperStage = selectedApplication?.currentStageName ?? stageName;
+  // Schedule and Email already sit in row 1 (emphasised for this stage); the
+  // evaluate slot in the decision bar is for stages that are about judging.
+  const evaluateInBar = stageActionKey === "evaluate" && evaluateDialog !== null;
 
+  /*
+   * ── Full: header row 1 (identity · contact actions · ⋯) + decision bar ──
+   *
+   * Row 1 right: Email, Schedule (≥sm) and the ⋯ menu that collects the rare
+   * actions (feedback, follow-up, owner, hire paths, withdraw, portal link,
+   * pool, edit, resume, delete). Row 2 is the decision bar: the application
+   * in focus, its owner and stage stepper, then Reject · the stage's
+   * contextual action · Move to stage · the next step (closed applications:
+   * View history · Reactivate).
+   */
   return (
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3 max-sm:flex-col">
@@ -669,11 +683,13 @@ export function CandidateActionBar({
 
         <div className="flex shrink-0 items-center gap-2">
           <span ref={emailRef} className="contents">
-            {email}
+            {emailDrawer}
           </span>
-          <span ref={scheduleRef} className="hidden sm:inline-flex">
-            {schedule}
-          </span>
+          {scheduleDrawer ? (
+            <span ref={scheduleRef} className="hidden sm:inline-flex">
+              {scheduleDrawer}
+            </span>
+          ) : null}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -687,7 +703,7 @@ export function CandidateActionBar({
             </DropdownMenuTrigger>
             <DropdownMenuContent
               align="end"
-              className="min-w-52"
+              className="min-w-56"
               onCloseAutoFocus={(event) => {
                 const action = afterMenuClose.current;
                 if (!action) return;
@@ -696,39 +712,80 @@ export function CandidateActionBar({
                 action();
               }}
             >
-              <DropdownMenuItem
-                className="sm:hidden"
-                onSelect={() => queueAfterMenu(() => clickTrigger(scheduleRef))}
-              >
-                <CalendarClock className="size-4" />
-                {t("schedule")}
-              </DropdownMenuItem>
-              {stageActionKey !== "evaluate" && selectedApplication ? (
-                <DropdownMenuItem
-                  onSelect={() => queueAfterMenu(() => clickTrigger(evaluateRef))}
-                >
+              {scheduleDrawer ? (
+                <DropdownMenuItem className="sm:hidden" onSelect={() => queueAfterMenu(openSchedule)}>
+                  <CalendarClock className="size-4" />
+                  {t("schedule")}
+                </DropdownMenuItem>
+              ) : null}
+              {mayEvaluate && !evaluateInBar ? (
+                <DropdownMenuItem onSelect={() => queueAfterMenu(openEvaluate)}>
                   <ClipboardCheck className="size-4" />
                   {t("evaluate")}
                   <DropdownMenuShortcut aria-hidden>E</DropdownMenuShortcut>
                 </DropdownMenuItem>
               ) : null}
-              {menuStatusItems}
-              {!isHired ? (
+              {focused && mayRequestFeedback && feedbackGate ? (
                 <DropdownMenuItem
-                  onSelect={() => queueAfterMenu(() => status.withdraw())}
+                  disabled={feedbackGate.state === "disabled"}
+                  onSelect={() => queueAfterMenu(() => setFeedbackOpen(true))}
                 >
+                  <MessageSquarePlus className="size-4" />
+                  <span className="min-w-0">
+                    {tFeedback("menuItem")}
+                    <MenuGateReason reason={disabledReason(feedbackGate)} />
+                  </span>
+                </DropdownMenuItem>
+              ) : null}
+              {focused ? (
+                <DropdownMenuItem onSelect={() => queueAfterMenu(() => setFollowUpOpen(true))}>
+                  <ClipboardPlus className="size-4" />
+                  {t("addFollowUp")}
+                </DropdownMenuItem>
+              ) : null}
+              {focused && mayAssignOwner ? (
+                <DropdownMenuItem onSelect={() => queueAfterMenu(() => setOwnerOpen(true))}>
+                  <UserPlus className="size-4" />
+                  {tOwner("menuItem")}
+                </DropdownMenuItem>
+              ) : null}
+              {/* Hire: with an accepted offer it is the next step in the bar;
+                  without one, only the explicit path that records a reason. */}
+              {gates?.hire.state === "allowed" && primary.kind !== "hire" ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={() => queueAfterMenu(() => void decisions.hire())}>
+                    <CheckCircle2 className="size-4" />
+                    {t("markHired")}
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+              {gates?.hireWithoutOffer.state === "allowed" ? (
+                <>
+                  {gates.hire.state === "allowed" && primary.kind !== "hire" ? null : (
+                    <DropdownMenuSeparator />
+                  )}
+                  <DropdownMenuItem
+                    onSelect={() => queueAfterMenu(() => setHireWithoutOfferOpen(true))}
+                  >
+                    <CheckCircle2 className="size-4" />
+                    {tGate("hireWithoutOffer")}
+                  </DropdownMenuItem>
+                </>
+              ) : null}
+              {gates && isVisible(gates.withdraw) ? (
+                <DropdownMenuItem onSelect={() => queueAfterMenu(() => void decisions.withdraw())}>
                   <UserMinus className="size-4" />
                   {t("markWithdrawn")}
                 </DropdownMenuItem>
               ) : null}
               <DropdownMenuSeparator />
-              <DropdownMenuItem
-                disabled={pool.isPending}
-                onSelect={() => pool.toggle()}
-              >
-                <BookmarkSimpleIcon
-                  className={cn("size-4", pool.inPool && "fill-current")}
-                />
+              <DropdownMenuItem onSelect={() => queueAfterMenu(openPortalAccess)}>
+                <KeyRound className="size-4" />
+                {t("portalAccessLink")}
+              </DropdownMenuItem>
+              <DropdownMenuItem disabled={pool.isPending} onSelect={() => pool.toggle()}>
+                <Bookmark className={cn("size-4", pool.inPool && "fill-current")} />
                 {pool.inPool ? t("removeFromPool") : t("addToPool")}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => queueAfterMenu(() => clickTrigger(editRef))}>
@@ -758,7 +815,7 @@ export function CandidateActionBar({
                   </DropdownMenuItem>
                 </>
               ) : null}
-              {!isHired && mayDelete ? (
+              {!candidateIsHired && mayDelete ? (
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
@@ -779,39 +836,112 @@ export function CandidateActionBar({
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[var(--radius-inner)] bg-card-inset px-3 py-2.5">
         <div className="flex min-w-0 items-center gap-3 max-sm:w-full">
           <span className="sr-only">{t("decideFor")}</span>
-          {applicationSelector}
-          <CandidateStageStepper stageName={stepperStage} className="hidden md:flex" />
+          <ApplicationFocusSelector
+            applications={applications}
+            focusedApplicationId={focused?.applicationId ?? null}
+          />
+          {focused ? (
+            <button
+              type="button"
+              disabled={!mayAssignOwner}
+              onClick={() => setOwnerOpen(true)}
+              title={tOwner("changeOwner")}
+              className="hidden shrink-0 items-center gap-1.5 rounded-full bg-pure-snow px-2.5 py-1 text-[12.5px] text-soft-ink outline-none transition-colors enabled:hover:text-near-ink focus-visible:ring-2 focus-visible:ring-near-ink disabled:cursor-default lg:inline-flex"
+            >
+              {focused.ownerName ? (
+                <>
+                  <UserAvatar
+                    name={focused.ownerName}
+                    src={focused.ownerImage}
+                    size="sm"
+                    className="size-4 text-[7px]"
+                  />
+                  {tOwner("ownerChip", { name: focused.ownerName })}
+                </>
+              ) : (
+                tOwner("noOwner")
+              )}
+            </button>
+          ) : null}
+          <CandidateStageStepper
+            stages={stages}
+            currentStageId={focused?.currentStageId ?? null}
+            className="hidden md:flex"
+          />
         </div>
 
-        {isHired ? (
-          <Badge variant="success" className="ml-auto">
-            {t("hired")}
-          </Badge>
-        ) : (
-          <div className="ml-auto flex items-center gap-2 max-sm:w-full">
-            {reject}
-            {contextual}
-            <span ref={moveRef} className="contents">
-              <MoveStageButton target={moveTarget} className="max-sm:flex-1" />
+        <div className="ml-auto flex flex-wrap items-center gap-2 max-sm:w-full">
+          {isActive ? reject : null}
+          {evaluateInBar ? (
+            <span ref={evaluateRef} className="contents">
+              {evaluateDialog}
             </span>
-          </div>
-        )}
+          ) : null}
+          {isActive ? stageMenu : focused ? viewHistory : null}
+          {primaryButton}
+        </div>
       </div>
 
       {rejectDialog}
-
-      {/* Hidden triggers driven from the ⋯ menu and the E shortcut */}
-      {stageActionKey !== "evaluate" ? (
+      {stageEmailDialog}
+      {offerDrawer}
+      {/* The evaluate dialog behind the ⋯ item and the E shortcut. */}
+      {!evaluateInBar && evaluateDialog ? (
         <span ref={evaluateRef} className="hidden">
-          {evaluate}
+          {evaluateDialog}
         </span>
+      ) : null}
+      {focused ? (
+        <AssignOwnerDialog
+          open={ownerOpen}
+          onOpenChange={setOwnerOpen}
+          applicationIds={[focused.applicationId]}
+          subject={`${name} (${focused.jobTitle})`}
+          currentOwnerId={focused.ownerId}
+        />
+      ) : null}
+      {focused ? (
+        <FollowUpDialog
+          open={followUpOpen}
+          onOpenChange={setFollowUpOpen}
+          name={name}
+          target={{
+            candidateId: candidate.id,
+            applicationId: focused.applicationId,
+            jobId: focused.jobId,
+            jobTitle: focused.jobTitle,
+          }}
+          members={members}
+          currentUserId={currentUserId}
+        />
+      ) : null}
+      {focused ? (
+        <HireWithoutOfferDialog
+          open={hireWithoutOfferOpen}
+          onOpenChange={setHireWithoutOfferOpen}
+          target={{
+            applicationId: focused.applicationId,
+            candidateName: name,
+            jobTitle: focused.jobTitle,
+            avatarUrl: candidate.avatarUrl ?? null,
+            stageName: focused.currentStageName,
+          }}
+          onHired={() => router.refresh()}
+        />
+      ) : null}
+      {focused ? (
+        <RequestFeedbackDialog
+          open={feedbackOpen}
+          onOpenChange={setFeedbackOpen}
+          applicationId={focused.applicationId}
+          candidateName={name}
+        />
       ) : null}
       <span ref={editRef} className="hidden">
         <EditCandidateDrawer
           candidate={candidate}
           trigger={
             <Button size="sm" variant="ghost" title={t("editCandidate")}>
-              <Pencil className="size-4" />
               <span className="sr-only">{t("edit")}</span>
             </Button>
           }

@@ -13,7 +13,9 @@ const mocks = vi.hoisted(() => ({
   storeChallenge: vi.fn(),
   consumeChallenge: vi.fn(),
   eq: vi.fn((field, value) => ({ field, value })),
+  demoMode: { value: false },
 }));
+vi.mock("@harly/config", () => ({ isDemoMode: () => mocks.demoMode.value }));
 
 vi.mock("@simplewebauthn/server", () => ({
   generateAuthenticationOptions: mocks.generateAuthenticationOptions,
@@ -22,7 +24,6 @@ vi.mock("@simplewebauthn/server", () => ({
 vi.mock("@harly/db", () => ({
   db: { select: mocks.select, update: mocks.update },
   passkeys: { credentialId: "credentialId", transports: "transports", userId: "userId", id: "id" },
-  user: { email: "email", id: "userId" },
 }));
 vi.mock("drizzle-orm", () => ({
   eq: mocks.eq,
@@ -75,7 +76,10 @@ function selectChain(result: unknown[]) {
 }
 
 describe("passkey login", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.demoMode.value = false;
+  });
 
   it("sets the session cookie without returning the bearer token in JSON", async () => {
     mocks.enforceRateLimit.mockResolvedValue(undefined);
@@ -129,7 +133,11 @@ describe("passkey login", () => {
     const response = await POST(
       new Request("https://harly.test/api/passkey/login", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          "x-forwarded-for": "203.0.113.9",
+          "user-agent": "TestAgent/1.0",
+        },
         body: JSON.stringify({ challengeId, id: "credential-1" }),
       }) as never,
     );
@@ -137,7 +145,12 @@ describe("passkey login", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ verified: true });
     expect(mocks.consumeChallenge).toHaveBeenCalledWith("challenge-id", null, "login");
-    expect(mocks.createSession).toHaveBeenCalledWith("user-1");
+    // Passkey sessions must record the client's IP and user agent so they
+    // show up correctly in the active-sessions list.
+    expect(mocks.createSession).toHaveBeenCalledWith("user-1", false, {
+      ipAddress: expect.any(String),
+      userAgent: "TestAgent/1.0",
+    });
     // better-auth only accepts a signed session cookie. A raw token here would
     // leave the visitor anonymous after a successful WebAuthn assertion.
     const expectedSignature = createHmac("sha256", "test-secret")
@@ -151,42 +164,43 @@ describe("passkey login", () => {
     expect(setCookie).not.toMatch(/(?:^|;\s*)token=/);
   });
 
-  it("offers a legacy credential fallback scoped to the supplied account", async () => {
+  it("offers only discoverable sign-in and never looks credentials up by email", async () => {
     mocks.enforceRateLimit.mockResolvedValue(undefined);
-    mocks.select.mockReturnValueOnce({
-      from: () => ({
-        innerJoin: () => ({
-          where: async () => [{ credentialId: "legacy-credential", transports: '["usb"]' }],
-        }),
-      }),
-    });
-    mocks.generateAuthenticationOptions.mockResolvedValue({
-      challenge: "legacy-challenge",
-      allowCredentials: [{ id: "legacy-credential", transports: ["usb"] }],
-    });
-    mocks.storeChallenge.mockResolvedValue({ id: "legacy-challenge-id" });
+    mocks.storeChallenge.mockResolvedValue({ id: "challenge-id" });
+    mocks.generateAuthenticationOptions.mockResolvedValue({ challenge: "challenge" });
 
-    const response = await POST(new Request("https://harly.test/api/passkey/login", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ mode: "legacy-options", email: "  Person@Example.com " }),
-    }) as never);
+    const get = await GET(new Request("https://harly.test/api/passkey/login") as never);
+    expect(get.status).toBe(200);
+    expect(mocks.generateAuthenticationOptions).toHaveBeenCalledWith(
+      expect.objectContaining({ allowCredentials: [] }),
+    );
 
-    expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({
-      challengeId: "legacy-challenge-id",
-      allowCredentials: [{ id: "legacy-credential", transports: ["usb"] }],
-    });
-    expect(mocks.select).toHaveBeenCalledWith({
-      credentialId: "credentialId",
-      transports: "transports",
-    });
-    expect(mocks.eq).toHaveBeenCalledWith("email", "person@example.com");
-    expect(mocks.generateAuthenticationOptions).toHaveBeenCalledWith({
-      rpID: "harly.test",
-      userVerification: "preferred",
-      allowCredentials: [{ id: "legacy-credential", transports: ["usb"] }],
-    });
-    expect(mocks.storeChallenge).toHaveBeenCalledWith(null, "legacy-challenge", "login");
+    // The removed email-scoped mode is now just an invalid verify request.
+    const legacy = await POST(
+      new Request("https://harly.test/api/passkey/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ mode: "legacy-options", email: "person@example.test" }),
+      }) as never,
+    );
+    expect(legacy.status).toBe(400);
+    expect(mocks.select).not.toHaveBeenCalled();
+    expect(mocks.consumeChallenge).not.toHaveBeenCalled();
+  });
+
+  it("refuses passkey sign-in on the public demo", async () => {
+    mocks.demoMode.value = true;
+    const get = await GET(new Request("https://harly.test/api/passkey/login") as never);
+    expect(get.status).toBe(403);
+    const post = await POST(
+      new Request("https://harly.test/api/passkey/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ challengeId: "c", id: "credential-1" }),
+      }) as never,
+    );
+    expect(post.status).toBe(403);
+    expect(mocks.createSession).not.toHaveBeenCalled();
+    expect(mocks.consumeChallenge).not.toHaveBeenCalled();
   });
 });

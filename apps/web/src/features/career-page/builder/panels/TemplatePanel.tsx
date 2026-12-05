@@ -3,13 +3,21 @@
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useConfirm } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
-import { careerTemplates, type CareerPageConfig, type CareerTemplate } from "@/features/career-page/config";
+import {
+  careerTemplates,
+  type CareerPageConfig,
+  type CareerTemplate,
+  type PresetCopy,
+} from "@/features/career-page/config";
+import { isLocale, localeNativeNames, locales, type Locale } from "@/i18n/config";
 
 import { resetDesign, resetEverything } from "../builder-logic";
 import { CheckIcon, ResetIcon } from "../builder-icons";
 import { TEMPLATE_CAPABILITIES, type TemplateCapabilities } from "../template-capabilities";
+import { Field } from "../primitives";
 import { Group, PanelHeader } from "./PanelKit";
 
 /** Tiny abstract wireframe of a template, drawn from its swatch palette. */
@@ -33,11 +41,16 @@ function TemplateThumb({ swatch }: { swatch: TemplateCapabilities["swatch"] }) {
 
 export function TemplatePanel({
   config,
+  presetCopy,
   onTemplateChange,
+  onLanguageChange,
   onReset,
 }: {
   config: CareerPageConfig;
+  /** Seed text in the career site's language, used by "Reset everything". */
+  presetCopy: PresetCopy;
   onTemplateChange: (t: CareerTemplate) => void;
+  onLanguageChange: (language: Locale) => void;
   /** Replaces the whole config (resets). */
   onReset: (next: CareerPageConfig) => void;
 }) {
@@ -65,7 +78,7 @@ export function TemplatePanel({
       confirmLabel: t("resetEverything"),
       requireAck: t("acknowledgeReset"),
     });
-    if (ok) onReset(resetEverything(config));
+    if (ok) onReset(resetEverything(config, presetCopy));
   }
 
   return (
@@ -109,6 +122,30 @@ export function TemplatePanel({
           );
         })}
       </div>
+
+      <Group title={t("languageTitle")} defaultOpen>
+        <Field label={t("languageLabel")} hint={t("languageHelp")}>
+          {({ id, describedBy }) => (
+            <Select
+              value={config.language}
+              onValueChange={(value) => {
+                if (isLocale(value)) onLanguageChange(value);
+              }}
+            >
+              <SelectTrigger id={id} aria-describedby={describedBy} className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {locales.map((locale) => (
+                  <SelectItem key={locale} value={locale} lang={locale}>
+                    {localeNativeNames[locale]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        </Field>
+      </Group>
 
       <Group title={t("startOverTitle")} description={t("startOverDescription")}>
         <div className="space-y-3">

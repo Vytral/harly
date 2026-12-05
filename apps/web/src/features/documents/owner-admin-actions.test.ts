@@ -28,7 +28,10 @@ vi.mock("@/lib/esign/document-automation-context", () => ({ documentAutomationCo
 vi.mock("@/lib/esign/native/working-pdf", () => ({ WORKING_DOCUMENT_KIND: "working" }));
 vi.mock("@/lib/storage", () => ({ storage: {} }));
 vi.mock("@/server/events/emit", () => ({ persistDomainEvent: vi.fn(), publishPersistedDomainEvents: vi.fn() }));
-vi.mock("@/lib/logger", () => ({ createLogger: () => ({ error: vi.fn(), info: vi.fn(), warn: vi.fn() }) }));
+vi.mock("@/lib/logger", () => {
+  const logger = { error: vi.fn(), info: vi.fn(), warn: vi.fn(), child: () => logger };
+  return { createLogger: () => logger, getServerLogger: () => logger };
+});
 
 import { bulkDeleteDocuments, deleteDocument } from "./actions";
 

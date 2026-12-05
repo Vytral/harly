@@ -21,7 +21,8 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { RotateCcw, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 
@@ -47,8 +48,28 @@ import {
   type BoardOperation,
   type Settlement,
 } from "@/features/pipeline/board-state";
-import { bulkDecisionConfirmCopy } from "@/features/pipeline/confirmation";
+import { AssignOwnerDialog } from "@/features/candidates/AssignOwnerDialog";
+import { OwnershipFilterToggles } from "@/features/pipeline/OwnershipFilterToggles";
+import { decisionConfirmCopy } from "@/features/pipeline/confirmation";
+import { terminalOutcomeOfStage } from "@/features/pipeline/terminal-stage";
+import { stageMoveOffersEmail } from "@/features/pipeline/stage-email-offer";
+import { StageEmailMoveDialog } from "@/features/pipeline/StageEmailMoveDialog";
+import {
+  boardFilterParams,
+  matchesOwnership,
+  parseBoardFilters,
+  type BoardStatusFilter,
+} from "@/features/pipeline/board-filters";
+import { useMirrorToUrl } from "@/features/pipeline/url-state";
+import { pipelineOrigin } from "@/features/candidates/origin";
+import { useUndoRejection } from "@/features/candidates/use-application-decisions";
 import { RejectDialog } from "@/features/rejection-reasons/RejectDialog";
+import { bulkHireBlock } from "@/features/applications/next-steps";
+import { WithGateReason } from "@/features/applications/gate-ui";
+import {
+  HireWithoutOfferDialog,
+  type HireWithoutOfferTarget,
+} from "@/features/applications/HireWithoutOfferDialog";
 import type { RejectionDecision } from "@/features/rejection-reasons/shared";
 import {
   CandidateCard,
@@ -92,9 +113,13 @@ type PipelineBoardProps = {
   selectedJob: PipelineJobOption;
   stages: PipelineStage[];
   applications: PipelineApplication[];
+  /** The signed-in user, for the "My candidates" filter. */
+  currentUserId: string;
+  /** The viewer is on this job's hiring team. */
+  onHiringTeam: boolean;
+  /** May set owners (candidates:edit); the server checks again. */
+  canAssignOwner: boolean;
 };
-
-type StatusFilter = "all" | PipelineApplication["status"];
 
 /**
  * A successful write refreshes the server data, which remounts the board (the
@@ -147,9 +172,15 @@ export function PipelineBoard({
   selectedJob,
   stages: initialStages,
   applications,
+  currentUserId,
+  onHiringTeam,
+  canAssignOwner,
 }: PipelineBoardProps) {
+  const [ownerOpen, setOwnerOpen] = useState(false);
+  const tOwner = useTranslations("features.candidates.ownership");
   const router = useRouter();
   const confirm = useConfirm();
+  const undoRejection = useUndoRejection();
   const t = useTranslations("features.pipeline.PipelineBoard");
   const boardMessages = useTranslations("labels.pipeline.board");
   const confirmMessages = useTranslations("labels.pipeline.confirmation");
@@ -179,15 +210,33 @@ export function PipelineBoard({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectTargets, setRejectTargets] = useState<PipelineApplication[]>([]);
+  const [hireWithoutOffer, setHireWithoutOffer] = useState<HireWithoutOfferTarget | null>(null);
+  const [emailMove, setEmailMove] = useState<{ stageId: string; applicationIds: string[] } | null>(null);
+  const tGate = useTranslations("features.applications.gating");
   const [error, setError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
   // Set when focus should move to a card once the board shows it (after a
   // rollback or a keyboard move, the card may have changed column).
   const focusRequestRef = useRef<string | null>(null);
   const [limits, setLimits] = useState<Record<string, number>>({});
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [hideEmptyColumns, setHideEmptyColumns] = useState(false);
+  // Search, status and "hide empty" live in the URL, so coming back from a
+  // candidate (or a refresh after a write) shows the same board.
+  const searchParams = useSearchParams();
+  const [initialFilters] = useState(() => parseBoardFilters(searchParams));
+  const [statusFilter, setStatusFilter] = useState<BoardStatusFilter>(initialFilters.status);
+  const [searchQuery, setSearchQuery] = useState(initialFilters.query);
+  const [hideEmptyColumns, setHideEmptyColumns] = useState(initialFilters.hideEmptyColumns);
+  const [mineFilter, setMineFilter] = useState(initialFilters.mine);
+  const [overSlaFilter, setOverSlaFilter] = useState(initialFilters.overSla);
+  useMirrorToUrl(
+    boardFilterParams({
+      query: searchQuery,
+      status: statusFilter,
+      hideEmptyColumns,
+      mine: mineFilter,
+      overSla: overSlaFilter,
+    }),
+  );
   const [mobileStage, setMobileStage] = useState<string>(
     initialStages[0]?.id ?? "",
   );
@@ -204,6 +253,21 @@ export function PipelineBoard({
       },
     }),
     useSensor(KeyboardSensor),
+  );
+
+  // Profiles opened from a card walk (and go Back to) the board with its filters.
+  const cardOrigin = useMemo(
+    () =>
+      pipelineOrigin({
+        jobId: selectedJob.id,
+        view: "board",
+        q: searchQuery,
+        status: statusFilter === "all" ? null : statusFilter,
+        hideEmpty: hideEmptyColumns,
+        mine: mineFilter,
+        stalled: overSlaFilter,
+      }),
+    [selectedJob.id, searchQuery, statusFilter, hideEmptyColumns, mineFilter, overSlaFilter],
   );
 
   const selectedApplications = useMemo(() => {
@@ -228,11 +292,17 @@ export function PipelineBoard({
           stageApplications.filter(
             (application) =>
               (statusFilter === "all" || application.status === statusFilter) &&
-              matchesSearch(application, searchQuery),
+              matchesSearch(application, searchQuery) &&
+              matchesOwnership(
+                application,
+                { mine: mineFilter, overSla: overSlaFilter },
+                currentUserId,
+                { onHiringTeam },
+              ),
           ),
         ]),
       ),
-    [columns, searchQuery, statusFilter],
+    [columns, searchQuery, statusFilter, mineFilter, overSlaFilter, currentUserId, onHiringTeam],
   );
   const visibleStages = hideEmptyColumns
     ? stages.filter((stage) => (filteredColumns.get(stage.id)?.length ?? 0) > 0)
@@ -324,7 +394,20 @@ export function PipelineBoard({
   // so the handler always sees current state; a remount attaches its own.
   useEffect(() => {
     return queue.attach({
-      onSettled: (_operation, settlement) => handleSettled(settlement),
+      onSettled: (operation, settlement) => {
+        handleSettled(settlement);
+        // A saved rejection can be undone right away (reactivates, no email).
+        if (
+          operation.kind === "status" &&
+          operation.status === "rejected" &&
+          settlement.error === null
+        ) {
+          undoRejection(
+            operation.applicationIds,
+            boardMessages("successStatus", { count: operation.applicationIds.length }),
+          );
+        }
+      },
     });
   });
 
@@ -346,6 +429,15 @@ export function PipelineBoard({
     pendingFocusHandoff = null;
     focusHandle(applicationId);
   }, []);
+
+  /** Selects every card in a column (after filters), not only the ones shown. */
+  function handleSelectColumn(stageId: string) {
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      for (const application of filteredColumns.get(stageId) ?? []) next.add(application.id);
+      return next;
+    });
+  }
 
   function handleSelect(applicationId: string, selected: boolean) {
     setSelectedIds((current) => {
@@ -383,13 +475,16 @@ export function PipelineBoard({
 
     if (!operation) return;
 
-    // A drop that rejects goes through the same reason + email dialog as the
-    // Reject action; cancelling leaves the card where it was.
-    if (operation.outcome === "rejected") {
+    // A drop on a hired, rejected or withdrawn column is a decision, not a
+    // move: rejecting asks for a reason and an email choice, the others ask
+    // for a confirmation, and all of them go through the status path.
+    // Cancelling leaves the card where it was.
+    const toStage = stages.find((stage) => stage.id === operation.toStageId);
+    const outcome = toStage ? terminalOutcomeOfStage(toStage) : null;
+    if (outcome) {
       const dragged = findApplicationStage(columns, operation.applicationId)?.application;
-      if (dragged && dragged.status !== "rejected") {
-        setRejectTargets([dragged]);
-        setRejectOpen(true);
+      if (dragged && dragged.status !== outcome) {
+        void handleStatusChange([dragged.id], outcome);
         return;
       }
     }
@@ -420,10 +515,34 @@ export function PipelineBoard({
       return;
     }
 
+    // Hire, reactivate and withdraw are confirmed the same way on every screen.
+    const first = targets.length === 1 ? targets[0] : undefined;
+    // Hiring needs an accepted offer: one card without it takes the explicit
+    // "hire without an offer" path; a selection must all qualify.
+    if (status === "hired") {
+      if (first && first.status === "active" && !first.hasAcceptedOffer) {
+        setHireWithoutOffer({
+          applicationId: first.id,
+          candidateName: displayName(first),
+          avatarUrl: first.candidateAvatarUrl,
+          jobTitle: first.jobTitle,
+        });
+        return;
+      }
+      if (bulkHireBlock(targets)) {
+        toast.error(tGate("bulkHireNeedsOffers"));
+        return;
+      }
+    }
     if (
-      targets.length > 1 &&
-      status === "hired" &&
-      !(await confirm(bulkDecisionConfirmCopy(confirmMessages, status, targets.length)))
+      !(await confirm(
+        decisionConfirmCopy(
+          confirmMessages,
+          status,
+          targets.length,
+          first ? { name: displayName(first), job: first.jobTitle } : undefined,
+        ),
+      ))
     ) {
       return;
     }
@@ -459,16 +578,51 @@ export function PipelineBoard({
 
     const applicationIds = selectedApplications.map((application) => application.id);
 
+    // A hired, rejected or withdrawn stage is a decision: it asks for its
+    // reason or confirmation and takes the status path, never a silent move.
+    const outcome = terminalOutcomeOfStage(toStage);
+    if (outcome) {
+      void handleStatusChange(applicationIds, outcome);
+      return;
+    }
+
+    // Quiet unless the recruiter opts in; a stage that suggests an email
+    // (forward move for anyone selected) asks first.
+    const offersEmail = selectedApplications.some((application) =>
+      stageMoveOffersEmail({
+        fromOrder: stages.find((stage) => stage.id === application.currentStageId)?.order ?? null,
+        toStage: {
+          order: toStage.order,
+          candidateUpdatesEnabled: toStage.emailConfig.candidateUpdatesEnabled,
+        },
+      }),
+    );
+    if (offersEmail) {
+      setEmailMove({ stageId: toStageId, applicationIds });
+      return;
+    }
+    enqueueBulkMove(toStageId, applicationIds, false);
+  }
+
+  function enqueueBulkMove(
+    toStageId: string,
+    applicationIds: string[],
+    notifyCandidate: boolean,
+  ) {
+    const toStage = stages.find((stage) => stage.id === toStageId);
+    const first = selectedApplications.find((application) => applicationIds.includes(application.id));
+    if (!toStage || !first) return;
     enqueueOperation({
       kind: "bulkMove",
       id: newOperationId(),
-      workspaceId: selectedApplications[0].workspaceId,
+      workspaceId: first.workspaceId,
       subject: boardMessages("candidateCount", { count: applicationIds.length }),
       issuedAt: new Date().toISOString(),
       applicationIds,
       toStageId,
       toStageName: toStage.name,
       outcome: outcomeForStage(toStage),
+      notifyCandidate,
     });
     revealUpTo(
       toStageId,
@@ -542,7 +696,7 @@ export function PipelineBoard({
       <Select
         value={statusFilter}
         onValueChange={(value) => {
-          setStatusFilter(value as StatusFilter);
+          setStatusFilter(value as BoardStatusFilter);
           setSelectedIds(new Set());
         }}
       >
@@ -557,6 +711,18 @@ export function PipelineBoard({
           <SelectItem value="withdrawn">{t("statusWithdrawn")}</SelectItem>
         </SelectContent>
       </Select>
+      <OwnershipFilterToggles
+        mine={mineFilter}
+        overSla={overSlaFilter}
+        onMineChange={(value) => {
+          setMineFilter(value);
+          setSelectedIds(new Set());
+        }}
+        onOverSlaChange={(value) => {
+          setOverSlaFilter(value);
+          setSelectedIds(new Set());
+        }}
+      />
       <label className="hidden items-center gap-2 h-9 rounded-full bg-soft-kraft px-3.5 text-[13px] font-medium text-soft-ink sm:flex">
         <Checkbox
           checked={hideEmptyColumns}
@@ -567,6 +733,8 @@ export function PipelineBoard({
     </div>
   );
 
+  // A bulk hire runs only when every selected application qualifies.
+  const bulkHire = selectedApplications.length > 0 ? bulkHireBlock(selectedApplications) : null;
   const bulkBar = selectedApplications.length > 0 ? (
     <div className="flex flex-col gap-3 rounded-[var(--radius-inner)] bg-lime-wash p-3 sm:flex-row sm:items-center sm:justify-between">
       <Badge variant="secondary" className="w-fit">
@@ -584,25 +752,35 @@ export function PipelineBoard({
             {stages.map((stage) => (
               <DropdownMenuItem
                 key={stage.id}
-                onClick={() => handleBulkMove(stage.id)}
+                onSelect={() => handleBulkMove(stage.id)}
               >
                 {localizeStageName(stage.name, stageNames)}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        <Button
-          size="sm"
-          onClick={() =>
-            handleStatusChange(
-              selectedApplications.map((application) => application.id),
-              "hired",
-            )
+        <WithGateReason
+          reason={bulkHire}
+          message={
+            bulkHire === "needsAcceptedOffer"
+              ? tGate("bulkHireNeedsOffers")
+              : tGate("bulkSomeClosed")
           }
         >
-          <CheckIcon className="size-4" />
-          {t("hire")}
-        </Button>
+          <Button
+            size="sm"
+            disabled={bulkHire !== null}
+            onClick={() =>
+              handleStatusChange(
+                selectedApplications.map((application) => application.id),
+                "hired",
+              )
+            }
+          >
+            <CheckIcon className="size-4" />
+            {t("hire")}
+          </Button>
+        </WithGateReason>
         <Button
           size="sm"
           variant="destructive"
@@ -618,6 +796,26 @@ export function PipelineBoard({
         </Button>
         <Button
           size="sm"
+          variant="outline"
+          disabled={selectedApplications.every((application) => application.status === "active")}
+          onClick={() =>
+            handleStatusChange(
+              selectedApplications.map((application) => application.id),
+              "active",
+            )
+          }
+        >
+          <RotateCcw className="size-4" />
+          {t("reactivate")}
+        </Button>
+        {canAssignOwner ? (
+          <Button size="sm" variant="outline" onClick={() => setOwnerOpen(true)}>
+            <UserPlus className="size-4" />
+            {tOwner("bulkAction")}
+          </Button>
+        ) : null}
+        <Button
+          size="sm"
           variant="ghost"
           onClick={() => setSelectedIds(new Set())}
         >
@@ -631,6 +829,13 @@ export function PipelineBoard({
     <Card className="gap-3 p-4">
       {filterBar}
       {bulkBar}
+      <AssignOwnerDialog
+        open={ownerOpen}
+        onOpenChange={setOwnerOpen}
+        applicationIds={selectedApplications.map((application) => application.id)}
+        subject={tOwner("bulkSubject", { count: selectedApplications.length })}
+        onDone={() => setSelectedIds(new Set())}
+      />
 
       {/* Polite live region for moves and saves; errors use the alert below. */}
       <div role="status" aria-live="polite" className="sr-only">
@@ -678,6 +883,7 @@ export function PipelineBoard({
               selected={selectedIds.has(application.id)}
               pending={pendingIds.has(application.id)}
               onSelect={handleSelect}
+              origin={cardOrigin}
             />
           ))}
           {mobileAll.length > mobileLimit ? (
@@ -725,6 +931,8 @@ export function PipelineBoard({
                   index={index}
                   total={visibleStages.length}
                   onSelect={handleSelect}
+                  onSelectColumn={handleSelectColumn}
+                  cardOrigin={cardOrigin}
                   onShowMore={showMore}
                   onToggleStageEmail={(stageId, enabled) => {
                     void handleToggleStageEmail(stageId, enabled);
@@ -747,9 +955,43 @@ export function PipelineBoard({
         targets={rejectTargets.map((application) => ({
           applicationId: application.id,
           candidateName: displayName(application),
+          avatarUrl: application.candidateAvatarUrl,
           jobTitle: application.jobTitle,
         }))}
         onConfirm={(decision) => enqueueStatus(rejectTargets, "rejected", decision)}
+      />
+
+      <StageEmailMoveDialog
+        open={emailMove !== null}
+        onOpenChange={(open) => {
+          if (!open) setEmailMove(null);
+        }}
+        workspaceId={applications[0]?.workspaceId ?? ""}
+        stageId={emailMove?.stageId ?? ""}
+        stageName={
+          emailMove
+            ? localizeStageName(stages.find((stage) => stage.id === emailMove.stageId)?.name ?? "", stageNames)
+            : ""
+        }
+        applicationIds={emailMove?.applicationIds ?? []}
+        pending={false}
+        onConfirm={(notify) => {
+          if (!emailMove) return;
+          enqueueBulkMove(emailMove.stageId, emailMove.applicationIds, notify);
+          setEmailMove(null);
+        }}
+      />
+
+      <HireWithoutOfferDialog
+        open={hireWithoutOffer !== null}
+        onOpenChange={(open) => {
+          if (!open) setHireWithoutOffer(null);
+        }}
+        target={hireWithoutOffer}
+        onHired={() => {
+          setSelectedIds(new Set());
+          router.refresh();
+        }}
       />
     </Card>
   );

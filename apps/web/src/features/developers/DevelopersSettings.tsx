@@ -11,14 +11,14 @@ import {
   createApiKeyAction,
   revokeApiKeyAction,
 } from "@/features/developers/actions";
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import {
-  DotsThreeVerticalIcon,
-  KeyDuotoneIcon,
+  EllipsisVerticalIcon,
+  KeyRoundIcon,
+  LoaderCircleIcon,
   PlusIcon,
-  SpinnerIcon,
-} from "@/components/ui/icons/phosphor";
-import { Badge } from "@/components/ui/badge";
+} from "lucide-react";
 import { SecretField } from "@/components/ui/secret-field";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -31,13 +31,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
-import { Chip, EmptyRow, SecretBanner } from "@/features/developers/developers-ui";
+import { Chip, SecretBanner } from "@/features/developers/developers-ui";
 import {
   WebhooksSection,
   type WebhookView,
 } from "@/features/developers/WebhooksSection";
 import { EmbedSection } from "@/features/developers/EmbedSection";
 import type { EventOption } from "@/features/developers/webhook-ui";
+import { EmptyState } from "@/components/ui/empty-state";
 
 /** Message keys for API scopes , raw scope strings surface in a tooltip. */
 const SCOPE_KEYS = {
@@ -188,7 +189,7 @@ function ApiKeysSection({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={KeyDuotoneIcon}
+        icon={KeyRoundIcon}
         title={t("apiKeysTitle")}
         description={t("apiKeysDescription")}
         action={
@@ -236,7 +237,7 @@ function ApiKeysSection({
                     className={cn(
                       "flex-1 rounded-lg border px-3 py-2 text-sm font-medium transition-colors",
                       type === kind
-                        ? "border-pine bg-sage text-sage-ink"
+                        ? "border-near-ink bg-sage-wash text-sage-ink"
                         : "text-muted-foreground hover:border-foreground/15",
                     )}
                   >
@@ -269,14 +270,14 @@ function ApiKeysSection({
             disabled={pending}
             className="transition-transform active:scale-[0.97]"
           >
-            {pending && <SpinnerIcon className="size-4 animate-spin" />} {t("createKey")}
+            {pending && <LoaderCircleIcon className="size-4 animate-spin" />} {t("createKey")}
           </Button>
         </div>
       )}
 
       {apiKeys.length === 0 ? (
-        <EmptyRow
-          icon={KeyDuotoneIcon}
+        <EmptyState
+          icon={KeyRoundIcon}
           title={t("emptyTitle")}
           description={t("emptyDescription")}
         />
@@ -293,9 +294,9 @@ function ApiKeysSection({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="truncate font-medium">{key.name}</span>
                     {key.revokedAt ? (
-                      <Badge variant="danger">{t("revoked")}</Badge>
+                      <StatusPill tone="danger">{t("revoked")}</StatusPill>
                     ) : (
-                      <StatusPill tone={key.environment === "live" ? "on" : "warn"} dot={false}>
+                      <StatusPill tone={key.environment === "live" ? "success" : "neutral"} dot={false}>
                         {key.environment === "live" ? t("live") : t("test")}
                       </StatusPill>
                     )}
@@ -342,7 +343,7 @@ function ApiKeysSection({
                         className="shrink-0 text-muted-foreground"
                         aria-label={t("keyActions")}
                       >
-                        <DotsThreeVerticalIcon className="size-4" />
+                        <EllipsisVerticalIcon className="size-4" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
@@ -352,7 +353,7 @@ function ApiKeysSection({
                         onClick={() => revoke(key.id)}
                       >
                         {pending && revokingId === key.id && (
-                          <SpinnerIcon className="size-3.5 animate-spin" />
+                          <LoaderCircleIcon className="size-3.5 animate-spin" />
                         )}
                         {t("revokeKey")}
                       </DropdownMenuItem>

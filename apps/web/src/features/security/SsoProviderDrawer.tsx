@@ -4,7 +4,14 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
-import { Eye, EyeOff, Trash2, ExternalLink, Plus } from "lucide-react";
+import {
+  ExternalLink,
+  Eye,
+  EyeOff,
+  LoaderCircleIcon,
+  Plus,
+  Trash2,
+} from "lucide-react";
 
 import {
   registerSSOProviderAction,
@@ -15,12 +22,12 @@ import {
   type SSOProviderConfig,
   type SSORegisterInput,
 } from "@/features/security/sso-actions";
+import { ensureSensitiveActionReauth } from "@/features/security/reauth-client";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Sheet, SheetTrigger } from "@/components/ui/sheet";
-import { SpinnerIcon } from "@/components/ui/icons/phosphor";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 type SSOProviderType = "oidc" | "saml";
@@ -57,6 +64,7 @@ export function SsoProviderDrawer({
   const [verificationToken, setVerificationToken] = useState("");
 
   const t = useTranslations("features.security.ssoProviderDrawer");
+  const tReauth = useTranslations("labels.security.reauth");
   const isEditing = Boolean(existingProvider);
 
   function reset() {
@@ -134,9 +142,16 @@ export function SsoProviderDrawer({
         };
       }
 
-      const result = isEditing
-        ? await updateSSOProviderAction({ ...input, providerId: existingProvider!.providerId })
-        : await registerSSOProviderAction(input);
+      let result;
+      try {
+        if (!isEditing) await ensureSensitiveActionReauth(tReauth);
+        result = isEditing
+          ? await updateSSOProviderAction({ ...input, providerId: existingProvider!.providerId })
+          : await registerSSOProviderAction(input);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : t("errors.registerFailed"));
+        return;
+      }
 
       if (!result.ok) {
         toast.error(result.error ?? t("errors.registerFailed"));
@@ -217,14 +232,14 @@ export function SsoProviderDrawer({
                 disabled={saving || deleting}
                 onClick={remove}
               >
-                {deleting ? <SpinnerIcon className="size-4" /> : <Trash2 className="size-4" />}
+                {deleting ? <LoaderCircleIcon className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
                 {t("remove")}
               </Button>
               <Button variant="outline" disabled={saving} onClick={() => handleOpenChange(false)}>
                 {t("cancel")}
               </Button>
               <Button onClick={save} disabled={saving || !providerId.trim() || !domain.trim()}>
-                {saving ? <SpinnerIcon className="size-4" /> : null}
+                {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
                 {t("save")}
               </Button>
             </>
@@ -244,7 +259,7 @@ export function SsoProviderDrawer({
                   (providerType === "saml" && !samlMetadata.trim() && (!samlEntryPoint.trim() || !samlCert.trim()))
                 }
               >
-                {saving ? <SpinnerIcon className="size-4" /> : null}
+                {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
                 {t("registerProvider")}
               </Button>
             </>
@@ -254,7 +269,7 @@ export function SsoProviderDrawer({
         <div className="space-y-5">
           {/* Provider Type Tabs */}
           <Tabs value={providerType} onValueChange={(v) => setProviderType(v as SSOProviderType)}>
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList>
               <TabsTrigger value="oidc">{t("tabs.oidc")}</TabsTrigger>
               <TabsTrigger value="saml">{t("tabs.saml")}</TabsTrigger>
             </TabsList>
@@ -450,11 +465,11 @@ export function SsoProviderDrawer({
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" disabled={requestingVerification} onClick={requestDomainVerification}>
-                  {requestingVerification ? <SpinnerIcon className="size-4" /> : null}
+                  {requestingVerification ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
                   {t("domainVerification.getDnsRecord")}
                 </Button>
                 <Button size="sm" disabled={verifying} onClick={verifyDomain}>
-                  {verifying ? <SpinnerIcon className="size-4" /> : null}
+                  {verifying ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
                   {t("domainVerification.verifyDns")}
                 </Button>
               </div>

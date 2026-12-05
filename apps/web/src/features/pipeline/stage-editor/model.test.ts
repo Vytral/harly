@@ -31,6 +31,8 @@ function stage(overrides: Partial<EditorStage> & Pick<EditorStage, "name" | "kin
   counter += 1;
   return {
     id: overrides.id ?? `stage-${counter}`,
+    publicName: null,
+    slaDays: null,
     color: null,
     order: counter - 1,
     archivedAt: null,
@@ -169,7 +171,7 @@ describe("planArchive", () => {
     const plan = planArchive(stages[4], stages, t, "Hired");
     expect(plan.mode).toBe("blocked");
     if (plan.mode === "blocked") {
-      expect(plan.reason).toContain("3 candidates");
+      expect(plan.reason).toContain("3 applications");
       expect(plan.reason).toContain("Hired");
     }
   });
@@ -199,14 +201,14 @@ describe("planArchive", () => {
 describe("mergeMessage and candidateCount", () => {
   it("states how many candidates move and that history is kept", () => {
     expect(mergeMessage(12, "Screening", t)).toBe(
-      "12 candidates will move to Screening. History is kept.",
+      "12 applications will move to Screening. History is kept.",
     );
   });
 
   it("uses the singular for one candidate", () => {
-    expect(mergeMessage(1, "Screening", t)).toBe("1 candidate will move to Screening. History is kept.");
-    expect(t("candidateCount", { count: 1 })).toBe("1 candidate");
-    expect(t("candidateCount", { count: 0 })).toBe("0 candidates");
+    expect(mergeMessage(1, "Screening", t)).toBe("1 application will move to Screening. History is kept.");
+    expect(t("candidateCount", { count: 1 })).toBe("1 application");
+    expect(t("candidateCount", { count: 0 })).toBe("0 applications");
   });
 });
 
@@ -231,7 +233,7 @@ describe("decideKindChange", () => {
     stages[2] = { ...stages[2], applicationCount: 2 };
     const decision = decideKindChange({ stage: stages[2], stages, nextKind: "rejected" }, t);
     expect(decision.allowed).toBe(false);
-    if (!decision.allowed) expect(decision.reason).toContain("2 candidates");
+    if (!decision.allowed) expect(decision.reason).toContain("2 applications");
   });
 
   it("refuses to move candidates out of an outcome by changing its kind", () => {
@@ -427,6 +429,8 @@ describe("email config normalization", () => {
     const converted = toEditorStage({
       id: "x",
       name: "X",
+      publicName: null,
+      slaDays: null,
       color: null,
       kind: "custom",
       order: 0,

@@ -1,4 +1,7 @@
 import { EnterBrandPanel } from "./_components/enter-brand-panel";
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
+
+export const metadata = NOINDEX_METADATA;
 
 export default function EnterLayout({
   children,

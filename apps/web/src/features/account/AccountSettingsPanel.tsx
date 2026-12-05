@@ -7,27 +7,28 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import {
   AtSign,
-  CalendarDays,
+  Briefcase,
   Camera,
   CheckCircle2,
   Clock,
-  Copy,
   Eye,
   EyeOff,
   Globe,
-  Hash,
   Languages,
   LogOut,
+  Link2,
   LockKeyhole,
   MapPin,
   Mail,
+  MonitorSmartphone,
   PencilLine,
   Phone,
-  Sparkles,
+  Tag,
   UserRound,
   XCircle,
 } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
+import { IconTile } from "@/components/ui/icon-tile";
 
 import { authClient, signOut } from "@/lib/auth-client";
 import { getImageFileValidationError } from "@/lib/storage-validation";
@@ -56,7 +57,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn, copyText } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { revokeMySessionAction, revokeOtherMySessionsAction, type SessionDevice } from "@/features/security/session-actions";
 
 const WEEKDAYS: (keyof WeeklyAvailability)[] = [
@@ -140,12 +141,15 @@ function formatDate(
 }
 
 function SectionCard({
+  icon,
   title,
   description,
   action,
   children,
   className,
 }: {
+  /** The section's icon, in the soft tile before the title. */
+  icon?: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   title: string;
   description?: string;
   action?: React.ReactNode;
@@ -162,11 +166,14 @@ function SectionCard({
           compact ? "flex items-center justify-between py-3.5" : "pt-4 !pb-3.5",
         )}
       >
-        <div className={cn(compact ? "flex items-center" : "space-y-1.5")}>
-          <CardTitle className="text-base">{title}</CardTitle>
-          {description ? (
-            <CardDescription>{description}</CardDescription>
-          ) : null}
+        <div className="flex min-w-0 items-center gap-3">
+          {icon ? <IconTile icon={icon} /> : null}
+          <div className={cn("min-w-0", compact ? "flex items-center" : "space-y-1")}>
+            <CardTitle className="text-base">{title}</CardTitle>
+            {description ? (
+              <CardDescription>{description}</CardDescription>
+            ) : null}
+          </div>
         </div>
         {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>
@@ -313,11 +320,14 @@ async function uploadImage(file: File | Blob, t: Translator): Promise<string> {
 export function AccountSettingsPanel({
   user,
   securitySlot,
+  preferencesSlot,
   sessions,
   demoLocked = false,
 }: {
   user: AccountUser;
   securitySlot?: React.ReactNode;
+  /** Interface and email language, shown in the Preferences tab. */
+  preferencesSlot?: React.ReactNode;
   sessions: SessionDevice[];
   demoLocked?: boolean;
 }) {
@@ -624,17 +634,8 @@ export function AccountSettingsPanel({
     });
   }
 
-  async function copyUserId() {
-    try {
-      await copyText(user.id);
-      toast.success(t("accountIdCopied"));
-    } catch {
-      // silent
-    }
-  }
-
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="max-w-3xl space-y-8">
       {demoLocked ? (
         <DemoLockedNotice>
           {t("demoLocked")}
@@ -656,7 +657,7 @@ export function AccountSettingsPanel({
             aria-label={t("changeAvatar")}
             className="absolute inset-0 flex items-center justify-center rounded-full bg-black/0 text-white/0 transition-all duration-150 ease-out hover:bg-black/40 hover:text-white/90 focus-visible:bg-black/40 focus-visible:text-white/90 focus-visible:outline-none active:scale-[0.97]"
           >
-            <Camera className="size-5" strokeWidth={1.8} />
+            <Camera className="size-5" />
           </button>
           {image && (
             <button
@@ -693,19 +694,7 @@ export function AccountSettingsPanel({
           </div>
           <p className="mt-0.5 text-sm text-muted-foreground">{user.email}</p>
           <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground sm:justify-start">
-            <span className="flex items-center gap-1.5">
-              <CalendarDays className="size-3.5" />
-              {t("memberSince", { date: formatDate(user.createdAt, t, locale) })}
-            </span>
-            <button
-              type="button"
-              onClick={copyUserId}
-              className="group flex items-center gap-1.5 transition hover:text-foreground"
-            >
-              <Hash className="size-3.5" />
-              <span>{user.id.slice(0, 12)}…</span>
-              <Copy className="size-3 opacity-0 transition-opacity group-hover:opacity-100" />
-            </button>
+            <span>{t("memberSince", { date: formatDate(user.createdAt, t, locale) })}</span>
           </div>
         </div>
       </div>
@@ -713,6 +702,7 @@ export function AccountSettingsPanel({
       <Tabs defaultValue="profile">
         <TabsList>
           <TabsTrigger value="profile">{t("tabProfile")}</TabsTrigger>
+          {preferencesSlot ? <TabsTrigger value="preferences">{t("tabPreferences")}</TabsTrigger> : null}
           <TabsTrigger value="security">{t("tabSecurity")}</TabsTrigger>
           <TabsTrigger value="session">{t("tabSession")}</TabsTrigger>
         </TabsList>
@@ -720,6 +710,7 @@ export function AccountSettingsPanel({
         {/* ─── PROFILE TAB ─── */}
         <TabsContent value="profile" className="mt-6 space-y-6">
           <SectionCard
+            icon={UserRound}
             title={t("personalInfoTitle")}
             description={t("personalInfoDescription")}
           >
@@ -798,6 +789,7 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           <SectionCard
+            icon={PencilLine}
             title={t("bio")}
             description={t("bioDescription")}
           >
@@ -814,6 +806,7 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           <SectionCard
+            icon={Link2}
             title={t("linksTitle")}
             description={t("linksDescription")}
           >
@@ -852,6 +845,7 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           <SectionCard
+            icon={AtSign}
             title={t("usernameTitle")}
             description={t("usernameDescription")}
             action={
@@ -921,6 +915,7 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           <SectionCard
+            icon={Briefcase}
             title={t("operationalTitle")}
             description={t("operationalDescription")}
           >
@@ -959,7 +954,7 @@ export function AccountSettingsPanel({
               <div className="space-y-2">
                 <Label htmlFor="acc-specialties">{t("specialties")}</Label>
                 <IconInput
-                  icon={Sparkles}
+                  icon={Tag}
                   id="acc-specialties"
                   value={specialtiesText}
                   onChange={(e) => {
@@ -992,6 +987,7 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           <SectionCard
+            icon={Clock}
             title={t("availabilityTitle")}
             description={t("availabilityDescription")}
           >
@@ -1017,7 +1013,8 @@ export function AccountSettingsPanel({
                       }));
                       markDirty();
                     }}
-                    placeholder="09:00-17:00"
+                    // Weekends start empty: most teams do not interview then.
+                    placeholder={day === "saturday" || day === "sunday" ? t("availabilityOff") : "09:00-17:00"}
                     className="text-sm"
                   />
                 </div>
@@ -1026,7 +1023,7 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           {profileDirty ? (
-            <div className="sticky bottom-4 z-10 flex items-center justify-between rounded-xl border border-pine/30 bg-card px-5 py-3.5 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
+            <div className="sticky bottom-4 z-10 flex items-center justify-between rounded-xl border border-near-ink/30 bg-card px-5 py-3.5 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
               <p className="text-sm text-muted-foreground">
                 {t("unsavedChanges")}
               </p>
@@ -1083,8 +1080,15 @@ export function AccountSettingsPanel({
         </TabsContent>
 
         {/* ─── SECURITY TAB ─── */}
+        {preferencesSlot ? (
+          <TabsContent value="preferences" className="mt-6 space-y-6">
+            {preferencesSlot}
+          </TabsContent>
+        ) : null}
+
         <TabsContent value="security" className="mt-6 space-y-6">
           <SectionCard
+            icon={Mail}
             title={t("emailTitle")}
             description={t("emailDescription")}
             action={
@@ -1120,6 +1124,7 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           <SectionCard
+            icon={LockKeyhole}
             title={t("passwordTitle")}
             description={t("passwordDescription")}
             action={
@@ -1179,7 +1184,7 @@ export function AccountSettingsPanel({
 
         {/* ─── SESSION TAB ─── */}
         <TabsContent value="session" className="mt-6 space-y-6">
-          <SectionCard title={t("activeSessions")}>
+          <SectionCard icon={MonitorSmartphone} title={t("activeSessions")}>
             <div className="space-y-3">
               {sessions.map((item) => (
                 <div key={item.id} className="flex items-center gap-3 rounded-lg border bg-muted/20 px-4 py-3">

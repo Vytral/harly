@@ -15,7 +15,9 @@ import { JobsTable } from "@/features/jobs/JobsTable";
 import { JobIdentity } from "@/features/jobs/JobIdentity";
 import { TrashJobActions } from "@/features/jobs/TrashJobActions";
 import { cn } from "@/lib/utils";
-import { requirePagePermission } from "@/features/workspaces/permissions-server";
+import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
+import { getWorkspaceContext } from "@/features/workspaces/context";
+import { getPublicBoardBase } from "@/lib/public-urls";
 import { getTranslations } from "next-intl/server";
 
 export const dynamic = "force-dynamic";
@@ -30,10 +32,16 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
   const { view } = await searchParams;
   const isTrash = view === "trash";
 
-  const [jobs, trashed] = await Promise.all([
-    listJobsWithStats(),
-    listTrashedJobs(),
-  ]);
+  const [jobs, trashed, { organization: workspace }, canEdit, canCreate, canDelete, canReject] =
+    await Promise.all([
+      listJobsWithStats(),
+      listTrashedJobs(),
+      getWorkspaceContext(),
+      can("jobs:edit"),
+      can("jobs:create"),
+      can("jobs:delete"),
+      can("candidates:reject"),
+    ]);
 
   const openRoles = jobs.filter((j) => j.status === "open").length;
   const draftRoles = jobs.filter((j) => j.status === "draft").length;
@@ -49,12 +57,14 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
         <h1 className="font-display text-[28px] leading-9 tracking-tight text-near-ink">
           {t("title")}
         </h1>
-        <Button asChild>
-          <Link href="/dashboard/jobs/new">
-            <Plus className="size-4" />
-            {t("create")}
-          </Link>
-        </Button>
+        {canCreate ? (
+          <Button asChild>
+            <Link href="/dashboard/jobs/new">
+              <Plus className="size-4" />
+              {t("create")}
+            </Link>
+          </Button>
+        ) : null}
       </div>
 
       {!isTrash && jobs.length > 0 ? (
@@ -82,7 +92,7 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
               hint={t("noLongerHiring")}
             />
             <StatTile
-              label={<StatusPill tone="accent">{t("candidates")}</StatusPill>}
+              label={<StatusPill tone="accent">{t("applications")}</StatusPill>}
               value={totalApplicants}
               muted={totalApplicants === 0}
               hint={newApplicants > 0 ? t("newThisWeek", { count: newApplicants }) : t("acrossAllRoles")}
@@ -97,7 +107,7 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
         className="flex w-fit items-center gap-1.5"
       >
         <Tab href="/dashboard/jobs" active={!isTrash}>
-          {t("active")}
+          {t("allJobs")}
           <span className="tabular-nums opacity-70">{jobs.length}</span>
         </Tab>
         <Tab href="/dashboard/jobs?view=trash" active={isTrash}>
@@ -113,7 +123,7 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
             {trashed.map((job) => (
               <div key={job.id} className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
                 <JobIdentity title={job.title} department={job.department} location={job.location} deletedAt={job.deletedAt} muted />
-                <TrashJobActions jobId={job.id} jobTitle={job.title} />
+                <TrashJobActions jobId={job.id} jobTitle={job.title} canDelete={canDelete} />
               </div>
             ))}
           </Card>
@@ -125,13 +135,17 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
           />
         )
       ) : jobs.length > 0 ? (
-        <JobsTable jobs={jobs} />
+        <JobsTable
+          jobs={jobs}
+          boardBase={await getPublicBoardBase(workspace.slug)}
+          permissions={{ canEdit, canCreate, canDelete, canReject }}
+        />
       ) : (
         <EmptyState
           icon={Briefcase}
           title={t("emptyTitle")}
           description={t("emptyDescription")}
-          action={{ href: "/dashboard/jobs/new", label: t("create") }}
+          action={canCreate ? { href: "/dashboard/jobs/new", label: t("create") } : undefined}
         />
       )}
     </div>

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import en from "../../../messages/en.json";
+
 import {
   CAREER_PRESETS,
+  ENGLISH_PRESET_COPY,
   careerTemplates,
   careerPageConfigSchema,
   MAX_PROCESS_STEPS,
@@ -134,5 +137,38 @@ describe("career page config: additive Showcase fields", () => {
     expect(preset.testimonials.items).toEqual([]);
     expect(preset.process).toEqual({ enabled: false, title: "How we hire", steps: [] });
     expect(preset.positions.filters).toEqual(["department", "location", "type"]);
+  });
+
+});
+
+describe("career site language", () => {
+  it("defaults to English for existing workspaces and unknown values", () => {
+    expect(normalizeCareerPageConfig(null).language).toBe("en");
+    expect(normalizeCareerPageConfig({ template: "minimal" }).language).toBe("en");
+    expect(normalizeCareerPageConfig({ language: "xx" }).language).toBe("en");
+    expect(normalizeCareerPageConfig({ language: 42 }).language).toBe("en");
+    expect(normalizeCareerPageConfig({ language: "pt-BR" }).language).toBe("pt-BR");
+  });
+
+  it("validates the language on save, defaulting a missing one to English", () => {
+    const withoutLanguage: Partial<ReturnType<typeof CAREER_PRESETS.minimal>> = CAREER_PRESETS.minimal();
+    delete withoutLanguage.language;
+    const parsed = careerPageConfigSchema.safeParse(withoutLanguage);
+    expect(parsed.success && parsed.data.language).toBe("en");
+    expect(careerPageConfigSchema.safeParse({ ...CAREER_PRESETS.minimal(), language: "es" }).success).toBe(true);
+    expect(careerPageConfigSchema.safeParse({ ...CAREER_PRESETS.minimal(), language: "klingon" }).success).toBe(false);
+  });
+
+  it("keeps the English seed text identical to en.json", () => {
+    expect(en.careerPagePresets).toEqual(ENGLISH_PRESET_COPY);
+  });
+
+  it("seeds presets in the given language and keeps the language on the result", () => {
+    const copy = { ...ENGLISH_PRESET_COPY, joinUs: "Únete a nosotros", ourValues: "Nuestros valores" };
+    const preset = CAREER_PRESETS.playful(copy, "es");
+    expect(preset.language).toBe("es");
+    expect(preset.hero.headline).toBe("Únete a nosotros");
+    expect(preset.values.title).toBe("Nuestros valores");
+    expect(CAREER_PRESETS.playful().language).toBe("en");
   });
 });

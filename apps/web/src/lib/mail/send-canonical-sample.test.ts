@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  isMailUnificationEnabled: vi.fn(),
   getWorkspaceEmailSender: vi.fn(),
   dbSelect: vi.fn(),
   dbInsert: vi.fn(),
@@ -18,7 +17,6 @@ vi.mock("@harly/db", () => ({
   candidateMessages: {},
 }));
 vi.mock("@/lib/email", () => ({ getWorkspaceEmailSender: mocks.getWorkspaceEmailSender }));
-vi.mock("./feature-flag", () => ({ isMailUnificationEnabled: mocks.isMailUnificationEnabled }));
 vi.mock("./canonical", () => ({ insertCanonicalMessage: vi.fn() }));
 vi.mock("@/lib/logger", () => ({
   createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
@@ -35,20 +33,18 @@ const base = {
 
 describe("sendCanonicalEmail sample recipients", () => {
   beforeEach(() => {
-    mocks.isMailUnificationEnabled.mockReset().mockResolvedValue(true);
     mocks.getWorkspaceEmailSender.mockReset();
     mocks.dbSelect.mockReset();
     mocks.dbInsert.mockReset();
   });
 
-  it("rejects a sample address before reserving a key or calling the provider", async () => {
-    const error = await sendCanonicalEmail({ ...base, toEmail: "Ada@Sample.invalid" }).catch(
+  it.each(["Ada@Sample.invalid", "Ada@Careers.example"])("rejects %s before reserving a key or calling the provider", async (toEmail) => {
+    const error = await sendCanonicalEmail({ ...base, toEmail }).catch(
       (caught: unknown) => caught,
     );
 
     expect(error).toBeInstanceOf(SampleRecipientError);
     expect(mocks.getWorkspaceEmailSender).not.toHaveBeenCalled();
     expect(mocks.dbInsert).not.toHaveBeenCalled();
-    expect(mocks.isMailUnificationEnabled).not.toHaveBeenCalled();
   });
 });

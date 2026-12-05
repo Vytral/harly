@@ -13,6 +13,307 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-04
+
+This release reworks the hiring flow end to end: every way of moving, rejecting, hiring, scheduling or making an offer now follows the same rules, each action is available only at the step where it makes sense, candidates can reply to every email, and offers have a full lifecycle. It adds voluntary self-identification and hiring notices (with Canadian rules), records where career site applicants come from, and lets ChatGPT connect over MCP again. The interface keeps the look of 0.5.3, with pages that use the full width of the screen and redesigned settings. Three database migrations (`0169` to `0171`) run automatically on start; take a backup first (`harly backup`).
+
+**Breaking for API and automation users:** hiring now needs an accepted offer or an explicit reason, and offers can only be created at an Offer stage. See Changed.
+
+### Added
+
+- **Where applicants come from.** Career site applications record their source from the link the candidate followed: `utm_source` (or `source`, `ref`, `gh_src`) in the job link, otherwise the external site they came from, such as a Google search. LinkedIn, Indeed, Google, ChatGPT, WhatsApp, Computrabajo and about 30 other sites are recognized in any spelling; other values are kept as written. Campaign details are kept with the application. Previously every career site application was recorded as "Career page". Reports show a logo or icon for every source, including unknown ones.
+- **Connect with OpenRouter.** In Settings → AI, choose OpenRouter and select Connect with OpenRouter to sign in and let Harly store a key for your own OpenRouter account instead of pasting one. Usage is billed to your OpenRouter credits, the key is stored encrypted like any other, and no new environment variable is needed. Harly still cannot use ChatGPT or Claude consumer subscriptions.
+- **Voluntary self-identification.** Settings → Hiring can add optional equal-opportunity questions to the application form, with the official wording for the United States, the United Kingdom or Canada, or your own questions. Every question has an "I don't wish to answer" choice, answers are stored apart from the application, never shown to the people who evaluate it and never used in scoring, and Reports shows them only in aggregate, hiding groups smaller than five people. Each job can turn them off.
+- **Hiring notices.** Equal opportunity, pay transparency and AI-in-hiring notices can be shown on job pages, the application form or both, set for the workspace and switched off per job. Screening question templates cover common eligibility questions such as work authorisation and sponsorship.
+- **Hiring in Canada.** Settings → Hiring now has Canadian templates for the hiring notices (Ontario, British Columbia, Prince Edward Island, New Brunswick and Québec, with French texts for Québec) and two new notices, accommodation and privacy. Jobs in Canada get non-blocking reminders in the job editor about the posting rules in force on 2026-12-04: pay range (Ontario, British Columbia, Prince Edward Island, New Brunswick), pay history questions, Ontario's AI statement, existing-vacancy statement, Canadian experience and accommodation rules, and Québec's French and privacy rules. The Canada self-identification question set is also shown in French, with the official French definitions of the Employment Equity Act, when the career site is in French. The reminders and templates are not legal advice; see Hiring in Canada in the jobs documentation for each rule and what stays with you.
+- Try Harly on Cloudflare Workers without a container using the opt-in Workers and Supabase preview.
+- Deploy Harly on Cloudflare Containers from a Git-connected Worker, with managed PostgreSQL and private S3-compatible storage.
+- Self-host Harly on a VPS behind Cloudflare Tunnel using Docker Compose, with bundled PostgreSQL or a managed PostgreSQL endpoint such as Supabase in session mode.
+- Recruiters can now add, edit and remove a candidate's work experience from the candidate edit panel. Previously work experience could only be set through the API, the application form or an import, and the dashboard only displayed it (#149).
+- **Job overview.** Selecting a job opens a summary with its status, hired vs openings, active applications, applications past their stage's time limit, the pipeline by stage, upcoming interviews, open offers, recent activity and the hiring team. The editor moved to "Edit job"; old links open the overview.
+- **Job lifecycle.** Jobs can be sent for approval from the editor: the approver approves (which publishes) or rejects with a reason, and the requester can withdraw or change the approver. Closing a job asks why (filled, cancelled, on hold, other) and can reject the remaining candidates in one step. Jobs have openings and close themselves as filled when hires reach them. Jobs whose apply-until date passes close automatically and notify the hiring team. Jobs can be duplicated from the list, and pay can be hourly.
+- **Offers.** Offers can require approval before they are sent (Settings → Integrations → Harly Sign); any change to the terms needs a new approval. Offers expire at their respond-by date, the hiring team is warned 48 hours before, candidates get reminders, and recruiters can extend the deadline or re-issue a closed offer. Candidates see the offer in the portal on every delivery channel and can decline it with a reason. Offer letters can use your document templates (new variables `offer_title`, `offer_equity`, `offer_notes`), run over several pages, render any script and use the candidate's language for dates and money.
+- **Offers inbox** under Hiring → Offers: every offer on the jobs you can see, with status, approval state and respond-by date, filterable by status, "Expiring soon", job and owner.
+- **Interviews.** Panel interviews (several interviewers, one candidate invitation, a warning when the candidate is double-booked). Interviewers get their own email with a calendar file whatever video tool is used. Reminders about 24 hours ahead for candidates and interviewers. Candidates can confirm or ask for a new time from the portal. No-shows can be recorded, and interviews that ended without being closed are listed on the dashboard. A "Message for the candidate" field, separate from internal notes. The calendar has a week view and shows your own interviews by default.
+- **Feedback.** Each interviewer sees the feedback they owe in their review queue, with in-app and email reminders when it is overdue. Recruiters can request feedback on an application from any teammate. Feedback is blind by default (others' scorecards stay hidden until you submit yours); turn it off in Settings.
+- **Candidates and pipeline.** Applications have an owner (the job's recruiter by default), shown on cards and lists, with a "My candidates" filter. Each stage can have a time limit (SLA); applications past it are flagged, filterable as "No movement" and listed in a Home widget. Duplicate candidates can be merged with a preview and a choice per conflicting field. Saved views for the candidates directory and pipeline. "Add follow-up" creates a task from the candidate profile, and task owners are reminded when a task is due. Notes can be edited and deleted by their author and admins.
+- **Resume photos as avatars.** When a candidate applies with a PDF or Word resume that contains their portrait and has no photo yet, Harly now uses that portrait as their avatar. The image is picked on your server (first page of a PDF, pictures in the body of a Word file), cropped square and stored like any uploaded photo, and nothing is sent to third parties. It is on by default, including for existing workspaces, and owners and admins can turn it off in Settings → Hiring → Use the photo in the resume. Recruiters can remove or replace any photo. It adds a database migration that runs automatically on start.
+- **Candidate profile.** The profile works on one application at a time, picked in the header and kept in the page address. The main action is the application's next step (see Step-aware actions); a menu lists every stage. A rejection shows Undo, which reopens the application without emailing the candidate.
+- **Rejections.** Rejection emails can be held back 1, 4, 24 or 72 hours and are cancelled if the application is reopened first.
+- **Email.** Candidate replies are no longer lost: every candidate email has a Reply-To that reaches the team, and a reply that can't be matched to an application is kept as an unlinked Inbox thread. The team is notified of replies from the provider webhook and from the connected mailbox. Resend bounce and spam-complaint handling (set `RESEND_WEBHOOK_SECRET` and point a Resend webhook at `/api/webhooks/email-events/resend`): affected emails are marked, the sender and admins are alerted, and the address goes onto a suppression list (Settings → Email). Bulk email has a preview, is queued and retried, and carries an unsubscribe link. Email templates have per-language versions, version history and "Send me a test". Stages can have a "Shown to candidates as" name used in the portal and in every candidate email.
+- **Candidate portal.** Notifications are shown in the candidate's language. Erasure requests notify owners and admins and send the candidate an acknowledgement.
+- **Embed widget.** `data-apply="inline"` applies inside the widget, and every question type is supported.
+- **API, webhooks and automations.** `POST /api/v1/applications/{id}/reject` accepts `{ reasonCode, note, sendEmail, templateId, emailDelayHours }`. `PATCH /api/v1/applications/{id}` sets the owner, and stages accept `slaDays`. New offer approval and deadline endpoints and the `offers:approve` scope. New events `application.withdrawn`, `offer.created`, `offer.sent`, `offer.accepted`, `offer.declined`, `offer.withdrawn`, `offer.expired`, `scorecard.submitted` and `interview.no_show`, and workflow triggers for `application.withdrawn`, `offer.accepted`, `offer.declined` and `scorecard.submitted`. Automations `move_stage` and `set_status` accept `toStageId`/`toStageKind`, a rejection reason and `sendEmail`, also in the builder. New MCP tools for offer approval and deadlines, `applications_set_owner`, and interview fields for panels and candidate messages.
+- **Step-aware actions.** The candidate page, pipeline and candidates list show only the actions an application allows at its step, and the header shows the real next step (record an interview outcome, create or send the offer, record the candidate's decision, hire). Actions that are not available yet explain why. "Move to Offer and draft offer" is in the stage menu at the interview stage. "Hire without an offer" asks for a reason, which is kept in the timeline. Pending offer approvals can be approved or rejected from the Offers inbox.
+- New scheduler jobs: `task-reminders`, `offer-deadlines`, `interview-reminders` and `job-expiry`. They run inside the bundled scheduler; operators with a custom scheduler should add them (see Operations).
+- **Settings › Hiring** groups blind feedback, rejection reasons and Gravatar. Integrations configured on the server show a setup guide with the variables to set.
+- **Career site language.** Choose the career site's language in the career page builder (Template → Language). The career page, job pages, application form and its validation, legal pages, cookie banner and embed widget use it for every visitor. Existing career pages stay English; starting text for new or reset pages comes in the chosen language.
+- The staff sign-in and invite-only sign-up screens show "Looking for a job? See open positions" when the career page is published.
+- Dashboard stage moves can email the candidate on request: choosing a stage that suggests an update email asks first, with "Email the candidate" off by default; board drops offer "Email candidate" on the confirmation toast; bulk moves have a checkbox.
+- "Not a duplicate" on the duplicate-candidate alert remembers the decision for that pair, and it can be undone from the candidate page.
+- "Portal access link" in the candidate ⋯ menu jumps to the one-time candidate portal link.
+
+### Changed
+
+- **One set of rules for every decision.** Moving a candidate into a Hired or Rejected stage is now a decision everywhere: the board and bulk actions open the rejection dialog or a hire confirmation, and the API and automations need the hire or reject permission. Hiring from any surface, including an accepted offer, withdraws the candidate's other active applications and closes their open offers, and pending signature requests are voided. Rejecting or withdrawing an application closes its open offers.
+- Stage-update emails are sent only on forward moves into stages with candidate emails turned on, and are re-checked at send time. Reopening an application no longer emails the candidate unless asked.
+- Webhooks, workflows and the realtime feed receive the same event payload whatever caused the change, and `application.status_changed` is emitted for every status change.
+- A job with active applications, interviews or offers can't be moved to the trash; a trashed job is closed and restores as a draft. Saving a published job never unpublishes it; unpublishing is a separate, confirmed action. Apply-until keeps the job open through the end of that day in the workspace time zone. Drafts, closed and expired jobs accept no applications from any channel.
+- Every application, whatever its channel (career page, portal, public API, REST, MCP, pool, import, manual add), is created the same way: the same duplicate rule (an active or hired application blocks, a rejected one doesn't), scoring, consent, emails and `application.created` payload. The candidate's language is captured when they apply.
+- A privacy notice is shown on every application form and consent is recorded even when legal pages aren't configured. Applications keep the question wording the candidate saw.
+- The offer respond-by date must be on or before the start date (the rule was inverted) and ends at midnight in the workspace time zone. The new-offer form starts from the job's title and pay range. Every offer decision notifies the hiring team, including signatures. Currency must be an ISO 4217 code.
+- Interview notes are internal only and are never sent to candidates, calendars or the portal. Editing an interview only contacts the candidate and providers when the time, length, format, place, link or interviewers change. Submitting feedback needs the "Submit interview feedback" permission and an interviewer or hiring-team role.
+- The candidates directory filters match any of a candidate's applications, and actions ask which application when there are several. Search matches first and last name in any order. Board filters stay in the address. Rejecting, hiring or withdrawing in the review queue moves to the next candidate.
+- Failed candidate emails are retried over about nine hours and alert the sender and admins when they finally fail. All composer email uses one sending path and carries a plain-text part.
+- Portal magic links are only sent to existing candidates. Workspace invitation emails report when they fail to send.
+- Navigation: Hiring has Jobs, Pipeline, Offers and Inbox; Work has Tasks, Review queue and Calendar. The Home "Approvals waiting" card lists job and offer approvals waiting on you. One English term per concept across the app ("job", "application").
+- The public API answers a duplicate application like a first one and uses 404, 409 and 422 for other refusals. `DELETE /api/v1/jobs/{id}` returns 409 while the job has active work. Invalid `status` filters return 422.
+- Deleting a candidate through the API needs the new `candidates:delete` scope; `candidates:write` no longer allows it. Creating a job through the API needs `jobs:create`, setting a job open needs `jobs:publish`, and closing needs `jobs:write`. Recreate integration keys that relied on the old scopes.
+- SCIM provisioning maps custom roles by key and refuses unknown roles instead of assigning recruiter.
+- The `mail.received` webhook event is removed; it never fired.
+- **Breaking (API and automations): hiring needs an accepted offer.** REST `POST /api/v1/applications/{id}/hire` and moves into a Hired stage, MCP `applications_set_status`, and the `set_status` and `move_stage` automation steps answer 422 `offer_required` when the application has no accepted offer. Send `withoutOfferReason` to hire anyway; the reason is kept in the timeline and in the `application.hired` webhook as `hiredWithoutOffer.reason`. Accepting an offer still hires as before.
+- **Offers can only be created at an Offer stage** (or a custom stage after it), for an active application with no open offer, from every surface. REST answers 409 with `offer_stage_required`, `offer_already_open` or `application_not_active`.
+- Interview feedback opens once the interview has ended; canceled interviews and no-shows take none. Feedback can't be requested on closed applications. The candidate portal shows the Offer step only once an offer reaches the candidate, and an expired offer can no longer be declined from the portal.
+- Anonymous applications are limited to 3 per address per hour and 300 per job per hour, and anonymous AI resume parsing falls back to the built-in parser after 300 parses per workspace per day. Re-applying with the email of a trashed profile starts a new profile instead of reviving the old one.
+- Inbound email without a reply token is linked to a candidate by sender only when Postmark or Resend report a passing SPF, DKIM or DMARC result; otherwise it arrives as an unlinked Inbox thread.
+- Short-lived signed tokens (upload links, OAuth state, signing sessions) use a derived key, so tokens in flight during the upgrade stop working and must be requested again.
+- SCIM refuses to deactivate, demote or change the email of a workspace owner. Regex conditions in workflows are limited in length and nesting. Career-page rich text keeps only YouTube, Vimeo and Loom embeds.
+- Dependencies updated to current releases, including Next.js 16.4.6, React 19.3, AI SDK 7 with its provider packages, Better Auth 1.7.29, react-email 6, Motion 14, Slack SDK 8, imapflow 2 and SimpleWebAuthn 14. Passkey registration prefers an ML-DSA-44 key where the runtime supports it. Node.js 22 and the supported PostgreSQL versions are unchanged.
+- Employment type, workplace and application source are translated everywhere, and job details read "Engineering · Remote (Americas) · Full-time" without repeating "Remote".
+- New jobs can be published from the last step of the job editor.
+- Evaluate opens as a centred dialog, and the interview dialog uses a calendar picker and a time menu.
+- Settings use one save model: single switches save immediately; grouped fields have Save and Discard, enabled only when something changed. Lists such as rejection reasons are denser.
+- Account language settings moved to a Preferences tab and save as soon as you pick them.
+- In the candidate portal, candidates see step names from each stage's meaning or its public name, never internal stage names.
+- Career pages: the public job page no longer repeats sections the description already covers and hides scoring keywords; phones get a sticky Apply button and compact job facts; the call-to-action text is readable on any brand colour, which comes from the company brand colour unless the career page overrides it.
+- **Public addresses.** The workspace served at the root of `HARLY_URL` has its career page at `/`, jobs at `/jobs/<slug>` and applications at `/apply/<slug>`. Copied links, shares, emails, the API (`hostedJobUrl`, `hostedApplyUrl`, `boardUrl`), MCP and the sitemap use these addresses. Old `/board/<slug>/...` links of that workspace redirect permanently (308) with their query string; other workspaces keep `/board/<slug>`. Public jobs API responses include `language` and `ui`, and public application validation is in the career site's language.
+- **Stage moves are quiet by default.** Moving a candidate in the dashboard or through Harly's assistant no longer emails them unless you choose to. The stage setting is now "Suggest emailing candidates when they move here". Moves by REST API keys, MCP tools and automations still email on a forward move into a stage with candidate updates on, as before.
+- "Remove Harly branding" now hides "Powered by Harly" on the career page, job pages, application form, candidate portal and its sign-in screens, legal pages and emails. The cookie notice no longer names Harly.
+- `AI_ENCRYPTION_KEY` is optional: without it, stored secrets are encrypted with a key derived from `BETTER_AUTH_SECRET`. Settings warn about encryption only when no usable key exists, for example a malformed `AI_ENCRYPTION_KEY`.
+- Stage time limits are called plazo / prazo / Frist / délai / termijn in the translated interfaces instead of "SLA". Team roles are translated.
+- Workspace security policies (IP allowlist, email domain, session risk, required 2FA) now also apply to `/account` and `/people`.
+- Duplicate detection needs the same email, phone, LinkedIn or GitHub profile, or the same first and last name; people who only share a first or last name are no longer flagged, and each suggestion says why it matched. The MCP `candidates_find_duplicates` tool follows the same rule and returns a confidence and reason.
+- **Gravatar is on by default**, so candidates who have a Gravatar profile show their picture instead of initials. This applies to new workspaces and to existing workspaces that have never saved a workspace setting; workspaces whose settings were saved before keep their current choice. Owners and admins can turn it on or off in Settings → Hiring.
+- On phones, the candidate page's decision bar wraps so "Move to …" is never cut off, and the empty automatic-evaluation row no longer truncates its text.
+- **Wider pages.** Dashboard pages use the full width of the screen up to 1600 px instead of 1280 px.
+- The candidate page keeps its previous layout, now at full width: header card with the decision bar (stage stepper, Evaluate, Move to stage and the next step), a Details card and an Activity feed. The automatic evaluation is a visible primary button again, and the Evaluation tab shows the team's feedback first, then the automatic evaluation.
+- Creating an offer no longer points you to a letter template: the Offers tab has one "Create offer" button and a letter template is optional. Offer action buttons share one style.
+- Scheduling an interview opens a centred dialog instead of a side drawer.
+- People appear with their photo on the candidate page and pipeline cards (candidates, owners, interviewers, authors), and menus, selects, popovers and tooltips animate closed as well as open.
+
+### Fixed
+
+- Candidates can sign in to the portal with an emailed link again. Since 0.5.2 the confirmation step refused the sign-in in browsers that send an opaque origin for that page (Chrome, Edge and other Chromium browsers), so candidates were returned to the sign-in page with an invalid-link error.
+- Hiring several applications at once no longer records two hires for one candidate. A bulk hire that includes more than one application of the same candidate is refused with a clear error and nothing is changed; hire the intended application, which withdraws the others.
+- Candidate offer reminders no longer stop for newer offers once many older sent offers have used up their reminders or have reminders turned off.
+- Merging duplicate candidates no longer blocks an offer sent for e-signature through DocuSeal: the surviving candidate can open the signing page from the portal, and the offer's signer record moves with it.
+- ChatGPT can connect to Harly's MCP server again. ChatGPT now identifies itself with a client metadata document that prefers `private_key_jwt` but also offers `none`; Harly rejected it as an unverifiable app. Harly now accepts a client whose `token_endpoint_auth_methods_supported` includes `none`. If ChatGPT still shows the error, remove the Harly connector in ChatGPT and add it again.
+- Moving a candidate into a Rejected stage no longer rejects silently, without a reason and with an automatic email.
+- Feedback on one interview no longer overwrites another, and feedback submitted from the dashboard clears the review queue.
+- Calendar syncs no longer retry forever or recreate events for cancelled or past interviews. Rescheduling through the API or AI no longer resets the duration to 45 minutes or drops the video link. Phone-to-video changes get a link with Google Calendar connected. Interviews can't be scheduled on closed applications. Queued interview emails are not sent after a cancellation. The Outlook calendar permission scope is corrected.
+- A signed offer letter always matches the offer terms. Portal signing records consent, IP and browser. A signature that arrives after expiry or for a withdrawn offer no longer retries every minute; the recruiter is told instead. Withdrawing an offer no longer fails when DocuSeal is slow, and decisions cancel the open signature request.
+- Document requests can't overwrite an accepted upload, keep cancelled requests in history, version re-uploads and remind candidates when due.
+- The pipeline board no longer shows candidates in the trash. Hired candidates can't be moved to the trash. Bulk trash and restore are audited. Status and stage labels are translated consistently.
+- Emails that failed to send are no longer recorded as sent, identical messages sent on purpose are no longer deduplicated, mailbox sync no longer skips mail arriving mid-sync or merges unrelated threads, and linking an Inbox thread respects role scope.
+- Dashboard job creation no longer creates jobs the creator can't see or duplicate drafts. Hiring team changes save the role, keep at least one recruiter and notify the person added. The public API no longer exposes internal keywords. Resumes upload to the right workspace on multi-workspace installs, and a renamed zip is no longer accepted as a resume. Departments differing only in case are merged.
+- Lost webhooks between commit and delivery are recovered automatically. The OpenAPI document reports the real version.
+- The navigation no longer runs under the create button at tablet widths, and the cookie banner no longer covers the portal sign-in button on phones.
+- Inbound email attachments are no longer dropped on local storage, and the per-recipient portal magic-link limit now applies.
+- Drafts in the Offers inbox no longer show a respond-by date, and completed tasks no longer show red overdue dates.
+- The Jobs list total reads "8 jobs" instead of "Total 8 8 items".
+- The navigation bar no longer disappears, and the page no longer freezes or jumps, when a menu, select or dialog is opened while the page is scrolled down.
+- Sign-in pages no longer log hydration and script errors when a password manager such as Keeper adds its icons to the form. The language selector on sign-in, portal and onboarding screens is a compact menu instead of a stretched native list.
+- Members who still hold the legacy `member` role show and act as Recruiter; their role select is no longer blank and role counts are correct. Previously they had no permissions at all.
+- The candidate portal honours "Show hiring team" and no longer shows interviewer names and photos when it is off.
+- Every teammate in the Team directory opens a profile, including people without a username.
+- Search engines could not read robots.txt or the sitemap (both redirected to the staff sign-in) and could index the sign-in and sign-up pages, so people arriving from search landed on the staff sign-in. Those pages now send `noindex`, robots.txt lets crawlers see it, and unknown public addresses show the career site's 404 instead of the sign-in. Already indexed sign-in pages drop out after Google recrawls them; request removal in Google Search Console to speed it up.
+- The career page's canonical URL, social previews and job structured data use the public address, and public pages no longer fall back to Harly's product description in search results.
+- Regenerating an automatic evaluation with nothing changed no longer adds another timeline entry, each entry carries the stored score, and fast repeated clicks run one evaluation.
+- The Playful career template shows the icons recruiters pick for chips and overview facts, and its value artwork, again.
+- Filter menus no longer list a raw "__all__" option next to "All". The offers inbox counts only sent offers as expiring soon.
+- Replying from a candidate's Communication tab continues the same thread with a "Re:" subject instead of opening a blank email; replies carry the headers mail clients thread by and can be answered later from the Inbox. Messages you sent no longer show as unread, HTML-only replies are no longer stored blank, emails to addresses that differ only in letter case appear in the conversation, and mail sent from the connected mailbox's own address counts as sent by the team.
+
+### Removed
+
+- The "For you today" card on Home, the job page's "Job actions" card, the internal account id on the Account page, and scoring keywords on public job pages.
+- The "Use an older passkey" sign-in option and its email-based passkey lookup; passkey sign-in without an email keeps working.
+
+### Security
+
+- REST API keys act as the member who created them: their current permissions and role scope apply to every request, out-of-scope records answer 404, and a key stops working when its creator is removed or suspended.
+- Automations check the workflow creator's role scope before every action, and automation emails can only go to the candidate concerned or a workspace member.
+- Internal interview notes were included in candidate emails, calendar invitations and Google events; they no longer are.
+- Interview availability, sync retries and scorecard submission check permissions and job scope.
+- Magic links no longer let anyone create candidate records by entering an email address.
+- Merging a duplicate erases its profile data and keeps consent and privacy records on the surviving candidate.
+- Cal.com, inbound email and DocuSeal webhook secrets are stored encrypted. Existing secrets keep working and are re-encrypted the next time the integration is saved. Webhook endpoints are throttled per address, cap the body size and answer an unknown workspace and a bad signature the same way; replayed Cal.com deliveries are ignored.
+- Invitations require proof of control of the invited mailbox. Password sign-in locks for 15 minutes after 10 failed attempts on one account.
+- Workspace IMAP and SMTP servers, for the connected mailbox and for outbound email, must not be private or internal addresses, and every connection goes to the validated address. Set `HARLY_ALLOW_PRIVATE_MAIL_HOSTS=true` if your mail server is internal; workspaces that already send through one will fail until you do.
+- AI provider calls refuse hosts that resolve to internal addresses unless `HARLY_ALLOW_LOCAL_LLM=1`, and candidate-provided text is fenced off from model instructions. Workflow `http_request` actions can no longer leak workspace secrets through candidate-controlled text.
+- `/uploads` serves only verified images and sends every other file as a download; DOCX uploads are checked for zip bombs; unreferenced anonymous uploads are cleaned up by the `candidate-reconciliation` job. Harly sends a baseline Content-Security-Policy and a report-only script policy.
+- The hosted application form answers an email that already applied like any other, so it can't be used to check who applied. Portal magic-link responses no longer reveal through timing whether an address is known.
+- Offer reminder emails respect the suppression list. Replies sent through the connected mailbox check the suppression list and are sanitized.
+- Role scope and permissions: the candidate merge preview hides applications on jobs you can't open; offer terms are left out of generated documents for members who can't manage offers; scorecard counts in MCP `candidates_compare` follow blind feedback; the AI assistant lists only your own upcoming interviews unless you can manage interviews; in-app automation alerts only go to members who can open the candidate; mentions, the talent pool, new mailbox threads and scorecards follow role scope; revoking an API key with broader access than your own is refused.
+- The portal "Add to calendar" file can no longer be given extra entries through an interview's location, and repeated reschedule requests no longer notify the hiring team each time. Native signing caps codes and attempts per recipient.
+- Recipient and sender addresses are redacted in structured logs. Release workflows use pinned actions and least-privilege tokens.
+- Next.js is updated to 16.4.6, fixing the advisories reported against 16.4.1, and the unused, deprecated `@better-auth/cli` is removed. A full dependency audit reports no known vulnerabilities.
+- Stored secrets (AI provider keys, mailbox and SMTP credentials, integration tokens, webhook secrets) are encrypted even without `AI_ENCRYPTION_KEY`, with a dedicated key derived from `BETTER_AUTH_SECRET` (HKDF). Setting `AI_ENCRYPTION_KEY` later keeps every stored credential readable and new secrets use it. If you rely on the derived key, rotating `BETTER_AUTH_SECRET` makes stored secrets unreadable: set `AI_ENCRYPTION_KEY` first.
+
+## [0.5.3] - 2026-11-22
+
+This patch release fixes connecting Claude and other MCP apps, makes the AI answer in the language of your jobs and candidates, and fixes invitations, application emails, resume parsing from public applications and the Deploy to DigitalOcean button. No migrations.
+
+### Fixed
+
+- The "Invite teammates" sheet no longer reports "Done" when no invitation was sent. It now shows an error (or a warning when only some invitations went out) with the reason, and keeps the rejected rows in the form so you can fix them. Toast details are also readable again on the dark toast background (#139).
+- Invited teammates can join with Google (or any other sign-in provider the workspace has enabled) straight from the invitation page, instead of having to create a password first. The password form only shows when password sign-in is enabled. An invited person who signs in from the login page without opening the invitation email now joins the workspace directly, and after signing in from an invitation the invitation is accepted without a second click (#137).
+- The "new application" email now goes to the job's hiring team, the same people who get the in-app notification. Jobs without a hiring team keep the previous behavior and email the workspace owners. Only active members receive it (#126).
+- Resumes sent with an application through the career page or `POST /api/public/v1/jobs/{slug}/applications` are now parsed like a dashboard upload: the AI structured parse when AI is configured, the heuristic parse otherwise. Previously their summary, skills, experience and education stayed empty (#123).
+- Outgoing requests that Harly checks against private networks failed on Node.js 20 and later with "Invalid IP address: undefined". This broke connecting Claude and other MCP apps that publish a client metadata document (the consent page showed `client_metadata_unverifiable`), and requests to Cal.com, DocuSeal, outgoing webhooks and logo downloads. Requests now go to the validated address again (#136).
+- AI features answer in the language of the content they work on instead of defaulting to English: candidate scoring, interview questions, briefs and scorecards follow the job posting; resume summaries follow the resume; email drafts and replies follow the conversation; job drafts follow what the recruiter wrote (#135).
+- The "Deploy to DigitalOcean" button works. DigitalOcean reads the button spec only from `.do/deploy.template.yaml` (nested under `spec:`) and accepts one service plus a dev database, so the button now deploys a trial install that runs migrations, the scheduler and the web server in one container. For production, deploy the full topology from `deploy/digitalocean/app.template.yaml` or `harly deploy digitalocean prepare`.
+- DigitalOcean App Platform: the scheduler worker in `deploy/digitalocean/app.template.yaml` could not reach the web service, so scheduled jobs (email delivery, webhooks, evaluations) never ran. It now uses `HARLY_INTERNAL_URL=${web.PRIVATE_URL}`. If you deployed from this template, add that variable to your scheduler component.
+
+### Changed
+
+- Dutch (nl-NL) interface translations updated.
+
+## [0.5.2] - 2026-11-18
+
+This patch release fixes Harly AI with Anthropic models and makes the candidate portal reachable in the public demo. No migrations.
+
+### Fixed
+
+- Harly AI with Anthropic models failed with "tools.N.custom: For 'integer' type, properties maximum, minimum are not supported". Tools are now sent to Anthropic without strict mode, which also rejected more than 20 strict tools per request; Harly still validates every tool call against its own schema.
+- Public demo: the candidate portal sign-in page has an "Explore as a sample candidate" button that opens the portal as a seeded candidate of your demo workspace (or sends you to the demo entry first), and the sandbox careers preview links to the portal. Previously the only way in was a card on a candidate's profile.
+- Public demo: the careers page introduction is back to its short original text, and the hero subheading is empty again.
+
+## [0.5.1] - 2026-11-18
+
+This release fixes the findings of a security and correctness audit. It adds
+one database migration (new indexes, a nullable document version column and a
+job slug index that ignores trashed jobs), applied by `harly update` as usual.
+Before upgrading, check three things: API keys created by members who have
+since left the workspace stop working and must be re-issued; production
+secrets made of repeated or low-variety characters are now rejected at
+startup; and deployments that relied on the `X-Forwarded-Peer` header must
+list their extra proxy hops in `TRUSTED_PROXY_IPS`.
+
+It also removes the anonymous install telemetry, fixes talent pool assignment, adds the Claude 5.5 and Fable 5.x models, and polishes the public demo, the career page templates and the candidate portal sign-in.
+
+### Security
+
+- Automation emails and workspace email templates now HTML-escape candidate-controlled values (names, job titles, links) and sanitize the final HTML, so a candidate can no longer inject links or markup into emails sent to others. Queued automation emails are sanitized again at delivery.
+- Mailbox replies and new messages composed in the editor are sanitized server-side before sending.
+- Updating, archiving, assigning, marking read, replying to and linking mailbox threads, and AI thread summaries and reply suggestions, now respect the member's role scope, like the Inbox reads do.
+- The inbound email webhook caps request size (413), and answers an unknown workspace the same way as a bad signature.
+- Inviting someone who is already a workspace member (single or bulk) no longer changes their role. Previously an owner could be demoted to viewer by inviting their email.
+- The client IP used for IP allowlists, rate limits and audit logs no longer trusts the client-settable `X-Forwarded-Peer` header. Harly reads `X-Forwarded-For` from the right, skipping addresses listed in `TRUSTED_PROXY_IPS`. If you relied on `X-Forwarded-Peer`, list your extra proxy hops in `TRUSTED_PROXY_IPS` instead.
+- Server actions posted from `/settings/security` are no longer exempt from forced 2FA, required-passkey and forced-password-change checks, and the IP allowlist and email-domain policy now also apply to the security pages.
+- Reauthentication tokens are single-use. Deleting a passkey, adding one when you already have one, creating SCIM tokens and registering SSO providers now require a fresh passkey confirmation.
+- Session risk detection compares the real browser and operating system instead of the constant "Mozilla" prefix, and is enabled by default when no setting exists, matching the settings page.
+- The people profile lookup only returns active members of your workspace, and profile links (LinkedIn, GitHub, website) must be http(s).
+- Demo mode now also blocks magic-link and passkey sign-in.
+- The passkey sign-in compatibility lookup no longer reveals whether an email has an account.
+- Role resolution fails closed when a member's role cannot be determined.
+- Publishable API keys (`pk_`) only list and read jobs that are public on the career page, with public fields only, and can no longer apply to draft or closed jobs.
+- API keys stop working when the member who created them is removed or deactivated, or their account was deleted. Re-issue such keys from an active account.
+- Automations no longer run with the permissions of a deactivated or suspended workflow creator.
+- `GET /api/v1/activity-events` requires a key created by a member whose role is not limited to specific jobs, matching the MCP activity tool.
+- API key and webhook management enforce `integrations:manage` and the matching API scope in the data layer, not only at their call sites.
+- MCP OAuth: a client that requests only `offline_access` or `openid` style scopes gets a minimal read set (`candidates:read`, `jobs:read`) instead of every scope.
+- Assigning candidates from the Talent Pool to a job checks the caller's job and candidate access, so restricted roles can no longer assign out-of-scope candidates or assign to out-of-scope jobs.
+- The "possible duplicates" banner on a candidate page no longer shows candidates outside the viewer's role scope.
+- Trashing, restoring and permanently deleting a single candidate respect role scope. DSAR erasure and the deletion worker are unaffected.
+- Talent Pool reads require `candidates:view` and the open-job picker requires `jobs:view`.
+- Candidate LinkedIn, GitHub and website links are limited to http and https in the dashboard, REST API and candidate portal (the REST API used to accept any scheme; the dashboard used to require https and now also accepts http).
+- Candidate portal sign-in links are no longer consumed when the link is merely opened, so email scanners can no longer burn them. Opening the link shows a confirmation page and sign-in happens when the candidate selects the button. Links already sent keep working.
+- The public job page no longer sends internal job columns (workspace id, creator, evaluation mode, application and board configuration) to the browser.
+- The portal's presigned-upload routes are rate limited per candidate and return 400 instead of 500 on malformed JSON.
+- CAPTCHA verification times out after 5 seconds and fails closed when the provider is unreachable or returns an unreadable reply.
+- Portal rate-limit keys no longer fall back to a fixed built-in secret in production.
+- The dependency audit ignores [GHSA-fc5q-39xc-vjpf](https://github.com/advisories/GHSA-fc5q-39xc-vjpf) (ReDoS in `picomatch` 4.0.7) until a patched version exists. `picomatch` only reaches the install through test tooling (`vitest`, an optional peer of `better-auth`), never runs in a Harly server, and is only given glob patterns written by developers.
+
+### Added
+
+- Claude Sonnet 5.5, Opus 5.5, Haiku 5.5, Fable 5.1 and Fable 5.2 are in the Anthropic model list in **Settings → AI**.
+- Failed AI provider calls are now recorded. **Settings → AI** shows the last error, and the dashboard lists AI under the integrations that need attention, instead of features silently falling back to their non-AI path. Saving new AI settings clears the recorded error.
+- **Test connection** in **Settings → AI** also checks structured output, which resume parsing, scoring, job generation and other AI features need. A model that answers plain text but rejects structured output now fails the test with the provider's reason.
+
+- Public demo: a "View as candidate" card on sample candidates opens the candidate portal signed in as that candidate, with no email or login. It only works when `DEMO_MODE=true`, inside the visitor's own sandbox and for its seeded candidates. Demo data now enables the candidate portal and includes pending document requests.
+
+### Changed
+
+- Production secrets (`BETTER_AUTH_SECRET`, `AI_ENCRYPTION_KEY`, `STORAGE_UPLOAD_SECRET`, `CRON_SECRET`, `HARLY_SETUP_SECRET`) must be at least 32 random-looking characters. Repeated or low-variety values such as `aaaa...` are rejected at startup. Values from the `harly` CLI and `openssl rand -base64 32` or `-hex 32` are accepted.
+- Duplicate SCIM `POST /Users` now returns `409 Conflict`, as does a POST whose email belongs to an account outside the workspace. Identity providers that re-POST existing users will see the conflict.
+- `GET /api/reports/advanced` accepts only `days=30`, `90` or `365` (default 90), the ranges the Reports page offers, and returns 400 otherwise.
+- The withdrawn Automations HTTP API (`/api/v1/automations`) answers `410 Gone` in the standard error envelope and is no longer listed in the OpenAPI document.
+- `compose.yaml` forwards OAuth credentials, `TRUSTED_PROXY_IPS`, `RATE_LIMIT_STORE`, `LOG_LEVEL`, `NATIVE_SIGN_SESSION_SECRET`, retention, Turnstile, database pool and email settings to the app, scheduler and migrate services, and includes the `docuseal` service under the `esign` profile. It no longer sets the deprecated `NEXT_PUBLIC_APP_URL` and `BETTER_AUTH_URL` aliases; if you set only those in `.env`, set `HARLY_URL` instead.
+- `.env.example` and the configuration reference cover every environment variable Harly reads. The `EMAIL_FROM` example uses a reserved domain and the `LOG_LEVEL` default is documented as `info`.
+- Added indexes on foreign keys of evaluation jobs, mail threads, mail messages and candidate messages to speed up deletes and lookups.
+- Turborepo passes runtime secrets and optional integration settings through to tasks started via `turbo`.
+- The candidate portal sign-in page now matches the staff sign-in page and only shows the methods enabled under portal settings. Candidates see one email field at most: a password field, a sign-in link button, or a switch between the two when both are enabled. Social providers appear as round buttons, and passkey and social buttons sit above the email form. The access code entry is a small link. After a sign-in link is sent, the form shows a "Check your inbox" confirmation.
+
+### Fixed
+
+- Concurrent inbound deliveries of the same email no longer break attachment saving.
+- Failed emails in the delivery log show the real, sanitized provider error instead of "No configured workspace email sender".
+- Inbound attachment links in a candidate conversation open the right file. The legacy download route writes an audit event and sends `X-Content-Type-Options: nosniff`.
+- Interview calendar invites use a stable UID per interview with DTSTAMP, SEQUENCE and METHOD:REQUEST, so reschedules update the same calendar entry, and cancellations send METHOD:CANCEL. The `.ics` file is now attached to interview emails.
+- Outbound messages record the sender address actually used (per-recruiter identity or workspace sender) instead of `EMAIL_FROM`.
+- The inbound email webhook returns 5xx for transient failures so providers retry, and 400 only for unusable payloads.
+- Resend inbound attachments that cannot be fetched or are too large are logged instead of dropped silently.
+- The shareable invite link page lets new people create an account (`/signup?invite=...`) and join. Joining through a link is recorded as `member.joined` in the audit log.
+- SCIM `userName` filters match exactly (case-insensitive) instead of treating `%` and `_` as wildcards. `externalId eq` is supported and other filters return `400 invalidFilter`. PUT and PATCH update the member in the URL, PATCH accepts `"True"`/`"False"` for `active`, and the ServiceProviderConfig no longer claims sorting support.
+- An inbound automation webhook whose duplicate receipt disappears mid-request returns an error instead of a fake duplicate with an empty event id.
+- `limit` query values such as `10abc` or `1.5` are rejected instead of silently truncated.
+- Replayed idempotent API responses carry the `Idempotent-Replayed: true` header.
+- Evaluations saved from the candidate page go through the same writer as the REST API, keep their criteria, and show the real permission error instead of "Unable to save evaluation".
+- PATCH on a job validates salary rules (minimum not above maximum, currency and period required) against the stored values, not only the fields in the request.
+- The hidden honeypot field now exists on the hosted apply form, the portal apply form and the embed widget, so simple bots that fill it are rejected.
+- The sitemap no longer lists jobs that are scheduled for the future or past their closing date.
+- When no email sender is configured in production, requesting a portal sign-in link reports a failure and logs it instead of claiming the email was sent.
+- A database failure during portal rate limiting is no longer shown to candidates as "too many attempts".
+- The public API and the public site always pick the same workspace when no API key is sent.
+- The root job page (`/jobs/<slug>`) includes JobPosting structured data, like the board job page.
+- The legal page browser title no longer contains a stray comma.
+- Accepting or declining an offer behaves the same from the dashboard, the REST API and the MCP tools: the application is locked first, an accepted offer is refused unless the application is still active, and the offer's `updatedAt` is always refreshed.
+- Interview calendar and video events created from the REST API and the dashboard edit form use the same time zone as the candidate's invite email instead of always UTC: the zone supplied with the request, then the scheduler's profile zone, then the workspace time zone, then UTC. Reschedules and cancellations keep the original invite's zone.
+- Private resume downloads in workspaces with more than 5,000 candidate files no longer go through a truncated lookup.
+- Failed deletions of document and saved-signature files from storage are logged with the storage key, so orphaned objects can be cleaned up.
+- "Candidates tracked" on Reports, and the "Jobs to approve" and "Jobs at risk" cards on the dashboard, no longer count sample records from "Load sample data".
+- Source conversion on Reports is cohort-based (applications received in the window and how many of them were hired), so it can no longer exceed 100%.
+- A legacy hire with no stage history is dated by its application date instead of its last-edited time, so editing an old record no longer moves it into a newer reporting window.
+- "Jobs at risk" on the dashboard shows the most severe jobs first.
+- "Interviews today" on the dashboard no longer counts canceled interviews.
+- Scheduled reports run at the same local time in the workspace time zone, without drift across daylight-saving changes, and a late cron tick no longer shifts the schedule.
+- A failing scheduled report is retried with a growing delay (15 minutes up to 12 hours) instead of once a day, and after 5 failed runs in a row its creator gets an in-app notification.
+- `POST /api/reports/schedules` returns 400 for a malformed JSON body instead of a server error.
+- Downloading an older version of a document serves it with the MIME type it was uploaded with. Versions created before this release fall back to the document's type.
+- Trashed jobs no longer reserve their URL slug, and restoring a trashed job whose slug was taken by a newer job brings it back under a fresh unique slug instead of failing.
+- Moving a candidate on the pipeline board no longer fails with "Unable to move" when someone changes a stage's type at the same moment: a move that Postgres aborts as a deadlock victim is now retried.
+- **Assign to job** from the talent pool failed with a database error (`42P10`) on every attempt. It works again.
+- AI features that return structured data (resume parsing, job generation, candidate scoring and others) failed with Claude Sonnet 5.5, Opus 5.5 and Fable 5.1 and newer and fell back to their non-AI path. Harly now uses the provider's native structured output for these models (`@ai-sdk/anthropic` 3.0.143).
+
+
+- Candidate headers show email addresses and phone numbers directly, and avatar initials scale proportionally to their frames.
+
+- Profile photos stay centered in their avatar frames. Replaced the Seedface dependency with lightweight initials when a photo is unavailable.
+
+- Demo and first-run example data use coherent candidate profiles, fictional contact details, local portraits and downloadable PDF resumes. First-run data includes evaluations for candidates who have advanced past application review; demo timelines include candidates who need follow-up. Example content no longer repeats “Sample” throughout the recruiter experience, while the workspace disclosure and safe removal remain available.
+- Demo resumes use the configured storage provider, including S3.
+- The public demo (`DEMO_MODE=true`) starts in English for every visitor, whatever the browser language, until the visitor picks another language. Email language settings in the demo now read in English too.
+- The interface language on the account page sits in a titled card with a description and a Save button, matching the email language card below it.
+
+- Demo and first-run example jobs have complete descriptions (role and team, responsibilities, requirements, nice-to-haves, benefits, work model and hiring process). The demo career page, terms of service, privacy policy, cookie policy and candidate notice use fuller fictional copy with `.example` contact addresses.
+- The cookie banner on public pages now closes cleanly when you accept, choose necessary only, save preferences or press the close button, and stays closed on later pages and reloads. Closing it with the X now records a necessary-only choice. The exit animation is skipped when reduced motion is requested.
+- The Playful career page template now uses its rounded corners on job detail and application pages too, including when the page was saved with sharp corners from another template.
+- The two-part badge in the Playful template hero now has an even inset around the inner pill and keeps its shape with long translated text.
+
+### Removed
+
+- The anonymous install telemetry collector (`apps/telemetry`) and its documentation page. Harly and its CLI no longer send any usage data.
+
 ## [0.5.0] - 2026-11-10
 
 Harly now speaks six languages. The web app and the interview emails are
@@ -842,7 +1143,11 @@ upgrade holds locks until it commits. On managed Postgres, check that
 `statement_timeout` and `idle_in_transaction_session_timeout` are high enough to
 let it finish.
 
-[Unreleased]: https://github.com/Vytral/harly/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Vytral/harly/releases/tag/v0.6.0
+[0.5.3]: https://github.com/Vytral/harly/releases/tag/v0.5.3
+[0.5.2]: https://github.com/Vytral/harly/releases/tag/v0.5.2
+[0.5.1]: https://github.com/Vytral/harly/releases/tag/v0.5.1
 [0.5.0]: https://github.com/Vytral/harly/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Vytral/harly/releases/tag/v0.4.0
 [0.3.3]: https://github.com/Vytral/harly/releases/tag/v0.3.3

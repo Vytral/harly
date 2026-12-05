@@ -984,10 +984,6 @@ apps/web/src/features/evaluations/rubric-schema.ts,pending,pending,pending,pendi
 apps/web/src/features/evaluations/service.persistence.integration.test.ts,pending,pending,pending,pending,
 apps/web/src/features/evaluations/service.ts,pending,pending,pending,pending,
 apps/web/src/features/evaluations/source-fields.ts,pending,pending,pending,pending,
-apps/web/src/features/inbound-email/InboundReplyList.tsx,pending,pending,pending,pending,
-apps/web/src/features/inbound-email/actions.test.ts,pending,pending,pending,pending,
-apps/web/src/features/inbound-email/actions.ts,pending,pending,pending,pending,
-apps/web/src/features/inbound-email/data.ts,pending,pending,pending,pending,
 apps/web/src/features/integrations/health/attention-view.test.ts,pending,pending,pending,pending,
 apps/web/src/features/integrations/health/attention-view.ts,pending,pending,pending,pending,
 apps/web/src/features/integrations/health/connection-label.test.ts,pending,pending,pending,pending,
@@ -1113,8 +1109,6 @@ apps/web/src/features/offers/native-sign-hire-siblings.integration.test.ts,pendi
 apps/web/src/features/offers/send.test.ts,pending,pending,pending,pending,
 apps/web/src/features/offers/service.ts,pending,pending,pending,pending,
 apps/web/src/features/offers/shared.ts,pending,pending,pending,pending,
-apps/web/src/features/offers/withdraw-siblings.integration.test.ts,pending,pending,pending,pending,
-apps/web/src/features/offers/withdraw-siblings.ts,pending,pending,pending,pending,
 apps/web/src/features/onboarding/OnboardingShell.tsx,reviewed,done,done,pending,accessOnboarding; caller supplies step copy
 apps/web/src/features/onboarding/OwnerOnboarding.tsx,reviewed,in-progress,done,pending,Server errors and persisted generated workspace name remain; dependent FileDropzone pending
 apps/web/src/features/onboarding/RecruiterOnboarding.tsx,reviewed,in-progress,done,pending,Server errors and dependent security components remain; suggested role prefill needs review

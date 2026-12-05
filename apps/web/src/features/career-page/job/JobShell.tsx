@@ -7,7 +7,7 @@ import { ArrowLeft, Briefcase, Building2, Check, Link2, MapPin, Wallet } from "l
 import { useLocale, useTranslations } from "next-intl";
 
 import { cn, copyText } from "@/lib/utils";
-import { formatEmploymentType, formatWorkplaceType } from "@/lib/format";
+import { useEnumLabels } from "@/lib/enum-labels";
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
 
 import type { CareerPageConfig } from "../config";
@@ -16,6 +16,7 @@ import { withAlpha } from "../color";
 import { careerTheme } from "../theme";
 import { CareerFooter } from "../CareerFooter";
 import { buildJobMeta, formatCompensation, type JobLike } from "./jobMeta";
+import { attributionQuery } from "@/lib/application-attribution";
 
 const reveal =
   "duration-300 animate-in fade-in fill-mode-backwards motion-reduce:animate-none";
@@ -50,6 +51,7 @@ export function JobShell({
 }) {
   const t = useTranslations("features.careerPage.jobShell");
   const tMeta = useTranslations("labels.careerPage.jobMeta");
+  const labels = useEnumLabels();
   const locale = useLocale();
   const theme = careerTheme(config, workspace.primaryColor);
   const { accent, onAccent, accentText } = theme;
@@ -61,9 +63,23 @@ export function JobShell({
       : config.template === "playful"
         ? "max-w-5xl"
         : "max-w-4xl";
-  const overviewHref = `${base}/jobs/${job.slug}` as Route;
-  const applyHref = `${base}/apply/${job.slug}` as Route;
-  const meta = buildJobMeta(job, locale, tMeta);
+  // Carry where the candidate came from (tracking parameters, external
+  // referrer) from page to page so the application records its source.
+  const [carry, setCarry] = useState("");
+  useEffect(() => {
+    // The address and referrer only exist in the browser, after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setCarry(
+      attributionQuery(
+        new URLSearchParams(window.location.search),
+        document.referrer || null,
+        window.location.host,
+      ),
+    );
+  }, []);
+  const overviewHref = `${base}/jobs/${job.slug}${carry}` as Route;
+  const applyHref = `${base}/apply/${job.slug}${carry}` as Route;
+  const meta = buildJobMeta(job, locale, tMeta, labels);
   // Honour hero.logoType here too, so the wordmark choice carries to job pages.
   const logo =
     config.hero.logoType === "fullLogo"
@@ -428,6 +444,7 @@ function JoinJobContent({
 }) {
   const t = useTranslations("features.careerPage.jobShell");
   const tMeta = useTranslations("labels.careerPage.jobMeta");
+  const labels = useEnumLabels();
   const locale = useLocale();
   const [copied, setCopied] = useState(false);
   const comp = formatCompensation(job, locale, tMeta);
@@ -461,11 +478,11 @@ function JoinJobContent({
       >
         <span className="flex items-center gap-1.5">
           <MapPin className="size-3.5" strokeWidth={1.8} />
-          {job.location ?? formatWorkplaceType(job.workplaceType)}
+          {job.location ?? labels.workplaceType(job.workplaceType)}
         </span>
         <span className="flex items-center gap-1.5">
           <Briefcase className="size-3.5" strokeWidth={1.8} />
-          {formatEmploymentType(job.employmentType)}
+          {labels.employmentType(job.employmentType)}
         </span>
         {job.department && (
           <span className="flex items-center gap-1.5">

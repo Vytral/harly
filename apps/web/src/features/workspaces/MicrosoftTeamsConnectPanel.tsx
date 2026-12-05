@@ -17,6 +17,7 @@ import type { WorkspaceOutlookStatus } from "@/lib/outlook/config";
 import {
   IntegrationHeader,
   InlineReveal,
+  IntegrationSetupGuide,
 } from "@/features/workspaces/IntegrationDetailShell";
 import { StatCell } from "@/features/workspaces/settings-ui";
 import {
@@ -25,11 +26,10 @@ import {
 } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  GearSixIcon,
-  SealCheckDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  BadgeCheckIcon,
+  LoaderCircleIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -43,7 +43,7 @@ export function MicrosoftTeamsConnectPanel({
   status,
   canEdit,
   workspaceId,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
@@ -51,7 +51,7 @@ export function MicrosoftTeamsConnectPanel({
   status: WorkspaceOutlookStatus;
   canEdit: boolean;
   workspaceId: string;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.microsoftTeamsConnectPanel");
@@ -61,7 +61,7 @@ export function MicrosoftTeamsConnectPanel({
   const [disconnecting, startDisconnect] = useTransition();
   const [testing, startTest] = useTransition();
 
-  const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "on" : "off") : "neutral");
+  const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "success" : "neutral") : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected
     ? status.enabled
       ? t("connected")
@@ -97,7 +97,7 @@ export function MicrosoftTeamsConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={MicrosoftTeamsLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Microsoft Teams"
         description={description}
         statusLabel={statusLabel}
@@ -110,7 +110,7 @@ export function MicrosoftTeamsConnectPanel({
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
               >
-                <GearSixIcon className="size-4" />
+                <SettingsIcon className="size-4" />
                 {open ? t("hideSettings") : t("manage")}
               </Button>
             ) : status.hasCredentials ? (
@@ -120,26 +120,14 @@ export function MicrosoftTeamsConnectPanel({
                   {t("connectMicrosoft")}
                 </a>
               </Button>
-            ) : (
-              <Button disabled>
-                <MicrosoftOutlookLogo className="size-4" />
-                {t("credentialsNotSet")}
-              </Button>
-            )
+            ) : null
           ) : null
         }
       />
       {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
 
       {!status.hasCredentials && !isConnected ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
-          <p>
-            {t.rich("credentialsHint", {
-              code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
-            })}
-          </p>
-        </div>
+        <IntegrationSetupGuide envVars={["MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET"]} />
       ) : null}
 
       {isConnected ? (
@@ -152,7 +140,7 @@ export function MicrosoftTeamsConnectPanel({
             <StatCell label="Teams">
               {status.enabled ? (
                 <>
-                  <SealCheckDuotoneIcon className="size-3.5 text-pine" />
+                  <BadgeCheckIcon className="size-3.5 text-near-ink" />
                   {t("ready")}
                 </>
               ) : (
@@ -164,12 +152,12 @@ export function MicrosoftTeamsConnectPanel({
                 type="button"
                 onClick={testConnection}
                 disabled={testing}
-                className="flex items-center gap-1.5 text-sm font-medium text-pine hover:underline disabled:opacity-50"
+                className="flex items-center gap-1.5 text-sm font-medium text-near-ink hover:underline disabled:opacity-50"
               >
                 {testing ? (
-                  <SpinnerIcon className="size-3.5" />
+                  <LoaderCircleIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <SealCheckDuotoneIcon className="size-3.5" />
+                  <BadgeCheckIcon className="size-3.5" />
                 )}
                 {testing ? t("testing") : t("testConnection")}
               </button>
@@ -199,7 +187,7 @@ export function MicrosoftTeamsConnectPanel({
                 onClick={disconnect}
                 disabled={disconnecting}
               >
-                {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
+                {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
                 {t("disconnect")}
               </Button>
               <Button asChild size="sm" variant="outline">

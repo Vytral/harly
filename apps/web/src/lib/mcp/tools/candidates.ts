@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
+import { hireWithoutOfferReasonSchema } from "@harly/validators";
 
 import { applications, db, effectiveStageKind, jobs } from "@harly/db";
 
@@ -17,6 +18,7 @@ import {
   updateCandidateProfile,
 } from "@/features/candidates/actions";
 import { detectCandidateDuplicatesAction, generateAiEvaluationAction } from "@/features/candidates/ai-actions";
+import { describeReasons } from "@/features/candidates/duplicate-signals";
 import {
   findSuspectDuplicates,
   getCandidateProfile,
@@ -78,6 +80,8 @@ import {
   resumeInputSchema,
   storePreparedResume,
 } from "./candidates/resume-input";
+import { assignApplicationOwners } from "@/features/applications/ownership";
+import { operationPermission } from "@/features/workspaces/operation-permissions";
 
 // Candidate and pipeline tools. Each one calls the same server actions and data
 // loaders as the dashboard, so the signed-in user's role, permissions and scope
@@ -605,7 +609,8 @@ const candidatesCompare = defineMcpTool({
     const allowed = unique.filter((_, index) => checks[index]!.status === "fulfilled");
     const unavailable = unique.filter((id) => !allowed.includes(id));
     if (allowed.length === 0) throw new McpToolError("None of those applications was found, or you cannot access them.", "not_found");
-    const { rows, ratings } = await compareApplications(ctx.workspaceId, allowed);
+    const actor = await guard(() => resolveSearchActor());
+    const { rows, ratings } = await compareApplications(actor, allowed);
     const compared = rows
       .map((row) => {
         const mine = ratings.filter((rating) => rating.applicationId === row.applicationId);
@@ -645,17 +650,17 @@ const candidatesFindDuplicates = defineMcpTool({
   name: "candidates_find_duplicates",
   title: "Find duplicate candidates",
   description:
-    "Look for other candidate records that may be the same person. method 'name_match' (default) is a quick name check with no AI; method 'ai' compares names, email, phone, LinkedIn and profile with the workspace AI model and returns high/medium confidence with a reason (needs AI configured; the candidate's profile is sent to the workspace's AI provider). Both need workspace-wide candidate access. Harly has no merge action: after a human confirms a duplicate, copy what matters and move the extra record to the trash with candidates_trash.",
+    "Look for other candidate records that may be the same person. method 'name_match' (default) is a quick rule-based check with no AI: same email, phone or profile link (high confidence) or the same first and last name (medium); a shared first or last name alone never matches, and pairs a recruiter marked \"not a duplicate\" are skipped; method 'ai' compares names, email, phone, LinkedIn and profile with the workspace AI model and returns high/medium confidence with a reason (needs AI configured; the candidate's profile is sent to the workspace's AI provider). Both need workspace-wide candidate access. Harly has no merge action: after a human confirms a duplicate, copy what matters and move the extra record to the trash with candidates_trash.",
   group: "candidates",
   scope: "candidates:read",
   permission: "candidates:view",
   annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   input: z.object({
     candidateId: candidateIdField,
-    method: z.enum(["name_match", "ai"]).default("name_match").describe("name_match = fast name heuristic; ai = AI comparison with confidence and reason."),
+    method: z.enum(["name_match", "ai"]).default("name_match").describe("name_match = fast rule-based check (email, phone, profile link, full name); ai = AI comparison with confidence and reason."),
   }),
   async run(input, ctx) {
-    const profile = await loadProfile(input.candidateId);
+    await loadProfile(input.candidateId);
     if (input.method === "ai") {
       await guard(() => requireCandidatePermission("collab:write", input.candidateId));
       const result = await detectCandidateDuplicatesAction({ candidateId: input.candidateId });
@@ -677,7 +682,7 @@ const candidatesFindDuplicates = defineMcpTool({
       throw new McpToolError("Duplicate checks need workspace-wide candidate access.", "forbidden");
     }
     const matches = await guard(() =>
-      findSuspectDuplicates(input.candidateId, profile.candidate.firstName, profile.candidate.lastName, ctx.workspaceId),
+      findSuspectDuplicates(input.candidateId, ctx.workspaceId),
     );
     return {
       method: "name_match" as const,
@@ -685,6 +690,8 @@ const candidatesFindDuplicates = defineMcpTool({
         candidateId: match.candidateId,
         name: match.fullName,
         email: match.email,
+        confidence: match.confidence,
+        reason: describeReasons(match.reasons),
         url: candidateUrl(ctx.appOrigin, match.candidateId),
       })),
     };
@@ -817,7 +824,7 @@ const candidatesCreate = defineMcpTool({
     "Add a candidate by hand. Requires first name, last name and a unique email (a candidate with that email must not exist yet; otherwise the error names the existing id). Optionally: phone, address, headline, profile links, tags, a resume (base64 or https URL; PDF/DOC/DOCX up to 10 MB, parsed automatically), and a jobId to apply them to that open job at its first stage. Returns the new candidate id, the application id when requested and what happened to the resume and tags. Use candidates_apply_to_job later to add them to a job, or candidates_pool_add to keep them for the future.",
   group: "candidates",
   scope: "candidates:write",
-  permission: "candidates:edit",
+  permission: operationPermission("candidate.create"),
   annotations: WRITE_ONCE,
   input: z.object({
     firstName: z.string().trim().min(1).max(100).describe("First name."),
@@ -888,6 +895,8 @@ const candidatesCreate = defineMcpTool({
           jobId: input.jobId,
           candidateId,
           source: input.source,
+          channel: "mcp",
+          actorUserId: ctx.userId,
         });
         application = { applicationId: createdApplication.id };
       } catch (error) {
@@ -1027,6 +1036,8 @@ const candidatesApplyToJob = defineMcpTool({
         jobId: input.jobId,
         candidateId: input.candidateId,
         source: input.source,
+        channel: "mcp",
+        actorUserId: ctx.userId,
       }),
     );
     return {
@@ -1123,7 +1134,7 @@ const candidatesTrash = defineMcpTool({
     "Move a candidate to the trash. They disappear from lists, pipelines and search but their data is kept and the move can be undone with candidates_restore. This tool cannot delete permanently; permanent deletion and privacy erasure are done in Harly by a person. Confirm with the user before calling.",
   group: "candidates",
   scope: "candidates:write",
-  permission: "candidates:delete",
+  permission: operationPermission("candidate.delete"),
   annotations: DESTRUCTIVE_IDEMPOTENT,
   input: z.object({ candidateId: candidateIdField }),
   async run({ candidateId }) {
@@ -1171,6 +1182,8 @@ const candidatesScore = defineMcpTool({
       candidateId,
       method: result.source,
       aiFellBackToRules: result.aiFellBack,
+      // The existing evaluation already matched the profile and job: nothing new was recorded.
+      unchanged: result.unchanged,
       evaluation: evaluation ? serializeEvaluation(evaluation) : null,
     };
   },
@@ -1345,6 +1358,7 @@ const applicationsSearch = defineMcpTool({
         stage: { id: row.stageId, name: row.stageName, kind: row.stageKind },
         status: row.status,
         source: row.source,
+        ownerId: row.ownerId,
         appliedAt: iso(row.appliedAt),
         updatedAt: iso(row.updatedAt),
         aiScore: row.score ?? null,
@@ -1469,10 +1483,10 @@ const applicationsMoveStage = defineMcpTool({
   name: "applications_move_stage",
   title: "Move application to a stage",
   description:
-    "Move one application to another stage of the same job, by stageId or by exact stageName (see pipeline_list_stages or applications_get availableStages). The application's status follows the stage (moving to a hired-type stage hires, to a rejected-type stage rejects without a reason, so prefer applications_reject for rejections). If the stage has candidate update emails enabled, the candidate is emailed. Moving to the stage it is already in changes nothing. Returns the old and new stage.",
+    "Move one application to another stage of the same job, by stageId or by exact stageName (see pipeline_list_stages or applications_get availableStages). Only for stages that keep the application open: a stage that hires or rejects is refused (use applications_set_status 'hired' or applications_reject). The candidate is emailed only on a forward move into a stage with candidate update emails enabled, never on a backward move. Moving to the stage it is already in changes nothing. Returns the old and new stage.",
   group: "pipeline",
   scope: "candidates:write",
-  permission: "candidates:move",
+  permission: operationPermission("application.move"),
   annotations: WRITE_EMAILING_IDEMPOTENT,
   input: z.object({
     applicationId: applicationIdField,
@@ -1496,7 +1510,10 @@ const applicationsMoveStage = defineMcpTool({
         workspaceId: ctx.workspaceId,
       }),
     );
-    if (!result.success) failure(result.error, "Could not move the application.");
+    if (!result.success) {
+      rejectDecisionDestination(result);
+      failure(result.error, "Could not move the application.");
+    }
     const after = await activeStagesForApplication(ctx.workspaceId, input.applicationId);
     return {
       applicationId: input.applicationId,
@@ -1509,11 +1526,25 @@ const applicationsMoveStage = defineMcpTool({
   },
 });
 
+/**
+ * A rejected or hired destination is a decision, never a plain move: tell the
+ * agent which tool records it (with the reason / confirmation it needs).
+ */
+function rejectDecisionDestination(result: { code?: string; decision?: "rejected" | "hired" }): void {
+  if (result.code !== "decisionRequired") return;
+  throw new McpToolError(
+    result.decision === "hired"
+      ? "That stage hires the candidate, so it cannot be a plain move. Use applications_set_status with status 'hired' (after the user confirmed the hire)."
+      : "That stage rejects the candidate, so it cannot be a plain move. Use applications_reject with a reason from pipeline_list_rejection_reasons and an explicit sendEmail.",
+    "invalid_input",
+  );
+}
+
 const applicationsBulkMove = defineMcpTool({
   name: "applications_bulk_move",
   title: "Move several applications to a stage",
   description:
-    "Move up to 100 applications of the SAME job to one target stage in a single step (all-or-nothing: if any application is not accessible or belongs to another job, nothing moves). Same effects as applications_move_stage, including candidate update emails and status changes for hired/rejected-type stages. Get stage ids from pipeline_list_stages and application ids from applications_search.",
+    "Move up to 100 applications of the SAME job to one target stage in a single step (all-or-nothing: if any application is not accessible or belongs to another job, nothing moves). Same effects as applications_move_stage, including candidate update emails for forward moves. Stages that hire or reject are not valid destinations: use applications_set_status / applications_reject. Get stage ids from pipeline_list_stages and application ids from applications_search.",
   group: "pipeline",
   scope: "candidates:write",
   permission: "candidates:move",
@@ -1527,7 +1558,10 @@ const applicationsBulkMove = defineMcpTool({
     const result = await guard(() =>
       bulkMoveApplications({ applicationIds, toStageId: input.stageId, workspaceId: ctx.workspaceId }),
     );
-    if (!result.success) failure(result.error, "Could not move the applications.");
+    if (!result.success) {
+      rejectDecisionDestination(result);
+      failure(result.error, "Could not move the applications.");
+    }
     return { moved: applicationIds.length, stageId: input.stageId, applicationIds, emailWarning: result.emailWarning ?? null };
   },
 });
@@ -1536,10 +1570,10 @@ const applicationsReject = defineMcpTool({
   name: "applications_reject",
   title: "Reject applications",
   description:
-    "Reject one or more applications (up to 100) with a reason from the workspace catalog (pipeline_list_rejection_reasons) and an optional internal note. sendEmail decides whether each candidate receives the rejection email: true sends it immediately with the chosen template (templateId), or the workspace's active rejection template, or Harly's built-in one; false rejects silently. This is a human hiring decision: only call it when the user explicitly asked to reject these people, never on an AI score alone, and confirm sendEmail with them. Hard to undo (reopen with applications_set_status 'active', but an email cannot be unsent).",
+    "Reject one or more applications (up to 100) with a reason from the workspace catalog (pipeline_list_rejection_reasons) and an optional internal note. sendEmail decides whether each candidate receives the rejection email: true sends it (immediately, or after emailDelayHours) with the chosen template (templateId), or the workspace's active rejection template, or Harly's built-in one; false rejects silently. This is a human hiring decision: only call it when the user explicitly asked to reject these people, never on an AI score alone, and confirm sendEmail with them. Hard to undo (reopen with applications_set_status 'active', but an email cannot be unsent).",
   group: "pipeline",
   scope: "candidates:write",
-  permission: "candidates:reject",
+  permission: operationPermission("application.reject"),
   annotations: DESTRUCTIVE_EMAILING,
   input: z.object({
     applicationIds: z.array(z.uuid()).min(1).max(100).describe("Application ids to reject."),
@@ -1547,6 +1581,10 @@ const applicationsReject = defineMcpTool({
     note: z.string().trim().max(2000).optional().describe("Internal note about the decision. Never shown to the candidate."),
     sendEmail: z.boolean().describe("true = email the candidate now; false = reject without emailing."),
     templateId: z.uuid().nullable().optional().describe("Rejection email template id; null = Harly's built-in email; omit = the workspace's active template. Only used when sendEmail is true."),
+    emailDelayHours: z
+      .union([z.literal(0), z.literal(1), z.literal(4), z.literal(24), z.literal(72)])
+      .optional()
+      .describe("Hold the rejection email back this many hours so the decision can still be undone (reopening the application cancels an unsent email). 0 or omitted sends immediately. Only used when sendEmail is true."),
   }),
   async run(input, ctx) {
     const reasons = await listRejectionReasons(ctx.workspaceId);
@@ -1564,6 +1602,7 @@ const applicationsReject = defineMcpTool({
         note: input.note,
         sendEmail: input.sendEmail,
         ...(input.templateId !== undefined ? { templateId: input.templateId } : {}),
+        ...(input.emailDelayHours !== undefined ? { emailDelayHours: input.emailDelayHours } : {}),
       }),
     );
     if (!result.success) failure(result.error, "Could not reject the applications.");
@@ -1572,6 +1611,7 @@ const applicationsReject = defineMcpTool({
       applicationIds,
       reasonCode: input.reasonCode,
       emailSent: input.sendEmail,
+      emailDelayHours: input.sendEmail ? (input.emailDelayHours ?? 0) : 0,
       emailWarning: result.emailWarning ?? null,
     };
   },
@@ -1581,22 +1621,60 @@ const applicationsSetStatus = defineMcpTool({
   name: "applications_set_status",
   title: "Set application status",
   description:
-    "Change the outcome of up to 100 applications: 'hired' marks them hired (moves to the job's hired stage), 'withdrawn' records that the candidate dropped out, 'active' reopens a rejected, withdrawn or hired application in the pipeline. May email the candidate according to the stage's email settings. To reject, use applications_reject (it records a reason). Returns the new status for the ids.",
+    "Change the outcome of up to 100 applications: 'hired' marks them hired (moves to the job's hired stage; each application needs an accepted offer, otherwise pass withoutOfferReason with the reason the user gave for hiring without one, which is recorded in the history), 'withdrawn' records that the candidate dropped out, 'active' reopens a rejected, withdrawn or hired application in the pipeline and does NOT email the candidate unless sendEmail is true. Hiring withdraws the candidate's other active applications and closes the application's open offers; withdrawing closes its open offers. To reject, use applications_reject (it records a reason). Returns the new status for the ids.",
   group: "pipeline",
   scope: "candidates:write",
-  permission: "candidates:edit",
+  permission: operationPermission("application.hire"),
   annotations: DESTRUCTIVE_EMAILING,
   input: z.object({
     applicationIds: z.array(z.uuid()).min(1).max(100).describe("Application ids to change."),
     status: z.enum(["hired", "withdrawn", "active"]).describe("New status."),
+    sendEmail: z.boolean().optional().describe("Only for status 'active': true emails the candidate the stage update (when the stage allows it). Default false."),
+    withoutOfferReason: hireWithoutOfferReasonSchema
+      .optional()
+      .describe("Only for status 'hired': why the candidate is hired without an accepted offer. Hiring an application with no accepted offer fails without it. Ask the user for the reason; never invent one."),
   }),
   async run(input, ctx) {
     const applicationIds = [...new Set(input.applicationIds)];
     const result = await guard(() =>
-      updateApplicationStatus({ applicationIds, workspaceId: ctx.workspaceId, status: input.status }),
+      updateApplicationStatus({
+        applicationIds,
+        workspaceId: ctx.workspaceId,
+        status: input.status,
+        ...(input.status === "active" ? { reactivation: { sendEmail: input.sendEmail ?? false } } : {}),
+        ...(input.status === "hired" && input.withoutOfferReason
+          ? { hire: { withoutOfferReason: input.withoutOfferReason } }
+          : {}),
+      }),
     );
     if (!result.success) failure(result.error, "Could not change the status.");
     return { updated: applicationIds.length, applicationIds, status: input.status, emailWarning: result.emailWarning ?? null };
+  },
+});
+
+const applicationsSetOwner = defineMcpTool({
+  name: "applications_set_owner",
+  title: "Set application owner",
+  description:
+    "Set or clear the owner (the recruiter accountable) of up to 100 applications. The new owner must be an active workspace member who can see every one of those applications' jobs, and is notified. Pass ownerId null to clear the owner. Find member ids with workspace_members_list. The change is recorded in the application timeline and the audit log.",
+  group: "pipeline",
+  scope: "candidates:write",
+  permission: "candidates:edit",
+  annotations: WRITE_IDEMPOTENT,
+  input: z.object({
+    applicationIds: z.array(z.uuid()).min(1).max(100).describe("Application ids to assign."),
+    ownerId: z.string().min(1).max(200).nullable().describe("User id of the new owner, or null to clear the owner."),
+  }),
+  async run(input, ctx) {
+    const result = await guard(() =>
+      assignApplicationOwners({
+        workspaceId: ctx.workspaceId,
+        actorUserId: ctx.userId,
+        applicationIds: input.applicationIds,
+        ownerId: input.ownerId,
+      }),
+    );
+    return { changed: result.changed.length, unchanged: result.unchanged.length, ownerId: input.ownerId };
   },
 });
 
@@ -1635,6 +1713,7 @@ export const candidatesTools: McpToolDefinition[] = [
   applicationsBulkMove,
   applicationsReject,
   applicationsSetStatus,
+  applicationsSetOwner,
   pipelineListStages,
   pipelineListRejectionReasons,
 ];

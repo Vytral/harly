@@ -580,7 +580,7 @@ export function DocumentsHub({
 
   return (
     <div
-      className="relative mx-auto max-w-[1400px] space-y-6"
+      className="relative space-y-6"
       onDragEnter={(event) => {
         if (!data.canManage) return;
         event.preventDefault();

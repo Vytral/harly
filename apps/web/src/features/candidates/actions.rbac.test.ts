@@ -43,9 +43,10 @@ vi.mock("@/features/mailbox/compose-shared", () => ({
 vi.mock("@/lib/audit-log", () => ({ logAuditEvent: vi.fn() }));
 vi.mock("@/lib/email", () => ({ getWorkspaceEmailSender: vi.fn() }));
 vi.mock("@/lib/email/inbound-token", () => ({ getInboundReplyTo: vi.fn() }));
+vi.mock("@/lib/email/outbox-processor", () => ({ enqueueEmailOutbox: vi.fn(), processEmailOutbox: vi.fn() }));
+vi.mock("./bulk-email", () => ({ prepareBulkEmail: vi.fn() }));
 vi.mock("@/lib/mail/canonical", () => ({ insertCanonicalMessage: vi.fn() }));
 vi.mock("@/lib/mail/send-canonical-email", () => ({ sendCanonicalEmail: vi.fn() }));
-vi.mock("@/lib/mail/feature-flag", () => ({ isMailUnificationEnabled: vi.fn() }));
 vi.mock("@/server/webhooks/emit", () => ({ emitWebhookEvent: vi.fn() }));
 vi.mock("@/server/events/emit", () => ({
   persistDomainEvent: vi.fn(),
@@ -57,6 +58,7 @@ vi.mock("./referrals/service", () => ({
   serializeReferral: vi.fn(),
 }));
 vi.mock("@/features/pipeline/actions", () => ({ updateApplicationStatus: vi.fn() }));
+vi.mock("@/features/applications/create-application", () => ({ createApplicationInTx: vi.fn() }));
 vi.mock("./data", () => ({
   permanentlyDeleteCandidate: vi.fn(),
   restoreCandidate: vi.fn(),

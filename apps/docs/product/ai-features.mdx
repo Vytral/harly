@@ -26,11 +26,27 @@ suggestion a human reviews and owns.
     Paste the API key from your provider. It is stored encrypted and never
     returned to the browser.
   </Step>
+  <Step title="Or connect with OpenRouter">
+    If you picked OpenRouter, you can skip the key: choose **Connect with
+    OpenRouter**, sign in to OpenRouter, and approve the request. Harly receives
+    an API key for your own OpenRouter account and stores it encrypted, exactly
+    like a pasted key. Usage is billed to your OpenRouter credits. You can
+    revoke the key at any time from your OpenRouter account. The Harly server
+    must be reachable by your browser at its `HARLY_URL`, and the person
+    connecting needs permission to edit settings.
+  </Step>
   <Step title="Enable specific features">
     Turn on only the features you want. Nothing is sent to the provider until a
     feature is both enabled and actively used.
   </Step>
 </Steps>
+
+<Note>
+  Harly cannot use a ChatGPT or Claude consumer subscription. Anthropic does not
+  allow third-party apps to use Claude.ai logins, and OpenAI's Sign in with
+  ChatGPT is not yet open to hosted apps. Use a provider API key, or connect
+  with OpenRouter.
+</Note>
 
 <Warning>
   AI output is advisory and the chat assistant never silently applies a
@@ -81,9 +97,18 @@ with Harly's built-in rules: the AI provider didn't return a usable answer."
 
 <Accordion title="Troubleshooting: scores fall back to Harly's built-in rules">
   Harly uses its built-in rules when the provider does not return a usable
-  answer. Check the following:
+  answer. Harly records each failed provider call: **Settings → AI** then shows
+  the last error, and the dashboard lists AI under the integrations that need
+  attention. Check the following:
 
   - The API key in **Settings → AI** is valid and has quota.
+  - **Test connection** in **Settings → AI** passes. The test also asks the
+    model for structured output, which resume parsing, scoring and job
+    generation need; a model that only answers plain text fails here.
+  - You run a Harly release newer than 0.5.1 if you use Claude Sonnet 5.5,
+    Opus 5.5, Haiku 5.5 or Fable 5.1 and newer. Harly 0.5.1 and earlier sent a
+    request format these models reject, so every structured AI feature fell
+    back.
   - The selected model is available to your provider account.
   - You run Harly 0.3.3 or later if you use an OpenAI reasoning model (the
     o-series, or `gpt-5` and newer). Earlier versions sent a `temperature`

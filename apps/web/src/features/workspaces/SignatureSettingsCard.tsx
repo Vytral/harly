@@ -3,12 +3,15 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { useEffect, useState, useTransition } from "react";
-import { Trash2 } from "lucide-react";
+import {
+  Trash2,
+  PenLineIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
-import { PencilIcon } from "@/components/ui/icons/phosphor";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { FormFooter } from "@/components/ui/form-footer";
@@ -82,11 +85,11 @@ export function SignatureSettingsCard({ settings }: { settings: Settings }) {
     <div className="space-y-6">
       <Card className="gap-5 p-6">
         <SectionHeader
-          icon={PencilIcon}
+          icon={PenLineIcon}
           title="Harly Signature"
           description={t("description")}
           badge={
-            <StatusPill tone={value.nativeSignEnabled ? "on" : "off"}>
+            <StatusPill tone={value.nativeSignEnabled ? "success" : "neutral"}>
               {value.nativeSignEnabled ? t("active") : t("disabled")}
             </StatusPill>
           }

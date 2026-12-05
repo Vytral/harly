@@ -8,7 +8,8 @@ const state = vi.hoisted(() => ({
   idem: null as Record<string, unknown> | null,
   send: vi.fn(),
   insertCanonical: vi.fn(),
-  flagEnabled: true,
+  from: undefined as string | undefined,
+  suppressed: null as null | { email: string; reason: "bounce"; detail: null },
   senderError: null as unknown,
   failAcceptanceWrites: false,
 }));
@@ -86,14 +87,17 @@ vi.mock("@harly/db", () => {
 vi.mock("@/lib/email", () => ({
   getWorkspaceEmailSender: async () => {
     if (state.senderError) throw state.senderError;
-    return { send: state.send };
+    return { send: state.send, from: state.from };
   },
 }));
 vi.mock("./canonical", () => ({
   insertCanonicalMessage: (...args: unknown[]) => state.insertCanonical(...args),
 }));
-vi.mock("./feature-flag", () => ({
-  isMailUnificationEnabled: async () => state.flagEnabled,
+vi.mock("@/lib/email/suppression", () => ({
+  findBlockingSuppression: async () => state.suppressed,
+}));
+vi.mock("@/lib/email/reply-to", () => ({
+  resolveCandidateReplyTo: async () => "reply+tok@replies.example.com",
 }));
 vi.mock("@/lib/logger", () => ({
   createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
@@ -102,7 +106,11 @@ vi.mock("@/lib/logger", () => ({
 import { DeliveryOutcomeUnknownError } from "@harly/emails";
 
 import { MailDeliveryConflictError } from "./delivery-state";
-import { sendCanonicalEmail, type SendCanonicalEmailInput } from "./send-canonical-email";
+import {
+  replyThreadingHeaders,
+  sendCanonicalEmail,
+  type SendCanonicalEmailInput,
+} from "./send-canonical-email";
 
 const INPUT: SendCanonicalEmailInput = {
   workspaceId: "ws-1",
@@ -120,7 +128,8 @@ beforeEach(() => {
   state.idem = null;
   state.send.mockReset();
   state.insertCanonical.mockReset();
-  state.flagEnabled = true;
+  state.from = undefined;
+  state.suppressed = null;
   state.senderError = null;
   state.failAcceptanceWrites = false;
 });
@@ -135,6 +144,56 @@ describe("sendCanonicalEmail", () => {
     expect(result).toMatchObject({ delivered: true, persisted: true, threadId: "thread-1" });
     expect(state.send).toHaveBeenCalledTimes(1);
     expect(state.idem).toMatchObject({ status: "sent", providerMessageId: "prov-1", mailMessageId: "mail-1" });
+  });
+
+  it("records the per-recruiter sender it used, not the platform EMAIL_FROM", async () => {
+    state.send.mockResolvedValue({ messageId: "prov-1" });
+    state.insertCanonical.mockResolvedValue(CANONICAL_OK);
+    state.from = "Riley Recruiter <riley@hiring.example.test>";
+
+    await sendCanonicalEmail(INPUT);
+
+    expect(state.insertCanonical).toHaveBeenCalledWith(
+      expect.objectContaining({ fromEmail: "riley@hiring.example.test" }),
+    );
+  });
+
+  it("sanitizes composer HTML before it reaches the provider", async () => {
+    state.send.mockResolvedValue({ messageId: "prov-1" });
+    state.insertCanonical.mockResolvedValue(CANONICAL_OK);
+
+    await sendCanonicalEmail({
+      ...INPUT,
+      htmlBody: '<p onclick="x()">Hi</p><script>alert(1)</script><img src=x onerror=alert(2)>',
+    });
+
+    const react = state.send.mock.calls[0]![0].react as { props: { dangerouslySetInnerHTML: { __html: string } } };
+    expect(react.props.dangerouslySetInnerHTML.__html).toBe("<p>Hi</p>");
+  });
+
+  it("sends a reply with the headers mail clients thread by", async () => {
+    state.send.mockResolvedValue({ messageId: "prov-1" });
+    state.insertCanonical.mockResolvedValue(CANONICAL_OK);
+
+    await sendCanonicalEmail({
+      ...INPUT,
+      inReplyTo: "<in-1@mail.example.net>",
+      references: "<out-1@ats.example.test> <in-1@mail.example.net>",
+    });
+
+    expect(state.send.mock.calls[0]![0].headers).toEqual({
+      "In-Reply-To": "<in-1@mail.example.net>",
+      References: "<out-1@ats.example.test> <in-1@mail.example.net>",
+    });
+  });
+
+  it("sends a first message without reply headers", async () => {
+    state.send.mockResolvedValue({ messageId: "prov-1" });
+    state.insertCanonical.mockResolvedValue(CANONICAL_OK);
+
+    await sendCanonicalEmail(INPUT);
+
+    expect(state.send.mock.calls[0]![0].headers).toBeUndefined();
   });
 
   it("never marks an accepted message failed when saving the conversation fails afterwards", async () => {
@@ -253,5 +312,18 @@ describe("sendCanonicalEmail", () => {
     expect(result.legacyWriteWarning).toBe(
       "Sent, but the delivery could not be recorded. It will not be sent again; check the sent folder before sending a new copy.",
     );
+  });
+});
+
+describe("replyThreadingHeaders", () => {
+  it("references the answered message when no reference chain is known", () => {
+    expect(replyThreadingHeaders({ inReplyTo: " <a@x.test> ", references: null })).toEqual({
+      "In-Reply-To": "<a@x.test>",
+      References: "<a@x.test>",
+    });
+  });
+
+  it("adds nothing for a message that answers nothing", () => {
+    expect(replyThreadingHeaders({ inReplyTo: null, references: "<a@x.test>" })).toBeUndefined();
   });
 });

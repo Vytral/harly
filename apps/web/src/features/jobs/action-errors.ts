@@ -18,6 +18,23 @@ export const JOB_ACTION_ERROR_CODES = [
   "aiQuestionsNotConfigured",
   "aiGenerationFailed",
   "descriptionRequired",
+  "validThroughPast",
+  "jobHasActiveWork",
+  "invalidJob",
+  "questionsInvalid",
+  "createScopeRegions",
+  "createScopeDepartment",
+  "jobNotDraft",
+  "approverIsRequester",
+  "approverNotEligible",
+  "approvalNotFound",
+  "approvalAlreadyDecided",
+  "notAssignedApprover",
+  "approvalNotAllowed",
+  "commentRequired",
+  "invalidInput",
+  "notPermitted",
+  "lastRecruiter",
 ] as const;
 
 export type JobActionErrorKey = (typeof JOB_ACTION_ERROR_CODES)[number];

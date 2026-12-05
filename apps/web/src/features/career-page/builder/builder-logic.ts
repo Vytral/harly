@@ -8,6 +8,7 @@ import {
   careerPageConfigSchema,
   type CareerPageConfig,
   type CareerTemplate,
+  type PresetCopy,
 } from "@/features/career-page/config";
 import { contrastRatio, readableInk, shade, tint } from "@/features/career-page/color";
 import type { Translate } from "@/features/career-page/translate";
@@ -53,9 +54,12 @@ export function resetDesign(config: CareerPageConfig): CareerPageConfig {
   return next;
 }
 
-/** "Reset everything": the bare template preset. */
-export function resetEverything(config: CareerPageConfig): CareerPageConfig {
-  return CAREER_PRESETS[(config.template || "minimal") as CareerTemplate]();
+/**
+ * "Reset everything": the bare template preset, seeded with `copy` (the seed
+ * text in the career site's language). The site language itself is kept.
+ */
+export function resetEverything(config: CareerPageConfig, copy?: PresetCopy): CareerPageConfig {
+  return CAREER_PRESETS[(config.template || "minimal") as CareerTemplate](copy, config.language);
 }
 
 /* ------------------------------------------------------------------ */

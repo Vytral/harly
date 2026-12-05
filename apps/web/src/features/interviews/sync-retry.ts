@@ -3,6 +3,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { getTranslations } from "@/i18n/server";
 import { and, eq, isNull } from "drizzle-orm";
+import type { InterviewSyncProvider } from "@/lib/interviews/sync-ledger";
 
 import {
   candidates,
@@ -11,7 +12,6 @@ import {
   interviews,
   jobs,
   organization,
-  user as authUsers,
 } from "@harly/db";
 
 import {
@@ -25,9 +25,19 @@ import {
 } from "@/lib/outlook/teams-sync";
 import { replaceInterviewToZoom, syncInterviewToZoom } from "@/lib/zoom/sync";
 import { syncInterviewToJitsi } from "@/lib/jitsi/sync";
-import { claimInterviewSync, trackInterviewSync } from "@/lib/interviews/sync-ledger";
+import {
+  abandonInterviewSync,
+  claimInterviewSync,
+  trackInterviewSync,
+} from "@/lib/interviews/sync-ledger";
+import { getWorkspaceGCalConfig } from "@/lib/gcal/config";
+import { getWorkspaceOutlookConfig } from "@/lib/outlook/config";
+import { getZoomToken } from "@/lib/zoom/config";
+import { getWorkspaceJitsiConfig } from "@/lib/jitsi/config";
 import { createLogger } from "@/lib/logger";
 import { interviewTypeTitle } from "@/features/interviews/shared";
+import { resolveInterviewZone } from "@/features/interviews/email-queue";
+import { loadInterviewAttendeeEmails } from "@/features/interviews/participants";
 
 const log = createLogger("interview-sync-actions");
 
@@ -37,6 +47,43 @@ const PROVIDER_LABEL: Record<string, string> = {
   microsoft_teams: "Microsoft Teams",
   jitsi: "Jitsi",
 };
+
+async function isProviderConnected(
+  workspaceId: string,
+  provider: InterviewSyncProvider,
+): Promise<boolean> {
+  switch (provider) {
+    case "google_calendar":
+      return Boolean(await getWorkspaceGCalConfig(workspaceId));
+    case "zoom":
+      return Boolean(await getZoomToken(workspaceId));
+    case "microsoft_teams":
+      return Boolean(await getWorkspaceOutlookConfig(workspaceId));
+    case "jitsi":
+      return Boolean(await getWorkspaceJitsiConfig(workspaceId));
+  }
+}
+
+/**
+ * Why a ledger row must not be retried any more, or null when it may run.
+ * Creating or moving a meeting for an interview that was canceled, completed
+ * or already happened would put a ghost event on someone's calendar.
+ */
+export function syncAbandonReason(input: {
+  operation: "upsert" | "cancel";
+  interviewStatus: string;
+  scheduledAt: Date;
+  now?: Date;
+}): string | null {
+  if (input.operation === "cancel") return null;
+  if (input.interviewStatus !== "scheduled") {
+    return "The interview is no longer scheduled.";
+  }
+  if (input.scheduledAt.getTime() < (input.now ?? new Date()).getTime()) {
+    return "The interview time has already passed.";
+  }
+  return null;
+}
 
 /**
  * Trusted server-side retry seam (cron workers, workflow nodes, the interview
@@ -62,7 +109,6 @@ export async function retryInterviewSyncForWorkspace(input: {
         sync: interviewSyncs,
         interview: interviews,
         candidateEmail: candidates.email,
-        interviewerEmail: authUsers.email,
         companyName: organization.name,
         jobTitle: jobs.title,
       })
@@ -91,7 +137,6 @@ export async function retryInterviewSyncForWorkspace(input: {
         ),
       )
       .innerJoin(organization, eq(organization.id, workspace.id))
-      .leftJoin(authUsers, eq(authUsers.id, interviews.interviewerId))
       .where(
         and(
           eq(interviewSyncs.id, input.syncId),
@@ -100,7 +145,36 @@ export async function retryInterviewSyncForWorkspace(input: {
       )
       .limit(1);
 
-    if (!row) return { success: false, error: t("syncNotFound") };
+    if (!row) {
+      // The row exists but its interview, candidate or job does not any more:
+      // nothing will ever make it succeed.
+      await abandonInterviewSync({
+        workspaceId: workspace.id,
+        syncId: input.syncId,
+        reason: "The interview, candidate or job no longer exists.",
+        database,
+      });
+      return { success: false, error: t("syncNotFound") };
+    }
+
+    const abandonReason =
+      syncAbandonReason({
+        operation: row.sync.operation,
+        interviewStatus: row.interview.status,
+        scheduledAt: row.interview.scheduledAt,
+      }) ??
+      ((await isProviderConnected(workspace.id, row.sync.provider))
+        ? null
+        : "The provider is no longer connected.");
+    if (abandonReason) {
+      await abandonInterviewSync({
+        workspaceId: workspace.id,
+        syncId: input.syncId,
+        reason: abandonReason,
+        database,
+      });
+      return { success: false, error: t("abandoned", { reason: abandonReason }) };
+    }
 
     const workerId = input.workerId ?? `interview-sync-manual:${randomUUID()}`;
     const claimed = await claimInterviewSync({
@@ -117,9 +191,18 @@ export async function retryInterviewSyncForWorkspace(input: {
     }
 
     const { sync, interview } = row;
-    const attendees = [row.candidateEmail, row.interviewerEmail].filter(
-      (email): email is string => Boolean(email),
-    );
+    const attendees = await loadInterviewAttendeeEmails({
+      workspaceId: workspace.id,
+      interviewId: interview.id,
+      candidateEmail: row.candidateEmail,
+      database,
+    });
+    const timeZone = await resolveInterviewZone({
+      workspaceId: workspace.id,
+      kind: "interview.rescheduled",
+      interviewId: interview.id,
+      database,
+    });
     const summary = interview.title ?? interviewTypeTitle(tl, interview.type);
     const providerLabel = PROVIDER_LABEL[sync.provider] ?? sync.provider;
 
@@ -196,12 +279,15 @@ export async function retryInterviewSyncForWorkspace(input: {
             if (interview.gcalEventId) {
               const ok = await updateInterviewGCalEvent({
                 workspaceId: workspace.id,
+                interviewId: interview.id,
                 gcalEventId: interview.gcalEventId,
                 summary,
+                description: interview.candidateMessage ?? "",
                 start: interview.scheduledAt,
                 durationMins: interview.durationMins,
                 attendees: attendees.length > 0 ? attendees : undefined,
-                location: interview.location ?? undefined,
+                location: interview.meetLink ?? interview.location ?? undefined,
+                timeZone,
               });
               return { ok, resourceId: interview.gcalEventId };
             }
@@ -209,12 +295,19 @@ export async function retryInterviewSyncForWorkspace(input: {
               workspaceId: workspace.id,
               interviewId: interview.id,
               summary,
-              description: interview.notes ?? undefined,
+              description: interview.candidateMessage ?? undefined,
               start: interview.scheduledAt,
               durationMins: interview.durationMins,
               attendees: attendees.length > 0 ? attendees : undefined,
-              location: interview.location ?? undefined,
-              mode: interview.mode === "video" ? "video" : undefined,
+              location: interview.meetLink ?? interview.location ?? undefined,
+              // A Zoom/Teams/Jitsi/external interview already has its link:
+              // the event only mirrors it. Meet is created for video
+              // interviews that have no other link.
+              mode:
+                interview.mode === "video" && !interview.meetLink
+                  ? "video"
+                  : undefined,
+              timeZone,
             });
             return providerResult.ok
               ? { ok: true, resourceId: providerResult.eventId, resourceUrl: providerResult.meetLink }

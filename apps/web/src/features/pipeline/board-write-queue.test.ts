@@ -2,15 +2,26 @@ import { describe, expect, it, vi } from "vitest";
 
 import { makeT } from "@/test-support/translator";
 
+const toastMocks = vi.hoisted(() => ({
+  message: vi.fn(),
+  success: vi.fn(),
+  warning: vi.fn(),
+  error: vi.fn(),
+}));
+vi.mock("sonner", () => ({ toast: toastMocks }));
 vi.mock("@/features/pipeline/actions", () => ({
-  bulkMoveApplications: vi.fn(),
-  moveApplicationInPipeline: vi.fn(),
+  bulkMoveApplications: vi.fn(async () => ({ success: true })),
+  emailCandidateStageUpdate: vi.fn(async () => ({ success: true })),
+  moveApplicationInPipeline: vi.fn(async () => ({ success: true })),
   updateApplicationStatus: vi.fn(),
 }));
+import * as actions from "@/features/pipeline/actions";
 
 import {
   BoardWriteQueue,
   boardWriteQueueFor,
+  runBoardWrite,
+  showSettledToast,
 } from "@/features/pipeline/board-write-queue";
 import type {
   BoardOperation,
@@ -169,5 +180,64 @@ describe("BoardWriteQueue", () => {
   it("gives every board for a job the same queue", () => {
     expect(boardWriteQueueFor("job-1")).toBe(boardWriteQueueFor("job-1"));
     expect(boardWriteQueueFor("job-1")).not.toBe(boardWriteQueueFor("job-2"));
+  });
+});
+
+describe("quiet writes", () => {
+  it("never asks the server to email on a board move", async () => {
+    await runBoardWrite(move("op-1", "a"));
+    expect(actions.moveApplicationInPipeline).toHaveBeenCalledWith(
+      expect.objectContaining({ applicationId: "a", notifyCandidate: false }),
+    );
+  });
+
+  it("emails on a bulk move only when the recruiter chose to", async () => {
+    const bulk = {
+      kind: "bulkMove" as const,
+      id: "op-b",
+      workspaceId: "ws-1",
+      subject: "2 applications",
+      issuedAt: "2026-10-28T10:00:00.000Z",
+      applicationIds: ["a", "b"],
+      toStageId: "s-screen",
+      toStageName: "Screening",
+      outcome: "active" as const,
+    };
+    await runBoardWrite(bulk);
+    expect(actions.bulkMoveApplications).toHaveBeenLastCalledWith(
+      expect.objectContaining({ notifyCandidate: false }),
+    );
+    await runBoardWrite({ ...bulk, notifyCandidate: true });
+    expect(actions.bulkMoveApplications).toHaveBeenLastCalledWith(
+      expect.objectContaining({ notifyCandidate: true }),
+    );
+  });
+
+  it("emails the candidate from the toast action, and only then", async () => {
+    showSettledToast({
+      tone: "moved",
+      message: "Moved to Screening",
+      emailAction: {
+        label: "Email candidate",
+        sentMessage: "Update emailed.",
+        failedMessage: "Could not email.",
+        workspaceId: "ws-1",
+        applicationId: "a",
+        stageId: "s-screen",
+      },
+    });
+    expect(actions.emailCandidateStageUpdate).not.toHaveBeenCalled();
+    const [message, options] = toastMocks.message.mock.calls[0];
+    expect(message).toBe("Moved to Screening");
+    expect(options.action.label).toBe("Email candidate");
+
+    options.action.onClick();
+    await flush();
+    expect(actions.emailCandidateStageUpdate).toHaveBeenCalledWith({
+      workspaceId: "ws-1",
+      applicationId: "a",
+      stageId: "s-screen",
+    });
+    expect(toastMocks.success).toHaveBeenCalledWith("Update emailed.");
   });
 });

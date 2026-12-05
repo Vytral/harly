@@ -3,7 +3,7 @@ import type { OAuth2Client } from "google-auth-library";
 
 import { IntegrationHttpError } from "@/features/integrations/health/model";
 
-import { GoogleCalendarFreeBusyError, getFreeBusy } from "./client";
+import { GoogleCalendarFreeBusyError, deleteEvent, getFreeBusy, updateEvent } from "./client";
 
 const client = {
   getAccessToken: async () => ({ token: "ya29.test-access-token" }),
@@ -84,5 +84,41 @@ describe("getFreeBusy", () => {
     expect(error).toMatchObject({ status: 403 });
     expect((error as IntegrationHttpError).reasons).toContain("dailyLimitExceeded");
     expect((error as Error).message.startsWith("Google Calendar API 403: ")).toBe(true);
+  });
+});
+
+describe("deleteEvent", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([404, 410])("treats an event that is already gone (%i) as deleted", async (status) => {
+    vi.stubGlobal("fetch", vi.fn(async () => googleResponse(status, { error: { code: status } })));
+    await expect(deleteEvent(client, "primary", "event-1")).resolves.toBeUndefined();
+  });
+
+  it("still fails on a real error", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => googleResponse(500, "boom")));
+    await expect(deleteEvent(client, "primary", "event-1")).rejects.toBeInstanceOf(IntegrationHttpError);
+  });
+});
+
+describe("updateEvent", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("clears a description or location when an empty one is sent, and asks for a Meet link when told to", async () => {
+    const fetchMock = vi.fn(async () => googleResponse(200, { id: "event-1" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await updateEvent(client, "primary", "event-1", { description: "", location: "", conferenceData: true });
+
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, { body: string }];
+    expect(url).toContain("conferenceDataVersion=1");
+    const body = JSON.parse(init.body) as Record<string, unknown>;
+    expect(body.description).toBe("");
+    expect(body.location).toBe("");
+    expect(body.conferenceData).toMatchObject({ createRequest: { conferenceSolutionKey: { type: "hangoutsMeet" } } });
   });
 });

@@ -23,11 +23,11 @@ concurrency:
   group: release-image-${{ github.ref }}
   cancel-in-progress: false
 
+# Least privilege: the workflow default is read-only. Jobs that push to GHCR
+# (build, image) or write to the repository (release-channel, github-release)
+# declare what they need. No job uses OIDC or artifact attestations.
 permissions:
   contents: read
-  packages: write
-  id-token: write
-  attestations: write
 
 jobs:
   # A tag is not validated by ci.yml, which runs on branches and pull requests.
@@ -73,7 +73,7 @@ jobs:
           if [ "${{ steps.version.outputs.prerelease }}" = "true" ]; then flag="--prerelease"; fi
           node tooling/scripts/changelog-section.mjs CHANGELOG.md "${{ steps.version.outputs.version }}" $flag > /dev/null
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
         with:
           images: ghcr.io/vytral/harly
           labels: |
@@ -92,14 +92,17 @@ jobs:
           - platform: linux/arm64
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
       - id: platform
         run: echo "slug=${PLATFORM//\//-}" >> "$GITHUB_OUTPUT"
         env:
           PLATFORM: ${{ matrix.platform }}
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -109,7 +112,7 @@ jobs:
       # architectures, so nothing installable appears half-built.
       - id: build
         name: Build and push this architecture by digest
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           platforms: ${{ matrix.platform }}
@@ -127,7 +130,7 @@ jobs:
       - name: Install Trivy
         uses: ./.github/actions/install-trivy
       - name: Block HIGH and CRITICAL vulnerabilities before tagging
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         env:
           # Each digest holds one architecture; Trivy otherwise looks for
           # linux/amd64 and cannot find it in the arm64 image.
@@ -161,14 +164,17 @@ jobs:
       version: ${{ needs.prepare.outputs.version }}
       prerelease: ${{ needs.prepare.outputs.prerelease }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: ${{ runner.temp }}/digests
           pattern: digest-*
           merge-multiple: true
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -275,7 +281,7 @@ jobs:
             echo "Merge the release into main before tagging."
             exit 1
           fi
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         if: steps.decide.outputs.owns == 'true'
         with:
           registry: ghcr.io
@@ -309,8 +315,10 @@ jobs:
             release-manifest.json \
             fly.toml \
             render.yaml \
-            .do/app.yaml \
+            .do/deploy.template.yaml \
             deploy/digitalocean/app.template.yaml \
+            deploy/cloudflare/.env.example \
+            deploy/cloudflare-managed/Dockerfile \
             tooling/harly/src/release.ts
           git commit -m "chore(release): publish $RELEASE_VERSION [skip ci]"
 

@@ -45,6 +45,8 @@ export type LegalPageData = {
   content: string;
   /** All published legal page slugs for this workspace , used for footer nav. */
   publishedSlugs: string[];
+  /** The workspace removed Harly branding from candidate-facing pages. */
+  hideHarlyBranding: boolean;
 };
 
 export type LegalIndexData = {
@@ -55,6 +57,8 @@ export type LegalIndexData = {
   websiteUrl: string | null;
   /** Published legal page slugs for this workspace. */
   publishedSlugs: string[];
+  /** The workspace removed Harly branding from candidate-facing pages. */
+  hideHarlyBranding: boolean;
 };
 
 /**
@@ -74,6 +78,7 @@ export async function getLegalIndexData(
       legalPages: workspaceSettings.legalPages,
       primaryColor: workspaceSettings.primaryColor,
       websiteUrl: workspaceSettings.websiteUrl,
+      hideHarlyBranding: workspaceSettings.hideHarlyBranding,
     })
     .from(organization)
     .innerJoin(
@@ -98,6 +103,7 @@ export async function getLegalIndexData(
     primaryColor: (ws.primaryColor as string | null) ?? "#18181b",
     websiteUrl: (ws.websiteUrl as string | null) ?? null,
     publishedSlugs,
+    hideHarlyBranding: ws.hideHarlyBranding,
   };
 }
 
@@ -117,6 +123,7 @@ export async function getLegalPageData(
       legalPages: workspaceSettings.legalPages,
       primaryColor: workspaceSettings.primaryColor,
       websiteUrl: workspaceSettings.websiteUrl,
+      hideHarlyBranding: workspaceSettings.hideHarlyBranding,
     })
     .from(organization)
     .innerJoin(
@@ -147,5 +154,6 @@ export async function getLegalPageData(
     pageSlug,
     content,
     publishedSlugs,
+    hideHarlyBranding: ws.hideHarlyBranding,
   };
 }

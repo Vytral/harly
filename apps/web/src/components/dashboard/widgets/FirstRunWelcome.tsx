@@ -163,9 +163,9 @@ export function FirstRunWelcome({
                 >
                   <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow">
                     {card.done ? (
-                      <Check className="size-4 text-success-olive" strokeWidth={2} />
+                      <Check className="size-4 text-success-olive" />
                     ) : (
-                      <Icon className="size-4 text-near-ink" strokeWidth={1.8} />
+                      <Icon className="size-4 text-near-ink" />
                     )}
                   </span>
                   <span className="min-w-0 flex-1">

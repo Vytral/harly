@@ -7,10 +7,13 @@ import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { JoinWorkspaceButton } from "@/features/workspaces/JoinWorkspaceButton";
 import { getWorkspaceByInviteToken } from "@/features/workspaces/data";
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
 
 type JoinPageProps = {
   params: Promise<{ token: string }>;
 };
+
+export const metadata = NOINDEX_METADATA;
 
 export default async function JoinPage({ params }: JoinPageProps) {
   const t = await getTranslations("accessInvitation");
@@ -77,6 +80,12 @@ export default async function JoinPage({ params }: JoinPageProps) {
                   className="block w-full rounded-lg bg-primary py-3.5 text-center text-sm font-semibold text-primary-foreground transition hover:bg-pine-strong"
                 >
                   {t("signInJoin")}
+                </Link>
+                <Link
+                  href={`/signup?invite=${encodeURIComponent(token)}`}
+                  className="block w-full rounded-lg border border-border py-3.5 text-center text-sm font-semibold text-foreground transition hover:bg-muted"
+                >
+                  {t("createAccountJoin")}
                 </Link>
                 <p className="text-center text-xs text-muted-foreground">
                   {t("signInJoinHelp")}

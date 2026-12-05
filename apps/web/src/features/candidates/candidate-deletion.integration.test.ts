@@ -29,6 +29,10 @@ vi.mock("@/features/workspaces/permissions-server", () => ({
     user: { id: context.userId, email: "deleter@example.test" },
   }),
   requireCandidatePermission: vi.fn().mockResolvedValue(undefined),
+  getRolePolicy: vi.fn().mockResolvedValue({
+    permissions: [],
+    scope: { jobAccess: "all", departments: [], regions: [] },
+  }),
 }));
 vi.mock("@/features/workspaces/context", () => ({
   getWorkspaceContext: async () => ({
@@ -58,6 +62,7 @@ import {
   aiConversations,
   applicationQuestions,
   applications,
+  candidateDemographics,
   candidateFiles,
   candidateMessages,
   candidateNotes,
@@ -76,6 +81,7 @@ import {
   documentVersions,
   documents,
   dsarRequests,
+  interviews,
   evaluationRubrics,
   jobApprovalRequests,
   jobEmbeddings,
@@ -94,12 +100,16 @@ import {
 } from "@harly/db";
 import { and, eq, isNotNull } from "drizzle-orm";
 import { permanentlyDeleteCandidate } from "./data";
+import { recordSelfIdentification } from "@/features/compliance/self-id-store";
 import {
   listOpenJobsForWorkspaceSlug,
   permanentlyDeleteJob,
-  restoreJob,
-  trashJob,
 } from "@/features/jobs/data";
+import {
+  changeJobStatus,
+  restoreTrashedJob,
+  trashJobSafely,
+} from "@/features/jobs/lifecycle";
 import {
   claimDueCandidateDeletionJobs,
   markCandidateDeletionCompleted,
@@ -403,6 +413,23 @@ integration("permanent candidate deletion", () => {
     ).resolves.toHaveLength(0);
   });
 
+  it("erases voluntary self-identification answers with the candidate", async () => {
+    await recordSelfIdentification({
+      workspaceId: context.workspaceId,
+      candidateId,
+      demographics: { gender: "female", ethnicity: "asian", disability: null, veteranStatus: "declined" },
+    });
+    expect(
+      await db.select().from(candidateDemographics).where(eq(candidateDemographics.candidateId, candidateId)),
+    ).toHaveLength(1);
+
+    const result = await permanentlyDeleteCandidate(candidateId, "integration");
+    expect(result.ok).toBe(true);
+    expect(
+      await db.select().from(candidateDemographics).where(eq(candidateDemographics.candidateId, candidateId)),
+    ).toHaveLength(0);
+  });
+
   it("fails closed on storage and can retry idempotently", async () => {
     storageMock.delete.mockRejectedValueOnce(new Error("storage unavailable"));
     await expect(
@@ -461,13 +488,43 @@ integration("permanent candidate deletion", () => {
         (job) => job.id === jobId,
       ),
     ).toBe(true);
-    await expect(trashJob(jobId)).resolves.toMatchObject({ ok: true });
+    const lifecycle = {
+      workspaceId: context.workspaceId,
+      jobId,
+      actor: { userId: null },
+      source: "dashboard",
+    } as const;
+    // A job with a live application cannot be trashed: it would strand it.
+    await expect(trashJobSafely(lifecycle)).resolves.toMatchObject({
+      ok: false,
+      code: "jobHasActiveWork",
+    });
+    // Resolve everything that was alive on the job: applications, offers, interviews.
+    await db
+      .update(applications)
+      .set({ status: "rejected" })
+      .where(eq(applications.jobId, jobId));
+    await db.update(offers).set({ status: "withdrawn" }).where(eq(offers.jobId, jobId));
+    await db
+      .update(interviews)
+      .set({ status: "canceled" })
+      .where(eq(interviews.jobId, jobId));
+    await expect(trashJobSafely(lifecycle)).resolves.toMatchObject({ ok: true });
     expect(
       (await listOpenJobsForWorkspaceSlug(context.workspaceId)).jobs.some(
         (job) => job.id === jobId,
       ),
     ).toBe(false);
-    await expect(restoreJob(jobId)).resolves.toMatchObject({ ok: true });
+    // Restoring brings the job back as a draft; publishing is a separate step.
+    await expect(restoreTrashedJob(lifecycle)).resolves.toMatchObject({ ok: true });
+    expect(
+      (await listOpenJobsForWorkspaceSlug(context.workspaceId)).jobs.some(
+        (job) => job.id === jobId,
+      ),
+    ).toBe(false);
+    await expect(
+      changeJobStatus({ ...lifecycle, status: "open" }),
+    ).resolves.toMatchObject({ ok: true });
     expect(
       (await listOpenJobsForWorkspaceSlug(context.workspaceId)).jobs.some(
         (job) => job.id === jobId,
@@ -478,7 +535,7 @@ integration("permanent candidate deletion", () => {
       ok: false,
       code: "jobNotInTrash",
     });
-    await expect(trashJob(jobId)).resolves.toMatchObject({ ok: true });
+    await expect(trashJobSafely(lifecycle)).resolves.toMatchObject({ ok: true });
     // The application still exists at this point and protects the
     // requisition from destructive deletion.
     await expect(permanentlyDeleteJob(jobId)).resolves.toMatchObject({

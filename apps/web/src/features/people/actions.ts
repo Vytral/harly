@@ -194,12 +194,21 @@ export async function getProfileByUsernameAction(
 ): Promise<ProfileByUsernameResult> {
   // Cross-user directory lookup: members without directory visibility
   // (custom roles without members:read) must not enumerate profiles.
-  await requirePermission("members:read");
+  const context = await requirePermission("members:read");
+
+  // Only active members of THIS workspace are visible: the user table is
+  // global, so without the membership join a username from another workspace
+  // (or a removed/suspended member) would leak name, email and phone.
+  const activeMember = and(
+    eq(schema.member.organizationId, context.organization.id),
+    eq(schema.member.status, "active"),
+  );
 
   const [row] = await db
     .select(PROFILE_COLUMNS)
     .from(schema.user)
-    .where(eq(schema.user.username, username))
+    .innerJoin(schema.member, eq(schema.member.userId, schema.user.id))
+    .where(and(eq(schema.user.username, username), activeMember))
     .limit(1);
 
   if (row) {
@@ -209,7 +218,11 @@ export async function getProfileByUsernameAction(
   const [historyRow] = await db
     .select({ userId: schema.usernameHistory.userId })
     .from(schema.usernameHistory)
-    .where(eq(schema.usernameHistory.oldUsername, username))
+    .innerJoin(
+      schema.member,
+      eq(schema.member.userId, schema.usernameHistory.userId),
+    )
+    .where(and(eq(schema.usernameHistory.oldUsername, username), activeMember))
     .limit(1);
 
   if (!historyRow) {
@@ -229,9 +242,32 @@ export async function getProfileByUsernameAction(
   return { kind: "redirect", username: owner.username };
 }
 
+/**
+ * A teammate's profile by user id, for members without a username (the
+ * directory links them as `/people/<id>`). Same visibility as the username
+ * lookup: `members:read`, and only active members of this workspace.
+ */
+export async function getProfileByIdAction(userId: string): Promise<PersonProfile | null> {
+  const context = await requirePermission("members:read");
+  const [row] = await db
+    .select(PROFILE_COLUMNS)
+    .from(schema.user)
+    .innerJoin(schema.member, eq(schema.member.userId, schema.user.id))
+    .where(
+      and(
+        eq(schema.user.id, userId),
+        eq(schema.member.organizationId, context.organization.id),
+        eq(schema.member.status, "active"),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
 export type PersonRow = {
   id: string;
   name: string;
+  email: string;
   image: string | null;
   jobTitle: string | null;
   username: string | null;
@@ -269,6 +305,7 @@ export async function listPeopleAction(filters?: {
     .select({
       id: schema.user.id,
       name: schema.user.name,
+      email: schema.user.email,
       image: schema.user.image,
       jobTitle: schema.user.jobTitle,
       username: schema.user.username,

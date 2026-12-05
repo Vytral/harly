@@ -5,8 +5,11 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { toast } from "@/lib/notification-island/toast";
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
-import { SsoDuotoneIcon } from "@/components/ui/icons/phosphor";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
+import {
+  LogInIcon,
+} from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { FormFooter } from "@/components/ui/form-footer";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
@@ -122,11 +125,11 @@ export function LoginMethodsCard({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={SsoDuotoneIcon}
+        icon={LogInIcon}
         title={t("title")}
         description={t("description")}
         badge={
-          <StatusPill tone={customize ? "on" : "off"}>
+          <StatusPill tone={customize ? "success" : "neutral"}>
             {customize ? t("selectedCount", { count: activeCount }) : t("autoAll")}
           </StatusPill>
         }
@@ -172,7 +175,7 @@ export function LoginMethodsCard({
                           {methodLabel}
                           {!isConfigured ? (
                             <span className="ml-2 align-middle">
-                              <StatusPill tone="off">{t("notConfigured")}</StatusPill>
+                              <StatusPill tone="neutral">{t("notConfigured")}</StatusPill>
                             </span>
                           ) : null}
                         </>

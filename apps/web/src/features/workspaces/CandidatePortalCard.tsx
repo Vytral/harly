@@ -29,12 +29,12 @@ import type {
   PortalAuthConfig,
   PortalAuthRequirements,
 } from "@/lib/portal-auth-methods-core";
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
 import {
-  IdentificationCardDuotoneIcon,
-  SpinnerIcon,
   CheckIcon,
-} from "@/components/ui/icons/phosphor";
+  LoaderCircleIcon,
+  IdCardIcon,
+} from "lucide-react";
 
 // Inline SVG logos , no external deps
 function GoogleLogo({ className }: { className?: string }) {
@@ -177,7 +177,7 @@ function OAuthProviderSection({
                       disabled={saving || disconnecting}
                     >
                       {disconnecting ? (
-                        <SpinnerIcon className="size-4" />
+                        <LoaderCircleIcon className="size-4 animate-spin" />
                       ) : null}
                       {t("disconnect")}
                     </Button>
@@ -194,7 +194,7 @@ function OAuthProviderSection({
                     onClick={save}
                     disabled={saving || disconnecting || !clientId.trim()}
                   >
-                    {saving ? <SpinnerIcon className="size-4" /> : null}
+                    {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
                     {t("save")}
                   </Button>
                 </>
@@ -283,7 +283,12 @@ export function CandidatePortalCard({
   showHiringTeam: boolean;
 }) {
   const t = useTranslations("features.workspaces.candidatePortalCard");
+  const tMethods = useTranslations("features.workspaces.portalAuthMethodsSection");
   const router = useRouter();
+  // Only the methods that are on, in the order the section below lists them.
+  const enabledMethodTitles = (Object.keys(authConfig) as (keyof PortalAuthConfig)[])
+    .filter((key) => authConfig[key])
+    .map((key) => tMethods(`methods.${key}.title`));
   const [optimisticEnabled, setOptimisticEnabled] = useState(enabled);
   const [optimisticStatus, setOptimisticStatus] = useState(
     showApplicationStatus,
@@ -349,14 +354,10 @@ export function CandidatePortalCard({
       {/* Main card */}
       <Card className="gap-0 overflow-hidden p-0">
         <div className="p-6">
+          {/* The switch is the one state indicator. */}
           <SectionHeader
-            icon={IdentificationCardDuotoneIcon}
+            icon={IdCardIcon}
             title={t("portalTitle")}
-            badge={
-              <StatusPill tone={optimisticEnabled ? "on" : "off"}>
-                {optimisticEnabled ? t("active") : t("disabled")}
-              </StatusPill>
-            }
             description={t("portalDescription")}
             action={
               canEdit ? (
@@ -392,18 +393,18 @@ export function CandidatePortalCard({
 
         </div>
 
-        <div className="grid grid-cols-1 divide-y border-t bg-muted/20 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+        <div className="grid grid-cols-1 divide-y border-t bg-muted/20 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
           <FeatureCell
-            label={t("authenticationLabel")}
-            value={t("authenticationMethods")}
+            label={t("signInMethodsLabel")}
+            value={
+              enabledMethodTitles.length > 0
+                ? enabledMethodTitles.join(" · ")
+                : t("noSignInMethods")
+            }
           />
           <FeatureCell
             label={t("candidateViewsLabel")}
             value={t("candidateViews")}
-          />
-          <FeatureCell
-            label={t("signInMethodsLabel")}
-            value={t("signInMethodsValue")}
           />
         </div>
       </Card>

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
+import { requirePermission } from "@/features/workspaces/permissions-server";
 import { UnsupportedImageError } from "@/lib/image-normalization";
 import {
   normalizeStoredWorkspaceImage,
@@ -19,7 +20,7 @@ const requestSchema = z.object({
 /**
  * Normalize an image a workspace member just uploaded, replacing the original.
  *
- * Workspace sessions only. Candidate portal sessions are not accepted: their
+ * Requires settings:edit (the original is deleted). Workspace sessions only. Candidate portal sessions are not accepted: their
  * uploads share the workspace image area (so a portal caller could name a
  * workspace logo), and candidate erasure tracks recorded avatar URLs, not the
  * upload key, so a retained original would escape erasure.
@@ -39,6 +40,14 @@ export async function POST(request: NextRequest) {
   const keyWorkspaceId = parsed.data.key.match(/^workspaces\/([^/]+)\/images\//)?.[1];
   const workspaceId = context?.organization.id;
   if (!workspaceId || keyWorkspaceId !== workspaceId) {
+    return NextResponse.json({ error: "Forbidden." }, { status: 403 });
+  }
+
+  // The source is deleted after conversion and a key alone does not prove the
+  // caller uploaded it, so only members who manage workspace branding may do this.
+  try {
+    await requirePermission("settings:edit");
+  } catch {
     return NextResponse.json({ error: "Forbidden." }, { status: 403 });
   }
 

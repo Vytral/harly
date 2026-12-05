@@ -3,13 +3,19 @@ import { isPublishableJobDescription, jobReadableText } from "@harly/validators"
 
 import { slugify } from "@/lib/utils";
 import {
+  parseJobComplianceOverrides,
+  type JobComplianceOverrides,
+} from "@/features/compliance/config";
+import { MAX_JOB_OPENINGS } from "./lifecycle-constants";
+import { isValidThroughPast } from "./valid-through";
+import {
   DEFAULT_EVALUATION_MODE,
   EVALUATION_MODES,
   type EvaluationMode,
 } from "@/lib/evaluation/mode";
 import {
   defaultJobApplicationConfig,
-  parseJobApplicationQuestions,
+  parseJobApplicationQuestionsStrict,
   parseJobContentSections,
   parseKeywords,
   parseOfficePhotos,
@@ -31,6 +37,16 @@ const optionalText = z.preprocess(
 );
 
 // Raw string fields (JSON blobs, HTML): FormData.get yields null when absent.
+/** The job's self-identification and notice switches, posted as JSON. Bad input means "follow the workspace". */
+function parseJobComplianceJson(raw: string | undefined): JobComplianceOverrides {
+  if (!raw) return {};
+  try {
+    return parseJobComplianceOverrides(JSON.parse(raw));
+  } catch {
+    return {};
+  }
+}
+
 const optionalRaw = z.preprocess(
   (value) => (value == null ? undefined : value),
   z.string().optional(),
@@ -49,6 +65,11 @@ const optionalSlug = z.preprocess(
     .transform((value) => (value.length > 0 ? slugify(value) : undefined)),
 );
 
+const optionalOpenings = z.preprocess(
+  (value) => (value === "" || value == null ? undefined : value),
+  z.coerce.number().int().min(1).max(MAX_JOB_OPENINGS).default(1),
+);
+
 const optionalDate = z.preprocess(
   (value) => (value === "" || value == null ? undefined : value),
   z.coerce.date().optional(),
@@ -62,6 +83,10 @@ const fieldVisibility = (defaultValue: ApplicationFieldVisibility) =>
         : value,
     z.enum(["required", "optional", "disabled"]),
   );
+
+/** Pay periods a job can advertise. Offers keep their own annual/monthly list. */
+export const JOB_SALARY_PERIODS = ["annual", "monthly", "hourly"] as const;
+export type JobSalaryPeriod = (typeof JOB_SALARY_PERIODS)[number];
 
 export const jobFormSchema = z
   .object({
@@ -96,8 +121,9 @@ export const jobFormSchema = z
     currency: optionalText,
     salaryPeriod: z.preprocess(
       (value) => (value === "" || value == null ? undefined : value),
-      z.enum(["annual", "monthly"]).optional(),
+      z.enum(JOB_SALARY_PERIODS).optional(),
     ),
+    openings: optionalOpenings,
     officeAddress: optionalText,
     jobLocationCountry: optionalText,
     jobLocationRegion: optionalText,
@@ -138,8 +164,20 @@ export const jobFormSchema = z
       defaultJobApplicationConfig.sections.details.coverLetter.visibility,
     ),
     applicationQuestionsJson: optionalRaw,
+    applicationComplianceJson: optionalRaw,
   })
   .superRefine((values, ctx) => {
+    const questionIssues = parseJobApplicationQuestionsStrict(
+      values.applicationQuestionsJson,
+    ).issues;
+    if (questionIssues.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["applicationQuestionsJson"],
+        message: questionIssues[0]!.code,
+      });
+    }
+
     if (
       values.salaryMin != null &&
       values.salaryMax != null &&
@@ -211,8 +249,10 @@ export const jobFormSchema = z
           coverLetter: { visibility: values.applicationCoverLetterVisibility },
         },
       },
-      questions: parseJobApplicationQuestions(values.applicationQuestionsJson),
+      questions: parseJobApplicationQuestionsStrict(values.applicationQuestionsJson).questions,
     };
+    const compliance = parseJobComplianceJson(values.applicationComplianceJson);
+    if (Object.keys(compliance).length > 0) applicationConfig.compliance = compliance;
 
     const boardConfig: JobBoardConfig = {};
 
@@ -239,6 +279,7 @@ export const jobFormSchema = z
       salaryMax: values.salaryMax,
       currency: values.currency,
       salaryPeriod: values.salaryPeriod,
+      openings: values.openings,
       officeAddress: values.officeAddress,
       jobLocationCountry: values.jobLocationCountry?.toUpperCase(),
       jobLocationRegion: values.jobLocationRegion,
@@ -250,25 +291,30 @@ export const jobFormSchema = z
     };
   });
 
+export type PublishBlockerCode = "descriptionRequired" | "validThroughPast";
+
 /**
  * Publish-time requirements. Saving a draft only needs a title; a posting that
- * goes public needs something for candidates to read: a description or at
- * least one filled section. Shared by the form (inline hint), the create /
- * status actions and tests.
+ * goes public needs something for candidates to read (a description or at least
+ * one filled section) and a closing date that is not already behind us. Shared
+ * by the form (inline hint), the lifecycle service, approval and tests.
  */
-export function getPublishBlockers(input: {
-  description?: string | null;
-  contentSections?: unknown;
-}): string[] {
+export function getPublishBlockers(
+  input: {
+    description?: string | null;
+    contentSections?: unknown;
+    validThrough?: Date | null;
+  },
+  now: Date = new Date(),
+): PublishBlockerCode[] {
+  const blockers: PublishBlockerCode[] = [];
   const hasDescription = isPublishableJobDescription(input.description);
   const hasSections = parseJobContentSections(input.contentSections).some(
     (section) => jobReadableText(section.body).length > 0,
   );
-  return hasDescription || hasSections
-    ? []
-    : [
-        "descriptionRequired",
-      ];
+  if (!hasDescription && !hasSections) blockers.push("descriptionRequired");
+  if (isValidThroughPast(input.validThrough, now)) blockers.push("validThroughPast");
+  return blockers;
 }
 
 /**
@@ -277,13 +323,15 @@ export function getPublishBlockers(input: {
  * API. The dashboard form and actions translate the same codes with
  * `jobs.validation` and `jobs.errors`.
  */
-export const PUBLISH_BLOCKER_MESSAGES: Record<string, string> = {
+export const PUBLISH_BLOCKER_MESSAGES: Record<PublishBlockerCode, string> = {
   descriptionRequired:
     "Add a description or fill in at least one section before publishing. You can still save a draft without it.",
+  validThroughPast:
+    "The apply-until date is in the past. Choose a later date before publishing.",
 };
 
 export function publishBlockerMessage(code: string): string {
-  return PUBLISH_BLOCKER_MESSAGES[code] ?? code;
+  return (PUBLISH_BLOCKER_MESSAGES as Record<string, string>)[code] ?? code;
 }
 
 export const jobStatusSchema = z.enum(["draft", "open", "closed"]);

@@ -27,7 +27,26 @@ describe("buildQuestionAnswerRows", () => {
         workspaceId: "00000000-0000-0000-0000-000000000002",
         questionId: "00000000-0000-0000-0000-000000000003",
         answer: "https://example.com",
+        questionLabel: "Portfolio",
+        questionType: "url",
       },
     ]);
+  });
+
+  it("snapshots the wording the candidate saw on every answer row", () => {
+    const [row] = buildQuestionAnswerRows({
+      applicationId: "a",
+      workspaceId: "w",
+      questions: [
+        { id: "why", label: "Why do you want this job?", type: "textarea", required: false, dbId: "q1" },
+      ],
+      answers: { why: "  The team  " },
+    });
+
+    expect(row).toMatchObject({
+      answer: "The team",
+      questionLabel: "Why do you want this job?",
+      questionType: "textarea",
+    });
   });
 });

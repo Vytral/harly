@@ -82,8 +82,33 @@ describe("candidate origin: directory", () => {
     expect(origin).toEqual({ kind: "candidates", filters: { q: "a".repeat(100) } });
   });
 
-  it("never carries an application for directory rows", () => {
-    expect(candidateNavigationParams(DIRECTORY_ORIGIN, APP).toString()).toBe("");
+  it("keeps unfiltered directory links bare unless a row stands for one application", () => {
+    expect(candidateNavigationParams(DIRECTORY_ORIGIN).toString()).toBe("");
+    const href = candidateHref(CANDIDATE, directoryOrigin({ status: "rejected" }), APP);
+    expect(href).toBe(`/dashboard/candidates/${CANDIDATE}?from=candidates&status=rejected&application=${APP}`);
+    expect(parseHref(href).nav.applicationId).toBe(APP);
+  });
+
+  it("opens the profile on a tab when asked", () => {
+    expect(candidateHref(CANDIDATE, DIRECTORY_ORIGIN, APP, "communication")).toBe(
+      `/dashboard/candidates/${CANDIDATE}?application=${APP}&tab=communication`,
+    );
+  });
+});
+
+describe("candidate origin: board filters", () => {
+  it("carries the board's status and hide-empty filters through the profile and Back", () => {
+    const origin = pipelineOrigin({ jobId: JOB, view: "board", q: "ana", status: "rejected", hideEmpty: true });
+    const href = candidateHref(CANDIDATE, origin, APP);
+    const { nav } = parseHref(href);
+    expect(nav.origin).toEqual(origin);
+    expect(originHref(nav.origin)).toBe(
+      `/dashboard/pipeline?jobId=${JOB}&view=board&q=ana&status=rejected&hideEmpty=1`,
+    );
+  });
+
+  it("ignores an unknown board status", () => {
+    expect(pipelineOrigin({ jobId: JOB, status: "banana" })).toEqual({ kind: "pipeline", jobId: JOB });
   });
 });
 

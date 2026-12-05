@@ -14,7 +14,7 @@ import type { DeliveryLogPage, DeliveryLogRow } from "@/features/email-outbox/se
 import { OUTBOX_FILTERS, type OutboxFilter } from "@/features/email-outbox/describe";
 import { cn } from "@/lib/utils";
 
-const STATUS_KEYS = ["pending", "processing", "sent", "failed", "cancelled"] as const;
+const STATUS_KEYS = ["pending", "processing", "sent", "failed", "cancelled", "bounced", "complained"] as const;
 type StatusKey = (typeof STATUS_KEYS)[number];
 
 function isStatusKey(value: string): value is StatusKey {
@@ -113,7 +113,7 @@ export function DeliveryLog({ initial }: { initial: DeliveryLogPage }) {
                 <th className="py-2 pr-3 font-medium">{t("columns.status")}</th>
                 <th className="py-2 pr-3 font-medium">{t("columns.attempts")}</th>
                 <th className="py-2 pr-3 font-medium">{t("columns.lastError")}</th>
-                <th className="py-2 pr-3 font-medium">{t("columns.nextRetry")}</th>
+                <th className="py-2 pr-3 font-medium">{t("columns.nextAttempt")}</th>
                 <th className="py-2 pr-3 font-medium">{t("columns.sent")}</th>
                 <th className="py-2 font-medium"><span className="sr-only">{t("columns.actions")}</span></th>
               </tr>
@@ -127,14 +127,14 @@ export function DeliveryLog({ initial }: { initial: DeliveryLogPage }) {
                     <div className="text-xs text-muted-foreground">{row.summary}</div>
                   </td>
                   <td className="py-2 pr-3 break-all">{row.recipient ?? "—"}</td>
-                  <td className={cn("py-2 pr-3", row.status === "failed" && "text-destructive")}>
+                  <td className={cn("py-2 pr-3", (row.status === "failed" || row.status === "bounced" || row.status === "complained") && "text-destructive")}>
                     {isStatusKey(row.status) ? t(`statuses.${row.status}`) : row.status}
                   </td>
                   <td className="py-2 pr-3">{row.attempts}</td>
                   <td className="py-2 pr-3 max-w-[220px] break-words text-muted-foreground">
                     {row.lastError ?? "—"}
                   </td>
-                  <td className="py-2 pr-3 whitespace-nowrap">{formatTime(row.nextRetryAt, locale)}</td>
+                  <td className="py-2 pr-3 whitespace-nowrap">{formatTime(row.nextRetryAt ?? row.sendAt, locale)}</td>
                   <td className="py-2 pr-3 whitespace-nowrap">{formatTime(row.sentAt, locale)}</td>
                   <td className="py-2 whitespace-nowrap">
                     {row.canRetry ? (

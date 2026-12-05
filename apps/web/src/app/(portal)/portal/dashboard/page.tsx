@@ -18,10 +18,10 @@ import { PortalEmptyState } from "@/features/portal/PortalEmptyState";
 import { PortalProfileCompletionCard } from "@/features/portal/PortalProfileCompletionCard";
 import { getPortalProfileCompletion } from "@/features/portal/profile-completion";
 import { listPortalApplications } from "@/features/portal/applications-data";
-import { portalApplicationProgress } from "@/features/portal/application-progress";
+import { candidateVisibleStageId, portalApplicationProgress } from "@/features/portal/application-progress";
 import { PortalApplicationRow } from "@/features/portal/PortalApplicationRow";
 import { PortalNextStep, type PortalNextStepData } from "@/features/portal/PortalNextStep";
-import { formatEnumLabel } from "@/lib/format";
+import { interviewTypeTitle } from "@/features/interviews/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +44,7 @@ export default async function PortalDashboardPage() {
         description: workspaceSettings.description,
         websiteUrl: workspaceSettings.websiteUrl,
         showStatus: workspaceSettings.portalShowApplicationStatus,
+        showHiringTeam: workspaceSettings.portalShowHiringTeam,
       })
       .from(workspaceSettings)
       .where(eq(workspaceSettings.organizationId, session.workspaceId))
@@ -71,6 +72,7 @@ export default async function PortalDashboardPage() {
   ]);
 
   const showStages = settings?.showStatus !== false;
+  const showHiringTeam = settings?.showHiringTeam === true;
   const orgName = org?.name ?? t("companyFallback");
   const applications = await listPortalApplications({
     workspaceId: session.workspaceId,
@@ -83,7 +85,7 @@ export default async function PortalDashboardPage() {
   const scans = await Promise.all(
     active.map(async (application) => {
       const [interviews, offer, requests] = await Promise.all([
-        getPortalApplicationInterviews(application.id),
+        getPortalApplicationInterviews(application.id, { showHiringTeam }),
         getPortalApplicationOffer({
           applicationId: application.id,
           candidateId: session.candidateId,
@@ -100,7 +102,8 @@ export default async function PortalDashboardPage() {
   );
 
   const now = new Date();
-  const nextStep = pickNextStep(scans, now);
+  const tInterviews = await getTranslations("labels.interviews");
+  const nextStep = pickNextStep(scans, now, (type) => interviewTypeTitle(tInterviews, type));
   const primary = applications.find((a) => a.status === "active") ?? applications[0] ?? null;
 
   // Everyone the candidate has met or will meet, across open applications.
@@ -118,7 +121,12 @@ export default async function PortalDashboardPage() {
     ? (() => {
         const progress = portalApplicationProgress({
           stages: primary.stages,
-          currentStageId: primary.currentStageId,
+          currentStageId: candidateVisibleStageId({
+            stages: primary.stages,
+            currentStageId: primary.currentStageId,
+            status: primary.status,
+            offerShown: primary.offerShown,
+          }),
           status: primary.status,
           showStages,
           orgName,
@@ -271,10 +279,14 @@ type Scan = {
 };
 
 /** Priority: an offer to sign, then documents to upload, then the soonest interview. */
-function pickNextStep(scans: Scan[], now: Date): PortalNextStepData | null {
+function pickNextStep(
+  scans: Scan[],
+  now: Date,
+  typeTitle: (type: string) => string,
+): PortalNextStepData | null {
   for (const { application, offer } of scans) {
     if (offer?.status === "sent" && !(offer.expiresAt && offer.expiresAt <= now)) {
-      return { kind: "offer", applicationId: application.id, jobTitle: application.jobTitle, offerTitle: offer.title };
+      return { kind: "offer", applicationId: application.id, jobTitle: application.jobTitle, offerTitle: offer.title, requiresSignature: offer.signing !== "none" };
     }
   }
   for (const { application, requests } of scans) {
@@ -294,6 +306,6 @@ function pickNextStep(scans: Scan[], now: Date): PortalNextStepData | null {
     kind: "interview",
     applicationId: scan.application.id,
     jobTitle: scan.application.jobTitle,
-    interview: { ...interview, title: interview.title ?? formatEnumLabel(interview.type) },
+    interview: { ...interview, title: interview.title ?? typeTitle(interview.type) },
   };
 }

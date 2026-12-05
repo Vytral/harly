@@ -10,11 +10,13 @@ import { db, savedSignatures, workspaceSettings } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { storage } from "@/lib/storage";
+import { deleteStorageObjects } from "./storage-cleanup";
+import { pngDimensionsAllowed } from "./png-dimensions";
 import {
-  serverVectorExtractor,
   validateVectorSaveInput,
   verifyVectorPayload,
 } from "./signature-vector";
+import { serverVectorExtractor } from "./signature-vector-server";
 
 const MAX_SIGNATURE_BYTES = 500 * 1024;
 const PNG_HEADER = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -42,6 +44,9 @@ function decodePng(input: string, t: ServerTranslator) {
   if (bytes.length <= 0 || bytes.length > MAX_SIGNATURE_BYTES || !bytes.subarray(0, 8).equals(PNG_HEADER)) {
     throw new Error(t("signatureTooLarge"));
   }
+  // Declared pixel size, read from IHDR: a tiny file can still expand to a huge
+  // bitmap when it is later decoded for signing.
+  if (!pngDimensionsAllowed(bytes)) throw new Error(t("invalidImage"));
   return bytes;
 }
 
@@ -157,6 +162,6 @@ export async function deleteSavedSignature(input: { id: string }) {
     .limit(1);
   if (!signature) return { ok: false, error: t("notFound") };
   await db.update(savedSignatures).set({ deletedAt: new Date() }).where(eq(savedSignatures.id, parsed.data.id));
-  await storage.delete(signature.storageKey).catch(() => undefined);
+  await deleteStorageObjects([signature.storageKey], { savedSignatureId: parsed.data.id });
   return { ok: true };
 }

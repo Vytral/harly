@@ -1,5 +1,6 @@
 import "server-only";
 
+import { formatMailbox } from "@/lib/email/display-name";
 import { and, eq } from "drizzle-orm";
 
 import { db, memberSenderIdentity, user } from "@harly/db";
@@ -98,5 +99,5 @@ export async function resolveSenderFromOverride(
   if (!identity) return config;
 
   const displayName = identity.displayName ?? identity.userName;
-  return { ...config, from: `${displayName} <${identity.localPart}@${domain}>` };
+  return { ...config, from: formatMailbox(displayName, `${identity.localPart}@${domain}`) };
 }

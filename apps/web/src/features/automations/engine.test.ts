@@ -251,6 +251,7 @@ function getActionHandlerImpl(type: string) {
 }
 vi.mock("./registry", () => ({
   getActionHandler: vi.fn(getActionHandlerImpl),
+  targetFromTrigger: () => ({}),
 }));
 vi.mock("./runtime/operational-policy", () => ({
   reserveExternalActionPolicy: policyMocks.reserveExternalActionPolicy,
@@ -259,18 +260,27 @@ vi.mock("./runtime/operational-policy", () => ({
     policyMocks.withWorkspaceAutomationEffectPermit,
 }));
 
-vi.mock("@/features/workspaces/permissions-server", () => ({
-  getRolePermissions: vi.fn().mockResolvedValue(["candidates:edit", "candidates:move"]),
+// The shared runtime permission check (active membership + role permissions)
+// is covered by runtime/workflow-permissions.test.ts; here it is a stub.
+const permissionMocks = vi.hoisted(() => ({
+  held: ["candidates:edit", "candidates:move"] as string[],
+  scope: { ok: true } as { ok: true } | { ok: false; reason: string },
 }));
-vi.mock("@/features/workspaces/permissions", () => ({
-  roleIsAllPowerful: vi.fn((role: string) => role === "owner"),
+vi.mock("./runtime/workflow-permissions", () => ({
+  actorHasPermission: vi.fn(
+    async (_db: unknown, _workspaceId: string, _actor: string, permission: string) =>
+      permissionMocks.held.includes(permission)
+        ? { ok: true }
+        : { ok: false, reason: `Workflow creator lacks the \`${permission}\` permission.` },
+  ),
+  actorCanActOnRecords: vi.fn(async () => permissionMocks.scope),
+  recordIdsFromConfig: () => ({}),
 }));
 vi.mock("@/features/workspaces/context", () => ({ getWorkspaceContext: vi.fn() }));
 
 import { runWorkflow } from "./engine";
 import { loadConditionContext } from "./conditions";
 import { getActionHandler } from "./registry";
-import { getRolePermissions } from "@/features/workspaces/permissions-server";
 import { db } from "@harly/db";
 
 const baseRun = {
@@ -338,10 +348,32 @@ describe("workflow engine — end-to-end", () => {
         value: await effect(),
       }),
     );
-    (getRolePermissions as ReturnType<typeof vi.fn>).mockResolvedValue([
-      "candidates:edit",
-      "candidates:move",
-    ]);
+    permissionMocks.held = ["candidates:edit", "candidates:move"];
+    permissionMocks.scope = { ok: true };
+  });
+
+  it("refuses every action on a record outside the creator's role scope, before the handler runs", async () => {
+    permissionMocks.scope = {
+      ok: false,
+      reason: "Workflow creator's role is not allowed to act on this application.",
+    };
+    const handler = getActionHandlerImpl("add_note");
+    vi.mocked(getActionHandler).mockReturnValue(handler as never);
+    setDefinition({
+      conditions: [],
+      actions: [{ type: "add_note", config: { body: "private" } }],
+    });
+    vi.mocked(loadConditionContext).mockResolvedValue(ctxWith({ experienceYears: 1 }));
+
+    const outcome = await runWorkflow("run-1");
+
+    expect(outcome.status).toBe("failed");
+    expect(handler?.run).not.toHaveBeenCalled();
+    expect(dbState.steps[0]).toMatchObject({
+      actionType: "add_note",
+      status: "failed",
+      errorCode: "actor_out_of_scope",
+    });
   });
 
   it("skips the run when conditions do not match (records no steps)", async () => {

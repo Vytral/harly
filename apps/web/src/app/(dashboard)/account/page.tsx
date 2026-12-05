@@ -34,13 +34,8 @@ export default async function AccountPage() {
       : false;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageTitle title={t("title")} />
-      <LanguageSelector />
-      <EmailLanguagePreference
-        initialValue={profile?.preferredEmailLocale ?? null}
-        demoLocked={demoLocked}
-      />
       <AccountSettingsPanel
         demoLocked={demoLocked}
         user={{
@@ -67,6 +62,15 @@ export default async function AccountPage() {
           <>
             <TwoFactorCard enabled={twoFactorEnabled} />
             <PasskeysCard initialPasskeys={userPasskeys} demoLocked={demoLocked} />
+          </>
+        }
+        preferencesSlot={
+          <>
+            <LanguageSelector />
+            <EmailLanguagePreference
+              initialValue={profile?.preferredEmailLocale ?? null}
+              demoLocked={demoLocked}
+            />
           </>
         }
         sessions={sessions}

@@ -4,6 +4,7 @@ import { embed, cosineSimilarity as aiCosineSimilarity } from "ai";
 import { createOpenAI } from "@ai-sdk/openai";
 
 import { assertSafeAiBaseUrl } from "@/lib/ai/base-url";
+import { safeAiFetch } from "@/lib/ai/safe-fetch";
 import { getProvider, type AiModelConfig } from "@/lib/ai/providers";
 
 /**
@@ -24,7 +25,7 @@ export function supportsEmbeddings(
 /** Embed a single piece of text. Caps input to keep cost and latency bounded. */
 export async function embedText(config: AiModelConfig, text: string): Promise<number[]> {
   assertSafeAiBaseUrl(config.provider, config.baseUrl);
-  const openai = createOpenAI({ apiKey: config.apiKey, baseURL: config.baseUrl });
+  const openai = createOpenAI({ apiKey: config.apiKey, baseURL: config.baseUrl, fetch: safeAiFetch });
   const { embedding } = await embed({
     model: openai.embeddingModel(EMBEDDING_MODEL_ID),
     value: text.slice(0, 8000),

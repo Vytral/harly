@@ -2,6 +2,7 @@ import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
 import {
   ensureRealtimeListener,
   formatSseEvent,
+  openWorkersRealtimeStream,
   subscribeRealtime,
 } from "@/server/events/realtime";
 import { recordSseConnection, recordSseEvent } from "@/server/observability/metrics";
@@ -16,6 +17,9 @@ export async function GET(): Promise<Response> {
   if (!context) {
     return Response.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  const workersStream = await openWorkersRealtimeStream(context.organization.id);
+  if (workersStream) return workersStream;
 
   await ensureRealtimeListener();
 

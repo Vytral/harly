@@ -31,11 +31,11 @@ import { StatCell } from "@/features/workspaces/settings-ui";
 import { SlackLogo } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  GearSixIcon,
-  PaperPlaneDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  CircleAlertIcon,
+  LoaderCircleIcon,
+  SendIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -52,7 +52,7 @@ export function SlackConnectPanel({
   events,
   canEdit,
   workspaceId,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
@@ -61,7 +61,7 @@ export function SlackConnectPanel({
   events: EventOption[];
   canEdit: boolean;
   workspaceId: string;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.slackConnectPanel");
@@ -71,7 +71,7 @@ export function SlackConnectPanel({
   const [togglePending, startToggle] = useTransition();
   const [disconnecting, startDisconnect] = useTransition();
 
-  const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "on" : "off") : "neutral");
+  const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "success" : "neutral") : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected
     ? status.enabled
       ? t("connected")
@@ -118,7 +118,7 @@ export function SlackConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={SlackLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Slack"
         description={description}
         statusLabel={statusLabel}
@@ -132,7 +132,7 @@ export function SlackConnectPanel({
                   onClick={() => setOpen((v) => !v)}
                   aria-expanded={open}
                 >
-                  <GearSixIcon className="size-4" />
+                  <SettingsIcon className="size-4" />
                   {open ? t("hideSettings") : t("manage")}
                 </Button>
                 <label className="flex h-9 items-center gap-2 rounded-[var(--radius-btn)] border border-mist-border bg-pure-snow px-3 text-sm">
@@ -154,24 +154,20 @@ export function SlackConnectPanel({
                   {t("addToSlack")}
                 </a>
               </Button>
-            ) : (
-              <Button
-                onClick={() => setOpen((v) => !v)}
-                disabled={!status.encryptionReady}
-                aria-expanded={open}
-              >
+            ) : status.encryptionReady ? (
+              <Button onClick={() => setOpen((v) => !v)} aria-expanded={open}>
                 <SlackLogo className="size-4" />
                 {t("setUp")}
               </Button>
-            )
+            ) : null
           ) : null
         }
       />
       {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
 
       {!status.encryptionReady && !isConnected ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+        <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionKeyMissing", {
               code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
@@ -279,7 +275,7 @@ function SlackCredentialsForm({ onSaved }: { onSaved: () => void }) {
           href="https://api.slack.com/apps"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-pine transition-colors hover:text-pine-strong"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-near-ink transition-colors hover:text-near-ink-hover"
         >
           {t("slackApps")}
           <ArrowUpRightIcon className="size-3.5" />
@@ -351,7 +347,7 @@ function SlackCredentialsForm({ onSaved }: { onSaved: () => void }) {
           onClick={save}
           disabled={saving || !clientId.trim() || !clientSecret.trim()}
         >
-          {saving ? <SpinnerIcon className="size-4" /> : null}
+          {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
           {t("saveCredentials")}
         </Button>
       </div>
@@ -485,7 +481,7 @@ function SlackConfigForm({
               onClick={loadChannels}
               disabled={loadingChannels}
             >
-              {loadingChannels ? <SpinnerIcon className="size-4" /> : null}
+              {loadingChannels ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
               {t("loadChannels")}
             </Button>
           ) : (
@@ -503,7 +499,7 @@ function SlackConfigForm({
                     className={cn(
                       "flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm transition-colors",
                       channelId === ch.id
-                        ? "bg-sage font-medium text-sage-ink"
+                        ? "bg-sage-wash font-medium text-sage-ink"
                         : "hover:bg-muted",
                     )}
                   >
@@ -535,7 +531,7 @@ function SlackConfigForm({
                 className={cn(
                   "rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-colors",
                   selected.includes(event.value)
-                    ? "border-pine/40 bg-sage/50 text-sage-ink"
+                    ? "border-near-ink/40 bg-sage-wash/50 text-sage-ink"
                     : "bg-card text-muted-foreground hover:border-foreground/15 hover:text-foreground",
                 )}
               >
@@ -563,7 +559,7 @@ function SlackConfigForm({
           onClick={onDisconnect}
           disabled={disconnecting}
         >
-          {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
+          {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
           {t("disconnect")}
         </Button>
         <div className="flex items-center gap-2">
@@ -574,14 +570,14 @@ function SlackConfigForm({
             disabled={testing || !status.channelId}
           >
             {testing ? (
-              <SpinnerIcon className="size-4" />
+              <LoaderCircleIcon className="size-4 animate-spin" />
             ) : (
-              <PaperPlaneDuotoneIcon className="size-4" />
+              <SendIcon className="size-4" />
             )}
             {t("sendTest")}
           </Button>
           <Button onClick={save} disabled={saving || !channelId}>
-            {saving ? <SpinnerIcon className="size-4" /> : null}
+            {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
             {t("save")}
           </Button>
         </div>
@@ -596,7 +592,7 @@ function SlackConfigForm({
             </p>
           </div>
           <Button variant="outline" size="sm" onClick={loadDeliveries} disabled={loadingDeliveries}>
-            {loadingDeliveries ? <SpinnerIcon className="size-3.5" /> : null}
+            {loadingDeliveries ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
             {t("loadHistory")}
           </Button>
         </div>
@@ -621,7 +617,7 @@ function SlackConfigForm({
                 </div>
                 {delivery.status === "dead_letter" || delivery.status === "failed" ? (
                   <Button size="sm" variant="outline" onClick={() => replay(delivery.id)} disabled={replaying === delivery.id}>
-                    {replaying === delivery.id ? <SpinnerIcon className="size-3.5" /> : null}
+                    {replaying === delivery.id ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
                     {t("replay")}
                   </Button>
                 ) : null}

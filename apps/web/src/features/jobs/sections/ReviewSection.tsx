@@ -1,9 +1,11 @@
 import { CheckCircle2, Rocket } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useEnumLabels } from "@/lib/enum-labels";
 import type { Job } from "@harly/db";
 
 import type { HiringTeamMember, WorkspaceMemberOption } from "../hiring-team-data";
 import { JobHiringTeam } from "../JobHiringTeam";
+import { NewJobTeamPicker } from "../NewJobTeamPicker";
 import { PublicJobPreview } from "../PublicJobPreview";
 import { SemanticMatchPanel } from "@/features/matching/SemanticMatchPanel";
 
@@ -17,6 +19,8 @@ export function ReviewSection({
   workspaceMembers,
   aiConfigured,
   candidatePoolCount,
+  newJobTeam,
+  boardBase,
 }: {
   job?: Job;
   title: string;
@@ -27,13 +31,13 @@ export function ReviewSection({
   workspaceMembers?: WorkspaceMemberOption[];
   aiConfigured?: boolean;
   candidatePoolCount?: number;
+  /** Who can be added to a job that is being created; undefined hides the picker. */
+  newJobTeam?: { members: WorkspaceMemberOption[]; currentUserId: string };
+  /** Public board base of the workspace; absent when no career page exists yet. */
+  boardBase?: string;
 }) {
   const t = useTranslations("jobs.review");
-  const workplaceLabels: Record<string, string> = {
-    remote: t("remote"),
-    hybrid: t("hybrid"),
-    onsite: t("onsite"),
-  };
+  const labels = useEnumLabels();
   return (
     <div data-section="review" className="space-y-5">
       <div className="rounded-[var(--radius-card)] bg-card p-5 shadow-[var(--shadow-card)]">
@@ -46,7 +50,7 @@ export function ReviewSection({
               {title || t("newJob")}
             </p>
             <p className="mt-0.5 text-sm text-soft-ink">
-              {workplaceLabels[workplace] ?? workplace}
+              {labels.workplaceType(workplace)}
               {job ? ` · ${t("readyToSave")}` : ` · ${t("readyTo", { action: submitLabel.toLowerCase() })}`}
             </p>
           </div>
@@ -63,11 +67,20 @@ export function ReviewSection({
                 aiConfigured={Boolean(aiConfigured)}
                 candidatePoolCount={candidatePoolCount ?? 0}
               />
-              <PublicJobPreview slug={job.slug} />
+              {boardBase !== undefined && job.status === "open" ? (
+                <PublicJobPreview slug={job.slug} boardBase={boardBase} />
+              ) : null}
             </>
           ) : null}
         </>
       ) : (
+        <>
+          {newJobTeam ? (
+            <NewJobTeamPicker
+              members={newJobTeam.members}
+              currentUserId={newJobTeam.currentUserId}
+            />
+          ) : null}
         <div className="flex flex-col items-center gap-2 rounded-[var(--radius-card)] bg-card p-8 text-center shadow-[var(--shadow-card)]">
           <span className="flex size-10 items-center justify-center rounded-full bg-card-inset text-soft-ink">
             <Rocket className="size-5" />
@@ -77,6 +90,7 @@ export function ReviewSection({
             {t("publishFirst")}
           </p>
         </div>
+        </>
       )}
     </div>
   );

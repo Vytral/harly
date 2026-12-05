@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import type { Route } from "next";
@@ -11,46 +12,37 @@ import {
   Folder,
   Mail,
   MessageSquare,
-  Plus,
 } from "lucide-react";
 
 import { AiScoreCard } from "@/features/candidates/AiScoreCard";
 import { CandidateDetailsPanel } from "@/features/candidates/CandidateDetailsPanel";
-import { EmailDrawer } from "@/features/candidates/EmailDrawer";
-import { EvaluationDrawer } from "@/features/candidates/EvaluationDrawer";
+import { EmailDrawer, toComposerTemplates } from "@/features/candidates/EmailDrawer";
+import { EvaluationDialog } from "@/features/candidates/EvaluationDialog";
 import { NoteForm } from "@/features/candidates/NoteForm";
-import { ScheduleDrawer } from "@/features/candidates/ScheduleDrawer";
+import { ScheduleDialog } from "@/features/candidates/ScheduleDialog";
 import { GenerateDocumentDialog } from "@/features/documents/GenerateDocumentDialog";
 import { OffersPanel } from "@/features/offers/OffersPanel";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { focusFirst } from "@/features/candidates/application-focus";
+import {
+  isProfileTab,
+  PORTAL_ACCESS_ANCHOR,
+  PROFILE_TAB_PARAM,
+  writeProfileTab,
+  type ProfileTab,
+} from "@/features/candidates/profile-tab";
+
 import { ActivityTimeline } from "./candidate-profile/ActivityTimeline";
 import { ConversationThread } from "./candidate-profile/ConversationThread";
+import { groupIntoConversations } from "./candidate-profile/conversation";
 import { InterviewCard } from "./candidate-profile/InterviewCard";
 import { CandidatePortalAccessCard } from "@/features/portal/CandidatePortalAccessCard";
 import { PrivacyRequestCard } from "./candidate-profile/PrivacyRequestCard";
 import { ScorecardList } from "./candidate-profile/ScorecardList";
 import { EmptySection, TabCount } from "./candidate-profile/shared";
-import type {
-  CandidateMessage,
-  CandidateProfileTabsProps,
-} from "./candidate-profile/types";
-
-/** Groups a flat message list into threads, oldest message first inside each. */
-function groupIntoConversations(messages: CandidateMessage[]) {
-  const threads = messages.reduce((groups, message) => {
-    const key = message.threadId ?? `legacy:${message.id}`;
-    const group = groups.get(key) ?? [];
-    group.push(message);
-    groups.set(key, group);
-    return groups;
-  }, new Map<string, CandidateMessage[]>());
-
-  return Array.from(threads.values()).map((group) =>
-    group.sort((a, b) => a.createdAt.localeCompare(b.createdAt)),
-  );
-}
+import type { CandidateProfileTabsProps } from "./candidate-profile/types";
 
 export function CandidateProfileTabs({
   candidateId,
@@ -62,16 +54,18 @@ export function CandidateProfileTabs({
   candidateLinkedinUrl,
   candidateGithubUrl,
   candidateWebsiteUrl,
+  candidateAvatarUrl = null,
   candidateSummary,
   candidateEducationEntries,
   candidateExperienceEntries,
-  stageName,
+  focusedApplicationId,
   applications,
   notes,
   files,
   relatedDocuments,
   activity,
   scorecards,
+  hiddenScorecardCount,
   messages,
   interviews,
   members,
@@ -83,26 +77,55 @@ export function CandidateProfileTabs({
   emailTemplates = [],
   emailTemplateValues = {},
   scheduleApplications,
+  gatesByApplication,
+  now,
   scheduleMembers,
   scheduleCal,
   currentUserId,
+  canModerateNotes,
   privacyRequests = [],
   canFulfilErasure = false,
+  canCollaborate = true,
 }: CandidateProfileTabsProps) {
   const t = useTranslations("candidates.profileTabs");
-  const showOffers = offerAccess
+  const mayViewOffers = offerAccess
     ? offerAccess.canManage || offerAccess.canDecide
     : true;
-  const [tab, setTab] = useState("profile");
+  // The tab is in the URL (?tab=), so a link and the decision bar can land on it.
+  const searchParams = useSearchParams();
+  const urlTab = searchParams.get(PROFILE_TAB_PARAM);
+  const tab: ProfileTab = isProfileTab(urlTab) ? urlTab : "profile";
+  function changeTab(next: string) {
+    if (isProfileTab(next)) writeProfileTab(next);
+  }
   const [generateOpen, setGenerateOpen] = useState(false);
   const conversations = groupIntoConversations(messages);
-  const jobOptions = applications.map((application) => ({
+  const composerTemplates = toComposerTemplates(emailTemplates, emailTemplateValues);
+  // The application in focus leads every per-application control on the tabs.
+  const orderedApplications = focusFirst(
+    applications,
+    focusedApplicationId,
+    (application) => application.id,
+  );
+  const jobOptions = orderedApplications.map((application) => ({
     id: application.id,
     jobTitle: application.jobTitle,
   }));
+  const focusedApplication = orderedApplications[0] ?? null;
+  const focusedGates = focusedApplication
+    ? (gatesByApplication[focusedApplication.id] ?? null)
+    : null;
+  // Offers belong to the offer step: the tab appears once an offer exists or
+  // the application in focus has reached an Offer-kind stage.
+  const showOffers = mayViewOffers && (offers.length > 0 || Boolean(focusedGates?.offersTab));
+  // "New offer" lists only applications an offer may be created for now.
+  const offerApplications = jobOptions.filter(
+    (application) => gatesByApplication[application.id]?.createOffer.state === "allowed",
+  );
+  const maySchedule = focusedGates?.scheduleInterview.state === "allowed";
 
   return (
-    <Tabs value={tab} onValueChange={setTab}>
+    <Tabs id="candidate-profile-tabs" value={tab} onValueChange={changeTab}>
       {/*
         Flat, exclusive tabs, one module per tab (DESIGN.md , Candidate Focus:
         complex-workspace exception). Each tab is its own independent
@@ -112,10 +135,7 @@ export function CandidateProfileTabs({
         tabs keep each module reachable in one click and scoped to its own
         content.
       */}
-      <TabsList
-        variant="line"
-        className="w-full justify-start gap-5 overflow-x-auto border-b border-hairline text-sm [&>button]:flex-none [&>button]:px-0.5"
-      >
+      <TabsList>
         <TabsTrigger value="profile">{t("profile")}</TabsTrigger>
         <TabsTrigger value="interviews">
           {t("interviews")}
@@ -153,14 +173,15 @@ export function CandidateProfileTabs({
           applications={jobOptions}
           evaluations={aiEvaluations}
           aiConfigured={aiConfigured}
+          canGenerate={canCollaborate}
           variant="condensed"
-          onViewDetailsAction={() => setTab("evaluation")}
+          onViewDetailsAction={() => changeTab("evaluation")}
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] bg-card px-5 py-4 shadow-[var(--shadow-card)]">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-near-ink">{t("documents")}</p>
-            <p className="text-[13px] text-soft-ink">
+            <h2 className="text-title font-semibold text-near-ink">{t("documents")}</h2>
+            <p className="text-small text-soft-ink">
               {t("documentsDescription", { name: candidateName })}
             </p>
           </div>
@@ -177,17 +198,12 @@ export function CandidateProfileTabs({
             </Button>
           </div>
         </div>
-        <GenerateDocumentDialog
-          open={generateOpen}
-          onOpenChange={setGenerateOpen}
-          candidate={{ id: candidateId, name: candidateName }}
-        />
 
         <CandidateDetailsPanel
           candidateId={candidateId}
           workspaceId={workspaceId}
           files={files}
-          applications={applications}
+          applications={orderedApplications}
           email={candidateEmail}
           phone={candidatePhone}
           address={candidateAddress}
@@ -198,27 +214,30 @@ export function CandidateProfileTabs({
           educationEntries={candidateEducationEntries}
           experienceEntries={candidateExperienceEntries}
         />
+
       </TabsContent>
 
       {/* ── Interviews ── */}
       <TabsContent value="interviews" className="mt-4 space-y-3">
+        {maySchedule ? (
         <div className="flex justify-end">
-          <ScheduleDrawer
+          <ScheduleDialog
             candidateId={candidateId}
             workspaceId={workspaceId}
             candidateName={candidateName}
+            candidateAvatarUrl={candidateAvatarUrl}
             candidateEmail={candidateEmail}
             applications={scheduleApplications}
             members={scheduleMembers}
             cal={scheduleCal}
             trigger={
-              <Button size="sm">
-                <Plus className="size-4" />
+              <Button size="sm" variant="outline">
                 {t("scheduleInterview")}
               </Button>
             }
           />
         </div>
+        ) : null}
         {interviews.length === 0 ? (
           <EmptySection
             icon={CalendarClock}
@@ -236,6 +255,7 @@ export function CandidateProfileTabs({
                 members={scheduleMembers}
                 currentUserId={currentUserId}
                 aiConfigured={aiConfigured}
+                now={now}
               />
             ))}
           </div>
@@ -250,12 +270,12 @@ export function CandidateProfileTabs({
             workspaceId={workspaceId}
             email={candidateEmail}
             name={candidateName}
+            avatarUrl={candidateAvatarUrl}
             templates={emailTemplates}
             templateValues={emailTemplateValues}
             aiConfigured={aiConfigured}
             trigger={
-              <Button size="sm">
-                <Mail className="size-4" />
+              <Button size="sm" variant="outline">
                 {t("newMessage")}
               </Button>
             }
@@ -273,36 +293,36 @@ export function CandidateProfileTabs({
               <ConversationThread
                 key={conversation[0]!.threadId ?? `legacy:${conversation[0]!.id}`}
                 conversation={conversation}
-                candidateId={candidateId}
                 candidateName={candidateName}
+                candidateAvatarUrl={candidateAvatarUrl}
                 candidateEmail={candidateEmail}
-                workspaceId={workspaceId}
                 aiConfigured={aiConfigured}
+                templates={composerTemplates}
               />
             ))}
           </div>
         )}
       </TabsContent>
 
-      {/* ── Evaluation: automatic evaluation + scorecards ── */}
+      {/* ── Evaluation: the team's feedback first, the automatic evaluation below ── */}
       <TabsContent value="evaluation" className="mt-4 space-y-4">
-        <AiScoreCard
-          applications={jobOptions}
-          evaluations={aiEvaluations}
-          aiConfigured={aiConfigured}
-        />
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">
             {scorecards.length === 0
               ? t("noEvaluations")
               : t("evaluationCount", { count: scorecards.length })}
           </p>
-          {applications[0] ? (
-            <EvaluationDrawer
+          {focusedApplication ? (
+            <EvaluationDialog
               candidateId={candidateId}
               workspaceId={workspaceId}
-              applicationId={applications[0].id}
-              stageName={stageName}
+              applicationId={focusedApplication.id}
+              stageName={focusedApplication.currentStageName}
+              subject={{
+                name: candidateName,
+                avatarUrl: candidateAvatarUrl,
+                jobTitle: focusedApplication.jobTitle,
+              }}
               trigger={
                 <Button size="sm">
                   <ClipboardCheck className="size-4" />
@@ -317,7 +337,16 @@ export function CandidateProfileTabs({
             </Button>
           )}
         </div>
-        <ScorecardList scorecards={scorecards} />
+        <ScorecardList
+          scorecards={scorecards}
+          hiddenCount={hiddenScorecardCount}
+        />
+        <AiScoreCard
+          applications={jobOptions}
+          evaluations={aiEvaluations}
+          aiConfigured={aiConfigured}
+          canGenerate={canCollaborate}
+        />
       </TabsContent>
 
       {/* ── Offers ── */}
@@ -326,9 +355,14 @@ export function CandidateProfileTabs({
         <OffersPanel
           offers={offers}
           access={offerAccess}
-          applications={jobOptions}
+          applications={offerApplications}
           documents={relatedDocuments}
           offerSignatureChannel={offerSignatureChannel}
+          subject={{
+            name: candidateName,
+            avatarUrl: candidateAvatarUrl,
+            stageName: focusedApplication?.currentStageName ?? null,
+          }}
         />
       </TabsContent>
       ) : null}
@@ -337,25 +371,32 @@ export function CandidateProfileTabs({
       <TabsContent value="activity" className="mt-4 space-y-4">
         {/* Notes always on top so the form is reachable without scrolling */}
         <div>
-          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <h3 className="mb-3 text-small font-semibold text-near-ink">
             {t("notesAndComments")}
-          </p>
+          </h3>
           <NoteForm
             candidateId={candidateId}
             workspaceId={workspaceId}
             initialNotes={notes}
             members={members}
+            currentUserId={currentUserId}
+            canModerateNotes={canModerateNotes}
           />
         </div>
 
-        <CandidatePortalAccessCard candidateId={candidateId} />
+        <div id={PORTAL_ACCESS_ANCHOR} className="scroll-mt-24">
+          <CandidatePortalAccessCard candidateId={candidateId} />
+        </div>
 
         {activity.length > 0 ? (
           <div>
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <h3 className="mb-3 text-small font-semibold text-near-ink">
               {t("timeline")}
-            </p>
-            <ActivityTimeline activity={activity} />
+            </h3>
+            <ActivityTimeline
+              activity={activity}
+              candidate={{ name: candidateName, avatarUrl: candidateAvatarUrl }}
+            />
           </div>
         ) : null}
 
@@ -399,6 +440,11 @@ export function CandidateProfileTabs({
           </div>
         </TabsContent>
       ) : null}
+      <GenerateDocumentDialog
+        open={generateOpen}
+        onOpenChange={setGenerateOpen}
+        candidate={{ id: candidateId, name: candidateName }}
+      />
     </Tabs>
   );
 }

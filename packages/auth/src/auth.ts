@@ -18,15 +18,26 @@ import {
   type EmailProviderConfig,
   type SendEmailOptions,
 } from "@harly/emails";
-import { decryptSecret, isEncryptionConfigured } from "./crypto-adapter";
+import {
+  decryptSecret,
+  encryptionKeyStatus,
+  isEncryptionConfigured,
+} from "./crypto-adapter";
 import { loadHarlyConfig } from "@harly/config";
-import { authorizeUserCreation, setupClaimCookieName } from "./setup";
+import {
+  INVITATION_ID_HEADER,
+  INVITE_LINK_HEADER,
+  authorizeUserCreation,
+  setupClaimCookieName,
+} from "./setup";
 import {
   buildResetPasswordAuthMessage,
   buildStaffMagicLinkAuthMessage,
   resolveAuthRecipientEmailLocale,
 } from "./auth-logic";
-import { demoGuardMiddleware } from "./demo-guard";
+import { createAuthMiddleware } from "better-auth/api";
+import { demoGuardHandler } from "./demo-guard";
+import { assertLoginNotLocked, trackLoginOutcome } from "./login-throttle";
 
 const config = loadHarlyConfig(
   process.env.NEXT_PHASE === "phase-production-build"
@@ -38,14 +49,17 @@ const allowConsoleAuthEmailFallback =
   process.env.NODE_ENV !== "production" &&
   process.env.AUTH_EMAIL_CONSOLE_FALLBACK === "true";
 
-if (
-  process.env.NODE_ENV === "production" &&
-  (!process.env.AI_ENCRYPTION_KEY ||
-    process.env.AI_ENCRYPTION_KEY.trim() === "")
-) {
-  console.warn(
-    "[Harly] AI_ENCRYPTION_KEY is not set — OAuth provider secrets, mailbox credentials, and AI provider keys cannot be encrypted at rest. Set AI_ENCRYPTION_KEY before configuring those integrations.",
-  );
+if (process.env.NODE_ENV === "production") {
+  // Without AI_ENCRYPTION_KEY, secrets are encrypted with a key derived from
+  // BETTER_AUTH_SECRET; only a malformed key or no secret at all is a problem.
+  const encryption = encryptionKeyStatus();
+  if (!encryption.available) {
+    console.warn(
+      encryption.reason === "invalid"
+        ? "[Harly] AI_ENCRYPTION_KEY is not a base64-encoded 32-byte key — OAuth provider secrets, mailbox credentials and AI provider keys cannot be stored. Fix it (openssl rand -base64 32) or remove it to use the key derived from BETTER_AUTH_SECRET."
+        : "[Harly] No encryption key — OAuth provider secrets, mailbox credentials and AI provider keys cannot be stored. Set BETTER_AUTH_SECRET.",
+    );
+  }
 }
 
 /**
@@ -380,21 +394,44 @@ export const auth = betterAuth({
   // shared demo account before they run. No-op unless DEMO_MODE=true, so normal
   // installs are unaffected. See ./demo-guard for the blocked path list.
   hooks: {
-    before: demoGuardMiddleware,
+    before: createAuthMiddleware(async (ctx) => {
+      await demoGuardHandler(ctx);
+      await assertLoginNotLocked({ path: ctx.path, body: ctx.body });
+    }),
+    // Per-account failed-login counter (see ./login-throttle).
+    after: createAuthMiddleware(async (ctx) => {
+      await trackLoginOutcome({
+        path: ctx.path,
+        body: ctx.body,
+        returned: ctx.context.returned,
+      });
+    }),
   },
   databaseHooks: {
     user: {
       create: {
         before: async (newUser, context) => {
-          await authorizeUserCreation({
+          const outcome = await authorizeUserCreation({
             email: newUser.email,
+            emailVerified: newUser.emailVerified === true,
+            invitationId:
+              context?.headers?.get(INVITATION_ID_HEADER) ??
+              context?.request?.headers.get(INVITATION_ID_HEADER),
             claimId: context?.getCookie(setupClaimCookieName(appUrl)),
+            inviteLinkToken:
+              context?.headers?.get(INVITE_LINK_HEADER) ??
+              context?.request?.headers.get(INVITE_LINK_HEADER),
             allowSsoProvisioning:
               context?.path === "/sign-in/sso" ||
               context?.path?.startsWith("/sso/callback/") === true ||
               context?.path?.startsWith("/sso/saml2/") === true,
           });
-          return { data: newUser };
+          // The emailed invitation id proves mailbox control.
+          return {
+            data: outcome?.verifiedByInvitation
+              ? { ...newUser, emailVerified: true }
+              : newUser,
+          };
         },
       },
     },

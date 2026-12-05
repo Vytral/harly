@@ -3,11 +3,15 @@
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { Search } from "lucide-react";
 
 import { JobStatusBadge } from "@/components/ui/StatusBadge";
-import { JobActionsMenu } from "@/features/jobs/JobActionsMenu";
+import {
+  JobActionsMenu,
+  type JobActionsPermissions,
+} from "@/features/jobs/JobActionsMenu";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,10 +25,12 @@ import {
 } from "@/components/ui/human-table";
 import { ShortDate } from "@/lib/date-hydration";
 import { JobIdentity } from "@/features/jobs/JobIdentity";
+import { canonicalDepartments, departmentKey } from "@/features/jobs/department";
 import {
-  formatEmploymentType,
-  formatWorkplaceType,
-} from "@/lib/format";
+  EMPLOYMENT_TYPES,
+  WORKPLACE_TYPES,
+  useEnumLabels,
+} from "@/lib/enum-labels";
 
 export type JobRow = {
   id: string;
@@ -37,25 +43,33 @@ export type JobRow = {
   status: "draft" | "open" | "closed";
   applicants: number;
   activeApplicants: number;
+  hiredApplicants: number;
   newApplicants: number;
+  openings: number;
   createdAt: Date;
 };
 
 type SortKey = "recent" | "oldest" | "applicants" | "title";
 
-function uniqueSorted(values: (string | null)[]) {
-  return Array.from(
-    new Set(values.filter((v): v is string => Boolean(v && v.trim()))),
-  ).sort((a, b) => a.localeCompare(b));
-}
 
 const STATUS_OPTIONS = ["draft", "open", "closed"];
-const EMPLOYMENT_OPTIONS = ["full_time", "part_time", "contract", "internship"];
-const WORKPLACE_OPTIONS = ["remote", "hybrid", "onsite"];
+const EMPLOYMENT_OPTIONS: string[] = [...EMPLOYMENT_TYPES];
+const WORKPLACE_OPTIONS: string[] = [...WORKPLACE_TYPES];
 
 const SORT_OPTIONS = ["recent", "oldest", "applicants", "title"];
-export function JobsTable({ jobs }: { jobs: JobRow[] }) {
+export function JobsTable({
+  jobs,
+  boardBase,
+  permissions,
+}: {
+  jobs: JobRow[];
+  /** Public board base of the workspace (`getPublicBoardBase`). */
+  boardBase: string;
+  permissions: JobActionsPermissions;
+}) {
   const t = useTranslations("jobs.table");
+  const labels = useEnumLabels();
+  const router = useRouter();
   const statusLabels = { draft: t("draft"), open: t("open"), closed: t("closed") };
   const sortLabels = { recent: t("mostRecent"), oldest: t("oldest"), applicants: t("mostApplicants"), title: t("titleAZ") };
   const [query, setQuery] = useState("");
@@ -65,8 +79,9 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
   const [workplace, setWorkplace] = useState(FILTER_ALL);
   const [sortKey, setSortKey] = useState<SortKey>("recent");
 
+  // "Engineering" and "engineering" are one department.
   const departments = useMemo(
-    () => uniqueSorted(jobs.map((j) => j.department)),
+    () => canonicalDepartments(jobs.map((j) => j.department)),
     [jobs],
   );
 
@@ -81,7 +96,7 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
         if (!haystack.includes(q)) return false;
       }
       if (status !== FILTER_ALL && j.status !== status) return false;
-      if (dept !== FILTER_ALL && j.department !== dept) return false;
+      if (dept !== FILTER_ALL && departmentKey(j.department) !== departmentKey(dept)) return false;
       if (employment !== FILTER_ALL && j.employmentType !== employment)
         return false;
       if (workplace !== FILTER_ALL && j.workplaceType !== workplace) return false;
@@ -145,7 +160,7 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
           onChange={setEmployment}
           options={EMPLOYMENT_OPTIONS}
           labelMap={Object.fromEntries(
-            EMPLOYMENT_OPTIONS.map((o) => [o, formatEmploymentType(o)]),
+            EMPLOYMENT_OPTIONS.map((o) => [o, labels.employmentType(o)]),
           )}
         />
         <FilterPill
@@ -154,7 +169,7 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
           onChange={setWorkplace}
           options={WORKPLACE_OPTIONS}
           labelMap={Object.fromEntries(
-            WORKPLACE_OPTIONS.map((o) => [o, formatWorkplaceType(o)]),
+            WORKPLACE_OPTIONS.map((o) => [o, labels.workplaceType(o)]),
           )}
         />
         <FilterPill
@@ -196,7 +211,7 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
           </HumanTableHead>
           <tbody>
             {filtered.map((job) => (
-              <Tr key={job.id}>
+              <Tr key={job.id} onActivate={() => router.push(`/dashboard/jobs/${job.id}` as Route)}>
                 <Td className="min-w-56">
                   <Link
                     href={`/dashboard/jobs/${job.id}` as Route}
@@ -213,9 +228,9 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
                   <ShortDate value={job.createdAt} />
                 </Td>
                 <Td className="hidden whitespace-nowrap text-[13px] text-soft-ink sm:table-cell">
-                  {formatEmploymentType(job.employmentType)}
-                  <span className="mx-1 text-quiet-mist" aria-hidden="true">·</span>
-                  {formatWorkplaceType(job.workplaceType)}
+                  {[labels.employmentType(job.employmentType), labels.distinctWorkplace(job)]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </Td>
                 <Td className="whitespace-nowrap">
                   {job.activeApplicants > 0 ? (
@@ -242,12 +257,23 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
                     {job.activeApplicants}/{job.applicants}
                     <span className="sr-only">{t("candidatesActive")}</span>
                   </span>
+                  <span className="ml-2 text-[12px] tabular-nums text-soft-ink">
+                    {t("hired", { hired: job.hiredApplicants, openings: job.openings })}
+                  </span>
                 </Td>
                 <Td>
                   <JobStatusBadge status={job.status} />
                 </Td>
                 <Td className="w-12 text-right">
-                  <JobActionsMenu jobId={job.id} slug={job.slug} />
+                  <JobActionsMenu
+                    jobId={job.id}
+                    slug={job.slug}
+                    jobTitle={job.title}
+                    status={job.status}
+                    boardBase={boardBase}
+                    activeApplications={job.activeApplicants}
+                    permissions={permissions}
+                  />
                 </Td>
               </Tr>
             ))}

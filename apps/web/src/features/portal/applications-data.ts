@@ -1,8 +1,16 @@
 import "server-only";
 
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 
-import { applications, candidates, db, effectiveStageKind, jobStages, jobs } from "@harly/db";
+import {
+  applications,
+  candidates,
+  db,
+  effectiveStageKind,
+  jobStages,
+  jobs,
+  offers,
+} from "@harly/db";
 import type { PortalApplicationStatus, PortalStage } from "./application-progress";
 
 export type PortalApplicationSummary = {
@@ -16,6 +24,8 @@ export type PortalApplicationSummary = {
   jobLocation: string | null;
   currentStageId: string | null;
   stages: PortalStage[];
+  /** An offer reached the candidate (sent, answered or expired). */
+  offerShown: boolean;
 };
 
 /**
@@ -40,6 +50,12 @@ export async function listPortalApplications(input: {
       jobDepartment: jobs.department,
       jobLocation: jobs.location,
       currentStageId: applications.currentStageId,
+      offerShown: sql<boolean>`exists (
+        select 1 from ${offers}
+        where ${offers.workspaceId} = ${input.workspaceId}
+          and ${offers.applicationId} = ${applications.id}
+          and ${offers.status} in ('sent', 'accepted', 'declined', 'expired')
+      )`,
     })
     .from(applications)
     .innerJoin(
@@ -79,6 +95,7 @@ export async function listPortalJobStages(jobIds: string[]): Promise<Map<string,
     .select({
       id: jobStages.id,
       name: jobStages.name,
+      publicName: jobStages.publicName,
       order: jobStages.order,
       kind: jobStages.kind,
       jobId: jobStages.jobId,
@@ -86,11 +103,13 @@ export async function listPortalJobStages(jobIds: string[]): Promise<Map<string,
     .from(jobStages)
     .where(and(inArray(jobStages.jobId, jobIds), isNull(jobStages.archivedAt)))
     .orderBy(asc(jobStages.order));
-  for (const { jobId, kind, ...stage } of stageRows) {
-    const effective = effectiveStageKind({ kind, name: stage.name });
+  for (const { jobId, kind, publicName, name, id, order } of stageRows) {
+    const effective = effectiveStageKind({ kind, name });
     if (effective === "rejected" || effective === "withdrawn") continue;
     const list = stagesByJob.get(jobId) ?? [];
-    list.push(stage);
+    // Internal working names never reach a candidate: the portal labels a
+    // step by its public name or by what the stage means (`candidateSteps`).
+    list.push({ id, order, kind: effective, publicName: publicName?.trim() || null });
     stagesByJob.set(jobId, list);
   }
   return stagesByJob;

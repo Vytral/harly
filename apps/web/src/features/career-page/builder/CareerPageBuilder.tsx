@@ -13,8 +13,21 @@ import { UnsavedChangesDialog } from "@/components/focus-mode/UnsavedChangesDial
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { PreviewFrame, PREVIEW_DEVICE_WIDTH, type PreviewDevice } from "@/components/preview/PreviewFrame";
 import { saveCareerPageConfigAction } from "@/features/career-page/actions";
-import { CAREER_PRESETS, type CareerPageConfig, type CareerTemplate } from "@/features/career-page/config";
+import {
+  CAREER_PRESETS,
+  type CareerPageConfig,
+  type CareerTemplate,
+  type PresetCopy,
+} from "@/features/career-page/config";
+import type { Locale } from "@/i18n/config";
+import { CareerPreviewLocale } from "@/features/career-page/CareerPreviewLocale";
+import type { CareerPreviewMessages } from "@/features/career-page/preview-messages";
 import { CareerPageRender } from "@/features/career-page/CareerPageRender";
+import {
+  publicBoardPath,
+  staffBoardPreviewHref,
+  type PublicBoardBase,
+} from "@/lib/public-board-urls";
 
 import type { BuilderSection, BuilderWorkspace, Job } from "./types";
 import { BuilderTopBar, type PublishState } from "./BuilderTopBar";
@@ -42,11 +55,20 @@ const DEVICES = [
 export function CareerPageBuilder({
   initialConfig,
   workspace,
+  boardBase,
+  presetCopies,
+  previewMessages,
   jobs,
   availableLegalPages = [],
 }: {
   initialConfig: CareerPageConfig;
   workspace: BuilderWorkspace;
+  /** Public board base (`getPublicBoardBase`): `""` when this workspace is served at the site root. */
+  boardBase: PublicBoardBase;
+  /** Seed text per language (preset-copy.ts), so new and reset pages start in the site language. */
+  presetCopies: Record<Locale, PresetCopy>;
+  /** Career-page messages per language: the preview renders in the site language. */
+  previewMessages: Record<Locale, CareerPreviewMessages>;
   jobs: Job[];
   availableLegalPages?: string[];
 }) {
@@ -56,7 +78,9 @@ export function CareerPageBuilder({
   // preset can be published as-is (what you see is what goes live).
   const [neverPublished, setNeverPublished] = useState(initialConfig.template === "");
   const [config, setConfig] = useState<CareerPageConfig>(() =>
-    initialConfig.template === "" ? CAREER_PRESETS.minimal() : initialConfig,
+    initialConfig.template === ""
+      ? CAREER_PRESETS.minimal(presetCopies[initialConfig.language], initialConfig.language)
+      : initialConfig,
   );
   const [published, setPublished] = useState(() => JSON.stringify(initialConfig));
   const [activeSection, setActiveSection] = useState<BuilderSection>("template");
@@ -163,7 +187,9 @@ export function CareerPageBuilder({
   const handlePreviewLink = useCallback(
     (href: string) => {
       const url = new URL(href);
-      const isBoard = url.origin === window.location.origin && url.pathname.startsWith(`/board/${workspace.slug}`);
+      const isBoard =
+        url.origin === window.location.origin &&
+        (boardBase === "" || url.pathname === boardBase || url.pathname.startsWith(`${boardBase}/`));
       toast(isBoard ? t("linkInactive") : t("externalLinkDisabled"), {
         description: isBoard ? t("jobPageNewTab") : url.host,
         action: {
@@ -172,12 +198,11 @@ export function CareerPageBuilder({
         },
       });
     },
-    [workspace.slug, t],
+    [boardBase, t],
   );
 
   const state: PublishState = publishing ? "publishing" : neverPublished ? "never" : dirty ? "dirty" : "live";
   const panelProps = { config, update, workspace };
-  const boardPath = `/board/${workspace.slug}`;
 
   return (
     <>
@@ -193,7 +218,7 @@ export function CareerPageBuilder({
               setActiveSection("template");
               setMobileView("edit");
             }}
-            boardUrl={boardPath}
+            boardUrl={staffBoardPreviewHref(boardBase)}
           />
         }
       >
@@ -235,6 +260,8 @@ export function CareerPageBuilder({
                 {activeSection === "template" && (
                   <TemplatePanel
                     config={config}
+                    presetCopy={presetCopies[config.language]}
+                    onLanguageChange={(language) => update((draft) => void (draft.language = language))}
                     onTemplateChange={handleTemplateChange}
                     onReset={replaceConfig}
                   />
@@ -246,7 +273,7 @@ export function CareerPageBuilder({
                 {activeSection === "footer" && (
                   <FooterPanel config={config} update={update} availableLegalPages={availableLegalPages} />
                 )}
-                {activeSection === "discovery" && <DiscoveryPanel {...panelProps} boardPath={boardPath} />}
+                {activeSection === "discovery" && <DiscoveryPanel {...panelProps} boardPath={publicBoardPath(boardBase)} />}
               </div>
             </FieldErrorsContext.Provider>
           </div>
@@ -297,12 +324,14 @@ export function CareerPageBuilder({
                 background={config.theme.background}
                 onLinkClick={handlePreviewLink}
               >
-                <CareerPageRender
-                  config={config}
-                  workspace={workspace}
-                  jobs={jobs}
-                  boardRoot={boardPath}
-                />
+                <CareerPreviewLocale locale={config.language} messages={previewMessages[config.language]}>
+                  <CareerPageRender
+                    config={config}
+                    workspace={workspace}
+                    jobs={jobs}
+                    boardRoot={boardBase}
+                  />
+                </CareerPreviewLocale>
               </PreviewFrame>
             </div>
           </div>

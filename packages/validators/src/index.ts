@@ -23,6 +23,22 @@ export const optionalTrimmedString = z
   .transform((value) => (typeof value === "string" ? value.trim() : ""))
   .transform((value) => (value.length > 0 ? value : undefined));
 
+/**
+ * True for an absolute URL that uses http or https. Candidate profile links are
+ * rendered as clickable links, so schemes such as `javascript:`, `data:` or
+ * `ftp:` must never be stored.
+ */
+export function isHttpUrl(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const protocol = new URL(value).protocol;
+  return protocol === "http:" || protocol === "https:";
+}
+
+/** The one schema for a required http(s) URL (candidate profile links). */
+export const httpUrlSchema = z
+  .url({ protocol: /^https?$/, message: "URL must use http or https." })
+  .max(2048);
+
 export const optionalHttpsUrlSchema = optionalTrimmedString.refine(
   (value) => !value || (URL.canParse(value) && value.startsWith("https://")),
   "URL must use HTTPS.",
@@ -77,7 +93,7 @@ const candidateEducationEntrySchema = z.object({
   description: z.string().trim().max(20_000).nullable().default(null),
 });
 
-const candidateExperienceEntrySchema = z.object({
+export const candidateExperienceEntrySchema = z.object({
   id: z.string().trim().min(1).max(120),
   company: z.string().trim().min(1).max(500),
   title: z.string().trim().min(1).max(500),
@@ -88,41 +104,52 @@ const candidateExperienceEntrySchema = z.object({
   description: z.string().trim().max(20_000).nullable().default(null),
 });
 
-function refineJobSalary(
-  values: {
-    salaryMin?: number | null;
-    salaryMax?: number | null;
-    currency?: string | null;
-    salaryPeriod?: "annual" | "monthly" | null;
-  },
-  ctx: z.RefinementCtx,
-) {
+type JobSalaryValues = {
+  salaryMin?: number | null;
+  salaryMax?: number | null;
+  currency?: string | null;
+  salaryPeriod?: "annual" | "monthly" | "hourly" | string | null;
+};
+
+/**
+ * The salary rules for a job as plain issues, so they can run against a full
+ * record (for example an existing job merged with a partial update) and not
+ * only against the fields of one request body.
+ */
+export function jobSalaryIssues(
+  values: JobSalaryValues,
+): { path: "salaryMax" | "currency" | "salaryPeriod"; message: string }[] {
+  const issues: { path: "salaryMax" | "currency" | "salaryPeriod"; message: string }[] = [];
   if (
     values.salaryMin != null &&
     values.salaryMax != null &&
     values.salaryMin > values.salaryMax
   ) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["salaryMax"],
+    issues.push({
+      path: "salaryMax",
       message:
         "Maximum salary must be greater than or equal to minimum salary.",
     });
   }
   const hasAmount = values.salaryMin != null || values.salaryMax != null;
   if (hasAmount && !values.currency) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["currency"],
+    issues.push({
+      path: "currency",
       message: "Currency is required when a salary amount is specified.",
     });
   }
   if (hasAmount && !values.salaryPeriod) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["salaryPeriod"],
+    issues.push({
+      path: "salaryPeriod",
       message: "Pay period is required when a salary amount is specified.",
     });
+  }
+  return issues;
+}
+
+function refineJobSalary(values: JobSalaryValues, ctx: z.RefinementCtx) {
+  for (const issue of jobSalaryIssues(values)) {
+    ctx.addIssue({ code: "custom", path: [issue.path], message: issue.message });
   }
 }
 
@@ -141,7 +168,9 @@ const jobFields = z.object({
   salaryMin: z.number().int().nonnegative().nullish(),
   salaryMax: z.number().int().nonnegative().nullish(),
   currency: z.string().trim().max(8).nullish(),
-  salaryPeriod: z.enum(["annual", "monthly"]).nullish(),
+  salaryPeriod: z.enum(["annual", "monthly", "hourly"]).nullish(),
+  /** How many hires fill the job; it closes itself when that many are hired. */
+  openings: z.number().int().min(1).max(500).optional(),
 });
 
 export function jobReadableText(html?: string | null): string {
@@ -187,9 +216,9 @@ export const candidateCreateSchema = z.object({
   location: nullableString,
   headline: nullableString,
   summary: nullableString,
-  linkedinUrl: z.url().nullish(),
-  githubUrl: z.url().nullish(),
-  websiteUrl: z.url().nullish(),
+  linkedinUrl: httpUrlSchema.nullish(),
+  githubUrl: httpUrlSchema.nullish(),
+  websiteUrl: httpUrlSchema.nullish(),
   educationEntries: z.array(candidateEducationEntrySchema).max(100).nullish(),
   experienceEntries: z.array(candidateExperienceEntrySchema).max(100).nullish(),
 });
@@ -200,7 +229,45 @@ export const applicationCreateSchema = z.object({
   candidateId: z.uuid(),
   source: z.string().trim().min(1).max(60).optional(),
 });
-export const applicationMoveSchema = z.object({ toStageId: z.uuid() });
+/**
+ * Optional decision for `POST /applications/{id}/reject`, and for a move into a
+ * rejected stage. Every field has a default so existing integrations keep
+ * working: reason `other`; `sendEmail` true when rejecting directly and false
+ * when a stage move rejects.
+ */
+export const applicationRejectSchema = z.object({
+  reasonCode: z.string().trim().min(1).max(64).optional(),
+  note: z.string().trim().max(2000).optional(),
+  sendEmail: z.boolean().optional(),
+  templateId: z.uuid().nullable().optional(),
+  /**
+   * Hold the rejection email back this many hours so the decision can still be
+   * undone (0 sends at once). Same values as the dashboard's rejection dialog.
+   */
+  emailDelayHours: z
+    .union([z.literal(0), z.literal(1), z.literal(4), z.literal(24), z.literal(72)])
+    .optional(),
+});
+/**
+ * Why a candidate is hired without an accepted offer. Hiring needs an accepted
+ * offer on the application; with this reason the hire goes ahead and the reason
+ * is recorded in the timeline and the `application.hired` webhook.
+ */
+export const hireWithoutOfferReasonSchema = z.string().trim().min(1).max(500);
+/** Optional body of `POST /applications/{id}/hire`. */
+export const applicationHireSchema = z.object({
+  withoutOfferReason: hireWithoutOfferReasonSchema.optional(),
+});
+export const applicationMoveSchema = z.object({
+  toStageId: z.uuid(),
+  rejection: applicationRejectSchema.optional(),
+  /** For a destination of kind `hired`: see {@link applicationHireSchema}. */
+  withoutOfferReason: hireWithoutOfferReasonSchema.optional(),
+});
+/** The one editable field of an application: who owns it. Null clears the owner. */
+export const applicationUpdateSchema = z.object({
+  ownerId: z.string().min(1).max(200).nullable(),
+});
 export const applicationBulkCreateSchema = z.object({
   jobId: z.uuid(),
   candidateIds: z.array(z.uuid()).min(1).max(100),
@@ -241,21 +308,37 @@ export const candidateFileConfirmSchema = z.object({
   contentHash: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
 });
 
-export const interviewCreateSchema = z.object({
-  candidateId: z.uuid(),
-  applicationId: z.uuid(),
+const interviewShape = {
   type: z.enum(["screening", "culture_fit", "technical", "onsite", "final"]),
   mode: z.enum(["video", "phone", "onsite"]),
   scheduledAt: z.iso.datetime(),
-  durationMins: z.number().int().min(5).max(480).default(45),
+  durationMins: z.number().int().min(5).max(480),
+  /** The lead interviewer. */
   interviewerId: nullableString,
+  /** Additional interviewers: one interview, one candidate invitation. */
+  panelIds: z.array(z.string().trim().min(1)).max(20).optional(),
   title: nullableString,
   location: nullableString,
+  /** Internal notes for the hiring team. Never sent to the candidate. */
   notes: nullableString,
+  /** Shown to the candidate in the invitation email and the calendar event. */
+  candidateMessage: nullableString,
+  /** Where a video meeting is created. Defaults to the first connected provider. */
+  meetingProvider: z
+    .enum(["auto", "google_meet", "zoom", "teams", "jitsi", "external"])
+    .optional(),
+  /** Set false to schedule or change without emailing the candidate. Default true. */
+  notifyCandidate: z.boolean().optional(),
+};
+export const interviewCreateSchema = z.object({
+  candidateId: z.uuid(),
+  applicationId: z.uuid(),
+  ...interviewShape,
+  durationMins: interviewShape.durationMins.default(45),
 });
-export const interviewUpdateSchema = interviewCreateSchema
-  .partial()
-  .omit({ applicationId: true, candidateId: true });
+// Every field optional and no defaults: an update that omits the duration keeps
+// the interview's own, it never resets it to 45.
+export const interviewUpdateSchema = z.object(interviewShape).partial();
 
 const offerFieldsSchema = z.object({
   title: z.string().trim().min(1).max(200),
@@ -266,11 +349,40 @@ const offerFieldsSchema = z.object({
   startDate: nullableIsoDateTime,
   expiresAt: nullableIsoDateTime,
   notes: z.string().trim().max(5_000).nullable(),
+  /** Workspace document template the offer letter is rendered from; null uses the standard letter. */
+  letterTemplateId: z.uuid().nullable().optional(),
 });
-export const offerCreateSchema = offerFieldsSchema.extend({ applicationId: z.uuid() });
+export const offerCreateSchema = offerFieldsSchema.extend({
+  applicationId: z.uuid(),
+  /** A declined, expired or withdrawn offer of the same application that this one replaces. */
+  supersedesOfferId: z.uuid().nullable().optional(),
+});
 export const offerUpdateSchema = offerFieldsSchema.partial();
+export const OFFER_DECLINE_REASON_CODES = [
+  "compensation",
+  "other_offer",
+  "role_or_scope",
+  "location_or_remote",
+  "timing",
+  "personal",
+  "other",
+] as const;
 export const offerDecisionSchema = z.object({
   decision: z.enum(["accepted", "declined"]),
+  /** When declining: why, as a category and optional free text. */
+  declineReasonCode: z.enum(OFFER_DECLINE_REASON_CODES).nullable().optional(),
+  declineReason: z.string().trim().max(2_000).nullable().optional(),
+});
+export const offerApprovalRequestSchema = z.object({
+  note: z.string().trim().max(2_000).nullable().optional(),
+});
+export const offerApprovalDecisionSchema = z.object({
+  decision: z.enum(["approve", "reject"]),
+  /** Required when rejecting. */
+  comment: z.string().trim().max(2_000).nullable().optional(),
+});
+export const offerDeadlineSchema = z.object({
+  expiresAt: z.iso.datetime(),
 });
 
 export const scorecardCreateSchema = z.object({
@@ -278,6 +390,8 @@ export const scorecardCreateSchema = z.object({
   applicationId: nullableUuid,
   stageId: nullableUuid,
   stageName: nullableString,
+  // The interview the feedback is about. One scorecard per author and interview.
+  interviewId: nullableUuid,
   rating: z.enum(["strong", "mixed", "weak"]),
   comment: nullableString,
   criteria: z.array(z.object({ label: z.string().trim().min(1).max(200), score: z.number().finite().optional() })).max(50).optional(),
@@ -324,6 +438,10 @@ export const jobStageCreateSchema = z.object({
 /** Position is not patchable: moving a stage goes through the reorder endpoint. */
 export const jobStageUpdateSchema = jobStageCreateSchema
   .omit({ position: true })
+  .extend({
+    /** Days an active application may sit in the stage before it counts as over SLA. Null uses the default. */
+    slaDays: z.number().int().min(1).max(365).nullish(),
+  })
   .partial();
 export const jobStageReorderSchema = z.object({
   stageIds: z.array(z.uuid()).min(1).max(100),

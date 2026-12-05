@@ -4,10 +4,12 @@ import { NextResponse } from "next/server";
 import {
   createJobForApi,
   listJobsForApi,
+  serializeJobForKey,
   serializeJob,
 } from "@/features/jobs/service";
 import type { JobStatus } from "@/features/jobs/validation";
 import { resolveWorkspaceActorUserId } from "@/server/api/actor";
+import { requireOperation, requireScope } from "@/server/api/auth";
 import { buildRouteHandler } from "@/server/api/contracts";
 import {
   createJobContract,
@@ -22,9 +24,13 @@ export const runtime = "nodejs";
 export const GET = withApi(
   buildRouteHandler(listJobsContract, async ({ query, auth }) => {
     const q = query as { limit?: number; cursor?: string; status?: JobStatus };
-    const status = q.status as JobStatus | undefined;
+    const publicOnly = auth.type === "publishable";
+    // A publishable key only sees public jobs, so a draft/closed filter is moot.
+    const status = publicOnly ? undefined : (q.status as JobStatus | undefined);
     const rows = await listJobsForApi({
       workspaceId: auth.workspaceId,
+      viewer: auth.access,
+      publicOnly,
       status,
       cursor: decodeCursor(q.cursor ?? null),
       limit: q.limit ?? parseLimit(null),
@@ -37,19 +43,25 @@ export const GET = withApi(
         id: job.id,
       }),
     );
-    return apiOk(items.map(serializeJob), { pagination: meta });
+    return apiOk(items.map((job) => serializeJobForKey(job, auth.type)), { pagination: meta });
   }),
 );
 
 export const POST = withApi(
   buildRouteHandler(createJobContract, async ({ body, auth, request }) => {
     const values = jobCreateSchema.parse(body);
+    // Opening a job is publishing it: it needs what the dashboard needs for it.
+    if (values.status === "open") {
+      requireScope(auth, "jobs:publish");
+      requireOperation(auth, "job.publish");
+    }
     const idempotency = await reserveIdempotencyKey(request, auth, {
       path: createJobContract.path,
     });
     if (idempotency.kind === "replay") {
       return NextResponse.json(idempotency.response.body, {
         status: idempotency.response.status,
+        headers: { "Idempotent-Replayed": "true" },
       });
     }
     const actorUserId = await resolveWorkspaceActorUserId(

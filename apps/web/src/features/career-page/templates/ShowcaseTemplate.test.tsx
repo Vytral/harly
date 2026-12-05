@@ -28,6 +28,7 @@ const workspace: WorkspaceBoardBranding & { id: string } = {
   legalConfigured: false,
   consentCheckboxText: null,
   legalPages: null,
+  hideHarlyBranding: false,
 };
 
 const jobs: Job[] = [

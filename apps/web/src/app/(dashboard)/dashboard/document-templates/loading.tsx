@@ -8,7 +8,7 @@ const ROWS = [0, 1, 2, 3];
 
 export default function DocumentTemplatesLoading() {
   return (
-    <SkeletonRegion className="mx-auto max-w-[1400px] space-y-6">
+    <SkeletonRegion className="space-y-6">
       <div className="flex w-fit items-center gap-1">
         <Skeleton className="h-10 w-20 rounded-full" />
         <Skeleton className="h-10 w-40 rounded-full" />

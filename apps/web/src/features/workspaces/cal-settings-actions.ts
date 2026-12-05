@@ -16,6 +16,8 @@ import {
   getWorkspaceCalConfig,
   getWorkspaceCalStatus,
 } from "@/lib/cal/config";
+import { getWorkspaceCalWebhookSecret } from "@/lib/cal/config";
+import { sealWebhookSecret } from "@/lib/webhook-secrets";
 import { registerCalWebhook, verifyCalConnection } from "@/lib/cal/client";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import { createLogger } from "@/lib/logger";
@@ -136,9 +138,18 @@ export async function saveCalSettingsAction(input: {
     : {};
 
   // Mint a signing secret once; reuse it so a registered webhook stays valid.
-  const webhookSecret = status.hasWebhookSecret
-    ? undefined
-    : randomBytes(32).toString("hex");
+  // Existing values (including legacy plaintext) are re-sealed on every save,
+  // which migrates them to encrypted storage without changing the secret.
+  const webhookSecret =
+    (await getWorkspaceCalWebhookSecret(context.organization.id)) ??
+    randomBytes(32).toString("hex");
+  const sealedSecret = sealWebhookSecret(webhookSecret);
+  const webhookSecretColumns = {
+    calWebhookSecret: null,
+    calWebhookSecretCiphertext: sealedSecret.ciphertext,
+    calWebhookSecretIv: sealedSecret.iv,
+    calWebhookSecretTag: sealedSecret.tag,
+  };
 
   await db
     .insert(workspaceSettings)
@@ -148,7 +159,7 @@ export async function saveCalSettingsAction(input: {
       calBaseUrl,
       calBookingUrl: bookingUrl,
       calDefaultEventTypeId: defaultEventTypeId,
-      ...(webhookSecret ? { calWebhookSecret: webhookSecret } : {}),
+      ...webhookSecretColumns,
       ...keyColumns,
     })
     .onConflictDoUpdate({
@@ -158,7 +169,7 @@ export async function saveCalSettingsAction(input: {
         calBaseUrl,
         calBookingUrl: bookingUrl,
         calDefaultEventTypeId: defaultEventTypeId,
-        ...(webhookSecret ? { calWebhookSecret: webhookSecret } : {}),
+        ...webhookSecretColumns,
         ...keyColumns,
         updatedAt: new Date(),
       },

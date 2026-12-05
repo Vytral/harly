@@ -2,71 +2,19 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { getSessionCookie } from "@harly/auth/cookies";
 
+import {
+  isNoindexPath,
+  NOINDEX_HEADER,
+  PROTECTED_PATH_PREFIXES,
+  REQUEST_PATHNAME_HEADER,
+  matchesPathPrefix,
+  requiresSession,
+} from "@/lib/proxy-routes";
 import { mustSetUp2fa } from "@/lib/two-factor";
 import { detectSuspiciousSession, getTrustedClientIp, isEmailDomainAllowed, isIpAllowed } from "@/server/security/policy";
 
 const PORTAL_SESSION_COOKIE = "harly_portal_session";
 
-const PUBLIC_PATHS = [
-  "/",
-  "/login",
-  "/signup",
-  "/forgot-password",
-  "/reset-password",
-  "/setup",
-  // Demo mode entry screen + its sign-in action (no-op when DEMO_MODE unset).
-  "/enter",
-  "/api/demo",
-  "/api/auth",
-  // Passkey login starts from the anonymous login form (register and
-  // authenticate verify the session in-route, so they stay gated).
-  "/api/passkey/login",
-  "/api/health",
-  "/api/metrics",
-  // SSE authenticates in the route so unauthenticated EventSource clients get
-  // a 401 response instead of a redirect to an HTML login page.
-  "/api/realtime",
-  "/api/setup",
-  "/api/webhooks",
-  "/api/public",
-  "/api/v1",
-  // SCIM authenticates with its workspace-scoped bearer token in the route;
-  // never redirect an IdP to the browser login page.
-  "/api/scim",
-  // MCP endpoint: bearer-token auth in the route, answers 401 with a
-  // resource_metadata challenge instead of redirecting to /login.
-  "/mcp",
-  "/api/cron",
-  // The host updater authenticates with its own bearer token in the route.
-  "/api/updater",
-  "/embed",
-  "/api/applications/resume/presign",
-  "/api/storage/presign",
-  "/api/storage/upload",
-  "/jobs",
-  "/apply",
-  "/board",
-  // Workspace legal pages (privacy, terms, cookies…) linked from every
-  // public footer. The board-scoped variant is covered by "/board".
-  "/legal",
-  // Invite-link landing: renders a "Sign in to join" CTA for anonymous
-  // visitors, so the proxy must let them through (page handles !session).
-  "/join",
-  "/invite",
-  // Portal public routes , pages enforce isPortalEnabled themselves
-  "/portal",
-  "/api/portal",
-  "/setup-2fa",
-  "/sign",
-  "/api/native-sign",
-  "/api/pdfjs",
-  // MCP OAuth: discovery documents and the token/register endpoints are called
-  // by AI clients without a session; /oauth/consent checks the session itself.
-  "/.well-known",
-  "/oauth",
-];
-
-const PROTECTED_PATH_PREFIXES = ["/dashboard", "/settings"];
 const SECURITY_EXEMPT_PREFIXES = ["/settings/security", "/account", "/api"];
 // Reachable while a forced password change is pending, so the member can
 // actually complete it (and sign out) without bouncing back here.
@@ -76,11 +24,21 @@ const CHANGE_PASSWORD_EXEMPT = ["/change-password", "/api", "/setup-2fa"];
 const PORTAL_PROTECTED = ["/portal/dashboard", "/portal/applications", "/portal/jobs", "/portal/profile", "/portal/notifications"];
 
 function isProtected(pathname: string): boolean {
-  return PROTECTED_PATH_PREFIXES.some((p) => pathname.startsWith(p));
+  return PROTECTED_PATH_PREFIXES.some((p) => matchesPathPrefix(pathname, p));
 }
 
 function isSecurityExempt(pathname: string): boolean {
   return SECURITY_EXEMPT_PREFIXES.some((p) => pathname.startsWith(p));
+}
+
+/**
+ * Server actions POST to the URL of the page that hosts them and carry a
+ * `Next-Action` header. The exemptions below exist so a member can *reach* the
+ * security pages to fix a missing factor; they must never cover arbitrary
+ * actions invoked from those pages.
+ */
+function isServerActionRequest(request: NextRequest): boolean {
+  return request.headers.has("next-action");
 }
 
 function isPortalProtected(pathname: string): boolean {
@@ -110,7 +68,26 @@ function isMcpPath(pathname: string) {
   );
 }
 
+/**
+ * Continue to the route, telling it which path is rendering (the career
+ * site's language is chosen per path in i18n/request.ts). A client-sent value
+ * of the header is always replaced.
+ */
+function passThrough(request: NextRequest): NextResponse {
+  const headers = new Headers(request.headers);
+  headers.set(REQUEST_PATHNAME_HEADER, request.nextUrl.pathname);
+  return NextResponse.next({ request: { headers } });
+}
+
 export async function proxy(request: NextRequest) {
+  const response = await route(request);
+  if (isNoindexPath(request.nextUrl.pathname)) {
+    response.headers.set("X-Robots-Tag", NOINDEX_HEADER);
+  }
+  return response;
+}
+
+async function route(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
   // ── Demo mode: funnel the normal auth pages to the shared /enter screen ──
@@ -137,16 +114,12 @@ export async function proxy(request: NextRequest) {
       loginUrl.searchParams.set("next", pathname);
       return NextResponse.redirect(loginUrl);
     }
-    return NextResponse.next();
+    return passThrough(request);
   }
   // ────────────────────────────────────────────────────────────────────────
 
-  const isPublic = PUBLIC_PATHS.some(
-    (path) => pathname === path || pathname.startsWith(`${path}/`),
-  );
-
-  if (isPublic) {
-    return NextResponse.next();
+  if (!requiresSession(pathname)) {
+    return passThrough(request);
   }
 
   const sessionCookie = getSessionCookie(request);
@@ -155,8 +128,13 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(publicRedirectUrl(request, "/login"));
   }
 
-  // 2FA + org enforcement for protected paths
-  if (isProtected(pathname) && !isSecurityExempt(pathname)) {
+  // Workspace security enforcement for protected paths. The IP allowlist,
+  // email-domain and session-risk checks always apply; only the "set up a
+  // factor / change password first" redirects are waived for the security
+  // pages themselves, and never for server actions.
+  if (isProtected(pathname)) {
+    const skipSetupGates =
+      isSecurityExempt(pathname) && !isServerActionRequest(request);
     const { auth } = await import("@harly/auth");
     const session = await auth.api.getSession({ headers: request.headers });
 
@@ -237,7 +215,8 @@ export async function proxy(request: NextRequest) {
           return new NextResponse("Your email domain is not allowed for this workspace.", { status: 403 });
         }
         if (
-          wsRow?.riskDetectionEnabled &&
+          // Same default as the schema and the settings UI (enabled).
+          (wsRow?.riskDetectionEnabled ?? true) &&
           detectSuspiciousSession({
             previousIp: sessionMeta?.ipAddress,
             currentIp: requestIp,
@@ -255,6 +234,7 @@ export async function proxy(request: NextRequest) {
         // A forced password change takes priority over the 2FA gate: the member
         // must replace the owner-set temporary password before anything else.
         if (
+          !skipSetupGates &&
           userRow?.mustChangePassword &&
           !CHANGE_PASSWORD_EXEMPT.some((p) => pathname.startsWith(p))
         ) {
@@ -265,6 +245,7 @@ export async function proxy(request: NextRequest) {
 
         // A passkey is a valid second factor too, not just TOTP.
         if (
+          !skipSetupGates &&
           mustSetUp2fa({
             workspaceRequires2fa: wsRow?.require2fa ?? false,
             userHas2fa: Boolean(userRow?.twoFactorEnabled) || Boolean(existingPasskey),
@@ -274,16 +255,23 @@ export async function proxy(request: NextRequest) {
           return NextResponse.redirect(publicRedirectUrl(request, "/setup-2fa"));
         }
 
-        if (wsRow?.requirePasskey && !existingPasskey) {
+        if (!skipSetupGates && wsRow?.requirePasskey && !existingPasskey) {
           return NextResponse.redirect(publicRedirectUrl(request, "/setup-2fa"));
         }
       }
-    } catch {
-      // DB query failure , allow through, server-side enforces as fallback.
+    } catch (error) {
+      // Fail closed: when the policy lookup errors we cannot tell whether an
+      // IP allowlist, domain restriction, forced 2FA or password change
+      // applies, so serving the page would silently bypass those policies.
+      console.error("[proxy] workspace security policy lookup failed", error);
+      return new NextResponse("Service temporarily unavailable. Please retry shortly.", {
+        status: 503,
+        headers: { "retry-after": "5" },
+      });
     }
   }
 
-  return NextResponse.next();
+  return passThrough(request);
 }
 
 export const config = {

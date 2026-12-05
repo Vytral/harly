@@ -40,4 +40,11 @@ describe("crypto", () => {
   it("reports configured state", () => {
     expect(isEncryptionConfigured()).toBe(true);
   });
+
+  it("emits a 16-byte tag and rejects a truncated tag", () => {
+    const encrypted = encryptSecret("tagged");
+    expect(Buffer.from(encrypted.tag, "base64")).toHaveLength(16);
+    const truncated = Buffer.from(encrypted.tag, "base64").subarray(0, 4).toString("base64");
+    expect(() => decryptSecret({ ...encrypted, tag: truncated })).toThrow(/tag length/);
+  });
 });

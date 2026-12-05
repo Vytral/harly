@@ -11,9 +11,45 @@ const harlyVersion = (
   ) as { version?: string }
 ).version;
 
+// Content-Security-Policy, rolled out in two parts.
+//
+// Enforced baseline: only directives that cannot break a page. `form-action`
+// is deliberately absent: the OAuth consent form posts to our own endpoint,
+// which then redirects to the client's registered redirect URI (any host, or a
+// custom scheme), and Chromium applies `form-action` to that redirect too.
+// `frame-ancestors 'self'` matches the existing X-Frame-Options: SAMEORIGIN, so
+// career pages stay embeddable by customers only through the widget script
+// (/embed/widget.js is loaded with <script>, which frame-ancestors never
+// affects), not through an iframe.
+//
+// Report-Only: the stricter script/frame policy. Next.js inlines bootstrap
+// scripts and our theme bootstrap is inline, so a nonce-based `script-src`
+// would need per-request nonces from proxy.ts and fully dynamic rendering.
+// Until then this only restricts script sources and frame targets to known
+// origins; violations show in the browser console without breaking anything.
+const isProd = process.env.NODE_ENV === "production";
+const embedHosts =
+  "https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://www.loom.com";
+const contentSecurityPolicy = [
+  "frame-ancestors 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+].join("; ");
+const contentSecurityPolicyReportOnly = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"}`,
+  `frame-src 'self' blob: ${embedHosts}`,
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "frame-ancestors 'self'",
+].join("; ");
+const workersBuild = process.env.HARLY_WORKERS_BUILD === "1";
+
 const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_HARLY_VERSION: harlyVersion ?? "",
+    HARLY_WORKERS_RUNTIME: workersBuild ? "1" : "0",
   },
   output: "standalone",
   outputFileTracingRoot: path.join(process.cwd(), "../.."),
@@ -25,6 +61,9 @@ const nextConfig: NextConfig = {
       "./node_modules/pdfjs-dist/build/pdf.min.mjs",
       "./node_modules/pdfjs-dist/build/pdf.worker.min.mjs",
     ],
+    // Native signing embeds this font in offer letters and signed PDFs; it is
+    // read from disk at runtime (src/lib/esign/native/unicode-font-node.ts).
+    "/*": ["./src/lib/esign/native/fonts/NotoSans-Variable.ttf"],
   },
   // These controls make the standalone production build deterministic and
   // memory-aware. Turbopack does not need them during `next dev`, and keeping
@@ -63,7 +102,31 @@ const nextConfig: NextConfig = {
     "@harly/api",
     "@harly/config",
   ],
-  serverExternalPackages: ["postgres", "unpdf"],
+  serverExternalPackages: [
+    "postgres", "unpdf",
+    ...(workersBuild ? ["@pdf-lib/fontkit", "pdf-lib", "imapflow", "mailparser", "nodemailer", "mammoth"] : []),
+  ],
+  ...(workersBuild && {
+    // Check types in a separate process so Webpack can release its heap first.
+    typescript: { ignoreBuildErrors: true },
+    webpack(config, { isServer, webpack }) {
+      if (isServer) {
+        config.plugins.push(new webpack.NormalModuleReplacementPlugin(
+          /code-highlight-client$/,
+          path.join(process.cwd(), "cloudflare/shiki-server.ts"),
+        ));
+        config.plugins.push(new webpack.NormalModuleReplacementPlugin(
+          /^\.\/catalogs$/,
+          path.join(process.cwd(), "src/i18n/catalogs-workers.ts"),
+        ));
+        config.plugins.push(new webpack.NormalModuleReplacementPlugin(
+          /(?:image-processor-node|unicode-font-node)$/,
+          path.join(process.cwd(), "src/lib/image-processor-workers.ts"),
+        ));
+      }
+      return config;
+    },
+  }),
   async headers() {
     return [
       {
@@ -76,6 +139,14 @@ const nextConfig: NextConfig = {
           {
             key: "X-Frame-Options",
             value: "SAMEORIGIN",
+          },
+          {
+            key: "Content-Security-Policy",
+            value: contentSecurityPolicy,
+          },
+          {
+            key: "Content-Security-Policy-Report-Only",
+            value: contentSecurityPolicyReportOnly,
           },
           {
             key: "Referrer-Policy",

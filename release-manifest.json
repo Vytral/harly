@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "0.5.0",
+  "version": "0.5.3",
   "image": "ghcr.io/vytral/harly",
-  "digest": "sha256:eea7d6a646a5d4e2bf577b24d0307e42d2ec31edc88ca06aabbd1d9d971a82df"
+  "digest": "sha256:faea0af37381ce0929e353651f85188be56b1ecd7b55f86f282d2352bf0588ab"
 }

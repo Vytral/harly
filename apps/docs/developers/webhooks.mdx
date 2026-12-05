@@ -104,17 +104,49 @@ app.post(
 
 | Event | When it fires |
 | --- | --- |
-| `application.created` | Application submitted |
+| `application.created` | An application was created, from any channel (career page, public API, candidate portal, REST API, MCP, talent pool, import or **Add candidate**). The payload always has `application` (with `source`), `candidate` (`id`, `email`, `name`), `job` (`id`, `title`) and `source`. |
 | `application.stage_changed` | Application moved to a different stage |
-| `application.hired` | Application marked as hired |
-| `application.rejected` | Application rejected |
+| `application.status_changed` | Application status changed (`fromStatus`, `toStatus`) |
+| `application.hired` | Application marked as hired. When it was hired without an accepted offer, the payload carries `hiredWithoutOffer.reason` |
+| `application.rejected` | Application rejected, with the `rejection.reasonCode` |
+| `application.withdrawn` | Application withdrawn, by the candidate, a recruiter or because the candidate was hired for another role |
 | `candidate.created` | Candidate record created |
 | `candidate.updated` | Candidate profile updated |
+| `candidate.referred` | A candidate was referred |
+| `candidate.referral_deleted` | A referral was removed |
 | `interview.scheduled` | Interview created |
 | `interview.rescheduled` | Interview time or details changed |
 | `interview.canceled` | Interview canceled |
 | `interview.completed` | Interview marked complete |
-| `job.published` | Job published to the career page |
+| `interview.no_show` | Candidate did not attend |
+| `offer.created` | An offer was drafted |
+| `offer.sent` | An offer reached the candidate |
+| `offer.accepted` | The candidate accepted the offer (also fires `application.hired`) |
+| `offer.declined` | The candidate declined the offer |
+| `offer.withdrawn` | The offer was withdrawn, by hand or because its application was closed (`reason`) |
+| `offer.expired` | The offer passed its respond-by date without an answer |
+| `scorecard.submitted` | Interview feedback was submitted or updated (`resubmitted`) |
+| `task.created` | Task created |
+| `task.updated` | Task changed |
+| `task.completed` | Task marked done |
+| `task.deleted` | Task deleted |
+| `document.signature_sent` | A document was sent for signature |
+| `document.signature_changed` | A signer viewed, signed or declined |
+| `document.signature_voided` | A signature request was voided |
+| `job.published` | Job published or reopened. The payload carries the `job` and `previousStatus`. |
+| `job.updated` | Job content edited, unpublished back to draft (`change: "unpublished"`), or restored from the trash (`change: "restored"`) |
+| `job.closed` | Job closed, with a `reason`: `filled`, `cancelled`, `on_hold`, `expired` or `other` (a trashed job closes as `cancelled`) |
+| `evaluation.completed` | An AI evaluation finished |
+| `webhook.received` | Harly received a payload on an inbound webhook |
+
+`offer.*` payloads carry `offer` (the same shape the REST API returns),
+`application`, `candidate` and `job`. Every event has an `eventId`; use it to
+deduplicate.
+
+Webhooks are durable: if Harly stops between recording a change and queueing
+its delivery, the scheduler rebuilds the missing delivery from the event log
+within a few minutes (events from the last two hours, to endpoints that
+already existed when the event happened).
 
 ## Delivery and retries
 

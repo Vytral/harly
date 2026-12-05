@@ -4,7 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function DocumentDetailLoading() {
   return (
-    <SkeletonRegion className="mx-auto max-w-[1400px] space-y-5">
+    <SkeletonRegion className="space-y-5">
       {/* Breadcrumb */}
       <Skeleton className="h-4 w-48" />
 

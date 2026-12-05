@@ -72,6 +72,7 @@ export function PortalOfferSignDialog({
         offerId,
         signatureVectorBase64: vectorSignature?.compressed,
         textValues,
+        consent: true,
       });
       if (!result.ok) {
         toast.error(result.error);

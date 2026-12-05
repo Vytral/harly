@@ -28,7 +28,7 @@ vi.mock("@/features/workspaces/context", () => ({
 
 import { buildReadTools } from "./tools";
 
-const EXECUTION = { toolCallId: "search-scope-test", messages: [] };
+const EXECUTION = { toolCallId: "search-scope-test", messages: [], context: {} };
 
 describe.skipIf(!runPipelineIntegration)("Harly AI searchCandidates tool respects permission and scope (database)", () => {
   let fx: AuthorizationFixture;

@@ -22,12 +22,12 @@ import { StatCell } from "@/features/workspaces/settings-ui";
 import { TheSvgLogo } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  CheckCircleIcon,
-  GearSixIcon,
-  KeyDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  CircleAlertIcon,
+  CircleCheckIcon,
+  KeyRoundIcon,
+  LoaderCircleIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -47,14 +47,14 @@ type TestState =
 export function JitsiConnectPanel({
   status,
   canEdit,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
   health?: IntegrationHealthView;
   status: WorkspaceJitsiStatus;
   canEdit: boolean;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.jitsiConnectPanel");
@@ -65,8 +65,8 @@ export function JitsiConnectPanel({
 
   const statusTone = providerStatusTone(health, isConfigured
     ? status.enabled
-      ? "on"
-      : "off"
+      ? "success"
+      : "neutral"
     : "neutral");
   const statusLabel = providerStatusLabel(health, isConfigured
     ? status.enabled
@@ -98,7 +98,7 @@ export function JitsiConnectPanel({
       <IntegrationHeader
         logo={JitsiLogo}
         logoClassName="size-9"
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Jitsi Meet"
         description={description}
         statusLabel={statusLabel}
@@ -112,9 +112,9 @@ export function JitsiConnectPanel({
                 aria-expanded={open}
               >
                 {isConfigured ? (
-                  <GearSixIcon className="size-4" />
+                  <SettingsIcon className="size-4" />
                 ) : (
-                  <KeyDuotoneIcon className="size-4" />
+                  <KeyRoundIcon className="size-4" />
                 )}
                 {isConfigured ? (open ? t("hideSettings") : t("manage")) : t("connect")}
               </Button>
@@ -240,7 +240,7 @@ function JitsiConnectForm({
           href="https://jitsi.github.io/handbook/docs/devops-guide/"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-pine transition-colors hover:text-pine-strong"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-near-ink transition-colors hover:text-near-ink-hover"
         >
           {t("selfHostGuide")}
           <ArrowUpRightIcon className="size-3.5" />
@@ -267,8 +267,8 @@ function JitsiConnectForm({
         </div>
 
         {isPublicInstance ? (
-          <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-            <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+          <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
+            <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
             <p>
               {t("publicInstanceWarning")}
             </p>
@@ -284,8 +284,8 @@ function JitsiConnectForm({
         />
 
         {test.kind === "error" ? (
-          <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-            <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+          <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
+            <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
             <p>{test.message}</p>
           </div>
         ) : null}
@@ -301,7 +301,7 @@ function JitsiConnectForm({
             onClick={disconnect}
             disabled={disconnecting}
           >
-            {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
+            {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
             {t("disconnect")}
           </Button>
         ) : (
@@ -315,14 +315,14 @@ function JitsiConnectForm({
             disabled={testing || !baseUrl.trim()}
           >
             {testing ? (
-              <SpinnerIcon className="size-4" />
+              <LoaderCircleIcon className="size-4 animate-spin" />
             ) : test.kind === "ok" ? (
-              <CheckCircleIcon className="size-4 text-pine" />
+              <CircleCheckIcon className="size-4 text-near-ink" />
             ) : null}
             {test.kind === "ok" ? t("instanceOk") : t("testConnection")}
           </Button>
           <Button onClick={save} disabled={saving || !baseUrl.trim()}>
-            {saving ? <SpinnerIcon className="size-4" /> : null}
+            {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
             {t("save")}
           </Button>
         </div>

@@ -22,6 +22,7 @@ import {
 import { sanitizeIntegrationError } from "@/features/integrations/health/model";
 import { isWebhookEvent } from "@/server/webhooks/events";
 import { getTranslations } from "@/i18n/server";
+import { abandonProviderSyncs } from "@/lib/interviews/sync-ledger";
 
 const log = createLogger("workspace-outlook-settings");
 
@@ -165,6 +166,11 @@ export async function disconnectOutlookAction(): Promise<OutlookActionResult> {
     .where(eq(workspaceSettings.organizationId, context.organization.id));
 
   await clearIntegrationHealth(context.organization.id, "outlook");
+  await abandonProviderSyncs({
+    workspaceId: context.organization.id,
+    provider: "microsoft_teams",
+    reason: "Microsoft was disconnected.",
+  });
   revalidatePath(SETTINGS_PATH);
   return { ok: true };
 }

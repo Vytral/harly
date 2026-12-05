@@ -32,6 +32,7 @@ import {
 
 import { associationTargetsInScope, resolveDocumentAccessInScope } from "./scope-access";
 import { slugifyDocumentCategory } from "./shared";
+import { appendDocumentVersion } from "./versions";
 import { verifyUploadedDocument as verifyUploadedDocumentShared } from "./verify";
 import { requireOwnerOrAdmin, requirePermission, getRolePolicy } from "@/features/workspaces/permissions-server";
 import { candidateScopeSql, jobScopeSql } from "@/features/search/scope";
@@ -44,7 +45,7 @@ import { isExternallyManagedSignatureProvider } from "@/lib/esign/signature-stat
 import { sendDocumentForEnvelope } from "@/lib/esign/document-signing";
 import { archiveSubmission, freshEsignContext } from "@/lib/esign/client";
 import { createLogger } from "@/lib/logger";
-import { storage } from "@/lib/storage";
+import { deleteStorageObjects } from "./storage-cleanup";
 import { persistDomainEvent, publishPersistedDomainEvents } from "@/server/events/emit";
 import { documentAutomationContext } from "@/lib/esign/document-automation-context";
 import { voidNativeSignature } from "@/lib/esign/native/void";
@@ -410,9 +411,7 @@ export async function deleteDocument(input: { documentId: string }): Promise<Doc
     );
   });
 
-  const deletions = await Promise.allSettled(storageKeys.map((key) => storage.delete(key)));
-  const failed = deletions.filter((result) => result.status === "rejected").length;
-  if (failed > 0) log.warn({ documentId: input.documentId, failed, total: storageKeys.length }, "Some document storage objects could not be deleted");
+  await deleteStorageObjects(storageKeys, { documentId: input.documentId });
   revalidatePath("/dashboard/documents");
   return { ok: true, documentId: input.documentId };
 }
@@ -570,11 +569,7 @@ export async function createDocumentVersion(input: { documentId: string; origina
     // a signature that completes while the upload was being verified must win.
     const [locked] = await tx.select({ signatureStatus: documents.signatureStatus }).from(documents).where(and(eq(documents.id, input.documentId), eq(documents.workspaceId, context.organization.id))).for("update").limit(1);
     if (!locked || ["signed", "pending"].includes(locked.signatureStatus)) return false;
-    const [current] = await tx.select({ versionNumber: documentVersions.versionNumber }).from(documentVersions).where(eq(documentVersions.documentId, input.documentId)).orderBy(desc(documentVersions.versionNumber)).limit(1);
-    const versionNumber = (current?.versionNumber ?? 0) + 1;
-    await tx.update(documentVersions).set({ isCurrent: false }).where(eq(documentVersions.documentId, input.documentId));
-    await tx.insert(documentVersions).values({ workspaceId: context.organization.id, documentId: input.documentId, versionNumber, storageKey: input.storageKey, sizeBytes: input.sizeBytes, checksum: checked.checksum, uploadedById: context.user.id });
-    await tx.update(documents).set({ storageKey: input.storageKey, sizeBytes: input.sizeBytes, checksum: checked.checksum, mimeType: input.mimeType, originalName: input.originalName.replace(/[\r\n]/g, "") }).where(and(eq(documents.id, input.documentId), eq(documents.workspaceId, context.organization.id)));
+    const { versionNumber } = await appendDocumentVersion(tx, { workspaceId: context.organization.id, documentId: input.documentId, originalName: input.originalName, mimeType: input.mimeType, sizeBytes: input.sizeBytes, checksum: checked.checksum, storageKey: input.storageKey, uploadedById: context.user.id });
     await logDocumentActivity(tx, { workspaceId: context.organization.id, actorId: context.user.id, documentId: input.documentId, type: "document.version_created", metadata: { versionNumber } });
     return true;
   });
@@ -1063,9 +1058,7 @@ export async function bulkDeleteDocuments(input: { documentIds: string[] }): Pro
     await tx.delete(documents).where(and(eq(documents.workspaceId, context.organization.id), inArray(documents.id, ids)));
   });
 
-  const deletions = await Promise.allSettled(storageKeys.map((key) => storage.delete(key)));
-  const failed = deletions.filter((result) => result.status === "rejected").length;
-  if (failed > 0) log.warn({ failed, total: storageKeys.length }, "Some document storage objects could not be deleted during bulk delete");
+  await deleteStorageObjects(storageKeys, { bulk: true, documentIds: ids });
 
   revalidatePath("/dashboard/documents");
   const skipped = candidates.length - deletable.length;
@@ -1244,7 +1237,7 @@ async function authorizeGenerateTarget(context: DocumentPermissionContext["conte
 }
 
 /** Fill the template for one application without saving anything. */
-export async function previewTemplateDocument(input: { templateId: string; applicationId: string }): Promise<{ ok: boolean; error?: string; title?: string; html?: string; blank?: string[] }> {
+export async function previewTemplateDocument(input: { templateId: string; applicationId: string; offerId?: string }): Promise<{ ok: boolean; error?: string; title?: string; html?: string; blank?: string[] }> {
   const t = await getTranslations("server.documents.actions");
   const permission = await documentContext(t, "documents:manage");
   if (permission.error) return { ok: false, error: permission.error };
@@ -1252,7 +1245,8 @@ export async function previewTemplateDocument(input: { templateId: string; appli
   const denied = await authorizeGenerateTarget(context, input.applicationId, t);
   if (denied) return { ok: false, error: denied };
   if (!z.uuid().safeParse(input.templateId).success) return { ok: false, error: t("chooseTemplate") };
-  const rendered = await renderTemplateForApplication({ workspaceId: context.organization.id, actorId: context.user.id, templateId: input.templateId, applicationId: input.applicationId });
+  if (input.offerId !== undefined && !z.uuid().safeParse(input.offerId).success) return { ok: false, error: t("applicationNotFound") };
+  const rendered = await renderTemplateForApplication({ workspaceId: context.organization.id, actorId: context.user.id, templateId: input.templateId, applicationId: input.applicationId, offerId: input.offerId });
   if (!rendered.ok) return { ok: false, error: rendered.error };
   return { ok: true, title: rendered.title, html: rendered.body, blank: rendered.blank };
 }
@@ -1261,7 +1255,7 @@ export async function previewTemplateDocument(input: { templateId: string; appli
  * Generate the PDF for one candidate application and save it to the library,
  * linked to the application and its candidate. Each click makes a new document.
  */
-export async function generateDocumentFromTemplate(input: { templateId: string; applicationId: string }): Promise<DocumentActionResult> {
+export async function generateDocumentFromTemplate(input: { templateId: string; applicationId: string; offerId?: string }): Promise<DocumentActionResult> {
   const t = await getTranslations("server.documents.actions");
   const permission = await documentContext(t, "documents:manage");
   if (permission.error) return { ok: false, error: permission.error };
@@ -1269,7 +1263,8 @@ export async function generateDocumentFromTemplate(input: { templateId: string; 
   const denied = await authorizeGenerateTarget(context, input.applicationId, t);
   if (denied) return { ok: false, error: denied };
   if (!z.uuid().safeParse(input.templateId).success) return { ok: false, error: t("chooseTemplate") };
-  const rendered = await renderTemplateForApplication({ workspaceId: context.organization.id, actorId: context.user.id, templateId: input.templateId, applicationId: input.applicationId });
+  if (input.offerId !== undefined && !z.uuid().safeParse(input.offerId).success) return { ok: false, error: t("applicationNotFound") };
+  const rendered = await renderTemplateForApplication({ workspaceId: context.organization.id, actorId: context.user.id, templateId: input.templateId, applicationId: input.applicationId, offerId: input.offerId });
   if (!rendered.ok) return { ok: false, error: rendered.error };
   const result = await generateDocumentForWorkflow({
     workspaceId: context.organization.id,

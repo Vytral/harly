@@ -1,11 +1,99 @@
 ---
 title: "Upgrade notes"
-description: "Per-release upgrade notes for self-hosters: migrations, behavior changes, new environment variables, known limitations, and post-upgrade checks for Harly 0.3.0 and 0.2.4."
+description: "Per-release upgrade notes for self-hosted Harly 0.2.4 to 0.6.0: migrations, breaking changes, new environment variables, and checks to run after upgrading."
 ---
 
 Existing installations upgrade in place. Read the notes for every release you
 skip, and take a [backup](/operations/backups) first. `harly update`
 does this for you.
+
+## Upgrading to 0.6.0
+
+0.6.0 reworks the hiring flow: moves, rejections, hires, interviews and offers
+follow the same rules on every surface. It also changes how REST API keys and
+hires work, so read the API changes before you upgrade an installation with
+integrations or automations. The CLI is `@harly/cli` 0.8.0.
+
+### Migrations
+
+The container applies three migrations (`0169` to `0171`) on start. Take a
+backup first with `harly backup`.
+
+| Migration | What it does | Notes |
+| --- | --- | --- |
+| `0169` | Recruiting flow: application owner, stage `sla_days` and `public_name`, job openings and close reason, offer approval, expiry and reminder columns, interview participants and feedback requests, email outbox `send_at`, the suppression list, template variants and versions, and duplicate dismissals | Before adding a unique index, it cancels all but the newest pending approval request for each job. It also rebuilds one scorecard index. No table or column is dropped. |
+| `0170` | `workspace_settings.gravatar_enabled` defaults to `true` | Workspaces that never saved a setting get Gravatar on. |
+| `0171` | Adds `use_resume_photo`, default `true` | Resume photos become avatars in every workspace until an admin turns it off. |
+
+### Breaking changes for API and automation users
+
+1. **Hiring needs an accepted offer.** REST hires and moves into a Hired stage,
+   MCP and automation steps answer 422 `offer_required` when the application
+   has no accepted offer. Send `withoutOfferReason` to hire anyway.
+2. **Offers only at an Offer stage.** Creating an offer elsewhere answers 409
+   with `offer_stage_required`, `offer_already_open` or
+   `application_not_active`.
+3. **New scopes.** Deleting a candidate needs `candidates:delete`, creating a
+   job needs `jobs:create`, and opening a job needs `jobs:publish`. Recreate
+   integration keys that relied on the old scopes. See the
+   [scope inventory](/developers/api-authorization#scope-inventory).
+4. **Keys act as their creator.** A REST API key uses its creator's current
+   permissions and role scope. Out-of-scope records answer 404, and the key
+   stops working when its creator is removed or suspended.
+5. **`mail.received` is removed** from [webhook events](/developers/webhooks#event-types).
+   It never fired.
+
+See the [API reference](/developers/api-reference) for the new request fields
+and error codes.
+
+### Behavior changes
+
+1. **Private mail servers are refused.** Workspace IMAP and SMTP servers on
+   private or internal addresses fail until you set
+   `HARLY_ALLOW_PRIVATE_MAIL_HOSTS=true`. See
+   [security-sensitive settings](/deployment/configuration#security-sensitive-settings).
+2. **`AI_ENCRYPTION_KEY` is optional.** Without it, Harly derives the key for
+   stored secrets from `BETTER_AUTH_SECRET`. If you rely on the derived key,
+   set `AI_ENCRYPTION_KEY` before you rotate `BETTER_AUTH_SECRET`. See
+   [encryption key for stored secrets](/deployment/configuration#encryption-key-for-stored-secrets).
+3. **Short-lived signed tokens** (upload links, OAuth state, signing sessions)
+   issued before the upgrade stop working and must be requested again.
+4. **New scheduler jobs**: `task-reminders`, `offer-deadlines`,
+   `interview-reminders` and `job-expiry`. The bundled scheduler runs them. Add
+   them to a custom scheduler; see the
+   [scheduler runbook](/self-hosting/operations#scheduler-and-queue-runbook).
+5. **Dashboard stage moves are quiet by default.** Moves by REST API keys, MCP
+   tools and automations still email the candidate as before.
+6. **Avatars.** Gravatar is on for workspaces that never saved a setting, and
+   resume photos become avatars by default. See
+   [candidate avatars and Gravatar](/security/privacy#candidate-avatars-and-gravatar).
+7. **"Use an older passkey"** is removed from sign-in. Passkey sign-in without
+   an email keeps working.
+8. **Security headers.** Harly sends a baseline Content-Security-Policy, and
+   webhook endpoints are throttled per address.
+
+### New environment variables
+
+`harly init` from CLI 0.8.0 writes both variables. Installations created by an
+older `harly init` keep their own `compose.yaml`. Add these lines to the shared
+`environment` block of the app service:
+
+```yaml
+HARLY_ALLOW_PRIVATE_MAIL_HOSTS: ${HARLY_ALLOW_PRIVATE_MAIL_HOSTS:-false}
+RESEND_WEBHOOK_SECRET: ${RESEND_WEBHOOK_SECRET:-}
+```
+
+`RESEND_WEBHOOK_SECRET` turns on Resend bounce and spam-complaint handling.
+See [configuration](/deployment/configuration#email).
+
+### After upgrading
+
+1. If ChatGPT's MCP connector still shows an error, remove the Harly connector
+   in ChatGPT and add it again. See [MCP troubleshooting](/developers/mcp#troubleshooting).
+2. Open your published career page. The workspace at the root of `HARLY_URL`
+   now serves it at `/`; see [public addresses](/product/career-page#public-addresses).
+3. Recreate API keys that relied on the old scopes or whose creator left.
+4. Run `harly doctor` to confirm the scheduler and migrations are healthy.
 
 ## Upgrading to 0.5.0
 

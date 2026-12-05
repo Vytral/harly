@@ -1,6 +1,7 @@
 import { relations, sql } from "drizzle-orm";
 import { supportedEmailLocales, type EmailLocale } from "@harly/config/email-locale";
 import {
+  type AnyPgColumn,
   boolean,
   bigint,
   check,
@@ -146,6 +147,8 @@ export const interviewStatusEnum = pgEnum("interview_status", [
   "scheduled",
   "completed",
   "canceled",
+  // The candidate did not show up. Closed like completed, never reopened.
+  "no_show",
 ]);
 
 export const interviewSyncProviderEnum = pgEnum("interview_sync_provider", [
@@ -165,7 +168,15 @@ export const interviewSyncStatusEnum = pgEnum("interview_sync_status", [
   "synced",
   "failed",
   "canceled",
+  // Retries stopped for good: attempts exhausted, the interview is no longer
+  // scheduled or already past, or the provider was disconnected.
+  "abandoned",
 ]);
+
+export const interviewFeedbackRequestStatusEnum = pgEnum(
+  "interview_feedback_request_status",
+  ["pending", "submitted", "waived"],
+);
 
 export const aiRecommendationEnum = pgEnum("ai_recommendation", [
   "strong_yes",
@@ -180,6 +191,10 @@ export const offerStatusEnum = pgEnum("offer_status", [
   "accepted",
   "declined",
   "withdrawn",
+  // Added after the first release: an offer whose respond-by date passed
+  // without a decision. (An offer waiting for approval stays `draft`; the
+  // pending `offer_approvals` row says so.)
+  "expired",
 ]);
 
 export const poolEntrySourceEnum = pgEnum("pool_entry_source", [
@@ -663,9 +678,16 @@ export const workspaceSettings = pgTable("workspace_settings", {
   // system emails (invites, welcome) show the workspace name instead of Harly.
   hideHarlyBranding: boolean("hide_harly_branding").default(false).notNull(),
   // Show Gravatar profile pictures for candidates without an uploaded photo.
-  // Off by default: enabling it sends a hash of each candidate's email address
-  // to gravatar.com, so only a workspace admin can turn it on.
-  gravatarEnabled: boolean("gravatar_enabled").default(false).notNull(),
+  // On by default for new workspaces: it sends a hash of each candidate's
+  // email address to gravatar.com, and an admin can turn it off.
+  gravatarEnabled: boolean("gravatar_enabled").default(true).notNull(),
+  // Use the portrait embedded in a candidate's own resume (PDF or DOCX) as
+  // their avatar when they have no photo. Read locally, nothing is sent to a
+  // third party; on by default and an admin can turn it off.
+  useResumePhoto: boolean("use_resume_photo").default(true).notNull(),
+  // Blind feedback: an interviewer sees other people's scorecards on an
+  // application only after submitting their own. Admins can turn it off.
+  blindFeedbackEnabled: boolean("blind_feedback_enabled").default(true).notNull(),
   // IANA time zone (e.g. "America/Los_Angeles") that day and month buckets in
   // hiring reports and the dashboard are computed in. NULL means UTC.
   timezone: text("timezone"),
@@ -703,6 +725,11 @@ export const workspaceSettings = pgTable("workspace_settings", {
   calApiKeyTag: text("cal_api_key_tag"),
   // Shared secret used to verify inbound Cal.com webhook signatures.
   calWebhookSecret: text("cal_webhook_secret"),
+  // Encrypted form of the secret above (AES-256-GCM, same helper as the API
+  // key). New writes go here and null the plaintext column; reads prefer these.
+  calWebhookSecretCiphertext: text("cal_webhook_secret_ciphertext"),
+  calWebhookSecretIv: text("cal_webhook_secret_iv"),
+  calWebhookSecretTag: text("cal_webhook_secret_tag"),
   // Outbound email config (bring-your-own Resend key or SMTP). Same
   // AES-256-GCM encryption as the AI/Cal.com keys above. When disabled, the
   // platform falls back to the RESEND_API_KEY/EMAIL_FROM env vars.
@@ -735,6 +762,10 @@ export const workspaceSettings = pgTable("workspace_settings", {
   // straight into resend.webhooks.verify as the svix secret). Plaintext —
   // same class as calWebhookSecret, not a bearer credential.
   emailInboundWebhookSecret: text("email_inbound_webhook_secret"),
+  // Encrypted form of the secret above; new writes go here, reads prefer it.
+  emailInboundWebhookSecretCiphertext: text("email_inbound_webhook_secret_ciphertext"),
+  emailInboundWebhookSecretIv: text("email_inbound_webhook_secret_iv"),
+  emailInboundWebhookSecretTag: text("email_inbound_webhook_secret_tag"),
   // Resend-only: API key for the follow-up emails.receiving.get() call.
   // Separate from the outbound emailApiKey* triple on purpose — inbound and
   // outbound providers are independent, so a workspace on SMTP-outbound +
@@ -975,6 +1006,10 @@ export const workspaceSettings = pgTable("workspace_settings", {
   docusealApiTokenIv: text("docuseal_api_token_iv"),
   docusealApiTokenTag: text("docuseal_api_token_tag"),
   docusealWebhookSecret: text("docuseal_webhook_secret"),
+  // Encrypted form of the secret above; new writes go here, reads prefer it.
+  docusealWebhookSecretCiphertext: text("docuseal_webhook_secret_ciphertext"),
+  docusealWebhookSecretIv: text("docuseal_webhook_secret_iv"),
+  docusealWebhookSecretTag: text("docuseal_webhook_secret_tag"),
   // Native signing rollout and workspace policy. Native is deliberately off
   // by default so each workspace can be enabled progressively.
   nativeSignEnabled: boolean("native_sign_enabled").default(true).notNull(),
@@ -1013,6 +1048,11 @@ export const workspaceSettings = pgTable("workspace_settings", {
   // embedded signing inside the candidate portal, email notifies instead).
   offerSignatureChannel: text("offer_signature_channel")
     .default("email")
+    .notNull(),
+  // When true an offer must be approved by someone holding `offers:approve`
+  // before it can be sent.
+  offersRequireApproval: boolean("offers_require_approval")
+    .default(false)
     .notNull(),
   ...timestamps(),
 });
@@ -1225,6 +1265,7 @@ export const mailThreads = pgTable(
       table.participantEmail,
     ),
     index("mail_threads_candidate_idx").on(table.candidateId),
+    index("mail_threads_application_idx").on(table.applicationId),
     index("mail_threads_workspace_conversation_idx").on(
       table.workspaceId,
       table.conversationId,
@@ -1268,6 +1309,9 @@ export const mailMessages = pgTable(
       .defaultNow()
       .notNull(),
     readAt: timestamp("read_at", { withTimezone: true }),
+    /** Outbound only: `bounced` or `complained`, set by provider delivery events. */
+    deliveryStatus: text("delivery_status"),
+    deliveryDetail: text("delivery_detail"),
     ...timestamps(),
   },
   (table) => [
@@ -1283,6 +1327,8 @@ export const mailMessages = pgTable(
       table.threadId,
       table.receivedAt,
     ),
+    index("mail_messages_candidate_idx").on(table.candidateId),
+    index("mail_messages_application_idx").on(table.applicationId),
   ],
 );
 
@@ -1397,6 +1443,14 @@ export const jobs = pgTable(
       .default(sql`'[]'::jsonb`)
       .notNull(),
     validThrough: timestamp("valid_through", { withTimezone: true }),
+    // How many hires fill this job. The job closes itself with reason
+    // 'filled' when hired applications reach this number.
+    openings: integer("openings").default(1).notNull(),
+    // Set when status becomes closed, cleared when the job reopens. The reason
+    // is one of JOB_CLOSED_REASONS ('filled', 'cancelled', 'on_hold',
+    // 'expired', 'other').
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    closedReason: text("closed_reason"),
     applicationConfig: jsonb("application_config")
       .default(sql`'{}'::jsonb`)
       .notNull(),
@@ -1413,7 +1467,11 @@ export const jobs = pgTable(
     ...timestamps(),
   },
   (table) => [
-    uniqueIndex("jobs_workspace_slug_idx").on(table.workspaceId, table.slug),
+    // Trashed jobs do not hold their slug: a new job may reuse it, and a
+    // restore that would collide is given a fresh slug (see restoreJob).
+    uniqueIndex("jobs_workspace_slug_idx")
+      .on(table.workspaceId, table.slug)
+      .where(sql`${table.deletedAt} is null`),
     index("jobs_workspace_status_idx").on(table.workspaceId, table.status),
     index("jobs_workspace_created_at_idx").on(
       table.workspaceId,
@@ -1456,6 +1514,10 @@ export const jobApprovalRequests = pgTable(
       table.approverId,
       table.status,
     ),
+    // One open request per job: a second concurrent request cannot slip in.
+    uniqueIndex("job_approval_requests_pending_job_idx")
+      .on(table.jobId)
+      .where(sql`${table.status} = 'pending'`),
   ],
 );
 
@@ -1473,9 +1535,19 @@ export const jobStages = pgTable(
       .notNull()
       .references(() => jobs.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    /**
+     * What candidates see in the portal and in emails. Null shows `name`.
+     * Internal stage names ("Phone screen - weak") must never leak out.
+     */
+    publicName: text("public_name"),
     color: text("color"),
     order: integer("order").notNull(),
     kind: jobStageKindEnum("kind"),
+    /**
+     * Days an active application may sit in this stage before it counts as
+     * over SLA. Null falls back to the workspace-wide default.
+     */
+    slaDays: integer("sla_days"),
     /**
      * Retired stages keep their history and past applications but are hidden
      * from boards and pickers and free their name and position.
@@ -1487,6 +1559,10 @@ export const jobStages = pgTable(
     ...timestamps(),
   },
   (table) => [
+    check(
+      "job_stages_sla_days_check",
+      sql`${table.slaDays} is null or (${table.slaDays} >= 1 and ${table.slaDays} <= 365)`,
+    ),
     uniqueIndex("job_stages_job_order_idx")
       .on(table.jobId, table.order)
       .where(sql`${table.archivedAt} is null`),
@@ -1539,6 +1615,9 @@ export const candidates = pgTable(
     lastName: text("last_name").notNull(),
     email: text("email").notNull(),
     preferredEmailLocale: text("preferred_email_locale").$type<EmailLocale>(),
+    // IANA zone the candidate lives in, when known. Candidate emails and
+    // calendar invites use it instead of the recruiter's zone.
+    timezone: text("timezone"),
     phone: text("phone"),
     address: text("address"),
     location: text("location"),
@@ -1565,9 +1644,18 @@ export const candidates = pgTable(
     // (see anonymize.ts). Distinct from deletedAt: an anonymized candidate's
     // row + pipeline history stay for metrics, only identity fields are wiped.
     anonymizedAt: timestamp("anonymized_at", { withTimezone: true }),
+    // Set when this candidate was merged into another one. The row is
+    // soft-deleted (deletedAt) and kept only so old links redirect to the
+    // surviving candidate; everything it owned moved there.
+    mergedIntoId: uuid("merged_into_id").references(
+      (): AnyPgColumn => candidates.id,
+      { onDelete: "set null" },
+    ),
+    mergedAt: timestamp("merged_at", { withTimezone: true }),
     ...timestamps(),
   },
   (table) => [
+    index("candidates_merged_into_idx").on(table.mergedIntoId),
     check(
       "candidates_preferred_email_locale_check",
       sql`${table.preferredEmailLocale} is null or ${table.preferredEmailLocale} in (${sql.raw(supportedEmailLocales.map((locale) => `'${locale}'`).join(", "))})`,
@@ -1703,9 +1791,19 @@ export const applications = pgTable(
       onDelete: "set null",
     }),
     rejectedAt: timestamp("rejected_at", { withTimezone: true }),
+    // The recruiter accountable for this application. Defaults from the job's
+    // hiring team when the application is created; "My candidates" filters on
+    // it. Nulled when the user is deleted.
+    ownerId: text("owner_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
     ...timestamps(),
   },
   (table) => [
+    index("applications_workspace_owner_idx").on(
+      table.workspaceId,
+      table.ownerId,
+    ),
     uniqueIndex("applications_workspace_candidate_job_idx")
       .on(table.workspaceId, table.candidateId, table.jobId)
       .where(sql`${table.status} = 'active'`),
@@ -1780,6 +1878,11 @@ export const applicationAnswers = pgTable(
       .notNull()
       .references(() => applicationQuestions.id, { onDelete: "restrict" }),
     answer: text("answer").notNull(),
+    // The question as the candidate saw it. Editing the job's questions later
+    // must not rewrite what past candidates were asked. Null on rows stored
+    // before snapshots existed (readers fall back to the question row).
+    questionLabel: text("question_label"),
+    questionType: text("question_type"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -2088,6 +2191,9 @@ export const documentVersions = pgTable(
     storageKey: text("storage_key").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
     checksum: text("checksum").notNull(),
+    // MIME type of this version's bytes. Null on versions created before the
+    // column existed; readers fall back to the document's current mime type.
+    mimeType: text("mime_type"),
     uploadedById: text("uploaded_by_id").references(() => user.id, {
       onDelete: "set null",
     }),
@@ -2439,6 +2545,8 @@ export const documentRequests = pgTable(
     }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     reviewNote: text("review_note"),
+    // Last due-date reminder sent to the candidate (one per day at most).
+    lastReminderAt: timestamp("last_reminder_at", { withTimezone: true }),
     ...timestamps(),
   },
   (table) => [
@@ -2519,6 +2627,10 @@ export const scorecards = pgTable(
       onDelete: "set null",
     }),
     stageName: text("stage_name"),
+    // The interview this feedback is about. Null for stage-level scorecards.
+    interviewId: uuid("interview_id").references(() => interviews.id, {
+      onDelete: "set null",
+    }),
     authorId: text("author_id")
       .notNull()
       .references(() => user.id, { onDelete: "restrict" }),
@@ -2541,7 +2653,21 @@ export const scorecards = pgTable(
         table.authorId,
         sql`coalesce(${table.stageId}::text, '')`,
       )
-      .where(sql`${table.applicationId} is not null`),
+      .where(
+        sql`${table.applicationId} is not null and ${table.interviewId} is null`,
+      ),
+    // Interview feedback is one scorecard per author and interview.
+    uniqueIndex("scorecards_workspace_application_author_interview_uidx")
+      .on(
+        table.workspaceId,
+        table.applicationId,
+        table.authorId,
+        table.interviewId,
+      )
+      .where(
+        sql`${table.applicationId} is not null and ${table.interviewId} is not null`,
+      ),
+    index("scorecards_interview_idx").on(table.interviewId),
     index("scorecards_workspace_idx").on(table.workspaceId),
     index("scorecards_candidate_created_at_idx").on(
       table.candidateId,
@@ -2587,6 +2713,40 @@ export const offers = pgTable(
     /** Stable idempotency identity for a create_offer workflow effect. */
     workflowEffectId: text("workflow_effect_id"),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
+    // When the offer reached the candidate (draft -> sent).
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    // Where the decision came from: dashboard, api, portal, docuseal,
+    // native_signature, reconciliation.
+    decisionSource: text("decision_source"),
+    // Decline reason: a short category code plus optional free text.
+    declineReasonCode: text("decline_reason_code"),
+    declineReason: text("decline_reason"),
+    // The earlier offer this one replaces when an offer is re-issued.
+    supersedesOfferId: uuid("supersedes_offer_id").references(
+      (): AnyPgColumn => offers.id,
+      { onDelete: "set null" },
+    ),
+    // Workspace document template the offer letter is rendered from. Null uses
+    // the built-in letter.
+    letterTemplateId: uuid("letter_template_id").references(
+      () => workflowDocumentTemplates.id,
+      { onDelete: "set null" },
+    ),
+    // Hash of the terms the current offer letter / signature request was
+    // generated from. A letter whose hash differs from the live terms is stale.
+    letterTermsHash: text("letter_terms_hash"),
+    // Approval: who approved and which terms version they approved.
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    approvedById: text("approved_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    approvedTermsHash: text("approved_terms_hash"),
+    // Candidate reminders and the recruiter's pre-expiry warning.
+    lastReminderAt: timestamp("last_reminder_at", { withTimezone: true }),
+    reminderCount: integer("reminder_count").default(0).notNull(),
+    expiryWarningSentAt: timestamp("expiry_warning_sent_at", {
+      withTimezone: true,
+    }),
     // DocuSeal submission id (provider-neutral e-signature). Correlates the
     // inbound submission webhook back to the offer. Null for email-only offers.
     esignSubmissionId: text("esign_submission_id"),
@@ -2615,6 +2775,7 @@ export const offers = pgTable(
     uniqueIndex("offers_application_active_uidx")
       .on(table.applicationId)
       .where(sql`${table.status} in ('draft', 'sent')`),
+    index("offers_supersedes_idx").on(table.supersedesOfferId),
     index("offers_workspace_created_at_idx").on(
       table.workspaceId,
       table.createdAt,
@@ -2633,7 +2794,54 @@ export const offers = pgTable(
   ],
 );
 
+/**
+ * One approval round for an offer. A row is created when someone asks for the
+ * offer to be approved and is resolved by an approver (approved or rejected) or
+ * cancelled by the requester. The rows are the approval history.
+ */
+export const offerApprovals = pgTable(
+  "offer_approvals",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    offerId: uuid("offer_id")
+      .notNull()
+      .references(() => offers.id, { onDelete: "cascade" }),
+    // pending | approved | rejected | cancelled
+    status: text("status").default("pending").notNull(),
+    requestedById: text("requested_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    requestNote: text("request_note"),
+    decidedById: text("decided_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    decisionComment: text("decision_comment"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    // Hash of the offer terms that were put up for approval.
+    termsHash: text("terms_hash").notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    index("offer_approvals_offer_idx").on(table.offerId, table.createdAt),
+    index("offer_approvals_workspace_status_idx").on(
+      table.workspaceId,
+      table.status,
+    ),
+    uniqueIndex("offer_approvals_offer_pending_uidx")
+      .on(table.offerId)
+      .where(sql`${table.status} = 'pending'`),
+    check(
+      "offer_approvals_status_check",
+      sql`${table.status} in ('pending', 'approved', 'rejected', 'cancelled')`,
+    ),
+  ],
+);
+
 export type Offer = typeof offers.$inferSelect;
+export type OfferApproval = typeof offerApprovals.$inferSelect;
 export type NewOffer = typeof offers.$inferInsert;
 
 // Provider-independent signing domain. The provider's identifiers are stored
@@ -2985,6 +3193,11 @@ export const emailOutbox = pgTable(
       .notNull(),
     providerMessageId: text("provider_message_id"),
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    /**
+     * Earliest time the row may be sent. Null sends as soon as a worker claims
+     * it. A deferred row stays `pending` and cancellable until this time.
+     */
+    sendAt: timestamp("send_at", { withTimezone: true }),
     actorId: text("actor_id").references(() => user.id, {
       onDelete: "set null",
     }),
@@ -3292,6 +3505,106 @@ export const emailTemplates = pgTable(
 export type EmailTemplate = typeof emailTemplates.$inferSelect;
 export type NewEmailTemplate = typeof emailTemplates.$inferInsert;
 
+/**
+ * Other-language versions of a template. The template row itself is the
+ * workspace default; a candidate whose email language has a variant receives
+ * it instead.
+ */
+export const emailTemplateVariants = pgTable(
+  "email_template_variants",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    templateId: uuid("template_id")
+      .notNull()
+      .references(() => emailTemplates.id, { onDelete: "cascade" }),
+    locale: text("locale").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    uniqueIndex("email_template_variants_template_locale_idx").on(
+      table.templateId,
+      table.locale,
+    ),
+    index("email_template_variants_workspace_idx").on(table.workspaceId),
+  ],
+);
+
+export type EmailTemplateVariant = typeof emailTemplateVariants.$inferSelect;
+
+/** Previous content of a template (or one of its variants), kept for restore. */
+export const emailTemplateVersions = pgTable(
+  "email_template_versions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    templateId: uuid("template_id")
+      .notNull()
+      .references(() => emailTemplates.id, { onDelete: "cascade" }),
+    /** Null for the template's default content, a locale code for a variant. */
+    locale: text("locale"),
+    name: text("name").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    savedById: text("saved_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("email_template_versions_template_created_idx").on(
+      table.templateId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export type EmailTemplateVersion = typeof emailTemplateVersions.$inferSelect;
+
+/**
+ * Addresses a workspace must not email. `bounce` and `complaint` entries block
+ * every send; `unsubscribe` entries block bulk and automated mail only, so a
+ * candidate who opted out of mass mail still receives their interview invite.
+ */
+export const emailSuppressions = pgTable(
+  "email_suppressions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    /** Lowercased address. */
+    email: text("email").notNull(),
+    reason: text("reason", {
+      enum: ["bounce", "complaint", "unsubscribe", "manual"],
+    }).notNull(),
+    detail: text("detail"),
+    outboxId: uuid("outbox_id"),
+    createdById: text("created_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("email_suppressions_workspace_email_idx").on(
+      table.workspaceId,
+      table.email,
+    ),
+  ],
+);
+
+export type EmailSuppression = typeof emailSuppressions.$inferSelect;
+
 // Reusable document templates for Automations v2. The body is sanitized by
 // the document-template service before it is stored; the runtime snapshots
 // the selected content into the generated PDF, so later edits cannot change
@@ -3383,6 +3696,47 @@ export const notifications = pgTable(
 
 export type Notification = typeof notifications.$inferSelect;
 export type NewNotification = typeof notifications.$inferInsert;
+
+/**
+ * A member's saved filter set for the candidates directory or the pipeline.
+ * Both screens keep their filters in the URL, so a view is just a name, the
+ * screen it belongs to and the query string. Per user: a view is applied
+ * through the viewer's own permissions and role scope, never shared.
+ */
+export const savedViews = pgTable(
+  "saved_views",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // "candidates" or "pipeline".
+    surface: text("surface").notNull(),
+    name: text("name").notNull(),
+    // The URL query string without the leading "?".
+    query: text("query").notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    uniqueIndex("saved_views_user_surface_name_uidx").on(
+      table.workspaceId,
+      table.userId,
+      table.surface,
+      sql`lower(${table.name})`,
+    ),
+    index("saved_views_user_idx").on(
+      table.workspaceId,
+      table.userId,
+      table.surface,
+    ),
+  ],
+);
+
+export type SavedView = typeof savedViews.$inferSelect;
+export type NewSavedView = typeof savedViews.$inferInsert;
 
 // Versioned, recruiter-approved evaluation rubric. AI and deterministic rules
 // are both consumers of this neutral contract.
@@ -3647,6 +4001,9 @@ export const evaluationJobs = pgTable(
       table.workspaceId,
       table.status,
     ),
+    index("evaluation_jobs_job_idx").on(table.jobId),
+    index("evaluation_jobs_candidate_idx").on(table.candidateId),
+    index("evaluation_jobs_application_idx").on(table.applicationId),
   ],
 );
 
@@ -3703,6 +4060,47 @@ export const jobEmbeddings = pgTable(
       table.jobId,
     ),
     index("job_embeddings_workspace_idx").on(table.workspaceId),
+  ],
+);
+
+// Candidate pairs a recruiter confirmed are different people. The duplicate
+// detector never suggests a dismissed pair again. The pair is stored once,
+// ordered (candidate_a_id < candidate_b_id) so either side finds it. Undoing
+// the decision deletes the row.
+export const candidateDuplicateDismissals = pgTable(
+  "candidate_duplicate_dismissals",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    candidateAId: uuid("candidate_a_id")
+      .notNull()
+      .references(() => candidates.id, { onDelete: "cascade" }),
+    candidateBId: uuid("candidate_b_id")
+      .notNull()
+      .references(() => candidates.id, { onDelete: "cascade" }),
+    dismissedById: text("dismissed_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("candidate_duplicate_dismissals_pair_uidx").on(
+      table.workspaceId,
+      table.candidateAId,
+      table.candidateBId,
+    ),
+    index("candidate_duplicate_dismissals_b_idx").on(
+      table.workspaceId,
+      table.candidateBId,
+    ),
+    check(
+      "candidate_duplicate_dismissals_order_check",
+      sql`${table.candidateAId} < ${table.candidateBId}`,
+    ),
   ],
 );
 
@@ -3910,6 +4308,7 @@ export const candidateMessages = pgTable(
       table.createdAt,
     ),
     index("candidate_messages_author_idx").on(table.authorId),
+    index("candidate_messages_application_idx").on(table.applicationId),
     uniqueIndex("candidate_messages_workspace_provider_message_id_unique").on(
       table.workspaceId,
       table.providerMessageId,
@@ -4021,7 +4420,21 @@ export const interviews = pgTable(
     scheduledAt: timestamp("scheduled_at", { withTimezone: true }).notNull(),
     durationMins: integer("duration_mins").default(45).notNull(),
     location: text("location"),
+    // Internal notes for the hiring team. Never sent to the candidate.
     notes: text("notes"),
+    // Optional message shown to the candidate in the invitation email, the
+    // calendar event and the portal.
+    candidateMessage: text("candidate_message"),
+    // Set when the 24h reminder went to the candidate and the interviewers.
+    reminderSentAt: timestamp("reminder_sent_at", { withTimezone: true }),
+    // Candidate answers from the portal.
+    candidateConfirmedAt: timestamp("candidate_confirmed_at", {
+      withTimezone: true,
+    }),
+    rescheduleRequestedAt: timestamp("reschedule_requested_at", {
+      withTimezone: true,
+    }),
+    rescheduleRequestNote: text("reschedule_request_note"),
     // How this interview was created: in-app or synced from Cal.com.
     source: text("source").default("manual").notNull(),
     // Stable workflow effect identity. Retries must return the same meeting,
@@ -4148,6 +4561,114 @@ export const interviewSyncs = pgTable(
     ),
   ],
 );
+
+/**
+ * People on an interview. `interviews.interviewerId` stays the lead (and is
+ * mirrored here as role `lead`); a panel adds more rows so one interview has
+ * one candidate invitation and one calendar event.
+ */
+export const interviewParticipants = pgTable(
+  "interview_participants",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    interviewId: uuid("interview_id")
+      .notNull()
+      .references(() => interviews.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // lead | interviewer | observer. Observers are invited but owe no feedback.
+    role: text("role").default("interviewer").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("interview_participants_interview_user_uidx").on(
+      table.interviewId,
+      table.userId,
+    ),
+    index("interview_participants_user_idx").on(table.workspaceId, table.userId),
+  ],
+);
+
+/**
+ * One row per interviewer who owes feedback on an interview. Created when the
+ * interview is completed or its time has passed; cleared when the scorecard
+ * is submitted. Drives "my pending feedback" and the overdue nudges.
+ */
+export const interviewFeedbackRequests = pgTable(
+  "interview_feedback_requests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    // The interview the feedback is about. Null for a request a teammate made
+    // from the candidate profile ("request feedback"); such a request carries
+    // `applicationId` instead and is fulfilled by any scorecard on that
+    // application.
+    interviewId: uuid("interview_id").references(() => interviews.id, {
+      onDelete: "cascade",
+    }),
+    applicationId: uuid("application_id").references(() => applications.id, {
+      onDelete: "cascade",
+    }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // Who asked, and why. Only set on requests made by a person.
+    requestedById: text("requested_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    note: text("note"),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    status: interviewFeedbackRequestStatusEnum("status")
+      .default("pending")
+      .notNull(),
+    scorecardId: uuid("scorecard_id").references(() => scorecards.id, {
+      onDelete: "set null",
+    }),
+    remindedAt: timestamp("reminded_at", { withTimezone: true }),
+    reminderCount: integer("reminder_count").default(0).notNull(),
+    ...timestamps(),
+  },
+  (table) => [
+    check(
+      "interview_feedback_requests_target_check",
+      sql`${table.interviewId} is not null or ${table.applicationId} is not null`,
+    ),
+    uniqueIndex("interview_feedback_requests_interview_user_uidx").on(
+      table.interviewId,
+      table.userId,
+    ),
+    // One open ad-hoc request per person and application.
+    uniqueIndex("interview_feedback_requests_application_user_open_uidx")
+      .on(table.applicationId, table.userId)
+      .where(
+        sql`${table.interviewId} is null and ${table.status} = 'pending'`,
+      ),
+    index("interview_feedback_requests_application_idx").on(
+      table.applicationId,
+    ),
+    index("interview_feedback_requests_user_status_idx").on(
+      table.workspaceId,
+      table.userId,
+      table.status,
+    ),
+    index("interview_feedback_requests_due_idx").on(table.status, table.dueAt),
+  ],
+);
+
+export type InterviewParticipant = typeof interviewParticipants.$inferSelect;
+export type NewInterviewParticipant = typeof interviewParticipants.$inferInsert;
+export type InterviewFeedbackRequest =
+  typeof interviewFeedbackRequests.$inferSelect;
+export type NewInterviewFeedbackRequest =
+  typeof interviewFeedbackRequests.$inferInsert;
 
 export type Scorecard = typeof scorecards.$inferSelect;
 export type NewScorecard = typeof scorecards.$inferInsert;
@@ -4775,9 +5296,12 @@ export const candidatePortalNotifications = pgTable(
       .notNull()
       .references(() => candidates.id, { onDelete: "cascade" }),
     type: text("type").notNull(),
+    /** English fallback. Rows with `params` are translated when rendered. */
     title: text("title").notNull(),
     body: text("body"),
     href: text("href"),
+    /** Values for the translated copy of `type`; null on rows written before localization. */
+    params: jsonb("params"),
     metadata: jsonb("metadata")
       .default(sql`'{}'::jsonb`)
       .notNull(),
@@ -5706,8 +6230,11 @@ export const workflowRuns = pgTable(
     status: workflowRunStatusEnum("status").default("running").notNull(),
     // v2 uses a graph cursor; legacy step indexes/status remain untouched.
     engineVersion: integer("engine_version").default(1).notNull(),
+    // Explicit NO ACTION: versions are only removed together with their
+    // definition, which cascades to the runs in the same statement.
     versionId: uuid("version_id").references(
       () => workflowDefinitionVersions.id,
+      { onDelete: "no action" },
     ),
     logicalStatus: text("logical_status"),
     cursorNodeId: text("cursor_node_id"),

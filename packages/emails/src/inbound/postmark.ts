@@ -1,6 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 
-import type { CanonicalInboundEmail, InboundEmailAdapter } from "./types";
+import {
+  InboundPayloadError,
+  senderAuthenticationPassed,
+  type CanonicalInboundEmail,
+  type InboundEmailAdapter,
+} from "./types";
 
 type PostmarkHeader = { Name: string; Value: string };
 
@@ -64,7 +69,12 @@ function verifySignature(
 }
 
 async function parse(rawBody: string): Promise<CanonicalInboundEmail> {
-  const payload = JSON.parse(rawBody) as PostmarkInboundPayload;
+  let payload: PostmarkInboundPayload;
+  try {
+    payload = JSON.parse(rawBody) as PostmarkInboundPayload;
+  } catch {
+    throw new InboundPayloadError("Postmark webhook body is not valid JSON.");
+  }
 
   return {
     messageId: payload.MessageID,
@@ -81,6 +91,10 @@ async function parse(rawBody: string): Promise<CanonicalInboundEmail> {
       content: Buffer.from(a.Content, "base64"),
     })),
     receivedAt: payload.Date ? new Date(payload.Date) : new Date(),
+    senderAuthenticated: senderAuthenticationPassed({
+      authenticationResults: findHeader(payload.Headers, "Authentication-Results"),
+      receivedSpf: findHeader(payload.Headers, "Received-SPF"),
+    }),
   };
 }
 

@@ -15,7 +15,7 @@ describe("portal stage progress localization", () => {
   it.each(Object.entries(catalogs))("renders the stage and localized accessible label for %s", (locale, messages) => {
     const html = renderToStaticMarkup(
       <NextIntlClientProvider locale={locale} messages={messages}>
-        <PortalStageProgress stages={[{ id: "a", name: "Custom stage", order: 0 }]} currentStageId="a" status="active" />
+        <PortalStageProgress steps={[{ id: "a", stageIds: ["a"], label: "Custom stage", phase: "interview" }]} currentIndex={0} status="active" />
       </NextIntlClientProvider>,
     );
     expect(html).toContain('role="img"');

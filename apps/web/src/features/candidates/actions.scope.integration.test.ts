@@ -20,17 +20,25 @@ const ctx = vi.hoisted(() => ({
 const sendCanonicalEmail = vi.hoisted(() =>
   vi.fn<(input: { candidateId: string }) => Promise<void>>(async () => undefined),
 );
+// Bulk email is queued through the outbox; the queued payloads say who is emailed.
+const outbox = vi.hoisted(() => ({
+  enqueue: vi.fn<(workspaceId: string, kind: string, payload: { candidateId: string }) => Promise<string>>(
+    async () => "outbox-1",
+  ),
+  process: vi.fn(async () => ({ processed: 1, sent: 1, failed: 0 })),
+}));
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/audit-log", () => ({ logAuditEvent: vi.fn(async () => undefined) }));
-vi.mock("@/lib/mail/feature-flag", () => ({
-  isMailUnificationEnabled: vi.fn(async () => true),
-}));
 vi.mock("@/lib/mail/send-canonical-email", () => ({ sendCanonicalEmail }));
 vi.mock("@/lib/mail/canonical", () => ({ insertCanonicalMessage: vi.fn(async () => undefined) }));
+vi.mock("@/lib/email/outbox-processor", () => ({
+  enqueueEmailOutbox: outbox.enqueue,
+  processEmailOutbox: outbox.process,
+}));
 vi.mock("@/lib/email/inbound-token", () => ({ getInboundReplyTo: vi.fn(async () => undefined) }));
-vi.mock("@/lib/email", () => ({ getWorkspaceEmailSender: vi.fn(async () => null) }));
+vi.mock("@/lib/email", () => ({ getWorkspaceEmailSender: vi.fn(async () => ({ send: vi.fn() })) }));
 vi.mock("@/server/webhooks/emit", () => ({ emitWebhookEvent: vi.fn(async () => undefined) }));
 vi.mock("@/server/events/emit", () => ({
   persistDomainEvent: vi.fn(async () => ({})),
@@ -167,7 +175,7 @@ describe.skipIf(!runPipelineIntegration)("candidate notes, tags and bulk email r
   });
 
   it("emails only the candidates the caller can see in the bulk send", async () => {
-    sendCanonicalEmail.mockClear();
+    outbox.enqueue.mockClear();
     actAs("scoped");
     const result = await sendBulkCandidateEmail({
       candidateIds: [fx.candidateA, fx.candidateB],
@@ -175,8 +183,9 @@ describe.skipIf(!runPipelineIntegration)("candidate notes, tags and bulk email r
       body: "Hi {{candidate_first_name}}",
     });
     expect(result.success).toBe(true);
-    const recipients = sendCanonicalEmail.mock.calls.map((call) => call[0].candidateId);
+    const recipients = outbox.enqueue.mock.calls.map((call) => call[2].candidateId);
     expect(recipients).toContain(fx.candidateA);
     expect(recipients).not.toContain(fx.candidateB);
+    expect(outbox.enqueue.mock.calls.every((call) => call[1] === "candidate.bulk")).toBe(true);
   });
 });

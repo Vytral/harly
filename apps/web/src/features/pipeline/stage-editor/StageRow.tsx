@@ -58,6 +58,9 @@ type StageRowProps = {
   onRecolor: (color: string | null) => void;
   onChangeKind: (kind: StageKind) => void;
   onToggleEmail: (enabled: boolean) => void;
+  onChangePublicName: (publicName: string | null) => void;
+  /** Days an active application may sit in this stage; null uses the default. */
+  onChangeSla: (slaDays: number | null) => void;
   onArchive: () => void;
   onDelete: () => void;
 };
@@ -81,6 +84,8 @@ export function StageRow({
   onRecolor,
   onChangeKind,
   onToggleEmail,
+  onChangePublicName,
+  onChangeSla,
   onArchive,
   onDelete,
 }: StageRowProps) {
@@ -104,6 +109,31 @@ export function StageRow({
   const hasCandidates = stage.applicationCount > 0;
   const nameInputId = `stage-name-${stage.id}`;
   const emailId = `stage-email-${stage.id}`;
+  const publicNameId = `stage-public-name-${stage.id}`;
+  const [publicNameDraft, setPublicNameDraft] = useState<{ value: string; base: string | null } | null>(null);
+  const editingPublicName = publicNameDraft !== null && publicNameDraft.base === stage.publicName;
+  const shownPublicName = editingPublicName ? publicNameDraft.value : (stage.publicName ?? "");
+
+  const slaId = `stage-sla-${stage.id}`;
+  const [slaDraft, setSlaDraft] = useState<{ value: string; base: number | null } | null>(null);
+  const editingSla = slaDraft !== null && slaDraft.base === stage.slaDays;
+  const shownSla = editingSla ? slaDraft.value : (stage.slaDays?.toString() ?? "");
+
+  function commitSla() {
+    if (!editingSla || busy) return;
+    const raw = slaDraft.value.trim();
+    const parsed = raw === "" ? null : Number(raw);
+    setSlaDraft(null);
+    if (parsed !== null && (!Number.isInteger(parsed) || parsed < 1 || parsed > 365)) return;
+    if (parsed !== stage.slaDays) onChangeSla(parsed);
+  }
+
+  function commitPublicName() {
+    if (!editingPublicName || busy) return;
+    const next = publicNameDraft.value.trim() || null;
+    setPublicNameDraft(null);
+    if (next !== stage.publicName) onChangePublicName(next);
+  }
 
   function commitName() {
     if (!editingName || busy) return;
@@ -320,7 +350,7 @@ export function StageRow({
           {labels("candidateCount", { count: stage.applicationCount })}
         </StatusPill>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" title={t("emailCandidatesHelp")}>
           <Switch
             id={emailId}
             checked={stage.emailConfig.candidateUpdatesEnabled}
@@ -334,6 +364,64 @@ export function StageRow({
         </div>
 
       </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-2 pl-[4.5rem]">
+        <Label htmlFor={publicNameId} className="text-xs font-normal text-muted-foreground">
+          {t("publicNameLabel")}
+        </Label>
+        <Input
+          id={publicNameId}
+          value={shownPublicName}
+          maxLength={120}
+          disabled={busy}
+          placeholder={stage.name}
+          onChange={(event) => setPublicNameDraft({ value: event.target.value, base: stage.publicName })}
+          onBlur={commitPublicName}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              commitPublicName();
+            } else if (event.key === "Escape" && editingPublicName) {
+              event.preventDefault();
+              setPublicNameDraft(null);
+            }
+          }}
+          className="h-7 w-56 text-xs"
+        />
+        <p className="basis-full text-xs text-muted-foreground">{t("publicNameHelp")}</p>
+      </div>
+
+      {isOutcomeKind(stage.kind) ? null : (
+        <div className="mt-2 flex flex-wrap items-center gap-2 pl-[4.5rem]">
+          <Label htmlFor={slaId} className="text-xs font-normal text-muted-foreground">
+            {t("slaLabel")}
+          </Label>
+          <Input
+            id={slaId}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={365}
+            value={shownSla}
+            disabled={busy}
+            placeholder={t("slaPlaceholder")}
+            onChange={(event) => setSlaDraft({ value: event.target.value, base: stage.slaDays })}
+            onBlur={commitSla}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                commitSla();
+              } else if (event.key === "Escape" && editingSla) {
+                event.preventDefault();
+                setSlaDraft(null);
+              }
+            }}
+            className="h-7 w-24 text-xs"
+          />
+          <span className="text-xs text-muted-foreground">{t("slaUnit")}</span>
+          <p className="basis-full text-xs text-muted-foreground">{t("slaHelp")}</p>
+        </div>
+      )}
 
       <div className="mt-1.5 space-y-1 pl-[4.5rem] text-xs leading-5 text-muted-foreground">
         <p>

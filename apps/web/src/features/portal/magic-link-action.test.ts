@@ -7,10 +7,18 @@ const m = vi.hoisted(() => ({
   send: vi.fn(),
   createElement: vi.fn(),
   portalMagicLinkSubject: vi.fn(() => "localized-subject"),
+  hasSender: true,
+  pending: [] as Promise<unknown>[],
+  passesRateLimit: vi.fn<(key: string, tiers: unknown) => Promise<boolean>>(async () => true),
 }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({}),
   headers: async () => new Headers(),
+}));
+vi.mock("next/server", () => ({
+  after: (task: () => Promise<void>) => {
+    m.pending.push(new Promise((resolve) => setTimeout(resolve, 0)).then(task));
+  },
 }));
 vi.mock("react", async (orig) => ({ ...(await orig<typeof import("react")>()), createElement: m.createElement }));
 vi.mock("drizzle-orm", () => ({
@@ -42,7 +50,11 @@ vi.mock("@/lib/portal-auth", () => ({
 vi.mock("@/lib/portal-auth-methods", () => ({
   getPortalAuthMethods: async () => ({ magicLink: m.magicLink }),
 }));
-vi.mock("@/lib/email", () => ({ getWorkspaceEmailSender: async () => ({ send: m.send }) }));
+vi.mock("@/lib/email", () => ({ getWorkspaceEmailSender: async () => (m.hasSender ? { send: m.send } : null) }));
+vi.mock("@/lib/portal-rate-limit", () => ({
+  passesPortalRateLimit: m.passesRateLimit,
+  pseudonymize: (v: string) => `h(${v})`,
+}));
 vi.mock("@/lib/portal-credentials", () => ({ findActiveCandidateByEmail: m.findActiveCandidateByEmail }));
 vi.mock("@/server/api/ratelimit", () => ({ clientIp: () => "1.1.1.1", enforceRateLimit: vi.fn(async () => undefined) }));
 vi.mock("@/lib/logger", () => ({ createLogger: () => ({ error: vi.fn(), info: vi.fn(), warn: vi.fn() }) }));
@@ -53,6 +65,9 @@ vi.mock("@/features/pipeline/stage-resolver", () => ({}));
 vi.mock("@/features/jobs/config", () => ({}));
 vi.mock("@/features/portal/application-validation", () => ({}));
 vi.mock("@/features/applications/notifications", () => ({}));
+vi.mock("@/features/applications/create-application", () => ({}));
+vi.mock("@/features/jobs/visibility", () => ({}));
+vi.mock("@/i18n/server", () => ({ getLocale: async () => "en", getTranslations: async () => (key: string) => key }));
 vi.mock("@/features/applications/resume-upload", () => ({}));
 vi.mock("@/features/applications/pipeline-order", () => ({}));
 vi.mock("@/features/applications/data", () => ({}));
@@ -60,12 +75,17 @@ vi.mock("@/server/events/emit", () => ({}));
 vi.mock("@/server/webhooks/emit", () => ({}));
 vi.mock("@/features/offers/core", () => ({}));
 
-import { sendPortalMagicLinkAction } from "./actions";
+import { applyToJobAction, sendPortalMagicLinkAction } from "./actions";
 
 vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.unstubAllEnvs();
+  m.pending.length = 0;
+  m.hasSender = true;
+  m.passesRateLimit.mockReset();
+  m.passesRateLimit.mockResolvedValue(true);
   m.findActiveCandidateByEmail.mockReset();
   m.findActiveCandidateByEmail.mockResolvedValue(null);
 });
@@ -74,6 +94,7 @@ describe("sendPortalMagicLinkAction server-side gating", () => {
   it("refuses and creates no token when magic link is not available", async () => {
     m.magicLink = false;
     const r = await sendPortalMagicLinkAction("a@example.com");
+    await Promise.all(m.pending);
     expect(r.ok).toBe(false);
     expect(m.createMagicLinkToken).not.toHaveBeenCalled();
   });
@@ -82,6 +103,7 @@ describe("sendPortalMagicLinkAction server-side gating", () => {
     m.magicLink = true;
     m.findActiveCandidateByEmail.mockResolvedValue({ firstName: "Casey", preferredEmailLocale: "fr" });
     const r = await sendPortalMagicLinkAction("a@example.com");
+    await Promise.all(m.pending);
     expect(r.ok).toBe(true);
     expect(m.createMagicLinkToken).toHaveBeenCalledWith("ws1", "a@example.com");
     expect(m.portalMagicLinkSubject).toHaveBeenCalledWith("fr");
@@ -94,14 +116,77 @@ describe("sendPortalMagicLinkAction server-side gating", () => {
     }));
   });
 
-  it("uses English fallback when the recipient has no saved preference", async () => {
+  it("answers an address nobody applied with exactly like a known one, without a link or a candidate", async () => {
     m.magicLink = true;
     m.findActiveCandidateByEmail.mockResolvedValue(null);
     const r = await sendPortalMagicLinkAction("unknown@example.com");
+    await Promise.all(m.pending);
     expect(r).toEqual({ ok: true });
-    expect(m.portalMagicLinkSubject).toHaveBeenCalledWith(undefined);
-    expect(m.createElement).toHaveBeenCalledWith("PortalMagicLinkEmail", expect.objectContaining({
-      locale: undefined,
-    }));
+    expect(m.createMagicLinkToken).not.toHaveBeenCalled();
+    expect(m.send).not.toHaveBeenCalled();
+  });
+
+  it("answers before looking the address up, so response time does not reveal whether it applied", async () => {
+    m.magicLink = true;
+    m.findActiveCandidateByEmail.mockResolvedValue({ firstName: "Casey", preferredEmailLocale: null });
+    const r = await sendPortalMagicLinkAction("a@example.com");
+    expect(r).toEqual({ ok: true });
+    // The lookup, token and email are deferred to after().
+    expect(m.findActiveCandidateByEmail).not.toHaveBeenCalled();
+    expect(m.createMagicLinkToken).not.toHaveBeenCalled();
+    await Promise.all(m.pending);
+    expect(m.createMagicLinkToken).toHaveBeenCalled();
+  });
+
+  it("uses English when the candidate has no saved email language", async () => {
+    m.magicLink = true;
+    m.findActiveCandidateByEmail.mockResolvedValue({ firstName: "Casey", preferredEmailLocale: null });
+    const r = await sendPortalMagicLinkAction("a@example.com");
+    await Promise.all(m.pending);
+    expect(r).toEqual({ ok: true });
+    expect(m.portalMagicLinkSubject).toHaveBeenCalledWith(null);
+  });
+
+  it("does not claim delivery in production when no sender is configured", async () => {
+    m.magicLink = true;
+    m.hasSender = false;
+    vi.stubEnv("NODE_ENV", "production");
+    m.findActiveCandidateByEmail.mockResolvedValue({ firstName: "Casey", preferredEmailLocale: null });
+    const r = await sendPortalMagicLinkAction("a@example.com");
+    await Promise.all(m.pending);
+    expect(r.ok).toBe(false);
+    expect(m.send).not.toHaveBeenCalled();
+  });
+});
+
+describe("sendPortalMagicLinkAction per-recipient throttle", () => {
+  it("uses a persistent bucket keyed by the hashed email and sends nothing once exhausted", async () => {
+    m.magicLink = true;
+    m.passesRateLimit.mockResolvedValue(false);
+    const r = await sendPortalMagicLinkAction("Victim@Example.com");
+    await Promise.all(m.pending);
+    expect(r).toEqual({ ok: true });
+    expect(m.passesRateLimit).toHaveBeenCalledWith(
+      "magicmail:ws1:h(email:victim@example.com)",
+      [{ limit: 3, windowMs: 15 * 60_000 }],
+    );
+    expect(m.createMagicLinkToken).not.toHaveBeenCalled();
+    expect(m.send).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the rate-limit store is unavailable", async () => {
+    m.magicLink = true;
+    m.passesRateLimit.mockRejectedValue(new Error("db down"));
+    const r = await sendPortalMagicLinkAction("a@example.com");
+    await Promise.all(m.pending);
+    expect(r.ok).toBe(false);
+    expect(m.send).not.toHaveBeenCalled();
+  });
+});
+
+describe("applyToJobAction honeypot", () => {
+  it("rejects a filled honeypot before touching the session", async () => {
+    const r = await applyToJobAction({ jobId: "j1", answers: {}, honeypot: "spam" });
+    expect(r.ok).toBe(false);
   });
 });

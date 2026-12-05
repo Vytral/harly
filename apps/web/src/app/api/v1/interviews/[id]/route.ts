@@ -2,7 +2,7 @@ import { ApiError } from "@harly/api";
 
 import {
   getInterviewForApi,
-  serializeInterview,
+  presentInterview,
   updateInterviewForApi,
 } from "@/features/interviews/service";
 import { buildRouteHandler } from "@/server/api/contracts";
@@ -30,7 +30,7 @@ export const GET = withApi(
       workspaceId: auth.workspaceId,
       interviewId: params.id,
     });
-    return apiOk(serializeInterview(interview));
+    return apiOk(await presentInterview(auth.workspaceId, interview));
   }),
 );
 
@@ -49,6 +49,6 @@ export const PATCH = withApi(
           : { scheduledAt: new Date(scheduledAt) }),
       },
     });
-    return apiOk(serializeInterview(interview));
+    return apiOk(await presentInterview(auth.workspaceId, interview));
   }),
 );

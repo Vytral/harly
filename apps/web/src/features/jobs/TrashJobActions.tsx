@@ -14,9 +14,11 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 export function TrashJobActions({
   jobId,
   jobTitle,
+  canDelete,
 }: {
   jobId: string;
   jobTitle: string;
+  canDelete: boolean;
 }) {
   const t = useTranslations("jobs.trashActions");
   const tErrors = useTranslations("jobs.errors");
@@ -50,6 +52,8 @@ export function TrashJobActions({
       throw new Error(message);
     }
   }
+
+  if (!canDelete) return null;
 
   return (
     <div className="flex items-center justify-end gap-2">

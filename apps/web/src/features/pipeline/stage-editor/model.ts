@@ -23,6 +23,10 @@ export type EditorTranslator = ReturnType<typeof useTranslations>;
 export type EditorStage = {
   id: string;
   name: string;
+  /** What candidates see instead of `name`; null shows `name`. */
+  publicName: string | null;
+  /** Days before an active application counts as over SLA; null uses the default. */
+  slaDays: number | null;
   color: string | null;
   kind: StageKind;
   order: number;
@@ -387,6 +391,8 @@ export function sameStageState(a: readonly EditorStage[], b: readonly EditorStag
     return (
       other !== undefined &&
       other.name === stage.name &&
+      other.publicName === stage.publicName &&
+      other.slaDays === stage.slaDays &&
       other.color === stage.color &&
       other.kind === stage.kind &&
       other.order === stage.order &&

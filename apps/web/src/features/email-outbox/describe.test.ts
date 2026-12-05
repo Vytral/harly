@@ -39,7 +39,7 @@ describe("delivery log presentation", () => {
   it("summarises pipeline and offer emails without exposing the raw payload", () => {
     expect(summaryOf("pipeline.stage", { jobTitle: "Engineer", stageName: "Offer" }, t, "en-US")).toBe("Engineer: moved to Offer");
     expect(summaryOf("pipeline.rejected", { jobTitle: "Engineer" }, t, "en-US")).toBe("Engineer: not moving forward");
-    expect(summaryOf("offer.extended", {}, t, "en-US")).toBe("Offer for the role");
+    expect(summaryOf("offer.extended", {}, t, "en-US")).toBe("Offer for the job");
   });
 
   it("allows a retry or cancel only before the provider accepted the email", () => {

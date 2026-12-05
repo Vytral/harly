@@ -20,6 +20,7 @@ type PortalShellClientProps = {
   socials: CareerSocialLink[];
   legalLinks: string[];
   year: number;
+  hideHarlyBranding: boolean;
 };
 
 export function PortalShellClient({
@@ -37,6 +38,7 @@ export function PortalShellClient({
   socials,
   legalLinks,
   year,
+  hideHarlyBranding,
 }: PortalShellClientProps) {
   return (
     <div className="flex min-h-screen flex-col bg-warm-paper">
@@ -64,6 +66,7 @@ export function PortalShellClient({
         socials={socials}
         legalLinks={legalLinks}
         year={year}
+        hideHarlyBranding={hideHarlyBranding}
       />
     </div>
   );

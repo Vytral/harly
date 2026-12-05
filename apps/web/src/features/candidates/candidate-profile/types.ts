@@ -1,9 +1,10 @@
+import type { ApplicationActions } from "@/features/applications/next-steps";
 import type { ApplicationRejectionSummary } from "@/features/rejection-reasons/RejectionReasonTag";
 import type {
   ScheduleApplicationOption,
   ScheduleCalConfig,
   ScheduleMemberOption,
-} from "@/features/candidates/ScheduleDialog";
+} from "@/features/candidates/schedule-types";
 import type { CandidateOfferItem } from "@/features/offers/shared";
 import type { EmailTemplateOption } from "@/features/candidates/EmailDrawer";
 import type { TemplateValues } from "@/features/email-templates/interpolate";
@@ -60,7 +61,12 @@ export type Scorecard = {
   rating: "strong" | "mixed" | "weak";
   comment: string | null;
   stageName: string | null;
+  /** The interview this feedback is about, when it is interview feedback. */
+  interviewId: string | null;
+  /** Written by the person viewing the profile; the drawer preloads it. */
+  isMine: boolean;
   authorName: string | null;
+  authorImage?: string | null;
   createdAt: string;
 };
 
@@ -74,10 +80,12 @@ export type CandidateMessage = {
   body: string;
   toEmail: string;
   fromEmail: string | null;
-  status: "queued" | "sent" | "failed";
+  status: "queued" | "sent" | "failed" | "bounced" | "complained";
   read: boolean;
   authorName: string | null;
   attachments: Array<{
+    /** Present for stored mailbox attachments; legacy rows have none. */
+    id?: string;
     filename: string;
     contentType: string;
     size: number;
@@ -111,16 +119,20 @@ export type CandidateProfileTabsProps = {
   candidateLinkedinUrl: string | null;
   candidateGithubUrl: string | null;
   candidateWebsiteUrl: string | null;
+  candidateAvatarUrl?: string | null;
   candidateSummary: string | null;
   candidateEducationEntries: CandidateEducationEntry[];
   candidateExperienceEntries: CandidateExperienceEntry[];
-  stageName: string | null;
+  /** The application the whole profile acts on (`?application=`). */
+  focusedApplicationId: string | null;
   applications: CandidateProfileApplication[];
   notes: CandidateNoteItem[];
   files: CandidateFile[];
   relatedDocuments: RelatedDocument[];
   activity: CandidateActivityRow[];
   scorecards: Scorecard[];
+  /** Scorecards held back by blind feedback until the viewer submits theirs. */
+  hiddenScorecardCount: number;
   messages: CandidateMessage[];
   interviews: CandidateInterviewItem[];
   members: NoteMention[];
@@ -133,11 +145,19 @@ export type CandidateProfileTabsProps = {
   emailTemplates?: EmailTemplateOption[];
   emailTemplateValues?: TemplateValues;
   scheduleApplications: ScheduleApplicationOption[];
+  /** What each visible application allows now (features/applications/next-steps). */
+  gatesByApplication: Record<string, ApplicationActions>;
+  /** Server time of the render, for interview gates. */
+  now: string;
   scheduleMembers: ScheduleMemberOption[];
   scheduleCal: ScheduleCalConfig;
-  currentUserId?: string;
+  currentUserId: string;
+  /** Workspace owners and admins may edit and delete any note. */
+  canModerateNotes: boolean;
   privacyRequests?: CandidatePrivacyRow[];
   canFulfilErasure?: boolean;
+  /** May run the automatic evaluation and write team feedback (`collab:write`). */
+  canCollaborate?: boolean;
 };
 
 /** How many linked records an erasure request would destroy, by kind. */

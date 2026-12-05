@@ -8,9 +8,13 @@ import { isPortalEnabled } from "@/lib/portal-auth";
 import { SandboxBoardRibbon } from "@/features/demo/SandboxBoardRibbon";
 import { getSandboxExpiry } from "@/features/demo/sandbox-access";
 import { isDemoMode } from "@harly/config";
+import { redirectRootWorkspaceBoard } from "@/lib/public-urls";
 
 export const dynamic = "force-dynamic";
-type Props = { params: Promise<{ workspaceSlug: string }> };
+type Props = {
+  params: Promise<{ workspaceSlug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { workspaceSlug } = await params;
@@ -18,8 +22,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return data ? publicBoardMetadata(data.workspace, data.config) : {};
 }
 
-export default async function BoardPage({ params }: Props) {
+export default async function BoardPage({ params, searchParams }: Props) {
   const { workspaceSlug } = await params;
+  // The workspace served at the site root lives at `/`, not here.
+  await redirectRootWorkspaceBoard(workspaceSlug, [], await searchParams);
   const [data, portalEnabled] = await Promise.all([
     getCareerPageData(workspaceSlug),
     isPortalEnabled(),

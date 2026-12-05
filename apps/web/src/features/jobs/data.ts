@@ -1,33 +1,35 @@
 import "server-only";
 
+import { readHiringComplianceSettings } from "@/features/compliance/config";
+
 import {
   and,
   asc,
   desc,
   eq,
-  gte,
+  exists,
+  inArray,
   isNotNull,
   isNull,
-  lte,
-  ne,
-  or,
   sql,
 } from "drizzle-orm";
 import { cache } from "react";
 
-import { slugify } from "@/lib/utils";
 import { db } from "@harly/db";
 import {
   applicationQuestions,
   applications,
   candidateReferrals,
+  candidates,
   defaultStageRows,
   jobHiringTeam,
   jobStages,
   jobs,
+  member,
   organization,
   workspaceSettings,
 } from "@harly/db";
+import { createNotification } from "@/server/notify/inbox";
 import { publishPersistedDomainEvents } from "@/server/events/emit";
 import { emitWebhookEvent } from "@/server/webhooks/emit";
 import { logAuditEvent } from "@/lib/audit-log";
@@ -42,7 +44,18 @@ import { getWorkspaceContext } from "@/features/workspaces/context";
 import { jobScopeSql } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { normalizeCareerPageConfig } from "@/features/career-page/config";
-import type { JobFormValues, JobStatus } from "./validation";
+import type { JobFormValues } from "./validation";
+import { publicJobVisibilityConditions } from "./visibility";
+import { canonicalDepartments, resolveCanonicalDepartment } from "./department";
+import {
+  applyJobStatusChange,
+  recordJobUpdated,
+  type JobLifecycleSource,
+} from "./lifecycle";
+import { normalizeValidThrough } from "./valid-through";
+import { normalizeTimeZone } from "@/features/reports/window";
+import { generateUniqueJobSlug } from "./slug";
+export { generateUniqueJobSlug };
 
 // Branding is sourced from the Better Auth `organization` (name/slug/logo) plus
 // the `workspace_settings` satellite (board theming). Left join so a workspace
@@ -62,6 +75,7 @@ const workspaceBrandingSelect = {
   logoStyle: workspaceSettings.logoStyle,
   legalConfigured: workspaceSettings.legalConfigured,
   consentCheckboxText: workspaceSettings.consentCheckboxText,
+  hideHarlyBranding: workspaceSettings.hideHarlyBranding,
   legalPages: sql<Record<
     string,
     string
@@ -83,6 +97,7 @@ type WorkspaceBrandingRow = {
   logoStyle: string | null;
   legalConfigured: boolean | null;
   consentCheckboxText: string | null;
+  hideHarlyBranding: boolean | null;
   legalPages: Record<string, string> | null;
 };
 
@@ -105,28 +120,13 @@ export function toBoardBranding(
     legalConfigured: row.legalConfigured ?? false,
     consentCheckboxText: row.consentCheckboxText ?? null,
     legalPages: row.legalPages ?? null,
+    hideHarlyBranding: row.hideHarlyBranding ?? false,
   };
 }
 
-/**
- * A public job must be open, not deleted, already published, and not past its
- * configured closing date. Null dates preserve legacy open jobs that predate
- * publication scheduling.
- */
-export function publicJobVisibilityConditions(now = new Date()) {
-  return and(
-    eq(jobs.status, "open"),
-    isNull(jobs.deletedAt),
-    or(isNull(jobs.publishedAt), lte(jobs.publishedAt, now)),
-    or(isNull(jobs.validThrough), gte(jobs.validThrough, now)),
-  );
-}
+export { publicJobVisibilityConditions };
 
-export {
-  formatEmploymentType,
-  formatWorkplaceType,
-  formatJobStatus,
-} from "@/lib/format";
+export { formatJobStatus } from "@/lib/format";
 
 async function syncJobApplicationQuestions(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
@@ -222,8 +222,12 @@ export async function listJobsWithStats() {
       workplaceType: jobs.workplaceType,
       status: jobs.status,
       createdAt: jobs.createdAt,
+      openings: jobs.openings,
+      closedReason: jobs.closedReason,
+      validThrough: jobs.validThrough,
       applicants: sql<number>`count(${applications.id})::int`,
       activeApplicants: sql<number>`count(*) filter (where ${applications.status} = 'active')::int`,
+      hiredApplicants: sql<number>`count(*) filter (where ${applications.status} = 'hired')::int`,
       newApplicants: sql<number>`count(*) filter (where ${applications.appliedAt} >= ${weekAgo}::timestamptz)::int`,
     })
     .from(jobs)
@@ -232,6 +236,19 @@ export async function listJobsWithStats() {
       and(
         eq(applications.workspaceId, workspace.id),
         eq(applications.jobId, jobs.id),
+        // A trashed candidate leaves the counts, as it leaves the pipeline board.
+        exists(
+          db
+            .select({ id: candidates.id })
+            .from(candidates)
+            .where(
+              and(
+                eq(candidates.id, applications.candidateId),
+                eq(candidates.workspaceId, workspace.id),
+                isNull(candidates.deletedAt),
+              ),
+            ),
+        ),
       ),
     )
     .where(
@@ -245,25 +262,28 @@ export async function listJobsWithStats() {
     .orderBy(desc(jobs.createdAt));
 }
 
-/** Distinct department names across the workspace's jobs , for the combobox. */
+/**
+ * Department names across the workspace's live jobs, for the combobox. One
+ * entry per department ignoring case ("Engineering" and "engineering" are the
+ * same department); the most used spelling is the suggestion. Trashed jobs do
+ * not contribute.
+ */
 export async function listWorkspaceDepartments() {
   const actor = await resolveSearchActor();
 
   const rows = await db
-    .selectDistinct({ department: jobs.department })
+    .select({ department: jobs.department })
     .from(jobs)
     .where(
       and(
         eq(jobs.workspaceId, actor.workspaceId),
         isNotNull(jobs.department),
+        isNull(jobs.deletedAt),
         jobScopeSql(actor),
       ),
-    )
-    .orderBy(asc(jobs.department));
+    );
 
-  return rows
-    .map((row) => row.department)
-    .filter((d): d is string => Boolean(d && d.trim()));
+  return canonicalDepartments(rows.map((row) => row.department));
 }
 
 export async function listTrashedJobs() {
@@ -280,46 +300,6 @@ export async function listTrashedJobs() {
       ),
     )
     .orderBy(desc(jobs.deletedAt));
-}
-
-/** Move a job to the trash (soft delete) , reversible. */
-export async function trashJob(jobId: string) {
-  const { organization: workspace } = await getWorkspaceContext();
-  const [job] = await db
-    .update(jobs)
-    .set({ deletedAt: new Date() })
-    .where(
-      and(
-        eq(jobs.id, jobId),
-        eq(jobs.workspaceId, workspace.id),
-        isNull(jobs.deletedAt),
-      ),
-    )
-    .returning({ id: jobs.id, slug: jobs.slug });
-
-  return job
-    ? ({ ok: true, slug: job.slug } as const)
-    : ({ ok: false, code: "jobNotFound" } as const);
-}
-
-/** Restore a job out of the trash. */
-export async function restoreJob(jobId: string) {
-  const { organization: workspace } = await getWorkspaceContext();
-  const [job] = await db
-    .update(jobs)
-    .set({ deletedAt: null })
-    .where(
-      and(
-        eq(jobs.id, jobId),
-        eq(jobs.workspaceId, workspace.id),
-        isNotNull(jobs.deletedAt),
-      ),
-    )
-    .returning({ id: jobs.id });
-
-  return job
-    ? ({ ok: true } as const)
-    : ({ ok: false, code: "jobNotFound" } as const);
 }
 
 export async function listOpenJobs() {
@@ -396,11 +376,6 @@ export async function getDashboardJob(jobId: string) {
   return { job, stages, workspace };
 }
 
-export async function getPublicJob(slug: string) {
-  const detail = await getPublicJobDetail({ jobSlug: slug });
-  return detail?.job ?? null;
-}
-
 const getPublicJobDetailCached = cache(async function getPublicJobDetailCached(
   jobSlug: string,
   workspaceSlug?: string,
@@ -436,6 +411,7 @@ const getPublicJobDetailCached = cache(async function getPublicJobDetailCached(
     job: row.job,
     workspace: toBoardBranding(row.workspace),
     config: normalizeCareerPageConfig(row.careerConfig),
+    compliance: readHiringComplianceSettings(row.careerConfig),
   };
 });
 
@@ -446,51 +422,73 @@ export async function getPublicJobDetail(input: {
   return getPublicJobDetailCached(input.jobSlug, input.workspaceSlug);
 }
 
-export async function generateUniqueJobSlug(
-  workspaceId: string,
-  value: string,
-  currentJobId?: string,
-) {
-  const baseSlug = slugify(value);
-  let suffix = 0;
+/** The workspace's time zone for closing dates; UTC when none is set. */
+export async function getWorkspaceTimeZoneForJobs(workspaceId: string): Promise<string> {
+  const [row] = await db
+    .select({ timezone: workspaceSettings.timezone })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, workspaceId))
+    .limit(1);
+  return normalizeTimeZone(row?.timezone);
+}
 
-  while (true) {
-    const slug = suffix === 0 ? baseSlug : `${baseSlug}-${suffix + 1}`;
-    const conditions = [
-      eq(jobs.workspaceId, workspaceId),
-      eq(jobs.slug, slug),
-      currentJobId ? ne(jobs.id, currentJobId) : undefined,
-    ].filter(Boolean);
+/** Existing department spellings, so a save reuses one instead of adding a twin. */
+async function listLiveDepartments(workspaceId: string): Promise<string[]> {
+  const rows = await db
+    .select({ department: jobs.department })
+    .from(jobs)
+    .where(
+      and(
+        eq(jobs.workspaceId, workspaceId),
+        isNotNull(jobs.department),
+        isNull(jobs.deletedAt),
+      ),
+    );
+  return canonicalDepartments(rows.map((row) => row.department));
+}
 
-    const [existing] = await db
-      .select({ id: jobs.id })
-      .from(jobs)
-      .where(and(...conditions))
-      .limit(1);
-
-    if (!existing) {
-      return slug;
-    }
-
-    suffix += 1;
+/** Thrown inside a transaction so a refused publish rolls the whole create back. */
+export class JobCreatePublishError extends Error {
+  constructor(readonly code: "descriptionRequired" | "validThroughPast" | "pendingApproval" | "jobNotFound") {
+    super(code);
+    this.name = "JobCreatePublishError";
   }
 }
 
-export async function createJob(values: JobFormValues) {
+export type CreateJobOptions = {
+  /**
+   * Create the job already live. The create and the publish share one
+   * transaction, so a refused publish leaves nothing behind to retry around.
+   */
+  publish?: boolean;
+  source?: JobLifecycleSource;
+  /** Extra hiring-team members (the creator is always the first recruiter). */
+  team?: ReadonlyArray<{ userId: string; role: "recruiter" | "hiring_manager" | "interviewer" }>;
+};
+
+export async function createJob(
+  values: JobFormValues,
+  options: CreateJobOptions = {},
+) {
   const { organization: workspace, user } = await getWorkspaceContext();
+  const [timeZone, departments] = await Promise.all([
+    getWorkspaceTimeZoneForJobs(workspace.id),
+    listLiveDepartments(workspace.id),
+  ]);
   const slug = await generateUniqueJobSlug(
     workspace.id,
     values.slug ?? values.title,
   );
 
-  const [job] = await db.transaction(async (tx) => {
+  const addedToTeam: string[] = [];
+  const { job, effects } = await db.transaction(async (tx) => {
     const [createdJob] = await tx
       .insert(jobs)
       .values({
         workspaceId: workspace.id,
         title: values.title,
         slug,
-        department: values.department,
+        department: resolveCanonicalDepartment(values.department, departments),
         sector: values.sector,
         location: values.location,
         employmentType: values.employmentType,
@@ -505,11 +503,12 @@ export async function createJob(values: JobFormValues) {
         salaryMax: values.salaryMax,
         currency: values.currency,
         salaryPeriod: values.salaryPeriod,
+        openings: values.openings,
         officeAddress: values.officeAddress,
         jobLocationCountry: values.jobLocationCountry,
         jobLocationRegion: values.jobLocationRegion,
         remoteEligibleCountries: values.remoteEligibleCountries,
-        validThrough: values.validThrough,
+        validThrough: normalizeValidThrough(values.validThrough, timeZone),
         officePhotos: values.officePhotos,
         applicationConfig: values.applicationConfig,
         boardConfig: values.boardConfig,
@@ -531,39 +530,100 @@ export async function createJob(values: JobFormValues) {
       role: "recruiter",
     });
 
+    // Chosen team members join with the job, but only active workspace members.
+    const requested = (options.team ?? []).filter((entry) => entry.userId !== user.id);
+    if (requested.length > 0) {
+      const active = await tx
+        .select({ userId: member.userId })
+        .from(member)
+        .where(
+          and(
+            eq(member.organizationId, workspace.id),
+            eq(member.status, "active"),
+            inArray(member.userId, requested.map((entry) => entry.userId)),
+          ),
+        );
+      const activeIds = new Set(active.map((row) => row.userId));
+      const joining = requested.filter((entry) => activeIds.has(entry.userId));
+      if (joining.length > 0) {
+        await tx.insert(jobHiringTeam).values(
+          joining.map((entry) => ({
+            workspaceId: workspace.id,
+            jobId: createdJob.id,
+            userId: entry.userId,
+            role: entry.role,
+          })),
+        );
+        addedToTeam.push(...joining.map((entry) => entry.userId));
+      }
+    }
+
     await syncJobApplicationQuestions(tx, {
       workspaceId: workspace.id,
       jobId: createdJob.id,
       values: values.applicationConfig.questions,
     });
 
-    return [createdJob];
+    if (!options.publish) {
+      return { job: createdJob, effects: null };
+    }
+    const published = await applyJobStatusChange(tx, {
+      workspaceId: workspace.id,
+      jobId: createdJob.id,
+      status: "open",
+      actor: { userId: user.id, email: user.email },
+      source: options.source ?? "dashboard",
+    });
+    if (!published.ok) throw new JobCreatePublishError(published.code);
+    return { job: published.job, effects: published.effects };
   });
 
+  if (effects) await effects.publish();
+  if (addedToTeam.length > 0) {
+    await createNotification({
+      workspaceId: workspace.id,
+      recipientIds: addedToTeam,
+      actorId: user.id,
+      type: "job.team_added",
+      title: `You joined the hiring team: ${job.title}`,
+      href: `/dashboard/jobs/${job.id}`,
+      metadata: { jobId: job.id },
+      copy: { key: "jobTeamAdded", values: { jobTitle: job.title } },
+      dedupeKey: `job-team:${job.id}:created`,
+    });
+  }
   return job;
 }
 
-export async function updateJob(jobId: string, values: JobFormValues) {
-  const { organization: workspace } = await getWorkspaceContext();
+export async function updateJob(
+  jobId: string,
+  values: JobFormValues,
+  options: { source?: JobLifecycleSource } = {},
+) {
+  const { organization: workspace, user } = await getWorkspaceContext();
+  const [timeZone, departments] = await Promise.all([
+    getWorkspaceTimeZoneForJobs(workspace.id),
+    listLiveDepartments(workspace.id),
+  ]);
   const slug = await generateUniqueJobSlug(
     workspace.id,
     values.slug ?? values.title,
     jobId,
   );
 
-  const [job] = await db.transaction(async (tx) => {
+  const { job, effects } = await db.transaction(async (tx) => {
     const [updatedJob] = await tx
       .update(jobs)
       .set({
         title: values.title,
         slug,
-        department: values.department,
-        sector: values.sector,
-        location: values.location,
+        department: resolveCanonicalDepartment(values.department, departments) ?? null,
+        sector: values.sector ?? null,
+        location: values.location ?? null,
         employmentType: values.employmentType,
         workplaceType: values.workplaceType,
-        experienceLevel: values.experienceLevel,
-        education: values.education,
+        experienceLevel: values.experienceLevel ?? null,
+        education: values.education ?? null,
         evaluationMode: values.evaluationMode,
         keywords: values.keywords,
         description: values.description,
@@ -571,35 +631,50 @@ export async function updateJob(jobId: string, values: JobFormValues) {
         // Legacy fields are migrated into contentSections.
         requirements: null,
         benefits: null,
-        salaryMin: values.salaryMin,
-        salaryMax: values.salaryMax,
-        currency: values.currency,
-        salaryPeriod: values.salaryPeriod,
-        officeAddress: values.officeAddress,
-        jobLocationCountry: values.jobLocationCountry,
-        jobLocationRegion: values.jobLocationRegion,
+        salaryMin: values.salaryMin ?? null,
+        salaryMax: values.salaryMax ?? null,
+        currency: values.currency ?? null,
+        salaryPeriod: values.salaryPeriod ?? null,
+        openings: values.openings,
+        officeAddress: values.officeAddress ?? null,
+        jobLocationCountry: values.jobLocationCountry ?? null,
+        jobLocationRegion: values.jobLocationRegion ?? null,
         remoteEligibleCountries: values.remoteEligibleCountries,
-        validThrough: values.validThrough,
+        validThrough: normalizeValidThrough(values.validThrough, timeZone) ?? null,
         officePhotos: values.officePhotos,
         applicationConfig: values.applicationConfig,
         boardConfig: values.boardConfig,
         updatedAt: new Date(),
       })
-      .where(and(eq(jobs.id, jobId), eq(jobs.workspaceId, workspace.id)))
+      .where(
+        and(
+          eq(jobs.id, jobId),
+          eq(jobs.workspaceId, workspace.id),
+          isNull(jobs.deletedAt),
+        ),
+      )
       .returning();
 
-    if (updatedJob) {
-      await syncJobApplicationQuestions(tx, {
-        workspaceId: workspace.id,
-        jobId: updatedJob.id,
-        values: values.applicationConfig.questions,
-      });
-    }
+    if (!updatedJob) return { job: null, effects: null };
 
-    return [updatedJob];
+    await syncJobApplicationQuestions(tx, {
+      workspaceId: workspace.id,
+      jobId: updatedJob.id,
+      values: values.applicationConfig.questions,
+    });
+
+    return {
+      job: updatedJob,
+      effects: await recordJobUpdated(tx, {
+        job: updatedJob,
+        actor: { userId: user.id, email: user.email },
+        source: options.source ?? "dashboard",
+      }),
+    };
   });
 
-  return job ?? null;
+  if (effects) await effects.publish();
+  return job;
 }
 
 /** Permanently delete a trashed job. Blocked if it has applications. */
@@ -702,27 +777,4 @@ export async function permanentlyDeleteJob(jobId: string) {
   }
 
   return result;
-}
-
-export async function updateJobStatus(jobId: string, status: JobStatus) {
-  const { organization: workspace } = await getWorkspaceContext();
-  const now = new Date();
-
-  const [job] = await db
-    .update(jobs)
-    .set({
-      status,
-      publishedAt: status === "open" ? now : null,
-      updatedAt: now,
-    })
-    .where(
-      and(
-        eq(jobs.id, jobId),
-        eq(jobs.workspaceId, workspace.id),
-        isNull(jobs.deletedAt),
-      ),
-    )
-    .returning();
-
-  return job ?? null;
 }

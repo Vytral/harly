@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createHmac } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // (a) OAuth hardening , F1-04 / F2-01 / F2-02.
 // Exercises the real oauth-state helpers against an in-memory nonce store to
@@ -53,7 +54,10 @@ vi.mock("@harly/db", () => {
 });
 
 import {
+  buildSignedState,
   createInstallState,
+  signState,
+  verifySignedState,
   verifyAndConsumeOauthStateNonce,
 } from "@/server/oauth-state";
 
@@ -159,5 +163,39 @@ describe("oauth state nonce", () => {
     });
     expect(check.ok).toBe(false);
     if (!check.ok) expect(check.error).toMatch(/provider/i);
+  });
+});
+
+describe("oauth state signing key", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("derives a purpose-bound subkey instead of using the raw secret", () => {
+    vi.stubEnv("AI_ENCRYPTION_KEY", "k".repeat(32));
+    const rawHmac = createHmac("sha256", "k".repeat(32)).update("payload").digest("base64url");
+    expect(signState("payload")).not.toBe(rawHmac);
+    expect(signState("payload")).toBe(signState("payload"));
+    expect(verifySignedState(buildSignedState({ n: "x" }))).toEqual({ n: "x" });
+  });
+
+  it("never signs with the old public fallback constant", () => {
+    vi.stubEnv("AI_ENCRYPTION_KEY", "");
+    vi.stubEnv("BETTER_AUTH_SECRET", "");
+    delete process.env.AI_ENCRYPTION_KEY;
+    delete process.env.BETTER_AUTH_SECRET;
+    const legacy = createHmac("sha256", "fallback-dev-only").update("payload").digest("base64url");
+    expect(signState("payload")).not.toBe(legacy);
+  });
+
+  it("throws without a key unless NODE_ENV is explicitly development or test", () => {
+    delete process.env.AI_ENCRYPTION_KEY;
+    delete process.env.BETTER_AUTH_SECRET;
+    for (const env of ["production", "staging", ""]) {
+      vi.stubEnv("NODE_ENV", env);
+      expect(() => signState("payload")).toThrow(/required/);
+    }
+    vi.stubEnv("NODE_ENV", "development");
+    expect(() => signState("payload")).not.toThrow();
   });
 });

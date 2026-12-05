@@ -8,8 +8,11 @@ import { eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db, member as authMembers, organization, passkeys } from "@harly/db";
 import { Setup2FAForm } from "./_components/setup-2fa-form";
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = NOINDEX_METADATA;
 
 export default async function Setup2FAPage() {
   const t = await getTranslations("accessTwoFactor");

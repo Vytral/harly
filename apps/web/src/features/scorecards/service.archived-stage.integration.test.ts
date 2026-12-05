@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { and, eq } from "drizzle-orm";
 
-import { applications, db, jobStages, member, scorecards } from "@harly/db";
+import { applications, db, jobHiringTeam, jobStages, member, scorecards } from "@harly/db";
 
 import { createAuthorizationFixture, type AuthorizationFixture } from "@/test-support/authorization-fixture";
 import { runPipelineIntegration } from "@/test-support/pipeline-fixture";
@@ -23,6 +23,13 @@ describe.skipIf(!runPipelineIntegration)("REST scorecard stage resolution (datab
       role: fx.roleKeys.full,
       createdAt: now,
       updatedAt: now,
+    });
+    // Feedback comes from the job's hiring team or its interviewers.
+    await db.insert(jobHiringTeam).values({
+      workspaceId: fx.workspaceId,
+      jobId: fx.jobA,
+      userId: fx.users.full,
+      role: "interviewer",
     });
     const [archived] = await db
       .select({ id: jobStages.id })

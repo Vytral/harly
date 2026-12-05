@@ -1,37 +1,39 @@
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
-import type { PortalApplicationStatus, PortalStage } from "./application-progress";
+import type { PortalApplicationStatus, PortalStep } from "./application-progress";
 
 /**
- * Segmented progress through a job's stages (one segment per stage). Finished
- * segments are ink, the current one is lime, a rejection marks the stage it
- * ended on. Server-safe: the fill animation is pure CSS and switches off under
- * reduced motion.
+ * Segmented progress along the candidate's path (one segment per step).
+ * Finished segments are ink, the current one is lime, a rejection marks the
+ * step it ended on. The current step is always named in text, so the bar
+ * never relies on colour alone. Server-safe: the fill animation is pure CSS
+ * and switches off under reduced motion.
  */
 export function PortalStageProgress({
-  stages,
-  currentStageId,
+  steps,
+  currentIndex,
   status,
   variant = "full",
   className,
 }: {
-  stages: PortalStage[];
-  currentStageId: string | null;
+  steps: PortalStep[];
+  /** 0-based index of the current step, -1 when unknown. */
+  currentIndex: number;
   status: PortalApplicationStatus;
   variant?: "full" | "compact";
   className?: string;
 }) {
   const t = useTranslations("portal.progress");
-  if (stages.length === 0) return null;
+  if (steps.length === 0) return null;
 
   const hired = status === "hired";
-  const currentIdx = hired ? stages.length - 1 : stages.findIndex((s) => s.id === currentStageId);
+  const currentIdx = hired ? steps.length - 1 : currentIndex;
   const compact = variant === "compact";
 
   function segmentFill(idx: number): string | null {
     if (hired) return "bg-success-olive";
     if (currentIdx < 0 || idx > currentIdx) return null;
-    if (idx < currentIdx) return "bg-foreground";
+    if (idx < currentIdx) return "bg-near-ink";
     if (status === "rejected") return "bg-danger-rust";
     if (status === "withdrawn") return "bg-soft-ink";
     return "bg-lime";
@@ -44,15 +46,15 @@ export function PortalStageProgress({
         role="img"
         aria-label={
           currentIdx >= 0
-            ? t("current", { step: currentIdx + 1, total: stages.length, name: stages[currentIdx]!.name })
-            : t("steps", { count: stages.length })
+            ? t("current", { step: currentIdx + 1, total: steps.length, name: steps[currentIdx]!.label })
+            : t("steps", { count: steps.length })
         }
       >
-        {stages.map((stage, idx) => {
+        {steps.map((step, idx) => {
           const fill = segmentFill(idx);
           return (
             <span
-              key={stage.id}
+              key={step.id}
               className={cn(
                 "relative flex-1 overflow-hidden rounded-full bg-card-inset",
                 compact ? "h-1.5" : "h-2",
@@ -70,20 +72,25 @@ export function PortalStageProgress({
       </div>
 
       {!compact ? (
-        <ol className="mt-3 hidden gap-1.5 sm:flex" aria-hidden="true">
-          {stages.map((stage, idx) => (
+        <ol className="mt-2.5 hidden gap-1.5 sm:flex" aria-hidden="true">
+          {steps.map((step, idx) => (
             <li
-              key={stage.id}
+              key={step.id}
               className={cn(
-                "min-w-0 flex-1 truncate text-[12px] leading-tight",
-                idx === currentIdx ? "font-semibold text-foreground" : idx < currentIdx ? "text-foreground/80" : "text-soft-ink",
+                "min-w-0 flex-1 truncate text-caption",
+                idx === currentIdx ? "font-semibold text-near-ink" : idx < currentIdx ? "text-near-ink" : "text-soft-ink",
               )}
-              title={stage.name}
+              title={step.label}
             >
-              {stage.name}
+              {step.label}
             </li>
           ))}
         </ol>
+      ) : null}
+      {!compact && currentIdx >= 0 ? (
+        <p className="mt-2 text-caption font-semibold text-near-ink sm:hidden" aria-hidden="true">
+          {steps[currentIdx]!.label}
+        </p>
       ) : null}
     </div>
   );

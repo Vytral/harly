@@ -28,6 +28,7 @@ export const listApiKeysContract = defineContract({
   summary: "List API keys",
   tags: ["API Keys"],
   auth: { scopes: ["api_keys:read"] },
+  access: { records: "none" },
   responses: {
     200: successEnvelopeSchema(z.array(apiKeySchema)),
     401: errorEnvelopeSchema,
@@ -42,6 +43,7 @@ export const createApiKeyContract = defineContract({
   summary: "Create API key",
   tags: ["API Keys"],
   auth: { scopes: ["api_keys:write"] },
+  access: { records: "none" },
   idempotent: true,
   requestBody: apiKeyCreateSchema,
   responses: {
@@ -65,6 +67,7 @@ export const deleteApiKeyContract = defineContract({
   summary: "Delete API key",
   tags: ["API Keys"],
   auth: { scopes: ["api_keys:write"] },
+  access: { records: "none" },
   parameters: { path: apiKeyIdPath },
   responses: {
     200: successEnvelopeSchema(z.object({ deleted: z.boolean() })),
@@ -81,6 +84,7 @@ export const rotateApiKeyContract = defineContract({
   summary: "Rotate API key",
   tags: ["API Keys"],
   auth: { scopes: ["api_keys:write"] },
+  access: { records: "none" },
   idempotent: true,
   parameters: { path: apiKeyIdPath },
   responses: {

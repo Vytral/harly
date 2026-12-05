@@ -53,7 +53,6 @@ export function HarlyAILauncher({
           </span>
           <X
             aria-hidden="true"
-            strokeWidth={2}
             className={cn(
               "col-start-1 row-start-1 size-5 transition-[opacity,transform] duration-200 ease-out",
               open ? "rotate-0 scale-100 opacity-100" : "-rotate-90 scale-75 opacity-0",

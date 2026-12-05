@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import { Minus, ThumbsDown, ThumbsUp } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 import { stageLabel } from "@/features/pipeline/stage-label";
@@ -26,11 +27,22 @@ const RATING_META = {
   },
 } as const;
 
-export function ScorecardList({ scorecards }: { scorecards: Scorecard[] }) {
+export function ScorecardList({
+  scorecards,
+  hiddenCount = 0,
+}: {
+  scorecards: Scorecard[];
+  hiddenCount?: number;
+}) {
   const t = useTranslations("features.candidates.scorecardList");
   const tStages = useTranslations("labels.pipeline.stages");
   return (
     <div className="space-y-3 duration-300 animate-in fade-in slide-in-from-bottom-1">
+      {hiddenCount > 0 ? (
+        <p className="rounded-xl border border-dashed border-border/70 bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+          {t("blindNotice", { count: hiddenCount })}
+        </p>
+      ) : null}
       {scorecards.map((scorecard) => {
         const meta = RATING_META[scorecard.rating];
         return (
@@ -60,9 +72,19 @@ export function ScorecardList({ scorecards }: { scorecards: Scorecard[] }) {
               {scorecard.comment ? (
                 <p className="whitespace-pre-line text-sm">{scorecard.comment}</p>
               ) : null}
-              <p className="text-xs text-muted-foreground">
-                {scorecard.authorName ?? t("someone")} ·{" "}
-                <RelativeTime value={scorecard.createdAt} />
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                {scorecard.authorName ? (
+                  <UserAvatar
+                    name={scorecard.authorName}
+                    src={scorecard.authorImage}
+                    size="sm"
+                    className="size-5 text-[8px]"
+                  />
+                ) : null}
+                <span>
+                  {scorecard.isMine ? t("you") : (scorecard.authorName ?? t("someone"))} ·{" "}
+                  <RelativeTime value={scorecard.createdAt} />
+                </span>
               </p>
             </div>
           </div>

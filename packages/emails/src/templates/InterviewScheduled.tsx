@@ -1,9 +1,9 @@
-import { Button, Hr, Section, Text } from "@react-email/components";
+import { Hr, Section, Text } from "react-email";
 
 import { emailTranslator } from "../i18n";
 import { WorkspaceLayout } from "./WorkspaceLayout";
 import { DetailTable } from "./DetailTable";
-import { buildCalendarLinks } from "./calendarLinks";
+import { buildCalendarLinks, interviewIcsUid } from "./calendarLinks";
 import type { SocialLink } from "./HarlyLayout";
 
 export type InterviewScheduledProps = {
@@ -22,7 +22,12 @@ export type InterviewScheduledProps = {
   duration?: string;
   startIso?: string;
   durationMins?: number;
-  notes?: string;
+  /** Interview id: keeps the calendar entry stable across invite, reschedule and cancel. */
+  interviewId?: string;
+  /** Revision counter for the calendar entry (must not decrease). */
+  sequence?: number;
+  /** What the team chose to tell the candidate. Never the internal interview notes. */
+  candidateMessage?: string;
 };
 
 export function interviewScheduledSubject({
@@ -49,7 +54,9 @@ export function InterviewScheduled({
   duration,
   startIso,
   durationMins,
-  notes,
+  interviewId,
+  sequence,
+  candidateMessage,
 }: InterviewScheduledProps) {
   const t = emailTranslator(locale);
   const rows = [
@@ -65,8 +72,11 @@ export function InterviewScheduled({
       summary: `${interviewType} — ${jobTitle}`,
       start: new Date(startIso),
       durationMins,
-      description: notes,
+      description: candidateMessage,
       location,
+      uid: interviewIcsUid(interviewId ?? `${jobTitle}-${startIso}`),
+      sequence,
+      method: "REQUEST",
     });
   }
 
@@ -121,10 +131,10 @@ export function InterviewScheduled({
         </Section>
       ) : null}
 
-      {notes ? (
+      {candidateMessage ? (
         <>
           <Hr className="border-stroke border-t my-7" />
-          <Text className="text-[14px] leading-[1.5] font-inter text-fg-3 m-0 mb-4">{notes}</Text>
+          <Text className="text-[14px] leading-[1.5] font-inter text-fg-3 m-0 mb-4">{candidateMessage}</Text>
         </>
       ) : null}
 

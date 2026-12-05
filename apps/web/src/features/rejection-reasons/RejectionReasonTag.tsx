@@ -14,6 +14,8 @@ export type ApplicationRejectionSummary = {
   /** Internal note: team-only, never shown to the candidate. */
   note: string | null;
   rejectedAt: string | null;
+  /** Who rejected it, when known. */
+  rejectedByName?: string | null;
 };
 
 /**

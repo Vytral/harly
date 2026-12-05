@@ -44,6 +44,10 @@ Typical examples:
     | `application.status_changed` | Application status changes |
     | `application.hired` | Application marked as hired |
     | `application.rejected` | Application rejected |
+    | `application.withdrawn` | Application withdrawn |
+    | `offer.accepted` | A candidate accepts an offer |
+    | `offer.declined` | A candidate declines an offer |
+    | `scorecard.submitted` | Interview feedback is submitted or updated |
     | `candidate.created` | Candidate record created |
     | `candidate.updated` | Candidate profile updated |
     | `interview.scheduled` | Interview created |
@@ -85,7 +89,7 @@ Typical examples:
     | **Send for signature** | Sends a PDF signing invitation in the portal; the v2 inspector supports up to ten ordered signers, while an empty signing order uses the candidate |
     | **Schedule interview** | Books a conflict-checked interview and syncs providers |
     | **Reschedule / cancel interview** | Changes or cancels an upcoming interview and records provider state |
-    | **Move stage / set status** | Updates the candidate pipeline or application status |
+    | **Move stage / set status** | Updates the candidate pipeline or application status. See [Move stage and set status](#move-stage-and-set-status) |
     | **Add note / add or remove tag** | Adds a timeline note or maintains candidate labels |
     | **Create offer / send offer** | Prepares or sends an approved offer |
     | **Send booking link** | Queues a personal Cal.com scheduling link |
@@ -182,6 +186,61 @@ secret to verify the request:
 The receiver must return `2xx` within 10 seconds. Failed requests are retried
 by the scheduler using the durable webhook policy. The same event ID and
 delivery ID are retained across retries so receivers can deduplicate safely.
+
+## Role scope and email recipients
+
+A workflow acts as its creator. Before **any** action runs, Harly checks that the
+creator can open the application, candidate, job, interview or offer involved
+(assigned jobs, departments and regions apply). An action on a record outside
+that scope fails with an authorization error and changes nothing.
+
+**Send email** and **Send booking link** only send to the candidate the workflow
+concerns, or to an active member of the workspace. Any other `toEmail` is refused.
+
+## Move stage and set status
+
+These actions run through the same code as the pipeline, the API and MCP: the
+workflow creator needs the same permission (`candidates:move`, `candidates:edit`,
+and `candidates:reject` for a rejection) and access to the job.
+
+**Move stage** emails the candidate the stage update when the move is forward
+and the destination stage has candidate updates on, the same rule as the REST
+API. It has no per-step switch; turn the stage's setting off to keep a workflow
+quiet. Moves made by people in the dashboard are quiet unless they choose to
+email the candidate.
+
+**Move stage** targets a stage in this order of preference:
+
+- `toStageId`: an exact stage of the application's job.
+- `toStageKind`: the job's first active stage of a kind (`applied`, `screening`,
+  `interview`, `offer`, `hired`, `rejected`, `withdrawn`, `custom`). Prefer this
+  when a workflow spans jobs; it survives renaming stages.
+- `toStageName`: matched by name per job. It still works for existing workflows,
+  but a rename silently breaks it, and it fails when a job has two stages with
+  the same name.
+
+Moving into a `hired` stage behaves like setting the status to hired. Moving into
+a `rejected` stage rejects the application with reason `other` and no
+candidate email. Set `rejectionReasonCode`, `rejectionNote` or `sendEmail`
+to change that.
+
+**Set status** accepts `active`, `hired`, `rejected` and `withdrawn`. `rejected`
+uses `rejectionReasonCode` (default `other`), `rejectionNote`, and `sendEmail`
+(default `true`). `active` reopens the application without emailing the
+candidate unless `sendEmail` is true. Hiring withdraws the candidate's other
+active applications and closes open offers.
+
+Hiring (`hired`, or a move into a `hired` stage) needs an accepted offer on the
+application. Without one the step fails, unless it sets `withoutOfferReason`:
+the hire then goes ahead and the reason is recorded in the application's
+history. **Create offer** only works for an application at an Offer stage with
+no draft or sent offer, so put a **Move stage** to `offer` before it.
+
+Both actions emit `application.stage_changed` and `application.status_changed`
+(plus `application.hired` or `application.rejected`) with the same payload as a
+change made in the app: `application` (id, jobId, candidateId, status,
+currentStageId, source), `candidate` and `job`, so trigger filters on `jobId`,
+`source`, `toStageId` or `toStageKind` match whatever caused the change.
 
 ## Inbound webhook trigger
 

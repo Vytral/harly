@@ -1,27 +1,29 @@
-import { formatEmploymentType, formatWorkplaceType } from "@/lib/format";
+import type { EnumLabels } from "@/lib/enum-labels";
 
 import type { Job } from "./types";
 
 export type FilterKind = "department" | "location" | "type";
 
 /** Display value of the location facet (city, else the workplace type). */
-export function jobLocation(j: Job): string {
-  return j.location ?? formatWorkplaceType(j.workplaceType);
+export function jobLocation(j: Job, labels: EnumLabels): string {
+  return j.location ?? labels.workplaceType(j.workplaceType);
 }
 
 /** Display value of the employment-type facet. */
-export function jobType(j: Job): string {
-  return formatEmploymentType(j.employmentType);
+export function jobType(j: Job, labels: EnumLabels): string {
+  return labels.employmentType(j.employmentType);
 }
 
-export const FILTER_META: Record<
-  FilterKind,
-  { pick: (j: Job) => string | null }
-> = {
-  department: { pick: (j) => j.department },
-  location: { pick: jobLocation },
-  type: { pick: jobType },
-};
+/** How each facet reads its (translated) value from a job. */
+export function filterMeta(
+  labels: EnumLabels,
+): Record<FilterKind, { pick: (j: Job) => string | null }> {
+  return {
+    department: { pick: (j) => j.department },
+    location: { pick: (j) => jobLocation(j, labels) },
+    type: { pick: (j) => jobType(j, labels) },
+  };
+}
 
 /** Distinct, sorted facet values for a key. */
 export function facet(jobs: Job[], pick: (j: Job) => string | null): string[] {
@@ -57,13 +59,18 @@ export const emptySelection = (): FacetSelection => ({
 });
 
 /** AND between facets, OR within a facet. */
-export function applyFacets(jobs: Job[], sel: FacetSelection, query = ""): Job[] {
+export function applyFacets(
+  jobs: Job[],
+  sel: FacetSelection,
+  labels: EnumLabels,
+  query = "",
+): Job[] {
   const q = query.trim().toLowerCase();
   return jobs.filter((j) => {
     if (q && !j.title.toLowerCase().includes(q)) return false;
     if (sel.department.size && !(j.department && sel.department.has(j.department))) return false;
-    if (sel.location.size && !sel.location.has(jobLocation(j))) return false;
-    if (sel.type.size && !sel.type.has(jobType(j))) return false;
+    if (sel.location.size && !sel.location.has(jobLocation(j, labels))) return false;
+    if (sel.type.size && !sel.type.has(jobType(j, labels))) return false;
     return true;
   });
 }

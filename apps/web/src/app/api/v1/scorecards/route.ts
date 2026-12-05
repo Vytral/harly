@@ -36,6 +36,7 @@ export const GET = withApi(
     const limit = q.limit ?? parseLimit(null);
     const rows = await listScorecardsForApi({
       workspaceId: auth.workspaceId,
+      viewer: auth.access,
       candidateId: q.candidateId,
       applicationId: q.applicationId,
       cursor: decodeCursor(q.cursor ?? null),
@@ -57,6 +58,7 @@ export const POST = withApi(
       if (reservation.kind === "replay") {
         return NextResponse.json(reservation.response.body, {
           status: reservation.response.status,
+          headers: { "Idempotent-Replayed": "true" },
         });
       }
       const scorecard = await createScorecardForApi({

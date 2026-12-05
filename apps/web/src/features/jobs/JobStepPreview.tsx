@@ -4,6 +4,7 @@ import { memo, useEffect, useRef, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Check, Pencil } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
+import { useEnumLabels } from "@/lib/enum-labels";
 
 import { RichBody } from "@/features/career-page/RichBody";
 import { cn, slugify } from "@/lib/utils";
@@ -121,6 +122,7 @@ function Reveal({ show, children }: { show: boolean; children: ReactNode }) {
 
 function DetailsStep({ d, focus }: { d: StepDraft; focus: string | null }) {
   const t = useTranslations("jobs.stepPreview");
+  const labels = useEnumLabels();
   const f = d.fields;
   const place = [f.location, f.jobLocationRegion, f.jobLocationCountry.toUpperCase()]
     .filter(Boolean)
@@ -148,12 +150,12 @@ function DetailsStep({ d, focus }: { d: StepDraft; focus: string | null }) {
         </Block>
         <Block fields={["employmentType"]} focus={focus}>
           <Row label={t("employmentLabel")}>
-            <Value empty={t("notSet")}>{t(`employment.${f.employmentType}`)}</Value>
+            <Value empty={t("notSet")}>{labels.employmentType(f.employmentType)}</Value>
           </Row>
         </Block>
         <Block fields={["workplaceType"]} focus={focus}>
           <Row label={t("workplaceLabel")}>
-            <Value empty={t("notSet")}>{t(`workplace.${d.workplace}`)}</Value>
+            <Value empty={t("notSet")}>{labels.workplaceType(d.workplace)}</Value>
           </Row>
         </Block>
         <Block fields={["experienceLevel"]} focus={focus} className="col-span-2">
@@ -245,7 +247,9 @@ function CompensationStep({ d, focus }: { d: StepDraft; focus: string | null }) 
   const text = range
     ? f.salaryPeriod === "monthly"
       ? t("salaryMonthly", { range })
-      : t("salaryYearly", { range })
+      : f.salaryPeriod === "hourly"
+        ? t("salaryHourly", { range })
+        : t("salaryYearly", { range })
     : null;
   const top = Math.max(f.salaryMax ?? 0, f.salaryMin ?? 0, 1);
   const lo = f.salaryMin != null ? (f.salaryMin / top) * 100 : 0;

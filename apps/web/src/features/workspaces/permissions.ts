@@ -500,23 +500,73 @@ const LEGACY_MCP_DEFAULT_ROLES: ReadonlySet<string> = new Set([
   "hiring_manager",
 ]);
 
+/**
+ * Scorecards used to require `collab:write`; they now require
+ * `interviews:feedback`. A role override last written before this instant could
+ * not have chosen to withhold it, so anyone it lets write feedback keeps doing
+ * so. Any later save carries an explicit choice and is taken as is.
+ */
+export const FEEDBACK_PERMISSION_ENFORCED_AT = new Date("2026-12-01T00:00:00Z");
+
 /** Apply new built-in defaults to a stored override that predates them. */
 export function withLegacyRoleDefaults(
   roleKey: string,
   permissions: Permission[],
   updatedAt: Date | string | null | undefined,
 ): Permission[] {
-  if (!LEGACY_MCP_DEFAULT_ROLES.has(roleKey)) return permissions;
-  if (permissions.includes("mcp:use")) return permissions;
   const writtenAt = updatedAt ? new Date(updatedAt).getTime() : Number.NaN;
-  if (!Number.isFinite(writtenAt) || writtenAt >= MCP_PERMISSIONS_INTRODUCED_AT.getTime()) {
-    return permissions;
+  const legacy =
+    Number.isFinite(writtenAt) &&
+    writtenAt < MCP_PERMISSIONS_INTRODUCED_AT.getTime();
+  let next = permissions;
+  if (
+    legacy &&
+    LEGACY_MCP_DEFAULT_ROLES.has(roleKey) &&
+    !next.includes("mcp:use")
+  ) {
+    next = [...next, "mcp:use"];
   }
-  return [...permissions, "mcp:use"];
+  if (
+    Number.isFinite(writtenAt) &&
+    writtenAt < FEEDBACK_PERMISSION_ENFORCED_AT.getTime() &&
+    next.includes("collab:write") &&
+    !next.includes("interviews:feedback")
+  ) {
+    next = [...next, "interviews:feedback"];
+  }
+  return next;
 }
 
 export function isBuiltinRole(role: string): role is BuiltinRole {
   return (BUILTIN_ROLES as readonly string[]).includes(role);
+}
+
+/**
+ * Role keys stored before built-in roles existed, and the built-in role each
+ * one means today. `member` is Better Auth's default membership role; Harly
+ * has always treated it as a recruiter (`normalizeWorkspaceRole`), so members
+ * still holding it resolve to Recruiter's permissions, scope, label and count.
+ * A custom role saved under the same key wins over the alias.
+ */
+export const LEGACY_ROLE_ALIASES: Readonly<Record<string, BuiltinRole>> = {
+  member: "recruiter",
+};
+
+/**
+ * The role a stored key stands for. Keys that name a built-in or one of the
+ * workspace's custom roles (`customRoleKeys`) are returned as is; a legacy
+ * key with no custom role of its own resolves to its built-in alias; any
+ * other key is returned unchanged (and grants nothing).
+ */
+export function effectiveRoleKey(
+  stored: string,
+  customRoleKeys: Iterable<string> = [],
+): string {
+  if (isBuiltinRole(stored)) return stored;
+  for (const key of customRoleKeys) {
+    if (key === stored) return stored;
+  }
+  return LEGACY_ROLE_ALIASES[stored] ?? stored;
 }
 
 /**
@@ -564,6 +614,7 @@ export const SETTINGS_SECTION_PERMISSION: Record<
 > = {
   "/settings": "settings:edit",
   "/settings/members": "members:read",
+  "/settings/hiring": "settings:edit",
   "/settings/roles": "roles:manage",
   "/settings/ai": "settings:edit",
   "/settings/email": "settings:edit",

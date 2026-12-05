@@ -53,8 +53,11 @@
         "pages": [
           "self-hosting/overview",
           "self-hosting/proxy-modes",
+          "self-hosting/cloudflare",
           "deployment/cli",
           "deployment/cloud",
+          "deployment/cloudflare",
+          "deployment/cloudflare-workers",
           "deployment/configuration"
         ]
       },

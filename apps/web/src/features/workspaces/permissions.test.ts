@@ -98,6 +98,17 @@ describe("withLegacyRoleDefaults", () => {
     expect(withLegacyRoleDefaults("recruiter", ["jobs:view"], after)).toEqual(["jobs:view"]);
   });
 
+  it("keeps feedback for any override that let people write feedback before it was enforced", () => {
+    expect(withLegacyRoleDefaults("qa_lead", ["collab:write"], before)).toEqual([
+      "collab:write",
+      "interviews:feedback",
+    ]);
+    expect(withLegacyRoleDefaults("qa_lead", ["jobs:view"], before)).toEqual(["jobs:view"]);
+    expect(
+      withLegacyRoleDefaults("qa_lead", ["collab:write"], "2026-12-02T00:00:00Z"),
+    ).toEqual(["collab:write"]);
+  });
+
   it("never grants anything to custom or admin rows", () => {
     expect(withLegacyRoleDefaults("sourcer", ["jobs:view"], before)).toEqual(["jobs:view"]);
     expect(withLegacyRoleDefaults("admin", ["jobs:view"], before)).toEqual(["jobs:view"]);

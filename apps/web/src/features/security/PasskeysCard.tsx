@@ -8,17 +8,19 @@ import { formatDistanceToNow } from "date-fns";
 import { dateFnsLocale } from "@/lib/date-fns-locale";
 import { randomId } from "@/lib/utils";
 
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import {
-  FingerPrintDuotoneIcon,
-  TrashIcon,
+  FingerprintIcon,
+  LoaderCircleIcon,
   PlusIcon,
-  SpinnerIcon,
-} from "@/components/ui/icons/phosphor";
+  Trash2Icon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ensureSensitiveActionReauth } from "@/features/security/reauth-client";
 import { deletePasskeyAction } from "@/features/security/actions";
 import { DemoLockedNotice } from "@/features/demo/DemoLockedNotice";
 
@@ -42,6 +44,7 @@ export function PasskeysCard({
   const [adding, setAdding] = useState(false);
   const [passkeyName, setPasskeyName] = useState("");
   const t = useTranslations("features.security.passkeysCard");
+  const tReauth = useTranslations("labels.security.reauth");
   const locale = useLocale();
   const [isPending, startTransition] = useTransition();
 
@@ -49,6 +52,10 @@ export function PasskeysCard({
     if (demoLocked) return;
     startTransition(async () => {
       try {
+        // Adding a credential needs a fresh passkey confirmation once the
+        // account already has one (the very first passkey cannot be gated).
+        if (passkeyList.length > 0) await ensureSensitiveActionReauth(tReauth);
+
         // 1. Get registration options from server
         const optRes = await fetch("/api/passkey/register");
         if (!optRes.ok) throw new Error(t("errors.optionsFailed"));
@@ -98,7 +105,14 @@ export function PasskeysCard({
   function handleDelete(id: string) {
     if (demoLocked) return;
     startTransition(async () => {
-      await deletePasskeyAction(id);
+      try {
+        await ensureSensitiveActionReauth(tReauth);
+        await deletePasskeyAction(id);
+      } catch (err: unknown) {
+        if (err instanceof Error && err.name === "NotAllowedError") return;
+        toast.error(err instanceof Error ? err.message : t("errors.removeFailed"));
+        return;
+      }
       setPasskeyList((prev) => prev.filter((p) => p.id !== id));
       toast.success(t("toasts.removed"));
     });
@@ -112,11 +126,11 @@ export function PasskeysCard({
         </DemoLockedNotice>
       ) : null}
       <SectionHeader
-        icon={FingerPrintDuotoneIcon}
+        icon={FingerprintIcon}
         title={t("title")}
         description={t("description")}
         badge={
-          <StatusPill tone={passkeyList.length > 0 ? "on" : "neutral"}>
+          <StatusPill tone={passkeyList.length > 0 ? "success" : "neutral"}>
             {passkeyList.length === 0
               ? t("noneRegistered")
               : t("passkeyCount", { count: passkeyList.length })}
@@ -156,9 +170,9 @@ export function PasskeysCard({
               disabled={demoLocked || isPending}
             >
               {isPending ? (
-                <SpinnerIcon className="mr-1.5 size-3.5" />
+                <LoaderCircleIcon className="mr-1.5 size-3.5 animate-spin" />
               ) : (
-                <FingerPrintDuotoneIcon className="mr-1.5 size-3.5" />
+                <FingerprintIcon className="mr-1.5 size-3.5" />
               )}
               {t("register")}
             </Button>
@@ -182,7 +196,7 @@ export function PasskeysCard({
               className="flex items-center justify-between gap-4 rounded-[var(--radius-inner)] bg-card-inset px-4 py-3"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <FingerPrintDuotoneIcon className="size-5 shrink-0 text-muted-foreground" />
+                <FingerprintIcon className="size-5 shrink-0 text-muted-foreground" />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{pk.name}</p>
                   <p className="text-xs text-muted-foreground">
@@ -211,7 +225,7 @@ export function PasskeysCard({
                 onClick={() => handleDelete(pk.id)}
                 disabled={demoLocked || isPending}
               >
-                <TrashIcon className="size-4" />
+                <Trash2Icon className="size-4" />
                 <span className="sr-only">{t("remove")}</span>
               </Button>
             </div>

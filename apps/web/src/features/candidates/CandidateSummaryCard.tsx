@@ -5,24 +5,11 @@ import { useTranslations } from "next-intl";
 import { InfoRow, InfoRows } from "@/components/ui/info-row";
 import { ShortDate } from "@/lib/date-hydration";
 import { stageLabel } from "@/features/pipeline/stage-label";
+import { useEnumLabels } from "@/lib/enum-labels";
 import {
   RejectionReasonTag,
   type ApplicationRejectionSummary,
 } from "@/features/rejection-reasons/RejectionReasonTag";
-
-const SOURCE_KEY: Record<string, string> = {
-  public_form: "jobBoard",
-  csv_import: "csvImport",
-  referral: "referral",
-  linkedin: "linkedin",
-  career_page: "careerPage",
-  agency: "agency",
-  direct_apply: "directApply",
-  internal: "internal",
-  email: "email",
-  event: "event",
-  manual: "manual",
-};
 
 /**
  * Right-column "Details" card: the facts that used to crowd the header
@@ -49,6 +36,7 @@ export function CandidateSummaryCard({
 }) {
   const t = useTranslations("candidates.summaryCard");
   const tStages = useTranslations("labels.pipeline.stages");
+  const labels = useEnumLabels();
   return (
     <Card className="gap-0 py-0">
       <h2 className="px-5 py-4 text-[15px] font-semibold tracking-[-0.01em] text-near-ink">
@@ -66,7 +54,7 @@ export function CandidateSummaryCard({
           ) : null}
           <InfoRow
             label={t("source")}
-            value={source ? (SOURCE_KEY[source] ? t(`sources.${SOURCE_KEY[source]}`) : source) : null}
+            value={source ? labels.applicationSource(source) : null}
           />
           <InfoRow
             label={t("applied")}

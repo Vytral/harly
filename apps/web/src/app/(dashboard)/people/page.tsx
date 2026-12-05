@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { UserRound } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
-import { PageTitleRow } from "@/features/candidates/directory-chrome";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { listPeopleAction } from "@/features/people/actions";
 import { PeopleTable, type PersonListRow } from "@/features/people/PeopleTable";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
@@ -17,6 +17,7 @@ export default async function PeoplePage() {
   const people: PersonListRow[] = rows.map((row) => ({
     id: row.id,
     name: row.name,
+    email: row.email,
     image: row.image,
     jobTitle: row.jobTitle,
     username: row.username,
@@ -26,8 +27,8 @@ export default async function PeoplePage() {
   }));
 
   return (
-    <div className="space-y-6">
-      <PageTitleRow title={t("title")} description={t("description")} />
+    <div className="space-y-5">
+      <PageHeader title={t("title")} />
 
       {people.length === 0 ? (
         <EmptyState

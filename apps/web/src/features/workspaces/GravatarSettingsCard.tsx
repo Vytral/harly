@@ -6,12 +6,13 @@ import { useTranslations } from "next-intl";
 
 import { toast } from "@/lib/notification-island/toast";
 import { Card } from "@/components/ui/card";
+import { CircleUserRoundIcon } from "lucide-react";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { saveGravatarEnabledAction } from "@/features/workspaces/gravatar-settings-actions";
 
 /**
- * Workspace opt-in for Gravatar pictures. Off by default: when on, the server
+ * Workspace setting for Gravatar pictures, on by default: when on, the server
  * sends a hash of each candidate's email address to gravatar.com, so this copy
  * says so plainly.
  */
@@ -43,6 +44,7 @@ export function GravatarSettingsCard({ enabled }: { enabled: boolean }) {
   return (
     <Card className="gap-0 p-0">
       <SettingRow
+        icon={<CircleUserRoundIcon />}
         htmlFor="gravatar-toggle"
         descriptionId="gravatar-toggle-desc"
         align="start"

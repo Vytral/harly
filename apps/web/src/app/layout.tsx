@@ -4,7 +4,7 @@ import { GeistMono } from "geist/font/mono";
 
 import Script from "next/script";
 import { NextIntlClientProvider } from "next-intl";
-import { getLocale, getTranslations } from "next-intl/server";
+import { getLocale } from "next-intl/server";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ConfirmProvider } from "@/components/ui/confirm-dialog";
 import { Toaster } from "@/components/ui/sonner";
@@ -41,11 +41,13 @@ export const viewport: Viewport = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = await getTranslations("pages.root.layout");
   return {
     metadataBase: new URL(getHarlyPublicOrigin()),
     title: "Harly",
-    description: t("metaDescription"),
+    // No default description: one host serves the career site and the staff
+    // app, so a product description here would become the search snippet of
+    // any public page that does not set its own. Career pages describe the
+    // hiring company (features/career-page/seo.ts); staff pages are noindex.
     icons: {
       icon: "/favicon.svg",
     },

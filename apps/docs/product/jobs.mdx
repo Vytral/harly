@@ -5,7 +5,26 @@ description: "Create a job in Harly — define the role and location, build the 
 
 A job holds everything about one open role: its description, hiring team,
 pipeline, application questions, and public posting. You manage jobs from
-**Jobs** in the sidebar.
+**Hiring → Jobs** in the top navigation.
+
+## The job overview
+
+Selecting a job in the list (anywhere on its row) opens its **overview**, the
+page to check where the hiring stands:
+
+- **Header and actions**: status, openings and hires (for example *1/2 hired*),
+  **Open pipeline**, **Edit job**, and the publish, close, share and approval
+  actions.
+- **Pipeline**: active applications in each working stage, and how many have not
+  moved for 14 days or more.
+- **Upcoming interviews** and **Open offers** for this job, when your role lets
+  you see them.
+- **Recent activity** (applications, stage moves, hires, rejections) and the
+  **hiring team**.
+
+The editor lives one level down, at **Edit job**, and saving there returns you to
+the overview. Each section appears only if your role can see it, and a job
+outside your role's scope is not found.
 
 ## Create a job
 
@@ -43,9 +62,97 @@ pipeline, application questions, and public posting. You manage jobs from
   </Step>
   <Step title="Publish">
     Review the public preview, then publish. The job appears on your career page
-    and accepts applications immediately.
+    and accepts applications immediately. Publishing needs a readable
+    description (or at least one filled section) and an **Apply until** date
+    that is not in the past. If you can create jobs but not publish them, the
+    job is saved as a draft and Harly says so.
   </Step>
 </Steps>
+
+You can also **Duplicate** a job from the jobs list or its menu. The copy is a
+new draft with the content, salary, location, keywords, and application form of
+the original. Candidates, custom stages, the hiring team, and the apply-until
+date are not copied.
+
+## Voluntary self-identification and notices
+
+Under **Settings → Hiring** you can invite candidates to answer equal
+opportunity questions in a separate, optional last section of the application
+form. It is off by default. Choose a question set for where you hire: United
+States (sex, Hispanic or Latino origin and race with the EEOC definitions, and
+protected veteran status with the VEVRAA definitions), United Kingdom (sex,
+2021 Census ethnic groups, disability as defined in the Equality Act 2010),
+Canada (the employment equity groups) or your own wording. The official texts
+are shown in English, except the Canada set, which is also official in French
+and is shown in French when the career site is in French.
+
+Every question has an **I don't wish to answer** choice, and sharing an answer
+needs a consent tick box. Harly stores the answers only in a separate record
+that is never shown on candidate or application pages, never sent to AI or
+scoring, and not part of exports or the API. It is deleted when the candidate
+is erased, and only the diversity report reads it, in aggregate.
+
+Each job can switch the section on or off for itself in its application form
+settings. The same card in **Settings → Hiring** holds editable notices (an
+equal opportunity statement, a pay transparency notice, an AI-in-hiring
+notice, an accommodation notice and a privacy notice) that show on job pages and application forms, and the job's form
+builder offers one-click screening questions for work authorization, visa
+sponsorship, minimum age, relocation and notice period.
+
+<Warning>
+  Answers about ethnicity, health or disability are sensitive data under the EU
+  and UK GDPR, and some countries restrict asking about ethnicity at all. This
+  is not legal advice: check with your counsel which questions you may ask. The
+  OFCCP discontinued its disability self-identification form (CC-305) on
+  21 September 2026, so the United States preset does not ask about disability.
+</Warning>
+
+## Hiring in Canada
+
+Harly can help you meet the hiring rules of the Canadian provinces it knows. It
+is not legal advice and it does not guarantee compliance: it gives you
+templates and reminders, and you stay responsible for what you publish. Check
+with counsel what applies to your organization, including exemptions for small
+employers.
+
+**What Harly does.** In **Settings → Hiring**, each notice has a **Canadian
+template** menu with starting texts for Ontario, British Columbia, Prince Edward
+Island, New Brunswick and Québec (the Québec texts are also in French). Edit
+them before you turn a notice on. In the job editor, under **Application**, a
+job located in Canada gets a list of reminders about its posting. They never
+stop you from saving or publishing. Harly takes the province from the job's
+**State or region** field (with **CA** as the country code), or from the
+location text (for example "Toronto, ON"), and checks nothing for jobs elsewhere or for provinces without
+a rule listed below. The AI reminder appears when AI is set up in the
+workspace, because Harly cannot tell whether you rely on it for a given job.
+
+| Rule | In force | What Harly does | What stays with you |
+| --- | --- | --- | --- |
+| **Ontario**: pay range in a public posting ([ESA s. 8.2](https://www.ontario.ca/laws/statute/00e41), [O. Reg. 476/24](https://www.ontario.ca/laws/regulation/240476)) | 2026-01-01 | Reminds you when the posting has no range, an open-ended range, or a range wider than $50,000 a year. Amounts are compared in Canadian dollars, with monthly pay times 12 and hourly pay times 2,080 hours. Nothing is flagged when the pay or the top of the range is above $200,000 a year. | Employers with fewer than 25 employees are exempt (O. Reg. 476/24, s. 1), and so are postings for work outside Ontario, internal postings and general recruitment campaigns. Harly does not know your headcount. |
+| **Ontario**: AI statement ([ESA s. 8.4](https://www.ontario.ca/laws/statute/00e41)) | 2026-01-01 | Reminds you when AI is set up and the posting has no AI statement. The AI notice template says it in the posting. | Deciding whether you use AI to screen, assess or select applicants, and keeping the statement true. |
+| **Ontario**: say whether the posting is for an existing vacancy ([ESA s. 8.5](https://www.ontario.ca/laws/statute/00e41)) | 2026-01-01 | Reminds you when the text never mentions a vacancy or a new position. | Writing the sentence. It differs per job, so Harly has no template for it. |
+| **Ontario**: no Canadian experience requirement in the posting or its application form ([ESA s. 8.3](https://www.ontario.ca/laws/statute/00e41)) | 2026-01-01 | Reminds you when the description or a form question asks for Canadian experience. | Reading what the reminder found in context. |
+| **Ontario**: tell interviewed applicants whether a hiring decision has been made, within 45 days of the last interview ([ESA s. 8.6](https://www.ontario.ca/laws/statute/00e41), [O. Reg. 476/24, s. 5](https://www.ontario.ca/laws/regulation/240476)) | 2026-01-01 | Nothing automatic. | Sending the message (a rejection or status email from the candidate page works) and keeping a copy. |
+| **Ontario**: keep every public posting and its application form for 3 years after it comes down, and the interview information provided for 3 years ([ESA s. 15 (7.1) and (7.1.1)](https://www.ontario.ca/laws/statute/00e41)) | 2026-01-01 | Nothing automatic. | Keeping the postings, application forms and messages for that long, including when you clean up or delete jobs. |
+| **Ontario**: accommodation in recruitment ([O. Reg. 191/11, ss. 22 and 23](https://www.ontario.ca/laws/regulation/110191)) | 2017-01-01 for most employers (2016 for large ones) | Reminds you when neither the posting nor an accommodation notice says that accommodation is available. The accommodation notice template covers it. | Telling applicants chosen for an assessment that accommodation is available, and arranging it. |
+| **British Columbia**: pay range in a public posting; no questions about pay history ([Pay Transparency Act, ss. 2 and 3](https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/23018)) | 2023-11-01 (s. 2), 2023-05-11 (s. 3) | Reminds you when the posting has no range or only "from" or "up to" pay, and when a form question asks about current or past pay. The pay notice template adds a pay history sentence. | The province sets no limit on how wide the range is. The rule also covers postings open to people in BC, wherever you advertise. Reporting duties for larger employers are separate. |
+| **Prince Edward Island**: pay range in a public posting; no questions about pay history ([Employment Standards Act, ss. 18 and 19](https://www.princeedwardisland.ca/sites/default/files/b281/E-6.3-Employment%20Standards%20Act.pdf)) | 2026-06-30 (the current Act) | Same reminders and template as British Columbia. | Postings only for existing employees and general recruitment campaigns are outside the rule. |
+| **New Brunswick**: pay range in a public or internal posting; no questions about pay history ([Pay Transparency Act, s. 5](https://www2.gnb.ca/content/dam/gnb/Departments/ag-pg/PDF/ActsLois/2026/Chap-1.pdf)) | 2026-06-12 | Same reminders and template as British Columbia. | Reporting, penalties and the other sections come into force by proclamation. Watch for it. |
+| **Québec**: postings and application forms in French; give the reasons when a posting requires another language ([Charter of the French language, ss. 41 and 46](https://www.legisquebec.gouv.qc.ca/en/document/cs/C-11)) | 2022-06-01 | Reminds you when a posting looks like it has no French (a rough check of the words used) and when it seems to require another language. | Writing the posting and the form in French, publishing a French version at the same time as any other, and the reasons for a language requirement. Harly cannot translate for you. |
+| **Québec**: tell applicants why and how you collect their information, their rights, and that a decision made only by automated processing can be reviewed ([private sector privacy Act, ss. 8, 8.1 and 12.1](https://www.legisquebec.gouv.qc.ca/en/document/cs/P-39.1)) | 2023-09-22 | Reminds you to turn on the privacy notice for the application form. The privacy and AI notice templates are written for Québec, in French and English. | Whether any decision is made only by automated processing, and answering requests. |
+| **Federal**: Employment Equity Act self-identification ([s. 3](https://laws-lois.justice.gc.ca/eng/acts/E-5.401/page-1.html)) | Consolidation current to 2026-11-26 | The Canada question set uses the Act's four designated groups and its definitions, in English and French. Proposals to add Black people and 2SLGBTQI+ people and to change the terms "Aboriginal peoples" and "visible minorities" are not law yet, so Harly does not use them. | The Act binds federally regulated employers with 100 or more employees and the federal public service. For others the questions are voluntary. |
+| **Federal**: purposes and consent for applicant data ([PIPEDA, Schedule 1, clauses 4.2 and 4.3](https://laws-lois.justice.gc.ca/eng/acts/P-8.6/FullText.html)) | In force | The privacy notice template states the purposes. | PIPEDA covers applicants only for federal works, undertakings and businesses. Provincially regulated employers answer to provincial law, such as Québec's, British Columbia's or Alberta's private sector privacy Acts, which Harly does not check. |
+
+Not covered: Newfoundland and Labrador passed pay transparency rules, but
+sections 11 to 15 of its Pay Equity and Pay Transparency Act are not in force,
+so Harly does not check them. Alberta, Manitoba, Nova Scotia, Saskatchewan and
+the territories were not reviewed. Ontario's Act also says its pay range rule
+will be repealed on a day to be proclaimed, so recheck it when that happens.
+
+<Note>
+  The French texts are drafts for you to review. Quebec's rules need the
+  posting itself in French, not only a notice.
+</Note>
 
 ## Customize your pipeline
 
@@ -58,6 +165,11 @@ outcomes (hired, rejected, withdrawn) below them.
   happens to candidates in the stage; the name is only a label. A stage that
   holds candidates cannot become an outcome or stop being one. Archive it and
   merge its candidates into a stage of the same kind instead.
+- Set a stage's **time limit (SLA)** in days. Active candidates who stay in it
+  that long are flagged as no movement (see
+  [Stage time limits](/product/candidates-and-pipeline#stage-time-limits-and-no-movement)).
+  Leave it empty for the default of 14 days. The REST API and MCP accept
+  `slaDays` when updating a stage.
 - **Reorder** the active stages with the drag handle or the arrow buttons.
   Outcomes stay last.
 - **Archive** a stage. If it holds candidates, choose where they move. Their
@@ -73,13 +185,78 @@ edit jobs.
 
 | State | Meaning |
 | --- | --- |
-| Draft | Editable and private. Not listed publicly and not accepting applications. |
+| Draft | Editable and private. Not listed publicly and not accepting applications on any channel. |
 | Open | Listed on the career page and accepting applications. |
 | Closed | No longer accepting applications; existing applications stay editable. |
 
-Closing a job does not reject its open applications. Decide each outcome on the
-[pipeline](/product/candidates-and-pipeline) so candidates receive the right
-communication.
+A draft never accepts applications, whether they come from the career page, the
+candidate portal, the API, MCP, the talent pool, an import, or **Add candidate**.
+The same goes for a closed job and for one whose apply-until date has passed.
+
+Every change of state goes through the same checks and leaves an entry in the
+audit log. Publishing, closing, and unpublishing also emit the `job.published`,
+`job.closed`, and `job.updated` [webhook](/developers/webhooks) events.
+
+- **Publish** is its own permission (`jobs:publish`). Reopening a closed job
+  keeps its original publication date.
+- **Unpublish** takes a live job back to draft after you confirm. Saving a job
+  never changes its state: **Save** on a published job keeps it published.
+- **Close** asks why: position filled, role cancelled, on hold, or other. You can
+  also reject the candidates still in play in the same step; you choose the
+  reason and whether they are emailed. Otherwise closing leaves their
+  applications where they are, so decide each outcome on the
+  [pipeline](/product/candidates-and-pipeline).
+
+### Openings and filling a job
+
+**Openings** says how many people you want to hire (one by default). The job and
+the jobs list show how many are hired. When hired applications reach the number
+of openings, Harly closes the job with the reason *position filled* and tells
+the hiring team.
+
+### Apply-until date
+
+**Apply until** keeps the job open through the **end** of that day in your
+workspace time zone (Settings → Reports). When the day passes Harly closes the
+job with the reason *apply-until date passed* and notifies the hiring team; a
+scheduled task checks every 15 minutes, and the career page already stops
+showing the job. Extend the date and reopen the job if you are still hiring.
+
+### Approval before publishing
+
+Ask a teammate to sign off before a draft goes live. In the job editor, under
+**Approval**, choose **Request approval** and pick an approver: an active member
+who can approve jobs and can see this job.
+
+- The approver is notified and sees **Approve and publish** and **Reject**.
+  Approving publishes the job at once, with the same checks as any other
+  publish; if the job is no longer publishable, the request stays pending.
+  Rejecting needs a comment, which the requester sees.
+- While a request is pending, publishing is held and a job can have only one
+  request. The requester (or an owner or admin) can **withdraw** it or **change
+  the approver**.
+- Requesting needs permission to edit the job; deciding needs `jobs:approve`.
+
+### Move a job to the trash
+
+A job that still has active applications, scheduled interviews, or open offers
+cannot be moved to the trash: it would leave them alive for the candidates and
+out of reach for your team. Harly shows the counts and offers **Reject** for the
+remaining candidates; cancel interviews and withdraw offers first. A trashed job
+is closed (reason *role cancelled*). **Restore** brings it back as a **draft**
+under its old link when that is free, or a new one; publish it again when it is
+ready.
+
+### Departments
+
+A department is free text on the job. "Engineering" and "engineering" are the
+same department: the picker lists one spelling, and saving a job reuses the
+existing one. Departments of trashed jobs are not listed. (A managed list of
+departments is not part of Harly yet.)
+
+### Pay period
+
+A job can show its pay per year, per month, or **per hour**.
 
 ## Editing a published job
 

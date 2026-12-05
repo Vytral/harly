@@ -1,12 +1,23 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Search } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 
-import { createOffer, updateOffer } from "@/features/offers/actions";
+import {
+  createOffer,
+  getOfferFormDefaults,
+  updateOffer,
+  type OfferFormDefaults,
+} from "@/features/offers/actions";
+import {
+  calendarDayInTimeZone,
+  endOfDayInTimeZone,
+  startDayOf,
+  startOfWorkDay,
+} from "@/features/offers/dates";
 import type { CandidateOfferItem } from "@/features/offers/shared";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { Button } from "@/components/ui/button";
@@ -22,24 +33,16 @@ import {
 import { Sheet, SheetClose } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 
-const CURRENCIES = ["USD", "EUR", "GBP", "CLP", "MXN", "ARS", "BRL"];
-
-/** Date input value (yyyy-mm-dd) → ISO datetime, or null. */
-function dateToIso(value: string): string | null {
-  if (!value) return null;
-  const date = new Date(`${value}T12:00:00Z`);
-  return Number.isNaN(date.getTime()) ? null : date.toISOString();
-}
-
-function isoToDateInput(value: string | null): string {
-  return value ? value.slice(0, 10) : "";
-}
+const CURRENCIES = ["USD", "EUR", "GBP", "CLP", "MXN", "ARS", "BRL", "CAD", "AUD", "JPY"];
+const DEFAULT_TEMPLATE = "__default__";
+const NO_PREVIOUS = "__none__";
 
 export function OfferDrawer({
   open,
   onOpenChange,
   applications,
   offer,
+  reissueFrom,
   documents,
 }: {
   open: boolean;
@@ -47,7 +50,11 @@ export function OfferDrawer({
   applications: Array<{ id: string; jobTitle: string }>;
   /** When set, the drawer edits this draft offer instead of creating one. */
   offer: CandidateOfferItem | null;
+  /** A closed offer to start a replacement from (terms copied, dates left to set). */
+  reissueFrom?: CandidateOfferItem | null;
   documents: Array<{ id: string; name: string; mimeType: string }>;
+  /** Who the offer is for; accepted for callers that pass it. */
+  subject?: { name: string; avatarUrl?: string | null; stageName?: string | null };
 }) {
   const t = useTranslations("features.offers.offerDrawer");
   const router = useRouter();
@@ -64,28 +71,73 @@ export function OfferDrawer({
   const [notes, setNotes] = useState("");
   const [documentIds, setDocumentIds] = useState<string[]>([]);
   const [documentQuery, setDocumentQuery] = useState("");
+  const [defaults, setDefaults] = useState<OfferFormDefaults | null>(null);
+  const [letterTemplateId, setLetterTemplateId] = useState(DEFAULT_TEMPLATE);
+  const [supersedesId, setSupersedesId] = useState(NO_PREVIOUS);
+  const timeZone = defaults?.timeZone ?? "UTC";
 
   // Hydrate fields when switching into edit mode (or reset for create). Done as
   // a render-time sync keyed on the drawer target , the React-recommended
   // "adjust state when a prop changes" pattern, no effect/cascading render.
-  const syncKey = open ? (offer?.id ?? "__new__") : "__closed__";
+  const syncKey = open ? (offer?.id ?? `__new__:${reissueFrom?.id ?? ""}:${applicationId}`) : "__closed__";
   const [syncedKey, setSyncedKey] = useState<string | null>(null);
   if (syncKey !== syncedKey) {
+    const switchingApplication =
+      open && !offer && !reissueFrom && syncedKey?.startsWith("__new__:") === true;
     setSyncedKey(syncKey);
+    setDefaults(null);
     if (open) {
-      setApplicationId(offer?.applicationId ?? applications[0]?.id ?? "");
-      setTitle(offer?.title ?? "");
-      setSalary(offer?.salaryAmount?.toString() ?? "");
-      setCurrency(offer?.currency ?? "USD");
-      setPeriod(offer?.salaryPeriod ?? "annual");
-      setEquity(offer?.equity ?? "");
-      setStartDate(offer ? isoToDateInput(offer.startDate) : "");
-      setExpiresAt(offer ? isoToDateInput(offer.expiresAt) : "");
-      setNotes(offer?.notes ?? "");
-      setDocumentIds([]);
-      setDocumentQuery("");
+      if (!switchingApplication) {
+        const source = offer ?? reissueFrom ?? null;
+        setApplicationId(source?.applicationId ?? applications[0]?.id ?? "");
+        setTitle(source?.title ?? "");
+        setSalary(source?.salaryAmount?.toString() ?? "");
+        setCurrency(source?.currency ?? "USD");
+        setPeriod(source?.salaryPeriod ?? "annual");
+        setEquity(source?.equity ?? "");
+        setStartDate(offer?.startDate ? startDayOf(new Date(offer.startDate)) : "");
+        setExpiresAt("");
+        setNotes(source?.notes ?? "");
+        setDocumentIds([]);
+        setDocumentQuery("");
+        setLetterTemplateId(source?.letterTemplateId ?? DEFAULT_TEMPLATE);
+        setSupersedesId(!offer && reissueFrom ? reissueFrom.id : NO_PREVIOUS);
+      }
     }
   }
+
+  // Load the job's defaults (time zone, title, pay) for the drawer target. A
+  // server action updates router state, so it must run after render, not in the
+  // render-time sync above.
+  const defaultsTarget = open
+    ? (offer?.applicationId ?? reissueFrom?.applicationId ?? applicationId ?? applications[0]?.id ?? "")
+    : "";
+  const editingExpiresAt = offer ? (offer.expiresAt ?? "") : null;
+  useEffect(() => {
+    if (!defaultsTarget) return;
+    let cancelled = false;
+    void getOfferFormDefaults(defaultsTarget).then((loaded) => {
+      if (cancelled) return;
+      setDefaults(loaded);
+      if (!loaded) return;
+      if (editingExpiresAt !== null) {
+        setExpiresAt(
+          editingExpiresAt ? calendarDayInTimeZone(new Date(editingExpiresAt), loaded.timeZone) : "",
+        );
+        return;
+      }
+      // Start a new offer from what the job already says.
+      setTitle((current) => current || loaded.title);
+      if (loaded.salaryAmount !== null) {
+        setSalary((current) => current || String(loaded.salaryAmount));
+        if (loaded.currency) setCurrency(loaded.currency);
+        if (loaded.salaryPeriod) setPeriod(loaded.salaryPeriod);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [defaultsTarget, editingExpiresAt, syncKey]);
 
   function submit() {
     if (!title.trim()) {
@@ -104,15 +156,22 @@ export function OfferDrawer({
       currency: salaryAmount !== null ? currency : null,
       salaryPeriod: salaryAmount !== null ? period : null,
       equity: equity.trim() || null,
-      startDate: dateToIso(startDate),
-      expiresAt: dateToIso(expiresAt),
+      startDate: startDate ? (startOfWorkDay(startDate)?.toISOString() ?? null) : null,
+      // The respond-by day ends at midnight in the workspace timezone.
+      expiresAt: expiresAt ? (endOfDayInTimeZone(expiresAt, timeZone)?.toISOString() ?? null) : null,
       notes: notes.trim() || null,
+      letterTemplateId: letterTemplateId === DEFAULT_TEMPLATE ? null : letterTemplateId,
     };
 
     startTransition(async () => {
       const result = offer
         ? await updateOffer({ offerId: offer.id, ...fields })
-        : await createOffer({ applicationId, ...fields, documentIds });
+        : await createOffer({
+            applicationId,
+            ...fields,
+            documentIds,
+            supersedesOfferId: supersedesId === NO_PREVIOUS ? null : supersedesId,
+          });
 
       if (!result.success) {
         toast.error(result.error ?? t("saveFailed"));
@@ -150,7 +209,13 @@ export function OfferDrawer({
           {!offer && applications.length > 1 ? (
             <div className="space-y-2">
               <Label>{t("application")}</Label>
-              <Select value={applicationId} onValueChange={setApplicationId}>
+              <Select
+                value={applicationId}
+                onValueChange={(value) => {
+                  setApplicationId(value);
+                  setSupersedesId(NO_PREVIOUS);
+                }}
+              >
                 <SelectTrigger className="w-full">
                   <SelectValue />
                 </SelectTrigger>
@@ -213,7 +278,7 @@ export function OfferDrawer({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {CURRENCIES.map((code) => (
+                  {(CURRENCIES.includes(currency) ? CURRENCIES : [currency, ...CURRENCIES]).map((code) => (
                     <SelectItem key={code} value={code}>
                       {code}
                     </SelectItem>
@@ -237,6 +302,17 @@ export function OfferDrawer({
               </Select>
             </div>
           </div>
+
+          {defaults?.salaryRange ? (
+            <p className="-mt-3 text-xs text-muted-foreground">
+              {t("salaryRangeHint", {
+                range: [defaults.salaryRange.min, defaults.salaryRange.max]
+                  .filter((value) => value !== null)
+                  .map((value) => new Intl.NumberFormat().format(value as number))
+                  .join(" – "),
+              })}
+            </p>
+          ) : null}
 
           <div className="space-y-2">
             <Label htmlFor="offer-equity">{t("equity")}</Label>
@@ -264,10 +340,53 @@ export function OfferDrawer({
                 id="offer-expires"
                 type="date"
                 value={expiresAt}
+                max={startDate || undefined}
                 onChange={(e) => setExpiresAt(e.target.value)}
               />
             </div>
           </div>
+          <p className="-mt-3 text-xs text-muted-foreground">
+            {t("respondByHelp", { timeZone })}
+          </p>
+
+          {defaults && defaults.templates.length > 0 ? (
+            <div className="space-y-2">
+              <Label>{t("letterTemplate")}</Label>
+              <Select value={letterTemplateId} onValueChange={setLetterTemplateId}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={DEFAULT_TEMPLATE}>{t("defaultLetter")}</SelectItem>
+                  {defaults.templates.map((template) => (
+                    <SelectItem key={template.id} value={template.id}>
+                      {template.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">{t("letterTemplateHelp")}</p>
+            </div>
+          ) : null}
+
+          {!offer && defaults && defaults.supersedable.length > 0 ? (
+            <div className="space-y-2">
+              <Label>{t("supersedes")}</Label>
+              <Select value={supersedesId} onValueChange={setSupersedesId}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_PREVIOUS}>{t("supersedesNone")}</SelectItem>
+                  {defaults.supersedable.map((previous) => (
+                    <SelectItem key={previous.id} value={previous.id}>
+                      {t("supersedesOption", { title: previous.title, status: previous.status })}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
 
           <div className="space-y-2">
             <Label htmlFor="offer-notes">{t("notes")}</Label>

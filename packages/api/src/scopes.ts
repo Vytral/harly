@@ -13,6 +13,9 @@ export const API_SCOPES = [
   "jobs:delete",
   "candidates:read",
   "candidates:write",
+  // Deleting a candidate removes personal data, so it has its own scope and is
+  // not implied by `candidates:write` (no legacy alias on purpose).
+  "candidates:delete",
   "applications:read",
   "applications:write",
   "applications:reject",
@@ -22,6 +25,7 @@ export const API_SCOPES = [
   "offers:read",
   "offers:write",
   "offers:decide",
+  "offers:approve",
   "scorecards:read",
   "scorecards:write",
   "tasks:read",

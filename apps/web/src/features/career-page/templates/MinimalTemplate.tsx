@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useEnumLabels } from "@/lib/enum-labels";
 import Link from "next/link";
 import type { Route } from "next";
 import { ArrowUpRight } from "lucide-react";
@@ -49,6 +50,7 @@ export function MinimalTemplate({
   const subhead = config.hero.subhead;
   const tFallbacks = useTranslations("labels.careerPage.fallbacks");
   const tFacets = useTranslations("labels.careerPage.facets");
+  const labels = useEnumLabels();
   const ctaText = config.hero.ctaButtonText || tFallbacks("viewJobs");
   const btn = "rounded-[var(--career-r-btn,10px)]";
 
@@ -253,11 +255,11 @@ export function MinimalTemplate({
                             />
                           </span>
                           <span className="flex flex-wrap items-center gap-x-3 text-sm text-soft-ink sm:shrink-0 sm:justify-end">
-                            <span>{jobLocation(job)}</span>
+                            <span>{jobLocation(job, labels)}</span>
                             <span className="text-quiet-mist" aria-hidden>
                               ·
                             </span>
-                            <span>{jobType(job)}</span>
+                            <span>{jobType(job, labels)}</span>
                           </span>
                         </Link>
                       </li>
@@ -326,6 +328,7 @@ export function MinimalTemplate({
             iconRounded={theme.sharp ? "rounded-none" : "rounded-md"}
             portalEnabled={portalEnabled}
             legalBasePath={`${base}/legal`}
+            hideHarlyBranding={workspace.hideHarlyBranding}
           />
         </div>
       </footer>

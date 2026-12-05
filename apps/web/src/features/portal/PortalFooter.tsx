@@ -26,6 +26,8 @@ type PortalFooterProps = {
   socials: CareerSocialLink[];
   legalLinks: string[];
   year: number;
+  /** The workspace removed Harly branding from candidate-facing pages. */
+  hideHarlyBranding?: boolean;
 };
 
 export function PortalFooter({
@@ -37,6 +39,7 @@ export function PortalFooter({
   socials,
   legalLinks,
   year,
+  hideHarlyBranding = false,
 }: PortalFooterProps) {
   const t = useTranslations("features.portal.PortalFooter");
   const accentColor = orgColor ?? "#3f6212";
@@ -122,6 +125,7 @@ export function PortalFooter({
           </div>
 
           {/* Powered by Harly */}
+          {hideHarlyBranding ? null : (
           <a
             href="https://github.com/Vytral/harly"
             target="_blank"
@@ -131,6 +135,7 @@ export function PortalFooter({
             <span className="font-medium">{t("poweredBy")}</span>
             <span className="font-display font-semibold text-foreground">Harly</span>
           </a>
+          )}
         </div>
       </div>
     </footer>

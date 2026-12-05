@@ -18,6 +18,8 @@ import {
   ACTIVE_POOL_ENTRY_CONFLICT_MESSAGE,
   isActivePoolEntryUniqueViolation,
 } from "@/features/pool/errors";
+import { poolEntryScopeSql } from "@/features/search/scope";
+import { type ActorAccess } from "@/features/workspaces/actor-access";
 
 /** Session-free talent-pool service for the REST API. */
 
@@ -56,6 +58,8 @@ function cursorWhere(cursor: Cursor | null) {
 
 export async function listPoolEntriesForApi(input: {
   workspaceId: string;
+  /** The member the key acts as; records outside their role scope are left out. */
+  viewer: ActorAccess;
   cursor: Cursor | null;
   limit: number;
   candidateId?: string;
@@ -69,6 +73,7 @@ export async function listPoolEntriesForApi(input: {
       and(
         eq(poolEntries.workspaceId, input.workspaceId),
         isNull(poolEntries.removedAt),
+        poolEntryScopeSql(input.viewer),
         exists(
           db
             .select({ id: candidates.id })
@@ -302,5 +307,7 @@ export async function assignPoolEntryToJobForApi(input: {
     candidateId: entry.candidateId,
     jobId: input.jobId,
     source: "sourced",
+    channel: "pool",
+    actorUserId: input.actorId,
   });
 }

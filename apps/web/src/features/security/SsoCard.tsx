@@ -4,8 +4,13 @@ import { useTransition } from "react";
 import { useTranslations } from "next-intl";
 
 import { authClient } from "@harly/auth/client";
-import { SectionHeader, StatusPill, BrandTile } from "@/features/workspaces/settings-ui";
-import { SsoDuotoneIcon, CheckIcon } from "@/components/ui/icons/phosphor";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
+import { BrandTile } from "@/components/ui/brand-tile";
+import {
+  CheckIcon,
+  KeyRoundIcon,
+} from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { SsoConfigDrawer } from "@/features/security/SsoConfigDrawer";
 import { SsoProviderDrawer } from "@/features/security/SsoProviderDrawer";
@@ -98,14 +103,14 @@ export function SsoCard({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={SsoDuotoneIcon}
+        icon={KeyRoundIcon}
         title={t("title")}
         description={t("description")}
         badge={
           anyConfigured || hasEnterpriseSso ? (
-            <StatusPill tone="on">{t("configuredBadge")}</StatusPill>
+            <StatusPill tone="success">{t("configuredBadge")}</StatusPill>
           ) : (
-            <StatusPill tone="off">{t("notConfiguredBadge")}</StatusPill>
+            <StatusPill tone="neutral">{t("notConfiguredBadge")}</StatusPill>
           )
         }
       />
@@ -141,7 +146,7 @@ export function SsoCard({
                     type="button"
                     onClick={() => connect(provider.id)}
                     disabled={isPending}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-pine/20 bg-sage/30 px-2.5 py-1 text-xs font-medium text-pine transition-colors hover:bg-sage/50 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-near-ink/20 bg-sage-wash/30 px-2.5 py-1 text-xs font-medium text-near-ink transition-colors hover:bg-sage-wash/50 disabled:opacity-50"
                   >
                     <CheckIcon className="size-3" />
                     {t("testSignIn")}
@@ -198,10 +203,10 @@ export function SsoCard({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <StatusPill tone={provider.enabled ? "on" : "off"}>
+                  <StatusPill tone={provider.enabled ? "success" : "neutral"}>
                     {provider.enabled ? t("active") : t("disabled")}
                   </StatusPill>
-                  <StatusPill tone={provider.domainVerified ? "on" : "off"}>
+                  <StatusPill tone={provider.domainVerified ? "success" : "neutral"}>
                     {provider.domainVerified ? t("domainVerified") : t("domainUnverified")}
                   </StatusPill>
                   <SsoProviderDrawer existingProvider={provider} />

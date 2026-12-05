@@ -50,9 +50,13 @@ export type JobStageSummary = Omit<JobStage, "kind"> & {
 
 export type StagePatch = {
   name?: string;
+  /** What candidates see in the portal and in email. Null or blank clears it. */
+  publicName?: string | null;
   color?: string | null;
   kind?: StageKind;
   emailConfig?: StageEmailConfig;
+  /** Days before an active application in this stage counts as over SLA. Null clears it. */
+  slaDays?: number | null;
 };
 
 export type ArchiveStageResult = {
@@ -502,9 +506,11 @@ export async function updateStage(
   const { patch } = input;
   if (
     patch.name === undefined &&
+    patch.publicName === undefined &&
     patch.color === undefined &&
     patch.kind === undefined &&
-    patch.emailConfig === undefined
+    patch.emailConfig === undefined &&
+    patch.slaDays === undefined
   ) {
     throw ApiError.badRequest("Provide at least one stage field to update.");
   }
@@ -557,11 +563,17 @@ export async function updateStage(
       { ...stage, name: nextName, kind: nextKind, archivedAt: null },
     ]);
 
+    const nextPublicName =
+      patch.publicName === undefined ? undefined : patch.publicName?.trim() || null;
     const changes: string[] = [];
     if (nextName !== stage.name) changes.push("name");
+    if (nextPublicName !== undefined && nextPublicName !== stage.publicName) {
+      changes.push("publicName");
+    }
     if (patch.color !== undefined && patch.color !== stage.color) changes.push("color");
     if (nextKind !== currentKind) changes.push("kind");
     if (patch.emailConfig !== undefined) changes.push("emailConfig");
+    if (patch.slaDays !== undefined && patch.slaDays !== stage.slaDays) changes.push("slaDays");
 
     await tx
       .update(jobStages)
@@ -571,6 +583,8 @@ export async function updateStage(
         // a rename instead of depending on its name afterwards.
         kind: nextKind,
         ...(patch.color !== undefined ? { color: patch.color } : {}),
+        ...(nextPublicName !== undefined ? { publicName: nextPublicName } : {}),
+        ...(patch.slaDays !== undefined ? { slaDays: patch.slaDays } : {}),
         ...(patch.emailConfig !== undefined
           ? { emailConfig: patch.emailConfig }
           : {}),

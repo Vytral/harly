@@ -73,7 +73,12 @@ vi.mock("@/lib/logger", () => ({
   createLogger: () => ({ error: vi.fn(), warn: vi.fn(), info: vi.fn() }),
 }));
 
-import { claimInterviewSync, InterviewProviderSyncError, trackInterviewSync } from "./sync-ledger";
+import {
+  claimInterviewSync,
+  InterviewProviderSyncError,
+  MAX_INTERVIEW_SYNC_ATTEMPTS,
+  trackInterviewSync,
+} from "./sync-ledger";
 
 beforeEach(() => {
   mocks.insertValues.mockReset();
@@ -140,6 +145,49 @@ describe("interview sync ledger", () => {
     expect(update.lastError).toMatch(/did not complete/i);
     expect(update.nextRetryAt).toBeInstanceOf(Date);
     expect(update.nextRetryAt.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  it("locks the row while an inline sync runs, so the retry cron cannot claim it mid-flight", async () => {
+    await trackInterviewSync({
+      ...baseInput,
+      run: async () => true,
+      isSuccess: Boolean,
+    });
+
+    expect(mocks.insertValues).toHaveBeenCalledWith(
+      expect.objectContaining({ lockedAt: expect.any(Date), lockedBy: "inline" }),
+    );
+    expect(mocks.insertConflictUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        set: expect.objectContaining({ lockedAt: expect.any(Date), lockedBy: "inline" }),
+      }),
+    );
+    // The result releases the lock again.
+    expect(mocks.updateSet).toHaveBeenCalledWith(
+      expect.objectContaining({ lockedAt: null, lockedBy: null }),
+    );
+  });
+
+  it("gives up on a provider mutation after the maximum number of attempts", async () => {
+    mocks.selectResult.length = 0;
+    mocks.selectResult.push({ attempts: MAX_INTERVIEW_SYNC_ATTEMPTS });
+
+    await trackInterviewSync({ ...baseInput, run: async () => null, isSuccess: Boolean });
+
+    const update = mocks.updateSet.mock.calls[0]?.[0] as { status: string; nextRetryAt: Date | null };
+    expect(update.status).toBe("abandoned");
+    expect(update.nextRetryAt).toBeNull();
+  });
+
+  it("keeps retrying with a growing delay while attempts remain", async () => {
+    mocks.selectResult.length = 0;
+    mocks.selectResult.push({ attempts: MAX_INTERVIEW_SYNC_ATTEMPTS - 1 });
+
+    await trackInterviewSync({ ...baseInput, run: async () => null, isSuccess: Boolean });
+
+    const update = mocks.updateSet.mock.calls[0]?.[0] as { status: string; nextRetryAt: Date | null };
+    expect(update.status).toBe("failed");
+    expect(update.nextRetryAt).toBeInstanceOf(Date);
   });
 
   it("can fail a workflow action after recording provider failure", async () => {

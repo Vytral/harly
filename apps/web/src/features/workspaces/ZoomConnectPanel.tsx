@@ -22,10 +22,10 @@ import { StatCell } from "@/features/workspaces/settings-ui";
 import { ZoomLogo } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  GearSixIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  CircleAlertIcon,
+  LoaderCircleIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -36,7 +36,7 @@ export function ZoomConnectPanel({
   config,
   canEdit,
   workspaceId,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
@@ -44,7 +44,7 @@ export function ZoomConnectPanel({
   config: ZoomConfig;
   canEdit: boolean;
   workspaceId: string;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.zoomConnectPanel");
@@ -59,7 +59,7 @@ export function ZoomConnectPanel({
 
   const installUrl = `/api/integrations/zoom/install?ws=${workspaceId}`;
 
-  const statusTone = providerStatusTone(health, isConnected ? "on" : "neutral");
+  const statusTone = providerStatusTone(health, isConnected ? "success" : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected ? t("connected") : t("notConnected"));
 
   function disconnect() {
@@ -90,21 +90,20 @@ export function ZoomConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={ZoomLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Zoom"
         description={description}
         statusLabel={statusLabel}
         statusTone={statusTone}
         action={
-          canEdit ? (
+          canEdit && config.encryptionReady ? (
             isConnected ? null : (
               <Button
                 onClick={() => setOpen((v) => !v)}
-                disabled={!config.encryptionReady}
                 aria-expanded={open}
               >
                 {config.configured ? (
-                  <GearSixIcon className="size-4" />
+                  <SettingsIcon className="size-4" />
                 ) : (
                   <ZoomLogo className="size-4" />
                 )}
@@ -121,8 +120,8 @@ export function ZoomConnectPanel({
       {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
 
       {!config.encryptionReady && !isConnected ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+        <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionKeyMissing", {
               code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
@@ -143,7 +142,7 @@ export function ZoomConnectPanel({
                 href="https://zoom.us/profile"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-sm font-medium text-pine transition-colors hover:text-pine-strong"
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-near-ink transition-colors hover:text-near-ink-hover"
               >
                 {t("zoomProfile")}
                 <ArrowUpRightIcon className="size-3.5" />
@@ -170,7 +169,7 @@ export function ZoomConnectPanel({
             onClick={disconnect}
             disabled={disconnecting}
           >
-            {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
+            {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
             {t("disconnectZoom")}
           </Button>
         </div>
@@ -247,7 +246,7 @@ function ZoomCredentialsForm({
           href="https://marketplace.zoom.us/user/build"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-pine transition-colors hover:text-pine-strong"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-near-ink transition-colors hover:text-near-ink-hover"
         >
           {t("zoomMarketplace")}
           <ArrowUpRightIcon className="size-3.5" />
@@ -349,7 +348,7 @@ function ZoomCredentialsForm({
         </div>
 
         {partiallyFilled ? (
-          <p className="text-xs text-clay">
+          <p className="text-xs text-warning-clay">
             {t("partialCredentials")}
           </p>
         ) : null}
@@ -357,7 +356,7 @@ function ZoomCredentialsForm({
 
       <div className="mt-6 flex justify-end">
         <Button onClick={saveAndConnect} disabled={saving || !canConnect}>
-          {saving ? <SpinnerIcon className="size-4" /> : <ZoomLogo className="size-4" />}
+          {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : <ZoomLogo className="size-4" />}
           {t("connectZoom")}
         </Button>
       </div>

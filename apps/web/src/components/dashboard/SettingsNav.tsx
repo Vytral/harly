@@ -5,25 +5,25 @@ import { useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { usePathname } from "next/navigation";
-import { Search } from "lucide-react";
-
 import {
-  BuildingsIcon,
-  EnvelopeIcon,
-  PlugIcon,
-  UsersThreeIcon,
-  ShieldIcon,
-} from "@/components/ui/icons/settings";
-import {
-  CodeDuotoneIcon,
-  DownloadDuotoneIcon,
-  IdentificationCardDuotoneIcon,
+  BadgeCheckIcon,
+  BotIcon,
+  Building2Icon,
+  ClipboardCheckIcon,
+  CodeIcon,
+  DownloadIcon,
+  IdCardIcon,
+  MailIcon,
   PencilIcon,
-  PlugsConnectedIcon,
-  RobotDuotoneIcon,
-  SealCheckDuotoneIcon,
-} from "@/components/ui/icons/phosphor";
+  PlugIcon,
+  Search,
+  ShieldIcon,
+  TerminalSquareIcon,
+  UsersIcon,
+} from "lucide-react";
+
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/PageHeader";
 
 type SettingsSection = {
   href: Route;
@@ -43,14 +43,20 @@ const groups: SettingsGroup[] = [
         href: "/settings" as Route,
         label: "company",
         hint: "companyHint",
-        icon: BuildingsIcon,
+        icon: Building2Icon,
         exact: true,
       },
       {
         href: "/settings/members" as Route,
         label: "members",
         hint: "membersHint",
-        icon: UsersThreeIcon,
+        icon: UsersIcon,
+      },
+      {
+        href: "/settings/hiring" as Route,
+        label: "hiring",
+        hint: "hiringHint",
+        icon: ClipboardCheckIcon,
       },
     ],
   },
@@ -61,13 +67,13 @@ const groups: SettingsGroup[] = [
         href: "/settings/portal" as Route,
         label: "portal",
         hint: "portalHint",
-        icon: IdentificationCardDuotoneIcon,
+        icon: IdCardIcon,
       },
       {
         href: "/settings/email" as Route,
         label: "email",
         hint: "emailHint",
-        icon: EnvelopeIcon,
+        icon: MailIcon,
       },
       {
         href: "/settings/signature" as Route,
@@ -84,7 +90,7 @@ const groups: SettingsGroup[] = [
         href: "/settings/ai" as Route,
         label: "ai",
         hint: "aiHint",
-        icon: RobotDuotoneIcon,
+        icon: BotIcon,
       },
       {
         href: "/settings/integrations" as Route,
@@ -96,13 +102,13 @@ const groups: SettingsGroup[] = [
         href: "/settings/ai-agents" as Route,
         label: "agents",
         hint: "agentsHint",
-        icon: PlugsConnectedIcon,
+        icon: TerminalSquareIcon,
       },
       {
         href: "/settings/developers" as Route,
         label: "developers",
         hint: "developersHint",
-        icon: CodeDuotoneIcon,
+        icon: CodeIcon,
       },
     ],
   },
@@ -119,7 +125,7 @@ const groups: SettingsGroup[] = [
         href: "/settings/legal" as Route,
         label: "legal",
         hint: "legalHint",
-        icon: SealCheckDuotoneIcon,
+        icon: BadgeCheckIcon,
       },
     ],
   },
@@ -130,7 +136,7 @@ const groups: SettingsGroup[] = [
         href: "/settings/updates" as Route,
         label: "updates",
         hint: "updatesHint",
-        icon: DownloadDuotoneIcon,
+        icon: DownloadIcon,
       },
     ],
   },
@@ -170,8 +176,7 @@ export function SettingsNav({ deniedHrefs }: { deniedHrefs: string[] }) {
         <span className="sr-only">{t("searchSettings")}</span>
         <Search
           aria-hidden="true"
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-quiet-mist"
-          strokeWidth={1.8}
+          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint-ink"
         />
         <input
           type="search"
@@ -193,7 +198,7 @@ export function SettingsNav({ deniedHrefs }: { deniedHrefs: string[] }) {
         ) : null}
         {visibleGroups.map((group) => (
           <div key={group.label} className="contents lg:mb-2 lg:block">
-            <p className="type-col-head hidden px-2 pb-1 pt-3 lg:block">
+            <p className="type-col-head hidden px-2.5 pb-1 pt-2 lg:block">
               {t(group.label)}
             </p>
             {group.sections.map((section) => {
@@ -208,14 +213,14 @@ export function SettingsNav({ deniedHrefs }: { deniedHrefs: string[] }) {
                   href={section.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex h-10 shrink-0 items-center gap-3 rounded-[var(--radius-inner)] px-3 text-[14px] font-medium transition-colors duration-150 ease-out",
+                    "flex h-9 shrink-0 items-center gap-2.5 rounded-[var(--radius-inner)] px-2.5 text-body font-medium transition-colors duration-150 ease-out",
                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink",
                     active
                       ? "bg-card-inset text-near-ink max-lg:bg-pure-snow max-lg:shadow-[var(--shadow-card)]"
                       : "text-near-ink/80 hover:bg-card-inset/70 hover:text-near-ink max-lg:text-soft-ink",
                   )}
                 >
-                  <Icon className="size-[18px] shrink-0" />
+                  <Icon className="size-4 shrink-0" />
                   <span className="whitespace-nowrap">{t(section.label)}</span>
                 </Link>
               );
@@ -247,13 +252,10 @@ export function SettingsSectionHeading() {
   // Detail pages below a section (e.g. one integration) bring their own title.
   if (section && pathname !== section.href) return null;
   return (
-    <div className="mb-5 min-w-0">
-      <h1 className="font-display break-words text-2xl sm:text-[28px] leading-tight text-near-ink">
-        {section ? t(section.label) : t("settings")}
-      </h1>
-      {section ? (
-        <p className="mt-1 text-[14px] text-soft-ink">{t(section.hint)}</p>
-      ) : null}
-    </div>
+    <PageHeader
+      className="mb-5"
+      title={section ? t(section.label) : t("settings")}
+      description={section ? t(section.hint) : undefined}
+    />
   );
 }

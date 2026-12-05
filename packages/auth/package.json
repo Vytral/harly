@@ -9,23 +9,24 @@
     "./next": "./src/next.ts",
     "./setup": "./src/setup.ts",
     "./server": "./src/auth.ts",
-    "./saml-config": "./src/saml-config.ts"
+    "./saml-config": "./src/saml-config.ts",
+    "./crypto": "./src/crypto-adapter.ts",
+    "./derive-subkey": "./src/derive-subkey.ts"
   },
   "dependencies": {
-    "@better-auth/sso": "^1.7.7",
+    "@better-auth/sso": "^1.7.29",
     "@harly/config": "workspace:*",
     "@harly/db": "workspace:*",
     "@harly/emails": "workspace:*",
-    "better-auth": "^1.7.7",
-    "drizzle-orm": "0.45.2",
-    "fast-xml-parser": "5.10.1",
-    "resend": "^6.12.3"
+    "better-auth": "^1.7.29",
+    "drizzle-orm": "0.45.4",
+    "fast-xml-parser": "5.12.1",
+    "resend": "^6.41.0"
   },
   "scripts": {
     "test": "vitest run"
   },
   "devDependencies": {
-    "@better-auth/cli": "^1.4.21",
-    "vitest": "4.1.11"
+    "vitest": "5.1.2"
   }
 }

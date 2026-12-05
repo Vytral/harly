@@ -29,6 +29,7 @@ export const PATCH = withApi(
         patch: {
           name: values.name,
           color: values.color,
+          slaDays: values.slaDays,
           kind: values.kind,
           emailConfig: parseStageEmailConfig(values.emailConfig),
         },

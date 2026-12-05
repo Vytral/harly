@@ -4,14 +4,11 @@ import { resolveEmailLocale } from "@harly/config/email-locale";
 import { applicationReceivedEmailDedupeKey } from "@/lib/email/dedupe-keys";
 import { enqueueEmailOutbox, processEmailOutbox } from "@/lib/email/outbox-processor";
 import { createLogger } from "@/lib/logger";
-import type { PublicApplicationResult } from "@/features/applications/data";
+import type { ApplicationReceivedEmail } from "@/features/applications/create-application";
 
 const log = createLogger("application-notifications");
 
-type ApplicationEmail = Extract<
-  PublicApplicationResult,
-  { ok: true }
->["email"];
+type ApplicationEmail = ApplicationReceivedEmail;
 
 /**
  * Enqueue the candidate confirmation + recruiter notification emails for a

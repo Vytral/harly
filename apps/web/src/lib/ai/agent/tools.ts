@@ -59,7 +59,7 @@ import {
 import type { Permission } from "@/features/workspaces/permissions";
 import { isToolAllowed } from "./tool-permissions";
 import { searchHarlyProductKnowledge } from "@/lib/ai/knowledge/harly-product-knowledge";
-import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import { getPublicBoardLinks } from "@/lib/public-urls";
 import { listAgentActionReceipts } from "./action-receipts";
 import { getHarlyCapabilities } from "./capabilities";
 import { resolveCandidateReference } from "./candidate-resolution";
@@ -1900,7 +1900,7 @@ function buildReadTools(ctx: HarlyToolContext) {
           validThrough: result.job.validThrough?.toISOString() ?? null,
           publiclyVisible: Boolean(publicDetail),
           publicUrl: publicDetail
-            ? `${getHarlyPublicOrigin()}/jobs/${result.job.slug}`
+            ? (await getPublicBoardLinks(result.workspace.slug)).jobUrl(result.job.slug)
             : null,
         };
       },
@@ -1922,7 +1922,7 @@ function buildReadTools(ctx: HarlyToolContext) {
           workspaceSlug: result.workspace.slug,
         });
         const publicUrl = publicDetail
-          ? `${getHarlyPublicOrigin()}/jobs/${result.job.slug}`
+          ? (await getPublicBoardLinks(result.workspace.slug)).jobUrl(result.job.slug)
           : null;
 
         return {
@@ -1967,7 +1967,7 @@ function buildReadTools(ctx: HarlyToolContext) {
           workspaceSlug: result.workspace.slug,
         });
         const publicUrl = publicDetail
-          ? `${getHarlyPublicOrigin()}/jobs/${result.job.slug}`
+          ? (await getPublicBoardLinks(result.workspace.slug)).jobUrl(result.job.slug)
           : null;
 
         return {
@@ -2014,7 +2014,9 @@ function buildReadTools(ctx: HarlyToolContext) {
         "List upcoming scheduled interviews (future), with candidate, job, type, and time. Use for 'what interviews are coming up', 'my schedule'.",
       inputSchema: z.object({}),
       execute: async () => {
-        const rows = await listUpcomingInterviews();
+        // Seeing everyone's interviews takes interviews:manage, as on the calendar page.
+        const everyone = !ctx.permissions || ctx.permissions.includes("interviews:manage");
+        const rows = await listUpcomingInterviews(everyone ? "all" : "mine");
         return {
           count: rows.length,
           interviews: rows.slice(0, 20).map((r) => ({
@@ -2358,7 +2360,7 @@ function buildReadTools(ctx: HarlyToolContext) {
     listCandidateOffers: tool({
       strict: true,
       description:
-        "List offers for one candidate: title, status (draft/sent/accepted/declined/withdrawn), salary, equity, start date. Use for 'what offers does X have', 'offer status'. Resolve candidateId first.",
+        "List offers for one candidate: title, status (draft/sent/accepted/declined/expired/withdrawn), salary, equity, start date. Use for 'what offers does X have', 'offer status'. Resolve candidateId first.",
       inputSchema: z.object({
         candidateId: z.string().describe("The candidate id."),
       }),

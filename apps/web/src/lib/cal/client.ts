@@ -253,6 +253,7 @@ export async function createCalBooking(
 export async function cancelCalBooking(
   config: WorkspaceCalConfig,
   bookingUid: string,
+  reason = "Candidate data deletion",
 ): Promise<boolean> {
   try {
     await calFetch<CalBookingResult>({
@@ -260,7 +261,7 @@ export async function cancelCalBooking(
       path: `/bookings/${encodeURIComponent(bookingUid)}/cancel`,
       method: "POST",
       apiVersion: BOOKINGS_API_VERSION,
-      body: { cancellationReason: "Candidate data deletion" },
+      body: { cancellationReason: reason },
     });
     return true;
   } catch {
@@ -274,6 +275,30 @@ export async function cancelCalBooking(
     } catch {
       return false;
     }
+  }
+}
+
+/**
+ * Move a booking to a new start. Cal.com books the new time under a new uid
+ * and returns it; null when Cal.com refuses (the slot is taken, the booking is
+ * already canceled, the account is unreachable).
+ */
+export async function rescheduleCalBooking(
+  config: WorkspaceCalConfig,
+  bookingUid: string,
+  input: { start: Date; reason: string },
+): Promise<{ uid: string } | null> {
+  try {
+    const result = await calFetch<CalBookingResult>({
+      config,
+      path: `/bookings/${encodeURIComponent(bookingUid)}/reschedule`,
+      method: "POST",
+      apiVersion: BOOKINGS_API_VERSION,
+      body: { start: input.start.toISOString(), reschedulingReason: input.reason },
+    });
+    return { uid: result.uid ?? bookingUid };
+  } catch {
+    return null;
   }
 }
 
@@ -312,7 +337,7 @@ export function verifyCalSignature(
 
   const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
   const a = Buffer.from(expected, "utf8");
-  const b = Buffer.from(signature, "utf8");
+  const b = Buffer.from(signature.trim().toLowerCase(), "utf8");
   if (a.length !== b.length) {
     return false;
   }
