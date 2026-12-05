@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   apply: vi.fn(),
   config: vi.fn(),
   verify: vi.fn(),
+  enforceRateLimit: vi.fn(),
 }));
 
 vi.mock("@harly/emails", async (importOriginal) => ({
@@ -13,6 +14,14 @@ vi.mock("@harly/emails", async (importOriginal) => ({
 }));
 vi.mock("@/lib/email/delivery-events", () => ({ applyDeliveryEvent: mocks.apply }));
 vi.mock("@/lib/email/config", () => ({ getWorkspaceInboundEmailConfig: mocks.config }));
+vi.mock("@/server/api/ratelimit", () => ({
+  clientIp: () => "203.0.113.9",
+  enforceRateLimit: mocks.enforceRateLimit,
+  rateLimitResultFromError: (error: unknown) =>
+    error instanceof Error && error.message === "rate limited"
+      ? { limit: 300, remaining: 0, resetAt: Date.now() + 30_000 }
+      : null,
+}));
 vi.mock("@/lib/logger", () => ({ createLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }));
 
 import { POST } from "./[provider]/route";
@@ -32,9 +41,43 @@ beforeEach(() => {
   mocks.apply.mockReset().mockResolvedValue({ handled: true, workspaceId: "ws-1" });
   mocks.config.mockReset().mockResolvedValue({ provider: "resend", webhookSecret: "workspace-secret" });
   mocks.verify.mockReset().mockReturnValue(true);
+  mocks.enforceRateLimit.mockReset().mockResolvedValue({ limit: 300, remaining: 299, resetAt: 0 });
 });
 
 describe("email delivery events webhook", () => {
+  it("throttles a caller per IP before reading the body or looking up a workspace", async () => {
+    mocks.enforceRateLimit.mockRejectedValueOnce(new Error("rate limited"));
+    const res = await call(BOUNCE);
+    expect(res.status).toBe(429);
+    expect(mocks.enforceRateLimit).toHaveBeenCalledWith(
+      "webhook:email-events:203.0.113.9",
+      expect.objectContaining({ limit: 300 }),
+    );
+    expect(mocks.config).not.toHaveBeenCalled();
+    expect(mocks.apply).not.toHaveBeenCalled();
+  });
+
+  it("refuses a body over the limit even without a Content-Length header", async () => {
+    const huge = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(300 * 1024));
+        controller.close();
+      },
+    });
+    const res = await POST(
+      new NextRequest(
+        new Request("http://localhost/api/webhooks/email-events/resend?ws=ws-1", {
+          method: "POST",
+          body: huge,
+          duplex: "half",
+        } as RequestInit),
+      ),
+      { params: Promise.resolve({ provider: "resend" }) },
+    );
+    expect(res.status).toBe(413);
+    expect(mocks.config).not.toHaveBeenCalled();
+  });
+
   it("only serves Resend", async () => {
     expect((await call(BOUNCE, { provider: "postmark" })).status).toBe(400);
   });

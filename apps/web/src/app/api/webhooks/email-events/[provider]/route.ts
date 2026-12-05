@@ -5,6 +5,7 @@ import { parseResendDeliveryEvent, verifyResendSignature } from "@harly/emails";
 import { applyDeliveryEvent } from "@/lib/email/delivery-events";
 import { getWorkspaceInboundEmailConfig } from "@/lib/email/config";
 import { createLogger } from "@/lib/logger";
+import { BodyTooLargeError, rateLimitWebhookIp, readBodyWithLimit } from "@/lib/webhook-request";
 
 const log = createLogger("api-email-events-webhook");
 
@@ -24,18 +25,26 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ provider: string }> },
 ) {
+  // Public and unauthenticated: throttle per caller before any work, like the
+  // other provider webhooks.
+  const throttled = await rateLimitWebhookIp(request, "email-events");
+  if (throttled) return throttled;
+
   const { provider } = await params;
   if (provider !== "resend") {
     return NextResponse.json({ error: "Unknown provider." }, { status: 400 });
   }
 
-  const declared = Number(request.headers.get("content-length"));
-  if (Number.isFinite(declared) && declared > MAX_EVENT_BYTES) {
-    return NextResponse.json({ error: "Payload too large." }, { status: 413 });
-  }
-  const rawBody = await request.text();
-  if (rawBody.length > MAX_EVENT_BYTES) {
-    return NextResponse.json({ error: "Payload too large." }, { status: 413 });
+  let rawBody: string;
+  try {
+    // Stops reading as soon as the body passes the limit, with or without a
+    // Content-Length header.
+    rawBody = await readBodyWithLimit(request, MAX_EVENT_BYTES);
+  } catch (error) {
+    if (error instanceof BodyTooLargeError) {
+      return NextResponse.json({ error: "Payload too large." }, { status: 413 });
+    }
+    return NextResponse.json({ error: "Could not read request." }, { status: 400 });
   }
 
   // An unknown workspace and a wrong signature answer identically.
