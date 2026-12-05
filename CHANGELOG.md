@@ -103,6 +103,7 @@ This release reworks the hiring flow end to end: every way of moving, rejecting,
 
 ### Fixed
 
+- Candidates can sign in to the portal with an emailed link again. Since 0.5.2 the confirmation step refused the sign-in in browsers that send an opaque origin for that page (Chrome, Edge and other Chromium browsers), so candidates were returned to the sign-in page with an invalid-link error.
 - Hiring several applications at once no longer records two hires for one candidate. A bulk hire that includes more than one application of the same candidate is refused with a clear error and nothing is changed; hire the intended application, which withdraws the others.
 - Candidate offer reminders no longer stop for newer offers once many older sent offers have used up their reminders or have reminders turned off.
 - Merging duplicate candidates no longer blocks an offer sent for e-signature through DocuSeal: the surviving candidate can open the signing page from the portal, and the offer's signer record moves with it.

@@ -42,6 +42,10 @@ vi.mock("@/server/api/ratelimit", () => ({
 vi.mock("@/lib/captcha", () => ({
   verifyCaptchaToken: mocks.verifyCaptchaToken,
 }));
+// The career site language is read from the database; these tests have none.
+vi.mock("@/features/career-page/site-locale", () => ({
+  getCareerSiteLocale: vi.fn(async () => "en"),
+}));
 
 import { ApiError } from "@harly/api";
 import { POST } from "./route";

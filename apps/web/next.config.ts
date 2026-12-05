@@ -61,6 +61,9 @@ const nextConfig: NextConfig = {
       "./node_modules/pdfjs-dist/build/pdf.min.mjs",
       "./node_modules/pdfjs-dist/build/pdf.worker.min.mjs",
     ],
+    // Native signing embeds this font in offer letters and signed PDFs; it is
+    // read from disk at runtime (src/lib/esign/native/unicode-font-node.ts).
+    "/*": ["./src/lib/esign/native/fonts/NotoSans-Variable.ttf"],
   },
   // These controls make the standalone production build deterministic and
   // memory-aware. Turbopack does not need them during `next dev`, and keeping

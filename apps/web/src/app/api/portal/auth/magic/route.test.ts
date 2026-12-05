@@ -104,6 +104,24 @@ describe("portal magic link route", () => {
     expect(res.headers.get("location")).toContain("error=invalid_token");
   });
 
+  it("POST accepts the opaque Origin a no-referrer page sends from this origin", async () => {
+    // The confirm page uses referrer: no-referrer, so browsers send Origin: null.
+    const res = await POST(post("abc", { origin: "null", "sec-fetch-site": "same-origin" }));
+    expect(m.consume).toHaveBeenCalledWith("abc");
+    expect(res.headers.get("location")).toBe("https://ats.example.test/portal/dashboard");
+  });
+
+  it("POST refuses an opaque Origin without same-origin Fetch Metadata", async () => {
+    for (const site of [undefined, "same-site", "none"]) {
+      m.consume.mockClear();
+      const headers: Record<string, string> = { origin: "null" };
+      if (site) headers["sec-fetch-site"] = site;
+      const res = await POST(post("abc", headers));
+      expect(m.consume).not.toHaveBeenCalled();
+      expect(res.headers.get("location")).toContain("error=invalid_token");
+    }
+  });
+
   it("POST accepts the deployment's own Origin", async () => {
     const res = await POST(post("abc", { origin: "https://ats.example.test" }));
     expect(m.consume).toHaveBeenCalledWith("abc");

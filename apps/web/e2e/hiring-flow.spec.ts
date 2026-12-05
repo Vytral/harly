@@ -88,6 +88,15 @@ test.describe("candidate-to-hire native signing flow", () => {
         { timeout: 25_000 },
       );
       await moveButton.click();
+      // A stage move asks first whether to email the candidate (off by
+      // default). Confirm it without an email.
+      const confirmMove = page.getByRole("dialog", {
+        name: `Move to ${stageName}`,
+        exact: true,
+      });
+      await expect(confirmMove).toBeVisible();
+      await confirmMove.getByRole("button", { name: "Move", exact: true }).click();
+      await expect(confirmMove).not.toBeVisible();
       await expect
         .poll(
           async () =>
@@ -145,15 +154,17 @@ test.describe("candidate-to-hire native signing flow", () => {
     await page.keyboard.press("Enter");
     await expect(calendar).toBeHidden();
     await scheduleDialog.locator("#schedule-time").click();
-    await page.getByRole("option", { name: /^10:30/ }).click();
+    // 24-hour clocks show one 10:30; 12-hour clocks show 10:30 AM first.
+    await page.getByRole("option", { name: /^10:30/ }).first().click();
     await scheduleDialog
       .locator("#schedule-location")
       .fill("https://meet.example.test/harly-e2e");
     await scheduleDialog
       .locator("#schedule-notes")
       .fill("E2E product sense interview");
+    // "Schedule & send invite" when the candidate gets the invitation email.
     await scheduleDialog
-      .getByRole("button", { name: "Schedule", exact: true })
+      .getByRole("button", { name: /^Schedule( & send invite)?$/ })
       .click();
     await expect
       .poll(async () => Boolean((await readHiringState()).interview), {
@@ -202,7 +213,7 @@ test.describe("candidate-to-hire native signing flow", () => {
     await page.getByRole("button", { name: "New offer", exact: true }).click();
     const offerDrawer = page.getByRole("dialog").last();
     await expect(
-      offerDrawer.getByRole("heading", { name: "New offer" }),
+      offerDrawer.getByRole("heading", { name: "Create offer" }),
     ).toBeVisible();
     await offerDrawer.locator("#offer-title").fill("Product Engineer");
     await offerDrawer.locator("#offer-salary").fill("120000");
@@ -210,7 +221,7 @@ test.describe("candidate-to-hire native signing flow", () => {
       .locator("#offer-notes")
       .fill("Harly E2E native-signing offer");
     await offerDrawer
-      .getByRole("button", { name: "Create draft", exact: true })
+      .getByRole("button", { name: "Create offer", exact: true })
       .click();
     await expect
       .poll(async () => (await readHiringState()).offer?.status ?? null, {
@@ -280,7 +291,7 @@ test.describe("candidate-to-hire native signing flow", () => {
     await candidatePage
       .getByRole("button", { name: "Sign in", exact: true })
       .click();
-    await expect(candidatePage).toHaveURL(/\/portal\/(?!magic)/, {
+    await expect(candidatePage).toHaveURL(/\/portal\/(?!magic|login)/, {
       timeout: 30_000,
     });
 
