@@ -20,6 +20,8 @@ import {
   type PersistedDomainEvent,
 } from "@/server/events/emit";
 import { emitWebhookEvent, webhookOptionsAfterPersist } from "@/server/webhooks/emit";
+import { taskScopeSql } from "@/features/search/scope";
+import { type ActorAccess } from "@/features/workspaces/actor-access";
 
 /**
  * Workspace-scoped task service for the REST API.  It deliberately accepts an
@@ -110,6 +112,8 @@ function cursorWhere(cursor: Cursor | null) {
 
 export async function listTasksForApi(input: {
   workspaceId: string;
+  /** The member the key acts as; records outside their role scope are left out. */
+  viewer: ActorAccess;
   cursor: Cursor | null;
   limit: number;
   ownerId?: string;
@@ -127,6 +131,7 @@ export async function listTasksForApi(input: {
       and(
         eq(tasks.workspaceId, input.workspaceId),
         isNull(tasks.deletedAt),
+        taskScopeSql(input.viewer),
         or(
           isNull(tasks.candidateId),
           exists(
@@ -235,6 +240,9 @@ export async function assertWorkspaceMember(input: {
       and(
         eq(member.organizationId, input.workspaceId),
         eq(member.userId, input.userId),
+        // A suspended or deprovisioned member keeps a row; they are not an
+        // eligible actor or task owner.
+        eq(member.status, "active"),
       ),
     )
     .limit(1);

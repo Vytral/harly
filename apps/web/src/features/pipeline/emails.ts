@@ -38,8 +38,19 @@ export type PipelineEmail = (
        * rejection template (the behavior before the choice existed).
        */
       templateId?: string | null;
+      /**
+       * Hold the email until then, so the recruiter can still change their
+       * mind. It stays pending (and cancellable) until this time.
+       */
+      sendAt?: Date;
     }
 ) & {
+  /**
+   * The stage the email announces. The delivery compares this id with the
+   * application's stage at send time, so a stage rename never makes a still-true
+   * email look out of date.
+   */
+  stageId: string;
   /**
    * Durable id of the change this email announces: the `application_stage_history`
    * row for a stage move, or a fresh id when the change wrote no history row.
@@ -68,10 +79,12 @@ export type PipelineEmailSummary = {
  */
 export async function sendPipelineEmails(
   workspaceId: string,
-  emails: PipelineEmail[],
+  emails: readonly PipelineEmail[],
   actorId?: string,
+  options: { database?: typeof db } = {},
 ): Promise<PipelineEmailSummary> {
   if (emails.length === 0) return { queued: 0, sent: 0, failed: 0 };
+  const database = options.database ?? db;
 
   const t = await getTranslations("server.pipeline.emails");
   const ids: string[] = [];
@@ -86,6 +99,7 @@ export async function sendPipelineEmails(
             candidateName: email.candidateName,
             applicationId: email.applicationId,
             jobTitle: email.jobTitle,
+            stageId: email.stageId,
             stageName: email.type === "stage" ? email.stageName : undefined,
             workspaceName: email.workspaceName,
             type: email.type,
@@ -95,6 +109,8 @@ export async function sendPipelineEmails(
           },
           `pipeline:${email.eventId}`,
           actorId,
+          options.database,
+          email.type === "rejected" && email.sendAt ? { sendAt: email.sendAt } : undefined,
         ),
       );
     }
@@ -111,7 +127,7 @@ export async function sendPipelineEmails(
   const unqueued = emails.length - ids.length;
   let processed;
   try {
-    const outcome = await withDeliveryBudget(processEmailOutbox({ ids, workspaceId }));
+    const outcome = await withDeliveryBudget(processEmailOutbox({ ids, workspaceId, ...(options.database ? { database: options.database } : {}) }));
     if (outcome.timedOut) {
       return { queued: ids.length, sent: null, failed: unqueued, emailWarning: t("slow") };
     }
@@ -123,8 +139,8 @@ export async function sendPipelineEmails(
   }
 
   try {
-    const states = await db
-      .select({ status: emailOutbox.status })
+    const states = await database
+      .select({ status: emailOutbox.status, sendAt: emailOutbox.sendAt })
       .from(emailOutbox)
       .where(inArray(emailOutbox.id, ids));
     const failed = states.filter((state) => state.status === "failed").length;

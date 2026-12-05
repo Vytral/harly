@@ -1,4 +1,4 @@
-import { formatEmploymentType, formatWorkplaceType } from "@/lib/format";
+import type { EnumLabels } from "@/lib/enum-labels";
 import type { Translate } from "@/features/career-page/translate";
 
 /** The job fields the public template chrome reads. Loose by design , the row
@@ -40,7 +40,11 @@ export function toPublicJobLike(job: JobLike): JobLike {
 }
 
 /** Human compensation string, or null when no salary is set. `t` is `labels.careerPage.jobMeta`. */
-export function formatCompensation(job: JobLike, locale: string, t: Translate): string | null {
+export function formatCompensation(
+  job: Pick<JobLike, "salaryMin" | "salaryMax" | "currency" | "salaryPeriod">,
+  locale: string,
+  t: Translate,
+): string | null {
   if (job.salaryMin == null && job.salaryMax == null) return null;
   const currency = job.currency || "USD";
   const fmt = (n: number) => {
@@ -58,18 +62,29 @@ export function formatCompensation(job: JobLike, locale: string, t: Translate): 
     job.salaryMin != null && job.salaryMax != null
       ? `${fmt(job.salaryMin)} – ${fmt(job.salaryMax)}`
       : fmt((job.salaryMin ?? job.salaryMax)!);
-  const period = t(job.salaryPeriod === "monthly" ? "perMonth" : "perYear");
+  const period = t(
+    job.salaryPeriod === "monthly"
+      ? "perMonth"
+      : job.salaryPeriod === "hourly"
+        ? "perHour"
+        : "perYear",
+  );
   return `${range}${period}`;
 }
 
 export type JobMetaItem = { label: string; value: string };
 
 /** Ordered left-column meta for the structured/playful job chrome. */
-export function buildJobMeta(job: JobLike, locale: string, t: Translate): JobMetaItem[] {
+export function buildJobMeta(
+  job: JobLike,
+  locale: string,
+  t: Translate,
+  labels: EnumLabels,
+): JobMetaItem[] {
   const items: JobMetaItem[] = [];
   if (job.location) items.push({ label: t("location"), value: job.location });
-  items.push({ label: t("workplace"), value: formatWorkplaceType(job.workplaceType) });
-  items.push({ label: t("employment"), value: formatEmploymentType(job.employmentType) });
+  items.push({ label: t("workplace"), value: labels.workplaceType(job.workplaceType) });
+  items.push({ label: t("employment"), value: labels.employmentType(job.employmentType) });
   if (job.department) items.push({ label: t("department"), value: job.department });
   if (job.experienceLevel)
     items.push({ label: t("experience"), value: job.experienceLevel });

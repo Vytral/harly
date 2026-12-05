@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   assertOfferTerms,
   canDownloadOfferLetter,
+  hashOfferTerms,
   offerHasExpired,
   offerMatchesTerms,
   parseOfferTermsSnapshot,
@@ -26,31 +27,50 @@ describe("assertOfferTerms", () => {
     ).toEqual({ ok: true });
   });
 
-  it("accepts a fully-populated, future-dated offer", () => {
+  it("accepts a respond-by date before the start date", () => {
     expect(
       assertOfferTerms({
         salaryAmount: 120_000,
         currency: "USD",
         salaryPeriod: "annual",
-        startDate: future(30),
-        expiresAt: future(60),
+        startDate: future(60),
+        expiresAt: future(30),
       }),
     ).toEqual({ ok: true });
   });
 
-  it("rejects expiry before start date", () => {
+  it("accepts a respond-by on the start day itself, end of day in the workspace zone", () => {
+    const now = new Date("2026-06-01T10:00:00Z");
+    expect(
+      assertOfferTerms(
+        {
+          salaryAmount: null,
+          currency: null,
+          salaryPeriod: null,
+          startDate: new Date("2026-07-01T12:00:00Z"),
+          expiresAt: new Date("2026-07-02T06:59:59.999Z"),
+        },
+        { timeZone: "America/Los_Angeles", now },
+      ),
+    ).toEqual({ ok: true });
+  });
+
+  it("rejects a respond-by date after the start date", () => {
     const result = assertOfferTerms({
       salaryAmount: null,
       currency: null,
       salaryPeriod: null,
-      startDate: future(60),
-      expiresAt: future(30),
+      startDate: future(30),
+      expiresAt: future(60),
     });
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.message).toMatch(/before its start date/i);
+    if (!result.ok) {
+      expect(result.code).toBe("respondByAfterStart");
+      expect(result.message).toMatch(/on or before the start date/i);
+    }
   });
 
-  it("rejects an expiry in the past", () => {
+  it("rejects a respond-by date in the past", () => {
     const result = assertOfferTerms({
       salaryAmount: null,
       currency: null,
@@ -59,7 +79,19 @@ describe("assertOfferTerms", () => {
       expiresAt: past(1),
     });
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.message).toMatch(/in the past/i);
+    if (!result.ok) expect(result.code).toBe("respondByInPast");
+  });
+
+  it("rejects a currency that is not ISO 4217", () => {
+    const result = assertOfferTerms({
+      salaryAmount: 100,
+      currency: "DOLLARS",
+      salaryPeriod: "annual",
+      startDate: null,
+      expiresAt: null,
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.code).toBe("currencyInvalid");
   });
 
   it("rejects currency/period without a salary amount", () => {
@@ -83,6 +115,24 @@ describe("assertOfferTerms", () => {
       expiresAt: null,
     });
     expect(result.ok).toBe(false);
+  });
+});
+
+describe("hashOfferTerms", () => {
+  const base = {
+    title: "Engineer",
+    salaryAmount: 100,
+    currency: "USD",
+    salaryPeriod: "annual" as const,
+    equity: null,
+    startDate: null,
+    expiresAt: null,
+    notes: null,
+  };
+  it("is stable and changes with every term", () => {
+    expect(hashOfferTerms(base)).toBe(hashOfferTerms({ ...base }));
+    expect(hashOfferTerms({ ...base, notes: "x" })).not.toBe(hashOfferTerms(base));
+    expect(hashOfferTerms({ ...base, expiresAt: future(1) })).not.toBe(hashOfferTerms(base));
   });
 });
 

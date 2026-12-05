@@ -1,0 +1,939 @@
+import "server-only";
+
+import { and, eq, isNull } from "drizzle-orm";
+
+import { isDemoMode } from "@harly/config";
+import {
+  candidates,
+  db,
+  interviews,
+  jobs,
+  organization,
+  type Interview,
+} from "@harly/db";
+
+import { resolveCandidateReplyTo } from "@/lib/email/reply-to";
+import {
+  enqueueEmailOutbox,
+  processEmailOutbox,
+} from "@/lib/email/outbox-processor";
+import {
+  cancelInterviewGCalEvent,
+  syncInterviewToGCal,
+  updateInterviewGCalEvent,
+} from "@/lib/gcal/sync";
+import { getWorkspaceGCalConfig } from "@/lib/gcal/config";
+import {
+  cancelInterviewJitsiMeeting,
+  syncInterviewToJitsi,
+} from "@/lib/jitsi/sync";
+import { getWorkspaceJitsiConfig } from "@/lib/jitsi/config";
+import { trackInterviewSync } from "@/lib/interviews/sync-ledger";
+import { createLogger } from "@/lib/logger";
+import { getWorkspaceOutlookConfig } from "@/lib/outlook/config";
+import {
+  cancelInterviewTeamsMeeting,
+  replaceInterviewToTeams,
+  syncInterviewToTeams,
+} from "@/lib/outlook/teams-sync";
+import { getZoomToken } from "@/lib/zoom/config";
+import {
+  cancelInterviewZoomMeeting,
+  replaceInterviewToZoom,
+  syncInterviewToZoom,
+} from "@/lib/zoom/sync";
+import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import { cancelCalBooking, rescheduleCalBooking } from "@/lib/cal/client";
+import { getWorkspaceCalConfig } from "@/lib/cal/config";
+import { getTranslations } from "@/i18n/server";
+
+import {
+  changesWhatCandidateSees,
+  touchesCalendarEvent,
+  type InterviewChange,
+} from "./change";
+import {
+  queueInterviewEmail,
+  resolveInterviewZone,
+  type InterviewEmailKind,
+} from "./email-queue";
+import {
+  loadInterviewPeople,
+  type InterviewPerson,
+} from "./participants";
+import {
+  deriveMeetLink,
+  interviewModeTitle,
+  interviewTypeTitle,
+} from "./shared";
+
+const log = createLogger("interview-delivery");
+
+type Database = typeof db;
+
+export type MeetingProvider =
+  | "auto"
+  | "google_meet"
+  | "zoom"
+  | "teams"
+  | "jitsi"
+  | "external";
+
+export type InterviewAction = "scheduled" | "updated" | "canceled";
+
+export type DeliveryInput = {
+  workspaceId: string;
+  actorUserId: string | null;
+  /** The row after the change. */
+  interview: Interview;
+  /** The row before an edit or cancel; carries the provider meeting ids. */
+  previous?: Interview;
+  /** Who was on the interview before an edit. */
+  previousPeople?: InterviewPerson[];
+  action: InterviewAction;
+  change: InterviewChange;
+  meetingProvider?: MeetingProvider;
+  /** Send the candidate the invitation, update or cancellation. */
+  notifyCandidate: boolean;
+  /** Zone from the request (dashboard time picker), when there is one. */
+  requestedTimeZone?: string | null;
+  /** Booked on a page Harly does not run (Cal.com): no candidate email, no Harly video meeting, no candidate on the calendar event. */
+  externalBooking?: boolean;
+  /** Who made the change; a Cal.com webhook must not be echoed back to Cal.com. */
+  via?: string;
+  /** Throw after recording a provider failure (workflow actions). */
+  strict?: boolean;
+  database?: Database;
+};
+
+export type DeliveryResult = {
+  warnings: string[];
+  emailStatus?: "sent" | "failed" | "skipped";
+  emailWarning?: string;
+  /** The meeting link the candidate was given, after the providers ran. */
+  meetLink: string | null;
+  /** The link differs from before the change. */
+  linkChanged: boolean;
+};
+
+type Context = {
+  candidateEmail: string | null;
+  candidateName: string;
+  candidateFirstName: string;
+  candidateTimeZone: string | null;
+  candidateId: string;
+  companyName: string;
+  jobTitle: string;
+  applicationId: string;
+};
+
+async function loadContext(
+  workspaceId: string,
+  interview: Interview,
+  database: Database,
+): Promise<Context | null> {
+  const [row] = await database
+    .select({
+      email: candidates.email,
+      firstName: candidates.firstName,
+      lastName: candidates.lastName,
+      timezone: candidates.timezone,
+      companyName: organization.name,
+      jobTitle: jobs.title,
+    })
+    .from(interviews)
+    .innerJoin(
+      candidates,
+      and(
+        eq(candidates.id, interviews.candidateId),
+        eq(candidates.workspaceId, workspaceId),
+        isNull(candidates.deletedAt),
+      ),
+    )
+    .innerJoin(
+      jobs,
+      and(
+        eq(jobs.id, interviews.jobId),
+        eq(jobs.workspaceId, workspaceId),
+        isNull(jobs.deletedAt),
+      ),
+    )
+    .innerJoin(organization, eq(organization.id, workspaceId))
+    .where(
+      and(
+        eq(interviews.id, interview.id),
+        eq(interviews.workspaceId, workspaceId),
+      ),
+    )
+    .limit(1);
+  if (!row) return null;
+  return {
+    candidateEmail: row.email,
+    candidateName: `${row.firstName} ${row.lastName}`.trim(),
+    candidateFirstName: row.firstName,
+    candidateTimeZone: row.timezone,
+    candidateId: interview.candidateId,
+    companyName: row.companyName,
+    jobTitle: row.jobTitle,
+    applicationId: interview.applicationId,
+  };
+}
+
+async function reloadInterview(
+  workspaceId: string,
+  interviewId: string,
+  database: Database,
+): Promise<Interview | null> {
+  const [row] = await database
+    .select()
+    .from(interviews)
+    .where(
+      and(eq(interviews.workspaceId, workspaceId), eq(interviews.id, interviewId)),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+const hasProviderMeeting = (row: Interview | undefined) =>
+  Boolean(row?.teamsMeetingId || row?.zoomMeetingId || row?.jitsiRoom);
+
+type Translate = Awaited<ReturnType<typeof getTranslations>>;
+
+type MeetingSource = "none" | "external" | "google_meet" | "zoom" | "teams" | "jitsi" | "kept";
+
+type SyncShared = {
+  workspaceId: string;
+  strict: boolean;
+  database: Database;
+  warnings: string[];
+  t: Translate;
+};
+
+/** Cancel the Zoom/Teams/Jitsi meeting a row owns. True when something was canceled. */
+async function cancelProviderMeetings(
+  shared: SyncShared,
+  row: Interview,
+): Promise<void> {
+  const common = {
+    workspaceId: shared.workspaceId,
+    interviewId: row.id,
+    operation: "cancel" as const,
+    isSuccess: Boolean,
+    strict: shared.strict,
+    database: shared.database,
+  };
+  if (row.teamsMeetingId) {
+    const teamsMeetingId = row.teamsMeetingId;
+    const ok = await trackInterviewSync({
+      ...common,
+      provider: "microsoft_teams",
+      run: () =>
+        cancelInterviewTeamsMeeting({
+          workspaceId: shared.workspaceId,
+          interviewId: row.id,
+          teamsMeetingId,
+        }),
+    });
+    if (!ok) shared.warnings.push(shared.t("teamsCancelFailed"));
+  }
+  if (row.zoomMeetingId) {
+    const zoomMeetingId = row.zoomMeetingId;
+    const ok = await trackInterviewSync({
+      ...common,
+      provider: "zoom",
+      run: () =>
+        cancelInterviewZoomMeeting({
+          workspaceId: shared.workspaceId,
+          interviewId: row.id,
+          zoomMeetingId,
+        }),
+    });
+    if (!ok) shared.warnings.push(shared.t("zoomCancelFailed"));
+  }
+  if (row.jitsiRoom) {
+    const ok = await trackInterviewSync({
+      ...common,
+      provider: "jitsi",
+      run: () =>
+        cancelInterviewJitsiMeeting({
+          workspaceId: shared.workspaceId,
+          interviewId: row.id,
+        }),
+    });
+    if (!ok) shared.warnings.push(shared.t("jitsiCreateFailed"));
+  }
+}
+
+async function createZoom(shared: SyncShared, row: Interview, summary: string) {
+  const ok = await trackInterviewSync({
+    workspaceId: shared.workspaceId,
+    interviewId: row.id,
+    provider: "zoom",
+    operation: "upsert",
+    run: () =>
+      syncInterviewToZoom({
+        workspaceId: shared.workspaceId,
+        interviewId: row.id,
+        summary,
+        start: row.scheduledAt,
+        durationMins: row.durationMins,
+      }),
+    isSuccess: Boolean,
+    resourceId: (result) => result?.meetingId,
+    resourceUrl: (result) => result?.joinUrl,
+    strict: shared.strict,
+    database: shared.database,
+  });
+  if (!ok) shared.warnings.push(shared.t("zoomCreateFailed"));
+}
+
+async function createTeams(shared: SyncShared, row: Interview, summary: string) {
+  const ok = await trackInterviewSync({
+    workspaceId: shared.workspaceId,
+    interviewId: row.id,
+    provider: "microsoft_teams",
+    operation: "upsert",
+    run: () =>
+      syncInterviewToTeams({
+        workspaceId: shared.workspaceId,
+        interviewId: row.id,
+        summary,
+        start: row.scheduledAt,
+        durationMins: row.durationMins,
+      }),
+    isSuccess: Boolean,
+    resourceId: (result) => result?.meetingId,
+    resourceUrl: (result) => result?.joinUrl,
+    strict: shared.strict,
+    database: shared.database,
+  });
+  if (!ok) shared.warnings.push(shared.t("teamsCreateFailed"));
+}
+
+async function createJitsi(shared: SyncShared, row: Interview) {
+  const ok = await trackInterviewSync({
+    workspaceId: shared.workspaceId,
+    interviewId: row.id,
+    provider: "jitsi",
+    operation: "upsert",
+    run: () =>
+      syncInterviewToJitsi({
+        workspaceId: shared.workspaceId,
+        interviewId: row.id,
+      }),
+    isSuccess: Boolean,
+    resourceId: (result) => result?.room,
+    resourceUrl: (result) => result?.joinUrl,
+    strict: shared.strict,
+    database: shared.database,
+  });
+  if (!ok) shared.warnings.push(shared.t("jitsiCreateFailed"));
+}
+
+/** Move the existing Zoom/Teams meeting: the providers have no update call, so the adapter creates the replacement before deleting the old one. */
+async function replaceProviderMeeting(
+  shared: SyncShared,
+  row: Interview,
+  previous: Interview,
+  summary: string,
+): Promise<void> {
+  if (previous.teamsMeetingId) {
+    const previousMeetingId = previous.teamsMeetingId;
+    const result = await trackInterviewSync({
+      workspaceId: shared.workspaceId,
+      interviewId: row.id,
+      provider: "microsoft_teams",
+      operation: "upsert",
+      run: () =>
+        replaceInterviewToTeams({
+          workspaceId: shared.workspaceId,
+          interviewId: row.id,
+          previousMeetingId,
+          previousMeetLink: previous.meetLink,
+          summary,
+          start: row.scheduledAt,
+          durationMins: row.durationMins,
+        }),
+      isSuccess: (r) => r.ok,
+      resourceId: (r) => (r.ok ? r.meetingId : undefined),
+      resourceUrl: (r) => (r.ok ? r.joinUrl : undefined),
+      strict: shared.strict,
+      database: shared.database,
+    });
+    if (!result.ok) shared.warnings.push(shared.t("teamsReplaceFailed"));
+  } else if (previous.zoomMeetingId) {
+    const previousMeetingId = previous.zoomMeetingId;
+    const result = await trackInterviewSync({
+      workspaceId: shared.workspaceId,
+      interviewId: row.id,
+      provider: "zoom",
+      operation: "upsert",
+      run: () =>
+        replaceInterviewToZoom({
+          workspaceId: shared.workspaceId,
+          interviewId: row.id,
+          previousMeetingId,
+          previousMeetLink: previous.meetLink,
+          summary,
+          start: row.scheduledAt,
+          durationMins: row.durationMins,
+        }),
+      isSuccess: (r) => r.ok,
+      resourceId: (r) => (r.ok ? r.meetingId : undefined),
+      resourceUrl: (r) => (r.ok ? r.joinUrl : undefined),
+      strict: shared.strict,
+      database: shared.database,
+    });
+    if (!result.ok) shared.warnings.push(shared.t("zoomReplaceFailed"));
+  }
+}
+
+type Connections = {
+  zoom: boolean;
+  teams: boolean;
+  google: boolean;
+  jitsi: boolean;
+};
+
+async function loadConnections(workspaceId: string): Promise<Connections> {
+  const [zoom, teams, google, jitsi] = await Promise.all([
+    getZoomToken(workspaceId),
+    getWorkspaceOutlookConfig(workspaceId),
+    getWorkspaceGCalConfig(workspaceId),
+    getWorkspaceJitsiConfig(workspaceId),
+  ]);
+  return {
+    zoom: Boolean(zoom),
+    teams: Boolean(teams),
+    google: Boolean(google),
+    jitsi: Boolean(jitsi),
+  };
+}
+
+/**
+ * Which provider hosts a new video meeting. Pure so the priority is tested:
+ * an explicit link or `external` keeps the recruiter's link; an explicit
+ * provider is used when connected; `auto` takes Zoom, Teams, Google Meet,
+ * then Jitsi.
+ */
+export function chooseVideoProvider(input: {
+  requested: MeetingProvider;
+  hasExplicitLink: boolean;
+  connections: Connections;
+}): { source: MeetingSource; missing?: "google_meet" | "zoom" | "teams" | "jitsi" | "link" } {
+  const { requested, hasExplicitLink, connections } = input;
+  if (hasExplicitLink || requested === "external") {
+    return hasExplicitLink ? { source: "external" } : { source: "none", missing: "link" };
+  }
+  const connectedFor = (key: "google_meet" | "zoom" | "teams" | "jitsi") =>
+    key === "google_meet"
+      ? connections.google
+      : key === "zoom"
+        ? connections.zoom
+        : key === "teams"
+          ? connections.teams
+          : connections.jitsi;
+  if (requested !== "auto") {
+    return connectedFor(requested)
+      ? { source: requested }
+      : { source: "none", missing: requested };
+  }
+  for (const key of ["zoom", "teams", "google_meet", "jitsi"] as const) {
+    if (connectedFor(key)) return { source: key };
+  }
+  return { source: "none" };
+}
+
+/**
+ * Bring the video meeting in line with the interview. Returns where the link
+ * now comes from. A meeting that already exists is only touched when the time
+ * or mode moved; an edit that touches neither leaves it alone.
+ */
+async function syncMeeting(
+  shared: SyncShared,
+  input: DeliveryInput,
+  row: Interview,
+): Promise<MeetingSource> {
+  const { previous, change } = input;
+  const summary = row.title ?? interviewTypeTitle(await getTranslationsLabels(), row.type);
+
+  if (row.mode !== "video") {
+    // Phone and onsite have no meeting. A provider meeting left from an
+    // earlier video setting is canceled.
+    if (previous && hasProviderMeeting(previous)) {
+      await cancelProviderMeetings(shared, previous);
+    }
+    return "none";
+  }
+
+  const hasExplicitLink = deriveMeetLink(row.mode, row.location) !== null;
+
+  if (previous && hasProviderMeeting(previous)) {
+    if (hasExplicitLink && change.location) {
+      // The recruiter pasted their own link over a provider meeting.
+      await cancelProviderMeetings(shared, previous);
+      return "external";
+    }
+    if (change.time || change.mode) {
+      if (previous.jitsiRoom) return "jitsi";
+      await replaceProviderMeeting(shared, row, previous, summary);
+    }
+    return previous.zoomMeetingId ? "zoom" : previous.teamsMeetingId ? "teams" : "jitsi";
+  }
+
+  const alreadyHasLink =
+    previous &&
+    previous.mode === "video" &&
+    Boolean(previous.meetLink) &&
+    !change.mode &&
+    !change.location;
+  if (alreadyHasLink) return "kept";
+
+  const connections = await loadConnections(shared.workspaceId);
+  const choice = chooseVideoProvider({
+    requested: input.meetingProvider ?? "auto",
+    hasExplicitLink,
+    connections,
+  });
+
+  if (choice.missing === "link") shared.warnings.push(shared.t("externalLinkNeeded"));
+  else if (choice.missing === "zoom") shared.warnings.push(shared.t("zoomNotConnected"));
+  else if (choice.missing === "teams") shared.warnings.push(shared.t("teamsNotConnected"));
+  else if (choice.missing === "jitsi") shared.warnings.push(shared.t("jitsiNotConnected"));
+  else if (choice.missing === "google_meet") shared.warnings.push(shared.t("gcalNotConnected"));
+
+  if (choice.source === "zoom") await createZoom(shared, row, summary);
+  else if (choice.source === "teams") await createTeams(shared, row, summary);
+  else if (choice.source === "jitsi") await createJitsi(shared, row);
+  return choice.source;
+}
+
+async function getTranslationsLabels() {
+  return getTranslations("labels.interviews");
+}
+
+/**
+ * The Google Calendar event: the interviewers' calendar entry. It exists
+ * whenever Google is connected, whichever tool hosts the video, with the join
+ * link as its location; Meet is only requested when Google hosts the call.
+ * Nothing is attempted without a connection, so a workspace without Google
+ * gets no permanently failing sync rows.
+ */
+async function syncGoogleEvent(
+  shared: SyncShared,
+  input: DeliveryInput,
+  row: Interview,
+  source: MeetingSource,
+  attendees: string[],
+  timeZone: string,
+): Promise<void> {
+  const { previous, change } = input;
+  // Without a connection there is nothing to write. The provider choice
+  // already warned when Google Meet was asked for explicitly.
+  if (!(await getWorkspaceGCalConfig(shared.workspaceId))) return;
+  const tl = await getTranslationsLabels();
+  const summary = row.title ?? interviewTypeTitle(tl, row.type);
+  const location = row.meetLink ?? row.location ?? undefined;
+  const common = {
+    workspaceId: shared.workspaceId,
+    interviewId: row.id,
+    provider: "google_calendar" as const,
+    strict: shared.strict,
+    database: shared.database,
+  };
+
+  const eventId = row.gcalEventId ?? previous?.gcalEventId ?? null;
+  const wantsMeet = row.mode === "video" && source === "google_meet";
+
+  if (eventId) {
+    const needsUpdate =
+      touchesCalendarEvent(change) || input.action === "scheduled" || wantsMeet;
+    if (!needsUpdate) return;
+    const ok = await trackInterviewSync({
+      ...common,
+      operation: "upsert",
+      run: () =>
+        updateInterviewGCalEvent({
+          workspaceId: shared.workspaceId,
+          interviewId: row.id,
+          gcalEventId: eventId,
+          summary,
+          description: row.candidateMessage ?? "",
+          start: row.scheduledAt,
+          durationMins: row.durationMins,
+          attendees: attendees.length > 0 ? attendees : undefined,
+          location,
+          timeZone,
+          // Phone to video on Google: the existing event gets its Meet link.
+          conferenceData: wantsMeet && !row.meetLink,
+        }),
+      isSuccess: Boolean,
+    });
+    if (!ok) shared.warnings.push(shared.t("gcalUpdateFailed"));
+    return;
+  }
+
+  const result = await trackInterviewSync({
+    ...common,
+    operation: "upsert",
+    run: () =>
+      syncInterviewToGCal({
+        workspaceId: shared.workspaceId,
+        interviewId: row.id,
+        summary,
+        description: row.candidateMessage ?? undefined,
+        start: row.scheduledAt,
+        durationMins: row.durationMins,
+        attendees: attendees.length > 0 ? attendees : undefined,
+        location,
+        mode: wantsMeet ? "video" : undefined,
+        timeZone,
+      }),
+    isSuccess: (r) => r.ok,
+    resourceId: (r) => (r.ok ? r.eventId : undefined),
+    resourceUrl: (r) => (r.ok ? r.meetLink : undefined),
+  });
+  if (!result.ok) {
+    shared.warnings.push(
+      result.reason === "invalid_grant"
+        ? shared.t("gcalNeedsReconnect")
+        : result.reason === "not_connected"
+          ? shared.t("gcalNotConnected")
+          : shared.t("gcalUpdateFailed"),
+    );
+  }
+}
+
+async function cancelGoogleEvent(
+  shared: SyncShared,
+  row: Interview,
+): Promise<void> {
+  const eventId = row.gcalEventId;
+  if (!eventId) return;
+  const ok = await trackInterviewSync({
+    workspaceId: shared.workspaceId,
+    interviewId: row.id,
+    provider: "google_calendar",
+    operation: "cancel",
+    run: () =>
+      cancelInterviewGCalEvent({
+        workspaceId: shared.workspaceId,
+        interviewId: row.id,
+        gcalEventId: eventId,
+      }),
+    isSuccess: Boolean,
+    strict: shared.strict,
+    database: shared.database,
+  });
+  if (!ok) shared.warnings.push(shared.t("gcalUpdateFailed"));
+}
+
+/**
+ * Keep the Cal.com booking in step with a change made in Harly. Cal.com is the
+ * booking page, so a booking left behind would keep a slot taken and tell the
+ * candidate the old time. Best effort: a failure is a warning for the recruiter.
+ */
+async function syncCalBooking(
+  shared: SyncShared,
+  input: DeliveryInput,
+  row: Interview,
+): Promise<void> {
+  const uid = (input.previous ?? row).calBookingUid;
+  if (!uid || input.via === "cal.com") return;
+  const config = await getWorkspaceCalConfig(shared.workspaceId);
+  if (!config) return;
+  try {
+    if (input.action === "canceled") {
+      const ok = await cancelCalBooking(config, uid, "Canceled by the hiring team");
+      if (!ok) shared.warnings.push(shared.t("calSyncFailed"));
+    } else if (input.change.time) {
+      const result = await rescheduleCalBooking(config, uid, {
+        start: row.scheduledAt,
+        reason: "Rescheduled by the hiring team",
+      });
+      if (!result) {
+        shared.warnings.push(shared.t("calSyncFailed"));
+      } else if (result.uid !== uid) {
+        // Cal.com books the new time under a new uid.
+        await shared.database
+          .update(interviews)
+          .set({ calBookingUid: result.uid })
+          .where(eq(interviews.id, row.id));
+      }
+    }
+  } catch (error) {
+    log.error(error, "Cal.com booking sync failed");
+    shared.warnings.push(shared.t("calSyncFailed"));
+  }
+}
+
+export type InterviewerEmailAction = "scheduled" | "rescheduled" | "canceled";
+
+/** Queue one email to one interviewer; the calendar entry travels as an ICS. */
+async function queueInterviewerEmail(input: {
+  workspaceId: string;
+  actorUserId: string | null;
+  person: InterviewPerson;
+  action: InterviewerEmailAction;
+  interview: Interview;
+  context: Context;
+  timeZone: string;
+  panel: string[];
+  database: Database;
+}): Promise<void> {
+  const { person, interview, context } = input;
+  if (!person.email) return;
+  try {
+    const tl = await getTranslationsLabels();
+    const revision = interview.updatedAt.getTime();
+    const outboxId = await enqueueEmailOutbox(
+      input.workspaceId,
+      "interview.interviewer",
+      {
+        recipientEmail: person.email,
+        recipientName: person.name ?? undefined,
+        recipientRole: person.role,
+        action: input.action,
+        candidateName: context.candidateName,
+        companyName: context.companyName,
+        jobTitle: context.jobTitle,
+        interviewType: interviewTypeTitle(tl, interview.type),
+        interviewTypeId: interview.type,
+        modeId: interview.mode,
+        mode: interviewModeTitle(tl, interview.mode),
+        scheduledAt: interview.scheduledAt.toISOString(),
+        timeZone: input.timeZone,
+        location: interview.meetLink ?? interview.location ?? undefined,
+        durationMins: interview.durationMins,
+        notes: interview.notes ?? undefined,
+        panel: input.panel,
+        interviewId: interview.id,
+        revision,
+        candidateUrl: `${getHarlyPublicOrigin()}/dashboard/candidates/${context.candidateId}?application=${context.applicationId}`,
+      },
+      `interview:${interview.id}:interviewer:${person.userId}:${input.action}:${interview.scheduledAt.toISOString()}:${revision}`,
+      input.actorUserId ?? undefined,
+      input.database,
+    );
+    await processEmailOutbox({
+      ids: [outboxId],
+      workspaceId: input.workspaceId,
+      database: input.database,
+    });
+  } catch (error) {
+    // The interview is saved and the calendar event exists: a missing
+    // internal email must not fail the change.
+    log.error(error, "interviewer email failed");
+  }
+}
+
+/** The candidate email kind for a change, or null when the candidate need not hear about it. */
+export function candidateEmailKind(
+  action: InterviewAction,
+  change: InterviewChange,
+  linkChanged: boolean,
+): InterviewEmailKind | null {
+  if (action === "scheduled") return "interview.scheduled";
+  if (action === "canceled") return "interview.canceled";
+  return changesWhatCandidateSees(change) || linkChanged
+    ? "interview.rescheduled"
+    : null;
+}
+
+/**
+ * Everything that happens after an interview change is saved: the video
+ * meeting, the Google event, the candidate's email and the interviewers'
+ * emails. The row is already committed, so a provider failure becomes a
+ * warning (and a retryable ledger row), never a rolled-back interview.
+ */
+export async function runInterviewEffects(
+  input: DeliveryInput,
+): Promise<DeliveryResult> {
+  const database = input.database ?? db;
+  const t = await getTranslations("server.interviews.actions");
+  const warnings: string[] = [];
+  const empty: DeliveryResult = {
+    warnings,
+    meetLink: input.interview.meetLink,
+    linkChanged: false,
+  };
+  // Public demo: persist locally, never call a provider or send mail.
+  if (isDemoMode()) return empty;
+
+  const context = await loadContext(input.workspaceId, input.interview, database);
+  if (!context) return empty;
+  const shared: SyncShared = {
+    workspaceId: input.workspaceId,
+    strict: Boolean(input.strict),
+    database,
+    warnings,
+    t,
+  };
+
+  const kindForZone: InterviewEmailKind =
+    input.action === "scheduled"
+      ? "interview.scheduled"
+      : input.action === "canceled"
+        ? "interview.canceled"
+        : "interview.rescheduled";
+  const timeZone = await resolveInterviewZone({
+    workspaceId: input.workspaceId,
+    kind: kindForZone,
+    interviewId: input.interview.id,
+    requested: input.requestedTimeZone ?? null,
+    candidateTimeZone: context.candidateTimeZone,
+    actorId: input.actorUserId,
+    database,
+  });
+
+  const people = await loadInterviewPeople({
+    workspaceId: input.workspaceId,
+    interviewId: input.interview.id,
+    database,
+  });
+
+  let row = input.interview;
+  const previousLink = input.previous?.meetLink ?? null;
+
+  try {
+    if (input.action === "canceled") {
+      await cancelProviderMeetings(shared, input.previous ?? input.interview);
+      await cancelGoogleEvent(shared, input.previous ?? input.interview);
+      await syncCalBooking(shared, input, input.interview);
+    } else {
+      // A booking from Cal.com keeps its own conferencing: Harly creates no meeting.
+      const source: MeetingSource = input.externalBooking ? "kept" : await syncMeeting(shared, input, row);
+      // Providers write their link onto the row; read it back.
+      row = (await reloadInterview(input.workspaceId, row.id, database)) ?? row;
+      const attendees = [
+        // Cal.com already invited the candidate to its own event.
+        input.externalBooking ? null : context.candidateEmail,
+        ...people.map((person) => person.email),
+      ].filter((email): email is string => Boolean(email));
+      await syncGoogleEvent(shared, input, row, source, [...new Set(attendees)], timeZone);
+      await syncCalBooking(shared, input, row);
+      row = (await reloadInterview(input.workspaceId, row.id, database)) ?? row;
+      if (
+        row.mode === "video" &&
+        !row.meetLink &&
+        warnings.length === 0 &&
+        input.action === "scheduled"
+      ) {
+        warnings.push(t("noVideoLink"));
+      }
+    }
+  } catch (error) {
+    log.error(error, "interview provider side effect failed after commit");
+    if (input.strict) throw error;
+  }
+
+  const linkChanged = (row.meetLink ?? null) !== previousLink;
+  const result: DeliveryResult = {
+    warnings,
+    meetLink: row.meetLink,
+    linkChanged,
+  };
+
+  // Candidate.
+  const kind = input.notifyCandidate && !input.externalBooking
+    ? candidateEmailKind(input.action, input.change, linkChanged)
+    : null;
+  if (kind && context.candidateEmail) {
+    const tl = await getTranslationsLabels();
+    const replyTo = await resolveCandidateReplyTo({
+      workspaceId: input.workspaceId,
+      applicationId: context.applicationId,
+    });
+    const queued = await queueInterviewEmail(
+      input.workspaceId,
+      kind,
+      {
+        interviewId: row.id,
+        revision: row.updatedAt.getTime(),
+        candidateEmail: context.candidateEmail,
+        candidateName: context.candidateName,
+        companyName: context.companyName,
+        jobTitle: context.jobTitle,
+        interviewType: interviewTypeTitle(tl, row.type),
+        interviewTypeId: row.type,
+        modeId: row.mode,
+        mode: interviewModeTitle(tl, row.mode),
+        scheduledAt: row.scheduledAt.toISOString(),
+        timeZone,
+        location: row.meetLink ?? row.location ?? undefined,
+        durationMins: row.durationMins,
+        // Only what the team chose to tell the candidate. The internal notes
+        // never leave the workspace.
+        candidateMessage: row.candidateMessage ?? undefined,
+        replyTo,
+        interviewerName: people.find((p) => p.role === "lead")?.name ?? people[0]?.name ?? undefined,
+      },
+      input.actorUserId ?? undefined,
+      timeZone,
+      t,
+    );
+    result.emailStatus = queued.status;
+    result.emailWarning = queued.warning;
+    if (queued.warning) warnings.push(t("scheduledWithWarning", { warning: queued.warning }));
+  } else if (kind && !context.candidateEmail) {
+    result.emailStatus = "failed";
+    warnings.push(t("noCandidateEmail"));
+  } else {
+    result.emailStatus = "skipped";
+  }
+
+  // Interviewers: always, independent of the candidate email and of Google.
+  const panelNames = people.map((p) => p.name).filter((n): n is string => Boolean(n));
+  const interviewerAction: InterviewerEmailAction | null =
+    input.action === "scheduled"
+      ? "scheduled"
+      : input.action === "canceled"
+        ? "canceled"
+        : changesWhatCandidateSees(input.change) || input.change.people || linkChanged
+          ? "rescheduled"
+          : null;
+  if (interviewerAction) {
+    const recipients =
+      input.action === "canceled"
+        ? (input.previousPeople ?? people)
+        : people;
+    for (const person of recipients) {
+      const isNew =
+        input.action === "updated" &&
+        input.previousPeople !== undefined &&
+        !input.previousPeople.some((p) => p.userId === person.userId);
+      await queueInterviewerEmail({
+        workspaceId: input.workspaceId,
+        actorUserId: input.actorUserId,
+        person,
+        action: isNew ? "scheduled" : interviewerAction,
+        interview: row,
+        context,
+        timeZone,
+        panel: panelNames,
+        database,
+      });
+    }
+    if (input.action === "updated" && input.previousPeople) {
+      const removed = input.previousPeople.filter(
+        (p) => !people.some((now) => now.userId === p.userId),
+      );
+      for (const person of removed) {
+        await queueInterviewerEmail({
+          workspaceId: input.workspaceId,
+          actorUserId: input.actorUserId,
+          person,
+          action: "canceled",
+          interview: row,
+          context,
+          timeZone,
+          panel: panelNames,
+          database,
+        });
+      }
+    }
+  }
+
+  result.warnings = [...new Set(warnings)];
+  return result;
+}

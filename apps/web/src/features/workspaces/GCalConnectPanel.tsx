@@ -19,24 +19,31 @@ import type { WorkspaceGCalStatus } from "@/lib/gcal/config";
 import {
   IntegrationHeader,
   InlineReveal,
+  IntegrationSetupGuide,
 } from "@/features/workspaces/IntegrationDetailShell";
 import { StatCell } from "@/features/workspaces/settings-ui";
 import { GoogleCalendarLogo } from "@/components/ui/icons/brands";
 import {
-  GearSixIcon,
-  SealCheckDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  BadgeCheckIcon,
+  LoaderCircleIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export function GCalConnectPanel({
   status,
   canEdit,
   workspaceId,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
@@ -44,7 +51,7 @@ export function GCalConnectPanel({
   status: WorkspaceGCalStatus;
   canEdit: boolean;
   workspaceId: string;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.gcalConnectPanel");
@@ -54,7 +61,7 @@ export function GCalConnectPanel({
   const [disconnecting, startDisconnect] = useTransition();
   const [testing, startTest] = useTransition();
 
-  const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "on" : "off") : "neutral");
+  const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "success" : "neutral") : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected
     ? status.enabled
       ? t("connected")
@@ -94,7 +101,7 @@ export function GCalConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={GoogleCalendarLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Google Calendar"
         description={description}
         statusLabel={statusLabel}
@@ -107,7 +114,7 @@ export function GCalConnectPanel({
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
               >
-                <GearSixIcon className="size-4" />
+                <SettingsIcon className="size-4" />
                 {open ? t("hideSettings") : t("manage")}
               </Button>
             ) : status.hasCredentials ? (
@@ -117,26 +124,14 @@ export function GCalConnectPanel({
                   {t("connectGoogle")}
                 </a>
               </Button>
-            ) : (
-              <Button disabled>
-                <GoogleCalendarLogo className="size-4" />
-                {t("credentialsNotSet")}
-              </Button>
-            )
+            ) : null
           ) : null
         }
       />
       {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
 
       {!status.hasCredentials && !isConnected ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
-          <p>
-            {t.rich("credentialsHelp", {
-              code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
-            })}
-          </p>
-        </div>
+        <IntegrationSetupGuide envVars={["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]} />
       ) : null}
 
       {isConnected ? (
@@ -156,12 +151,12 @@ export function GCalConnectPanel({
                 type="button"
                 onClick={testConnection}
                 disabled={testing}
-                className="flex items-center gap-1.5 text-sm font-medium text-pine hover:underline disabled:opacity-50"
+                className="flex items-center gap-1.5 text-sm font-medium text-near-ink hover:underline disabled:opacity-50"
               >
                 {testing ? (
-                  <SpinnerIcon className="size-3.5" />
+                  <LoaderCircleIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <SealCheckDuotoneIcon className="size-3.5" />
+                  <BadgeCheckIcon className="size-3.5" />
                 )}
                 {testing ? t("testing") : t("testConnection")}
               </button>
@@ -236,7 +231,7 @@ function GCalConfigForm({
       </div>
 
       <div className="space-y-2">
-        <Label>{t("calendar")}</Label>
+        <Label htmlFor="gcal-calendar">{t("calendar")}</Label>
         {calendars === null ? (
           <Button
             variant="outline"
@@ -244,21 +239,32 @@ function GCalConfigForm({
             onClick={loadCalendars}
             disabled={loading}
           >
-            {loading ? <SpinnerIcon className="size-3.5" /> : null}
+            {loading ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
             {loading ? t("loadingCalendars") : t("loadCalendars")}
           </Button>
         ) : (
-          <select
-            className="w-full rounded-lg border bg-card px-3 py-2 text-sm"
-            value={selected}
-            onChange={(e) => setSelected(e.target.value)}
+          <Select
+            // A stored id that is not in the list (the "primary" alias) shows
+            // the primary calendar, as the native select used to, without
+            // changing what gets saved until the user picks one.
+            value={
+              calendars.some((cal) => cal.id === selected)
+                ? selected
+                : (calendars.find((cal) => cal.primary) ?? calendars[0])?.id ?? ""
+            }
+            onValueChange={setSelected}
           >
-            {calendars.map((cal) => (
-              <option key={cal.id} value={cal.id}>
-                {cal.primary ? t("primaryOption", { name: cal.name }) : cal.name}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id="gcal-calendar" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {calendars.map((cal) => (
+                <SelectItem key={cal.id} value={cal.id}>
+                  {cal.primary ? t("primaryOption", { name: cal.name }) : cal.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         )}
       </div>
 
@@ -271,11 +277,11 @@ function GCalConfigForm({
           onClick={onDisconnect}
           disabled={disconnecting}
         >
-          {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
+          {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
           {t("disconnect")}
         </Button>
         <Button onClick={save} disabled={saving}>
-          {saving ? <SpinnerIcon className="size-3.5" /> : null}
+          {saving ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
           {t("save")}
         </Button>
       </div>

@@ -3,7 +3,16 @@
 import { useState, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { ChevronDown, Languages } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { toast } from "@/lib/notification-island/toast";
 import {
   Card,
   CardContent,
@@ -12,53 +21,88 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { setLocale } from "./actions";
-import { locales } from "./config";
+import { localeNativeNames, locales } from "./config";
 
-const names: Record<string, string> = {
-  en: "English", es: "Español", "pt-BR": "Português (Brasil)", de: "Deutsch", fr: "Français", "nl-NL": "Nederlands",
-};
+const names: Record<string, string> = localeNativeNames;
 
 export function LanguageSelector({ variant = "card" }: { variant?: "card" | "compact" }) {
   return variant === "compact" ? <CompactLanguageSelector /> : <LanguageCard />;
 }
 
-/** Header control on auth and onboarding screens: applies the language as soon as it changes. */
+/**
+ * Header control on auth, portal and onboarding screens: one pill with the
+ * language icon, the current language and its chevron, opening a short menu.
+ * The language applies as soon as it is picked.
+ */
 function CompactLanguageSelector() {
   const t = useTranslations("language");
   const locale = useLocale();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState(false);
+
+  function choose(next: string) {
+    if (next === locale) return;
+    setError(false);
+    startTransition(async () => {
+      try {
+        await setLocale(next);
+        router.refresh();
+      } catch {
+        setError(true);
+      }
+    });
+  }
+
   return (
-    <section lang={locale} className="inline-flex flex-col items-start">
-      <label htmlFor="harly-language-compact" className="sr-only">{t("label")}</label>
-      <select id="harly-language-compact" value={locale} disabled={pending} className="rounded-md border border-transparent bg-transparent px-2 py-1 text-sm text-soft-ink hover:border-border focus-visible:ring-2 focus-visible:ring-ring" onChange={(event) => {
-        const next = event.target.value;
-        setError(false);
-        startTransition(async () => {
-          try { await setLocale(next); router.refresh(); } catch { setError(true); }
-        });
-      }}>
-        {locales.map((item) => <option key={item} value={item} lang={item}>{names[item]}</option>)}
-      </select>
+    <div lang={locale} className="inline-flex flex-col items-start">
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          disabled={pending}
+          aria-label={`${t("label")}: ${names[locale] ?? locale}`}
+          className="group inline-flex h-8 items-center gap-1.5 rounded-full border border-hairline bg-pure-snow/70 pl-2.5 pr-2 text-small font-medium text-soft-ink transition-colors hover:border-mist-border hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:border-mist-border data-[state=open]:text-near-ink disabled:opacity-60"
+        >
+          <Languages className="size-4" aria-hidden />
+          <span>{names[locale] ?? locale}</span>
+          <ChevronDown
+            className="size-3.5 transition-transform group-data-[state=open]:rotate-180"
+            aria-hidden
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" sideOffset={6} className="min-w-44">
+          <DropdownMenuRadioGroup value={locale} onValueChange={choose}>
+            {locales.map((item) => (
+              <DropdownMenuRadioItem key={item} value={item} lang={item}>
+                {names[item]}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
       {error && <p role="alert" className="mt-1 text-xs text-danger-rust">{t("error")}</p>}
-    </section>
+    </div>
   );
 }
 
-/** Account page card: same structure as the email language card, with an explicit save. */
+/** Account page card: the language applies as soon as it is picked. */
 function LanguageCard() {
   const t = useTranslations("language");
   const locale = useLocale();
   const router = useRouter();
   const [value, setValue] = useState<string>(locale);
   const [pending, startTransition] = useTransition();
-  const [error, setError] = useState(false);
 
-  function save() {
-    setError(false);
+  function choose(next: string) {
+    const previous = value;
+    setValue(next);
     startTransition(async () => {
-      try { await setLocale(value); router.refresh(); } catch { setError(true); }
+      try {
+        await setLocale(next);
+        router.refresh();
+      } catch {
+        setValue(previous);
+        toast.error(t("error"));
+      }
     });
   }
 
@@ -68,23 +112,20 @@ function LanguageCard() {
         <CardTitle className="text-base">{t("title")}</CardTitle>
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3 px-6 py-5">
+      <CardContent className="space-y-2 px-6 py-5">
         <label htmlFor="harly-language" className="block text-sm font-medium">{t("label")}</label>
-        <div className="flex flex-wrap items-center gap-3">
-          <select
-            id="harly-language"
-            value={value}
-            disabled={pending}
-            onChange={(event) => { setValue(event.target.value); setError(false); }}
-            className="min-h-10 min-w-56 rounded-md border bg-background px-3 py-2 text-sm"
-          >
-            {locales.map((item) => <option key={item} value={item} lang={item}>{names[item]}</option>)}
-          </select>
-          <Button type="button" onClick={save} disabled={pending || value === locale}>
-            {pending ? t("saving") : t("save")}
-          </Button>
-        </div>
-        {error && <p role="alert" className="text-sm text-danger-rust">{t("error")}</p>}
+        <Select value={value} disabled={pending} onValueChange={choose}>
+          <SelectTrigger id="harly-language" className="min-w-56 sm:w-72">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {locales.map((item) => (
+              <SelectItem key={item} value={item} lang={item}>
+                {names[item]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </CardContent>
     </Card>
   );

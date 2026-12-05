@@ -11,6 +11,7 @@ import {
   db,
   documentVersions,
   documents,
+  domainEventOutbox,
   jobStages,
   offers,
 } from "@harly/db";
@@ -172,5 +173,20 @@ describe.skipIf(!runPipelineIntegration)("native e-sign acceptance of an offer",
       expect.objectContaining({ application: expect.objectContaining({ id: siblingId, status: "withdrawn" }) }),
       expect.anything(),
     );
+
+    // The hire is the canonical one, published exactly once.
+    const hiredCalls = webhookMock.emitWebhookEvent.mock.calls.filter(
+      (call) => (call as unknown[])[1] === "application.hired",
+    );
+    expect(hiredCalls).toHaveLength(1);
+    expect((hiredCalls[0] as unknown[])[2]).toMatchObject({
+      application: expect.objectContaining({ id: applicationId, status: "hired" }),
+      offer: { id: offer!.id, title: expect.any(String) },
+    });
+    const hiredEvents = await db
+      .select({ id: domainEventOutbox.id })
+      .from(domainEventOutbox)
+      .where(and(eq(domainEventOutbox.aggregateId, applicationId), eq(domainEventOutbox.eventName, "application.hired")));
+    expect(hiredEvents).toHaveLength(1);
   });
 });

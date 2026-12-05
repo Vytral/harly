@@ -6,7 +6,6 @@ import {
   useState,
   useTransition,
   type ComponentType,
-  type ReactNode,
 } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -43,22 +42,23 @@ import {
   type RoleSummary,
 } from "@/features/workspaces/RolesManager";
 import {
-  CrownDuotoneIcon,
-  PlusIcon,
-  SearchIcon,
-  ShieldCheckDuotoneIcon,
-  TrashIcon,
-  UserPlusIcon,
-  GearSixIcon,
-  KeyDuotoneIcon,
-  ArrowsClockwiseIcon,
   CopyIcon,
-  DotsThreeVerticalIcon,
-} from "@/components/ui/icons/phosphor";
-import { EnvelopeIcon, UsersThreeIcon } from "@/components/ui/icons/settings";
+  EllipsisVerticalIcon,
+  GlobeIcon,
+  KeyRoundIcon,
+  MailIcon,
+  PencilIcon,
+  PlusIcon,
+  RefreshCwIcon,
+  SearchIcon,
+  SettingsIcon,
+  ShieldCheckIcon,
+  Trash2Icon,
+  UserPlusIcon,
+  UsersIcon,
+} from "lucide-react";
 import { GithubIcon } from "@/components/ui/icons/GithubIcon";
 import { LinkedinLogo } from "@/components/ui/icons/brands";
-import { GlobeIcon, PencilIcon } from "@/components/ui/icons/phosphor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -92,8 +92,9 @@ import { Sheet, SheetClose, SheetTrigger } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { cn, copyText } from "@/lib/utils";
+import { copyText } from "@/lib/utils";
 import { listMemberSessionsAction, revokeMemberSessionAction, type SessionDevice } from "@/features/security/session-actions";
+import { StatusPill } from "@/components/ui/status-pill";
 
 export type AssignableRole = { key: string; name: string };
 
@@ -146,23 +147,15 @@ export function MembersAndRoles({
   return (
     <Tabs value={tab} onValueChange={setTab} className="gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <TabsList className="h-11 gap-1 rounded-[var(--radius-btn)] bg-card-inset p-1">
-          <TabsTrigger
-            value="members"
-            className="gap-2 rounded-[var(--radius-sm)] px-4 data-[state=active]:shadow-sm"
-          >
-            <UsersThreeIcon className="size-4" />
+        <TabsList className="w-auto">
+          <TabsTrigger value="members" count={members.length}>
+            <UsersIcon aria-hidden className="size-4" />
             {t("tabMembers")}
-            <CountChip active={tab === "members"}>{members.length}</CountChip>
           </TabsTrigger>
           {canManageRoles ? (
-            <TabsTrigger
-              value="roles"
-              className="gap-2 rounded-[var(--radius-sm)] px-4 data-[state=active]:shadow-sm"
-            >
-              <ShieldCheckDuotoneIcon className="size-4" />
+            <TabsTrigger value="roles" count={roles.length}>
+              <ShieldCheckIcon aria-hidden className="size-4" />
               {t("tabRoles")}
-              <CountChip active={tab === "roles"}>{roles.length}</CountChip>
             </TabsTrigger>
           ) : null}
         </TabsList>
@@ -241,25 +234,6 @@ function SocialLinkField({
         />
       </div>
     </div>
-  );
-}
-
-function CountChip({
-  children,
-  active,
-}: {
-  children: ReactNode;
-  active?: boolean;
-}) {
-  return (
-    <span
-      className={cn(
-        "rounded-md px-1.5 py-0.5 text-[11px] font-semibold tabular-nums",
-        active ? "bg-sage text-sage-ink" : "bg-foreground/10 text-muted-foreground",
-      )}
-    >
-      {children}
-    </span>
   );
 }
 
@@ -346,9 +320,9 @@ function MembersPanel({
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="relative w-full max-w-sm flex-1">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-56 max-w-sm flex-1 items-center gap-3">
+          <div className="relative min-w-0 flex-1">
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
@@ -357,13 +331,10 @@ function MembersPanel({
               className="pl-9"
             />
           </div>
-          <p className="hidden shrink-0 text-xs text-muted-foreground md:block">
-            {t("showingMembers", { count: visible.length })}
-          </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Select value={roleFilter} onValueChange={setRoleFilter}>
-            <SelectTrigger className="w-44">
+            <SelectTrigger className="w-44 shrink-0">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -404,13 +375,10 @@ function MembersPanel({
       </div>
 
       <Card className="gap-0 overflow-hidden py-0">
+        {/* The count lives in the tab; the band only names the columns. */}
         <div className="flex items-center justify-between border-b border-hairline bg-card-inset px-5 py-2.5">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {t("memberCount", { count: visible.length })}
-          </p>
-          <p className="hidden text-xs font-medium uppercase tracking-wide text-muted-foreground sm:block">
-            {t("roleColumn")}
-          </p>
+          <p className="text-caption font-medium text-soft-ink">{t("memberColumn")}</p>
+          <p className="hidden text-caption font-medium text-soft-ink sm:block">{t("roleColumn")}</p>
         </div>
         <CardContent className="p-0">
           <ul className="divide-y">
@@ -428,9 +396,6 @@ function MembersPanel({
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-2 text-sm font-medium">
                       <span className="truncate">{member.name}</span>
-                      {member.role === "owner" ? (
-                        <CrownDuotoneIcon className="size-4 shrink-0 text-clay" />
-                      ) : null}
                       {member.isCurrentUser ? (
                         <Badge variant="secondary" className="shrink-0">
                           {t("you")}
@@ -441,9 +406,9 @@ function MembersPanel({
                       {member.email}
                     </p>
                     {member.status !== "active" ? (
-                      <Badge variant={member.status === "suspended" ? "warning" : "outline"} className="mt-1 text-[10px]">
+                      <StatusPill size="sm" tone={member.status === "suspended" ? "warning" : "neutral"} className="mt-1">
                         {member.status === "suspended" ? t("suspended") : t("inactive")}
-                      </Badge>
+                      </StatusPill>
                     ) : null}
                     {emailIdentity.enabled ? (
                       member.senderLocalPart ? (
@@ -503,7 +468,7 @@ function MembersPanel({
                         <SelectTrigger
                           className={
                             changed
-                              ? "w-40 border-pine/50 bg-sage/40"
+                              ? "w-40 border-near-ink/50 bg-sage-wash/40"
                               : "w-40"
                           }
                         >
@@ -515,6 +480,13 @@ function MembersPanel({
                               {r.name}
                             </SelectItem>
                           ))}
+                          {assignableRoles.some((r) => r.key === member.role) ? null : (
+                            // A role that no longer exists still shows its name
+                            // instead of an empty select.
+                            <SelectItem value={member.role}>
+                              {roleName(member.role)}
+                            </SelectItem>
+                          )}
                         </SelectContent>
                       </Select>
                       {!member.isCurrentUser &&
@@ -534,8 +506,8 @@ function MembersPanel({
             })}
             {visible.length === 0 ? (
               <li className="flex flex-col items-center gap-2 px-4 py-12 text-center">
-                <span className="flex size-11 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-                  <UsersThreeIcon className="size-5" />
+                <span className="mb-1 flex size-11 items-center justify-center rounded-2xl bg-card-inset text-soft-ink">
+                  <UsersIcon aria-hidden className="size-5" />
                 </span>
                 <p className="text-sm font-medium">{t("noMembersMatch")}</p>
                 <p className="text-xs text-muted-foreground">
@@ -561,14 +533,14 @@ function MembersPanel({
                 >
                   <div className="flex items-center gap-3">
                     <span className="flex size-9 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                      <EnvelopeIcon className="size-4" />
+                      <MailIcon className="size-4" />
                     </span>
                     <div className="min-w-0">
                       <p className="flex items-center gap-2 truncate text-sm font-medium">
                         <span className="truncate">{item.email}</span>
-                        <Badge variant="warning" className="shrink-0">
+                        <StatusPill tone="info" className="shrink-0">
                           {t("invited")}
-                        </Badge>
+                        </StatusPill>
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {t("roleExpires", {
@@ -592,7 +564,7 @@ function MembersPanel({
       ) : null}
 
       {canEditMembers && dirty.length > 0 ? (
-        <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-2xl border border-pine/30 bg-card px-4 py-3 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
+        <div className="sticky bottom-4 z-10 flex items-center justify-between gap-3 rounded-2xl border border-near-ink/30 bg-card px-4 py-3 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
           <p className="text-sm">
             {t.rich("unsavedRoleChanges", {
               count: dirty.length,
@@ -748,19 +720,19 @@ function MemberRowActions({
             className="text-muted-foreground hover:text-foreground"
             aria-label={t("actionsFor", { name: member.name })}
           >
-            <DotsThreeVerticalIcon className="size-4" />
+            <EllipsisVerticalIcon className="size-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
           {canEditMemberAccess ? (
             <DropdownMenuItem onSelect={() => setAccessOpen(true)}>
-              <ShieldCheckDuotoneIcon className="size-4" />
+              <ShieldCheckIcon className="size-4" />
               {t("accessProfile")}
             </DropdownMenuItem>
           ) : null}
           {canManageMemberAccounts ? (
             <DropdownMenuItem onSelect={() => setManageOpen(true)}>
-              <GearSixIcon className="size-4" />
+              <SettingsIcon className="size-4" />
               {t("manageAccount")}
             </DropdownMenuItem>
           ) : null}
@@ -772,7 +744,7 @@ function MemberRowActions({
               variant="destructive"
               onSelect={() => setConfirmOpen(true)}
             >
-              <TrashIcon className="size-4" />
+              <Trash2Icon className="size-4" />
               {t("remove")}
             </DropdownMenuItem>
           ) : null}
@@ -937,17 +909,17 @@ function ManageMemberAccountSheet({
         description={t("manageDescription")}
       >
         <Tabs defaultValue="profile" className="gap-5">
-          <TabsList className="w-full">
-            <TabsTrigger value="profile" className="flex-1 gap-2">
-              <GearSixIcon className="size-4" />
+          <TabsList>
+            <TabsTrigger value="profile">
+              <SettingsIcon className="size-4" />
               {t("tabProfile")}
             </TabsTrigger>
-            <TabsTrigger value="password" className="flex-1 gap-2">
-              <KeyDuotoneIcon className="size-4" />
+            <TabsTrigger value="password">
+              <KeyRoundIcon className="size-4" />
               {t("tabPassword")}
             </TabsTrigger>
-            <TabsTrigger value="access" className="flex-1 gap-2">
-              <ShieldCheckDuotoneIcon className="size-4" />
+            <TabsTrigger value="access">
+              <ShieldCheckIcon className="size-4" />
               {t("tabAccess")}
             </TabsTrigger>
           </TabsList>
@@ -1185,7 +1157,7 @@ function ResetMemberPasswordForm({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-clay/25 bg-clay/5 px-3 py-2.5 text-xs text-muted-foreground">
+      <div className="rounded-lg border border-warning-clay/25 bg-warning-clay/5 px-3 py-2.5 text-xs text-muted-foreground">
         {t("passwordWarning", { name: member.name })}
       </div>
       <div className="space-y-1.5">
@@ -1399,7 +1371,7 @@ function CreateMemberForm({
             onClick={() => set("password")(generatePassword())}
             aria-label={t("regeneratePassword")}
           >
-            <ArrowsClockwiseIcon className="size-4" />
+            <RefreshCwIcon className="size-4" />
           </Button>
           <Button
             type="button"

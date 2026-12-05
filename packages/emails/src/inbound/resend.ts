@@ -2,6 +2,7 @@ import { Resend } from "resend";
 
 import {
   InboundPayloadError,
+  senderAuthenticationPassed,
   type CanonicalInboundEmail,
   type InboundEmailAdapter,
   type InboundParseContext,
@@ -52,7 +53,7 @@ export async function readAttachmentBody(response: Response): Promise<Buffer | n
  * synchronously from the webhook payload alone.
  */
 
-function verifySignature(
+export function verifyResendSignature(
   rawBody: string,
   headers: Headers,
   secret: string,
@@ -164,11 +165,15 @@ async function parse(
     htmlBody: email.html ?? undefined,
     attachments: attachments.filter((a): a is NonNullable<typeof a> => a !== null),
     receivedAt: new Date(email.created_at),
+    senderAuthenticated: senderAuthenticationPassed({
+      authenticationResults: email.headers?.["authentication-results"],
+      receivedSpf: email.headers?.["received-spf"],
+    }),
   };
 }
 
 export const resendAdapter: InboundEmailAdapter = {
   provider: "resend",
-  verifySignature,
+  verifySignature: verifyResendSignature,
   parse,
 };

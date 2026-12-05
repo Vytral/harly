@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Harly API",
-    "version": "0.1.0-dev"
+    "version": "0.5.3"
   },
   "servers": [
     {
@@ -110,6 +110,29 @@
                           "description": {
                             "type": "string"
                           },
+                          "contentSections": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                },
+                                "body": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "title",
+                                "body"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
                           "requirements": {
                             "type": [
                               "string",
@@ -152,6 +175,29 @@
                               "null"
                             ]
                           },
+                          "validThrough": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "openings": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "closedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "closedReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "publishedAt": {
                             "type": [
                               "string",
@@ -175,12 +221,14 @@
                           "employmentType",
                           "workplaceType",
                           "description",
+                          "contentSections",
                           "requirements",
                           "benefits",
                           "salaryMin",
                           "salaryMax",
                           "currency",
                           "salaryPeriod",
+                          "validThrough",
                           "publishedAt"
                         ],
                         "additionalProperties": false
@@ -425,6 +473,29 @@
                         "description": {
                           "type": "string"
                         },
+                        "contentSections": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "body"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "requirements": {
                           "type": [
                             "string",
@@ -467,6 +538,29 @@
                             "null"
                           ]
                         },
+                        "validThrough": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "openings": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "closedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "closedReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "publishedAt": {
                           "type": [
                             "string",
@@ -490,12 +584,14 @@
                         "employmentType",
                         "workplaceType",
                         "description",
+                        "contentSections",
                         "requirements",
                         "benefits",
                         "salaryMin",
                         "salaryMax",
                         "currency",
                         "salaryPeriod",
+                        "validThrough",
                         "publishedAt"
                       ],
                       "additionalProperties": false
@@ -879,13 +975,19 @@
                         "type": "string",
                         "enum": [
                           "annual",
-                          "monthly"
+                          "monthly",
+                          "hourly"
                         ]
                       },
                       {
                         "type": "null"
                       }
                     ]
+                  },
+                  "openings": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
                   }
                 },
                 "required": [
@@ -980,6 +1082,29 @@
                         "description": {
                           "type": "string"
                         },
+                        "contentSections": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "body"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "requirements": {
                           "type": [
                             "string",
@@ -1022,6 +1147,29 @@
                             "null"
                           ]
                         },
+                        "validThrough": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "openings": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "closedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "closedReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "publishedAt": {
                           "type": [
                             "string",
@@ -1045,12 +1193,14 @@
                         "employmentType",
                         "workplaceType",
                         "description",
+                        "contentSections",
                         "requirements",
                         "benefits",
                         "salaryMin",
                         "salaryMax",
                         "currency",
                         "salaryPeriod",
+                        "validThrough",
                         "publishedAt"
                       ],
                       "additionalProperties": false
@@ -1305,6 +1455,29 @@
                         "description": {
                           "type": "string"
                         },
+                        "contentSections": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "body"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "requirements": {
                           "type": [
                             "string",
@@ -1347,6 +1520,29 @@
                             "null"
                           ]
                         },
+                        "validThrough": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "openings": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "closedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "closedReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "publishedAt": {
                           "type": [
                             "string",
@@ -1370,12 +1566,14 @@
                         "employmentType",
                         "workplaceType",
                         "description",
+                        "contentSections",
                         "requirements",
                         "benefits",
                         "salaryMin",
                         "salaryMax",
                         "currency",
                         "salaryPeriod",
+                        "validThrough",
                         "publishedAt"
                       ],
                       "additionalProperties": false
@@ -1756,13 +1954,19 @@
                         "type": "string",
                         "enum": [
                           "annual",
-                          "monthly"
+                          "monthly",
+                          "hourly"
                         ]
                       },
                       {
                         "type": "null"
                       }
                     ]
+                  },
+                  "openings": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500
                   }
                 },
                 "additionalProperties": false
@@ -1781,7 +1985,7 @@
       },
       "delete": {
         "summary": "Delete job",
-        "description": "Soft-delete a job. Reverts its status to closed.",
+        "description": "Move a job to the trash: it is closed (reason `cancelled`) and leaves the career page. Refused with 409 while the job still has active applications, scheduled interviews or open offers: close the job and resolve them first. A trashed job can be restored from the dashboard as a draft.",
         "operationId": "deleteJob",
         "tags": [
           "Jobs"
@@ -1955,6 +2159,39 @@
               }
             }
           },
+          "409": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
           "429": {
             "description": "OK",
             "content": {
@@ -2002,7 +2239,7 @@
     "/api/v1/jobs/{id}/publish": {
       "post": {
         "summary": "Publish job",
-        "description": "Set job status to open and set publishedAt timestamp.",
+        "description": "Set job status to open. The original publishedAt is kept when a closed job is reopened. Refused (422) without readable content or with an apply-until date in the past, and (409) while an approval request is pending.",
         "operationId": "publishJob",
         "tags": [
           "Jobs"
@@ -2070,6 +2307,29 @@
                         "description": {
                           "type": "string"
                         },
+                        "contentSections": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "body"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "requirements": {
                           "type": [
                             "string",
@@ -2112,6 +2372,29 @@
                             "null"
                           ]
                         },
+                        "validThrough": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "openings": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "closedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "closedReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "publishedAt": {
                           "type": [
                             "string",
@@ -2135,12 +2418,14 @@
                         "employmentType",
                         "workplaceType",
                         "description",
+                        "contentSections",
                         "requirements",
                         "benefits",
                         "salaryMin",
                         "salaryMax",
                         "currency",
                         "salaryPeriod",
+                        "validThrough",
                         "publishedAt"
                       ],
                       "additionalProperties": false
@@ -2329,7 +2614,7 @@
     "/api/v1/jobs/{id}/close": {
       "post": {
         "summary": "Close job",
-        "description": "Set job status to closed.",
+        "description": "Set job status to closed (reason `other`). The job leaves the career page and stops taking applications; existing applications stay in the pipeline.",
         "operationId": "closeJob",
         "tags": [
           "Jobs"
@@ -2397,6 +2682,29 @@
                         "description": {
                           "type": "string"
                         },
+                        "contentSections": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "body": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "body"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "requirements": {
                           "type": [
                             "string",
@@ -2439,6 +2747,29 @@
                             "null"
                           ]
                         },
+                        "validThrough": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "openings": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "closedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "closedReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "publishedAt": {
                           "type": [
                             "string",
@@ -2462,12 +2793,14 @@
                         "employmentType",
                         "workplaceType",
                         "description",
+                        "contentSections",
                         "requirements",
                         "benefits",
                         "salaryMin",
                         "salaryMax",
                         "currency",
                         "salaryPeriod",
+                        "validThrough",
                         "publishedAt"
                       ],
                       "additionalProperties": false
@@ -2649,7 +2982,7 @@
           }
         ],
         "x-harly-required-scopes": [
-          "jobs:publish"
+          "jobs:write"
         ]
       }
     },
@@ -2752,6 +3085,18 @@
                             ],
                             "additionalProperties": false
                           },
+                          "slaDays": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "createdAt": {
                             "type": "string"
                           },
@@ -2768,6 +3113,7 @@
                           "kind",
                           "archivedAt",
                           "emailConfig",
+                          "slaDays",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -3038,6 +3384,18 @@
                           ],
                           "additionalProperties": false
                         },
+                        "slaDays": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -3054,6 +3412,7 @@
                         "kind",
                         "archivedAt",
                         "emailConfig",
+                        "slaDays",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -3491,6 +3850,18 @@
                           ],
                           "additionalProperties": false
                         },
+                        "slaDays": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": -9007199254740991,
+                              "maximum": 9007199254740991
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -3507,6 +3878,7 @@
                         "kind",
                         "archivedAt",
                         "emailConfig",
+                        "slaDays",
                         "createdAt",
                         "updatedAt"
                       ],
@@ -3824,6 +4196,18 @@
                       "type": "string"
                     },
                     "additionalProperties": {}
+                  },
+                  "slaDays": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 365
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -4191,6 +4575,18 @@
                             ],
                             "additionalProperties": false
                           },
+                          "slaDays": {
+                            "anyOf": [
+                              {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
                           "createdAt": {
                             "type": "string"
                           },
@@ -4207,6 +4603,7 @@
                           "kind",
                           "archivedAt",
                           "emailConfig",
+                          "slaDays",
                           "createdAt",
                           "updatedAt"
                         ],
@@ -4617,6 +5014,18 @@
                               ],
                               "additionalProperties": false
                             },
+                            "slaDays": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
                             "createdAt": {
                               "type": "string"
                             },
@@ -4633,6 +5042,7 @@
                             "kind",
                             "archivedAt",
                             "emailConfig",
+                            "slaDays",
                             "createdAt",
                             "updatedAt"
                           ],
@@ -6803,6 +7213,7 @@
       },
       "delete": {
         "summary": "Delete candidate",
+        "description": "Moves the candidate to the trash, like the dashboard. It needs the `candidates:delete` scope (`candidates:write` is not enough), refuses a candidate with a hired application with `409`, and can be undone from Settings. Permanent erasure is a dashboard operation.",
         "operationId": "deleteCandidate",
         "tags": [
           "Candidates"
@@ -6975,6 +7386,39 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           }
         },
         "security": [
@@ -6983,7 +7427,7 @@
           }
         ],
         "x-harly-required-scopes": [
-          "candidates:write"
+          "candidates:delete"
         ]
       }
     },
@@ -8339,7 +8783,13 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "active",
+                "hired",
+                "rejected",
+                "withdrawn"
+              ]
             }
           }
         ],
@@ -8395,6 +8845,12 @@
                           "pipelineOrder": {
                             "type": "number"
                           },
+                          "ownerId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "appliedAt": {
                             "type": [
                               "string",
@@ -8416,6 +8872,7 @@
                           "status",
                           "source",
                           "pipelineOrder",
+                          "ownerId",
                           "appliedAt",
                           "createdAt",
                           "updatedAt"
@@ -8594,6 +9051,12 @@
                         "pipelineOrder": {
                           "type": "number"
                         },
+                        "ownerId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "appliedAt": {
                           "type": [
                             "string",
@@ -8615,6 +9078,7 @@
                         "status",
                         "source",
                         "pipelineOrder",
+                        "ownerId",
                         "appliedAt",
                         "createdAt",
                         "updatedAt"
@@ -8903,6 +9367,12 @@
                         "pipelineOrder": {
                           "type": "number"
                         },
+                        "ownerId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "appliedAt": {
                           "type": [
                             "string",
@@ -8924,6 +9394,7 @@
                         "status",
                         "source",
                         "pipelineOrder",
+                        "ownerId",
                         "appliedAt",
                         "createdAt",
                         "updatedAt"
@@ -9076,11 +9547,326 @@
         "x-harly-required-scopes": [
           "applications:read"
         ]
+      },
+      "patch": {
+        "summary": "Update application",
+        "description": "Sets or clears the application's owner (`ownerId`), the recruiter accountable for it. The new owner must be an active member who can see the application's job; they are notified. The change is recorded in the activity timeline and the audit log.",
+        "operationId": "updateApplication",
+        "tags": [
+          "Applications"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "candidateId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "jobId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "currentStageId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "pipelineOrder": {
+                          "type": "number"
+                        },
+                        "ownerId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "appliedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "candidateId",
+                        "jobId",
+                        "currentStageId",
+                        "status",
+                        "source",
+                        "pipelineOrder",
+                        "ownerId",
+                        "appliedAt",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "nextCursor": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "hasMore": {
+                              "type": "boolean"
+                            },
+                            "limit": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "nextCursor",
+                            "hasMore",
+                            "limit"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "ownerId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "ownerId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-harly-required-scopes": [
+          "applications:write"
+        ],
+        "x-harly-key-types": [
+          "secret"
+        ]
       }
     },
     "/api/v1/applications/{id}/move": {
       "post": {
         "summary": "Move application",
+        "description": "Moves the application to a stage of its job. A destination of kind `hired` or `rejected` is a decision: it needs the `applications:hire` / `applications:reject` scope and behaves like `/hire` or `/reject` (a hired destination needs an accepted offer or `withoutOfferReason`, as `/hire` does). For a rejected stage the optional `rejection` carries the decision; its defaults are reason `other` and no candidate email.",
         "operationId": "moveApplication",
         "tags": [
           "Applications"
@@ -9147,6 +9933,12 @@
                         "pipelineOrder": {
                           "type": "number"
                         },
+                        "ownerId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "appliedAt": {
                           "type": [
                             "string",
@@ -9168,6 +9960,7 @@
                         "status",
                         "source",
                         "pipelineOrder",
+                        "ownerId",
                         "appliedAt",
                         "createdAt",
                         "updatedAt"
@@ -9356,6 +10149,65 @@
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "rejection": {
+                    "type": "object",
+                    "properties": {
+                      "reasonCode": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      },
+                      "note": {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      "sendEmail": {
+                        "type": "boolean"
+                      },
+                      "templateId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "emailDelayHours": {
+                        "anyOf": [
+                          {
+                            "type": "number",
+                            "const": 0
+                          },
+                          {
+                            "type": "number",
+                            "const": 1
+                          },
+                          {
+                            "type": "number",
+                            "const": 4
+                          },
+                          {
+                            "type": "number",
+                            "const": 24
+                          },
+                          {
+                            "type": "number",
+                            "const": 72
+                          }
+                        ]
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "withoutOfferReason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
                   }
                 },
                 "required": [
@@ -9382,6 +10234,7 @@
     "/api/v1/applications/{id}/reject": {
       "post": {
         "summary": "Reject application",
+        "description": "Rejects the application and closes its open offers. The body is optional: without it the reason is `other` and the candidate receives the rejection email. Send `reasonCode` (a code from the workspace's rejection reasons), an internal `note`, `sendEmail: false` to reject silently, `templateId` to choose the email template, or `emailDelayHours` (0, 1, 4, 24 or 72) to hold the email back so the rejection can still be undone: reopening the application cancels an email that has not been sent.",
         "operationId": "rejectApplication",
         "tags": [
           "Applications"
@@ -9448,6 +10301,12 @@
                         "pipelineOrder": {
                           "type": "number"
                         },
+                        "ownerId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "appliedAt": {
                           "type": [
                             "string",
@@ -9469,6 +10328,7 @@
                         "status",
                         "source",
                         "pipelineOrder",
+                        "ownerId",
                         "appliedAt",
                         "createdAt",
                         "updatedAt"
@@ -9613,6 +10473,67 @@
             }
           }
         },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reasonCode": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "sendEmail": {
+                    "type": "boolean"
+                  },
+                  "templateId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "emailDelayHours": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "const": 0
+                      },
+                      {
+                        "type": "number",
+                        "const": 1
+                      },
+                      {
+                        "type": "number",
+                        "const": 4
+                      },
+                      {
+                        "type": "number",
+                        "const": 24
+                      },
+                      {
+                        "type": "number",
+                        "const": 72
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
         "security": [
           {
             "bearerAuth": []
@@ -9629,6 +10550,7 @@
     "/api/v1/applications/{id}/hire": {
       "post": {
         "summary": "Hire application",
+        "description": "Marks the application hired, closes its open offers and withdraws the candidate's other active applications. Hiring needs an accepted offer on the application. Without one the request fails with 422 and `error.details.code` `offer_required`, unless the body gives `withoutOfferReason`: the hire then goes ahead and the reason is recorded in the timeline and in the `application.hired` webhook (`hiredWithoutOffer.reason`).",
         "operationId": "hireApplication",
         "tags": [
           "Applications"
@@ -9695,6 +10617,12 @@
                         "pipelineOrder": {
                           "type": "number"
                         },
+                        "ownerId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "appliedAt": {
                           "type": [
                             "string",
@@ -9716,6 +10644,7 @@
                         "status",
                         "source",
                         "pipelineOrder",
+                        "ownerId",
                         "appliedAt",
                         "createdAt",
                         "updatedAt"
@@ -9856,6 +10785,57 @@
                   ],
                   "additionalProperties": false
                 }
+              }
+            }
+          },
+          "422": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "withoutOfferReason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  }
+                },
+                "additionalProperties": false
               }
             }
           }
@@ -9950,6 +10930,12 @@
                                       "pipelineOrder": {
                                         "type": "number"
                                       },
+                                      "ownerId": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
                                       "appliedAt": {
                                         "type": [
                                           "string",
@@ -9971,6 +10957,7 @@
                                       "status",
                                       "source",
                                       "pipelineOrder",
+                                      "ownerId",
                                       "appliedAt",
                                       "createdAt",
                                       "updatedAt"
@@ -10165,6 +11152,12 @@
                                       "pipelineOrder": {
                                         "type": "number"
                                       },
+                                      "ownerId": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
                                       "appliedAt": {
                                         "type": [
                                           "string",
@@ -10186,6 +11179,7 @@
                                       "status",
                                       "source",
                                       "pipelineOrder",
+                                      "ownerId",
                                       "appliedAt",
                                       "createdAt",
                                       "updatedAt"
@@ -12658,7 +13652,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "pending",
+                "processing",
+                "success",
+                "failed",
+                "dead_letter"
+              ]
             }
           }
         ],
@@ -13468,7 +14469,13 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "scheduled",
+                "completed",
+                "canceled",
+                "no_show"
+              ]
             }
           }
         ],
@@ -13511,6 +14518,12 @@
                               "null"
                             ]
                           },
+                          "panelIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
                           "title": {
                             "type": [
                               "string",
@@ -13544,6 +14557,12 @@
                               "null"
                             ]
                           },
+                          "candidateMessage": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
                           "source": {
                             "type": [
                               "string",
@@ -13569,6 +14588,7 @@
                           "candidateId",
                           "jobId",
                           "interviewerId",
+                          "panelIds",
                           "title",
                           "type",
                           "mode",
@@ -13577,6 +14597,7 @@
                           "durationMins",
                           "location",
                           "notes",
+                          "candidateMessage",
                           "source",
                           "meetingUrl",
                           "createdAt",
@@ -13743,6 +14764,12 @@
                             "null"
                           ]
                         },
+                        "panelIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -13776,6 +14803,12 @@
                             "null"
                           ]
                         },
+                        "candidateMessage": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
                           "type": [
                             "string",
@@ -13801,6 +14834,7 @@
                         "candidateId",
                         "jobId",
                         "interviewerId",
+                        "panelIds",
                         "title",
                         "type",
                         "mode",
@@ -13809,6 +14843,7 @@
                         "durationMins",
                         "location",
                         "notes",
+                        "candidateMessage",
                         "source",
                         "meetingUrl",
                         "createdAt",
@@ -14044,6 +15079,14 @@
                       }
                     ]
                   },
+                  "panelIds": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
                   "title": {
                     "anyOf": [
                       {
@@ -14076,6 +15119,31 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "candidateMessage": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "meetingProvider": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "google_meet",
+                      "zoom",
+                      "teams",
+                      "jitsi",
+                      "external"
+                    ]
+                  },
+                  "notifyCandidate": {
+                    "type": "boolean"
                   }
                 },
                 "required": [
@@ -14157,6 +15225,12 @@
                             "null"
                           ]
                         },
+                        "panelIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -14190,6 +15264,12 @@
                             "null"
                           ]
                         },
+                        "candidateMessage": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
                           "type": [
                             "string",
@@ -14215,6 +15295,7 @@
                         "candidateId",
                         "jobId",
                         "interviewerId",
+                        "panelIds",
                         "title",
                         "type",
                         "mode",
@@ -14223,6 +15304,7 @@
                         "durationMins",
                         "location",
                         "notes",
+                        "candidateMessage",
                         "source",
                         "meetingUrl",
                         "createdAt",
@@ -14432,6 +15514,12 @@
                             "null"
                           ]
                         },
+                        "panelIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -14465,6 +15553,12 @@
                             "null"
                           ]
                         },
+                        "candidateMessage": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
                           "type": [
                             "string",
@@ -14490,6 +15584,7 @@
                         "candidateId",
                         "jobId",
                         "interviewerId",
+                        "panelIds",
                         "title",
                         "type",
                         "mode",
@@ -14498,6 +15593,7 @@
                         "durationMins",
                         "location",
                         "notes",
+                        "candidateMessage",
                         "source",
                         "meetingUrl",
                         "createdAt",
@@ -14707,7 +15803,6 @@
                     "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
                   },
                   "durationMins": {
-                    "default": 45,
                     "type": "integer",
                     "minimum": 5,
                     "maximum": 480
@@ -14722,6 +15817,14 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "panelIds": {
+                    "maxItems": 20,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
                   },
                   "title": {
                     "anyOf": [
@@ -14755,6 +15858,31 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "candidateMessage": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "meetingProvider": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "google_meet",
+                      "zoom",
+                      "teams",
+                      "jitsi",
+                      "external"
+                    ]
+                  },
+                  "notifyCandidate": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -14828,6 +15956,12 @@
                             "null"
                           ]
                         },
+                        "panelIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -14861,6 +15995,12 @@
                             "null"
                           ]
                         },
+                        "candidateMessage": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
                           "type": [
                             "string",
@@ -14886,6 +16026,7 @@
                         "candidateId",
                         "jobId",
                         "interviewerId",
+                        "panelIds",
                         "title",
                         "type",
                         "mode",
@@ -14894,6 +16035,7 @@
                         "durationMins",
                         "location",
                         "notes",
+                        "candidateMessage",
                         "source",
                         "meetingUrl",
                         "createdAt",
@@ -15105,6 +16247,12 @@
                             "null"
                           ]
                         },
+                        "panelIds": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
                         "title": {
                           "type": [
                             "string",
@@ -15138,6 +16286,12 @@
                             "null"
                           ]
                         },
+                        "candidateMessage": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
                         "source": {
                           "type": [
                             "string",
@@ -15163,6 +16317,7 @@
                         "candidateId",
                         "jobId",
                         "interviewerId",
+                        "panelIds",
                         "title",
                         "type",
                         "mode",
@@ -15171,6 +16326,7 @@
                         "durationMins",
                         "location",
                         "notes",
+                        "candidateMessage",
                         "source",
                         "meetingUrl",
                         "createdAt",
@@ -15377,7 +16533,15 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "draft",
+                "sent",
+                "accepted",
+                "declined",
+                "withdrawn",
+                "expired"
+              ]
             }
           }
         ],
@@ -15473,6 +16637,68 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "declineReasonCode": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "declineReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "supersedesOfferId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "letterTemplateId": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "approvedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "approvalStatus": {
+                            "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "pending",
+                                  "approved",
+                                  "rejected"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "termsApproved": {
+                            "description": "The current terms are the ones an approver approved.",
+                            "type": "boolean"
                           },
                           "createdAt": {
                             "type": "string"
@@ -15617,6 +16843,7 @@
       },
       "post": {
         "summary": "Create offer",
+        "description": "Creates a draft offer for an application. The application must be active, at an Offer-kind stage (or a custom stage that comes after one), and without a draft or sent offer; otherwise the request fails with 409 and `error.details.code` `application_not_active`, `offer_stage_required` or `offer_already_open`.",
         "operationId": "createOffer",
         "tags": [
           "Offers"
@@ -15712,6 +16939,68 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "declineReasonCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "declineReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "supersedesOfferId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "letterTemplateId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "approvedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
                         },
                         "createdAt": {
                           "type": "string"
@@ -16005,10 +17294,34 @@
                       }
                     ]
                   },
+                  "letterTemplateId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "applicationId": {
                     "type": "string",
                     "format": "uuid",
                     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "supersedesOfferId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -16144,6 +17457,68 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "declineReasonCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "declineReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "supersedesOfferId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "letterTemplateId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "approvedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
                         },
                         "createdAt": {
                           "type": "string"
@@ -16427,6 +17802,68 @@
                             "null"
                           ]
                         },
+                        "declineReasonCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "declineReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "supersedesOfferId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "letterTemplateId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "approvedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -16718,6 +18155,18 @@
                         "type": "null"
                       }
                     ]
+                  },
+                  "letterTemplateId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "additionalProperties": false
@@ -16844,6 +18293,68 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "declineReasonCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "declineReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "supersedesOfferId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "letterTemplateId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "approvedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
                         },
                         "createdAt": {
                           "type": "string"
@@ -17129,6 +18640,68 @@
                             "null"
                           ]
                         },
+                        "declineReasonCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "declineReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "supersedesOfferId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "letterTemplateId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "approvedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
+                        },
                         "createdAt": {
                           "type": "string"
                         },
@@ -17339,6 +18912,36 @@
                       "accepted",
                       "declined"
                     ]
+                  },
+                  "declineReasonCode": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "compensation",
+                          "other_offer",
+                          "role_or_scope",
+                          "location_or_remote",
+                          "timing",
+                          "personal",
+                          "other"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "declineReason": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   }
                 },
                 "required": [
@@ -17468,6 +19071,68 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "declineReasonCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "declineReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "supersedesOfferId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "letterTemplateId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "approvedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
                         },
                         "createdAt": {
                           "type": "string"
@@ -17640,6 +19305,1669 @@
         ],
         "x-harly-required-scopes": [
           "offers:decide"
+        ]
+      }
+    },
+    "/api/v1/offers/{id}/approval": {
+      "post": {
+        "summary": "Request offer approval",
+        "description": "Ask the approvers to review a draft offer's current terms. Only when the workspace requires approval. The offer stays a `draft` with `approvalStatus` `pending` and cannot be sent or edited until it is approved, rejected or the request is cancelled.",
+        "operationId": "requestOfferApproval",
+        "tags": [
+          "Offers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "applicationId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "candidateId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "jobId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "salaryAmount": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "currency": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "salaryPeriod": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "equity": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "startDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "expiresAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "notes": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "decidedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sentAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "declineReasonCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "declineReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "supersedesOfferId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "letterTemplateId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "approvedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "applicationId",
+                        "candidateId",
+                        "jobId",
+                        "status",
+                        "title",
+                        "salaryAmount",
+                        "currency",
+                        "salaryPeriod",
+                        "equity",
+                        "startDate",
+                        "expiresAt",
+                        "notes",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "nextCursor": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "hasMore": {
+                              "type": "boolean"
+                            },
+                            "limit": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "nextCursor",
+                            "hasMore",
+                            "limit"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "note": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-harly-required-scopes": [
+          "offers:write"
+        ]
+      },
+      "delete": {
+        "summary": "Cancel an approval request",
+        "description": "Take back a pending approval request so the draft can be edited again.",
+        "operationId": "cancelOfferApproval",
+        "tags": [
+          "Offers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "applicationId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "candidateId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "jobId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "salaryAmount": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "currency": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "salaryPeriod": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "equity": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "startDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "expiresAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "notes": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "decidedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sentAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "declineReasonCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "declineReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "supersedesOfferId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "letterTemplateId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "approvedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "applicationId",
+                        "candidateId",
+                        "jobId",
+                        "status",
+                        "title",
+                        "salaryAmount",
+                        "currency",
+                        "salaryPeriod",
+                        "equity",
+                        "startDate",
+                        "expiresAt",
+                        "notes",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "nextCursor": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "hasMore": {
+                              "type": "boolean"
+                            },
+                            "limit": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "nextCursor",
+                            "hasMore",
+                            "limit"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-harly-required-scopes": [
+          "offers:write"
+        ]
+      }
+    },
+    "/api/v1/offers/{id}/approval/decision": {
+      "post": {
+        "summary": "Approve or reject an offer",
+        "description": "Approve or reject an offer whose `approvalStatus` is `pending`. The key's creator must hold the `offers:approve` permission and cannot be the person who requested the approval. Rejecting needs a comment.",
+        "operationId": "decideOfferApproval",
+        "tags": [
+          "Offers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "applicationId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "candidateId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "jobId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "salaryAmount": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "currency": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "salaryPeriod": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "equity": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "startDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "expiresAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "notes": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "decidedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sentAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "declineReasonCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "declineReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "supersedesOfferId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "letterTemplateId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "approvedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "applicationId",
+                        "candidateId",
+                        "jobId",
+                        "status",
+                        "title",
+                        "salaryAmount",
+                        "currency",
+                        "salaryPeriod",
+                        "equity",
+                        "startDate",
+                        "expiresAt",
+                        "notes",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "nextCursor": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "hasMore": {
+                              "type": "boolean"
+                            },
+                            "limit": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "nextCursor",
+                            "hasMore",
+                            "limit"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "approve",
+                      "reject"
+                    ]
+                  },
+                  "comment": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 2000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "decision"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-harly-required-scopes": [
+          "offers:approve"
+        ]
+      }
+    },
+    "/api/v1/offers/{id}/deadline": {
+      "post": {
+        "summary": "Extend the offer deadline",
+        "description": "Move the respond-by date (`expiresAt`) of a `sent` or `expired` offer to a later one. The letter and signature request are rebuilt for the new date, reminders restart and the candidate is notified. An expired offer is reopened.",
+        "operationId": "extendOfferDeadline",
+        "tags": [
+          "Offers"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "applicationId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "candidateId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "jobId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "salaryAmount": {
+                          "type": [
+                            "number",
+                            "null"
+                          ]
+                        },
+                        "currency": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "salaryPeriod": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "equity": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "startDate": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "expiresAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "notes": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "decidedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "sentAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "declineReasonCode": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "declineReason": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "supersedesOfferId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "letterTemplateId": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "approvedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "approvalStatus": {
+                          "description": "Approval of the current terms, derived from the latest approval round. Null when never asked, taken back, or the terms changed since they were approved.",
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "approved",
+                                "rejected"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "termsApproved": {
+                          "description": "The current terms are the ones an approver approved.",
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "applicationId",
+                        "candidateId",
+                        "jobId",
+                        "status",
+                        "title",
+                        "salaryAmount",
+                        "currency",
+                        "salaryPeriod",
+                        "equity",
+                        "startDate",
+                        "expiresAt",
+                        "notes",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "pagination": {
+                          "type": "object",
+                          "properties": {
+                            "nextCursor": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "hasMore": {
+                              "type": "boolean"
+                            },
+                            "limit": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "nextCursor",
+                            "hasMore",
+                            "limit"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "details": {}
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expiresAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  }
+                },
+                "required": [
+                  "expiresAt"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "x-harly-required-scopes": [
+          "offers:write"
         ]
       }
     },
@@ -18218,6 +21546,18 @@
                       {
                         "type": "string",
                         "maxLength": 20000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "interviewId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                       },
                       {
                         "type": "null"
@@ -21530,6 +24870,7 @@
       "jobs:delete",
       "candidates:read",
       "candidates:write",
+      "candidates:delete",
       "applications:read",
       "applications:write",
       "applications:reject",
@@ -21539,6 +24880,7 @@
       "offers:read",
       "offers:write",
       "offers:decide",
+      "offers:approve",
       "scorecards:read",
       "scorecards:write",
       "tasks:read",

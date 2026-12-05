@@ -4,6 +4,7 @@ import Link from "next/link";
 import { eq, and, isNull } from "drizzle-orm";
 import type { Route } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
+import { enumLabels } from "@/lib/enum-labels";
 
 import { applications, candidates, db, jobs, workspaceSettings } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
@@ -16,7 +17,11 @@ import { PortalShell } from "@/features/portal/PortalShellServer";
 import { PortalStageProgress } from "@/features/portal/PortalStageProgress";
 import { PortalInterviewItem } from "@/features/portal/PortalInterviewItem";
 import { listPortalJobStages } from "@/features/portal/applications-data";
-import { portalApplicationProgress, type PortalApplicationStatus } from "@/features/portal/application-progress";
+import {
+  candidateVisibleStageId,
+  portalApplicationProgress,
+  type PortalApplicationStatus,
+} from "@/features/portal/application-progress";
 import { PROGRESS_PILL_TONE } from "@/features/portal/PortalApplicationRow";
 import { StatusPill } from "@/components/ui/status-pill";
 import { PortalOfferSignCard } from "@/features/portal/PortalOfferSignCard";
@@ -25,7 +30,7 @@ import { listDocumentRequestsForPortal } from "@/features/documents/requests-dat
 import { PortalActivityTimeline, type ActivityItem } from "@/features/portal/PortalActivityTimeline";
 import { CaretLeftIcon } from "@/components/ui/icons/phosphor";
 import { formatShort } from "@/lib/date";
-import { formatEnumLabel } from "@/lib/format";
+import { interviewTypeTitle } from "@/features/interviews/shared";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +43,7 @@ type PortalT = Awaited<ReturnType<typeof getTranslations>>;
 
 function synthesizeActivities(
   t: PortalT,
+  typeTitle: (type: string) => string,
   app: { id: string; status: string; appliedAt: Date; updatedAt: Date },
   interviews: Awaited<ReturnType<typeof getPortalApplicationInterviews>>,
 ): ActivityItem[] {
@@ -53,14 +59,14 @@ function synthesizeActivities(
       items.push({
         id: `${iv.id}-done`,
         type: "interview_completed",
-        label: t("activityInterviewCompleted", { title: iv.title ?? formatEnumLabel(iv.type) }),
+        label: t("activityInterviewCompleted", { title: iv.title ?? typeTitle(iv.type) }),
         timestamp: new Date(iv.scheduledAt.getTime() + iv.durationMins * 60_000),
       });
     } else if (iv.status === "scheduled") {
       items.push({
         id: `${iv.id}-sched`,
         type: "interview_scheduled",
-        label: t("activityInterviewScheduled", { title: iv.title ?? formatEnumLabel(iv.type) }),
+        label: t("activityInterviewScheduled", { title: iv.title ?? typeTitle(iv.type) }),
         timestamp: iv.scheduledAt,
       });
     }
@@ -84,34 +90,13 @@ function synthesizeActivities(
   return items.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
 }
 
-const WORKPLACE_KEYS: Record<string, "remote" | "hybrid" | "onsite"> = {
-  remote: "remote",
-  hybrid: "hybrid",
-  onsite: "onsite",
-};
-
-const EMPLOYMENT_KEYS: Record<string, "fullTime" | "partTime" | "contract" | "internship"> = {
-  full_time: "fullTime",
-  part_time: "partTime",
-  contract: "contract",
-  internship: "internship",
-};
-
-function workplaceLabel(t: PortalT, value: string): string {
-  const key = WORKPLACE_KEYS[value];
-  return key ? t(`workplaceOptions.${key}`) : value;
-}
-
-function employmentLabel(t: PortalT, value: string): string {
-  const key = EMPLOYMENT_KEYS[value];
-  return key ? t(`employmentOptions.${key}`) : value;
-}
-
 export default async function ApplicationDetailPage({
   params,
   searchParams,
 }: PageProps) {
   const t = await getTranslations("pages.portalApplicationDetail.page");
+  const labels = enumLabels(await getTranslations("labels.enums"));
+  const tInterviews = await getTranslations("labels.interviews");
   const locale = await getLocale();
   const { applicationId } = await params;
   const searchParamsMap = await searchParams;
@@ -160,7 +145,10 @@ export default async function ApplicationDetailPage({
   if (!appRow) notFound();
 
   const [settingsRow] = await db
-    .select({ showStatus: workspaceSettings.portalShowApplicationStatus })
+    .select({
+      showStatus: workspaceSettings.portalShowApplicationStatus,
+      showHiringTeam: workspaceSettings.portalShowHiringTeam,
+    })
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, session.workspaceId))
     .limit(1);
@@ -168,29 +156,38 @@ export default async function ApplicationDetailPage({
 
   const [stagesByJob, interviewsList, orgName] = await Promise.all([
     showStatus ? listPortalJobStages([appRow.jobId]) : Promise.resolve(new Map()),
-    getPortalApplicationInterviews(appRow.id),
+    getPortalApplicationInterviews(appRow.id, {
+      showHiringTeam: settingsRow?.showHiringTeam === true,
+    }),
     getPortalOrganizationName(session.workspaceId),
   ]);
   const stages = stagesByJob.get(appRow.jobId) ?? [];
   const status = appRow.status as PortalApplicationStatus;
-  const tProgress = await getTranslations("labels.portal.applicationProgress");
-  const progress = portalApplicationProgress({
-    stages,
-    currentStageId: appRow.currentStageId,
-    status,
-    showStages: showStatus,
-    orgName,
-  }, tProgress);
-  const activities = synthesizeActivities(t, appRow, interviewsList);
-
-  // E-signature offer, if the recruiter sent one via the e-signature channel.
-  // `?signed=pending` is set as the DocuSeal completed_redirect_url after the
-  // signing ceremony — the webhook flips the offer status async.
+  // The offer, whatever channel it was sent through. For DocuSeal offers
+  // `?signed=pending` is set as the completed_redirect_url after the signing
+  // ceremony — the webhook flips the offer status async.
   const esignOffer = await getPortalApplicationOffer({
     applicationId: appRow.id,
     candidateId: session.candidateId,
     workspaceId: session.workspaceId,
   });
+  // The offer step stays hidden until an offer reaches the candidate.
+  const visibleStageId = candidateVisibleStageId({
+    stages,
+    currentStageId: appRow.currentStageId,
+    status,
+    offerShown: Boolean(esignOffer),
+  });
+  const tProgress = await getTranslations("labels.portal.applicationProgress");
+  const progress = portalApplicationProgress({
+    stages,
+    currentStageId: visibleStageId,
+    status,
+    showStages: showStatus,
+    orgName,
+  }, tProgress);
+  const activities = synthesizeActivities(t, (type) => interviewTypeTitle(tInterviews, type), appRow, interviewsList);
+
   const signedParam = searchParamsMap["signed"];
   const signedPending =
     (Array.isArray(signedParam) ? signedParam[0] : signedParam) === "pending" &&
@@ -208,7 +205,10 @@ export default async function ApplicationDetailPage({
     (i) => i.status === "scheduled" && i.scheduledAt > now,
   );
   const pastInterviews = interviewsList.filter(
-    (i) => i.status === "completed" || (i.status === "scheduled" && i.scheduledAt <= now),
+    (i) =>
+      i.status === "completed" ||
+      i.status === "no_show" ||
+      (i.status === "scheduled" && i.scheduledAt <= now),
   );
 
   const details = [
@@ -216,15 +216,15 @@ export default async function ApplicationDetailPage({
     { label: t("location"), value: appRow.jobLocation },
     {
       label: t("workplace"),
-      value: appRow.jobWorkplaceType ? workplaceLabel(t, appRow.jobWorkplaceType) : null,
+      value: appRow.jobWorkplaceType ? labels.workplaceType(appRow.jobWorkplaceType) : null,
     },
     {
       label: t("type"),
-      value: appRow.jobEmploymentType ? employmentLabel(t, appRow.jobEmploymentType) : null,
+      value: appRow.jobEmploymentType ? labels.employmentType(appRow.jobEmploymentType) : null,
     },
   ].filter((detail): detail is { label: string; value: string } => Boolean(detail.value));
   const meta = details.map((detail) => detail.value);
-  const toItem = (iv: (typeof interviewsList)[number]) => ({ ...iv, title: iv.title ?? formatEnumLabel(iv.type) });
+  const toItem = (iv: (typeof interviewsList)[number]) => ({ ...iv, title: iv.title ?? interviewTypeTitle(tInterviews, iv.type) });
   const company = orgName ?? t("companyFallback");
 
   return (
@@ -251,25 +251,16 @@ export default async function ApplicationDetailPage({
 
         {/* Where it stands: one status card with the plain-language summary. */}
         <section aria-labelledby="status-title" className="rounded-2xl border border-hairline bg-card p-5 sm:p-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <h2 id="status-title" className="text-[20px] font-semibold tracking-tight text-near-ink">
-              {progress.headline}
-            </h2>
-            {progress.step && status === "active" ? (
-              <span className="text-[13px] tabular-nums text-soft-ink">
-                {t("stepOf", { step: progress.step, total: progress.total })}
-              </span>
-            ) : null}
-          </div>
-          <p className="mt-1.5 max-w-2xl text-[14px] leading-6 text-soft-ink">{progress.body}</p>
-          {stages.length > 0 ? (
-            <PortalStageProgress
-              stages={stages}
-              currentStageId={appRow.currentStageId}
-              status={status}
-              className="mt-5"
-            />
-          ) : null}
+          <h2 id="status-title" className="text-heading font-semibold text-near-ink">
+            {progress.headline}
+          </h2>
+          <p className="mt-1 max-w-2xl text-body text-soft-ink">{progress.body}</p>
+          <PortalStageProgress
+            steps={progress.steps}
+            currentIndex={progress.currentIndex}
+            status={status}
+            className="mt-5"
+          />
         </section>
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -279,12 +270,19 @@ export default async function ApplicationDetailPage({
                 applicationId={appRow.id}
                 offer={{
                   id: esignOffer.id,
-                  // The query filters status to sent/accepted/declined (inArray);
-                  // drizzle still infers the full enum, so narrow here.
-                  status: esignOffer.status as "sent" | "accepted" | "declined",
+                  // The query filters status to sent/accepted/declined/expired
+                  // (inArray); drizzle still infers the full enum, so narrow here.
+                  status: esignOffer.status as "sent" | "accepted" | "declined" | "expired",
                   title: esignOffer.title,
+                  signing: esignOffer.signing,
                   esignSubmissionId: esignOffer.esignSubmissionId,
                   expiresAt: esignOffer.expiresAt,
+                  salaryAmount: esignOffer.salaryAmount,
+                  currency: esignOffer.currency,
+                  salaryPeriod: esignOffer.salaryPeriod,
+                  equity: esignOffer.equity,
+                  startDate: esignOffer.startDate,
+                  notes: esignOffer.notes,
                 }}
                 isExpired={Boolean(esignOffer.expiresAt && esignOffer.expiresAt <= new Date())}
                 signedPending={signedPending}

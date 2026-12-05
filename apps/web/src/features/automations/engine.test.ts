@@ -251,6 +251,7 @@ function getActionHandlerImpl(type: string) {
 }
 vi.mock("./registry", () => ({
   getActionHandler: vi.fn(getActionHandlerImpl),
+  targetFromTrigger: () => ({}),
 }));
 vi.mock("./runtime/operational-policy", () => ({
   reserveExternalActionPolicy: policyMocks.reserveExternalActionPolicy,
@@ -263,6 +264,7 @@ vi.mock("./runtime/operational-policy", () => ({
 // is covered by runtime/workflow-permissions.test.ts; here it is a stub.
 const permissionMocks = vi.hoisted(() => ({
   held: ["candidates:edit", "candidates:move"] as string[],
+  scope: { ok: true } as { ok: true } | { ok: false; reason: string },
 }));
 vi.mock("./runtime/workflow-permissions", () => ({
   actorHasPermission: vi.fn(
@@ -271,6 +273,8 @@ vi.mock("./runtime/workflow-permissions", () => ({
         ? { ok: true }
         : { ok: false, reason: `Workflow creator lacks the \`${permission}\` permission.` },
   ),
+  actorCanActOnRecords: vi.fn(async () => permissionMocks.scope),
+  recordIdsFromConfig: () => ({}),
 }));
 vi.mock("@/features/workspaces/context", () => ({ getWorkspaceContext: vi.fn() }));
 
@@ -345,6 +349,31 @@ describe("workflow engine — end-to-end", () => {
       }),
     );
     permissionMocks.held = ["candidates:edit", "candidates:move"];
+    permissionMocks.scope = { ok: true };
+  });
+
+  it("refuses every action on a record outside the creator's role scope, before the handler runs", async () => {
+    permissionMocks.scope = {
+      ok: false,
+      reason: "Workflow creator's role is not allowed to act on this application.",
+    };
+    const handler = getActionHandlerImpl("add_note");
+    vi.mocked(getActionHandler).mockReturnValue(handler as never);
+    setDefinition({
+      conditions: [],
+      actions: [{ type: "add_note", config: { body: "private" } }],
+    });
+    vi.mocked(loadConditionContext).mockResolvedValue(ctxWith({ experienceYears: 1 }));
+
+    const outcome = await runWorkflow("run-1");
+
+    expect(outcome.status).toBe("failed");
+    expect(handler?.run).not.toHaveBeenCalled();
+    expect(dbState.steps[0]).toMatchObject({
+      actionType: "add_note",
+      status: "failed",
+      errorCode: "actor_out_of_scope",
+    });
   });
 
   it("skips the run when conditions do not match (records no steps)", async () => {

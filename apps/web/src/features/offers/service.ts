@@ -1,8 +1,6 @@
 import "server-only";
 
-import { getTranslations } from "@/i18n/server";
-
-import { and, desc, eq, exists, getTableColumns, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, isNull, lt, or, sql } from "drizzle-orm";
 
 import { ApiError, type Cursor } from "@harly/api";
 import {
@@ -10,47 +8,43 @@ import {
   applications,
   candidates,
   db,
-  emailOutbox,
   jobs,
+  offerApprovals,
   offers,
-  signatureEnvelopes,
+  workflowDocumentTemplates,
   type Offer,
 } from "@harly/db";
-// NOTE: `organization` no longer imported directly — `getOfferRecipient` in
-// ./core owns the candidates ⨝ organization join so both layers share it.
 
 import {
-  enqueueEmailOutbox,
-  processEmailOutbox,
-} from "@/lib/email/outbox-processor";
-import { offerSendOutcomeMessage } from "@/lib/email/delivery-warning";
-import { offerEmailDedupeKey, offerExtendedEmailDedupeKey } from "@/lib/email/dedupe-keys";
-import { emitWebhookEvent } from "@/server/webhooks/emit";
-import {
-  publishPersistedDomainEvents,
-} from "@/server/events/emit";
-import { applyOfferDecision, OfferDecisionError } from "./decision";
+  cancelOfferApproval,
+  decideOfferApproval,
+  OfferApprovalError,
+  requestOfferApproval,
+} from "./approval";
 import {
   assertOfferTerms,
-  getOfferRecipient,
-  offerHasExpired,
-  serializeOfferTermsSnapshot,
-  snapshotOfferTerms,
+  getWorkspaceTimeZone,
+  hashOfferTerms,
+  normalizeCurrencyCode,
   type OfferTerms,
 } from "./core";
+import { extendOfferDeadline, OfferDeadlineError } from "./deadlines";
+import { OfferDecisionError } from "./decision";
 import {
-  revokeOfferSigning,
-  createOfferEnvelope,
-} from "@/lib/esign/offer-signing";
-import {
-  ensureNativeOfferEnvelope,
-  getOrCreateNativeOfferDocument,
-} from "@/lib/esign/native/offer-signing";
-import { isSignableNativeFieldsSnapshot } from "@/lib/esign/native/fields";
-import { getWorkspaceEsignStatus } from "@/lib/esign/config";
-import {
-  publishSiblingWithdrawals,
-} from "./withdraw-siblings";
+  decideOfferNow,
+  getOfferRecord,
+  hasSendInFlight,
+  OfferLifecycleError,
+  sendOfferNow,
+  withdrawOfferNow,
+  type OfferRecord,
+} from "./lifecycle";
+import { hasPendingApproval } from "./approval-policy";
+import { deriveApproval, type DerivedApproval } from "./approval-state";
+import { type OfferDeclineReasonCode } from "./shared";
+import { offerCreationBlockInTx, OFFER_STAGE_REQUIRED_MESSAGE } from "./creation-gate";
+import { discardOfferLetter } from "@/lib/esign/offer-cycle";
+import { jobInScopeSql, type ActorAccess } from "@/features/workspaces/actor-access";
 
 /** Workspace-scoped offer service for REST API. Never reads session state. */
 
@@ -63,28 +57,58 @@ export type OfferApiInput = {
   startDate: Date | null;
   expiresAt: Date | null;
   notes: string | null;
+  /** Workspace document template the letter is rendered from. */
+  letterTemplateId?: string | null;
+  /** The closed offer this one replaces when an offer is re-issued. */
+  supersedesOfferId?: string | null;
 };
 
-export function serializeOffer(offer: Offer) {
-  return {
-    id: offer.id,
-    applicationId: offer.applicationId,
-    candidateId: offer.candidateId,
-    jobId: offer.jobId,
-    status: offer.status,
-    title: offer.title,
-    salaryAmount: offer.salaryAmount,
-    currency: offer.currency,
-    salaryPeriod: offer.salaryPeriod,
-    equity: offer.equity,
-    startDate: offer.startDate?.toISOString() ?? null,
-    expiresAt: offer.expiresAt?.toISOString() ?? null,
-    notes: offer.notes,
-    createdById: offer.createdById,
-    decidedAt: offer.decidedAt?.toISOString() ?? null,
-    createdAt: offer.createdAt.toISOString(),
-    updatedAt: offer.updatedAt.toISOString(),
-  };
+import { persistOfferEvent, publishOfferEvents } from "./events";
+import { serializeOffer } from "./serialize";
+
+export { serializeOffer };
+
+/** Approval state derived for each offer from its latest approval round. */
+async function loadApprovalStates(rows: readonly Offer[]) {
+  const states = new Map<string, DerivedApproval>();
+  if (rows.length === 0) return states;
+  const rounds = await db
+    .select({ offerId: offerApprovals.offerId, status: offerApprovals.status })
+    .from(offerApprovals)
+    .where(inArray(offerApprovals.offerId, rows.map((row) => row.id)))
+    .orderBy(desc(offerApprovals.createdAt));
+  const latest = new Map<string, "pending" | "approved" | "rejected" | "cancelled">();
+  for (const round of rounds) {
+    if (!latest.has(round.offerId)) latest.set(round.offerId, round.status as "pending" | "approved" | "rejected" | "cancelled");
+  }
+  for (const row of rows) {
+    states.set(
+      row.id,
+      deriveApproval({
+        latestRoundStatus: latest.get(row.id) ?? null,
+        approvedTermsHash: row.approvedTermsHash,
+        termsHash: hashOfferTerms(row),
+      }),
+    );
+  }
+  return states;
+}
+
+/** `serializeOffer` plus the derived `approvalStatus` and `termsApproved`. */
+export async function serializeOfferWithApproval(offer: Offer) {
+  const states = await loadApprovalStates([offer]);
+  return { ...serializeOffer(offer), ...states.get(offer.id)! };
+}
+
+/** The derived approval state of one offer (for the MCP). */
+export async function getOfferApprovalState(workspaceId: string, offerId: string) {
+  const offer = await getOfferForApi({ workspaceId, offerId });
+  return (await loadApprovalStates([offer])).get(offer.id)!;
+}
+
+export async function serializeOffersWithApproval(rows: readonly Offer[]) {
+  const states = await loadApprovalStates(rows);
+  return rows.map((row) => ({ ...serializeOffer(row), ...states.get(row.id)! }));
 }
 
 function cursorWhere(cursor: Cursor | null) {
@@ -96,13 +120,81 @@ function cursorWhere(cursor: Cursor | null) {
   );
 }
 
-function assertOfferTermsOrThrow(values: OfferTerms) {
-  const result = assertOfferTerms(values);
+async function assertOfferTermsOrThrow(workspaceId: string, values: OfferTerms) {
+  const result = assertOfferTerms(values, {
+    timeZone: await getWorkspaceTimeZone(workspaceId),
+  });
   if (!result.ok) throw ApiError.unprocessable(result.message);
+}
+
+/** Map a lifecycle refusal to the API error with the same meaning. */
+function lifecycleApiError(error: OfferLifecycleError): ApiError {
+  switch (error.code) {
+    case "offerNotFound":
+      return ApiError.notFound("Offer not found.");
+    case "candidateNoEmail":
+      return ApiError.unprocessable("The candidate does not have an email address.");
+    case "deliveryFailed":
+      return ApiError.internal(error.detail ?? "The offer email could not be delivered.");
+    case "notDraft":
+      return ApiError.conflict("Only draft offers can be sent.");
+    case "notSent":
+      return ApiError.conflict("Only sent offers can be decided.");
+    case "expired":
+      return ApiError.conflict("This offer has expired and can no longer be sent.");
+    case "applicationNotActive":
+    case "applicationNotFound":
+      return ApiError.conflict("Only active applications can receive an offer.");
+    case "signingSetupFailed":
+      return ApiError.conflict(
+        "Could not create the signature request. Check the DocuSeal connection and try again.",
+      );
+    case "letterFailed":
+      return ApiError.conflict("Could not prepare the offer letter for signing.");
+    case "signatureFieldRequired":
+      return ApiError.conflict(
+        "Place at least one required signature field before sending the offer.",
+      );
+    case "approvalRequired":
+      return ApiError.conflict(
+        "This workspace requires approval for the current terms before an offer can be sent.",
+      );
+    case "approvalPending":
+      return ApiError.conflict("This offer is waiting for approval.");
+    case "cannotWithdraw":
+      return ApiError.conflict("This offer can no longer be withdrawn.");
+    case "offerChanged":
+      return ApiError.conflict("Offer changed. Refresh and try again.");
+  }
+}
+
+function approvalApiError(error: OfferApprovalError): ApiError {
+  switch (error.code) {
+    case "offerNotFound":
+      return ApiError.notFound("Offer not found.");
+    case "notApprover":
+      return ApiError.forbidden("Approving offers needs the offers:approve permission.");
+    case "selfApproval":
+      return ApiError.conflict("You cannot approve or reject your own approval request.");
+    case "commentRequired":
+      return ApiError.unprocessable("A comment is required to reject an offer.");
+    case "notRequired":
+      return ApiError.conflict("This workspace does not require offer approval.");
+    case "expired":
+      return ApiError.conflict("This offer's respond-by date has passed.");
+    case "notDraft":
+      return ApiError.conflict("Only draft offers can be sent for approval.");
+    case "notPending":
+      return ApiError.conflict("This offer has no pending approval request.");
+    default:
+      return ApiError.conflict("Offer changed. Refresh and try again.");
+  }
 }
 
 export async function listOffersForApi(input: {
   workspaceId: string;
+  /** The member the key acts as; records outside their role scope are left out. */
+  viewer: ActorAccess;
   candidateId?: string;
   applicationId?: string;
   status?: Offer["status"];
@@ -115,6 +207,7 @@ export async function listOffersForApi(input: {
     .where(
       and(
         eq(offers.workspaceId, input.workspaceId),
+        jobInScopeSql(input.viewer, offers.jobId),
         exists(
           db
             .select({ id: candidates.id })
@@ -170,60 +263,26 @@ export async function getOfferForApi(input: {
   workspaceId: string;
   offerId: string;
   database?: typeof db;
-}): Promise<Offer & { updatedAtVersion: string }> {
-  const database = input.database ?? db;
-  const [offer] = await database
-    .select({
-      ...getTableColumns(offers),
-      updatedAtVersion: sql<string>`${offers.updatedAt}::text`,
-    })
-    .from(offers)
+}): Promise<OfferRecord> {
+  const offer = await getOfferRecord(input.workspaceId, input.offerId, input.database ?? db);
+  if (!offer) throw ApiError.notFound("Offer not found.");
+  return offer;
+}
+
+async function assertLetterTemplate(workspaceId: string, templateId: string | null | undefined) {
+  if (!templateId) return;
+  const [row] = await db
+    .select({ id: workflowDocumentTemplates.id })
+    .from(workflowDocumentTemplates)
     .where(
       and(
-        eq(offers.workspaceId, input.workspaceId),
-        eq(offers.id, input.offerId),
-        exists(
-          database
-            .select({ id: candidates.id })
-            .from(candidates)
-            .where(
-              and(
-                eq(candidates.id, offers.candidateId),
-                eq(candidates.workspaceId, input.workspaceId),
-                isNull(candidates.deletedAt),
-              ),
-            ),
-        ),
-        exists(
-          database
-            .select({ id: jobs.id })
-            .from(jobs)
-            .where(
-              and(
-                eq(jobs.id, offers.jobId),
-                eq(jobs.workspaceId, input.workspaceId),
-                isNull(jobs.deletedAt),
-              ),
-            ),
-        ),
-        exists(
-          database
-            .select({ id: applications.id })
-            .from(applications)
-            .where(
-              and(
-                eq(applications.id, offers.applicationId),
-                eq(applications.workspaceId, input.workspaceId),
-                eq(applications.candidateId, offers.candidateId),
-                eq(applications.jobId, offers.jobId),
-              ),
-            ),
-        ),
+        eq(workflowDocumentTemplates.workspaceId, workspaceId),
+        eq(workflowDocumentTemplates.id, templateId),
+        isNull(workflowDocumentTemplates.archivedAt),
       ),
     )
     .limit(1);
-  if (!offer) throw ApiError.notFound("Offer not found.");
-  return offer;
+  if (!row) throw ApiError.unprocessable("letterTemplateId is not an active document template.");
 }
 
 export async function createOfferForApi(input: {
@@ -234,7 +293,10 @@ export async function createOfferForApi(input: {
   workflowEffectId?: string;
   database?: typeof db;
 }): Promise<Offer> {
-  assertOfferTermsOrThrow(input.values);
+  const currency = normalizeCurrencyCode(input.values.currency);
+  const values = { ...input.values, currency };
+  await assertOfferTermsOrThrow(input.workspaceId, values);
+  await assertLetterTemplate(input.workspaceId, values.letterTemplateId);
   const database = input.database ?? db;
 
   const created = await database.transaction(async (tx) => {
@@ -247,13 +309,14 @@ export async function createOfferForApi(input: {
           eq(offers.workflowEffectId, input.workflowEffectId),
         ))
         .limit(1);
-      if (existing) return existing;
+      if (existing) return { offer: existing, createdEvent: null };
     }
     const [application] = await tx
       .select({
         id: applications.id,
         candidateId: applications.candidateId,
         jobId: applications.jobId,
+        currentStageId: applications.currentStageId,
         status: applications.status,
       })
       .from(applications)
@@ -290,26 +353,48 @@ export async function createOfferForApi(input: {
       .for("update")
       .limit(1);
     if (!application) throw ApiError.notFound("Application not found.");
-    if (application.status !== "active") {
-      throw ApiError.conflict("Only active applications can receive an offer.");
+
+    // Active, at the Offer step, and no draft or sent offer yet.
+    const gate = await offerCreationBlockInTx(tx, {
+      workspaceId: input.workspaceId,
+      application,
+    });
+    if (gate.block === "applicationClosed") {
+      throw new ApiError("conflict", "Only active applications can receive an offer.", {
+        code: "application_not_active",
+      });
+    }
+    if (gate.block === "beforeOfferStage") {
+      throw new ApiError("conflict", OFFER_STAGE_REQUIRED_MESSAGE, {
+        code: "offer_stage_required",
+      });
+    }
+    if (gate.block === "openOfferExists") {
+      throw new ApiError(
+        "conflict",
+        `An active offer (${gate.openOfferStatus}) already exists for this application.`,
+        { code: "offer_already_open" },
+      );
     }
 
-    const [existingActiveOffer] = await tx
-      .select({ id: offers.id, status: offers.status })
-      .from(offers)
-      .where(
-        and(
-          eq(offers.workspaceId, input.workspaceId),
-          eq(offers.applicationId, application.id),
-          or(eq(offers.status, "draft"), eq(offers.status, "sent")),
-        ),
-      )
-      .limit(1);
-
-    if (existingActiveOffer) {
-      throw ApiError.conflict(
-        `An active offer (${existingActiveOffer.status}) already exists for this application.`,
-      );
+    if (values.supersedesOfferId) {
+      const [previous] = await tx
+        .select({ id: offers.id })
+        .from(offers)
+        .where(
+          and(
+            eq(offers.workspaceId, input.workspaceId),
+            eq(offers.id, values.supersedesOfferId),
+            eq(offers.applicationId, application.id),
+            inArray(offers.status, ["declined", "expired", "withdrawn"]),
+          ),
+        )
+        .limit(1);
+      if (!previous) {
+        throw ApiError.unprocessable(
+          "supersedesOfferId must be a declined, expired or withdrawn offer of the same application.",
+        );
+      }
     }
 
     const [offer] = await tx
@@ -320,7 +405,7 @@ export async function createOfferForApi(input: {
         candidateId: application.candidateId,
         jobId: application.jobId,
         status: "draft",
-        ...input.values,
+        ...values,
         createdById: input.actorUserId,
         workflowEffectId: input.workflowEffectId ?? null,
       })
@@ -334,10 +419,15 @@ export async function createOfferForApi(input: {
       type: "offer.created",
       metadata: { title: offer.title },
     });
-    return offer;
+    const createdEvent = await persistOfferEvent(tx, "offer.created", offer, {
+      actorUserId: input.actorUserId,
+    });
+    return { offer, createdEvent };
   });
 
-  return created;
+  // A replayed workflow effect returns the offer it already made, and its event.
+  if (created.createdEvent) await publishOfferEvents([created.createdEvent]);
+  return created.offer;
 }
 
 export async function updateOfferForApi(input: {
@@ -346,28 +436,22 @@ export async function updateOfferForApi(input: {
   values: Partial<OfferApiInput>;
 }): Promise<Offer> {
   const existing = await getOfferForApi(input);
+  if (await hasPendingApproval(input.workspaceId, existing.id)) {
+    throw ApiError.conflict(
+      "This offer is waiting for approval. Cancel the approval request before editing it.",
+    );
+  }
   if (existing.status !== "draft") {
     throw ApiError.conflict("Only draft offers can be edited.");
   }
-
-  const [inFlightSend] = await db
-    .select({ id: emailOutbox.id })
-    .from(emailOutbox)
-    .where(
-      and(
-        eq(emailOutbox.workspaceId, input.workspaceId),
-        eq(emailOutbox.kind, "offer.extended"),
-        or(eq(emailOutbox.status, "pending"), eq(emailOutbox.status, "processing")),
-        sql`${emailOutbox.payload}->>'offerId' = ${existing.id}`,
-      ),
-    )
-    .limit(1);
-  if (inFlightSend) {
+  if (await hasSendInFlight(input.workspaceId, existing.id)) {
     throw ApiError.conflict("This offer is being sent. Wait for delivery before editing its terms.");
   }
 
-  const values = { ...existing, ...input.values };
-  assertOfferTermsOrThrow(values);
+  const merged = { ...existing, ...input.values };
+  const values = { ...merged, currency: normalizeCurrencyCode(merged.currency) };
+  await assertOfferTermsOrThrow(input.workspaceId, values);
+  await assertLetterTemplate(input.workspaceId, values.letterTemplateId);
   const [updated] = await db
     .update(offers)
     .set({
@@ -379,6 +463,7 @@ export async function updateOfferForApi(input: {
       startDate: values.startDate,
       expiresAt: values.expiresAt,
       notes: values.notes,
+      letterTemplateId: values.letterTemplateId,
       updatedAt: new Date(),
     })
     .where(
@@ -391,10 +476,20 @@ export async function updateOfferForApi(input: {
     )
     .returning();
   if (!updated) throw ApiError.conflict("Offer changed while you were editing it. Refresh and try again.");
+
+  // A letter or signature request built from the old terms must not outlive
+  // the edit: the next send regenerates it.
+  if (existing.letterTermsHash && existing.letterTermsHash !== hashOfferTerms(updated)) {
+    await discardOfferLetter({
+      workspaceId: input.workspaceId,
+      offerId: existing.id,
+      reason: "terms_changed",
+    });
+  }
   return updated;
 }
 
-/** Queue durable offer email; only outbox processor may set status `sent`. */
+/** draft -> sent through the same service as the dashboard. */
 export async function sendOfferForApi(input: {
   workspaceId: string;
   actorUserId: string;
@@ -402,280 +497,119 @@ export async function sendOfferForApi(input: {
   workflowEffectId?: string;
   database?: typeof db;
 }): Promise<Offer> {
-  const database = input.database ?? db;
-  const offer = await getOfferForApi({ ...input, database });
-  if (offer.status !== "draft") {
-    throw ApiError.conflict("Only draft offers can be sent.");
+  try {
+    const sent = await sendOfferNow(input);
+    return sent.offer;
+  } catch (error) {
+    if (error instanceof OfferLifecycleError) throw lifecycleApiError(error);
+    throw error;
   }
-  if (offerHasExpired(offer.expiresAt)) {
-    throw ApiError.conflict(
-      "This offer has expired and can no longer be sent.",
-    );
-  }
-
-  const [application] = await database
-    .select({ status: applications.status })
-    .from(applications)
-    .where(
-      and(
-        eq(applications.workspaceId, input.workspaceId),
-        eq(applications.id, offer.applicationId),
-      ),
-    )
-    .limit(1);
-  if (!application || application.status !== "active") {
-    throw ApiError.conflict("Only active applications can receive an offer.");
-  }
-
-  const [candidate] = await database
-    .select({ email: candidates.email })
-    .from(candidates)
-    .where(
-      and(
-        eq(candidates.workspaceId, input.workspaceId),
-        eq(candidates.id, offer.candidateId),
-        isNull(candidates.deletedAt),
-      ),
-    )
-    .limit(1);
-  if (!candidate?.email) {
-    throw ApiError.unprocessable(
-      "The candidate does not have an email address.",
-    );
-  }
-
-  const esignStatus = await getWorkspaceEsignStatus(input.workspaceId);
-  if (esignStatus.offerSignatureChannel === "esign") {
-    try {
-      await createOfferEnvelope({ workspaceId: input.workspaceId, offer });
-    } catch {
-      throw ApiError.conflict(
-        "Could not create the signature request. Check the DocuSeal connection and try again.",
-      );
-    }
-  } else if (esignStatus.offerSignatureChannel === "native") {
-    const prepared = await getOrCreateNativeOfferDocument({
-      workspaceId: input.workspaceId,
-      offer,
-    });
-    if (!prepared || !isSignableNativeFieldsSnapshot(prepared.fieldsSnapshot)) {
-      throw ApiError.conflict(
-        "Place at least one required signature field before sending the offer.",
-      );
-    }
-    await ensureNativeOfferEnvelope({
-      workspaceId: input.workspaceId,
-      offer,
-      documentId: prepared.documentId,
-      fieldsSnapshot: prepared.fieldsSnapshot,
-    });
-  }
-
-  // Keyed by the workflow effect when there is one, otherwise by the offer and
-  // its terms, so a double send (double-click, retry, AI agent) reuses the same
-  // outbox row instead of creating duplicates and double-counting deliveries /
-  // offer.sent events.
-  const outboxId = await enqueueEmailOutbox(
-    input.workspaceId,
-    "offer.extended",
-    {
-      offerId: offer.id,
-      actorId: input.actorUserId,
-      terms: serializeOfferTermsSnapshot(snapshotOfferTerms(offer)),
-    },
-    input.workflowEffectId ??
-      offerExtendedEmailDedupeKey({
-        offerId: offer.id,
-        terms: serializeOfferTermsSnapshot(snapshotOfferTerms(offer)),
-      }),
-    input.actorUserId,
-    database,
-    { resetTerminal: true },
-  );
-
-  await processEmailOutbox({ ids: [outboxId], database });
-  const [delivery] = await database
-    .select({ status: emailOutbox.status })
-    .from(emailOutbox)
-    .where(eq(emailOutbox.id, outboxId))
-    .limit(1);
-  if (delivery?.status !== "sent") {
-    throw ApiError.internal(offerSendOutcomeMessage(delivery?.status ?? "missing", await getTranslations("server.emailDelivery")));
-  }
-  return getOfferForApi({ ...input, database });
 }
 
+/** sent -> accepted | declined, with the same rules as the dashboard. */
 export async function decideOfferForApi(input: {
   workspaceId: string;
   actorUserId: string;
   offerId: string;
   decision: "accepted" | "declined";
+  declineReasonCode?: OfferDeclineReasonCode | null;
+  declineReason?: string | null;
 }): Promise<Offer> {
-  const offer = await getOfferForApi(input);
-  if (offer.status !== "sent") {
-    throw ApiError.conflict("Only sent offers can be decided.");
-  }
-  if (offerHasExpired(offer.expiresAt)) {
-    throw ApiError.conflict(
-      "This offer has expired and can no longer be decided.",
-    );
-  }
-
-  // Shared with the dashboard action: see ./decision for the rules.
-  const decided = await db
-    .transaction((tx) =>
-      applyOfferDecision(tx, {
-        workspaceId: input.workspaceId,
-        actorUserId: input.actorUserId,
-        offer,
-        decision: input.decision,
-      }),
-    )
-    .catch((error: unknown) => {
-      if (error instanceof OfferDecisionError) {
-        switch (error.code) {
-          case "offerChanged":
-            throw ApiError.conflict("Only sent offers can be decided.");
-          case "applicationNotFound":
-            throw ApiError.notFound("Application not found.");
-          default:
-            throw ApiError.conflict(
-              "This application is no longer active. Refresh and try again.",
-            );
-        }
+  try {
+    const decided = await decideOfferNow({ ...input, source: "api" });
+    return decided.offer;
+  } catch (error) {
+    if (error instanceof OfferLifecycleError) throw lifecycleApiError(error);
+    if (error instanceof OfferDecisionError) {
+      switch (error.code) {
+        case "offerChanged":
+          throw ApiError.conflict("Only sent offers can be decided.");
+        case "offerExpired":
+          throw ApiError.conflict("This offer has expired and can no longer be accepted.");
+        case "applicationNotFound":
+          throw ApiError.notFound("Application not found.");
+        default:
+          throw ApiError.conflict("This application is no longer active. Refresh and try again.");
       }
-      throw error;
-    });
-  const siblingWithdrawals = decided.siblingWithdrawals;
-
-  await publishSiblingWithdrawals({
-    workspaceId: input.workspaceId,
-    actorUserId: input.actorUserId,
-    withdrawals: siblingWithdrawals,
-  });
-  if (decided.hiredEvent) {
-    await publishPersistedDomainEvents([decided.hiredEvent]);
-    await emitWebhookEvent(input.workspaceId, "application.hired", {
-      application: { id: offer.applicationId, jobId: offer.jobId },
-      candidate: { id: offer.candidateId },
-      offer: { id: offer.id, title: offer.title },
-      eventId: decided.hiredEvent.eventId,
-    }, { actorId: input.actorUserId, skipDomainEvent: true, eventId: decided.hiredEvent.eventId });
+    }
+    throw error;
   }
-  return decided.offer;
 }
 
+/** draft | sent -> withdrawn. */
 export async function withdrawOfferForApi(input: {
   workspaceId: string;
   actorUserId: string;
   offerId: string;
 }): Promise<Offer> {
-  const offer = await getOfferForApi(input);
-  if (offer.status !== "draft" && offer.status !== "sent") {
-    throw ApiError.conflict("This offer can no longer be withdrawn.");
+  try {
+    return (await withdrawOfferNow(input)).offer;
+  } catch (error) {
+    if (error instanceof OfferLifecycleError) throw lifecycleApiError(error);
+    throw error;
   }
+}
 
-  const withdrawn = await db.transaction(async (tx) => {
-    const [lockedOffer] = await tx
-      .select({
-        status: offers.status,
-        esignSubmissionId: offers.esignSubmissionId,
-        signatureEnvelopeRefId: offers.signatureEnvelopeRefId,
-      })
-      .from(offers)
-      .where(
-        and(
-          eq(offers.workspaceId, input.workspaceId),
-          eq(offers.id, offer.id),
-        ),
-      )
-      .for("update")
-      .limit(1);
-    if (!lockedOffer || (lockedOffer.status !== "draft" && lockedOffer.status !== "sent")) {
-      throw ApiError.conflict("This offer can no longer be withdrawn.");
-    }
-
-    // Keep the offer row locked while revoking the provider ceremony. A
-    // concurrent completion webhook may read the old state, but its
-    // conditional offer transition will wait for this transaction and then
-    // observe `withdrawn`.
-    if (lockedOffer.status === "sent") {
-      const archived = await revokeOfferSigning({
-        workspaceId: input.workspaceId,
-        esignSubmissionId: lockedOffer.esignSubmissionId,
-      });
-      if (!archived) {
-        throw ApiError.conflict(
-          "The signature request could not be revoked. The offer remains active.",
-        );
-      }
-    }
-
-    const [updated] = await tx
-      .update(offers)
-      .set({
-        status: "withdrawn",
-        decidedAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          eq(offers.workspaceId, input.workspaceId),
-          eq(offers.id, offer.id),
-          or(eq(offers.status, "draft"), eq(offers.status, "sent")),
-        ),
-      )
-      .returning();
-    if (!updated)
-      throw ApiError.conflict("This offer can no longer be withdrawn.");
-
-    if (lockedOffer.signatureEnvelopeRefId) {
-      await tx
-        .update(signatureEnvelopes)
-        .set({
-          status: "voided",
-          voidedAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(signatureEnvelopes.workspaceId, input.workspaceId),
-            eq(signatureEnvelopes.id, lockedOffer.signatureEnvelopeRefId),
-          ),
-        );
-    }
-
-    await tx.insert(activityEvents).values({
-      workspaceId: input.workspaceId,
-      actorId: input.actorUserId,
-      entityType: "application",
-      entityId: offer.applicationId,
-      type: "offer.withdrawn",
-      metadata: { title: offer.title },
-    });
-    return updated;
-  });
-
-  if (offer.status === "sent") {
-    const recipient = await getOfferRecipient(
-      input.workspaceId,
-      offer.candidateId,
-    );
-    if (recipient?.email) {
-      const id = await enqueueEmailOutbox(
-        input.workspaceId,
-        "offer.withdrawn",
-        {
-          candidateEmail: recipient.email,
-          candidateName: recipient.firstName,
-          companyName: recipient.companyName,
-          jobTitle: offer.title,
-        },
-        offerEmailDedupeKey({ offerId: offer.id, kind: "withdrawn" }),
-      );
-      await processEmailOutbox({ ids: [id], workspaceId: input.workspaceId });
-    }
+/** Ask for approval of a draft. */
+export async function requestOfferApprovalForApi(input: {
+  workspaceId: string;
+  actorUserId: string;
+  offerId: string;
+  note?: string | null;
+}): Promise<Offer> {
+  try {
+    await requestOfferApproval(input);
+  } catch (error) {
+    if (error instanceof OfferApprovalError) throw approvalApiError(error);
+    throw error;
   }
+  return getOfferForApi(input);
+}
 
-  return withdrawn;
+/** Approve or reject the pending request (the actor needs `offers:approve`). */
+export async function decideOfferApprovalForApi(input: {
+  workspaceId: string;
+  actorUserId: string;
+  offerId: string;
+  decision: "approve" | "reject";
+  comment?: string | null;
+}): Promise<Offer> {
+  try {
+    await decideOfferApproval(input);
+  } catch (error) {
+    if (error instanceof OfferApprovalError) throw approvalApiError(error);
+    throw error;
+  }
+  return getOfferForApi(input);
+}
+
+/** Take a pending approval request back. */
+export async function cancelOfferApprovalForApi(input: {
+  workspaceId: string;
+  actorUserId: string;
+  offerId: string;
+}): Promise<Offer> {
+  try {
+    await cancelOfferApproval(input);
+  } catch (error) {
+    if (error instanceof OfferApprovalError) throw approvalApiError(error);
+    throw error;
+  }
+  return getOfferForApi(input);
+}
+
+/** Move the respond-by date of a sent or just-expired offer. */
+export async function extendOfferDeadlineForApi(input: {
+  workspaceId: string;
+  actorUserId: string;
+  offerId: string;
+  expiresAt: Date;
+}): Promise<Offer> {
+  try {
+    return await extendOfferDeadline(input);
+  } catch (error) {
+    if (error instanceof OfferLifecycleError) throw lifecycleApiError(error);
+    if (error instanceof OfferDeadlineError) throw ApiError.unprocessable(error.message);
+    throw error;
+  }
 }

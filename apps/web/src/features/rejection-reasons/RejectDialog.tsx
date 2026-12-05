@@ -25,9 +25,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SettingRow } from "@/components/ui/setting-row";
+import { SubjectRow } from "@/components/ui/subject-row";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { rejectApplicationsAction } from "@/features/candidates/actions";
+import { RejectionEmailDelayField } from "@/features/email-outbox/RejectionEmailDelayField";
+import { useAdvanceAfterDecision } from "@/features/candidates/queue-navigation-context";
+import { useUndoRejection } from "@/features/candidates/use-application-decisions";
 import {
   getRejectDialogDataAction,
   previewRejectionEmailAction,
@@ -40,6 +44,7 @@ import {
   type RejectionDecision,
   type RejectionEmailPreview,
 } from "@/features/rejection-reasons/shared";
+import type { RejectionEmailDelayHours } from "@/lib/email/rejection-delay";
 import { cn } from "@/lib/utils";
 
 export type { RejectTarget };
@@ -114,6 +119,8 @@ function RejectDialogBody({
   const t = useTranslations("features.rejectionReasons.rejectDialog");
   const tCopy = useTranslations("labels.rejectionReasons.dialogCopy");
   const router = useRouter();
+  const advance = useAdvanceAfterDecision();
+  const undoRejection = useUndoRejection();
   const ids = useId();
   const copy = rejectDialogCopy(tCopy, targets);
   const bulk = targets.length > 1;
@@ -125,6 +132,7 @@ function RejectDialogBody({
   const [note, setNote] = useState("");
   const [sendEmail, setSendEmail] = useState(true);
   const [templateId, setTemplateId] = useState<string | null>(null);
+  const [emailDelayHours, setEmailDelayHours] = useState<RejectionEmailDelayHours>(0);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previews, setPreviews] = useState<
     Record<string, RejectionEmailPreview | { error: string }>
@@ -186,6 +194,7 @@ function RejectDialogBody({
               selectedTemplate === BUILT_IN_REJECTION_TEMPLATE
                 ? null
                 : selectedTemplate,
+            ...(emailDelayHours > 0 ? { emailDelayHours } : {}),
           }
         : {}),
     };
@@ -203,18 +212,26 @@ function RejectDialogBody({
         setSubmitError(result.error ?? t("rejectFallback"));
         return;
       }
+      const message = sendEmail
+        ? copy.successMessage
+        : t("successWithoutEmail", { message: copy.successMessage });
+      // In the review queue a rejection is a decision: go on to the next item.
+      // Everywhere else it refreshes in place (what `advance` does when it does
+      // not navigate) and offers an Undo that reactivates without an email.
+      const advanced = bulk
+        ? false
+        : advance(first.applicationId, (name) => t("rejectedName", { name }));
+      if (bulk) (router as { refresh?: () => void }).refresh?.();
       if (result.emailWarning) {
         toast.warning(
           t("successWithWarning", { message: copy.successMessage, warning: result.emailWarning }),
         );
-      } else {
-        toast.success(
-          sendEmail
-            ? copy.successMessage
-            : t("successWithoutEmail", { message: copy.successMessage }),
+      } else if (!advanced) {
+        undoRejection(
+          targets.map((target) => target.applicationId),
+          message,
         );
       }
-      (router as { refresh?: () => void }).refresh?.();
       onDone();
     });
   }
@@ -231,6 +248,8 @@ function RejectDialogBody({
           {t("description")}
         </DialogDescription>
       </DialogHeader>
+
+      {bulk ? null : <SubjectRow name={first.candidateName} avatarUrl={first.avatarUrl} jobTitle={first.jobTitle} />}
 
       {loadError ? <Callout tone="danger">{loadError}</Callout> : null}
 
@@ -339,6 +358,12 @@ function RejectDialogBody({
                     </SelectContent>
                   </Select>
                 </div>
+
+                <RejectionEmailDelayField
+                  value={emailDelayHours}
+                  onChange={setEmailDelayHours}
+                  disabled={isPending}
+                />
 
                 <button
                   type="button"

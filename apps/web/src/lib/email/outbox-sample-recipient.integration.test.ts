@@ -46,6 +46,7 @@ describe.skipIf(!runPipelineIntegration)("sample recipients never reach the prov
       {
         type: "stage",
         eventId: "sample-move-1",
+        stageId: "00000000-0000-4000-8000-000000000002",
         applicationId: "00000000-0000-4000-8000-000000000001",
         candidateEmail: "ada.lovelace@sample.invalid",
         candidateName: "Ada Lovelace",

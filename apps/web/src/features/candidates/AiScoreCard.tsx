@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useSyncExternalStore, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { FileText, RefreshCw } from "lucide-react";
@@ -105,6 +105,36 @@ function ScoreRing({ score, compact = false }: { score: number; compact?: boolea
   );
 }
 
+/**
+ * Applications being scored in this tab. The page has more than one
+ * "Regenerate" control per application; while one runs, every control for that
+ * application shows it as busy and further clicks are ignored instead of
+ * queueing another evaluation.
+ */
+const scoringApplications = new Set<string>();
+const scoringListeners = new Set<() => void>();
+
+function setScoring(applicationId: string, scoring: boolean) {
+  if (scoring) scoringApplications.add(applicationId);
+  else scoringApplications.delete(applicationId);
+  for (const listener of scoringListeners) listener();
+}
+
+function subscribeScoring(listener: () => void) {
+  scoringListeners.add(listener);
+  return () => {
+    scoringListeners.delete(listener);
+  };
+}
+
+function useIsScoring(applicationId: string) {
+  return useSyncExternalStore(
+    subscribeScoring,
+    () => scoringApplications.has(applicationId),
+    () => false,
+  );
+}
+
 function GenerateButton({
   applicationId,
   hasEvaluation,
@@ -119,23 +149,33 @@ function GenerateButton({
 }) {
   const t = useTranslations("features.candidates.AiScoreCard");
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isTransitionPending, startTransition] = useTransition();
+  const isScoring = useIsScoring(applicationId);
+  const isPending = isTransitionPending || isScoring;
 
   function run() {
+    if (scoringApplications.has(applicationId)) return;
+    setScoring(applicationId, true);
     startTransition(async () => {
-      const result = await withKeyLock(`application:${applicationId}`, () =>
-        generateAiEvaluationAction({ applicationId }),
-      );
-      if (!result.success) {
-        toast.error(result.error);
-        return;
+      try {
+        const result = await withKeyLock(`application:${applicationId}`, () =>
+          generateAiEvaluationAction({ applicationId }),
+        );
+        if (!result.success) {
+          toast.error(result.error);
+          return;
+        }
+        if (result.unchanged) {
+          toast.info(t("evaluationUpToDate"));
+        } else if (result.aiFellBack) {
+          toast.warning(t("scoredWithRules"));
+        } else {
+          toast.success(aiConfigured ? t("aiEvaluationReady") : t("automaticEvaluationReady"));
+        }
+        (router as { refresh?: () => void }).refresh?.();
+      } finally {
+        setScoring(applicationId, false);
       }
-      if (result.aiFellBack) {
-        toast.warning(t("scoredWithRules"));
-      } else {
-        toast.success(aiConfigured ? t("aiEvaluationReady") : t("automaticEvaluationReady"));
-      }
-      (router as { refresh?: () => void }).refresh?.();
     });
   }
 
@@ -181,6 +221,7 @@ export function AiScoreCard({
   aiConfigured,
   variant = "full",
   onViewDetailsAction,
+  canGenerate = true,
 }: {
   applications: Array<{ id: string; jobTitle: string }>;
   evaluations: CandidateAiEvaluationItem[];
@@ -190,6 +231,8 @@ export function AiScoreCard({
   variant?: "full" | "condensed";
   /** Condensed only , jumps the caller to the full breakdown (Evaluation tab). */
   onViewDetailsAction?: () => void;
+  /** Whether the viewer may run the evaluation (the server re-checks `collab:write`). */
+  canGenerate?: boolean;
 }) {
   const t = useTranslations("features.candidates.AiScoreCard");
   if (applications.length === 0) return null;
@@ -205,16 +248,18 @@ export function AiScoreCard({
           if (!evaluation) {
             return (
               <Card key={application.id} className="gap-0 py-0">
-                <CardContent className="flex items-center justify-between gap-3 px-4 py-3">
-                  <div className="flex min-w-0 items-center gap-2.5">
+                <CardContent className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                  <div className="flex min-w-0 flex-1 basis-56 items-center gap-2.5">
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10">
                       <HarlyAILogoMark className="size-4" />
                     </span>
-                    <p className="truncate text-sm text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       {t("noEvaluationForJob", { job: application.jobTitle })}
                     </p>
                   </div>
-                  <GenerateButton applicationId={application.id} hasEvaluation={false} aiConfigured={aiConfigured} />
+                  {canGenerate ? (
+                    <GenerateButton applicationId={application.id} hasEvaluation={false} aiConfigured={aiConfigured} />
+                  ) : null}
                 </CardContent>
               </Card>
             );
@@ -283,11 +328,13 @@ export function AiScoreCard({
                     </p>
                   </div>
                 </div>
-                <GenerateButton
-                  applicationId={application.id}
-                  hasEvaluation={false}
-                  aiConfigured={aiConfigured}
-                />
+                {canGenerate ? (
+                  <GenerateButton
+                    applicationId={application.id}
+                    hasEvaluation={false}
+                    aiConfigured={aiConfigured}
+                  />
+                ) : null}
               </CardContent>
             </Card>
           );
@@ -446,7 +493,9 @@ export function AiScoreCard({
                     })}
                   </span>
                 ) : null}
-                <GenerateButton applicationId={application.id} hasEvaluation aiConfigured={aiConfigured} quiet />
+                {canGenerate ? (
+                  <GenerateButton applicationId={application.id} hasEvaluation aiConfigured={aiConfigured} quiet />
+                ) : null}
               </div>
             </CardContent>
           </Card>

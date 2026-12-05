@@ -63,10 +63,14 @@ export type DiversityRow =
       suppressed: true;
     };
 
+/** How many people in the window answered any self-identification question. */
+export type DiversityCoverage = { people: number; responded: number };
+
 export type AdvancedHiringAnalytics = {
   window: { from: string; to: string; timeZone: string };
   stageSla: StageSlaRow[];
   diversity: DiversityRow[];
+  diversityCoverage: DiversityCoverage;
   sourceOfHire: Array<{
     source: string;
     applicants: number;
@@ -208,6 +212,47 @@ async function getDiversity({ workspaceId, window }: ScopedWindow): Promise<Dive
   return rows;
 }
 
+async function getDiversityCoverage({ workspaceId, window }: ScopedWindow): Promise<DiversityCoverage> {
+  const from = window.from.toISOString();
+  const to = window.to.toISOString();
+  const [row] = (await db.execute(sql`
+    with ${hireCtesSql(workspaceId)},
+    cohort as (
+      select distinct candidate_id from active_apps
+      where applied_at >= ${from}::timestamptz and applied_at < ${to}::timestamptz
+    )
+    select
+      count(*)::int as people,
+      count(candidate_demographics.id)::int as responded
+    from cohort
+    left join candidate_demographics
+      on candidate_demographics.candidate_id = cohort.candidate_id
+      and candidate_demographics.workspace_id = ${workspaceId}
+  `)) as unknown as Array<{ people: number; responded: number }>;
+  return { people: Number(row?.people ?? 0), responded: Number(row?.responded ?? 0) };
+}
+
+/**
+ * The diversity report on its own (Reports page): aggregate groups with small
+ * cells suppressed, and how many people in the window answered at all.
+ */
+export async function getDiversityReport({
+  workspaceId,
+  window,
+  actor,
+}: ScopedWindow & { actor: ReportsActor }): Promise<{
+  rows: DiversityRow[];
+  coverage: DiversityCoverage;
+  minimumGroupSize: number;
+}> {
+  assertUnrestrictedReportsActor(actor);
+  const [rows, coverage] = await Promise.all([
+    getDiversity({ workspaceId, window }),
+    getDiversityCoverage({ workspaceId, window }),
+  ]);
+  return { rows, coverage, minimumGroupSize: MIN_DIVERSITY_CELL_SIZE };
+}
+
 /**
  * Stage SLA, diversity and source of hire for applications in the window. The
  * actor must have an unrestricted role scope; the analytics are workspace-wide.
@@ -218,9 +263,10 @@ export async function getAdvancedHiringAnalytics({
   actor,
 }: ScopedWindow & { actor: ReportsActor }): Promise<AdvancedHiringAnalytics> {
   assertUnrestrictedReportsActor(actor);
-  const [stageSla, diversity, sources] = await Promise.all([
+  const [stageSla, diversity, diversityCoverage, sources] = await Promise.all([
     getStageSla({ workspaceId, window }),
     getDiversity({ workspaceId, window }),
+    getDiversityCoverage({ workspaceId, window }),
     getSourceEffectiveness({ workspaceId, window }),
   ]);
 
@@ -232,6 +278,7 @@ export async function getAdvancedHiringAnalytics({
     },
     stageSla,
     diversity,
+    diversityCoverage,
     sourceOfHire: sources.map((row) => ({
       source: row.source,
       applicants: row.applications,

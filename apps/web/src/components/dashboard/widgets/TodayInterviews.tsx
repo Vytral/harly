@@ -23,7 +23,13 @@ export function TodayInterviews({
   scheduling,
   className,
 }: {
-  interviews: { total: number; date: string | null; items: TodayInterview[] };
+  interviews: {
+    total: number;
+    date: string | null;
+    mine: boolean;
+    items: TodayInterview[];
+    unclosed: { total: number; items: TodayInterview[] };
+  };
   scheduling: InterviewsToSchedule | null;
   className?: string;
 }) {
@@ -39,7 +45,7 @@ export function TodayInterviews({
         icon={CalendarClock}
         title={t("title")}
         count={interviews.total}
-        action={<TileLink href={calendarHref}>{t("calendar")}</TileLink>}
+        action={<TileLink href={calendarHref}>{interviews.mine ? t("myCalendar") : t("calendar")}</TileLink>}
       />
       <div className="flex flex-1 flex-col px-2 pb-3 pt-3">
         {interviews.items.length > 0 ? (
@@ -72,7 +78,7 @@ export function TodayInterviews({
                     ) : null}
                   </div>
                   <Badge variant="neutral" dot={false} className="shrink-0">
-                    {iv.hasCustomTitle ? iv.label : t.has(`interviewTypes.${iv.type}`) ? t(`interviewTypes.${iv.type}`) : t("interviewTypes.screening")}
+                    {iv.label}
                   </Badge>
                 </Link>
                 {iv.inGoogleCalendar && date ? (
@@ -105,10 +111,43 @@ export function TodayInterviews({
           </Link>
         ) : null}
 
+        {interviews.unclosed.total > 0 ? (
+          <section aria-label={t("needsClosing")} className="mt-3 border-t border-hairline pt-3">
+            <h3 className="flex items-center gap-2 px-3 pb-1 text-xs font-semibold text-near-ink">
+              <CalendarClock className="size-3.5" />
+              {t("needsClosing")}
+              <span className="font-chrome rounded-full bg-soft-kraft px-1.5 text-[11px] leading-[18px] text-soft-ink tabular">
+                {interviews.unclosed.total}
+              </span>
+            </h3>
+            <p className="px-3 pb-1 text-xs text-soft-ink">{t("needsClosingHint")}</p>
+            <ul className="flex flex-col gap-0.5">
+              {interviews.unclosed.items.map((iv) => (
+                <li key={iv.id}>
+                  <Link
+                    href={`/dashboard/candidates/${iv.candidateId}` as Route}
+                    className="flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2 transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{iv.candidate}</p>
+                      <p className="truncate text-xs text-soft-ink">
+                        {iv.job} · {iv.label}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-xs tabular-nums text-soft-ink">
+                      {new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(new Date(iv.scheduledAt))}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
         {scheduling && scheduling.total > 0 ? (
           <section aria-label={t("needsScheduling")} className="mt-3 border-t border-hairline pt-3">
             <h3 className="flex items-center gap-2 px-3 pb-1 text-xs font-semibold text-near-ink">
-              <CalendarPlus className="size-3.5" strokeWidth={1.8} />
+              <CalendarPlus className="size-3.5" />
               {t("needsScheduling")}
               <span className="font-chrome rounded-full bg-soft-kraft px-1.5 text-[11px] leading-[18px] text-soft-ink tabular">
                 {scheduling.total}

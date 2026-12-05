@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -73,6 +73,23 @@ const COUNTRIES: Country[] = [
 
 const DEFAULT = COUNTRIES[0]; // Chile
 
+function countryByCode(code: string | null | undefined): Country | null {
+  if (!code) return null;
+  const upper = code.trim().toUpperCase();
+  return COUNTRIES.find((c) => c.code === upper) ?? null;
+}
+
+/** The region of the browser's preferred language ("en-US" → US), client only. */
+function browserRegion(): string | null {
+  if (typeof navigator === "undefined") return null;
+  for (const tag of navigator.languages ?? [navigator.language]) {
+    const region = tag.split("-")[1];
+    if (region && /^[A-Za-z]{2}$/.test(region)) return region.toUpperCase();
+  }
+  return null;
+}
+const noSubscribe = () => () => {};
+
 /** ISO 3166-1 alpha-2 → flag emoji via regional indicator symbols. */
 function flagOf(code: string): string {
   return code
@@ -96,6 +113,7 @@ export function PhoneInput({
   disabled,
   className,
   inputClassName,
+  defaultCountry,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -104,14 +122,21 @@ export function PhoneInput({
   disabled?: boolean;
   className?: string;
   inputClassName?: string;
+  /**
+   * ISO 3166-1 alpha-2 country to start from (e.g. the job's country). Without
+   * it the browser's region is used, then Chile.
+   */
+  defaultCountry?: string | null;
 }) {
   // `country` is the user's explicit pick; the *active* country is derived from
   // the value when it carries a dial code (e.g. resume autofill) , derived at
   // render, so no effect/setState sync is needed.
   const t = useTranslations("ui.phoneInput");
-  const [country, setCountry] = useState<Country>(
-    () => detectCountry(value) ?? DEFAULT,
-  );
+  // Read after hydration so server and client render the same first pass.
+  const region = useSyncExternalStore(noSubscribe, browserRegion, () => null);
+  const [picked, setCountry] = useState<Country | null>(() => detectCountry(value));
+  const country =
+    picked ?? countryByCode(defaultCountry) ?? countryByCode(region) ?? DEFAULT;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);

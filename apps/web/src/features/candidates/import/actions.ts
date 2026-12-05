@@ -1,29 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getTranslations } from "@/i18n/server";
 
+import { candidates, db, jobs } from "@harly/db";
 import {
-  activityEvents,
-  applications,
-  applicationStageHistory,
-  candidates,
-  db,
-  jobs,
-} from "@harly/db";
-import { resolveEntryStage } from "@/features/pipeline/stage-resolver";
+  createApplicationInTx,
+  type ApplicationCreatedEffects,
+} from "@/features/applications/create-application";
+import { isJobOpenForApplications } from "@/features/jobs/visibility";
 import { isDemoMode } from "@harly/config";
 
 import { requireJobPermission } from "@/features/workspaces/permissions-server";
 import { createLogger } from "@/lib/logger";
-import { emitWebhookEvent } from "@/server/webhooks/emit";
-import {
-  persistDomainEvent,
-  publishPersistedDomainEvents,
-  type PersistedDomainEvent,
-} from "@/server/events/emit";
 import {
   fetchGreenhouseCandidateImportRows,
   GreenhouseImportError,
@@ -473,47 +464,31 @@ export async function importCandidatesAction(input: {
   const workspaceId = context.organization.id;
 
   const [job] = await db
-    .select({ id: jobs.id, title: jobs.title })
+    .select({
+      id: jobs.id,
+      status: jobs.status,
+      publishedAt: jobs.publishedAt,
+      validThrough: jobs.validThrough,
+      deletedAt: jobs.deletedAt,
+    })
     .from(jobs)
     .where(
       and(eq(jobs.workspaceId, workspaceId), eq(jobs.id, parsed.data.jobId)),
     )
     .limit(1);
 
-  if (!job) {
+  if (!job || job.deletedAt) {
     return { success: false, error: t("jobNotFound") };
   }
-
-  const firstStage = await resolveEntryStage(db, {
-    workspaceId,
-    jobId: job.id,
-  });
-
-  if (!firstStage) {
-    return {
-      success: false,
-      error: t("noOpenPipelineStage"),
-    };
+  // Drafts, closed and expired jobs take no applications, imported or not.
+  if (!isJobOpenForApplications(job)) {
+    return { success: false, error: t("jobNotOpen") };
   }
-
-  const [pipelineCount] = await db
-    .select({
-      value: sql<number>`coalesce(max(${applications.pipelineOrder}), 0)`,
-    })
-    .from(applications)
-    .where(
-      and(
-        eq(applications.workspaceId, workspaceId),
-        eq(applications.currentStageId, firstStage.id),
-      ),
-    );
-  let nextPipelineOrder = (pipelineCount?.value ?? 0) + 1;
 
   let imported = 0;
   let alreadyInPipeline = 0;
   const errors: { row: number; email: string; reason: string }[] = [];
-  const importedApplicationIds: string[] = [];
-  const persistedEvents: PersistedDomainEvent[] = [];
+  const deliveries: ApplicationCreatedEffects[] = [];
 
   for (const importedRow of parsed.data.rows) {
     const raw = importedRow.values;
@@ -529,9 +504,10 @@ export async function importCandidatesAction(input: {
     const values = row.data;
 
     try {
-      await db.transaction(async (tx) => {
+      // Every row is its own transaction: one bad row never rolls back the rest.
+      const outcome = await db.transaction(async (tx) => {
         const [existingCandidate] = await tx
-          .select({ id: candidates.id })
+          .select({ id: candidates.id, deletedAt: candidates.deletedAt })
           .from(candidates)
           .where(
             and(
@@ -540,113 +516,67 @@ export async function importCandidatesAction(input: {
             ),
           )
           .limit(1);
+        if (existingCandidate?.deletedAt) return { kind: "trashed" as const };
 
-        const candidate = existingCandidate
-          ? existingCandidate
-          : (
-              await tx
-                .insert(candidates)
-                .values({
-                  workspaceId,
-                  firstName: values.firstName,
-                  lastName: values.lastName,
-                  email: values.email,
-                  phone: values.phone,
-                  location: values.location,
-                  linkedinUrl: values.linkedinUrl,
-                  githubUrl: values.githubUrl,
-                  websiteUrl: values.websiteUrl,
-                  headline: values.headline,
-                  summary: values.summary,
-                  skills: values.skills,
-                  educationEntries: values.educationEntries,
-                  experienceEntries: values.experienceEntries,
-                })
-                .returning({ id: candidates.id })
-            )[0];
+        const candidateId =
+          existingCandidate?.id ??
+          (
+            await tx
+              .insert(candidates)
+              .values({
+                workspaceId,
+                firstName: values.firstName,
+                lastName: values.lastName,
+                email: values.email,
+                phone: values.phone,
+                location: values.location,
+                linkedinUrl: values.linkedinUrl,
+                githubUrl: values.githubUrl,
+                websiteUrl: values.websiteUrl,
+                headline: values.headline,
+                summary: values.summary,
+                skills: values.skills,
+                educationEntries: values.educationEntries,
+                experienceEntries: values.experienceEntries,
+              })
+              .returning({ id: candidates.id })
+          )[0]?.id;
+        if (!candidateId) throw new Error("Candidate could not be created.");
 
-        if (!candidate) {
-          throw new Error("Candidate could not be created.");
-        }
-
-        const [duplicateApplication] = await tx
-          .select({ id: applications.id })
-          .from(applications)
-          .where(
-            and(
-              eq(applications.workspaceId, workspaceId),
-              eq(applications.candidateId, candidate.id),
-              eq(applications.jobId, job.id),
-              inArray(applications.status, ["active", "hired"]),
-            ),
-          )
-          .limit(1);
-
-        if (duplicateApplication) {
-          alreadyInPipeline += 1;
-          return;
-        }
-
-        const pipelineOrder = nextPipelineOrder;
-        nextPipelineOrder += 1;
-
-        const [application] = await tx
-          .insert(applications)
-          .values({
-            workspaceId,
-            candidateId: candidate.id,
-            jobId: job.id,
-            currentStageId: firstStage.id,
-            pipelineOrder,
-            source: "csv_import",
-            status: "active",
-            appliedAt: new Date(),
-          })
-          .returning({ id: applications.id });
-
-        if (!application) {
-          throw new Error("Application could not be created.");
-        }
-
-        await tx.insert(applicationStageHistory).values({
+        const created = await createApplicationInTx(tx, {
           workspaceId,
-          applicationId: application.id,
-          fromStageId: null,
-          toStageId: firstStage.id,
-          movedById: context.user.id,
+          jobId: job.id,
+          channel: "csv_import",
+          candidate: { kind: "existing", candidateId },
+          actorUserId: context.user.id,
         });
-
-        await tx.insert(activityEvents).values({
-          workspaceId,
-          actorId: context.user.id,
-          entityType: "application",
-          entityId: application.id,
-          type: "application.created",
-          metadata: {
-            jobTitle: job.title,
-            candidateName: `${values.firstName} ${values.lastName}`,
-            source: "csv_import",
-          },
-        });
-
-        imported += 1;
-        importedApplicationIds.push(application.id);
-        persistedEvents.push(
-          await persistDomainEvent(tx, {
-            name: "application.created",
-            workspaceId,
-            actorId: context.user.id,
-            aggregateType: "application",
-            aggregateId: application.id,
-            payload: {
-              application: { id: application.id, jobId: job.id },
-              candidate: { id: candidate.id },
-              job: { id: job.id, title: job.title },
-              source: "csv_import",
-            },
-          }),
-        );
+        return { kind: "application" as const, created };
       });
+
+      if (outcome.kind === "trashed") {
+        errors.push({
+          row: importedRow.rowNumber,
+          email: values.email,
+          reason: t("candidateInTrash"),
+        });
+      } else if (outcome.created.ok) {
+        imported += 1;
+        deliveries.push(outcome.created.effects);
+      } else if (outcome.created.code === "alreadyApplied") {
+        alreadyInPipeline += 1;
+      } else if (outcome.created.code === "notAccepting") {
+        errors.push({
+          row: importedRow.rowNumber,
+          email: values.email,
+          reason: t("noOpenPipelineStage"),
+        });
+      } else {
+        errors.push({
+          row: importedRow.rowNumber,
+          email: values.email,
+          reason: t("importRowFailed"),
+        });
+      }
     } catch (error) {
       log.error(error, "importCandidatesAction row import failed");
       errors.push({
@@ -659,21 +589,8 @@ export async function importCandidatesAction(input: {
 
   revalidatePath("/dashboard/candidates");
   revalidatePath("/dashboard/pipeline");
-  await publishPersistedDomainEvents(persistedEvents);
-
-  importedApplicationIds.forEach((applicationId, index) => {
-    const persisted = persistedEvents[index];
-    void emitWebhookEvent(
-      workspaceId,
-      "application.created",
-      {
-        application: { id: applicationId },
-        source: "csv_import",
-        eventId: persisted?.eventId,
-      },
-      { actorId: context.user.id, skipDomainEvent: true, eventId: persisted?.eventId },
-    );
-  });
+  // Events, webhooks and the usual follow-up work, now that the rows are stored.
+  for (const delivery of deliveries) await delivery.run();
 
   return { success: true, imported, alreadyInPipeline, errors };
 }

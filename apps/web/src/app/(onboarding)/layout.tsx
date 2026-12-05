@@ -4,6 +4,9 @@ import { getTranslations } from "next-intl/server";
 import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
 import { LanguageSelector } from "@/i18n/LanguageSelector";
 import { OnboardingSignOut } from "./onboarding/_components/OnboardingSignOut";
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
+
+export const metadata = NOINDEX_METADATA;
 
 export default async function OnboardingLayout({
   children,

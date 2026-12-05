@@ -118,6 +118,40 @@ describe("parseClientMetadataDocument", () => {
     expect(vscode.redirectUris).toEqual(["http://127.0.0.1:33418/", "https://vscode.dev/redirect"]);
   });
 
+  it("accepts ChatGPT's document, which offers none next to a private_key_jwt preference", () => {
+    // Verbatim https://chatgpt.com/oauth/client.json (2026-12-04).
+    const chatgptId = "https://chatgpt.com/oauth/client.json";
+    const chatgpt = parseClientMetadataDocument(chatgptId, {
+      client_id: chatgptId,
+      client_uri: "https://chatgpt.com/",
+      redirect_uris: ["https://chatgpt.com/connector_platform_oauth_redirect"],
+      token_endpoint_auth_method: "private_key_jwt",
+      token_endpoint_auth_methods_supported: ["none", "private_key_jwt"],
+      grant_types: ["authorization_code", "refresh_token", "urn:ietf:params:oauth:grant-type:jwt-bearer"],
+      response_types: ["code"],
+      client_name: "ChatGPT",
+      logo_uri: "https://persistent.oaistatic.com/sonic/misc/openai-logo.png",
+      token_endpoint_auth_signing_alg: "RS256",
+      jwks_uri: "https://chatgpt.com/oauth/jwks.json",
+    });
+    expect(chatgpt).toMatchObject({
+      name: "ChatGPT",
+      redirectUris: ["https://chatgpt.com/connector_platform_oauth_redirect"],
+    });
+  });
+
+  it("decides the auth method from the plural list when a client publishes one", () => {
+    expect(() =>
+      parseClientMetadataDocument(ID, { ...goodDoc, token_endpoint_auth_method: undefined, token_endpoint_auth_methods_supported: ["private_key_jwt"] }),
+    ).toThrow(/none/);
+    expect(() =>
+      parseClientMetadataDocument(ID, { ...goodDoc, token_endpoint_auth_methods_supported: [] }),
+    ).toThrow(/non-empty/);
+    expect(
+      parseClientMetadataDocument(ID, { ...goodDoc, token_endpoint_auth_method: "client_secret_basic", token_endpoint_auth_methods_supported: ["client_secret_basic", "none"] }).name,
+    ).toBe("Example Agent");
+  });
+
   it("falls back to the host for a missing name and drops unsafe logo URLs", () => {
     const meta = parseClientMetadataDocument(ID, { ...goodDoc, client_name: "  ", logo_uri: "javascript:x" });
     expect(meta.name).toBe("app.example.com");

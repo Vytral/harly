@@ -32,6 +32,7 @@ import { getMyTasksDueCount } from "@/features/tasks/data";
 import { getOwnProfileAction } from "@/features/people/actions";
 import { RealtimeProvider } from "@/components/dashboard/RealtimeProvider";
 import { RealtimePageSync } from "@/components/dashboard/RealtimePageSync";
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
 
 /** Running version, read per request so it tracks the deployed image. */
 function runningVersion(): string | null {
@@ -42,6 +43,7 @@ function runningVersion(): string | null {
 export async function generateMetadata(): Promise<Metadata> {
   const { organization } = await getWorkspaceContext();
   return {
+    ...NOINDEX_METADATA,
     icons: {
       icon: organization.logo ?? "/favicon.svg",
     },
@@ -145,7 +147,7 @@ export default async function DashboardLayout({
               <main
                 id="main-content"
                 tabIndex={-1}
-                className="mx-auto w-full max-w-[1280px] px-4 pb-12 pt-6 outline-none md:px-6"
+                className="mx-auto w-full max-w-[var(--page-max)] px-4 pb-12 pt-6 outline-none md:px-6 xl:px-8"
               >
                 <ShellPageHeading />
                 {children}

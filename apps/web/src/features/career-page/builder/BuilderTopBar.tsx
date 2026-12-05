@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FocusModeTopBar } from "@/components/focus-mode/FocusModeTopBar";
 import { cn } from "@/lib/utils";
 
-import { ArrowLeftIcon, CheckIcon, ExternalLinkIcon, LoaderIcon } from "./builder-icons";
+import { ArrowLeftIcon, ExternalLinkIcon, LoaderIcon } from "./builder-icons";
 
 /** What the recruiter has relative to the public page. Saving publishes. */
 export type PublishState =
@@ -93,17 +93,11 @@ export function BuilderTopBar({
             disabled={!canPublish}
             aria-keyshortcuts={isMac ? "Meta+S" : "Control+S"}
             title={t("publishShortcutTitle", { shortcut: isMac ? "⌘S" : "Ctrl+S" })}
-            className={cn(
-              "min-w-[132px]",
-              canPublish && "bg-chartreuse-signal text-near-ink hover:bg-chartreuse-signal/85",
-            )}
+            className="min-w-[132px]"
           >
-            {state === "publishing" ? (
-              <LoaderIcon className="size-4 animate-spin" />
-            ) : state === "live" ? (
-              <CheckIcon className="size-4" />
-            ) : null}
-            {state === "publishing" ? t("publishing") : state === "live" ? t("published") : t("publish")}
+            {/* The status beside it says Live; the button only ever offers to publish. */}
+            {state === "publishing" ? <LoaderIcon className="size-4 animate-spin" /> : null}
+            {state === "publishing" ? t("publishing") : t("publish")}
             {canPublish ? (
               <kbd className="ml-1 hidden rounded bg-near-ink/10 px-1 font-sans text-[11px] font-medium lg:inline">
                 {isMac ? "⌘S" : "Ctrl S"}

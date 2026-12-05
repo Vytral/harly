@@ -7,10 +7,13 @@ import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { JoinWorkspaceButton } from "@/features/workspaces/JoinWorkspaceButton";
 import { getWorkspaceByInviteToken } from "@/features/workspaces/data";
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
 
 type JoinPageProps = {
   params: Promise<{ token: string }>;
 };
+
+export const metadata = NOINDEX_METADATA;
 
 export default async function JoinPage({ params }: JoinPageProps) {
   const t = await getTranslations("accessInvitation");

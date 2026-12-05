@@ -11,7 +11,9 @@ import { db, workspaceSettings } from "@harly/db";
 import { createEmailSender, type EmailProviderConfig } from "@harly/emails";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { MIN_WEBHOOK_SECRET_LENGTH, sealWebhookSecret } from "@/lib/webhook-secrets";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
+import { pinMailHost } from "@/lib/mailbox/host-policy";
 import { createLogger } from "@/lib/logger";
 import { normalizeInboundReplyDomain } from "@/lib/email/inbound-token";
 import {
@@ -84,7 +86,15 @@ function buildEmailSchemas(t: Translate) {
     provider: z.enum(["resend", "postmark"]),
     replyDomain: z.string().trim().min(1, t("replyDomainRequired")).max(200),
     // Optional: when blank, the previously stored secret is kept.
-    webhookSecret: z.string().trim().max(500).optional(),
+    webhookSecret: z
+      .string()
+      .trim()
+      .max(500)
+      .refine(
+        (value) => value.length === 0 || value.length >= MIN_WEBHOOK_SECRET_LENGTH,
+        t("webhookSecretTooShort", { min: MIN_WEBHOOK_SECRET_LENGTH }),
+      )
+      .optional(),
     // Resend only. Optional: when blank, the previously stored key is kept.
     resendApiKey: z.string().trim().max(500).optional(),
   });
@@ -123,6 +133,17 @@ export async function saveEmailSettingsAction(input: {
 
   const { enabled, provider, from, apiKey, smtpHost, smtpPort, smtpSecure, smtpUser } =
     parsed.data;
+
+  if (provider === "smtp" && smtpHost) {
+    try {
+      await pinMailHost(smtpHost);
+    } catch (error) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : t("invalidSettings"),
+      };
+    }
+  }
 
   const status = await getWorkspaceEmailStatus(context.organization.id);
   if (enabled && provider === "resend" && !apiKey && !status.hasSecret) {
@@ -185,7 +206,7 @@ export async function saveInboundEmailSettingsAction(input: {
   const context = await requirePermission("integrations:manage");
   const t = await getTranslations("server.workspaces.emailSettingsActions");
 
-  if (input.enabled && !isEncryptionConfigured()) {
+  if ((input.enabled || input.webhookSecret?.trim()) && !isEncryptionConfigured()) {
     return { ok: false, error: t("encryptionKeyMissing") };
   }
 
@@ -197,7 +218,8 @@ export async function saveInboundEmailSettingsAction(input: {
     };
   }
 
-  const { enabled, provider, replyDomain, webhookSecret, resendApiKey } = input;
+  const { enabled } = input;
+  const { provider, replyDomain, webhookSecret, resendApiKey } = parsed.data;
   if (enabled && !normalizeInboundReplyDomain(replyDomain)) {
     return {
       ok: false,
@@ -240,7 +262,17 @@ export async function saveInboundEmailSettingsAction(input: {
     emailInboundEnabled: enabled,
     emailInboundProvider: provider,
     emailInboundReplyDomain: replyDomain,
-    ...(webhookSecret ? { emailInboundWebhookSecret: webhookSecret } : {}),
+    ...(webhookSecret
+      ? (() => {
+          const sealed = sealWebhookSecret(webhookSecret);
+          return {
+            emailInboundWebhookSecret: null,
+            emailInboundWebhookSecretCiphertext: sealed.ciphertext,
+            emailInboundWebhookSecretIv: sealed.iv,
+            emailInboundWebhookSecretTag: sealed.tag,
+          };
+        })()
+      : {}),
     ...resendKeyColumns,
   };
 
@@ -331,6 +363,7 @@ export async function sendTestEmailAction(input: {
       secure: Boolean(smtpSecure),
       user: smtpUser,
       pass,
+      resolveHost: pinMailHost,
     };
   }
 

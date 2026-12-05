@@ -6,8 +6,11 @@ import { eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db, user as userTable } from "@harly/db";
 import { ChangePasswordForm } from "./_components/change-password-form";
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
 
 export const dynamic = "force-dynamic";
+
+export const metadata = NOINDEX_METADATA;
 
 export default async function ChangePasswordPage() {
   const t = await getTranslations("accessChangePassword");

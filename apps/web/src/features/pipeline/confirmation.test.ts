@@ -1,17 +1,28 @@
 import { describe, expect, it } from "vitest";
+import { createTranslator } from "next-intl";
 
-import { makeT } from "@/test-support/translator";
-import { bulkDecisionConfirmCopy } from "./confirmation";
+import en from "../../../messages/en.json";
+import { bulkDecisionConfirmCopy, decisionConfirmCopy } from "./confirmation";
 
-const t = makeT("labels.pipeline.confirmation");
+const t = createTranslator({
+  locale: "en",
+  messages: en.labels.pipeline.confirmation,
+}) as unknown as Parameters<typeof decisionConfirmCopy>[0];
 
-describe("bulk pipeline decision confirmation", () => {
-  it("makes the irreversible bulk hire/reject scope explicit", () => {
-    expect(bulkDecisionConfirmCopy(t, "hired", 3).title).toMatch(
-      /hire 3 applications/i,
-    );
-    expect(bulkDecisionConfirmCopy(t, "rejected", 2).title).toMatch(
-      /reject 2 applications/i,
-    );
+describe("decision confirmation copy", () => {
+  it("names the person and the job for a single application", () => {
+    const copy = decisionConfirmCopy(t, "hired", 1, { name: "Ada Lovelace", job: "Engineer" });
+    expect(copy.title).toBe("Mark Ada Lovelace’s application for Engineer as hired?");
+    expect(copy.confirmLabel).toBe("Hire 1 application");
+  });
+
+  it("counts applications for a bulk decision", () => {
+    expect(decisionConfirmCopy(t, "active", 3).title).toBe("Reactivate 3 applications?");
+    expect(decisionConfirmCopy(t, "withdrawn", 2).tone).toBe("warning");
+  });
+
+  it("keeps the bulk hire and reject prompts", () => {
+    expect(bulkDecisionConfirmCopy(t, "rejected", 2).tone).toBe("destructive");
+    expect(bulkDecisionConfirmCopy(t, "hired", 1).title).toBe("Hire 1 application?");
   });
 });

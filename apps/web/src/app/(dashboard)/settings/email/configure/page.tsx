@@ -2,7 +2,9 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/button";
-import { CaretLeftIcon } from "@/components/ui/icons/phosphor";
+import {
+  ChevronLeftIcon,
+} from "lucide-react";
 import { EmailSettingsForm } from "@/features/workspaces/EmailSettingsCard";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
@@ -20,7 +22,7 @@ export default async function ConfigureEmailSettingsPage() {
     <div className="space-y-5">
       <Button asChild variant="ghost" size="sm" className="-ml-3 w-fit">
         <Link href="/settings/email">
-          <CaretLeftIcon className="size-4" />
+          <ChevronLeftIcon className="size-4" />
           {t("emailSettings")}
         </Link>
       </Button>

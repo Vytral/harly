@@ -66,6 +66,7 @@ import { createJob } from "@/features/jobs/data";
 import { decideOfferForApi } from "@/features/offers/service";
 import { getPipelineData } from "@/features/pipeline/data";
 import { updateApplicationStatus } from "@/features/pipeline/actions";
+import { allowAllActor } from "@/test-support/transition-actor";
 
 async function stagesOf(jobId: string) {
   return db
@@ -273,6 +274,7 @@ describe.skipIf(!runPipelineIntegration)("stage kind consumers", () => {
         workspaceId: fx.workspaceId,
         applicationIds: [applicationId],
         status: "rejected",
+        rejection: { reasonCode: "other", sendEmail: false },
       });
 
       expect(result).toEqual({ success: true });
@@ -296,6 +298,7 @@ describe.skipIf(!runPipelineIntegration)("stage kind consumers", () => {
         workspaceId: fx.workspaceId,
         applicationId,
         status: "withdrawn",
+        actor: allowAllActor(fx.userId),
       });
 
       expect(result.status).toBe("withdrawn");
@@ -316,6 +319,7 @@ describe.skipIf(!runPipelineIntegration)("stage kind consumers", () => {
         workspaceId: fx.workspaceId,
         applicationIds: [applicationId],
         status: "rejected",
+        rejection: { reasonCode: "other", sendEmail: false },
       });
 
       const result = await updateApplicationStatus({
@@ -365,6 +369,7 @@ describe.skipIf(!runPipelineIntegration)("stage kind consumers", () => {
         workspaceId: fx.workspaceId,
         applicationIds: [applicationId],
         status: "rejected",
+        rejection: { reasonCode: "other", sendEmail: false },
       });
 
       await updateApplicationStatus({
@@ -464,6 +469,7 @@ describe.skipIf(!runPipelineIntegration)("stage kind consumers", () => {
         stageId: other.stages.interview!.id,
         jobId: other.jobId,
       });
+      await fx.addAcceptedOffer(applicationId);
       const handler = getActionHandler("set_status");
       expect(handler).toBeDefined();
 
@@ -483,6 +489,7 @@ describe.skipIf(!runPipelineIntegration)("stage kind consumers", () => {
         stageId: other.stages.applied!.id,
         jobId: other.jobId,
       });
+      await fx.addAcceptedOffer(applicationId);
       const handler = getActionHandler("move_stage");
       expect(handler).toBeDefined();
 

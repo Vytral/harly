@@ -146,14 +146,14 @@ describe("rejectDialogCopy", () => {
     });
   });
 
-  it("counts many candidates and summarises their jobs", () => {
+  it("counts many applications and summarises their jobs", () => {
     const copy = rejectDialogCopy([
       { applicationId: "a", candidateName: "A", jobTitle: "Designer" },
       { applicationId: "b", candidateName: "B", jobTitle: "Engineer" },
       { applicationId: "c", candidateName: "C", jobTitle: "Engineer" },
     ]);
-    expect(copy.title).toBe("Reject 3 candidates?");
-    expect(copy.confirmLabel).toBe("Reject 3 candidates");
+    expect(copy.title).toBe("Reject 3 applications?");
+    expect(copy.confirmLabel).toBe("Reject 3 applications");
     expect(copy.jobLine).toBe("Across 2 jobs.");
     expect(
       rejectDialogCopy([

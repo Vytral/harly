@@ -4,12 +4,20 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
-import { Copy, KeyRound, Plus, ShieldAlert, Trash2 } from "lucide-react";
+import {
+  Copy,
+  Plus,
+  ShieldAlert,
+  Trash2,
+  UserCogIcon,
+} from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import { ensureSensitiveActionReauth } from "@/features/security/reauth-client";
 import { createScimTokenAction, revokeScimTokenAction, type ScimTokenSummary } from "@/features/security/scim-actions";
 import { copyText } from "@/lib/utils";
@@ -42,19 +50,19 @@ export function ScimProvisioningCard({ tokens, workspaceId, isOwner }: { tokens:
   }
   return (
     <Card className="gap-5 p-6">
-      <SectionHeader icon={KeyRound} title={t("title")} description={t("description")} badge={<StatusPill tone={tokens.some((token) => !token.revokedAt) ? "on" : "off"}>{tokens.some((token) => !token.revokedAt) ? t("configured") : t("notConfigured")}</StatusPill>} />
+      <SectionHeader icon={UserCogIcon} title={t("title")} description={t("description")} badge={<StatusPill tone={tokens.some((token) => !token.revokedAt) ? "success" : "neutral"}>{tokens.some((token) => !token.revokedAt) ? t("configured") : t("notConfigured")}</StatusPill>} />
       <div className="rounded-xl border border-border/70 bg-muted/20 p-4 text-sm text-muted-foreground">
         {t.rich("endpoint", { workspaceId, code: (chunks) => <code className="text-foreground">{chunks}</code> })}
       </div>
       {newToken ? (
-        <div className="space-y-2 rounded-xl border border-clay/30 bg-clay/5 p-4">
-          <div className="flex items-center gap-2 text-sm font-medium text-clay"><ShieldAlert className="size-4" />{t("copyNow")}</div>
+        <div className="space-y-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 p-4">
+          <div className="flex items-center gap-2 text-sm font-medium text-warning-clay"><ShieldAlert className="size-4" />{t("copyNow")}</div>
           <div className="flex gap-2"><Input readOnly value={newToken} className="font-mono text-xs" /><Button type="button" variant="outline" aria-label={t("copyTokenLabel")} title={t("copyTokenLabel")} onClick={() => { void copyText(newToken); toast.success(t("toasts.copied")); }}><Copy className="size-4" /></Button></div>
         </div>
       ) : null}
       {isOwner ? <div className="grid gap-3 sm:grid-cols-[1fr_180px_auto] sm:items-end">
         <div className="space-y-2"><Label htmlFor="scim-token-name">{t("tokenName")}</Label><Input id="scim-token-name" value={name} onChange={(e) => setName(e.target.value)} placeholder={t("tokenNamePlaceholder")} /></div>
-        <div className="space-y-2"><Label htmlFor="scim-token-expiry">{t("expires")}</Label><Input id="scim-token-expiry" type="date" value={expiresAt} onChange={(e) => setExpiresAt(e.target.value)} /></div>
+        <div className="space-y-2"><Label htmlFor="scim-token-expiry">{t("expires")}</Label><DatePicker id="scim-token-expiry" value={expiresAt} onChange={setExpiresAt} /></div>
         <Button type="button" onClick={create} disabled={pending || !name.trim()}><Plus className="size-4" />{t("createToken")}</Button>
       </div> : null}
       <div className="divide-y rounded-xl border border-border/70">

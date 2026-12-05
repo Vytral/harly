@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash, randomUUID } from "node:crypto";
-import { and, desc, eq, inArray, notExists, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, notExists, sql } from "drizzle-orm";
 
 import {
   db,
@@ -148,8 +148,18 @@ export async function findOrCreateCanonicalThread(input: CanonicalThreadInput) {
     .where(
       and(
         eq(mailThreads.workspaceId, input.workspaceId),
-        input.candidateId && input.applicationId ? eq(mailThreads.candidateId, input.candidateId) : sql`false`,
-        input.applicationId ? eq(mailThreads.applicationId, input.applicationId) : sql`false`,
+        // Without headers to follow, a message joins an open conversation only
+        // when it is the same candidate (and the same application, or none on
+        // both sides) with the same subject. An unlinked sender never matches by
+        // subject: two strangers writing "Hello" are not one conversation.
+        input.candidateId
+          ? and(
+              eq(mailThreads.candidateId, input.candidateId),
+              input.applicationId
+                ? eq(mailThreads.applicationId, input.applicationId)
+                : isNull(mailThreads.applicationId),
+            )
+          : sql`false`,
         eq(mailThreads.normalizedSubject, normalizeMailSubject(input.subject)),
         eq(mailThreads.status, "open"),
       ),

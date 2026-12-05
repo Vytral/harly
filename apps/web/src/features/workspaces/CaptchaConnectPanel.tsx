@@ -27,11 +27,11 @@ import {
 } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  GearSixIcon,
-  KeyDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  CircleAlertIcon,
+  KeyRoundIcon,
+  LoaderCircleIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -81,13 +81,13 @@ export function CaptchaConnectPanel({
   provider,
   status,
   canEdit,
-  tileClassName,
+  tileSurface,
   description,
 }: {
   provider: CaptchaProvider;
   status: WorkspaceCaptchaStatus;
   canEdit: boolean;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.captchaConnectPanel");
@@ -99,7 +99,7 @@ export function CaptchaConnectPanel({
   const [open, setOpen] = useState(configured);
   const [togglePending, startToggle] = useTransition();
 
-  const statusTone = configured ? (isActive ? "on" : "off") : "neutral";
+  const statusTone = configured ? (isActive ? "success" : "neutral") : "neutral";
   const statusLabel = configured
     ? isActive
       ? t("protecting")
@@ -129,24 +129,23 @@ export function CaptchaConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={meta.logo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name={meta.name}
         description={description}
         statusLabel={statusLabel}
         statusTone={statusTone}
         action={
-          canEdit ? (
+          canEdit && status.encryptionReady ? (
             <>
               <Button
                 variant={configured ? "outline" : "default"}
-                disabled={!status.encryptionReady}
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
               >
                 {configured ? (
-                  <GearSixIcon className="size-4" />
+                  <SettingsIcon className="size-4" />
                 ) : (
-                  <KeyDuotoneIcon className="size-4" />
+                  <KeyRoundIcon className="size-4" />
                 )}
                 {configured
                   ? open
@@ -174,14 +173,14 @@ export function CaptchaConnectPanel({
 
       {status.enabled && status.provider !== provider && configured ? (
         <div className="flex items-start gap-2 rounded-xl border border-border/70 bg-muted/20 px-3 py-2 text-sm text-muted-foreground">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>{t("anotherActive", { name: meta.name })}</p>
         </div>
       ) : null}
 
       {!status.encryptionReady ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+        <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionKeyMissing", {
               name: meta.name,
@@ -292,7 +291,7 @@ function CaptchaConnectForm({
           href={meta.docsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-pine transition-colors hover:text-pine-strong"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-near-ink transition-colors hover:text-near-ink-hover"
         >
           {t("providerDocs", { name: meta.name })}
           <ArrowUpRightIcon className="size-3.5" />
@@ -352,14 +351,14 @@ function CaptchaConnectForm({
             onClick={disconnect}
             disabled={disconnecting}
           >
-            {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
+            {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
             {t("disconnect")}
           </Button>
         ) : (
           <span />
         )}
         <Button onClick={save} disabled={saving}>
-          {saving ? <SpinnerIcon className="size-4" /> : null}
+          {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
           {t("save")}
         </Button>
       </div>

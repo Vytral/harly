@@ -15,6 +15,17 @@ export type InterviewSyncProvider =
   | "jitsi";
 export type InterviewSyncOperation = "upsert" | "cancel";
 
+/**
+ * A provider mutation that keeps failing is abandoned after this many
+ * attempts. With the exponential backoff below that is roughly a day of
+ * retrying, enough to ride out an outage without calling a dead provider
+ * forever.
+ */
+export const MAX_INTERVIEW_SYNC_ATTEMPTS = 10;
+
+/** Owner recorded on a ledger row while an inline (non-cron) call is running. */
+const INLINE_LOCK_OWNER = "inline";
+
 type TrackInterviewSyncInput<T> = {
   workspaceId: string;
   interviewId: string;
@@ -79,8 +90,10 @@ async function beginInterviewSync(input: {
         lastAttemptAt: new Date(),
         nextRetryAt: null,
         lastError: null,
-        lockedAt: input.workerId ? new Date() : null,
-        lockedBy: input.workerId ?? null,
+        // Inline calls lock the row too, so the retry cron cannot claim a sync
+        // that is still running. A crashed process frees it after the lock TTL.
+        lockedAt: new Date(),
+        lockedBy: input.workerId ?? INLINE_LOCK_OWNER,
       })
       .onConflictDoUpdate({
         target: [interviewSyncs.interviewId, interviewSyncs.provider],
@@ -91,8 +104,8 @@ async function beginInterviewSync(input: {
           lastAttemptAt: new Date(),
           nextRetryAt: null,
           lastError: null,
-          lockedAt: input.workerId ? new Date() : null,
-          lockedBy: input.workerId ?? null,
+          lockedAt: new Date(),
+          lockedBy: input.workerId ?? INLINE_LOCK_OWNER,
         },
       });
   } catch (error) {
@@ -105,7 +118,7 @@ async function markInterviewSync(input: {
   workspaceId: string;
   interviewId: string;
   provider: InterviewSyncProvider;
-  status: "synced" | "canceled" | "failed";
+  status: "synced" | "canceled" | "failed" | "abandoned";
   error?: string;
   providerResourceId?: string;
   providerUrl?: string;
@@ -115,6 +128,7 @@ async function markInterviewSync(input: {
   try {
     const database = input.database ?? db;
     let nextRetryAt: Date | null = null;
+    let status = input.status;
     if (input.status === "failed") {
       const [current] = await database
         .select({ attempts: interviewSyncs.attempts })
@@ -128,18 +142,24 @@ async function markInterviewSync(input: {
           ),
         )
         .limit(1);
-      const delayMs = Math.min(
-        24 * 60 * 60 * 1000,
-        30_000 * 2 ** Math.max(0, (current?.attempts ?? 1) - 1),
-      );
-      nextRetryAt = new Date(Date.now() + delayMs);
+      const attempts = current?.attempts ?? 1;
+      if (attempts >= MAX_INTERVIEW_SYNC_ATTEMPTS) {
+        status = "abandoned";
+      } else {
+        const delayMs = Math.min(
+          24 * 60 * 60 * 1000,
+          30_000 * 2 ** Math.max(0, attempts - 1),
+        );
+        nextRetryAt = new Date(Date.now() + delayMs);
+      }
     }
 
     await database
       .update(interviewSyncs)
       .set({
-        status: input.status,
-        syncedAt: input.status === "failed" ? null : new Date(),
+        status,
+        syncedAt:
+          status === "failed" || status === "abandoned" ? null : new Date(),
         nextRetryAt,
         lastError: input.error?.slice(0, 2000) ?? null,
         providerResourceId: input.providerResourceId,
@@ -210,6 +230,67 @@ export async function trackInterviewSync<T>(
     });
     throw error;
   }
+}
+
+/**
+ * Stop retrying one ledger row for good, with the reason shown to the
+ * recruiter. Used when the interview is no longer scheduled or already past,
+ * and when the provider was disconnected or its calendar changed.
+ */
+export async function abandonInterviewSync(input: {
+  workspaceId: string;
+  syncId: string;
+  reason: string;
+  database?: typeof db;
+}): Promise<void> {
+  const database = input.database ?? db;
+  await database
+    .update(interviewSyncs)
+    .set({
+      status: "abandoned",
+      nextRetryAt: null,
+      lastError: input.reason.slice(0, 2000),
+      lockedAt: null,
+      lockedBy: null,
+    })
+    .where(
+      and(
+        eq(interviewSyncs.id, input.syncId),
+        eq(interviewSyncs.workspaceId, input.workspaceId),
+      ),
+    );
+}
+
+/**
+ * Abandon every pending or failed row of a provider in a workspace, because
+ * the provider was disconnected or switched to another calendar. The rows
+ * describe work against an account Harly no longer writes to.
+ */
+export async function abandonProviderSyncs(input: {
+  workspaceId: string;
+  provider: InterviewSyncProvider;
+  reason: string;
+  database?: typeof db;
+}): Promise<number> {
+  const database = input.database ?? db;
+  const rows = await database
+    .update(interviewSyncs)
+    .set({
+      status: "abandoned",
+      nextRetryAt: null,
+      lastError: input.reason.slice(0, 2000),
+      lockedAt: null,
+      lockedBy: null,
+    })
+    .where(
+      and(
+        eq(interviewSyncs.workspaceId, input.workspaceId),
+        eq(interviewSyncs.provider, input.provider),
+        or(eq(interviewSyncs.status, "pending"), eq(interviewSyncs.status, "failed")),
+      ),
+    )
+    .returning({ id: interviewSyncs.id });
+  return rows.length;
 }
 
 /**

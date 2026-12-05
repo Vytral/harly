@@ -141,21 +141,25 @@ export async function LegalPageView({
                 {t("website")}
               </a>
             )}
-            <span className="text-hairline">·</span>
-            <span>
-              {t.rich("poweredBy", {
-                harly: (chunks) => (
-                  <a
-                    href="https://github.com/Vytral/harly"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-foreground transition hover:text-pine"
-                  >
-                    {chunks}
-                  </a>
-                ),
-              })}
-            </span>
+            {data.hideHarlyBranding ? null : (
+              <>
+                <span className="text-hairline">·</span>
+                <span>
+                  {t.rich("poweredBy", {
+                    harly: (chunks) => (
+                      <a
+                        href="https://github.com/Vytral/harly"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-foreground transition hover:text-pine"
+                      >
+                        {chunks}
+                      </a>
+                    ),
+                  })}
+                </span>
+              </>
+            )}
           </div>
         </div>
       </footer>

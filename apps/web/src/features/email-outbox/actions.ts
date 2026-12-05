@@ -8,6 +8,7 @@ import { getWorkspaceContext } from "@/features/workspaces/context";
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { logAuditEvent } from "@/lib/audit-log";
 import { OUTBOX_FILTERS } from "@/features/email-outbox/describe";
+import { normalizeSuppressedEmail, removeSuppression } from "@/lib/email/suppression";
 import {
   cancelDelivery,
   listDeliveryLog,
@@ -90,4 +91,30 @@ export async function cancelEmailDeliveryAction(input: { id: string }) {
     revalidatePath("/settings/email");
   }
   return result;
+}
+
+const suppressionSchema = z.object({ email: z.string().trim().min(3).max(320) });
+
+/**
+ * Take an address off the suppression list, for example after the candidate
+ * fixed a full mailbox. The next email to it is attempted again.
+ */
+export async function removeEmailSuppressionAction(input: { email: string }) {
+  const t = await getTranslations("server.emailOutbox");
+  const parsed = suppressionSchema.safeParse(input);
+  if (!parsed.success) return { ok: false as const, error: t("actions.unknownEmail") };
+  await requirePermission("settings:edit");
+  const { organization, user } = await getWorkspaceContext();
+  const removed = await removeSuppression(organization.id, parsed.data.email);
+  if (!removed) return { ok: false as const, error: t("actions.unknownEmail") };
+  await logAuditEvent({
+    workspaceId: organization.id,
+    actorId: user.id,
+    actorEmail: user.email,
+    action: "email_suppression.removed",
+    resourceType: "email_suppression",
+    resourceId: normalizeSuppressedEmail(parsed.data.email),
+  });
+  revalidatePath("/settings/email");
+  return { ok: true as const };
 }

@@ -13,6 +13,7 @@ import {
 
 export function JobEditorTopBar({
   onExit,
+  exitLabel,
   title,
   eyebrow,
   statusBadge,
@@ -21,6 +22,8 @@ export function JobEditorTopBar({
   actions,
 }: {
   onExit: () => void;
+  /** Where the back button leads: the jobs list for a new job, the job's overview otherwise. */
+  exitLabel: "jobs" | "job";
   title: string;
   eyebrow?: string;
   statusBadge?: ReactNode;
@@ -41,7 +44,7 @@ export function JobEditorTopBar({
           className="group inline-flex items-center gap-2 rounded-full bg-soft-kraft py-1.5 pl-2.5 pr-3.5 text-[13px] font-medium text-soft-ink transition-all duration-150 hover:bg-row-wash hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink active:scale-[0.97]"
         >
           <ArrowLeft className="size-4 transition-transform duration-150 group-hover:-translate-x-0.5" />
-          <span className="hidden sm:inline">{t("jobs")}</span>
+          <span className="hidden sm:inline">{exitLabel === "job" ? t("backToJob") : t("jobs")}</span>
         </button>
       }
       center={

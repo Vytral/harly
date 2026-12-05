@@ -4,9 +4,10 @@ import { useMemo, useState, useTransition } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
-import type { JobApplicationQuestion, JobQuestionType } from "./config";
+import { MAX_JOB_QUESTIONS, type JobApplicationQuestion, type JobQuestionType } from "./config";
+import { SCREENING_TEMPLATES, screeningTemplateQuestion, type ScreeningTemplate } from "./screening-templates";
 import { generateScreeningQuestionsAction } from "./actions";
 import { getJobActionErrorKey } from "./action-errors";
 import { AiButton } from "@/components/ui/AiButton";
@@ -79,6 +80,8 @@ export function JobQuestionBuilder({ initialQuestions, aiContext }: JobQuestionB
     { value: "info", label: t("typeInfo") },
     { value: "consent", label: t("typeConsent") },
   ];
+  const tTemplates = useTranslations("jobs.questions.templates");
+  const locale = useLocale();
   const router = useRouter();
   const [questions, setQuestions] = useState<JobApplicationQuestion[]>(initialQuestions);
   const [suggestions, setSuggestions] = useState<SuggestedQuestion[]>([]);
@@ -128,6 +131,25 @@ export function JobQuestionBuilder({ initialQuestions, aiContext }: JobQuestionB
       })),
     ]);
     setSuggestions([]);
+  }
+
+  /** One-click common screening question, using the job's country and location as typed so far. */
+  function addTemplate(template: ScreeningTemplate, form: HTMLFormElement | null) {
+    const read = (name: string) => {
+      const field = form?.elements.namedItem(name);
+      return field instanceof HTMLInputElement ? field.value.trim() : "";
+    };
+    const question = screeningTemplateQuestion(template, {
+      t: tTemplates,
+      locale,
+      countryCode: read("jobLocationCountry"),
+      location: read("location"),
+    });
+    setQuestions((current) =>
+      current.some((existing) => existing.id === question.id) || current.length >= MAX_JOB_QUESTIONS
+        ? current
+        : [...current, question],
+    );
   }
 
   function generateWithAI() {
@@ -206,6 +228,33 @@ export function JobQuestionBuilder({ initialQuestions, aiContext }: JobQuestionB
           </div>
         </div>
       ) : null}
+
+      <div className="space-y-2">
+        <p className="text-[12.5px] font-medium text-soft-ink">{t("commonQuestions")}</p>
+        <div className="flex flex-wrap gap-1.5">
+          {SCREENING_TEMPLATES.map((template) => {
+            const added = questions.some((question) => question.id === template);
+            return (
+              <button
+                key={template}
+                type="button"
+                disabled={added || questions.length >= MAX_JOB_QUESTIONS}
+                onClick={(event) => addTemplate(template, event.currentTarget.form)}
+                aria-pressed={added}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full border px-3 py-1 text-[12.5px] font-medium transition-colors",
+                  added
+                    ? "border-transparent bg-lime-wash text-near-ink"
+                    : "border-hairline bg-pure-snow text-near-ink hover:border-mist-border disabled:opacity-50",
+                )}
+              >
+                {added ? null : <Plus className="size-3" aria-hidden />}
+                {tTemplates(`${template}.chip`)}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       {questions.length === 0 ? (
         <p className="rounded-[var(--radius-inner)] bg-card-inset p-4 text-sm text-soft-ink">

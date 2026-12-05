@@ -4,6 +4,7 @@ import { NextResponse } from "next/server";
 import { ApiError } from "@harly/api";
 import { consentRecords, candidates, db } from "@harly/db";
 import { requireDsarExport, type DsarExportAccess } from "@/features/privacy/export-access";
+import { escapeLikePattern } from "@/features/search/patterns";
 import { candidateScopeSql } from "@/features/search/scope";
 import { extractRequestMeta, logAuditEvent } from "@/lib/audit-log";
 import { toSafeCsv } from "@/lib/csv";
@@ -54,7 +55,7 @@ export async function GET(request: Request) {
     )
     .where(and(
       eq(consentRecords.workspaceId, context.organization.id),
-      query ? or(ilike(candidates.email, `%${query}%`), ilike(consentRecords.consentType, `%${query}%`)) : undefined,
+      query ? or(ilike(candidates.email, `%${escapeLikePattern(query)}%`), ilike(consentRecords.consentType, `%${escapeLikePattern(query)}%`)) : undefined,
       candidateScopeSql(actor, consentRecords.candidateId),
     ))
     .orderBy(desc(consentRecords.createdAt))

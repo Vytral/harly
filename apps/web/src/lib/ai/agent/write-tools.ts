@@ -65,10 +65,25 @@ export function buildWriteTools(permissions?: readonly Permission[]) {
     rejectCandidate: tool({
       strict: true,
       description:
-        "Propose rejecting a candidate's application. WRITE action , requires user confirmation. Only propose when the user clearly asks to reject someone. Resolve applicationId first.",
+        "Propose rejecting a candidate's application. WRITE action , requires user confirmation. Only propose when the user clearly asks to reject someone. Resolve applicationId first. Rejecting records a reason and may email the candidate (cannot be unsent): set sendEmail from what the user asked, and when they did not say, use false. The confirmation card shows the reason and whether the email is sent.",
       inputSchema: z.object({
         summary,
         applicationId: z.string().describe("The application to reject."),
+        reasonCode: z
+          .string()
+          .nullable()
+          .describe(
+            "Rejection reason code: not_enough_experience, skills_mismatch, salary_expectations, location_visa, position_filled, withdrew_interest, other, or a workspace custom code the user named. Null means other.",
+          ),
+        note: z
+          .string()
+          .nullable()
+          .describe("Optional internal note about the decision, never shown to the candidate."),
+        sendEmail: z
+          .boolean()
+          .describe(
+            "true = email the candidate the rejection now; false = reject without emailing.",
+          ),
       }),
     }),
 
@@ -207,7 +222,7 @@ export function buildWriteTools(permissions?: readonly Permission[]) {
     createOffer: tool({
       strict: true,
       description:
-        "Propose drafting an offer for a candidate's application. WRITE action , requires user confirmation. Creates a DRAFT (does not send). Resolve applicationId first; read salary context from the job if helpful.",
+        "Propose drafting an offer for a candidate's application. WRITE action , requires user confirmation. Creates a DRAFT (does not send). Only for an active application at an Offer stage (move it there first) without a draft or sent offer. Resolve applicationId first; read salary context from the job if helpful.",
       inputSchema: z.object({
         summary,
         applicationId: z

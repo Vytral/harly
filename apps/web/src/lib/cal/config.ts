@@ -5,6 +5,24 @@ import { eq } from "drizzle-orm";
 import { db, workspaceSettings } from "@harly/db";
 
 import { decryptSecret, isEncryptionConfigured } from "@/lib/crypto";
+import {
+  hasStoredWebhookSecret,
+  resolveWebhookSecret,
+} from "@/lib/webhook-secrets";
+
+function calStoredSecret(row: {
+  calWebhookSecret: string | null;
+  calWebhookSecretCiphertext: string | null;
+  calWebhookSecretIv: string | null;
+  calWebhookSecretTag: string | null;
+}) {
+  return {
+    plaintext: row.calWebhookSecret,
+    ciphertext: row.calWebhookSecretCiphertext,
+    iv: row.calWebhookSecretIv,
+    tag: row.calWebhookSecretTag,
+  };
+}
 
 export const DEFAULT_CAL_BASE_URL = "https://api.cal.com/v2";
 
@@ -55,6 +73,9 @@ export async function getWorkspaceCalStatus(
       calDefaultEventTypeId: workspaceSettings.calDefaultEventTypeId,
       calApiKeyCiphertext: workspaceSettings.calApiKeyCiphertext,
       calWebhookSecret: workspaceSettings.calWebhookSecret,
+      calWebhookSecretCiphertext: workspaceSettings.calWebhookSecretCiphertext,
+      calWebhookSecretIv: workspaceSettings.calWebhookSecretIv,
+      calWebhookSecretTag: workspaceSettings.calWebhookSecretTag,
     })
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, workspaceId))
@@ -66,7 +87,7 @@ export async function getWorkspaceCalStatus(
     bookingUrl: row?.calBookingUrl ?? null,
     defaultEventTypeId: row?.calDefaultEventTypeId ?? null,
     hasApiKey: Boolean(row?.calApiKeyCiphertext),
-    hasWebhookSecret: Boolean(row?.calWebhookSecret),
+    hasWebhookSecret: row ? hasStoredWebhookSecret(calStoredSecret(row)) : false,
     encryptionReady: isEncryptionConfigured(),
   };
 }
@@ -101,6 +122,9 @@ export async function getWorkspaceCalConfig(
       calApiKeyIv: workspaceSettings.calApiKeyIv,
       calApiKeyTag: workspaceSettings.calApiKeyTag,
       calWebhookSecret: workspaceSettings.calWebhookSecret,
+      calWebhookSecretCiphertext: workspaceSettings.calWebhookSecretCiphertext,
+      calWebhookSecretIv: workspaceSettings.calWebhookSecretIv,
+      calWebhookSecretTag: workspaceSettings.calWebhookSecretTag,
     })
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, workspaceId))
@@ -131,9 +155,33 @@ export async function getWorkspaceCalConfig(
       baseUrl,
       bookingUrl: row.calBookingUrl ?? null,
       defaultEventTypeId: row.calDefaultEventTypeId ?? null,
-      webhookSecret: row.calWebhookSecret ?? null,
+      webhookSecret: resolveWebhookSecret(calStoredSecret(row)),
     };
   } catch {
     return null;
   }
+}
+
+
+/**
+ * The workspace's Cal.com webhook signing secret (encrypted-first, legacy
+ * plaintext fallback), or null when none is stored or it cannot be decrypted.
+ * Unlike getWorkspaceCalConfig this does not require Cal.com to be enabled, so
+ * the inbound webhook can authenticate independently of API-key state.
+ */
+export async function getWorkspaceCalWebhookSecret(
+  workspaceId: string,
+  database: typeof db = db,
+): Promise<string | null> {
+  const [row] = await database
+    .select({
+      calWebhookSecret: workspaceSettings.calWebhookSecret,
+      calWebhookSecretCiphertext: workspaceSettings.calWebhookSecretCiphertext,
+      calWebhookSecretIv: workspaceSettings.calWebhookSecretIv,
+      calWebhookSecretTag: workspaceSettings.calWebhookSecretTag,
+    })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, workspaceId))
+    .limit(1);
+  return row ? resolveWebhookSecret(calStoredSecret(row)) : null;
 }

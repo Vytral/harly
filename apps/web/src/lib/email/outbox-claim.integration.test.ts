@@ -9,6 +9,7 @@ import {
   type PipelineFixture,
 } from "@/test-support/pipeline-fixture";
 
+import { MAX_DELIVERY_ATTEMPTS, retryDelayMinutes } from "./backoff";
 import { processEmailOutbox } from "./outbox-processor";
 
 // Real SQL for claim, reclaim and the attempt cap. The payloads deliberately
@@ -63,7 +64,7 @@ describe.skipIf(!runPipelineIntegration)("email outbox claim accounting", () => 
     expect(row.nextRetryAt).not.toBeNull();
     expect(row.lastError).toMatch(/candidate/i);
 
-    for (let attempt = 2; attempt <= 5; attempt += 1) {
+    for (let attempt = 2; attempt <= MAX_DELIVERY_ATTEMPTS; attempt += 1) {
       await makeDue(id);
       await processEmailOutbox({ ids: [id], workspaceId: fx.workspaceId });
       row = await readRow(id);
@@ -74,7 +75,34 @@ describe.skipIf(!runPipelineIntegration)("email outbox claim accounting", () => 
 
     await makeDue(id);
     await processEmailOutbox({ ids: [id], workspaceId: fx.workspaceId });
-    expect((await readRow(id)).attempts).toBe(5);
+    expect((await readRow(id)).attempts).toBe(MAX_DELIVERY_ATTEMPTS);
+  });
+
+  it("waits longer after each failure, up to hours", async () => {
+    const id = await insertRow(fx.workspaceId);
+    for (let attempt = 1; attempt < MAX_DELIVERY_ATTEMPTS; attempt += 1) {
+      await makeDue(id);
+      const before = Date.now();
+      await processEmailOutbox({ ids: [id], workspaceId: fx.workspaceId });
+      const row = await readRow(id);
+      const waitedMinutes = (row.nextRetryAt!.getTime() - before) / 60_000;
+      const expected = retryDelayMinutes(attempt)!;
+      expect(waitedMinutes).toBeGreaterThan(expected - 1);
+      expect(waitedMinutes).toBeLessThan(expected + 1);
+    }
+  });
+
+  it("holds a deferred row until its send time and then sends it like any other", async () => {
+    const id = await insertRow(fx.workspaceId, { sendAt: new Date(Date.now() + 60 * 60_000) });
+
+    const early = await processEmailOutbox({ ids: [id], workspaceId: fx.workspaceId });
+    expect(early.processed).toBe(0);
+    expect(await readRow(id)).toMatchObject({ status: "pending", attempts: 0 });
+
+    await db.update(emailOutbox).set({ sendAt: new Date(Date.now() - 1_000) }).where(eq(emailOutbox.id, id));
+    const due = await processEmailOutbox({ ids: [id], workspaceId: fx.workspaceId });
+    expect(due.processed).toBe(1);
+    expect((await readRow(id)).attempts).toBe(1);
   });
 
   it("reclaims a stalled lock while attempts remain, and counts the reclaim", async () => {
@@ -96,7 +124,7 @@ describe.skipIf(!runPipelineIntegration)("email outbox claim accounting", () => 
   it("ends a poison row that stalled after the last attempt as failed with an error, instead of looping", async () => {
     const id = await insertRow(fx.workspaceId, {
       status: "processing",
-      attempts: 5,
+      attempts: MAX_DELIVERY_ATTEMPTS,
       lockedAt: new Date(Date.now() - 10 * 60_000),
       lockedBy: "dead-worker",
     });
@@ -105,8 +133,8 @@ describe.skipIf(!runPipelineIntegration)("email outbox claim accounting", () => 
 
     expect(result.processed).toBe(0);
     const row = await readRow(id);
-    expect(row).toMatchObject({ status: "failed", attempts: 5, nextRetryAt: null, lockedBy: null });
-    expect(row.lastError).toMatch(/did not finish after 5 attempts/);
+    expect(row).toMatchObject({ status: "failed", attempts: MAX_DELIVERY_ATTEMPTS, nextRetryAt: null, lockedBy: null });
+    expect(row.lastError).toMatch(new RegExp(`did not finish after ${MAX_DELIVERY_ATTEMPTS} attempts`));
   });
 
   it("never claims a cancelled row", async () => {

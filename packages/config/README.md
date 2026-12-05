@@ -42,7 +42,7 @@ and unspecified bind addresses are development-only values.
 | `BETTER_AUTH_URL` | — | Fallback only | Deprecated auth URL fallback. |
 | `DATABASE_URL` | — | Production | PostgreSQL connection string consumed by the app and workers. |
 | `BETTER_AUTH_SECRET` | — | Production | Authentication signing secret; at least 32 bytes in production. |
-| `AI_ENCRYPTION_KEY` | — | Production | Encryption key for workspace/provider secrets; at least 32 bytes in production. |
+| `AI_ENCRYPTION_KEY` | derived from `BETTER_AUTH_SECRET` | No | Encryption key for workspace/provider secrets (base64-encoded 32 bytes). When unset, a key derived from `BETTER_AUTH_SECRET` with HKDF is used. |
 | `STORAGE_UPLOAD_SECRET` | — | Production | Upload signing secret; at least 32 bytes in production. |
 | `CRON_SECRET` | — | Production | Authorizes scheduled worker endpoints; at least 32 bytes in production. |
 | `HARLY_SETUP_SECRET` | — | Production | Protects first-run setup; at least 32 bytes in production. |

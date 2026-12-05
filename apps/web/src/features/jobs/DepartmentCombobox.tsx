@@ -20,6 +20,8 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
+import { departmentKey } from "./department";
+
 type DepartmentComboboxProps = {
   name: string;
   departments: string[];
@@ -43,8 +45,10 @@ export function DepartmentCombobox({
   const [query, setQuery] = useState("");
 
   const trimmed = query.trim();
+  // "engineering" is the existing "Engineering", so it is offered as that
+  // spelling and never as a new department.
   const exactExists = departments.some(
-    (d) => d.toLowerCase() === trimmed.toLowerCase(),
+    (d) => departmentKey(d) === departmentKey(trimmed),
   );
 
   function choose(next: string) {

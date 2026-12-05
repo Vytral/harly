@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown } from "lucide-react";
+import { Activity, ChevronDown } from "lucide-react";
 
-import { PulseIcon } from "@/components/ui/icons/phosphor";
+import { UserAvatar } from "@/components/ui/UserAvatar";
 import { RelativeTime } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 
@@ -14,8 +14,12 @@ type ActivityItem = {
   label: string;
   detail?: string | null;
   actorName: string | null;
+  actorImage?: string | null;
   createdAt: string;
 };
+
+/** Events the candidate caused themselves when nobody on the team is recorded. */
+const CANDIDATE_EVENTS = new Set(["application.created"]);
 
 const DOT_STYLES: Record<string, string> = {
   "application.created": "bg-primary",
@@ -38,7 +42,14 @@ const DOT_STYLES: Record<string, string> = {
  * profile. Mirrors Workable's "Resumen del candidato" rail , a live timeline of
  * stage moves, notes, messages and AI events with a friendly empty state.
  */
-export function CandidateActivityRail({ activity }: { activity: ActivityItem[] }) {
+export function CandidateActivityRail({
+  activity,
+  candidate,
+}: {
+  activity: ActivityItem[];
+  /** Shown as the actor of events the candidate caused (they applied). */
+  candidate?: { name: string; avatarUrl?: string | null };
+}) {
   const t = useTranslations("candidates.activityRail");
   const [open, setOpen] = useState(true);
 
@@ -52,7 +63,7 @@ export function CandidateActivityRail({ activity }: { activity: ActivityItem[] }
           className="flex w-full items-center justify-between gap-2 rounded-[var(--radius-card)] px-5 py-4 text-left outline-none transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
           <span className="flex items-center gap-2">
-            <PulseIcon className="size-4 text-near-ink" />
+            <Activity className="size-4 text-near-ink" />
             <span className="text-[15px] font-semibold tracking-[-0.01em]">{t("activity")}</span>
             {activity.length > 0 ? (
               <span className="rounded-full bg-muted px-1.5 text-xs font-medium tabular-nums text-muted-foreground">
@@ -78,7 +89,7 @@ export function CandidateActivityRail({ activity }: { activity: ActivityItem[] }
             {activity.length === 0 ? (
               <div className="flex flex-col items-center gap-2 py-8 text-center">
                 <span className="flex size-10 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                  <PulseIcon className="size-5" />
+                  <Activity className="size-5" />
                 </span>
                 <p className="text-sm font-medium">{t("emptyTitle")}</p>
                 <p className="max-w-[16rem] text-xs text-muted-foreground">
@@ -87,7 +98,13 @@ export function CandidateActivityRail({ activity }: { activity: ActivityItem[] }
               </div>
             ) : (
               <ol className="max-h-[62vh] space-y-0 overflow-y-auto pr-1">
-                {activity.map((event, index) => (
+                {activity.map((event, index) => {
+                  const person = event.actorName
+                    ? { name: event.actorName, image: event.actorImage }
+                    : candidate && CANDIDATE_EVENTS.has(event.type)
+                      ? { name: candidate.name, image: candidate.avatarUrl }
+                      : null;
+                  return (
                   <li key={event.id} className="flex gap-3">
                     <div className="flex flex-col items-center">
                       <span
@@ -110,13 +127,24 @@ export function CandidateActivityRail({ activity }: { activity: ActivityItem[] }
                           {event.detail}
                         </p>
                       ) : null}
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {event.actorName ? `${event.actorName} · ` : ""}
+                      <p className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        {person ? (
+                          <>
+                            <UserAvatar
+                              name={person.name}
+                              src={person.image}
+                              size="sm"
+                              className="size-4 text-[7px]"
+                            />
+                            <span>{person.name} ·</span>
+                          </>
+                        ) : null}
                         <RelativeTime value={event.createdAt} />
                       </p>
                     </div>
                   </li>
-                ))}
+                  );
+                })}
               </ol>
             )}
           </div>

@@ -33,9 +33,17 @@ vi.mock("@/features/workspaces/permissions-server", () => ({
 }));
 vi.mock("@/lib/ai/config", () => ({ getWorkspaceAiConfig: vi.fn() }));
 vi.mock("@/lib/audit-log", () => ({ logAuditEvent: vi.fn() }));
-vi.mock("@/server/webhooks/emit", () => ({ emitWebhookEvent: vi.fn() }));
+vi.mock("@/server/webhooks/emit", () => ({
+  emitWebhookEvent: vi.fn(),
+  webhookOptionsAfterPersist: () => ({}),
+}));
 vi.mock("@/server/events/emit", () => ({
-  persistDomainEvent: vi.fn(),
+  persistDomainEvent: vi.fn(async (_tx: unknown, input: { name: string; workspaceId: string; payload: Record<string, unknown> }) => ({
+    eventId: "event-1",
+    eventName: input.name,
+    workspaceId: input.workspaceId,
+    payload: input.payload,
+  })),
   publishPersistedDomainEvents: vi.fn(),
 }));
 vi.mock("@/lib/logger", () => {

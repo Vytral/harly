@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 
 import { db, organization as organizationTable } from "@harly/db";
 import { safeFetchImage } from "@/lib/ssrf";
+import { isWorkspaceStorageKey } from "@/lib/storage-validation";
 
 import type { ImageFormat } from "./image-processing-types";
 import { convertEmailLogo as convertLogoForEmail } from "./image-processor-node";
@@ -10,6 +11,14 @@ export type { ConvertLogoOptions, ImageFormat } from "./image-processing-types";
 export { convertEmailLogo as convertLogoForEmail } from "./image-processor-node";
 
 const MAX_LOGO_DOWNLOAD_BYTES = 5 * 1024 * 1024;
+/** Local-storage logo keys a workspace may convert: its own images or logos only. */
+export function isOwnLogoStorageKey(organizationId: string, key: string): boolean {
+  if (key.includes("..") || key.includes("\\")) return false;
+  return (
+    isWorkspaceStorageKey(organizationId, key, "images") ||
+    key.startsWith(`logos/${organizationId}/`)
+  );
+}
 
 const EXTENSION_MIME_TYPES: Record<string, string> = {
   svg: "image/svg+xml",
@@ -76,7 +85,11 @@ export async function convertAndStoreLogo(input: {
   let buffer: Buffer;
   let contentType: string;
   if (logoUrl.startsWith("/uploads/")) {
-    buffer = await storage.read(logoUrl.slice("/uploads/".length));
+    const key = logoUrl.slice("/uploads/".length);
+    if (!isOwnLogoStorageKey(organizationId, key)) {
+      throw new Error("Logo must be one of this workspace's uploaded images.");
+    }
+    buffer = await storage.read(key);
     contentType = guessMimeTypeFromExtension(logoUrl);
   } else {
     const response = await safeFetchImage(logoUrl);

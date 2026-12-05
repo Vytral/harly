@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   persistDomainEvent: vi.fn(),
   publishPersistedDomainEvents: vi.fn(),
   emitWebhookEvent: vi.fn(),
+  enforcePersistentRateLimit: vi.fn(),
 }));
 
 vi.mock("@harly/db", () => ({
@@ -63,8 +64,19 @@ vi.mock("@/server/events/emit", () => ({
   publishPersistedDomainEvents: mocks.publishPersistedDomainEvents,
 }));
 vi.mock("@/server/webhooks/emit", () => ({ emitWebhookEvent: mocks.emitWebhookEvent }));
+vi.mock("@/server/api/ratelimit", () => ({
+  enforcePersistentRateLimit: mocks.enforcePersistentRateLimit,
+  rateLimitResultFromError: (error: unknown) =>
+    error instanceof Error && error.message === "rate limited" ? { limit: 1 } : null,
+}));
 
-import { createNativeSigningLink, rotateNativePortalSigningLink } from "./remote";
+import {
+  createNativeSigningLink,
+  requestNativeOtp,
+  rotateNativePortalSigningLink,
+  verifyNativeOtp,
+  type NativeSigningTarget,
+} from "./remote";
 
 vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
 
@@ -315,5 +327,61 @@ describe("createNativeSigningLink database boundary", () => {
     expect(result).toEqual({ ok: false, error: expect.stringMatching(/already sent for signature/) });
     expect(tx.insert).not.toHaveBeenCalled();
     expect(mocks.processEmailOutbox).not.toHaveBeenCalled();
+  });
+});
+
+describe("native signing code budgets", () => {
+  const target: NativeSigningTarget = {
+    workspaceId: "workspace-1",
+    envelopeId: "envelope-1",
+    recipientId: "recipient-1",
+    documentId: "document-1",
+    documentName: "Offer.pdf",
+    email: "ada@example.test",
+    name: "Ada Lovelace",
+    routingOrder: 1,
+    signerCount: 1,
+    storageKey: "documents/offer.pdf",
+    securityMode: "email_otp",
+    expiresAt: new Date(Date.now() + 60_000),
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.enforcePersistentRateLimit.mockResolvedValue({ limit: 5, remaining: 4, resetAt: 0 });
+  });
+
+  it("stops minting codes for a recipient who spent the hourly budget", async () => {
+    mocks.select.mockReturnValue(query([]));
+    mocks.enforcePersistentRateLimit.mockRejectedValue(new Error("rate limited"));
+
+    const result = await requestNativeOtp(target);
+
+    expect(result).toEqual({ ok: false, error: expect.stringMatching(/Too many codes/) });
+    expect(mocks.enforcePersistentRateLimit).toHaveBeenCalledWith(
+      "native-otp:issue:recipient-1",
+      expect.objectContaining({ limit: 5 }),
+    );
+    expect(mocks.encryptSecret).not.toHaveBeenCalled();
+  });
+
+  it("stops checking codes across challenges once the hourly budget is spent", async () => {
+    mocks.enforcePersistentRateLimit.mockRejectedValue(new Error("rate limited"));
+
+    const result = await verifyNativeOtp(target, "6f9b2c1a-5d3e-4f70-8a1b-2c3d4e5f6a7b", "123456");
+
+    expect(result).toEqual({ ok: false, error: expect.stringMatching(/Too many verification attempts/) });
+    expect(mocks.enforcePersistentRateLimit).toHaveBeenCalledWith(
+      "native-otp:verify:recipient-1",
+      expect.objectContaining({ limit: 15 }),
+    );
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it("surfaces an infrastructure failure instead of treating it as a spent budget", async () => {
+    mocks.select.mockReturnValue(query([]));
+    mocks.enforcePersistentRateLimit.mockRejectedValue(new Error("connection lost"));
+
+    await expect(requestNativeOtp(target)).rejects.toThrow("connection lost");
   });
 });

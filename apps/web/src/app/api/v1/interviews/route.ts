@@ -1,11 +1,12 @@
 import { ApiError, decodeCursor, paginate, parseLimit } from "@harly/api";
 import { NextResponse } from "next/server";
+import type { z } from "zod";
 
 import {
-  INTERVIEW_STATUSES,
   createInterviewForApi,
   listInterviewsForApi,
-  serializeInterview,
+  presentInterview,
+  presentInterviews,
 } from "@/features/interviews/service";
 import { buildRouteHandler } from "@/server/api/contracts";
 import {
@@ -29,27 +30,16 @@ function actorUserId(createdById: string | null): string {
 
 export const GET = withApi(
   buildRouteHandler(listInterviewsContract, async ({ query, auth }) => {
-    const q = query as {
-      limit?: number;
-      cursor?: string;
-      candidateId?: string;
-      applicationId?: string;
-      jobId?: string;
-      interviewerId?: string;
-      status?: string;
-    };
-    const status = q.status;
-    if (status !== undefined && !INTERVIEW_STATUSES.includes(status as never)) {
-      throw ApiError.badRequest("Invalid interview status.");
-    }
+    const q = query as z.infer<typeof listInterviewsContract.parameters.query>;
     const limit = q.limit ?? parseLimit(null);
     const rows = await listInterviewsForApi({
       workspaceId: auth.workspaceId,
+      viewer: auth.access,
       candidateId: q.candidateId,
       applicationId: q.applicationId,
       jobId: q.jobId,
       interviewerId: q.interviewerId,
-      status: status as never,
+      status: q.status,
       cursor: decodeCursor(q.cursor ?? null),
       limit,
     });
@@ -57,7 +47,7 @@ export const GET = withApi(
       createdAt: interview.createdAt.toISOString(),
       id: interview.id,
     }));
-    return apiOk(items.map(serializeInterview), { pagination: meta });
+    return apiOk(await presentInterviews(auth.workspaceId, items), { pagination: meta });
   }),
 );
 
@@ -81,7 +71,7 @@ export const POST = withApi(
           scheduledAt: new Date(values.scheduledAt),
         },
       });
-      const response = apiOk(serializeInterview(interview), { status: 201 });
+      const response = apiOk(await presentInterview(auth.workspaceId, interview), { status: 201 });
       if (reservation.kind === "reserved") {
         await reservation.complete({
           status: response.status,

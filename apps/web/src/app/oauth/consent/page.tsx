@@ -13,7 +13,7 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { validateAuthorizeRequest, type ValidAuthorizeRequest } from "@/lib/mcp/oauth/authorize";
 import { CONSENT_BLOCK_MESSAGE_KEYS, evaluateConsentGate, type ConsentBlock } from "@/lib/mcp/oauth/consent";
 import { redirectDisplayHost } from "@/lib/mcp/oauth/redirect";
-import { describeScopes } from "@/lib/mcp/oauth/scope-labels";
+import { describeScopes, needsUnverifiedWriteWarning } from "@/lib/mcp/oauth/scope-labels";
 import type { McpScope } from "@/lib/mcp/types";
 
 export const dynamic = "force-dynamic";
@@ -186,6 +186,13 @@ function ConsentCard({
       {!client.known ? (
         <Callout tone="warning" title={msg("app.unverified")} className="mt-5">
           {msg("app.unverified_warning", { host } as never)}
+        </Callout>
+      ) : null}
+      {/* Dynamic client registration lets anyone register any display name, so
+          an unrecognized app asking for write access gets an explicit warning. */}
+      {needsUnverifiedWriteWarning(client.known !== null, scopes) ? (
+        <Callout tone="danger" title={msg("app.unverified")} className="mt-3">
+          {msg("app.unverified_write_warning")}
         </Callout>
       ) : null}
 

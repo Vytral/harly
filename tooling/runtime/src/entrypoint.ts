@@ -394,7 +394,7 @@ async function doctor() {
         (select count(*)::int from email_outbox where status in ('pending', 'processing')) as email_pending,
         (select count(*)::int from email_outbox where status = 'failed') as email_failed,
         (select count(*)::int from email_outbox
-          where status = 'pending' and coalesce(next_retry_at, created_at) < now() - interval '15 minutes') as email_overdue,
+          where status = 'pending' and coalesce(next_retry_at, send_at, created_at) < now() - interval '15 minutes') as email_overdue,
         (select count(*)::int from email_outbox
           where status = 'processing' and locked_at < now() - interval '5 minutes') as email_stuck,
         (select count(*)::int from webhook_deliveries where status in ('pending', 'failed', 'processing')) as webhook_pending,

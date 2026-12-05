@@ -1,28 +1,10 @@
 import "server-only";
 
-import { and, eq, isNull } from "drizzle-orm";
-import {
-  applications,
-  candidates,
-  customRoles,
-  db,
-  jobHiringTeam,
-  jobs,
-  member as authMembers,
-} from "@harly/db";
+import type { db } from "@harly/db";
 
-import { isUnrestrictedScope, jobVisibleUnderScope } from "@/features/search/scope";
-import {
-  BUILTIN_ROLE_PERMISSIONS,
-  withLegacyRoleDefaults,
-  PERMISSIONS,
-  builtinRoleDefaultScope,
-  builtinRoleScope,
-  isBuiltinRole,
-  roleIsAllPowerful,
-  type BuiltinRole,
-  type RoleScope,
-} from "@/features/workspaces/permissions";
+import { isUnrestrictedScope } from "@/features/search/scope";
+import { actorCanAccess, resolveActorAccess } from "@/features/workspaces/actor-access";
+import type { Permission } from "@/features/workspaces/permissions";
 
 /**
  * Runtime-only actor check without importing session/auth configuration. The
@@ -35,46 +17,80 @@ export async function actorHasPermission(
   actorUserId: string,
   permission: string,
 ): Promise<{ ok: boolean; reason?: string }> {
-  const [membership] = await database
-    .select({ role: authMembers.role })
-    .from(authMembers)
-    .where(
-      and(
-        eq(authMembers.organizationId, workspaceId),
-        eq(authMembers.userId, actorUserId),
-        // Suspended and deactivated members keep their role row but must not act.
-        eq(authMembers.status, "active"),
-      ),
-    )
-    .limit(1);
-
-  if (!membership) return { ok: false, reason: "Workflow creator no longer has access to this workspace." };
-  if (roleIsAllPowerful(membership.role)) return { ok: true };
-
-  const [custom] = await database
-    .select({ permissions: customRoles.permissions, updatedAt: customRoles.updatedAt })
-    .from(customRoles)
-    .where(and(eq(customRoles.workspaceId, workspaceId), eq(customRoles.key, membership.role)))
-    .limit(1);
-  const permissions = custom
-    ? withLegacyRoleDefaults(
-        membership.role,
-        PERMISSIONS.filter((item) => Array.isArray(custom.permissions) && (custom.permissions as string[]).includes(item)),
-        custom.updatedAt,
-      )
-    : isBuiltinRole(membership.role)
-      ? BUILTIN_ROLE_PERMISSIONS[membership.role as BuiltinRole]
-      : [];
-  return permissions.includes(permission as never)
+  // Suspended and deactivated members keep their role row but must not act.
+  const access = await resolveActorAccess(workspaceId, actorUserId, database);
+  if (!access) {
+    return { ok: false, reason: "Workflow creator no longer has access to this workspace." };
+  }
+  return access.permissions.includes(permission as Permission)
     ? { ok: true }
     : { ok: false, reason: `Workflow creator lacks the \`${permission}\` permission.` };
 }
 
+/** The records an action refers to; any may be absent. */
+export type WorkflowRecordIds = {
+  applicationId?: string | null;
+  candidateId?: string | null;
+  jobId?: string | null;
+  interviewId?: string | null;
+  offerId?: string | null;
+};
+
+const RECORD_FIELDS = [
+  ["jobId", "job"],
+  ["applicationId", "application"],
+  ["candidateId", "candidate"],
+  ["interviewId", "interview"],
+  ["offerId", "offer"],
+] as const;
+
+/** Record ids a handler config names at its top level (`applicationId`, ...). */
+export function recordIdsFromConfig(config: unknown): WorkflowRecordIds {
+  if (!config || typeof config !== "object") return {};
+  const source = config as Record<string, unknown>;
+  const ids: WorkflowRecordIds = {};
+  for (const [field] of RECORD_FIELDS) {
+    const value = source[field];
+    if (typeof value === "string" && value.trim()) ids[field] = value;
+  }
+  return ids;
+}
+
+/**
+ * Role-scope check for an automation acting on records, run as the workflow
+ * creator. Mirrors the dashboard guards (`requireJobPermission` and friends):
+ * a role limited by department, region or assignment may not act on, or be
+ * told about, records outside that limit. One check for every action, v1 and
+ * v2, so no handler can forget it. A record that is missing and one that is out
+ * of scope read the same.
+ */
+export async function actorCanActOnRecords(
+  database: typeof db,
+  workspaceId: string,
+  actorUserId: string,
+  ids: WorkflowRecordIds,
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const access = await resolveActorAccess(workspaceId, actorUserId, database);
+  if (!access) {
+    return { ok: false, reason: "Workflow creator no longer has workspace access." };
+  }
+  if (isUnrestrictedScope(access.scope)) return { ok: true };
+  for (const [field, resource] of RECORD_FIELDS) {
+    const id = ids[field];
+    if (!id) continue;
+    if (!(await actorCanAccess(access, resource, id, database))) {
+      return {
+        ok: false,
+        reason: `Workflow creator's role is not allowed to act on this ${resource}.`,
+      };
+    }
+  }
+  return { ok: true };
+}
+
 /**
  * Job-scope check for an automation acting on an application, run as the
- * workflow creator. Mirrors requireApplicationPermission for the UI: a role
- * limited by department, region or assignment may not move or re-status an
- * application on a job outside that limit. Reuses the search scope rules.
+ * workflow creator. Kept for the transition core, which asks per application.
  */
 export async function actorCanActOnApplication(
   database: typeof db,
@@ -82,71 +98,5 @@ export async function actorCanActOnApplication(
   actorUserId: string,
   applicationId: string,
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
-  const [membership] = await database
-    .select({ role: authMembers.role })
-    .from(authMembers)
-    .where(
-      and(
-        eq(authMembers.organizationId, workspaceId),
-        eq(authMembers.userId, actorUserId),
-        // Suspended and deactivated members keep their role row but must not act.
-        eq(authMembers.status, "active"),
-      ),
-    )
-    .limit(1);
-  if (!membership) return { ok: false, reason: "Workflow creator no longer has workspace access." };
-  if (roleIsAllPowerful(membership.role)) return { ok: true };
-
-  const [custom] = await database
-    .select({ scope: customRoles.scope })
-    .from(customRoles)
-    .where(and(eq(customRoles.workspaceId, workspaceId), eq(customRoles.key, membership.role)))
-    .limit(1);
-  const scope: RoleScope = custom
-    ? builtinRoleScope(membership.role, custom.scope)
-    : builtinRoleDefaultScope(membership.role);
-  if (isUnrestrictedScope(scope)) return { ok: true };
-
-  const [target] = await database
-    .select({
-      jobId: applications.jobId,
-      department: jobs.department,
-      region: jobs.jobLocationRegion,
-    })
-    .from(applications)
-    .innerJoin(
-      candidates,
-      and(
-        eq(candidates.id, applications.candidateId),
-        eq(candidates.workspaceId, workspaceId),
-        isNull(candidates.deletedAt),
-      ),
-    )
-    .innerJoin(
-      jobs,
-      and(eq(jobs.id, applications.jobId), eq(jobs.workspaceId, workspaceId), isNull(jobs.deletedAt)),
-    )
-    .where(and(eq(applications.workspaceId, workspaceId), eq(applications.id, applicationId)))
-    .limit(1);
-  if (!target) return { ok: false, reason: "Application not found." };
-
-  const [assignment] = await database
-    .select({ id: jobHiringTeam.id })
-    .from(jobHiringTeam)
-    .where(
-      and(
-        eq(jobHiringTeam.workspaceId, workspaceId),
-        eq(jobHiringTeam.jobId, target.jobId),
-        eq(jobHiringTeam.userId, actorUserId),
-      ),
-    )
-    .limit(1);
-
-  if (!jobVisibleUnderScope(scope, { department: target.department, region: target.region }, Boolean(assignment))) {
-    return {
-      ok: false,
-      reason: "Workflow creator's role is not allowed to act on this application's job.",
-    };
-  }
-  return { ok: true };
+  return actorCanActOnRecords(database, workspaceId, actorUserId, { applicationId });
 }

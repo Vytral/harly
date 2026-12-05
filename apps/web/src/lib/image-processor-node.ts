@@ -11,6 +11,11 @@ import {
 
 const SUPPORTED_INPUT_FORMATS = new Set(["png", "jpeg", "webp", "svg"]);
 
+/** Decode with the same pixel cap as uploads, so a crafted logo cannot exhaust memory. */
+function openImage(input: Buffer) {
+  return sharp(input, { limitInputPixels: MAX_INPUT_PIXELS });
+}
+
 /**
  * Convert user supplied images to stable raster formats before they are used
  * by the application. Logo trimming removes only pixels matching the image's
@@ -86,7 +91,7 @@ export async function convertEmailLogo(
   // untrimmed buffer if the image is a single flat colour (sharp throws).
   let trimmed = inputBuffer;
   try {
-    trimmed = await sharp(inputBuffer).trim().toBuffer();
+    trimmed = await openImage(inputBuffer).trim().toBuffer();
   } catch {
     // Nothing to trim (e.g. solid-colour image) — keep original.
   }
@@ -96,7 +101,7 @@ export async function convertEmailLogo(
     inputMimeType === `image/${format}` &&
     !inputMimeType.includes("svg")
   ) {
-    const optimized = await sharp(trimmed)
+    const optimized = await openImage(trimmed)
       .resize(width, height, { fit: "inside", withoutEnlargement: true })
       .toFormat(format, { quality })
       .toBuffer();
@@ -108,7 +113,7 @@ export async function convertEmailLogo(
   }
 
   // Convert SVG or other formats to target format
-  let pipeline = sharp(trimmed).resize(width, height, {
+  let pipeline = openImage(trimmed).resize(width, height, {
     fit: "inside",
     withoutEnlargement: true,
   });
@@ -134,5 +139,5 @@ export async function convertEmailLogo(
 }
 
 export async function renderSvgToPng(svg: string): Promise<Buffer> {
-  return sharp(Buffer.from(svg)).png().toBuffer();
+  return openImage(Buffer.from(svg)).png().toBuffer();
 }

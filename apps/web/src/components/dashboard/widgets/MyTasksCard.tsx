@@ -129,7 +129,7 @@ export function MyTasksCard({
         ) : null}
         <Button asChild variant="outline" size="sm" className="mt-2 w-full">
           <Link href={OPEN_TASKS_HREF}>
-            <CheckSquare className="size-4" strokeWidth={1.8} />
+            <CheckSquare className="size-4" />
             {t("goToTasks")}
           </Link>
         </Button>

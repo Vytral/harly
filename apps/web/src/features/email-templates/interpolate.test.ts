@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  findUnavailableVariables,
   findUnknownVariables,
   interpolateTemplate,
   interpolateTemplateHtml,
+  TEMPLATE_VARIABLES_BY_TYPE,
+  valuesForType,
+  variablesForType,
 } from "./interpolate";
 
 describe("interpolateTemplate", () => {
@@ -146,5 +150,38 @@ describe("interpolateTemplateHtml", () => {
         portal_link: 'https://example.test/?a=1&b="2"',
       }),
     ).toBe('<a href="https://example.test/?a=1&amp;b=&quot;2&quot;">Open</a>');
+  });
+});
+
+describe("variables available per template type", () => {
+  it("offers only what the sender fills for that type", () => {
+    const keys = (type: Parameters<typeof variablesForType>[0]) => variablesForType(type).map((v) => v.key);
+    expect(keys("rejection")).toContain("portal_link");
+    expect(keys("rejection")).not.toContain("stage_name");
+    expect(keys("rejection")).not.toContain("booking_link");
+    expect(keys("stage_change")).toContain("stage_name");
+    expect(keys("offer")).toContain("offer_salary");
+    expect(keys("interview_invite")).toContain("interview_date");
+    expect(keys("general")).not.toContain("portal_link");
+    // Nothing is offered that no type can fill.
+    const offered = new Set(Object.keys(TEMPLATE_VARIABLES_BY_TYPE).flatMap((type) => keys(type as never)));
+    expect(offered.has("booking_link")).toBe(false);
+  });
+
+  it("finds known variables a type would send blank", () => {
+    expect(findUnavailableVariables("{{job_title}} {{booking_link}} {{stage_name}}", "rejection")).toEqual([
+      "booking_link",
+      "stage_name",
+    ]);
+    expect(findUnavailableVariables("{{Stage-Name}}", "offer")).toEqual(["Stage-Name"]);
+    expect(findUnavailableVariables("{{job_title}} {{made_up}}", "rejection")).toEqual([]);
+  });
+
+  it("filters preview values so a preview shows what will be sent", () => {
+    const values = { job_title: "Engineer", stage_name: "Interview", portal_link: "#" };
+    expect(valuesForType("rejection", values)).toEqual({ job_title: "Engineer", portal_link: "#" });
+    expect(interpolateTemplate("{{job_title}} / {{stage_name}}", valuesForType("rejection", values))).toBe(
+      "Engineer / ",
+    );
   });
 });

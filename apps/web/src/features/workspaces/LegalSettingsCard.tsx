@@ -16,11 +16,10 @@ import {
   type Jurisdiction,
 } from "@/features/workspaces/legal-templates";
 import { renderMarkdown, toHtml } from "@/features/legal/render-markdown";
-import {
-  SpinnerIcon,
-  SealCheckDuotoneIcon,
-} from "@/components/ui/icons/phosphor";
+import { IconTile } from "@/features/workspaces/settings-ui";
+import { BadgeCheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormFooter } from "@/components/ui/form-footer";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,7 +35,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
 
 const PAGE_KEYS: LegalPageKey[] = [
   "privacyPolicy",
@@ -198,12 +196,38 @@ export function LegalSettings({
     });
   }
 
-  function discardDraft() {
+  // One save model: a page-level bar appears once anything differs from what
+  // is saved (fields or a page draft) and offers Discard and Save.
+  const dirty =
+    hasDraft ||
+    entityName !== (settings.legalEntityName ?? "") ||
+    entityAddress !== (settings.legalEntityAddress ?? "") ||
+    entityEmail !== (settings.legalEntityEmail ?? "") ||
+    entityWebsite !== (settings.legalEntityWebsite ?? "") ||
+    jurisdiction !== (settings.legalJurisdiction ?? "") ||
+    dpoEmail !== (settings.dpoEmail ?? "") ||
+    retentionApplicants !== settings.dataRetentionApplicantsMonths ||
+    retentionTalentPool !== settings.dataRetentionTalentPoolMonths ||
+    retentionEnabled !== settings.dataRetentionEnabled ||
+    auditRetentionMonths !== settings.auditLogRetentionMonths ||
+    consentText !== (settings.consentCheckboxText ?? "");
+
+  function discardChanges() {
+    setEntityName(settings.legalEntityName ?? "");
+    setEntityAddress(settings.legalEntityAddress ?? "");
+    setEntityEmail(settings.legalEntityEmail ?? "");
+    setEntityWebsite(settings.legalEntityWebsite ?? "");
+    setJurisdiction(settings.legalJurisdiction ?? "");
+    setDpoEmail(settings.dpoEmail ?? "");
+    setRetentionApplicants(settings.dataRetentionApplicantsMonths);
+    setRetentionTalentPool(settings.dataRetentionTalentPoolMonths);
+    setRetentionEnabled(settings.dataRetentionEnabled);
+    setAuditRetentionMonths(settings.auditLogRetentionMonths);
+    setConsentText(settings.consentCheckboxText ?? "");
     setPages(pagesToDraft(settings.legalPages));
     setPagesVersion((v) => v + 1);
     clearDraft();
     setHasDraft(false);
-    toast.success(t("draftDiscarded"));
   }
 
   const pageCount = Object.keys(pages).filter((k) => pages[k]?.trim()).length;
@@ -213,22 +237,20 @@ export function LegalSettings({
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-4">
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-sage text-pine ring-1 ring-pine/10">
-            <SealCheckDuotoneIcon className="size-6" />
-          </span>
+          <IconTile icon={BadgeCheckIcon} size="lg" tone="sage" />
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-display text-lg font-semibold tracking-tight">
                 {t("title")}
               </h1>
               {settings.legalConfigured ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-sage px-2.5 py-0.5 text-xs font-medium text-sage-ink">
-                  <span className="size-1.5 rounded-full bg-pine" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-sage-wash px-2.5 py-0.5 text-xs font-medium text-sage-ink">
+                  <span className="size-1.5 rounded-full bg-near-ink" />
                   {t("statusConfigured")}
                 </span>
               ) : pageCount > 0 ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-clay/10 px-2.5 py-0.5 text-xs font-medium text-clay">
-                  <span className="size-1.5 rounded-full bg-clay" />
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-clay/10 px-2.5 py-0.5 text-xs font-medium text-warning-clay">
+                  <span className="size-1.5 rounded-full bg-warning-clay" />
                   {t("statusIncomplete")}
                 </span>
               ) : (
@@ -242,17 +264,6 @@ export function LegalSettings({
               {t("intro")}
             </p>
           </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {hasDraft ? (
-            <Button variant="ghost" size="sm" onClick={discardDraft}>
-              {t("discardDraft")}
-            </Button>
-          ) : null}
-          <Button onClick={save} disabled={saving}>
-            {saving ? <SpinnerIcon className="size-4" /> : null}
-            {t("saveChanges")}
-          </Button>
         </div>
       </div>
 
@@ -462,20 +473,16 @@ export function LegalSettings({
         </div>
 
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as LegalPageKey)}>
-          <div className="border-b px-6 pt-3">
-            <TabsList className="h-auto gap-0 bg-transparent p-0">
+          <div className="px-6 pt-3">
+            <TabsList>
               {PAGE_KEYS.map((key) => (
                 <TabsTrigger
                   key={key}
                   value={key}
-                  className={cn(
-                    "rounded-t-lg rounded-b-none border border-b-0 border-transparent px-3 py-2 text-xs font-medium text-muted-foreground transition-colors",
-                    "data-[state=active]:border-border data-[state=active]:bg-card data-[state=active]:text-foreground",
-                  )}
                 >
                   {t(`pageLabels.${key}`)}
                   {pages[key]?.trim() ? (
-                    <span className="ml-1.5 size-1.5 rounded-full bg-pine" />
+                    <span className="ml-1.5 size-1.5 rounded-full bg-near-ink" />
                   ) : null}
                 </TabsTrigger>
               ))}
@@ -503,6 +510,17 @@ export function LegalSettings({
           ))}
         </Tabs>
       </Card>
+
+      {dirty ? (
+        <FormFooter
+          dirty
+          saving={saving}
+          onDiscard={discardChanges}
+          onSave={save}
+          hint={t("unsavedChanges")}
+          className="bottom-4 rounded-[var(--radius-card)] border border-hairline shadow-[var(--shadow-float)]"
+        />
+      ) : null}
     </div>
   );
 }

@@ -25,3 +25,15 @@ export function describeScopes(scopes: readonly McpScope[]) {
     descriptionKey: `scope.${scope}.description`,
   }));
 }
+
+/**
+ * Dynamic client registration lets anyone register an app under any display
+ * name. An app Harly does not recognize that requests write access therefore
+ * gets an extra, explicit warning on the consent page.
+ */
+export function needsUnverifiedWriteWarning(
+  known: boolean,
+  scopes: readonly McpScope[],
+): boolean {
+  return !known && scopes.some((scope) => MCP_SCOPE_INFO[scope].access === "write");
+}

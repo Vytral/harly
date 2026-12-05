@@ -57,7 +57,7 @@ export async function GET(req: NextRequest) {
   const error = req.nextUrl.searchParams.get("error");
 
   if (error) {
-    return redirectWithError(`Zoom denied access: ${error}`);
+    return redirectWithError("Zoom did not grant access. Please try again.");
   }
 
   if (!code || !state) {
@@ -70,6 +70,14 @@ export async function GET(req: NextRequest) {
   if (!workspaceId) {
     return redirectWithError("No workspace available for this account.");
   }
+  // Same permission as the install route, checked before the single-use nonce
+  // is spent so a user without it cannot burn a pending install.
+  try {
+    await requirePermission("integrations:manage");
+  } catch {
+    return redirectWithError("You do not have permission to manage integrations.");
+  }
+
   const nonceCheck = await verifyAndConsumeOauthStateNonce({
     state,
     userId: session.user.id,
@@ -79,8 +87,6 @@ export async function GET(req: NextRequest) {
   if (!nonceCheck.ok) {
     return redirectWithError(`${nonceCheck.error} Please try again.`);
   }
-
-  await requirePermission("integrations:manage");
 
   const wsId = nonceCheck.workspaceId;
 

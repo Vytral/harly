@@ -11,6 +11,7 @@ import type {
   LeafCondition,
   Operator,
 } from "./schema";
+import { MAX_REGEX_INPUT_LENGTH, regexPatternProblem } from "./schema";
 
 /**
  * The condition evaluator (§2.4). Pure and deterministic: given a condition
@@ -298,6 +299,15 @@ function applyOp(op: Operator, left: unknown, right: unknown): boolean {
       const l = asString(left);
       const r = asString(right);
       if (l === undefined || r === undefined) return false;
+      const problem = regexPatternProblem(r);
+      if (problem) {
+        console.warn(`[automations] regex condition rejected: ${problem}`);
+        return false;
+      }
+      if (l.length > MAX_REGEX_INPUT_LENGTH) {
+        console.warn("[automations] regex condition skipped: input exceeds length cap");
+        return false;
+      }
       try {
         return new RegExp(r, "u").test(l);
       } catch {
@@ -413,6 +423,10 @@ export function readTriggerFilterValue(
     case "toStageName":
     case "stageName":
       return payload.toStageName ?? payload.stageName ?? toStage?.name;
+    case "toStageKind":
+    case "stageKind":
+      // Stable across renames, unlike the stage name.
+      return payload.toStageKind ?? payload.stageKind ?? toStage?.kind;
     case "fromStageId":
       return payload.fromStageId;
     case "candidateId":

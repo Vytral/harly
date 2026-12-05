@@ -1,9 +1,11 @@
 import "server-only";
 
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { and, eq, or } from "drizzle-orm";
 
 import { db, mailIdempotencyKeys } from "@harly/db";
+
+import { generateMessageId } from "@/lib/email/message-id";
 
 /**
  * `unknown` means an earlier attempt may have reached the provider; the key is
@@ -25,7 +27,7 @@ export async function reserveLegacyMailDelivery(input: {
   threadId?: string | null;
 }): Promise<MailDeliveryReservation> {
   const payloadHash = createHash("sha256").update(JSON.stringify(input.payload)).digest("hex");
-  const messageId = `<${randomUUID()}@harly.local>`;
+  const messageId = generateMessageId();
   const [created] = await db.insert(mailIdempotencyKeys).values({
     workspaceId: input.workspaceId,
     idempotencyKey: input.idempotencyKey,

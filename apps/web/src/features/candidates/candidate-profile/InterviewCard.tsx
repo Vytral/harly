@@ -8,8 +8,10 @@ import {
   Check,
   ClipboardCheck,
   ExternalLink,
+  EyeOff,
   FileText,
   MapPin,
+  UserX,
   Pencil,
   Phone,
   RotateCcw,
@@ -33,8 +35,10 @@ import {
 } from "@/components/ui/dialog";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { EditInterviewDialog } from "@/features/candidates/EditInterviewDialog";
-import { EvaluationDrawer } from "@/features/candidates/EvaluationDrawer";
-import type { ScheduleMemberOption } from "@/features/candidates/ScheduleDialog";
+import { interviewFeedbackBlock } from "@/features/applications/next-steps";
+import { WithGateReason } from "@/features/applications/gate-ui";
+import { EvaluationDialog } from "@/features/candidates/EvaluationDialog";
+import type { ScheduleMemberOption } from "@/features/candidates/schedule-types";
 import { setInterviewStatus } from "@/features/interviews/actions";
 import { unshownEmailWarning } from "@/lib/email/delivery-warning";
 
@@ -71,6 +75,11 @@ const INTERVIEW_STATUS_META = {
     variant: "danger" as const,
     accent: "bg-destructive",
   },
+  no_show: {
+    labelKey: "noShow",
+    variant: "danger" as const,
+    accent: "bg-destructive",
+  },
 };
 
 function providerLabelFor(provider: string) {
@@ -87,7 +96,10 @@ export function InterviewCard({
   members,
   currentUserId,
   aiConfigured,
+  now,
 }: {
+  /** Server time of the render: feedback opens once the interview has ended. */
+  now: string;
   interview: CandidateInterviewItem;
   candidateId: string;
   workspaceId: string;
@@ -110,8 +122,13 @@ export function InterviewCard({
   const ModeIcon = INTERVIEW_MODE_ICON[interview.mode];
   const statusMeta = INTERVIEW_STATUS_META[interview.status];
   const isPast = interview.status !== "scheduled";
+  // Scheduled, but its time has gone by: somebody still has to close it.
+  const endedUnclosed = interview.status === "scheduled" && Boolean(interview.endedUnclosed);
+  // Feedback belongs to an interview that took place (same rule as the server).
+  const feedbackBlock = interviewFeedbackBlock(interview, new Date(now));
+  const others = interview.participants.filter((p) => p.role !== "lead");
 
-  function update(status: "completed" | "canceled") {
+  function update(status: "completed" | "canceled" | "no_show") {
     startTransition(async () => {
       const result = await setInterviewStatus({
         interviewId: interview.id,
@@ -123,7 +140,11 @@ export function InterviewCard({
         return;
       }
       toast.success(
-        status === "completed" ? t("markedComplete") : t("interviewCanceled"),
+        status === "completed"
+          ? t("markedComplete")
+          : status === "no_show"
+            ? t("markedNoShow")
+            : t("interviewCanceled"),
       );
       if (result.warning) toast.warning(result.warning);
       const emailNote = unshownEmailWarning(result);
@@ -222,6 +243,13 @@ export function InterviewCard({
           if (sync.status === "synced" || sync.status === "canceled") return null;
           const providerLabel = providerLabelFor(sync.provider);
           const pending = sync.status === "pending";
+          if (sync.status === "abandoned") {
+            return (
+              <p key={sync.id} className="text-xs text-muted-foreground">
+                {t("syncAbandoned", { provider: providerLabel, reason: sync.lastError ?? "" })}
+              </p>
+            );
+          }
           return (
             <div
               key={sync.id}
@@ -248,12 +276,40 @@ export function InterviewCard({
           );
         })}
 
-        {/* Notes */}
+        {/* What the candidate reads, then what only the team reads */}
+        {interview.candidateMessage ? (
+          <div className="flex items-start gap-2 text-sm text-foreground/90">
+            <FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={1.8} />
+            <span>
+              <span className="block text-xs font-medium text-muted-foreground">{t("candidateMessage")}</span>
+              <span className="whitespace-pre-line">{interview.candidateMessage}</span>
+            </span>
+          </div>
+        ) : null}
         {interview.notes ? (
           <div className="flex items-start gap-2 text-sm text-muted-foreground">
-            <FileText className="mt-0.5 size-4 shrink-0" strokeWidth={1.8} />
-            <span className="whitespace-pre-line">{interview.notes}</span>
+            <EyeOff className="mt-0.5 size-4 shrink-0" strokeWidth={1.8} />
+            <span>
+              <span className="block text-xs font-medium">{t("internalNotes")}</span>
+              <span className="whitespace-pre-line">{interview.notes}</span>
+            </span>
           </div>
+        ) : null}
+
+        {/* The candidate's answer from the portal */}
+        {interview.status === "scheduled" && interview.rescheduleRequestedAt ? (
+          <p className="rounded-lg border border-amber-200/70 bg-amber-50/70 px-3 py-2 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-200">
+            {t("rescheduleRequested")}
+          </p>
+        ) : interview.status === "scheduled" && interview.candidateConfirmedAt ? (
+          <p className="text-xs text-muted-foreground">{t("candidateConfirmed")}</p>
+        ) : null}
+
+        {endedUnclosed ? (
+          <p className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-300">
+            <AlertTriangle className="size-4 shrink-0" />
+            {t("endedUnclosed")}
+          </p>
         ) : null}
 
         {/* Interviewer */}
@@ -268,7 +324,35 @@ export function InterviewCard({
             <span className="text-sm font-medium">
               {interview.interviewerName}
             </span>
+            {others.length > 0 ? (
+              <span className="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="flex shrink-0 -space-x-1.5">
+                  {others.slice(0, 3).map((participant) => (
+                    <UserAvatar
+                      key={participant.userId}
+                      name={participant.name ?? ""}
+                      src={participant.image}
+                      size="sm"
+                      className="size-5 text-[8px] ring-2 ring-card"
+                    />
+                  ))}
+                </span>
+                {t("andOthers", {
+                  count: others.length,
+                  names: others.map((p) => p.name ?? "").filter(Boolean).join(", "),
+                })}
+              </span>
+            ) : null}
           </div>
+        ) : null}
+
+        {/* Who still owes feedback */}
+        {interview.feedback && interview.feedback.length > 0 ? (
+          <p className="text-xs text-muted-foreground">
+            {interview.feedback
+              .map((item) => `${item.name ?? ""}: ${t(`feedbackStatus.${item.status}`)}`)
+              .join(" · ")}
+          </p>
         ) : null}
 
         {/* Separator + actions */}
@@ -301,6 +385,33 @@ export function InterviewCard({
                           disabled={isPending}
                           onClick={() => update("completed")}
                         >
+                          {isPending ? t("saving") : t("confirm")}
+                        </Button>
+                      </DialogClose>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+
+                <Dialog>
+                  <DialogTrigger asChild>
+                    <Button size="sm" variant="ghost" className="text-muted-foreground" disabled={isPending}>
+                      <UserX className="size-4" />
+                      {t("noShow")}
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>{t("confirmNoShowTitle")}</DialogTitle>
+                      <DialogDescription>{t("confirmNoShowDescription")}</DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                      <DialogClose asChild>
+                        <Button variant="outline" disabled={isPending}>
+                          {t("goBack")}
+                        </Button>
+                      </DialogClose>
+                      <DialogClose asChild>
+                        <Button disabled={isPending} onClick={() => update("no_show")}>
                           {isPending ? t("saving") : t("confirm")}
                         </Button>
                       </DialogClose>
@@ -396,18 +507,30 @@ export function InterviewCard({
                   ) : null}
                 </>
               ) : null}
-              <EvaluationDrawer
-                candidateId={candidateId}
-                workspaceId={workspaceId}
-                applicationId={interview.applicationId}
-                stageName={interview.title ?? interviewTypeLabel(interview.type, ilt)}
-                trigger={
-                  <Button size="sm" variant="outline">
+              {feedbackBlock === "afterInterviewEnds" ? (
+                <WithGateReason reason={feedbackBlock}>
+                  <Button size="sm" variant="outline" disabled>
                     <ClipboardCheck className="size-4" />
                     {t("evaluate")}
                   </Button>
+                </WithGateReason>
+              ) : feedbackBlock === null ? (
+              <EvaluationDialog
+                candidateId={candidateId}
+                workspaceId={workspaceId}
+                applicationId={interview.applicationId}
+                stageName={null}
+                interviewId={interview.id}
+                interviewLabel={interview.title ?? interviewTypeLabel(interview.type, ilt)}
+                initial={interview.myFeedback ?? null}
+                trigger={
+                  <Button size="sm" variant="outline">
+                    <ClipboardCheck className="size-4" />
+                    {interview.myFeedback ? t("editFeedback") : t("evaluate")}
+                  </Button>
                 }
               />
+              ) : null}
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { asSchema, jsonSchema, type FlexibleSchema, type JSONSchema7 } from "ai";
 
 import type { AiProviderId } from "./providers";
+import { safeAiFetch } from "./safe-fetch";
 
 /**
  * Each provider validates tool JSON Schema differently.
@@ -183,12 +184,12 @@ export function xaiCompatibleFetch(
   init?: RequestInit,
 ): Promise<Response> {
   const body = init?.body;
-  if (typeof body !== "string") return fetch(input, init);
+  if (typeof body !== "string") return safeAiFetch(input, init);
   try {
     const prepared = JSON.stringify(prepareXaiPayload(JSON.parse(body)));
-    return fetch(input, { ...init, body: prepared });
+    return safeAiFetch(input, { ...init, body: prepared });
   } catch {
-    return fetch(input, init);
+    return safeAiFetch(input, init);
   }
 }
 

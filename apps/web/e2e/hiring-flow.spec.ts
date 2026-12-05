@@ -88,6 +88,15 @@ test.describe("candidate-to-hire native signing flow", () => {
         { timeout: 25_000 },
       );
       await moveButton.click();
+      // A stage move asks first whether to email the candidate (off by
+      // default). Confirm it without an email.
+      const confirmMove = page.getByRole("dialog", {
+        name: `Move to ${stageName}`,
+        exact: true,
+      });
+      await expect(confirmMove).toBeVisible();
+      await confirmMove.getByRole("button", { name: "Move", exact: true }).click();
+      await expect(confirmMove).not.toBeVisible();
       await expect
         .poll(
           async () =>
@@ -125,32 +134,42 @@ test.describe("candidate-to-hire native signing flow", () => {
     await moveTo("Screening", STAGE_IDS[1]);
     await moveTo("Interview", STAGE_IDS[2]);
 
-    // Schedule the interview through the dashboard drawer, not by inserting an
-    // interview row. Date/time are local browser values, matching the UI.
+    // Schedule the interview through the dashboard dialog, not by inserting an
+    // interview row. Date/time are local browser values, picked with the date
+    // picker (keyboard: today + 2 days) and the time select.
     const scheduleButton = page
       .getByRole("button", { name: "Schedule", exact: true })
       .last();
     await expect(scheduleButton).toBeVisible();
     await scheduleButton.click();
-    const scheduleDrawer = page.getByRole("dialog").last();
+    const scheduleDialog = page.getByRole("dialog").last();
     await expect(
-      scheduleDrawer.getByRole("heading", { name: "Schedule interview" }),
+      scheduleDialog.getByRole("heading", { name: "Schedule interview" }),
     ).toBeVisible();
-    await scheduleDrawer.locator("#schedule-date").fill(localDateOffset(2));
-    await scheduleDrawer.locator("#schedule-time").fill("10:30");
-    await scheduleDrawer
+    await scheduleDialog.locator("#schedule-date").click();
+    const calendar = page.getByRole("dialog", { name: "Choose a date" });
+    await expect(calendar).toBeVisible();
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Enter");
+    await expect(calendar).toBeHidden();
+    await scheduleDialog.locator("#schedule-time").click();
+    // 24-hour clocks show one 10:30; 12-hour clocks show 10:30 AM first.
+    await page.getByRole("option", { name: /^10:30/ }).first().click();
+    await scheduleDialog
       .locator("#schedule-location")
       .fill("https://meet.example.test/harly-e2e");
-    await scheduleDrawer
+    await scheduleDialog
       .locator("#schedule-notes")
       .fill("E2E product sense interview");
-    await scheduleDrawer
-      .getByRole("button", { name: "Schedule", exact: true })
+    // "Schedule & send invite" when the candidate gets the invitation email.
+    await scheduleDialog
+      .getByRole("button", { name: /^Schedule( & send invite)?$/ })
       .click();
     await expect
       .poll(async () => Boolean((await readHiringState()).interview), {
         timeout: 30_000,
-        message: "interview was not persisted from the dashboard drawer",
+        message: "interview was not persisted from the dashboard dialog",
       })
       .toBe(true);
     state = await readHiringState();
@@ -194,7 +213,7 @@ test.describe("candidate-to-hire native signing flow", () => {
     await page.getByRole("button", { name: "New offer", exact: true }).click();
     const offerDrawer = page.getByRole("dialog").last();
     await expect(
-      offerDrawer.getByRole("heading", { name: "New offer" }),
+      offerDrawer.getByRole("heading", { name: "Create offer" }),
     ).toBeVisible();
     await offerDrawer.locator("#offer-title").fill("Product Engineer");
     await offerDrawer.locator("#offer-salary").fill("120000");
@@ -202,7 +221,7 @@ test.describe("candidate-to-hire native signing flow", () => {
       .locator("#offer-notes")
       .fill("Harly E2E native-signing offer");
     await offerDrawer
-      .getByRole("button", { name: "Create draft", exact: true })
+      .getByRole("button", { name: "Create offer", exact: true })
       .click();
     await expect
       .poll(async () => (await readHiringState()).offer?.status ?? null, {
@@ -272,7 +291,7 @@ test.describe("candidate-to-hire native signing flow", () => {
     await candidatePage
       .getByRole("button", { name: "Sign in", exact: true })
       .click();
-    await expect(candidatePage).toHaveURL(/\/portal\/(?!magic)/, {
+    await expect(candidatePage).toHaveURL(/\/portal\/(?!magic|login)/, {
       timeout: 30_000,
     });
 
@@ -363,15 +382,6 @@ test.describe("candidate-to-hire native signing flow", () => {
     await candidatePage.close();
   });
 });
-
-function localDateOffset(days: number) {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
 
 function captureSize() {
   try {

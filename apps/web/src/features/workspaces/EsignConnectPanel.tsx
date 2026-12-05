@@ -22,11 +22,11 @@ import { StatCell } from "@/features/workspaces/settings-ui";
 import { DocuSealLogo } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  GearSixIcon,
-  KeyDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  CircleAlertIcon,
+  KeyRoundIcon,
+  LoaderCircleIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -43,7 +43,7 @@ export function EsignConnectPanel({
   canEdit,
   webhookUrl,
   webhookSecret,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
@@ -54,7 +54,7 @@ export function EsignConnectPanel({
   webhookUrl: string | null;
   /** Shared secret sent as X-DocuSeal-Secret, never put in the URL. */
   webhookSecret: string | null;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.esignConnectPanel");
@@ -78,20 +78,19 @@ export function EsignConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={DocuSealLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="DocuSeal"
         description={description}
         statusLabel={providerStatusLabel(health, connected ? t("connected") : t("notConnected"))}
-        statusTone={providerStatusTone(health, connected ? "on" : "neutral")}
+        statusTone={providerStatusTone(health, connected ? "success" : "neutral")}
         action={
-          canEdit ? (
+          canEdit && status.encryptionReady ? (
             <Button
               variant={connected ? "outline" : "default"}
-              disabled={!status.encryptionReady}
               onClick={() => setOpen((value) => !value)}
               aria-expanded={open}
             >
-              {connected ? <GearSixIcon className="size-4" /> : <KeyDuotoneIcon className="size-4" />}
+              {connected ? <SettingsIcon className="size-4" /> : <KeyRoundIcon className="size-4" />}
               {connected ? (open ? t("hideSettings") : t("manage")) : t("connect")}
             </Button>
           ) : null
@@ -100,8 +99,8 @@ export function EsignConnectPanel({
       {health ? <IntegrationHealthNotice health={health} onReconnect={() => setOpen(true)} /> : null}
 
       {!status.encryptionReady && !connected ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+        <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionWarning", {
               code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
@@ -118,8 +117,8 @@ export function EsignConnectPanel({
               <span className="truncate">{status.url ?? t("connected")}</span>
             </StatCell>
             <StatCell label={t("status")}>
-              <button type="button" onClick={testConnection} disabled={testing} className="flex items-center gap-1.5 text-sm font-medium text-pine hover:underline disabled:opacity-50">
-                {testing ? <SpinnerIcon className="size-3.5" /> : null}
+              <button type="button" onClick={testConnection} disabled={testing} className="flex items-center gap-1.5 text-sm font-medium text-near-ink hover:underline disabled:opacity-50">
+                {testing ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
                 {testing ? t("testing") : t("testConnection")}
               </button>
             </StatCell>
@@ -227,7 +226,7 @@ function ConnectForm({
           href="https://www.docuseal.com/docs/api"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-pine transition-colors hover:text-pine-strong"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-near-ink transition-colors hover:text-near-ink-hover"
         >
           {t("docsLink")}
           <ArrowUpRightIcon className="size-3.5" />
@@ -269,7 +268,7 @@ function ConnectForm({
             type="checkbox"
             checked={enabled}
             onChange={(event) => setEnabled(event.target.checked)}
-            className="size-4 accent-pine"
+            className="size-4 accent-near-ink"
             aria-label={t("enable")}
           />
         </div>
@@ -277,7 +276,7 @@ function ConnectForm({
 
       <div className="mt-6 flex justify-end">
         <Button onClick={save} disabled={saving || !url.trim() || (!apiToken.trim() && !status.hasToken)}>
-          {saving ? <SpinnerIcon className="size-4" /> : null}
+          {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
           {t("save")}
         </Button>
       </div>

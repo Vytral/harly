@@ -30,6 +30,7 @@ export const PATCH = withApi(
     const values = candidateUpdateSchema.parse(body);
     const candidate = await updateCandidateForApi({
       workspaceId: auth.workspaceId,
+      actorUserId: auth.access.userId,
       candidateId: params.id,
       values,
     });
@@ -41,6 +42,7 @@ export const DELETE = withApi(
   buildRouteHandler(deleteCandidateContract, async ({ params, auth }) => {
     await deleteCandidateForApi({
       workspaceId: auth.workspaceId,
+      actorUserId: auth.access.userId,
       candidateId: params.id,
     });
     return apiOk({ deleted: true });

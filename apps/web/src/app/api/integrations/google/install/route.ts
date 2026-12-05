@@ -43,7 +43,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   try {
-    await requirePermission("settings:edit");
+    await requirePermission("integrations:manage");
   } catch {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

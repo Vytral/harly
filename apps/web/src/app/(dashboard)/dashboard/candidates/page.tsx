@@ -34,6 +34,8 @@ import { resolveSearchActor } from "@/features/search/workspace-search";
 import { getReviewQueue } from "@/features/review/queue";
 import { ReviewQueueList } from "@/features/review/ReviewQueueList";
 import { candidateHref, REVIEW_ORIGIN } from "@/features/candidates/origin";
+import { SavedViewsMenu } from "@/features/saved-views/SavedViewsMenu";
+import { listMySavedViews } from "@/features/saved-views/data";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { can, getRolePolicy, requirePagePermission } from "@/features/workspaces/permissions-server";
 import { candidateAvatarFallbackSrcs } from "@/lib/candidate-avatar";
@@ -58,6 +60,10 @@ type CandidatesPageProps = {
     status?: string;
     source?: string;
     tag?: string;
+    /** `1`: only applications the viewer owns. */
+    mine?: string;
+    /** `1`: only active applications over their stage SLA. */
+    stalled?: string;
     sort?: string;
     page?: string;
     /** `review`: the current user's review queue instead of the directory. */
@@ -71,7 +77,7 @@ export default async function CandidatesPage({ searchParams }: CandidatesPagePro
   const t = await getTranslations("candidates.directory");
   const locale = await getLocale();
   await requirePagePermission("candidates:view");
-  const { view, import: importSource, q, dept, role, stage, status, source, tag, sort, page: pageRaw, queue, done } = await searchParams;
+  const { view, import: importSource, q, dept, role, stage, status, source, tag, mine, stalled, sort, page: pageRaw, queue, done } = await searchParams;
   const isQueue = queue === "review";
   const isTrash = !isQueue && view === "trash";
 const initialImportSource: ImportSource | undefined =
@@ -104,6 +110,8 @@ const initialImportSource: ImportSource | undefined =
     status: candidateStatus as CandidateApplicationStatus | undefined,
     source,
     tag,
+    mine: mine === "1",
+    overSla: stalled === "1",
     sort: candidateSort,
     page: Number.isFinite(Number(pageRaw)) ? Number(pageRaw) : 1,
     pageSize: 50,
@@ -122,6 +130,8 @@ const initialImportSource: ImportSource | undefined =
     canReject,
     canDelete,
     canExport,
+    canEditCandidates,
+    savedViews,
   ] = await Promise.all([
     isQueue
       ? Promise.resolve({ rows: [], total: 0, page: 1, pageSize: 50, hasNextPage: false })
@@ -141,6 +151,8 @@ const initialImportSource: ImportSource | undefined =
     can("candidates:reject"),
     can("candidates:delete"),
     can("candidates:export"),
+    can("candidates:edit"),
+    listMySavedViews("candidates"),
   ]);
   const gravatarEnabled = await getWorkspaceGravatarEnabled(workspaceContext.organization.id);
 
@@ -167,6 +179,10 @@ const initialImportSource: ImportSource | undefined =
       appliedAt: applied ? applied.getTime() : null,
       appliedLabel: applied ? appliedLabel(applied, locale) : null,
       applicationId: candidate.latestApplication?.applicationId ?? null,
+      ownerId: candidate.latestApplication?.ownerId ?? null,
+      ownerName: candidate.latestApplication?.ownerName ?? null,
+      overSla: candidate.latestApplication?.overSla ?? false,
+      applications: candidate.applications,
       updatedAt: candidate.updatedAt.getTime(),
     };
   });
@@ -195,6 +211,7 @@ const initialImportSource: ImportSource | undefined =
             </Link>
           </Button>
         ) : null}
+        {isQueue || isTrash ? null : <SavedViewsMenu surface="candidates" views={savedViews} />}
         {isQueue ? null : (
           <ImportCandidatesDrawer jobs={importJobsProp} initialSource={initialImportSource} />
         )}
@@ -328,9 +345,9 @@ const initialImportSource: ImportSource | undefined =
           rows={rows}
           pageInfo={{ page: directory.page, pageSize: directory.pageSize, total: directory.total, hasNextPage: directory.hasNextPage }}
           filterOptions={facets}
-          initialFilters={{ query: q ?? "", dept: dept ?? "__all__", role: role ?? "__all__", stage: stage ?? "__all__", status: candidateStatus ?? "__all__", source: source ?? "__all__", tag: tag ?? "__all__", sort: candidateSort }}
+          initialFilters={{ query: q ?? "", dept: dept ?? "__all__", role: role ?? "__all__", stage: stage ?? "__all__", status: candidateStatus ?? "__all__", source: source ?? "__all__", tag: tag ?? "__all__", mine: mine === "1" ? "1" : "", stalled: stalled === "1" ? "1" : "", sort: candidateSort }}
           emailTemplates={emailTemplates}
-          access={{ canReject, canDelete, canExport }}
+          access={{ canReject, canDelete, canExport, canAssignOwner: canEditCandidates }}
         />
       )}
     </div>

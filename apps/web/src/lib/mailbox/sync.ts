@@ -4,17 +4,19 @@ import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { ImapFlow } from "imapflow";
 import { simpleParser } from "mailparser";
 import { getLocalUploadPath } from "@harly/storage";
+import { pinMailHost } from "@/lib/mailbox/host-policy";
 
-import { candidates, db, mailAttachments, mailMessages, mailThreads, mailboxes, advisoryLockSql } from "@harly/db";
+import { applications, candidates, db, mailAttachments, mailMessages, mailThreads, mailboxes, advisoryLockSql } from "@harly/db";
 
 import { getMailboxConfig } from "@/lib/mailbox/config";
 import { createLogger } from "@/lib/logger";
 import { storage } from "@/lib/storage";
 import { validateMailboxAttachment } from "@/lib/mailbox/attachments";
+import { notifyInboundEmail } from "@/server/notify/inbox";
 
 const log = createLogger("mailbox-sync");
 
@@ -55,11 +57,27 @@ async function uploadAttachment(workspaceId: string, messageId: string, attachme
   return { filename, contentType, size: attachment.content.length, storageKey: key };
 }
 
+/** A reply-prefixed subject ("Re: ...") says the message answers something earlier. */
+function isReplySubject(subject: string) {
+  return /^\s*(?:re|aw|sv|vs)\s*:/i.test(subject);
+}
+
+/** How long an open thread can still adopt a reply by subject alone. */
+const SUBJECT_MATCH_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
+
+/**
+ * Pick the thread a message belongs to. The headers decide: a message that
+ * answers (In-Reply-To / References) a stored message joins that message's
+ * thread. Only a reply-prefixed subject from the same person into a recent open
+ * thread is matched by subject, as a fallback for clients that drop the
+ * headers; any other message starts its own conversation, so two unrelated
+ * emails with the same subject never merge.
+ */
 async function findOrCreateThread(input: { workspaceId: string; mailboxId: string; subject: string; participantEmail: string; inReplyTo?: string | null; references?: string | null; receivedAt: Date }) {
   const referenceIds = [input.inReplyTo, ...(input.references ?? "").split(/\s+/)].filter(Boolean) as string[];
   const referenced = referenceIds.length
     ? await db
-        .select({ threadId: mailMessages.threadId, source: mailThreads.source, conversationId: mailThreads.conversationId })
+        .select({ threadId: mailMessages.threadId, conversationId: mailThreads.conversationId })
         .from(mailMessages)
         .innerJoin(
           mailThreads,
@@ -76,32 +94,89 @@ async function findOrCreateThread(input: { workspaceId: string; mailboxId: strin
         )
         .limit(1)
     : [];
-  const [candidate] = await db.select({ id: candidates.id }).from(candidates).where(and(eq(candidates.workspaceId, input.workspaceId), eq(candidates.email, input.participantEmail), isNull(candidates.deletedAt))).limit(1);
-  if (referenced[0]?.source === "imap") return referenced[0].threadId;
+  if (referenced[0]) return referenced[0].threadId;
+  const [candidate] = await db.select({ id: candidates.id }).from(candidates).where(and(eq(candidates.workspaceId, input.workspaceId), sql`lower(${candidates.email}) = ${input.participantEmail.toLowerCase()}`, isNull(candidates.deletedAt))).limit(1);
   const normalizedSubject = normalizeSubject(input.subject);
-  const [matching] = await db
-    .select({ id: mailThreads.id })
-    .from(mailThreads)
-    .where(
-      and(
-        eq(mailThreads.workspaceId, input.workspaceId),
-        eq(mailThreads.mailboxId, input.mailboxId),
-        eq(mailThreads.normalizedSubject, normalizedSubject),
-        eq(mailThreads.participantEmail, input.participantEmail),
-        eq(mailThreads.status, "open"),
-      ),
-    )
-    .orderBy(desc(mailThreads.lastMessageAt))
-    .limit(1);
-  if (matching) return matching.id;
-  const [thread] = await db.insert(mailThreads).values({ workspaceId: input.workspaceId, mailboxId: input.mailboxId, source: "imap", conversationId: referenced[0]?.conversationId, subject: input.subject || "(No subject)", normalizedSubject, participantEmail: input.participantEmail || null, candidateId: candidate?.id ?? null, lastMessageAt: input.receivedAt }).returning({ id: mailThreads.id });
+  if (isReplySubject(input.subject)) {
+    const [matching] = await db
+      .select({ id: mailThreads.id })
+      .from(mailThreads)
+      .where(
+        and(
+          eq(mailThreads.workspaceId, input.workspaceId),
+          eq(mailThreads.mailboxId, input.mailboxId),
+          eq(mailThreads.normalizedSubject, normalizedSubject),
+          eq(mailThreads.participantEmail, input.participantEmail),
+          eq(mailThreads.status, "open"),
+          gt(mailThreads.lastMessageAt, new Date(input.receivedAt.getTime() - SUBJECT_MATCH_WINDOW_MS)),
+        ),
+      )
+      .orderBy(desc(mailThreads.lastMessageAt))
+      .limit(1);
+    if (matching) return matching.id;
+  }
+  const [thread] = await db.insert(mailThreads).values({ workspaceId: input.workspaceId, mailboxId: input.mailboxId, source: "imap", subject: input.subject || "(No subject)", normalizedSubject, participantEmail: input.participantEmail || null, candidateId: candidate?.id ?? null, lastMessageAt: input.receivedAt }).returning({ id: mailThreads.id });
   return thread.id;
+}
+
+/**
+ * Tell the team about a newly arrived reply. Skipped for mail the user already
+ * read elsewhere, for old mail (the first sync imports history), and for
+ * messages the mailbox sent itself.
+ */
+async function notifyTeamOfSyncedMessage(input: {
+  workspaceId: string;
+  threadId: string;
+  messageId: string;
+  fromEmail: string;
+  mailboxAddress: string;
+  subject: string;
+  receivedAt: Date;
+  seen: boolean;
+}) {
+  try {
+    const RECENT_MS = 7 * 24 * 60 * 60 * 1000;
+    if (input.seen || input.fromEmail === input.mailboxAddress.toLowerCase()) return;
+    if (Date.now() - input.receivedAt.getTime() > RECENT_MS) return;
+    const [thread] = await db
+      .select({ candidateId: mailThreads.candidateId, applicationId: mailThreads.applicationId })
+      .from(mailThreads)
+      .where(and(eq(mailThreads.id, input.threadId), eq(mailThreads.workspaceId, input.workspaceId)))
+      .limit(1);
+    const [candidate] = thread?.candidateId
+      ? await db
+          .select({ firstName: candidates.firstName, lastName: candidates.lastName })
+          .from(candidates)
+          .where(and(eq(candidates.id, thread.candidateId), eq(candidates.workspaceId, input.workspaceId)))
+          .limit(1)
+      : [];
+    const [application] = thread?.applicationId
+      ? await db
+          .select({ jobId: applications.jobId })
+          .from(applications)
+          .where(and(eq(applications.id, thread.applicationId), eq(applications.workspaceId, input.workspaceId)))
+          .limit(1)
+      : [];
+    await notifyInboundEmail({
+      workspaceId: input.workspaceId,
+      jobId: application?.jobId ?? null,
+      candidateId: thread?.candidateId ?? null,
+      candidateName: candidate ? `${candidate.firstName} ${candidate.lastName}`.trim() : input.fromEmail,
+      subject: input.subject,
+      messageId: input.messageId,
+      threadId: input.threadId,
+    });
+  } catch (error) {
+    // A notification problem must never abort the sync: the message is already stored.
+    log.warn({ error, threadId: input.threadId }, "could not notify the team of a synced reply");
+  }
 }
 
 async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number; skipped: number }> {
   const config = await getMailboxConfig(workspaceId);
   if (!config) return { imported: 0, skipped: 0 };
-  const client = new ImapFlow({ host: config.imap.host, port: config.imap.port, secure: config.imap.tls, auth: { user: config.imap.user, pass: config.imap.password }, logger: false });
+  const imapTarget = await pinMailHost(config.imap.host);
+  const client = new ImapFlow({ host: imapTarget.host, servername: imapTarget.servername, port: config.imap.port, secure: config.imap.tls, auth: { user: config.imap.user, pass: config.imap.password }, logger: false });
   let imported = 0; let skipped = 0;
   let nonFatalError: string | null = null;
   try {
@@ -112,8 +187,13 @@ async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number;
       if (!mailbox) throw new Error("IMAP source folder could not be opened.");
       const uidValidity = String(mailbox.uidValidity ?? "");
       const since = config.uidValidity === uidValidity ? config.lastUid + 1 : 1;
+      // The highest UID this run actually looked at. The cursor advances to it and
+      // never to the mailbox's current UIDNEXT: mail that arrives while this loop
+      // runs has a higher UID, was not fetched yet, and must be picked up next time.
+      let highestUid = config.uidValidity === uidValidity ? config.lastUid : 0;
       for await (const message of client.fetch(`${since}:*`, { uid: true, source: true, flags: true })) {
         if (!message.uid || !message.source) continue;
+        highestUid = Math.max(highestUid, message.uid);
         const parsed = await simpleParser(message.source);
         const messageId = parsed.messageId?.trim() || null;
         const [duplicate] = await db
@@ -139,10 +219,19 @@ async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number;
         if (duplicate) { skipped++; continue; }
         const receivedAt = parsed.date ?? new Date();
         const fromEmail = address(parsed.from) || "unknown@unknown";
-        const participant = fromEmail === config.address.toLowerCase() ? address(parsed.to) : fromEmail;
+        // A message the mailbox itself sent (a synced folder that holds Sent mail) is ours: it reads as
+        // written by the team, is never unread, and never raises an alert.
+        const sentByMailbox = fromEmail === config.address.toLowerCase();
+        const participant = sentByMailbox ? address(parsed.to) : fromEmail;
+        const seen = sentByMailbox || Boolean(message.flags?.has("\\Seen"));
         const references = Array.isArray(parsed.references) ? parsed.references.join(" ") : parsed.references ?? null;
         const threadId = await findOrCreateThread({ workspaceId, mailboxId: config.id, subject: parsed.subject ?? "", participantEmail: participant, inReplyTo: parsed.inReplyTo, references, receivedAt });
-        const [saved] = await db.insert(mailMessages).values({ workspaceId, threadId, imapUid: message.uid, messageId, inReplyTo: parsed.inReplyTo ?? null, references, direction: "inbound", fromEmail, toEmails: addresses(parsed.to), subject: parsed.subject ?? "(No subject)", textBody: parsed.text ?? "", htmlBody: parsed.html || null, receivedAt, readAt: message.flags?.has("\\Seen") ? receivedAt : null }).returning({ id: mailMessages.id });
+        const [owningThread] = await db
+          .select({ candidateId: mailThreads.candidateId, applicationId: mailThreads.applicationId })
+          .from(mailThreads)
+          .where(and(eq(mailThreads.id, threadId), eq(mailThreads.workspaceId, workspaceId)))
+          .limit(1);
+        const [saved] = await db.insert(mailMessages).values({ workspaceId, threadId, candidateId: owningThread?.candidateId ?? null, applicationId: owningThread?.applicationId ?? null, imapUid: message.uid, messageId, inReplyTo: parsed.inReplyTo ?? null, references, direction: sentByMailbox ? "outbound" : "inbound", fromEmail, toEmails: addresses(parsed.to), subject: parsed.subject ?? "(No subject)", textBody: parsed.text ?? "", htmlBody: parsed.html || null, receivedAt, readAt: seen ? receivedAt : null }).returning({ id: mailMessages.id });
         const storedAttachments: Array<Awaited<ReturnType<typeof uploadAttachment>>> = [];
         try {
           for (const attachment of parsed.attachments) {
@@ -160,16 +249,17 @@ async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number;
         }
         await db
           .update(mailThreads)
-          .set({ lastMessageAt: receivedAt, ...(message.flags?.has("\\Seen") ? {} : { unreadCount: sql`${mailThreads.unreadCount} + 1` }) })
+          .set({ lastMessageAt: receivedAt, ...(seen ? {} : { unreadCount: sql`${mailThreads.unreadCount} + 1` }) })
           .where(
             and(
               eq(mailThreads.id, threadId),
               eq(mailThreads.workspaceId, workspaceId),
             ),
           );
+        await notifyTeamOfSyncedMessage({ workspaceId, threadId, messageId: messageId ?? saved.id, fromEmail, mailboxAddress: config.address, subject: parsed.subject ?? "", receivedAt, seen });
         imported++;
       }
-      await db.update(mailboxes).set({ uidValidity, lastUid: mailbox.uidNext ? mailbox.uidNext - 1 : config.lastUid, lastSyncedAt: new Date(), lastHealthyAt: new Date(), lastError: nonFatalError }).where(eq(mailboxes.id, config.id));
+      await db.update(mailboxes).set({ uidValidity, lastUid: highestUid, lastSyncedAt: new Date(), lastHealthyAt: new Date(), lastError: nonFatalError }).where(eq(mailboxes.id, config.id));
     } finally { lock.release(); }
   } catch (error) {
     const lastError = error instanceof Error ? error.message.slice(0, 1000) : "Mailbox synchronization failed";

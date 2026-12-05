@@ -54,7 +54,7 @@ describe.skipIf(!live)("live Maximiliano Harly AI agent smoke test", () => {
         { resolveCandidateApplication },
         { getModel },
         { toolsForProvider },
-        { generateText, stepCountIs },
+        { generateText, isStepCount },
       ] = await Promise.all([
         import("@harly/db"),
         import("drizzle-orm"),
@@ -219,10 +219,10 @@ describe.skipIf(!live)("live Maximiliano Harly AI agent smoke test", () => {
       const run = (prompt: string) =>
         generateText({
           model: getModel(aiConfig!),
-          system,
+          instructions: system,
           tools,
           prompt,
-          stopWhen: stepCountIs(8),
+          stopWhen: isStepCount(8),
           maxOutputTokens: 1_200,
         });
 

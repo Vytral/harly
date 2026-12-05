@@ -82,7 +82,8 @@ export async function resolveInterviewEmailTimeZone(
  * calendar / video-provider events all use it, so they always agree. Order:
  *   1. the interview's own zone: for a reschedule or cancel, the zone the
  *      original invite was sent in (the candidate keeps one zone per interview);
- *   2. the zone from the scheduling request;
+ *   2. for a new invite, the candidate's own zone when it is known, then the
+ *      zone from the scheduling request;
  *   3. the scheduler's profile zone;
  *   4. the workspace time zone (Settings > Company);
  *   5. UTC.
@@ -93,6 +94,8 @@ export async function resolveInterviewZone(input: {
   kind: InterviewEmailKind;
   interviewId?: string | null;
   requested?: string | null;
+  /** The candidate's own zone (`candidates.timezone`), when known. */
+  candidateTimeZone?: string | null;
   actorId?: string | null;
   database?: typeof db;
 }): Promise<string> {
@@ -100,8 +103,11 @@ export async function resolveInterviewZone(input: {
     input.kind !== "interview.scheduled" && input.interviewId
       ? await resolveOriginalInviteTimeZone(input.workspaceId, input.interviewId, input.database)
       : null;
+  if (original) return original;
+  if (input.kind === "interview.scheduled" && isValidTimeZone(input.candidateTimeZone)) {
+    return input.candidateTimeZone;
+  }
   return (
-    original ??
     (await resolveInterviewEmailTimeZone(
       input.requested,
       input.actorId,

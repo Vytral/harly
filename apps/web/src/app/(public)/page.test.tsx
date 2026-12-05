@@ -41,7 +41,7 @@ describe("public home page", () => {
     resolveSignedInRootRoute.mockResolvedValue("/dashboard");
 
     await expect(
-      HomePage(),
+      HomePage({ searchParams: Promise.resolve({}) }),
     ).rejects.toThrow("redirect:/dashboard");
 
     expect(redirect).toHaveBeenCalledWith("/dashboard");
@@ -68,12 +68,29 @@ describe("public home page", () => {
       config: { template: "minimal" },
     });
 
-    const page = (await HomePage()) as ReactElement<{ children: ReactElement<{ boardRoot: string; jobs: Array<{ slug: string }> }>[] }>;
+    const page = (await HomePage({ searchParams: Promise.resolve({}) })) as ReactElement<{ children: ReactElement<{ boardRoot: string; jobs: Array<{ slug: string }> }>[] }>;
     const board = page.props.children[0];
 
     expect(redirect).not.toHaveBeenCalled();
     expect(getCareerPageData).toHaveBeenCalledWith("acme");
     expect(board.props.boardRoot).toBe("");
     expect(board.props.jobs).toEqual([expect.objectContaining({ slug: "software-engineer" })]);
+  });
+
+  it("shows the board to a signed-in member who opened it from the app with ?preview=1", async () => {
+    resolveSignedInRootRoute.mockResolvedValue("/dashboard");
+    getPublicWorkspaceSlug.mockResolvedValue("acme");
+    isPortalEnabled.mockResolvedValue(false);
+    getCareerPageData.mockResolvedValue({
+      workspace: { id: "workspace-1", slug: "acme", name: "Acme" },
+      jobs: [],
+      config: { template: "minimal" },
+    });
+
+    await HomePage({ searchParams: Promise.resolve({ preview: "1" }) });
+
+    expect(redirect).not.toHaveBeenCalled();
+    expect(resolveSignedInRootRoute).not.toHaveBeenCalled();
+    expect(getCareerPageData).toHaveBeenCalledWith("acme");
   });
 });

@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import { isDemoMode } from "@harly/config";
 import {
@@ -12,7 +12,17 @@ import {
   type ApiKeyType,
   type ApiScope,
 } from "@harly/api";
-import { db, apiKeys, member } from "@harly/db";
+import { db, apiKeys } from "@harly/db";
+import { API_SCOPE_PERMISSION } from "@/features/developers/api-key-permissions";
+import {
+  resolveActorAccess,
+  type ActorAccess,
+} from "@/features/workspaces/actor-access";
+import {
+  operationPermission,
+  type OperationKey,
+} from "@/features/workspaces/operation-permissions";
+import { unrestrictedRoleScope } from "@/features/workspaces/permissions";
 import {
   enforceRateLimit,
   rateLimitResultFromError,
@@ -26,6 +36,13 @@ export type ApiKeyContext = {
   type: ApiKeyType;
   environment: "live" | "test";
   scopes: ApiScope[];
+  /**
+   * The member the key acts as: its creator, with the permissions and role
+   * scope they hold right now. A secret key can do only what both its scopes
+   * and this member allow; a publishable key is public, so its scope is
+   * unrestricted (it only ever reaches public jobs and applying).
+   */
+  access: ActorAccess;
   rateLimit: RateLimitResult;
 };
 
@@ -86,25 +103,6 @@ function extractKey(
   return null;
 }
 
-async function creatorIsActiveMember(row: {
-  workspaceId: string;
-  createdById: string | null;
-}): Promise<boolean> {
-  if (!row.createdById) return false;
-  const [membership] = await db
-    .select({ id: member.id })
-    .from(member)
-    .where(
-      and(
-        eq(member.organizationId, row.workspaceId),
-        eq(member.userId, row.createdById),
-        eq(member.status, "active"),
-      ),
-    )
-    .limit(1);
-  return Boolean(membership);
-}
-
 /**
  * Authenticate an API key and (optionally) assert a required scope.
  *
@@ -151,22 +149,29 @@ export async function authenticateApiKey(
   // A key acts for the member who created it. Once that person is removed or
   // deactivated the key stops working, like a SCIM-deprovisioned account. A key
   // whose creator account no longer exists (created_by_id set to null) is
-  // treated the same way.
-  if (!row.createdById || !(await creatorIsActiveMember(row))) {
+  // treated the same way. Their role is read on every request, so a demotion or
+  // a narrower role scope applies to existing keys immediately.
+  const creatorAccess = row.createdById
+    ? await resolveActorAccess(row.workspaceId, row.createdById)
+    : null;
+  if (!creatorAccess) {
     throw ApiError.unauthorized(
       "This API key's creator is no longer an active member of the workspace.",
     );
   }
+  const keyType = row.type as ApiKeyType;
+  const access: ActorAccess =
+    keyType === "publishable"
+      ? { ...creatorAccess, scope: unrestrictedRoleScope() }
+      : creatorAccess;
 
   const scopes = (Array.isArray(row.scopes) ? row.scopes : []).filter(
     (value): value is ApiScope =>
       typeof value === "string" && isApiScope(value),
   );
 
-  if (requiredScope && !hasApiScope(scopes, requiredScope)) {
-    throw ApiError.forbidden(
-      `This key is missing the \`${requiredScope}\` scope.`,
-    );
+  if (requiredScope) {
+    assertKeyScope({ type: keyType, scopes, access }, requiredScope);
   }
 
   // Per-key rate limit (F2-07): each key gets its own budget, enforced before
@@ -204,16 +209,62 @@ export async function authenticateApiKey(
     workspaceId: row.workspaceId,
     keyId: row.id,
     createdById: row.createdById,
-    type: row.type as ApiKeyType,
+    type: keyType,
     environment: row.environment as "live" | "test",
     scopes,
+    access,
     rateLimit,
   };
 }
 
+/** Extra guidance for scopes that were split out of broader ones. */
+const SCOPE_HINTS: Partial<Record<ApiScope, string>> = {
+  "candidates:delete":
+    " Deleting a candidate no longer comes with `candidates:write`; create a key with `candidates:delete` for it.",
+};
+
+/**
+ * A key may use a scope only when it holds it AND its creator still holds the
+ * permission that scope stands for (`API_SCOPE_PERMISSION`). Publishable keys
+ * are public and skip the creator check.
+ */
+function assertKeyScope(
+  key: Pick<ApiKeyContext, "type" | "scopes" | "access">,
+  scope: ApiScope,
+): void {
+  if (!hasApiScope(key.scopes, scope)) {
+    throw ApiError.forbidden(
+      `This key is missing the \`${scope}\` scope.${SCOPE_HINTS[scope] ?? ""}`,
+    );
+  }
+  if (
+    key.type === "secret" &&
+    !key.access.permissions.includes(API_SCOPE_PERMISSION[scope])
+  ) {
+    throw ApiError.forbidden(
+      `The member who created this key no longer holds the \`${API_SCOPE_PERMISSION[scope]}\` permission that the \`${scope}\` scope needs.`,
+    );
+  }
+}
+
 /** Assert a scope on an already-authenticated context. */
 export function requireScope(context: ApiKeyContext, scope: ApiScope): void {
-  if (!hasApiScope(context.scopes, scope)) {
-    throw ApiError.forbidden(`This key is missing the \`${scope}\` scope.`);
+  assertKeyScope(context, scope);
+}
+
+/**
+ * An operation needs the permission the shared table (`OPERATION_PERMISSIONS`)
+ * lists for it, held by the key's creator right now, whatever scope the key
+ * holds. Publishable keys are public and skip the creator check.
+ */
+export function requireOperation(
+  context: Pick<ApiKeyContext, "type" | "access">,
+  operation: OperationKey,
+): void {
+  const permission = operationPermission(operation);
+  if (context.type === "secret" && !context.access.permissions.includes(permission)) {
+    throw ApiError.forbidden(
+      `The member who created this key no longer holds the \`${permission}\` permission this operation needs.`,
+    );
   }
 }

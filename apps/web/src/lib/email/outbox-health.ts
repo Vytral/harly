@@ -60,7 +60,7 @@ async function queryEmailOutboxHealth(): Promise<EmailOutboxHealth> {
     select
       (select count(*)::int from email_outbox where status = 'failed') as failed,
       (select count(*)::int from email_outbox
-        where status = 'pending' and coalesce(next_retry_at, created_at) < now() - interval '15 minutes') as overdue,
+        where status = 'pending' and coalesce(next_retry_at, send_at, created_at) < now() - interval '15 minutes') as overdue,
       (select count(*)::int from email_outbox
         where status = 'processing' and locked_at < now() - interval '5 minutes') as stuck
   `)) as unknown as Array<{ failed: number; overdue: number; stuck: number }>;

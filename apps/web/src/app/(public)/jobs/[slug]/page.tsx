@@ -24,7 +24,7 @@ export async function generateMetadata({
     ? await getPublicJobDetail({ jobSlug: slug, workspaceSlug })
     : null;
   return detail
-    ? publicJobMetadata(detail.workspace, detail.config, detail.job, { path: "" })
+    ? publicJobMetadata(detail.workspace, detail.config, detail.job)
     : {};
 }
 

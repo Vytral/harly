@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
   validateUIMessages: vi.fn(),
   convertToModelMessages: vi.fn(),
   streamText: vi.fn(),
+  toUIMessageStream: vi.fn(() => "ui-stream"),
+  createUIMessageStreamResponse: vi.fn(() => new Response("stream")),
   enforceRateLimit: vi.fn(),
   recordAiUsage: vi.fn(),
   persistConversation: vi.fn(),
@@ -23,8 +25,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock("ai", () => ({
   validateUIMessages: mocks.validateUIMessages,
   convertToModelMessages: mocks.convertToModelMessages,
-  stepCountIs: vi.fn((count) => ({ count })),
+  isStepCount: vi.fn((count) => ({ count })),
   streamText: mocks.streamText,
+  toUIMessageStream: mocks.toUIMessageStream,
+  createUIMessageStreamResponse: mocks.createUIMessageStreamResponse,
 }));
 vi.mock("@/features/workspaces/context", () => ({
   getWorkspaceContextOrNull: mocks.getWorkspaceContextOrNull,
@@ -110,8 +114,8 @@ describe("POST /api/ai/chat", () => {
     mocks.resolveActiveToolGroups.mockReturnValue(new Set(["general"]));
     mocks.selectActiveToolNames.mockReturnValue(["lookup"]);
     mocks.streamText.mockReturnValue({
-      totalUsage: Promise.resolve({ inputTokens: 13, outputTokens: 21 }),
-      toUIMessageStreamResponse: vi.fn(() => new Response("stream")),
+      usage: Promise.resolve({ inputTokens: 13, outputTokens: 21 }),
+      stream: "ui-source-stream",
     });
   });
 
@@ -235,7 +239,14 @@ describe("POST /api/ai/chat", () => {
       promptTokens: 13,
       completionTokens: 21,
     }));
-    expect(mocks.streamText.mock.results[0]?.value.toUIMessageStreamResponse).toHaveBeenCalledWith(
+    expect(mocks.toUIMessageStream).toHaveBeenCalledWith(
+      expect.objectContaining({
+        stream: "ui-source-stream",
+        originalMessages: [message],
+        onEnd: expect.any(Function),
+      }),
+    );
+    expect(mocks.createUIMessageStreamResponse).toHaveBeenCalledWith(
       expect.objectContaining({ consumeSseStream: expect.any(Function) }),
     );
   });
@@ -266,7 +277,7 @@ describe("POST /api/ai/chat", () => {
     await POST(request({ messages: [message] }));
 
     const call = mocks.streamText.mock.calls[0]![0];
-    expect(call.system).toEqual([
+    expect(call.instructions).toEqual([
       {
         role: "system",
         content: "system",
@@ -386,8 +397,8 @@ describe("POST /api/ai/chat with candidate anonymization on", () => {
     mocks.resolveActiveToolGroups.mockReturnValue(new Set(["general"]));
     mocks.selectActiveToolNames.mockReturnValue(["lookup"]);
     mocks.streamText.mockReturnValue({
-      totalUsage: Promise.resolve({ inputTokens: 1, outputTokens: 1 }),
-      toUIMessageStreamResponse: vi.fn(() => new Response("stream")),
+      usage: Promise.resolve({ inputTokens: 1, outputTokens: 1 }),
+      stream: "ui-source-stream",
     });
     // Render the real system prompt so the assertion covers what the model reads.
     const actual = await vi.importActual<typeof import("@/lib/ai/agent/system-prompt")>(
@@ -410,7 +421,7 @@ describe("POST /api/ai/chat with candidate anonymization on", () => {
     );
 
     expect(response.status).toBe(200);
-    const system = systemText(mocks.streamText.mock.calls[0]![0].system);
+    const system = systemText(mocks.streamText.mock.calls[0]![0].instructions);
     expect(system).not.toContain("Jane Doe");
     expect(system).not.toContain("Jane");
     expect(system).toContain("Active workspace surface: Candidate profile");
@@ -429,7 +440,7 @@ describe("POST /api/ai/chat with candidate anonymization on", () => {
       }),
     );
 
-    const system = systemText(mocks.streamText.mock.calls[0]![0].system);
+    const system = systemText(mocks.streamText.mock.calls[0]![0].instructions);
     expect(system).not.toContain("Jane");
     expect(system).not.toContain("jane-doe");
   });
@@ -448,7 +459,7 @@ describe("POST /api/ai/chat with candidate anonymization on", () => {
       }),
     );
 
-    const system = systemText(mocks.streamText.mock.calls[0]![0].system);
+    const system = systemText(mocks.streamText.mock.calls[0]![0].instructions);
     expect(system).toContain("Jane Doe");
   });
 
@@ -506,8 +517,8 @@ describe("POST /api/ai/chat in the public demo", () => {
     mocks.resolveActiveToolGroups.mockReturnValue(new Set(["general"]));
     mocks.selectActiveToolNames.mockReturnValue(undefined);
     mocks.streamText.mockReturnValue({
-      totalUsage: Promise.resolve({ inputTokens: 1, outputTokens: 1 }),
-      toUIMessageStreamResponse: vi.fn(() => new Response("stream")),
+      usage: Promise.resolve({ inputTokens: 1, outputTokens: 1 }),
+      stream: "ui-source-stream",
     });
   });
 
@@ -579,6 +590,6 @@ describe("POST /api/ai/chat in the public demo", () => {
     expect(Object.keys(options.tools)).toEqual(["lookup"]);
     expect(options.stopWhen).toEqual({ count: 6 });
     expect(options.maxOutputTokens).toBe(1_536);
-    expect(systemText(options.system)).toContain("## Public demo");
+    expect(systemText(options.instructions)).toContain("## Public demo");
   });
 });

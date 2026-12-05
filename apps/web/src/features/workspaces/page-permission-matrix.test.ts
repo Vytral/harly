@@ -40,7 +40,7 @@ const PAGE_GUARD_CALLS = [
  * list small: each entry needs a reason a reviewer can check.
  */
 const GUARD_ALLOWLIST: Record<string, string> = {
-  "page.tsx:dashboard": "Home is open to every member; each widget gates on its own permission and scope (features/dashboard/widgets.ts).",
+  "page.tsx:dashboard/(home)": "Home is open to every member; each widget gates on its own permission and scope (features/dashboard/widgets.ts).",
   "page.tsx:account": "Shows only the caller's own profile, sessions and passkeys.",
   "page.tsx:dashboard/replies": "Redirect only; renders nothing. The target page is guarded.",
   "page.tsx:dashboard/document-templates": "Redirect only; renders nothing. The target page is guarded.",
@@ -138,7 +138,8 @@ function pageGuardPermissions(rawSource: string): Permission[] {
 }
 
 function pageSourceForRoute(route: string): string | null {
-  const bare = route.replace(/^\/+/, "");
+  // A nav entry may point at a view of a page (`?queue=review`): the page is the path.
+  const bare = route.split("?")[0]!.replace(/^\/+/, "");
   for (const group of [dashboardDir, fullscreenDashboardDir]) {
     const candidate = join(group, bare, "page.tsx");
     if (existsSync(candidate)) return readFileSync(candidate, "utf8");

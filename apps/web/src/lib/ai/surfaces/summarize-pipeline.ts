@@ -10,7 +10,6 @@ import type { AiModelConfig } from "@/lib/ai/providers";
 export type PipelineSummaryInput = {
   totalActive: number;
   stalledCandidates: number;
-  stalledDays: number;
   unscored: number;
   byRecommendation: {
     strong_yes: number;
@@ -38,7 +37,7 @@ export async function generatePipelineHeadlineWithAI(
     `- Maybe: ${summary.byRecommendation.maybe}`,
     `- No: ${summary.byRecommendation.no}`,
     `- Unscored: ${summary.unscored}`,
-    `- Stalled ${summary.stalledDays}+ days: ${summary.stalledCandidates}`,
+    `- Past their stage SLA (no movement): ${summary.stalledCandidates}`,
     ``,
     `One sentence, actionable tone, max 20 words. No greeting.`,
   ].join("\n");
@@ -47,7 +46,7 @@ export async function generatePipelineHeadlineWithAI(
     const model = getModel(config);
     const { text } = await generateText({
       model,
-      system: outputLanguageRule("the job titles and stage names"),
+      instructions: outputLanguageRule("the job titles and stage names"),
       prompt,
       maxOutputTokens: 64,
     });

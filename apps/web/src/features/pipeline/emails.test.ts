@@ -33,6 +33,7 @@ vi.mock("next-intl/server", async () => (await import("@/test-support/intl-serve
 const STAGE_EMAIL: PipelineEmail = {
   type: "stage",
   eventId: "hist-stage-1",
+  stageId: "stage-1",
   applicationId: "app-1",
   candidateEmail: "c@example.com",
   candidateName: "Casey",
@@ -44,6 +45,7 @@ const STAGE_EMAIL: PipelineEmail = {
 const REJECTED_EMAIL: PipelineEmail = {
   type: "rejected",
   eventId: "hist-rejected-1",
+  stageId: "stage-9",
   applicationId: "app-2",
   candidateEmail: "d@example.com",
   candidateName: "Dana",
@@ -197,6 +199,17 @@ describe("sendPipelineEmails rejection template choice", () => {
 
     expect(mocks.enqueue.mock.calls[0][2]).toMatchObject({ type: "rejected", templateId: "tpl-1" });
     expect(mocks.enqueue.mock.calls[1][2]).toMatchObject({ type: "rejected", templateId: null });
+  });
+
+  it("carries the announced stage id and holds a delayed rejection with sendAt", async () => {
+    const sendAt = new Date("2030-01-01T10:00:00Z");
+    await sendPipelineEmails("ws-1", [{ ...REJECTED_EMAIL, sendAt }]);
+    await sendPipelineEmails("ws-1", [STAGE_EMAIL]);
+
+    expect(mocks.enqueue.mock.calls[0][2]).toMatchObject({ stageId: "stage-9" });
+    expect(mocks.enqueue.mock.calls[0][6]).toEqual({ sendAt });
+    expect(mocks.enqueue.mock.calls[1][2]).toMatchObject({ stageId: "stage-1" });
+    expect(mocks.enqueue.mock.calls[1][6]).toBeUndefined();
   });
 
   it("omits templateId when none was chosen, so the active template applies", async () => {

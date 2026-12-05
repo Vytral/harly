@@ -94,7 +94,7 @@ export function DocumentTemplatesManager({
   }
 
   return (
-    <div className="mx-auto max-w-[1400px] space-y-6">
+    <div className="space-y-6">
       <DocumentsWorkspaceTabs active="templates" canReadDocuments={canReadDocuments} canManageTemplates />
       <PageHeader
         title={t("title")}

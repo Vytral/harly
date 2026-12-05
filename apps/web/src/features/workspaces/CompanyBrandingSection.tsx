@@ -19,10 +19,10 @@ import { SectionHeader } from "@/features/workspaces/settings-ui";
 import { FileDropzone } from "@/components/ui/FileDropzone";
 import {
   ArrowUpRightIcon,
-  PaletteDuotoneIcon,
-} from "@/components/ui/icons/phosphor";
-import { BuildingsIcon } from "@/components/ui/icons/settings";
-import { Button } from "@/components/ui/button";
+  Building2Icon,
+  PaletteIcon,
+} from "lucide-react";
+import { FormFooter } from "@/components/ui/form-footer";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -93,12 +93,9 @@ function Segmented<T extends string>({
 export function CompanyBrandingSection({
   workspace,
   currentRole,
-  afterIdentity,
 }: {
   workspace: WorkspaceBranding;
   currentRole: WorkspaceRole;
-  /** Rendered between Identity and Brand on small screens (see grid order). */
-  afterIdentity?: React.ReactNode;
 }) {
   const canEdit = currentRole === "owner" || currentRole === "admin";
   const t = useTranslations("features.workspaces.companyBrandingSection");
@@ -154,16 +151,48 @@ export function CompanyBrandingSection({
     return [...new Set(["UTC", ...zones, timezone])];
   }, [timezone]);
 
+  const savedPrimaryColor = workspace.primaryColor ?? DEFAULT_BOARD_PRIMARY_COLOR;
+  // One save model: each group of fields saves from its footer, which stays
+  // disabled until something in the group changed.
+  const identityDirty =
+    name !== workspace.name ||
+    timezone !== (workspace.timezone ?? "UTC") ||
+    sidebarLogoStyle !== workspace.sidebarLogoStyle ||
+    sidebarLogoUrl !== (workspace.sidebarLogoUrl ?? "") ||
+    sidebarLogoDarkUrl !== (workspace.sidebarLogoDarkUrl ?? "");
+  const brandDirty =
+    tagline !== (workspace.tagline ?? "") ||
+    websiteUrl !== (workspace.websiteUrl ?? "") ||
+    heroImageUrl !== (workspace.heroImageUrl ?? "") ||
+    primaryColor !== savedPrimaryColor ||
+    hideHarlyBranding !== workspace.hideHarlyBranding;
+
+  function discardIdentity() {
+    setName(workspace.name);
+    setTimezone(workspace.timezone ?? "UTC");
+    setSidebarLogoStyle(workspace.sidebarLogoStyle);
+    setSidebarLogoUrl(workspace.sidebarLogoUrl ?? "");
+    setSidebarLogoDarkUrl(workspace.sidebarLogoDarkUrl ?? "");
+  }
+
+  function discardBrand() {
+    setTagline(workspace.tagline ?? "");
+    setWebsiteUrl(workspace.websiteUrl ?? "");
+    setHeroImageUrl(workspace.heroImageUrl ?? "");
+    setPrimaryColor(savedPrimaryColor);
+    setHideHarlyBranding(workspace.hideHarlyBranding);
+  }
+
   const previewColor = /^#[0-9a-fA-F]{6}$/.test(primaryColor)
     ? primaryColor
     : DEFAULT_BOARD_PRIMARY_COLOR;
 
   return (
-    <div className="grid w-full gap-6 lg:grid-cols-2 items-start">
+    <div className="grid w-full items-start gap-6 xl:grid-cols-2">
       {/* ── Identity ─────────────────────────────────────────────────── */}
-      <Card className="order-1 gap-6 p-6 sm:p-8">
+      <Card className="gap-6 p-6 sm:p-8">
         <SectionHeader
-          icon={BuildingsIcon}
+          icon={Building2Icon}
           title={t("identityTitle")}
           description={t("identityDescription")}
         />
@@ -284,30 +313,28 @@ export function CompanyBrandingSection({
             ) : null}
           </div>
 
-          <div className="flex justify-end border-t pt-6">
-            <Button type="submit" disabled={!canEdit || savingProfile}>
-              {savingProfile ? t("saving") : t("saveIdentity")}
-            </Button>
-          </div>
+          {canEdit ? (
+            <FormFooter
+              saveType="submit"
+              dirty={identityDirty}
+              saving={savingProfile}
+              onDiscard={discardIdentity}
+              className="static -mx-6 -mb-6 sm:-mx-8 sm:-mb-8"
+            />
+          ) : null}
         </form>
       </Card>
 
-      {/* Optional full-width card (Gravatar). Stacks right under Identity on
-          small screens; on lg it spans both columns below Identity + Brand. */}
-      {afterIdentity ? (
-        <div className="order-2 min-w-0 lg:order-3 lg:col-span-2">{afterIdentity}</div>
-      ) : null}
-
       {/* ── Brand & links ────────────────────────────────────────────── */}
-      <Card className="order-3 gap-6 p-6 sm:p-8 lg:order-2">
+      <Card className="gap-6 p-6 sm:p-8">
         <SectionHeader
-          icon={PaletteDuotoneIcon}
+          icon={PaletteIcon}
           title={t("brandTitle")}
           description={t.rich("brandDescription", {
             link: (chunks) => (
               <Link
                 href="/dashboard/career-page"
-                className="inline-flex items-center gap-0.5 font-medium text-pine underline-offset-2 hover:underline"
+                className="inline-flex items-center gap-0.5 font-medium text-near-ink underline-offset-2 hover:underline"
               >
                 {chunks}
                 <ArrowUpRightIcon className="size-3.5" />
@@ -417,11 +444,15 @@ export function CompanyBrandingSection({
             }
           />
 
-          <div className="flex justify-end border-t pt-6">
-            <Button type="submit" disabled={!canEdit || savingBranding}>
-              {savingBranding ? t("saving") : t("saveBrand")}
-            </Button>
-          </div>
+          {canEdit ? (
+            <FormFooter
+              saveType="submit"
+              dirty={brandDirty}
+              saving={savingBranding}
+              onDiscard={discardBrand}
+              className="static -mx-6 -mb-6 sm:-mx-8 sm:-mb-8"
+            />
+          ) : null}
         </form>
       </Card>
     </div>

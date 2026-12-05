@@ -32,24 +32,26 @@ import { ProviderLogo } from "@/features/workspaces/provider-logos";
 import { ModelCombobox, ToolCallingWarning } from "@/features/workspaces/ModelCombobox";
 import { SecretInput } from "@/components/ui/secret-input";
 import type { WorkspaceAiStatus } from "@/lib/ai/config";
-import {
-  BrandTile,
-  SectionHeader,
-  StatCell,
-  StatusPill,
-} from "@/features/workspaces/settings-ui";
+import { BrandTile } from "@/components/ui/brand-tile";
+import { SectionHeader, StatCell } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CopyCheck, EyeOff, Gauge, RefreshCw, ScanText, Wand2 } from "lucide-react";
 import {
+  BotIcon,
   CheckIcon,
+  CopyCheckIcon,
+  EyeOffIcon,
+  FilePenLineIcon,
+  GaugeIcon,
   GlobeIcon,
-  KeyDuotoneIcon,
-  LightningIcon,
-  RobotDuotoneIcon,
-  SpinnerIcon,
-} from "@/components/ui/icons/phosphor";
+  KeyRoundIcon,
+  LoaderCircleIcon,
+  RefreshCw,
+  ScanTextIcon,
+  ZapIcon,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -108,11 +110,11 @@ export function AiSettingsCard({
       <Card className="gap-0 overflow-hidden p-0">
         <div className="p-6">
           <SectionHeader
-            icon={RobotDuotoneIcon}
+            icon={BotIcon}
             title={t("title")}
             badge={
               status.hasApiKey ? (
-                <StatusPill tone={status.enabled ? "on" : "off"}>
+                <StatusPill tone={status.enabled ? "success" : "neutral"}>
                   {status.enabled ? t("active") : t("paused")}
                 </StatusPill>
               ) : (
@@ -129,16 +131,11 @@ export function AiSettingsCard({
                       variant={status.hasApiKey ? "outline" : "default"}
                     >
                       <Link href={"/settings/ai/configure" as Route}>
-                        <KeyDuotoneIcon className="size-4" />
+                        <KeyRoundIcon className="size-4" />
                         {status.hasApiKey ? t("manage") : t("configureAi")}
                       </Link>
                     </Button>
-                  ) : (
-                    <Button variant="default" disabled>
-                      <KeyDuotoneIcon className="size-4" />
-                      {t("configureAi")}
-                    </Button>
-                  )}
+                  ) : null}
                   {status.hasApiKey ? (
                     <label className="flex h-9 items-center gap-2 rounded-[var(--radius-btn)] border border-mist-border bg-pure-snow px-3 text-sm">
                       <Switch
@@ -189,14 +186,16 @@ export function AiSettingsCard({
         </div>
         <SettingRows>
           <FeatureRow
-            icon={<ScanText strokeWidth={1.8} />}
+            icon={<ScanTextIcon />}
             title={t("resumeParsing")}
             description={t("resumeParsingDescription")}
+            usingModel={status.hasApiKey && status.enabled}
           />
           <FeatureRow
-            icon={<Wand2 strokeWidth={1.8} />}
+            icon={<FilePenLineIcon />}
             title={t("jobDescriptionDrafting")}
             description={t("jobDescriptionDraftingDescription")}
+            usingModel={status.hasApiKey && status.enabled}
           />
           <AutoScoreFeatureCard status={status} canEdit={canEdit} />
           <DuplicateCheckFeatureCard status={status} canEdit={canEdit} />
@@ -224,11 +223,11 @@ export function AiSettingsCard({
                 className={cn(
                   "flex items-center gap-2.5 rounded-xl border px-3 py-2.5 transition-colors",
                   isActive
-                    ? "border-pine/40 bg-sage/40"
+                    ? "border-near-ink/40 bg-sage-wash/40"
                     : "bg-card hover:border-foreground/15",
                 )}
               >
-                <BrandTile className="size-8 rounded-lg">
+                <BrandTile size="sm">
                   <ProviderLogo id={provider.id} className="size-4" />
                 </BrandTile>
                 <span className="min-w-0">
@@ -236,7 +235,7 @@ export function AiSettingsCard({
                     {provider.label}
                   </span>
                   {isActive ? (
-                    <span className="block text-[11px] font-medium text-pine">
+                    <span className="block text-[11px] font-medium text-near-ink">
                       {t("connected")}
                     </span>
                   ) : (
@@ -263,7 +262,7 @@ export function AiSettingsCard({
 function EncryptionWarning() {
   const t = useTranslations("features.workspaces.aiSettingsCard");
   return (
-    <div className="flex items-start gap-2 rounded-2xl border border-clay/30 bg-clay/5 px-4 py-3 text-sm text-clay">
+    <div className="flex items-start gap-2 rounded-2xl border border-warning-clay/30 bg-warning-clay/5 px-4 py-3 text-sm text-warning-clay">
       <GlobeIcon className="mt-0.5 size-4 shrink-0" />
       <p>
         {t.rich("encryptionWarning", {
@@ -278,10 +277,13 @@ function FeatureRow({
   icon,
   title,
   description,
+  usingModel,
 }: {
   icon: React.ReactNode;
   title: string;
   description: string;
+  /** A model is configured and on; otherwise the built-in heuristics run. */
+  usingModel: boolean;
 }) {
   const t = useTranslations("features.workspaces.aiSettingsCard");
   return (
@@ -291,7 +293,7 @@ function FeatureRow({
       description={description}
       control={
         <span className="rounded-full bg-sage-wash px-2 py-0.5 text-[11.5px] font-medium text-sage-ink">
-          {t("alwaysOn")}
+          {usingModel ? t("onWithModel") : t("onWithHeuristics")}
         </span>
       }
     />
@@ -340,7 +342,7 @@ function AutoScoreFeatureCard({
 
   return (
       <SettingRow
-        icon={<Gauge strokeWidth={1.8} />}
+        icon={<GaugeIcon />}
         title={t("autoScore")}
         description={t("autoScoreDescription")}
         control={
@@ -389,7 +391,7 @@ function DuplicateCheckFeatureCard({
 
   return (
       <SettingRow
-        icon={<CopyCheck strokeWidth={1.8} />}
+        icon={<CopyCheckIcon />}
         title={t("duplicateDetection")}
         description={t("duplicateDetectionDescription")}
         control={
@@ -440,7 +442,7 @@ function ResumeAnonymizationFeatureCard({
 
   return (
       <SettingRow
-        icon={<EyeOff strokeWidth={1.8} />}
+        icon={<EyeOffIcon />}
         title={t("resumeAnonymization")}
         description={t("resumeAnonymizationDescription")}
         control={
@@ -649,7 +651,7 @@ export function AiSettingsForm({
                 type="button"
                 onClick={() => loadModels(provider, true)}
                 disabled={loadingModels}
-                className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground underline underline-offset-2 hover:text-pine disabled:opacity-50"
+                className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground underline underline-offset-2 hover:text-near-ink disabled:opacity-50"
               >
                 <RefreshCw className={cn("size-3", loadingModels && "animate-spin")} aria-hidden />
                 {t("refresh")}
@@ -681,6 +683,15 @@ export function AiSettingsForm({
                   : t("keyNotNeeded")
             }
           />
+          {provider === "openrouter" ? (
+            <div className="space-y-1.5 pt-1">
+              <Button asChild type="button" variant="outline" size="sm">
+                {/* Full navigation: the route redirects to OpenRouter. */}
+                <a href="/api/integrations/openrouter/install">{t("connectOpenRouter")}</a>
+              </Button>
+              <p className="text-xs text-muted-foreground">{t("connectOpenRouterHint")}</p>
+            </div>
+          ) : null}
           {info ? (
             <p className="text-xs text-muted-foreground">
               {tProviders(`${info.id}.apiKeyHint`)}{" "}
@@ -689,7 +700,7 @@ export function AiSettingsForm({
                   href={info.apiKeyUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="font-medium text-foreground underline underline-offset-2 hover:text-pine"
+                  className="font-medium text-foreground underline underline-offset-2 hover:text-near-ink"
                 >
                   {t("getKey")}
                 </a>
@@ -778,18 +789,18 @@ export function AiSettingsForm({
             onClick={runTest}
             disabled={testing || !modelId.trim()}
           >
-            {testing ? <SpinnerIcon className="size-4" /> : <LightningIcon className="size-4" />}
+            {testing ? <LoaderCircleIcon className="size-4 animate-spin" /> : <ZapIcon className="size-4" />}
             {t("testConnection")}
           </Button>
           {testResult?.state === "ok" ? (
             <div
               role="status"
-              className="flex items-start gap-2 rounded-xl border border-pine/20 bg-sage/30 px-3 py-2.5 text-sm text-pine"
+              className="flex items-start gap-2 rounded-xl border border-near-ink/20 bg-sage-wash/30 px-3 py-2.5 text-sm text-near-ink"
             >
               <CheckIcon className="mt-0.5 size-4 shrink-0" />
               <p>
                 <span className="font-medium">{t("connectionHealthy")}</span>{" "}
-                <span className="text-pine/80">
+                <span className="text-near-ink/80">
                   {t.rich("respondedWith", {
                     provider: providerLabel(provider) ?? provider,
                     model: testResult.model,
@@ -814,7 +825,7 @@ export function AiSettingsForm({
             <Link href={"/settings/ai" as Route}>{t("cancel")}</Link>
           </Button>
           <Button type="button" onClick={save} disabled={saving || !modelId.trim()}>
-            {saving ? <SpinnerIcon className="size-4" /> : null}
+            {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
             {t("saveChanges")}
           </Button>
         </div>
@@ -827,7 +838,7 @@ function ErrorBanner({ title, children }: { title: string; children: React.React
   return (
     <div
       role="alert"
-      className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2.5 text-sm text-clay"
+      className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2.5 text-sm text-warning-clay"
     >
       <GlobeIcon className="mt-0.5 size-4 shrink-0" />
       <p className="min-w-0 break-words">
@@ -869,13 +880,13 @@ function EndpointGuidance({
   if (!info) return null;
   if (looksLocal) {
     return allowLocalLlm ? (
-      <p className="text-xs text-pine">
+      <p className="text-xs text-near-ink">
         {t.rich("endpointLocalEnabled", {
           code: (chunks) => <code className="font-mono">{chunks}</code>,
         })}
       </p>
     ) : (
-      <div className="rounded-lg border border-clay/30 bg-clay/5 px-3 py-2 text-xs text-clay">
+      <div className="rounded-lg border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-xs text-warning-clay">
         {t.rich("endpointLocalDisabled", {
           code: (chunks) => <code className="font-mono">{chunks}</code>,
         })}

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Link2, MapPin, Phone, Video } from "lucide-react";
+import { Link2, MapPin, Phone, Video } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 import { copyText } from "@/lib/utils";
@@ -12,20 +12,11 @@ import { unshownEmailWarning } from "@/lib/email/delivery-warning";
 
 import { checkAvailability } from "@/lib/gcal/availability";
 import { buildCalBookingLink } from "@/lib/cal/link";
-import { InterviewerSelect } from "./InterviewerSelect";
-import { DurationInput } from "./DurationInput";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -34,7 +25,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { InterviewerSelect } from "./InterviewerSelect";
+import { PanelSelect } from "./PanelSelect";
+import {
+  isSchedulable,
+  type ScheduleApplicationOption,
+  type ScheduleCalConfig,
+  type ScheduleMemberOption,
+} from "./schedule-types";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { SubjectRow } from "@/components/ui/subject-row";
 import { Textarea } from "@/components/ui/textarea";
+import { TimeSelect } from "@/components/ui/time-select";
 import {
   getBrowserTimeZone,
   INTERVIEW_TYPE_OPTIONS,
@@ -42,17 +52,11 @@ import {
   parseScheduledAt,
 } from "@/features/interviews/shared";
 
-export type ScheduleApplicationOption = {
-  applicationId: string;
-  jobTitle: string;
-  currentStageName: string | null;
-};
-
-export type ScheduleMemberOption = {
-  userId: string;
-  name: string;
-  image: string | null;
-};
+export type {
+  ScheduleApplicationOption,
+  ScheduleCalConfig,
+  ScheduleMemberOption,
+} from "./schedule-types";
 
 const TYPES = INTERVIEW_TYPE_OPTIONS;
 
@@ -62,38 +66,44 @@ const MODES = [
   { key: "onsite", labelKey: "onsite", icon: MapPin },
 ] as const;
 
+const DURATIONS = [30, 45, 60, 90] as const;
+
+const PROVIDERS = ["auto", "zoom", "teams", "google_meet", "jitsi", "external"] as const;
+type ProviderKey = (typeof PROVIDERS)[number];
+
 type TypeKey = (typeof TYPES)[number]["key"];
 type ModeKey = (typeof MODES)[number]["key"];
 
-export type ScheduleCalConfig = {
-  enabled: boolean;
-  bookingUrl: string | null;
-};
 
 export function ScheduleDialog({
   candidateId,
   workspaceId,
   candidateName,
   candidateEmail,
-  applications,
+  candidateAvatarUrl = null,
+  applications: allApplications,
   members,
   cal,
-  currentUserId,
   trigger,
 }: {
   candidateId: string;
   workspaceId: string;
   candidateName: string;
   candidateEmail: string;
+  candidateAvatarUrl?: string | null;
   applications: ScheduleApplicationOption[];
   members: ScheduleMemberOption[];
   cal: ScheduleCalConfig;
-  currentUserId?: string;
   trigger: ReactNode;
 }) {
   const t = useTranslations("features.candidates.scheduleDialog");
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  // A rejected, hired or withdrawn application has no interview left to hold.
+  const applications = useMemo(
+    () => allApplications.filter(isSchedulable),
+    [allApplications],
+  );
   const [applicationId, setApplicationId] = useState(
     applications[0]?.applicationId ?? "",
   );
@@ -101,26 +111,41 @@ export function ScheduleDialog({
   const [mode, setMode] = useState<ModeKey>("video");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
-  const [durationMins, setDurationMins] = useState(45);
+  const [durationMins, setDurationMins] = useState("45");
   const [interviewerId, setInterviewerId] = useState("");
+  const [panelIds, setPanelIds] = useState<string[]>([]);
+  const [title, setTitle] = useState("");
   const [location, setLocation] = useState("");
+  const [provider, setProvider] = useState<ProviderKey>("auto");
   const [notes, setNotes] = useState("");
+  const [candidateMessage, setCandidateMessage] = useState("");
   const [sendEmail, setSendEmail] = useState(Boolean(candidateEmail.trim()));
   const [isPending, startTransition] = useTransition();
   const [availabilityWarning, setAvailabilityWarning] = useState<string | null>(null);
   const [checkingAvailability, setCheckingAvailability] = useState(false);
 
   const hasApplication = applications.length > 0;
-  const hasCandidateEmail = candidateEmail.trim().length > 0;
-  const locationLabel = mode === "onsite" ? t("addressLabel") : t("meetingLinkLabel");
+  const selectedApplication = applications.find(
+    (application) => application.applicationId === applicationId,
+  );
+  const hasCandidateEmail = Boolean(candidateEmail.trim());
+  const memberOptions = useMemo(
+    () => members.map((m: ScheduleMemberOption) => ({ ...m, image: m.image ?? null })),
+    [members],
+  );
+  const locationLabel = useMemo(
+    () => (mode === "onsite" ? t("addressLabel") : t("meetingLinkLabel")),
+    [mode, t],
+  );
 
   const calLinkAvailable = cal.enabled && Boolean(cal.bookingUrl);
 
   async function checkTimeAvailability(
     newDate: string,
     newTime: string,
-    duration: number,
+    duration: string,
     interviewer?: string,
+    panel: string[] = panelIds,
   ) {
     if (!newDate || !newTime) {
       setAvailabilityWarning(null);
@@ -130,11 +155,13 @@ export function ScheduleDialog({
     try {
       const timeZone = getBrowserTimeZone();
       const start = parseScheduledAt(`${newDate}T${newTime}`, timeZone);
-      const end = new Date(start.getTime() + duration * 60_000);
+      const end = new Date(start.getTime() + Number(duration) * 60_000);
       const result = await checkAvailability({
         timeMin: start,
         timeMax: end,
         interviewerId: interviewer ?? (interviewerId || undefined),
+        interviewerIds: panel.filter(Boolean),
+        candidateId,
       });
       const calendarUnchecked = result.gcalAvailability === "unknown";
       const calendarCount = result.gcalBusy.length;
@@ -149,6 +176,13 @@ export function ScheduleDialog({
         warning = t("conflictInterviews", { interviewCount, unchecked });
       } else if (calendarUnchecked) {
         warning = t("calendarUnchecked");
+      }
+      // The candidate already has an interview then: a double booking.
+      if (result.candidateConflicts.length > 0) {
+        const candidateWarning = t("conflictCandidate", {
+          count: result.candidateConflicts.length,
+        });
+        warning = warning ? `${warning} ${candidateWarning}` : candidateWarning;
       }
       setAvailabilityWarning(warning);
     } catch (error) {
@@ -183,10 +217,14 @@ export function ScheduleDialog({
     setMode("video");
     setDate("");
     setTime("");
-    setDurationMins(45);
+    setDurationMins("45");
     setInterviewerId("");
+    setPanelIds([]);
+    setTitle("");
     setLocation("");
+    setProvider("auto");
     setNotes("");
+    setCandidateMessage("");
     setSendEmail(hasCandidateEmail);
     setAvailabilityWarning(null);
   }
@@ -214,30 +252,24 @@ export function ScheduleDialog({
         mode,
         scheduledAt: `${date}T${time}`,
         timeZone,
-        durationMins,
+        durationMins: Number(durationMins),
         interviewerId: interviewerId || null,
+        panelIds: panelIds.filter(Boolean),
+        title: title.trim() || null,
         location: location.trim() || null,
+        meetingProvider: mode === "video" ? provider : "auto",
         notes: notes.trim() || null,
+        candidateMessage: candidateMessage.trim() || null,
         sendEmail: sendEmail && hasCandidateEmail,
       });
       if (!result.success) {
         toast.error(result.error ?? t("scheduleError"));
         return;
       }
-      if (result.warning && result.emailStatus !== "failed") {
-        toast.warning(result.warning);
-      }
-      if (result.emailStatus === "sent") {
-        toast.success(t("scheduledAndSent"));
-      } else if (result.emailStatus === "skipped") {
-        toast.success(t("scheduledWithoutInvite"));
-      } else if (result.emailStatus === "failed") {
-        toast.warning(result.warning ?? t("inviteFailed"));
-      } else {
-        toast.success(t("scheduled"));
-      }
+      if (result.warning) toast.warning(result.warning);
       const emailNote = unshownEmailWarning(result);
       if (emailNote) toast.warning(emailNote);
+      toast.success(t("scheduled"));
       setOpen(false);
       reset();
       router.refresh();
@@ -246,154 +278,193 @@ export function ScheduleDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="sm:max-w-2xl">
+      {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
+      <DialogContent size="lg" showCloseButton={!isPending}>
         <DialogHeader>
           <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>{t("description")}</DialogDescription>
         </DialogHeader>
 
+        <SubjectRow
+          name={candidateName}
+          avatarUrl={candidateAvatarUrl}
+          jobTitle={selectedApplication?.jobTitle}
+          stageName={selectedApplication?.currentStageName}
+        />
+
         {!hasApplication ? (
-          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
+          <p className="rounded-[var(--radius-inner)] bg-card-inset p-6 text-center text-body text-soft-ink">
             {t("noApplicationsDescription")}
           </p>
         ) : (
           <div className="space-y-5">
             {calLinkAvailable ? (
-              <div className="space-y-2.5 rounded-xl border border-primary/30 bg-accent/40 p-3.5">
-                <div className="flex items-center gap-2">
-                  <Link2 className="size-4 text-primary" strokeWidth={1.8} />
-                  <p className="text-[13px] font-medium tracking-tight">
-                    {t("selfSchedule")}
-                  </p>
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-inner)] bg-card-inset px-3.5 py-3">
+                <div className="min-w-0 flex-1 basis-56 space-y-0.5">
+                  <p className="text-body font-medium text-near-ink">{t("selfSchedule")}</p>
+                  <p className="text-caption text-soft-ink">{t("selfScheduleDescription")}</p>
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {t("selfScheduleDescription")}
-                </p>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  className="w-full bg-card"
+                  className="bg-card"
                   onClick={copyBookingLink}
                 >
                   <Link2 className="size-4" />
                   {t("copyBookingLink")}
                 </Button>
-                <p className="text-center text-[11px] uppercase tracking-wide text-muted-foreground">
-                  {t("orLogManually")}
-                </p>
               </div>
             ) : null}
 
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-              {/* Left column */}
-              <div className="space-y-5">
-                {applications.length > 1 ? (
-                  <Field label={t("role")}>
-                    <Select value={applicationId} onValueChange={setApplicationId}>
-                      <SelectTrigger className="w-full">
+            {applications.length > 1 ? (
+              <Field label={t("role")}>
+                <Select value={applicationId} onValueChange={setApplicationId}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {applications.map((application) => (
+                      <SelectItem
+                        key={application.applicationId}
+                        value={application.applicationId}
+                      >
+                        {application.jobTitle}
+                        {application.currentStageName
+                          ? ` · ${application.currentStageName}`
+                          : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+            ) : null}
+
+            <Field label={t("type")}>
+              <SegmentedControl
+                aria-label={t("typeAriaLabel")}
+                options={TYPES.map((option) => ({
+                  value: option.key,
+                  label: t(`types.${option.labelKey}`),
+                }))}
+                value={type}
+                onValueChange={setType}
+              />
+            </Field>
+
+            <FormSection title={t("sectionWhen")}>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
+                <Field label={t("date")} htmlFor="schedule-date">
+                  <DatePicker
+                    id="schedule-date"
+                    value={date}
+                    onChange={(value) => {
+                      setDate(value);
+                      checkTimeAvailability(value, time, durationMins);
+                    }}
+                  />
+                </Field>
+                <Field label={t("time")} htmlFor="schedule-time">
+                  <TimeSelect
+                    id="schedule-time"
+                    value={time}
+                    onChange={(value) => {
+                      setTime(value);
+                      checkTimeAvailability(date, value, durationMins);
+                    }}
+                  />
+                </Field>
+                <Field label={t("duration")} htmlFor="schedule-duration">
+                  <Select
+                    value={durationMins}
+                    onValueChange={(value) => {
+                      setDurationMins(value);
+                      checkTimeAvailability(date, time, value);
+                    }}
+                  >
+                    <SelectTrigger id="schedule-duration" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {DURATIONS.map((d) => (
+                        <SelectItem key={d} value={String(d)}>
+                          {t("minutes", { count: d })}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
+              </div>
+              {availabilityWarning ? (
+                <Callout tone="warning">{availabilityWarning}</Callout>
+              ) : null}
+              {checkingAvailability ? (
+                <p className="text-caption text-soft-ink">{t("checkingAvailability")}</p>
+              ) : null}
+            </FormSection>
+
+            <FormSection title={t("sectionPeople")}>
+              <InterviewerSelect
+                label={t("interviewer")}
+                value={interviewerId}
+                onChange={(value) => {
+                  setInterviewerId(value);
+                  if (date && time) {
+                    checkTimeAvailability(date, time, durationMins, value);
+                  }
+                }}
+                members={memberOptions}
+              />
+              <PanelSelect
+                members={memberOptions}
+                leadId={interviewerId}
+                value={panelIds}
+                onChange={(next) => {
+                  setPanelIds(next);
+                  if (date && time) {
+                    checkTimeAvailability(date, time, durationMins, undefined, next);
+                  }
+                }}
+              />
+            </FormSection>
+
+            <FormSection title={t("sectionWhere")}>
+              <Field label={t("mode")}>
+                <SegmentedControl
+                  aria-label={t("modeAriaLabel")}
+                  options={MODES.map((m) => ({
+                    value: m.key,
+                    label: t(`modes.${m.labelKey}`),
+                    icon: m.icon,
+                  }))}
+                  value={mode}
+                  onValueChange={setMode}
+                />
+              </Field>
+              <div
+                className={
+                  mode === "video" ? "grid gap-3 sm:grid-cols-2" : "grid gap-3"
+                }
+              >
+                {mode === "video" ? (
+                  <Field label={t("provider")} htmlFor="schedule-provider">
+                    <Select
+                      value={provider}
+                      onValueChange={(v) => setProvider(v as ProviderKey)}
+                    >
+                      <SelectTrigger id="schedule-provider" className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {applications.map((application) => (
-                          <SelectItem
-                            key={application.applicationId}
-                            value={application.applicationId}
-                          >
-                            {application.jobTitle}
-                            {application.currentStageName
-                              ? ` · ${application.currentStageName}`
-                              : ""}
+                        {PROVIDERS.map((key) => (
+                          <SelectItem key={key} value={key}>
+                            {t(`providers.${key}`)}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   </Field>
-                ) : (
-                  <p className="text-[13px] text-muted-foreground">
-                    {t.rich("forRole", {
-                      jobTitle: applications[0]?.jobTitle ?? "",
-                      strong: (chunks) => (
-                        <span className="font-medium text-foreground">{chunks}</span>
-                      ),
-                    })}
-                  </p>
-                )}
-
-                <Field label={t("type")}>
-                  <SegmentedControl
-                    aria-label={t("typeAriaLabel")}
-                    options={TYPES.map((option) => ({
-                      value: option.key,
-                      label: t(`types.${option.labelKey}`),
-                    }))}
-                    value={type}
-                    onValueChange={setType}
-                  />
-                </Field>
-
-                <Field label={t("mode")}>
-                  <SegmentedControl
-                    aria-label={t("modeAriaLabel")}
-                    options={MODES.map((m) => ({
-                      value: m.key,
-                      label: t(`modes.${m.labelKey}`),
-                      icon: m.icon,
-                    }))}
-                    value={mode}
-                    onValueChange={setMode}
-                  />
-                </Field>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <Field label={t("date")} htmlFor="schedule-date">
-                    <Input
-                      id="schedule-date"
-                      type="date"
-                      value={date}
-                      onChange={(e) => {
-                        setDate(e.target.value);
-                        checkTimeAvailability(e.target.value, time, durationMins);
-                      }}
-                    />
-                  </Field>
-                  <Field label={t("time")} htmlFor="schedule-time">
-                    <Input
-                      id="schedule-time"
-                      type="time"
-                      value={time}
-                      onChange={(e) => {
-                        setTime(e.target.value);
-                        checkTimeAvailability(date, e.target.value, durationMins);
-                      }}
-                    />
-                  </Field>
-                </div>
-              </div>
-
-              {/* Right column */}
-              <div className="space-y-5">
-                <DurationInput
-                  value={durationMins}
-                  onChange={(v) => {
-                    setDurationMins(v);
-                    checkTimeAvailability(date, time, v);
-                  }}
-                />
-
-                <InterviewerSelect
-                  value={interviewerId}
-                  onChange={(v) => {
-                    setInterviewerId(v);
-                    if (date && time) {
-                      checkTimeAvailability(date, time, durationMins, v);
-                    }
-                  }}
-                  members={members}
-                  currentUserId={currentUserId}
-                />
-
+                ) : null}
                 <Field label={locationLabel} htmlFor="schedule-location">
                   <Input
                     id="schedule-location"
@@ -406,69 +477,82 @@ export function ScheduleDialog({
                     }
                   />
                 </Field>
-
-                <Field label={t("notes")} htmlFor="schedule-notes">
-                  <Textarea
-                    id="schedule-notes"
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder={t("notesPlaceholder")}
-                    className="min-h-20"
-                  />
-                </Field>
               </div>
-            </div>
+              <Field label={t("titleOptional")} htmlFor="schedule-title">
+                <Input
+                  id="schedule-title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder={t("titlePlaceholder")}
+                />
+              </Field>
+            </FormSection>
 
-            {availabilityWarning ? (
-              <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2.5 text-sm text-amber-600 dark:text-amber-400">
-                <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-                <span>{availabilityWarning}</span>
-              </div>
-            ) : null}
-            {checkingAvailability ? (
-              <p className="text-xs text-muted-foreground">{t("checkingAvailability")}</p>
-            ) : null}
-
-            <label className="flex items-start gap-3 rounded-lg border bg-muted/20 px-3.5 py-3">
-              <input
-                type="checkbox"
-                checked={sendEmail}
-                onChange={(event) => setSendEmail(event.target.checked)}
-                disabled={!hasCandidateEmail}
-                className="mt-0.5 size-4 accent-primary"
-              />
-              <span className="space-y-0.5">
-                <span className="block text-sm font-medium">
-                  {t("sendInvite")}
+            <FormSection title={t("sectionMessages")}>
+              <Field label={t("candidateMessage")} htmlFor="schedule-candidate-message">
+                <Textarea
+                  id="schedule-candidate-message"
+                  value={candidateMessage}
+                  onChange={(e) => setCandidateMessage(e.target.value)}
+                  placeholder={t("candidateMessagePlaceholder")}
+                  className="min-h-16"
+                />
+                <p className="text-caption text-soft-ink">{t("candidateMessageHint")}</p>
+              </Field>
+              <Field label={t("notes")} htmlFor="schedule-notes">
+                <Textarea
+                  id="schedule-notes"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder={t("notesPlaceholder")}
+                  className="min-h-16"
+                />
+                <p className="text-caption text-soft-ink">{t("notesHint")}</p>
+              </Field>
+              <label className="flex items-start gap-3 rounded-[var(--radius-inner)] bg-card-inset px-3.5 py-3">
+                <Checkbox
+                  checked={sendEmail}
+                  onCheckedChange={(checked) => setSendEmail(checked === true)}
+                  disabled={!hasCandidateEmail}
+                  className="mt-0.5"
+                />
+                <span className="space-y-0.5">
+                  <span className="block text-body font-medium text-near-ink">
+                    {t("sendInvite")}
+                  </span>
+                  <span className="block text-caption text-soft-ink">
+                    {hasCandidateEmail ? t("inviteHint") : t("inviteNoEmail")}
+                  </span>
                 </span>
-                <span className="block text-xs text-muted-foreground">
-                  {hasCandidateEmail
-                    ? t("inviteHint")
-                    : t("inviteNoEmail")}
-                </span>
-              </span>
-            </label>
+              </label>
+            </FormSection>
           </div>
         )}
 
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline" disabled={isPending}>
-              {t("cancel")}
-            </Button>
-          </DialogClose>
+        <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 border-t border-hairline bg-pure-snow px-6 py-4">
+          <Button variant="outline" disabled={isPending} onClick={() => setOpen(false)}>
+            {t("cancel")}
+          </Button>
           <Button onClick={submit} disabled={isPending || !hasApplication}>
             {isPending
-              ? sendEmail && hasCandidateEmail
-                ? t("schedulingAndSending")
-                : t("scheduling")
+              ? t("scheduling")
               : sendEmail && hasCandidateEmail
                 ? t("scheduleAndSend")
-                : t("scheduleWithoutEmail")}
+                : t("schedule")}
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** A titled group of fields inside the dialog (when, who, where, messages). */
+function FormSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3 border-t border-hairline pt-5">
+      <h3 className="text-title font-semibold text-near-ink">{title}</h3>
+      {children}
+    </section>
   );
 }
 
@@ -485,7 +569,7 @@ function Field({
     <div className="space-y-2">
       <label
         htmlFor={htmlFor}
-        className="text-[13px] font-medium tracking-tight text-foreground/90"
+        className="text-small font-medium text-near-ink"
       >
         {label}
       </label>

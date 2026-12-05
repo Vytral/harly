@@ -22,12 +22,12 @@ import { StatCell } from "@/features/workspaces/settings-ui";
 import { TheSvgLogo } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  GearSixIcon,
-  KeyDuotoneIcon,
-  PaperPlaneDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  CircleAlertIcon,
+  KeyRoundIcon,
+  LoaderCircleIcon,
+  SendIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -47,7 +47,7 @@ export function TelegramConnectPanel({
   status,
   events,
   canEdit,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
@@ -55,7 +55,7 @@ export function TelegramConnectPanel({
   status: WorkspaceTelegramStatus;
   events: EventOption[];
   canEdit: boolean;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
   const t = useTranslations("features.workspaces.telegramConnectPanel");
@@ -64,7 +64,7 @@ export function TelegramConnectPanel({
   const [open, setOpen] = useState(isConnected);
   const [togglePending, startToggle] = useTransition();
 
-  const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "on" : "off") : "neutral");
+  const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "success" : "neutral") : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected
     ? status.enabled
       ? t("connected")
@@ -98,24 +98,23 @@ export function TelegramConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={TelegramLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Telegram"
         description={description}
         statusLabel={statusLabel}
         statusTone={statusTone}
         action={
-          canEdit ? (
+          canEdit && status.encryptionReady ? (
             <>
               <Button
                 variant={isConnected ? "outline" : "default"}
-                disabled={!status.encryptionReady}
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
               >
                 {isConnected ? (
-                  <GearSixIcon className="size-4" />
+                  <SettingsIcon className="size-4" />
                 ) : (
-                  <KeyDuotoneIcon className="size-4" />
+                  <KeyRoundIcon className="size-4" />
                 )}
                 {isConnected ? (open ? t("hideSettings") : t("manage")) : t("connect")}
               </Button>
@@ -139,8 +138,8 @@ export function TelegramConnectPanel({
       {health ? <IntegrationHealthNotice health={health} onReconnect={() => setOpen(true)} /> : null}
 
       {!status.encryptionReady ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+        <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>
             {t.rich("encryptionKeyMissing", {
               code: (chunks) => <code className="font-mono text-xs">{chunks}</code>,
@@ -273,7 +272,7 @@ function TelegramConnectForm({
           href="https://core.telegram.org/bots/features#botfather"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-pine transition-colors hover:text-pine-strong"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-near-ink transition-colors hover:text-near-ink-hover"
         >
           {t("botFatherDocs")}
           <ArrowUpRightIcon className="size-3.5" />
@@ -339,7 +338,7 @@ function TelegramConnectForm({
                 className={cn(
                   "rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-colors",
                   selected.includes(event.value)
-                    ? "border-pine/40 bg-sage/50 text-sage-ink"
+                    ? "border-near-ink/40 bg-sage-wash/50 text-sage-ink"
                     : "bg-card text-muted-foreground hover:border-foreground/15 hover:text-foreground",
                 )}
               >
@@ -368,7 +367,7 @@ function TelegramConnectForm({
             onClick={disconnect}
             disabled={disconnecting}
           >
-            {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
+            {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
             {t("disconnect")}
           </Button>
         ) : (
@@ -382,14 +381,14 @@ function TelegramConnectForm({
             disabled={testing || !canTest}
           >
             {testing ? (
-              <SpinnerIcon className="size-4" />
+              <LoaderCircleIcon className="size-4 animate-spin" />
             ) : (
-              <PaperPlaneDuotoneIcon className="size-4" />
+              <SendIcon className="size-4" />
             )}
             {t("sendTest")}
           </Button>
           <Button onClick={save} disabled={saving || !chatId.trim()}>
-            {saving ? <SpinnerIcon className="size-4" /> : null}
+            {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
             {t("save")}
           </Button>
         </div>

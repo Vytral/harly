@@ -11,28 +11,83 @@ through Harly Sign (built-in) or DocuSeal (self-hosted external service).
 
 | State | Meaning |
 | --- | --- |
-| Draft | Created, editable, not sent. |
-| Sent | Delivered to the candidate for review. |
-| Accepted | Candidate accepted — includes a signed document if signing was configured. |
-| Declined | Candidate declined. |
-| Withdrawn | Offer withdrawn by your team before a decision. |
+| Draft | Created, editable, not sent. When [approval is required](#require-approval-before-sending) a draft also shows an approval state: **Waiting for approval** (it cannot be edited or sent until the request is decided or taken back), **Approved**, or **Rejected**. |
+| Sent | Delivered to the candidate. They can read the terms, download the letter and answer from the candidate portal. |
+| Accepted | The candidate accepted (by signing, or recorded by your team). The application is marked hired. |
+| Declined | The candidate declined. The reason they gave is shown on the offer. |
+| Expired | The respond-by date passed without an answer. You can [extend the deadline](#respond-by-date-reminders-and-extensions) to reopen it, or create a new offer. |
+| Withdrawn | Your team withdrew the offer. Any open signature request is cancelled. |
+
+An application has at most one open offer (draft or sent)
+at a time. To replace an offer that was declined, expired or withdrawn, choose
+**Re-issue** on it: the new offer starts from the same terms and records which
+offer it replaces.
+
+## The offers inbox
+
+**Hiring → Offers** lists the offers on every job you can see, with the
+candidate, the job, the status, the approval state and the **respond-by** date.
+Filter by status (draft, awaiting approval, sent, accepted, declined, expired,
+withdrawn), by **Expiring soon** (open offers whose deadline is within 7 days),
+by job and by owner (who created the offer). Selecting a candidate opens their
+profile on that offer's application. You need permission to manage, decide or
+approve offers to open it. Pending approvals also show on Home, for people who
+can approve offers.
 
 ## Generate an offer
 
 <Steps>
   <Step title="Open the application">
-    From the candidate's application, choose **Create offer**. An offer is always
-    tied to one application, so the record stays linked to the role.
+    From the candidate's **Offers** tab, choose **New offer**. An offer is always
+    tied to one application, so the record stays linked to the role. Offers
+    belong to the Offer stage: the tab and **Create offer** appear once the
+    application is at a stage of kind Offer (or a custom stage after it), and
+    only while it has no draft or sent offer. From the Interview stage, the
+    stage menu offers **Move to Offer and draft offer**.
   </Step>
   <Step title="Fill the offer">
-    Set the title, compensation, start date, and any custom fields your workspace
-    uses. Attach or generate an offer letter.
+    The role title and salary start from the job's posting and its pay range, so
+    you only change what differs. Set the compensation, equity, start date and
+    the **respond-by** date. The respond-by date is the last day the candidate
+    can answer; it must be today or later, and on or before the start date.
+    The day ends at midnight in your workspace timezone.
+  </Step>
+  <Step title="Choose the letter">
+    Use the standard letter, or one of your own
+    [document templates](/product/documents). A template can use the variables
+    `{{offer_title}}`, `{{offer_salary}}`, `{{offer_equity}}`, `{{offer_notes}}`,
+    `{{offer_start_date}}` and `{{offer_expiry}}`. Names, money and dates are
+    written in the candidate's language, and long letters flow onto more pages.
   </Step>
   <Step title="Review">
-    Preview the rendered document. An offer stays a **draft** until you send it,
-    so you can edit it freely before this step.
+    An offer stays a **draft** until you send it, so you can edit it freely. The
+    letter and any signature request are always built from the terms as they are
+    when you send: if you edit the offer after a letter was prepared, the old
+    letter is discarded and a new one is generated.
   </Step>
 </Steps>
+
+<Note>
+  Currency must be a valid ISO 4217 code such as `USD`, `EUR` or `CLP`.
+</Note>
+
+## Require approval before sending
+
+Under **Settings → Integrations → Harly Sign → Offer approval**, turn on
+**Required before sending** to make every offer go through an approver first.
+
+1. A recruiter chooses **Request approval** on the draft, with an optional note.
+   The draft shows **Waiting for approval** and everyone with the
+   `offers:approve` permission is notified.
+2. An approver chooses **Approve**, or **Reject** with a comment explaining what
+   to change. Nobody can approve or reject their own request. The offer returns
+   to **Draft**.
+3. Only an offer whose current terms were approved can be sent. Changing any
+   term after approval means asking again. The requester can also take a
+   pending request back.
+
+Every request, decision and comment is kept on the offer and in the activity
+and audit logs. Owners and admins can approve by default.
 
 ## Send for signature with Harly Sign
 
@@ -93,12 +148,50 @@ Harly reconciles the signing status asynchronously.
   manually change the state.
 </Warning>
 
+## What the candidate sees
+
+Whatever delivery channel you use, a sent offer appears on the candidate's
+application in the portal, with its terms, the letter to download and the
+respond-by date.
+
+| Channel | What the candidate can do in the portal |
+| --- | --- |
+| Harly Sign or DocuSeal | Review the terms, **Review & sign** (with the e-sign disclosure) and **Decline**. |
+| Email only | Review the terms, download the letter and **Decline**. Acceptance is recorded by your team. |
+
+After acceptance the candidate can download the **signed** copy, and the signed
+file is kept with the application. Each signature records the consent, the time,
+the IP address and the browser of the signer, the same as for emailed signing
+links.
+
+## Respond-by date, reminders and extensions
+
+- Harly marks a sent offer as **Expired** when its respond-by date passes, and
+  cancels its signature request. The hiring team is warned 48 hours before and
+  again when it expires.
+- The candidate is reminded while the offer is open, on the same cadence and
+  maximum as signature reminders (**Settings → Signature**). Set the cadence to
+  0 to turn reminders off.
+- **Extend deadline** moves the date of a sent or expired offer without
+  creating a new one: the letter and signature request are rebuilt for the new
+  date, reminders restart, and the candidate is told by email.
+- A signature that reaches Harly is judged by when the candidate signed, not by
+  when the notification arrived. If it cannot be applied (the offer expired
+  before the signature, was withdrawn, or the application is no longer active)
+  the offer keeps its state and the recruiter is notified to follow up.
+
 ## Decline and withdraw
 
-- **Decline:** The candidate declines. The application stays open for you to
-  decide the next step (typically reject or reconsider).
-- **Withdraw:** Your team withdraws the offer before the candidate decides.
-  This is the only team-side state change available after an offer is sent.
+- **Decline:** the candidate declines from the portal with a reason (category
+  and optional words), or your team records the answer with the reason the
+  candidate gave. The application stays open for you to decide the next step.
+  The reason is shown on the offer and returned by the API.
+- **Withdraw:** your team withdraws a draft, pending or sent offer. The
+  candidate is emailed if they had received it, and any open signature request
+  is cancelled. If DocuSeal cannot be reached at that moment the withdrawal
+  still goes through and Harly keeps retrying the cancellation; a late
+  signature on a withdrawn offer is ignored.
+- Recording a decision by hand also cancels the open signature request.
 
 ## Next steps
 

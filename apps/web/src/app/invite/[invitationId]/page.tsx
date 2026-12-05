@@ -9,6 +9,7 @@ import { AcceptInvitationButton } from "@/features/workspaces/AcceptInvitationBu
 import { InviteOnboard } from "@/features/workspaces/InviteOnboard";
 import { getInvitationById } from "@/features/workspaces/data";
 import { getAvailableLoginMethods } from "@/features/auth/login-methods.server";
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
 
 type InvitePageProps = {
   params: Promise<{
@@ -16,6 +17,8 @@ type InvitePageProps = {
   }>;
   searchParams: Promise<{ accept?: string; error?: string }>;
 };
+
+export const metadata = NOINDEX_METADATA;
 
 export default async function InvitePage({
   params,

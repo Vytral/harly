@@ -9,6 +9,7 @@ import { db, workspaceSettings } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
+import { logAuditEvent } from "@/lib/audit-log";
 import {
   clearIntegrationHealth,
   recordIntegrationFailure,
@@ -16,6 +17,7 @@ import {
 } from "@/features/integrations/health/repository";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import { getWorkspaceEsignConfig, getWorkspaceEsignStatus } from "@/lib/esign/config";
+import { sealWebhookSecret } from "@/lib/webhook-secrets";
 import { resolveSafeAddress, safeFetchHttp } from "@/lib/ssrf";
 import { getTranslations } from "@/i18n/server";
 
@@ -126,9 +128,17 @@ export async function saveEsignSettingsAction(input: {
     : {};
 
   // Generate a webhook secret once; keep the existing one on subsequent saves.
-  const webhookSecret = status.hasWebhookSecret
-    ? {}
-    : { docusealWebhookSecret: `dsw_${randomBytes(24).toString("base64url")}` };
+  // It is always (re)written encrypted, which migrates a legacy plaintext value
+  // without changing it; the plaintext column is nulled.
+  const sealedSecret = sealWebhookSecret(
+    status.webhookSecret ?? `dsw_${randomBytes(24).toString("base64url")}`,
+  );
+  const webhookSecret = {
+    docusealWebhookSecret: null,
+    docusealWebhookSecretCiphertext: sealedSecret.ciphertext,
+    docusealWebhookSecretIv: sealedSecret.iv,
+    docusealWebhookSecretTag: sealedSecret.tag,
+  };
 
   await db
     .insert(workspaceSettings)
@@ -179,6 +189,32 @@ export async function saveOfferSignatureChannelAction(
   return { ok: true };
 }
 
+/** Turn the "offers need approval before they are sent" policy on or off. */
+export async function saveOffersRequireApprovalAction(
+  required: boolean,
+): Promise<EsignSettingsActionResult> {
+  assertNotDemo();
+  const context = await requirePermission("integrations:manage");
+
+  await db
+    .update(workspaceSettings)
+    .set({ offersRequireApproval: required, updatedAt: new Date() })
+    .where(eq(workspaceSettings.organizationId, context.organization.id));
+  await logAuditEvent({
+    workspaceId: context.organization.id,
+    actorId: context.user.id,
+    actorEmail: context.user.email,
+    action: "workspace.offers_require_approval_changed",
+    resourceType: "workspace",
+    resourceId: context.organization.id,
+    severity: "info",
+    metadata: { required },
+  });
+
+  revalidatePath(SETTINGS_PATH);
+  return { ok: true };
+}
+
 /** Disconnect DocuSeal: clear config columns + reset offer channel to email. */
 export async function disconnectEsignAction(): Promise<EsignSettingsActionResult> {
   assertNotDemo();
@@ -193,6 +229,9 @@ export async function disconnectEsignAction(): Promise<EsignSettingsActionResult
       docusealApiTokenIv: null,
       docusealApiTokenTag: null,
       docusealWebhookSecret: null,
+      docusealWebhookSecretCiphertext: null,
+      docusealWebhookSecretIv: null,
+      docusealWebhookSecretTag: null,
       offerSignatureChannel: "email",
       updatedAt: new Date(),
     })

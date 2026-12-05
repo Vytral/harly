@@ -7,7 +7,6 @@ import { getTranslations } from "@/i18n/server";
 import { aiEngineVersion, sourceScopedEvaluationFields } from "@/features/evaluations/source-fields";
 
 import {
-  activityEvents,
   aiEvaluations,
   applicationAnswers,
   applicationQuestions,
@@ -49,8 +48,12 @@ const generateSchema = z.object({
 });
 
 export type GenerateAiEvaluationResult =
-  /** `aiFellBack`: AI is configured but this score came from the rules. */
-  | { success: true; source: "ai" | "rules"; aiFellBack: boolean }
+  /**
+   * `aiFellBack`: AI is configured but this score came from the rules.
+   * `unchanged`: the evaluation already matched the current profile and job,
+   * so nothing new was recorded.
+   */
+  | { success: true; source: "ai" | "rules"; aiFellBack: boolean; unchanged: boolean }
   | { success: false; error: string; reason?: "not_configured" };
 
 /** Generate (or regenerate) the AI fit evaluation for one application. */
@@ -146,6 +149,7 @@ export async function generateAiEvaluationAction(input: {
     db
       .select({
         question: applicationQuestions.label,
+        askedAs: applicationAnswers.questionLabel,
         answer: applicationAnswers.answer,
       })
       .from(applicationAnswers)
@@ -189,7 +193,11 @@ export async function generateAiEvaluationAction(input: {
         headline: row.headline,
         location: row.location,
         resumeText: resume.text,
-        answers: answerRows,
+        // What the candidate was asked then, not the question's current wording.
+        answers: answerRows.map((row) => ({
+          question: row.askedAs ?? row.question,
+          answer: row.answer,
+        })),
         skills: candidateSkills,
         experienceYears: row.experienceYears,
       },
@@ -260,21 +268,7 @@ export async function generateAiEvaluationAction(input: {
       usedResume: resume.text !== null,
       generatedById: context.user.id,
       inputFingerprintSource: scoreInput,
-    });
-
-    await db.insert(activityEvents).values({
-      workspaceId,
-      actorId: context.user.id,
-      entityType: "application",
-      entityId: row.applicationId,
-      type: source === "ai" ? "evaluation.ai_generated" : "evaluation.rules_generated",
-      metadata: {
-        score: result.score,
-        recommendation: result.recommendation,
-        jobTitle: row.jobTitle,
-        source,
-        inputHash: persisted.inputHash,
-      },
+      activity: { actorId: context.user.id, jobTitle: row.jobTitle },
     });
 
     if (source === "ai" && aiConfig) await logAiCandidateDecision({
@@ -304,7 +298,12 @@ export async function generateAiEvaluationAction(input: {
     revalidatePath("/dashboard/jobs");
     revalidatePath(`/dashboard/jobs/${row.jobId}`);
     revalidatePath("/dashboard/talent-pool");
-    return { success: true, source, aiFellBack: Boolean(aiConfig) && source === "rules" };
+    return {
+      success: true,
+      source,
+      aiFellBack: Boolean(aiConfig) && source === "rules",
+      unchanged: !persisted.changed,
+    };
   } catch (error) {
     console.error("Automatic evaluation failed", error);
     return {

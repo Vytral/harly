@@ -24,8 +24,13 @@ function icsDate(date: Date): string {
 function icsText(value: string): string {
   return value
     .replace(/\\/g, "\\\\")
-    .replace(/\r?\n/g, "\\n")
+    .replace(/\r\n|\r|\n/g, "\\n")
     .replace(/([,;])/g, "\\$1");
+}
+
+/** A URL value has no escaping, so control characters (line breaks) must never reach it. */
+function icsUri(value: string): string {
+  return value.replace(/[\u0000-\u001f\u007f]/g, "");
 }
 
 /** Fold content lines longer than 75 octets (RFC 5545 §3.1). */
@@ -59,7 +64,7 @@ export function buildInterviewIcs(interview: CalendarInterview, now = new Date()
   if (interview.location) lines.push(`LOCATION:${icsText(interview.location)}`);
   if (interview.description) lines.push(`DESCRIPTION:${icsText(interview.description)}`);
   if (interview.location && /^https?:\/\//i.test(interview.location)) {
-    lines.push(`URL:${interview.location}`);
+    lines.push(`URL:${icsUri(interview.location)}`);
   }
   lines.push("END:VEVENT", "END:VCALENDAR");
   return lines.map(fold).join("\r\n") + "\r\n";

@@ -16,7 +16,7 @@ import {
   updateWebhookAction,
   type WebhookTestResult,
 } from "@/features/developers/actions";
-import { CodePanel, copy, EmptyRow } from "@/features/developers/developers-ui";
+import { CodePanel, copy } from "@/features/developers/developers-ui";
 import {
   VERIFY_SNIPPETS,
   endpointHealth,
@@ -31,20 +31,22 @@ import {
   type EventOption,
   type VerifyLanguage,
 } from "@/features/developers/webhook-ui";
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
+import { integrationTone } from "@/lib/status-tone";
 import {
-  ArrowsClockwiseIcon,
   ArrowUpRightIcon,
-  CheckCircleIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
   CopyIcon,
-  DotsThreeVerticalIcon,
-  PaperPlaneDuotoneIcon,
+  EllipsisVerticalIcon,
+  LoaderCircleIcon,
   PlusIcon,
-  ShieldCheckDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-  WebhooksDuotoneIcon,
-} from "@/components/ui/icons/phosphor";
+  RefreshCwIcon,
+  SendIcon,
+  ShieldCheckIcon,
+  WebhookIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
@@ -72,6 +74,7 @@ import { SecretField } from "@/components/ui/secret-field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/lib/notification-island/toast";
 import { cn } from "@/lib/utils";
+import { EmptyState } from "@/components/ui/empty-state";
 
 export type WebhookView = {
   id: string;
@@ -98,17 +101,11 @@ type DeliveryRow = {
   durationMs: number | null;
 };
 
-const HEALTH_PILL: Record<
-  EndpointHealth,
-  { tone: "on" | "off" | "warn" | "neutral"; className?: string }
-> = {
-  active: { tone: "on" },
-  paused: { tone: "off" },
-  failing: {
-    tone: "warn",
-    className: "bg-danger-rust/10 text-danger-rust",
-  },
-  new: { tone: "neutral" },
+const HEALTH_TONE: Record<EndpointHealth, StatusPillTone> = {
+  active: integrationTone("connected"),
+  paused: "neutral",
+  failing: integrationTone("failed"),
+  new: "neutral",
 };
 
 const MAX_CHIPS = 4;
@@ -195,13 +192,13 @@ export function WebhooksSection({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={WebhooksDuotoneIcon}
+        icon={WebhookIcon}
         title={t("webhooksTitle")}
         description={t("sectionDescription")}
         action={
           <>
             <Button variant="outline" onClick={() => setGuideOpen(true)}>
-              <ShieldCheckDuotoneIcon className="size-4" /> {t("verifySignatures")}
+              <ShieldCheckIcon className="size-4" /> {t("verifySignatures")}
             </Button>
             {canManage ? (
               <Button onClick={() => setFormFor("new")}>
@@ -225,8 +222,8 @@ export function WebhooksSection({
       </p>
 
       {webhooks.length === 0 ? (
-        <EmptyRow
-          icon={WebhooksDuotoneIcon}
+        <EmptyState
+          icon={WebhookIcon}
           title={t("emptyTitle")}
           description={t("emptyDescription")}
           action={
@@ -343,7 +340,6 @@ function EndpointRow({
   const tUi = useTranslations("features.developers.developersUi");
   const locale = useLocale();
   const health = endpointHealth(hook.enabled, hook.lastDelivery);
-  const pill = HEALTH_PILL[health];
   const label = (value: string) => events.find((e) => e.value === value)?.label ?? value;
   const shown = hook.events.slice(0, MAX_CHIPS);
   const more = hook.events.length - shown.length;
@@ -354,7 +350,7 @@ function EndpointRow({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1 space-y-2">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-            <StatusPill tone={pill.tone} className={pill.className}>
+            <StatusPill tone={HEALTH_TONE[health]}>
               {t(`health.${health}`)}
             </StatusPill>
             <span
@@ -430,9 +426,9 @@ function EndpointRow({
           <div className="flex shrink-0 items-center gap-1.5">
             <Button size="sm" variant="outline" onClick={onTest} disabled={busy || running || !hook.enabled}>
               {running ? (
-                <SpinnerIcon className="size-3.5 animate-spin" />
+                <LoaderCircleIcon className="size-3.5 animate-spin" />
               ) : (
-                <PaperPlaneDuotoneIcon className="size-3.5" />
+                <SendIcon className="size-3.5" />
               )}
               {t("sendTestEvent")}
             </Button>
@@ -447,7 +443,7 @@ function EndpointRow({
                   className="text-muted-foreground"
                   aria-label={t("actionsFor", { name: shortUrl(hook.url, 32) })}
                 >
-                  <DotsThreeVerticalIcon className="size-4" />
+                  <EllipsisVerticalIcon className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -485,9 +481,9 @@ function TestResult({ result, onDismiss }: { result: WebhookTestResult; onDismis
       )}
     >
       {ok ? (
-        <CheckCircleIcon className="mt-0.5 size-4 shrink-0 text-success-olive" />
+        <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-success-olive" />
       ) : (
-        <WarningCircleIcon className="mt-0.5 size-4 shrink-0 text-danger-rust" />
+        <CircleAlertIcon className="mt-0.5 size-4 shrink-0 text-danger-rust" />
       )}
       <div className="min-w-0 flex-1 space-y-0.5">
         <p className="font-medium">
@@ -732,7 +728,7 @@ function EndpointForm({
           {t("cancel")}
         </Button>
         <Button onClick={submit} disabled={pending}>
-          {pending ? <SpinnerIcon className="size-4 animate-spin" /> : null}
+          {pending ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
           {editing ? t("saveChanges") : t("createEndpoint")}
         </Button>
       </DialogFooter>
@@ -966,7 +962,7 @@ function DeliveryItem({
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill
-              tone={ok ? "on" : inFlight ? "neutral" : "warn"}
+              tone={ok ? "success" : inFlight ? "neutral" : "warning"}
               className={failed ? "bg-danger-rust/10 text-danger-rust" : undefined}
             >
               {statusLabel}
@@ -995,9 +991,9 @@ function DeliveryItem({
         </div>
         <Button size="sm" variant="outline" disabled={retrying || inFlight} onClick={onRetry}>
           {retrying ? (
-            <SpinnerIcon className="size-3.5 animate-spin" />
+            <LoaderCircleIcon className="size-3.5 animate-spin" />
           ) : (
-            <ArrowsClockwiseIcon className="size-3.5" />
+            <RefreshCwIcon className="size-3.5" />
           )}
           {t("retry")}
         </Button>

@@ -6,10 +6,16 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
-import { saveOfferSignatureChannelAction } from "@/features/workspaces/esign-settings-actions";
+import {
+  saveOffersRequireApprovalAction,
+  saveOfferSignatureChannelAction,
+} from "@/features/workspaces/esign-settings-actions";
 import type { WorkspaceEsignStatus } from "@/lib/esign/config";
 import { IntegrationHeader } from "@/features/workspaces/IntegrationDetailShell";
-import { PencilIcon, GearSixIcon } from "@/components/ui/icons/phosphor";
+import {
+  PencilIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -21,13 +27,13 @@ import { Card } from "@/components/ui/card";
 export function HarlySignConnectPanel({
   status,
   canEdit,
-  tileClassName,
+  tileSurface,
   description,
   docusealConnected,
 }: {
   status: WorkspaceEsignStatus;
   canEdit: boolean;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
   docusealConnected: boolean;
 }) {
@@ -53,19 +59,31 @@ export function HarlySignConnectPanel({
     });
   }
 
+  function setRequireApproval(required: boolean) {
+    startSaveChannel(async () => {
+      const result = await saveOffersRequireApprovalAction(required);
+      if (!result.ok) {
+        toast.error(result.error ?? t("updateFailed"));
+        return;
+      }
+      toast.success(required ? t("approvalEnabled") : t("approvalDisabled"));
+      router.refresh();
+    });
+  }
+
   return (
     <div className="space-y-6">
       <IntegrationHeader
       logo={PencilIcon}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Harly Sign"
         description={description}
         statusLabel={t("connected")}
-        statusTone="on"
+        statusTone="success"
         action={
           <Button variant="outline" asChild>
             <Link href="/settings/signature">
-              <GearSixIcon className="size-4" />
+              <SettingsIcon className="size-4" />
               {t("signatureSettings")}
             </Link>
           </Button>
@@ -89,6 +107,26 @@ export function HarlySignConnectPanel({
             >
               {docusealConnected ? "DocuSeal" : t("docusealNotConnected")}
             </Button>
+          </div>
+          <div className="space-y-2 border-t border-border/60 pt-4">
+            <h3 className="text-sm font-semibold">{t("approvalTitle")}</h3>
+            <p className="text-sm text-muted-foreground">{t("approvalDescription")}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant={status.offersRequireApproval ? "outline" : "default"}
+                disabled={savingChannel}
+                onClick={() => setRequireApproval(false)}
+              >
+                {t("approvalOff")}
+              </Button>
+              <Button
+                variant={status.offersRequireApproval ? "default" : "outline"}
+                disabled={savingChannel}
+                onClick={() => setRequireApproval(true)}
+              >
+                {t("approvalOn")}
+              </Button>
+            </div>
           </div>
         </Card>
       ) : null}

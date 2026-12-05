@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore, type ReactNode } from "react";
 import { useLocale } from "next-intl";
-import { formatShort, formatRelative, daysSince } from "./date";
+import { formatShort, formatRelative, formatTime, daysSince } from "./date";
 
 /**
  * These wrappers render time-derived strings that depend on the current clock,
@@ -28,6 +28,12 @@ function useClientValue<T>(compute: () => T, placeholder: T): T {
 export function ShortDate({ value }: { value: Date | string }): ReactNode {
   const locale = useLocale();
   return useClientValue(() => formatShort(value, locale), "");
+}
+
+/** Hydration-safe time-of-day wrapper, in the viewer's time zone. */
+export function ShortTime({ value }: { value: Date | string }): ReactNode {
+  const locale = useLocale();
+  return useClientValue(() => formatTime(value, locale), "");
 }
 
 /** Hydration-safe relative time wrapper. Use in client components instead of formatRelative(). */

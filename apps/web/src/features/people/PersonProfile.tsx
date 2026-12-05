@@ -1,15 +1,13 @@
-import Link from "next/link";
 import type { Route } from "next";
-import {
-  ArrowLeft,
-  Briefcase,
-  UserRoundX,
-} from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Mail, Tag, UserRound } from "lucide-react";
+
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { InfoRow, InfoRows } from "@/components/ui/info-row";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import type {
   PersonJobRow,
@@ -53,16 +51,16 @@ export async function PersonProfile({
   const mainColumnEmpty = !hasAbout && !hasJobs;
 
   return (
-    <div className="space-y-6">
-      <Link
-        href={"/people" as Route}
-        className="inline-flex w-fit items-center gap-1.5 rounded-sm text-sm text-soft-ink outline-offset-4 transition-colors hover:text-near-ink focus-visible:outline-2 focus-visible:outline-near-ink"
-      >
-        <ArrowLeft className="size-3.5" />
-        {t("backToPeople")}
-      </Link>
-
-      <PersonHeader profile={profile} />
+    <div className="space-y-5">
+      <div className="flex items-end gap-4">
+        <UserAvatar name={profile.name} src={profile.image} size="xl" className="shrink-0 max-sm:hidden" />
+        <PageHeader
+          className="min-w-0 flex-1"
+          back={{ href: "/people" as Route, label: t("backToTeam") }}
+          title={profile.name}
+          meta={[profile.jobTitle, profile.username ? `@${profile.username}` : null]}
+        />
+      </div>
 
       <div
         className={
@@ -86,11 +84,9 @@ export async function PersonProfile({
         <div className="min-w-0 space-y-4">
           {hasAbout && (
             <Card>
-              <CardHeader>
-                <CardTitle>{t("about")}</CardTitle>
-              </CardHeader>
+              <CardHeader icon={UserRound} title={t("about")} />
               <CardContent>
-                <p className="text-[14px] leading-relaxed whitespace-pre-line text-near-ink">
+                <p className="whitespace-pre-line text-body text-near-ink">
                   {profile.bio}
                 </p>
               </CardContent>
@@ -100,17 +96,11 @@ export async function PersonProfile({
           {hasJobs ? (
             <PersonJobsSection jobs={jobs} />
           ) : mainColumnEmpty ? (
-            <Card className="min-h-[16rem] items-center justify-center px-6 py-12 text-center">
-              <div className="mb-1 grid size-11 place-items-center rounded-full bg-lime-wash text-near-ink">
-                <UserRoundX className="size-5" />
-              </div>
-              <h2 className="text-sm font-semibold text-near-ink">
-                {t("nothingHereYet")}
-              </h2>
-              <p className="max-w-sm text-sm leading-6 text-soft-ink">
-                {t("emptyProfile", { name: profile.name })}
-              </p>
-            </Card>
+            <EmptyState
+              variant="filtered"
+              title={t("nothingHereYet")}
+              description={t("emptyProfile", { name: profile.name })}
+            />
           ) : (
             <div className="rounded-[var(--radius-card)] bg-card-inset px-5 py-6 text-center text-sm text-soft-ink">
               {t("notOnAnyJobs")}
@@ -119,39 +109,7 @@ export async function PersonProfile({
         </div>
       </div>
 
-      <NothingElseFooter />
     </div>
-  );
-}
-
-/** A quiet end-of-page marker so sparse profiles don't trail into blank space. */
-async function NothingElseFooter() {
-  const t = await getTranslations("features.people.PersonProfile");
-  return (
-    <div className="flex flex-col items-center gap-1.5 pt-2 pb-6 text-center">
-      <div className="h-px w-10 bg-hairline" />
-      <p className="text-xs text-quiet-mist">
-        {t("nothingElse")}
-      </p>
-    </div>
-  );
-}
-
-function PersonHeader({ profile }: { profile: PersonProfileData }) {
-  return (
-    <header className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-      <UserAvatar name={profile.name} src={profile.image} size="xl" />
-      <div className="min-w-0">
-        <h1 className="font-display text-[28px] leading-tight tracking-[-0.01em] text-near-ink">
-          {profile.name}
-        </h1>
-        <p className="mt-0.5 text-[14px] text-soft-ink">
-          {[profile.jobTitle, profile.username ? `@${profile.username}` : null]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-      </div>
-    </header>
   );
 }
 
@@ -197,9 +155,7 @@ async function ContactCard({ profile }: { profile: PersonProfileData }) {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t("contact")}</CardTitle>
-      </CardHeader>
+      <CardHeader icon={Mail} title={t("contact")} />
       <CardContent>
         <InfoRows>
           {rows.map((row) => (
@@ -215,15 +171,12 @@ async function SpecialtiesCard({ profile }: { profile: PersonProfileData }) {
   const t = await getTranslations("features.people.PersonProfile");
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t("specialtiesAndLanguages")}</CardTitle>
-      </CardHeader>
+      <CardHeader icon={Tag} title={t("specialtiesAndLanguages")} />
       <CardContent className="space-y-3">
         {profile.specialties && profile.specialties.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {profile.specialties.map((s) => (
-              <Badge key={s} variant="neutral" dot={false}>
-                <Briefcase className="size-3" />
+              <Badge key={s} variant="secondary">
                 {s}
               </Badge>
             ))}

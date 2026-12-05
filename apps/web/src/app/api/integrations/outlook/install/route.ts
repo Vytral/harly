@@ -10,7 +10,7 @@ import { createInstallState } from "@/server/oauth-state";
 export const runtime = "nodejs";
 
 const SCOPES = [
-  "Cal.ReadWrite",
+  "Calendars.ReadWrite",
   "Mail.Send",
   "offline_access",
   "User.Read",

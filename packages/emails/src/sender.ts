@@ -7,8 +7,10 @@ export type SendEmailOptions = {
   replyTo?: string;
   messageId?: string;
   idempotencyKey?: string;
-  /** Extra headers, e.g. `X-Harly-Outbox-Id` for SMTP traceability. */
+  /** Extra headers, e.g. `X-Harly-Outbox-Id` for SMTP traceability or `List-Unsubscribe`. */
   headers?: Record<string, string>;
+  /** Plain-text alternative. Rendered from `react` when omitted. */
+  text?: string;
   attachments?: EmailAttachment[];
 };
 
@@ -18,7 +20,19 @@ export type EmailAttachment = {
   contentType?: string;
 };
 
-export type SendEmailResult = { messageId?: string };
+export type SendEmailResult = {
+  messageId?: string;
+  /** The address the message was sent from (`Name <address>` or a bare address). */
+  from?: string;
+  /** The plain-text part that was sent, so callers can record what the recipient read. */
+  text?: string;
+};
+
+/** Plain-text version of an email, the same content a recipient without HTML sees. */
+export async function renderEmailText(react: React.ReactElement): Promise<string> {
+  const { render } = await import("@react-email/render");
+  return render(react, { plainText: true });
+}
 
 /**
  * The provider may have accepted the message even though the caller never
@@ -73,6 +87,13 @@ export type SmtpProviderConfig = {
   secure: boolean;
   user?: string;
   pass?: string;
+  /**
+   * Resolves `host` to the address to connect to (and the name to check TLS
+   * against) and may refuse it. The host is workspace-supplied, so the app uses
+   * this to block internal addresses and to pin the connection to the validated
+   * one, closing the DNS-rebinding window.
+   */
+  resolveHost?: (host: string) => Promise<{ host: string; servername: string }>;
 };
 
 export type EmailProviderConfig = ResendProviderConfig | SmtpProviderConfig;
@@ -80,13 +101,14 @@ export type EmailProviderConfig = ResendProviderConfig | SmtpProviderConfig;
 function createResendSender(config: ResendProviderConfig): EmailSender {
   return {
     from: config.from,
-    async send({ to, subject, react, replyTo, messageId, idempotencyKey, headers, attachments }) {
+    async send({ to, subject, react, text: providedText, replyTo, messageId, idempotencyKey, headers, attachments }) {
       const [{ render }, { Resend }] = await Promise.all([
         import("@react-email/render"),
         import("resend"),
       ]);
       const resend = new Resend(config.apiKey);
       const html = await render(react);
+      const text = providedText ?? (await renderEmailText(react));
 
       const result = await resend.emails.send(
         {
@@ -94,6 +116,7 @@ function createResendSender(config: ResendProviderConfig): EmailSender {
           to,
           subject,
           html,
+          text,
           replyTo,
           headers: messageId || headers ? { ...headers, ...(messageId ? { "Message-ID": messageId } : {}) } : undefined,
           attachments: attachments?.map((attachment) => ({
@@ -112,7 +135,7 @@ function createResendSender(config: ResendProviderConfig): EmailSender {
       if (!result.data?.id) {
         throw new Error("Resend accepted the email without returning a message ID.");
       }
-      return { messageId: result.data.id };
+      return { messageId: result.data.id, from: config.from, text };
     },
   };
 }
@@ -131,8 +154,13 @@ function createSmtpSender(config: SmtpProviderConfig): EmailSender {
   async function transporter() {
     const { default: nodemailer } = await import("nodemailer");
 
+    const target = config.resolveHost
+      ? await config.resolveHost(config.host)
+      : { host: config.host, servername: undefined };
+
     return nodemailer.createTransport({
-      host: config.host,
+      host: target.host,
+      ...(target.servername ? { tls: { servername: target.servername } } : {}),
       port: config.port,
       secure: config.secure,
       auth: config.user ? { user: config.user, pass: config.pass } : undefined,
@@ -142,12 +170,13 @@ function createSmtpSender(config: SmtpProviderConfig): EmailSender {
 
   return {
     from: config.from,
-    async send({ to, subject, react, replyTo, messageId, headers, attachments }) {
+    async send({ to, subject, react, text: providedText, replyTo, messageId, headers, attachments }) {
       const [{ render }, transport] = await Promise.all([
         import("@react-email/render"),
         transporter(),
       ]);
       const html = await render(react);
+      const text = providedText ?? (await renderEmailText(react));
 
       let info: { messageId?: string };
       try {
@@ -156,6 +185,7 @@ function createSmtpSender(config: SmtpProviderConfig): EmailSender {
           to,
           subject,
           html,
+          text,
           replyTo,
           messageId,
           headers,
@@ -174,7 +204,7 @@ function createSmtpSender(config: SmtpProviderConfig): EmailSender {
         }
         throw error;
       }
-      return { messageId: info.messageId };
+      return { messageId: info.messageId, from: config.from, text };
     },
     async verify() {
       const transport = await transporter();

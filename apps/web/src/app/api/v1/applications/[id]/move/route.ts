@@ -7,6 +7,7 @@ import { moveApplicationContract } from "@/server/api/contracts/applications";
 import { reserveIdempotencyKey } from "@/server/api/idempotency";
 import { apiOk, withApi } from "@/server/api/respond";
 import { applicationMoveSchema } from "@/server/api/schemas";
+import { apiKeyTransitionActor } from "@/features/applications/transition-actors";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -24,11 +25,14 @@ export const POST = withApi(
           headers: { "Idempotent-Replayed": "true" },
         });
       }
-      const { toStageId } = applicationMoveSchema.parse(body);
+      const { toStageId, rejection, withoutOfferReason } = applicationMoveSchema.parse(body);
       const application = await moveApplicationStageForApi({
         workspaceId: auth.workspaceId,
         applicationId: params.id,
         toStageId,
+        rejection,
+        withoutOfferReason,
+        actor: await apiKeyTransitionActor(auth),
       });
       const response = apiOk(serializeApplication(application));
       if (reservation.kind === "reserved") {

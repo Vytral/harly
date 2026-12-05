@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
+import { useEnumLabels, type EnumLabels } from "@/lib/enum-labels";
 
 import { Tile } from "@/components/dashboard/widgets/primitives";
 import { FilterPill } from "@/components/ui/FilterPill";
@@ -38,6 +39,7 @@ import {
   type TrendSeries,
 } from "./charts";
 import type { ReportsData } from "./data";
+import { DiversityPanel, type DiversityReport } from "./DiversityPanel";
 import { REPORT_RANGE_DAYS } from "./ranges";
 import { monthLabel } from "./window";
 
@@ -61,9 +63,9 @@ function formatRangeLabel(t: Translator, days: number) {
     : t("rangeLabels.lastDays", { count: days });
 }
 
-function formatSource(t: Translator, source: string) {
+function formatSource(t: Translator, labels: EnumLabels, source: string) {
   if (source === "unknown") return t("unknownSource");
-  return source.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return labels.applicationSource(source);
 }
 
 function formatDataAsOf(t: Translator, locale: string, generatedAt: string, timeZone: string) {
@@ -239,14 +241,17 @@ function ChartTable({
   );
 }
 
-export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs = false }: {
+export function ReportsDashboard({ data, diversity = null, canViewCandidates = false, canViewJobs = false }: {
   data: ReportsData;
+  /** Aggregate voluntary self-identification for the same window. */
+  diversity?: DiversityReport | null;
   canViewCandidates?: boolean;
   canViewJobs?: boolean;
 }) {
   const t = useTranslations("features.reports.reportsDashboard");
   const tStage = useTranslations("labels.reports.funnelStages");
   const tBucket = useTranslations("labels.reports.timeToHireBuckets");
+  const labels = useEnumLabels();
   const locale = useLocale();
   const pipelineAction: EmptyPanelAction | undefined = canViewCandidates && canViewJobs
     ? { href: "/dashboard/pipeline", label: t("viewPipeline") }
@@ -305,12 +310,12 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
     () =>
       data.sources.map((s) => ({
         source: s.source,
-        label: formatSource(t, s.source),
+        label: formatSource(t, labels, s.source),
         candidates: s.applications,
         hires: s.hires,
         conversion: s.conversion,
       })),
-    [data.sources, t],
+    [data.sources, t, labels],
   );
 
   function exportReportCsv() {
@@ -347,7 +352,7 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
       [],
       [t("csv.source"), t("csv.applicationsScope", { scope }), t("csv.hiresScope", { scope }), t("csv.conversion")],
       ...data.sources.map((source) => [
-        formatSource(t, source.source),
+        formatSource(t, labels, source.source),
         String(source.applications),
         String(source.hires),
         source.conversion == null ? "" : String(source.conversion),
@@ -558,6 +563,16 @@ export function ReportsDashboard({ data, canViewCandidates = false, canViewJobs 
           )}
         </Tile>
       </motion.div>
+
+      {diversity ? (
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: EASE_OUT, delay: 0.3 }}
+        >
+          <DiversityPanel report={diversity} rangeLabel={rangeLower} />
+        </motion.div>
+      ) : null}
 
       <p className="px-1 text-xs text-soft-ink">
         {t("footer", {

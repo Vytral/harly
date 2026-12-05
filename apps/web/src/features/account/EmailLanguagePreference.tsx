@@ -8,7 +8,14 @@ import {
   supportedEmailLocales,
   type EmailLocale,
 } from "@harly/config/email-locale";
-import { Button } from "@/components/ui/button";
+import { toast } from "@/lib/notification-island/toast";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Card,
   CardContent,
@@ -18,6 +25,9 @@ import {
 } from "@/components/ui/card";
 import { DemoLockedNotice } from "@/features/demo/DemoLockedNotice";
 import { updateOwnEmailPreferenceAction } from "@/features/people/actions";
+
+/** Radix Select reserves "" for "no value", so "no preference" gets a stand-in. */
+const NO_PREFERENCE = "__no_preference__";
 
 export function EmailLanguagePreference({
   initialValue,
@@ -29,24 +39,22 @@ export function EmailLanguagePreference({
   // The UI locale translates this control only. The selected value comes from the
   // saved email preference and stays unset when that preference is null.
   const t = useTranslations("emailPreference");
-  const savedValue = initialValue ?? "";
-  const [value, setValue] = useState(savedValue);
-  const [saved, setSaved] = useState(savedValue);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [value, setValue] = useState(initialValue ?? "");
   const [pending, startTransition] = useTransition();
   const router = useRouter();
 
-  function savePreference() {
+  // Saved as soon as it is picked; a failure puts the previous value back.
+  function choose(next: string) {
+    const previous = value;
+    setValue(next);
     startTransition(async () => {
       try {
-        await updateOwnEmailPreferenceAction({
-          preferredEmailLocale: value === "" ? null : value,
-        });
-        setSaved(value);
-        setNotice(t("saved"));
+        await updateOwnEmailPreferenceAction({ preferredEmailLocale: next === "" ? null : next });
+        toast.success(t("saved"));
         router.refresh();
       } catch {
-        setNotice(t("saveError"));
+        setValue(previous);
+        toast.error(t("saveError"));
       }
     });
   }
@@ -57,44 +65,30 @@ export function EmailLanguagePreference({
         <CardTitle className="text-base">{t("title")}</CardTitle>
         <CardDescription>{t("description")}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3 px-6 py-5">
+      <CardContent className="space-y-2 px-6 py-5">
         <label
           htmlFor="email-language-preference"
           className="block text-sm font-medium"
         >
           {t("label")}
         </label>
-        <div className="flex flex-wrap items-center gap-3">
-          <select
-            id="email-language-preference"
-            value={value}
-            disabled={demoLocked || pending}
-            onChange={(event) => {
-              setValue(event.target.value as EmailLocale | "");
-              setNotice(null);
-            }}
-            className="min-h-10 min-w-56 rounded-md border bg-background px-3 py-2 text-sm"
-          >
-            <option value="">{t("noPreference")}</option>
+        <Select
+          value={value === "" ? NO_PREFERENCE : value}
+          disabled={demoLocked || pending}
+          onValueChange={(next) => choose(next === NO_PREFERENCE ? "" : (next as EmailLocale))}
+        >
+          <SelectTrigger id="email-language-preference" className="min-w-56 sm:w-72">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={NO_PREFERENCE}>{t("noPreference")}</SelectItem>
             {supportedEmailLocales.map((locale) => (
-              <option key={locale} value={locale} lang={locale}>
+              <SelectItem key={locale} value={locale} lang={locale}>
                 {t(`locales.${locale}`)}
-              </option>
+              </SelectItem>
             ))}
-          </select>
-          <Button
-            type="button"
-            onClick={savePreference}
-            disabled={demoLocked || pending || value === saved}
-          >
-            {pending ? t("saving") : t("save")}
-          </Button>
-        </div>
-        {notice ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {notice}
-          </p>
-        ) : null}
+          </SelectContent>
+        </Select>
         {demoLocked ? (
           <DemoLockedNotice>{t("demoLocked")}</DemoLockedNotice>
         ) : null}

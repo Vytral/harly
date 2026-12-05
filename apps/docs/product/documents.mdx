@@ -68,9 +68,24 @@ your document library.
   </Step>
   <Step title="Review">
     Uploaded documents appear on the candidate record marked as pending review.
-    Accept or ask for a replacement.
+    Accept or ask for a replacement. A replacement upload is added as a new
+    version of the same document, so the earlier files stay in its history.
   </Step>
 </Steps>
+
+A request moves from pending to submitted, then accepted or declined. You can
+**waive** a request that is not yet accepted when the candidate no longer needs
+to provide it, and **cancel** one the candidate has not acted on. A cancelled
+request is kept on the record for history and disappears from the candidate's
+portal, which also tells them it is no longer needed. An accepted request can
+no longer be waived or cancelled.
+
+The candidate is notified in their portal when a document is requested,
+accepted, declined, or cancelled. If you set a due date, Harly reminds the
+candidate in the portal once a day starting 48 hours before it, and stops a week
+after it passes. The first time a request is overdue, the person who asked for it
+is notified. When the requester has left the workspace, the job's hiring team is
+notified of uploads and overdue requests instead.
 
 ## Document page
 
@@ -185,7 +200,10 @@ on the signer's row. You can edit the document and send it again.
 Documents carry personal data, so Harly supports retention and expiry:
 
 - **Expiry:** a document (for example a certification) can carry an expiry date
-  and surface when it lapses.
+  and surface when it lapses. A lapsed date never changes a document's
+  signature status: a signed document stays signed, and the owner is notified
+  that it needs review. Only a signature request that is still waiting for a
+  signer when its signing link runs out becomes **Expired**.
 - **Retention:** an opt-in retention job anonymizes or removes documents after
   a defined period, in line with your [privacy settings](/security/privacy).
 - **Legal hold:** a document under legal hold is protected from deletion until

@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createAnthropic } from "@ai-sdk/anthropic";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { createGoogle } from "@ai-sdk/google";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createXai } from "@ai-sdk/xai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
@@ -16,6 +16,7 @@ import {
 import { assertSafeAiBaseUrl } from "./base-url";
 import { withAiHealth } from "./health";
 import { xaiCompatibleFetch } from "./provider-tools";
+import { safeAiFetch } from "./safe-fetch";
 
 type BuildArgs = { modelId: string; apiKey: string; baseUrl: string | undefined };
 type FetchFn = typeof fetch;
@@ -33,7 +34,7 @@ export function splitAzureEndpoint(baseUrl: string): { baseURL: string; apiVersi
   return { baseURL: url.toString().replace(/\/$/, ""), apiVersion };
 }
 
-function azureFetch(apiKey: string, apiVersion: string | null, inner: FetchFn = fetch): FetchFn {
+function azureFetch(apiKey: string, apiVersion: string | null, inner: FetchFn = safeAiFetch): FetchFn {
   return (async (input: Parameters<FetchFn>[0], init?: Parameters<FetchFn>[1]) => {
     const headers = new Headers(init?.headers);
     headers.delete("authorization");
@@ -55,19 +56,19 @@ function azureFetch(apiKey: string, apiVersion: string | null, inner: FetchFn = 
  */
 const FACTORIES: Record<AiProviderKind, (args: BuildArgs) => LanguageModel> = {
   openai: ({ modelId, apiKey, baseUrl }) =>
-    createOpenAI({ apiKey, baseURL: baseUrl })(modelId),
+    createOpenAI({ apiKey, baseURL: baseUrl, fetch: safeAiFetch })(modelId),
   anthropic: ({ modelId, apiKey, baseUrl }) =>
-    createAnthropic({ apiKey, baseURL: baseUrl })(modelId),
+    createAnthropic({ apiKey, baseURL: baseUrl, fetch: safeAiFetch })(modelId),
   google: ({ modelId, apiKey, baseUrl }) =>
-    createGoogleGenerativeAI({ apiKey, baseURL: baseUrl })(modelId),
+    createGoogle({ apiKey, baseURL: baseUrl, fetch: safeAiFetch })(modelId),
   xai: ({ modelId, apiKey, baseUrl }) =>
     createXai({ apiKey, baseURL: baseUrl, fetch: xaiCompatibleFetch })(modelId),
   openrouter: ({ modelId, apiKey, baseUrl }) =>
-    createOpenRouter({ apiKey, baseURL: baseUrl })(modelId),
+    createOpenRouter({ apiKey, baseURL: baseUrl, fetch: safeAiFetch })(modelId),
   // Chat Completions is the lowest common denominator across gateways, so use
   // `.chat` rather than the Responses API that `createOpenAI()(id)` selects.
   "openai-compatible": ({ modelId, apiKey, baseUrl }) =>
-    createOpenAI({ apiKey, baseURL: baseUrl }).chat(modelId),
+    createOpenAI({ apiKey, baseURL: baseUrl, fetch: safeAiFetch }).chat(modelId),
   azure: ({ modelId, apiKey, baseUrl }) => {
     if (!baseUrl) throw new Error("Azure OpenAI needs your resource endpoint.");
     const { baseURL, apiVersion } = splitAzureEndpoint(baseUrl);

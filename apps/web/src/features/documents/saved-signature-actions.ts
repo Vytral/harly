@@ -11,6 +11,7 @@ import { db, savedSignatures, workspaceSettings } from "@harly/db";
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { storage } from "@/lib/storage";
 import { deleteStorageObjects } from "./storage-cleanup";
+import { pngDimensionsAllowed } from "./png-dimensions";
 import {
   validateVectorSaveInput,
   verifyVectorPayload,
@@ -43,6 +44,9 @@ function decodePng(input: string, t: ServerTranslator) {
   if (bytes.length <= 0 || bytes.length > MAX_SIGNATURE_BYTES || !bytes.subarray(0, 8).equals(PNG_HEADER)) {
     throw new Error(t("signatureTooLarge"));
   }
+  // Declared pixel size, read from IHDR: a tiny file can still expand to a huge
+  // bitmap when it is later decoded for signing.
+  if (!pngDimensionsAllowed(bytes)) throw new Error(t("invalidImage"));
   return bytes;
 }
 

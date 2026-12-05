@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { candidates, db, jobs } from "@harly/db";
 
 import { createApplicationForApi } from "@/features/applications/service";
+import { testApiAccess } from "@/test-support/api-access";
 import {
   createPipelineFixture,
   runPipelineIntegration,
@@ -51,6 +52,7 @@ describe.skipIf(!runPipelineIntegration)(
     it("lists only public jobs when publicOnly is set", async () => {
       const publicRows = await listJobsForApi({
         workspaceId: fx.workspaceId,
+        viewer: testApiAccess(fx.workspaceId, fx.userId),
         publicOnly: true,
         cursor: null,
         limit: 50,
@@ -59,6 +61,7 @@ describe.skipIf(!runPipelineIntegration)(
 
       const allRows = await listJobsForApi({
         workspaceId: fx.workspaceId,
+        viewer: testApiAccess(fx.workspaceId, fx.userId),
         cursor: null,
         limit: 50,
       });
@@ -79,21 +82,17 @@ describe.skipIf(!runPipelineIntegration)(
       ).resolves.toMatchObject({ id: draftId });
     });
 
-    it("refuses a publishable application to a non-open job", async () => {
-      await expect(
-        createApplicationForApi({
-          workspaceId: fx.workspaceId,
-          jobId: closedId,
-          candidateId,
-          requirePublicJob: true,
-        }),
-      ).rejects.toThrow("Job not found.");
+    it("refuses an application to a draft or closed job on every key type", async () => {
+      for (const jobId of [draftId, closedId]) {
+        await expect(
+          createApplicationForApi({ workspaceId: fx.workspaceId, jobId, candidateId }),
+        ).rejects.toMatchObject({ status: 422 });
+      }
       await expect(
         createApplicationForApi({
           workspaceId: fx.workspaceId,
           jobId: fx.jobId,
           candidateId,
-          requirePublicJob: true,
         }),
       ).resolves.toMatchObject({ jobId: fx.jobId });
     });

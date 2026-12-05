@@ -13,11 +13,14 @@ import {
   createApplicationForApi,
   moveApplicationStageForApi,
 } from "@/features/applications/service";
+import { lockApplicationPipelineOrder } from "@/features/applications/pipeline-order";
 import {
   createPipelineFixture,
   runPipelineIntegration,
   type PipelineFixture,
 } from "@/test-support/pipeline-fixture";
+
+import { allowAllActor } from "@/test-support/transition-actor";
 
 import { bulkMoveApplications, moveApplicationInPipeline } from "./actions";
 import { updateStage } from "./stage-lifecycle";
@@ -100,28 +103,49 @@ function outcome<T>(promise: Promise<T>) {
   );
 }
 
+/** What a placement path did with the move once it settled. */
+type MoveOutcome = { landed: boolean; decisionRequired: boolean };
+
 type Move = (input: {
   workspaceId: string;
   applicationId: string;
   fromStageId: string;
   toStageId: string;
   userId: string;
-}) => Promise<unknown>;
+}) => Promise<MoveOutcome>;
 
 /** Each placement path that writes an application into a stage. */
 const placements: Record<string, Move> = {
-  "stage move API": ({ workspaceId, applicationId, toStageId, userId }) =>
-    moveApplicationStageForApi({ workspaceId, applicationId, toStageId, actorId: userId }),
-  "pipeline move action": ({ workspaceId, applicationId, fromStageId, toStageId }) =>
-    moveApplicationInPipeline({
+  // REST routes a destination that turned into a hired stage through the hire.
+  "stage move API": async ({ workspaceId, applicationId, toStageId, userId }) => {
+    await moveApplicationStageForApi({
+      workspaceId,
+      applicationId,
+      toStageId,
+      actor: allowAllActor(userId),
+      retryOnConflict: true,
+    });
+    return { landed: true, decisionRequired: false };
+  },
+  // The board refuses it: a hired stage is a decision, never a plain move.
+  "pipeline move action": async ({ workspaceId, applicationId, fromStageId, toStageId }) => {
+    const result = await moveApplicationInPipeline({
       workspaceId,
       applicationId,
       fromStageId,
       toStageId,
       orderedApplicationIds: [applicationId],
-    }),
-  "bulk move action": ({ workspaceId, applicationId, toStageId }) =>
-    bulkMoveApplications({ workspaceId, applicationIds: [applicationId], toStageId }),
+    });
+    return { landed: result.success, decisionRequired: result.code === "decisionRequired" };
+  },
+  "bulk move action": async ({ workspaceId, applicationId, toStageId }) => {
+    const result = await bulkMoveApplications({
+      workspaceId,
+      applicationIds: [applicationId],
+      toStageId,
+    });
+    return { landed: result.success, decisionRequired: result.code === "decisionRequired" };
+  },
 };
 
 describe.skipIf(!runPipelineIntegration)("stage kind change vs an in-flight move", () => {
@@ -154,6 +178,9 @@ describe.skipIf(!runPipelineIntegration)("stage kind change vs an in-flight move
         stageId: job.stages.applied!.id,
         jobId: job.jobId,
       });
+      // When the kind change wins, the REST move becomes a hire, which needs an
+      // accepted offer: the race under test is about placement, not that gate.
+      await fx.addAcceptedOffer(applicationId);
 
       // Hold the application row so the move stalls after it has read the
       // target stage, exactly where a kind change can slip in.
@@ -216,16 +243,22 @@ describe.skipIf(!runPipelineIntegration)("stage kind change vs an in-flight move
 
       // Whichever side won, the application's status must match the stage it is in.
       expect(app.status).toBe(applicationStatusForStage(stage!));
+      expect(move.ok).toBe(true);
       if (change.ok) {
-        // The kind change was allowed only if the move had not landed yet; then
-        // the move must still land, see the hired kind and record a hire.
-        expect(move.ok).toBe(true);
+        // The kind change won, so the destination is a hired stage now. The
+        // REST move becomes the hire; the board and bulk moves refuse it.
         expect(targetStage!.kind).toBe("hired");
-        expect(stage!.kind).toBe("hired");
-        expect(app.status).toBe("hired");
+        if (name === "stage move API") {
+          expect(stage!.kind).toBe("hired");
+          expect(app.status).toBe("hired");
+        } else {
+          expect(move.ok && move.value.decisionRequired).toBe(true);
+          expect(stage!.kind).toBe("applied");
+          expect(app.status).toBe("active");
+        }
       } else {
-        expect(move.ok).toBe(true);
         expect(targetStage!.kind).toBe("custom");
+        expect(move.ok && move.value.landed).toBe(true);
       }
     },
   );
@@ -251,9 +284,7 @@ describe.skipIf(!runPipelineIntegration)("stage kind change vs an in-flight move
     const holder = db.transaction(async (tx) => {
       const [self] = await tx.execute<{ pid: number }>(sql`select pg_backend_pid() as pid`);
       holderPid = Number(self!.pid);
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(hashtext(${fx.workspaceId} || ':' || ${entry.id}))`,
-      );
+      await lockApplicationPipelineOrder(tx, fx.workspaceId, entry.id);
       holderLocked.resolve();
       await releaseHolder.promise;
     });

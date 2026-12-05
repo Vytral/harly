@@ -83,7 +83,7 @@ export async function requestOutlookRefresh(opts: {
       client_secret: opts.clientSecret,
       refresh_token: opts.refreshToken,
       grant_type: "refresh_token",
-      scope: "Cal.ReadWrite Mail.Send offline_access User.Read OnlineMeetings.ReadWrite",
+      scope: "Calendars.ReadWrite Mail.Send offline_access User.Read OnlineMeetings.ReadWrite",
     }),
     signal: AbortSignal.timeout(OUTLOOK_REFRESH_TIMEOUT_MS),
   });

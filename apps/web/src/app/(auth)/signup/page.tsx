@@ -5,7 +5,9 @@ import { getAvailableLoginMethods } from "@/features/auth/login-methods.server";
 import { getAuthBranding } from "@/features/auth/branding.server";
 import { organizationExists } from "@/lib/self-host";
 import { getWorkspaceByInviteToken } from "@/features/workspaces/data";
+import { isRootBoardPublished } from "@/features/career-page/data";
 import { AuthShell, AuthCard } from "../_components/auth-shell";
+import { OpenPositionsLink } from "../_components/open-positions-link";
 import { SignupForm } from "./_components/signup-form";
 
 export const dynamic = "force-dynamic";
@@ -24,11 +26,12 @@ export default async function SignupPage({
   // bootstraps it; afterwards signups are invite-only (enforced in
   // enforceInviteOnly). Anyone landing here directly gets the message
   // instead of a form that can only fail.
-  const [methods, branding, inviteOnly, t] = await Promise.all([
+  const [methods, branding, inviteOnly, t, boardPublished] = await Promise.all([
     getAvailableLoginMethods(),
     getAuthBranding(),
     organizationExists(),
     getTranslations("accessSignup"),
+    isRootBoardPublished(),
   ]);
   const googleEnabled = methods.social.includes("google");
 
@@ -52,9 +55,15 @@ export default async function SignupPage({
             : t("subtitle")
         }
         footer={
-          t.rich("already", { link: (chunks) => (
-            <Link href="/login" className="font-semibold text-foreground hover:underline">{chunks}</Link>
-          ) })
+          <div className="space-y-2">
+            <p>
+              {t.rich("already", { link: (chunks) => (
+                <Link href="/login" className="font-semibold text-foreground hover:underline">{chunks}</Link>
+              ) })}
+            </p>
+            {/* Invite-only: candidates who land here want the jobs, not an account. */}
+            {closed && boardPublished ? <OpenPositionsLink /> : null}
+          </div>
         }
       >
         {inviteOnly && !inviteWorkspace ? (

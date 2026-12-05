@@ -1,3 +1,4 @@
+import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -36,12 +37,35 @@ describe("SMTP email sender", () => {
       headers: { "X-Harly-Outbox-Id": "outbox-1" },
     });
 
-    expect(result).toEqual({ messageId: "<outbox-1@harly.local>" });
+    expect(result).toMatchObject({ messageId: "<outbox-1@harly.local>", from: "Harly <noreply@harly.dev>" });
     expect(mocks.sendMail).toHaveBeenCalledTimes(1);
     expect(mocks.sendMail.mock.calls[0][0]).toMatchObject({
       messageId: "<outbox-1@harly.local>",
       headers: { "X-Harly-Outbox-Id": "outbox-1" },
     });
+  });
+
+  it("sends a plain-text part next to the HTML so text-only clients and spam filters are satisfied", async () => {
+    mocks.sendMail.mockResolvedValue({ messageId: "<m@example.test>" });
+    mocks.createTransport.mockReturnValue({ sendMail: mocks.sendMail });
+    const sender = createEmailSender({
+      provider: "smtp",
+      from: "Harly <noreply@harly.dev>",
+      host: "smtp.example.test",
+      port: 587,
+      secure: false,
+    });
+
+    const result = await sender!.send({
+      to: "a@example.com",
+      subject: "s",
+      react: createElement("p", null, "Hello there"),
+    });
+
+    const sent = mocks.sendMail.mock.calls.at(-1)?.[0] as { html: string; text: string };
+    expect(sent.html).toContain("<p>Hello there</p>");
+    expect(sent.text).toContain("Hello there");
+    expect(result.text).toBe(sent.text);
   });
 
   it("bounds connection, greeting and socket waits so a hung SMTP server cannot stall a stage move", async () => {

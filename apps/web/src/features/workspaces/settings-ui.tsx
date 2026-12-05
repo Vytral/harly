@@ -1,25 +1,55 @@
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 
+import { IconTile as SharedIconTile } from "@/components/ui/icon-tile";
 import { cn } from "@/lib/utils";
 
 /**
  * Shared building blocks for the settings surface so every section reads the
- * same: a duotone feature tile + title + description header, status pills, and
- * a divided "cockpit" stat strip. Keeps each section card consistent without a
- * per-file re-implementation.
+ * same: an icon tile + title + description header and a divided key/value
+ * strip. Keeps each section card consistent without a per-file
+ * re-implementation.
  */
 
-type IconType = React.ComponentType<{ className?: string }>;
+type IconType = ComponentType<{ className?: string }>;
+
+/**
+ * The soft rounded tile that carries a section's icon: one icon per card or
+ * section, never per row. It is the shared IconTile at settings sizes
+ * (32 / 40 / 44 px), so card headers and settings sections share one style.
+ * `tone="sage"` is the warmer variant for cards that represent a thing (a
+ * role, a policy) rather than a settings section.
+ */
+export function IconTile({
+  icon,
+  size = "md",
+  tone = "snow",
+  className,
+}: {
+  icon: IconType;
+  size?: "sm" | "md" | "lg";
+  tone?: "snow" | "sage";
+  className?: string;
+}) {
+  return (
+    <SharedIconTile
+      icon={icon}
+      tone={tone}
+      size={size === "lg" ? "2xl" : size === "sm" ? "md" : "xl"}
+      className={className}
+    />
+  );
+}
 
 export function SectionHeader({
-  icon: Icon,
+  icon,
   title,
   description,
   badge,
   action,
   className,
 }: {
-  icon: IconType;
+  /** The section's icon, drawn in an {@link IconTile}. */
+  icon?: IconType;
   title: ReactNode;
   description: ReactNode;
   badge?: ReactNode;
@@ -33,13 +63,11 @@ export function SectionHeader({
         className,
       )}
     >
-      <div className="flex items-start gap-4">
-        <span className="grid size-10 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow text-near-ink">
-          <Icon className="size-5" />
-        </span>
-        <div className="space-y-1">
+      <div className="flex min-w-0 items-start gap-4">
+        {icon ? <IconTile icon={icon} /> : null}
+        <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-near-ink">
+            <h2 className="text-title font-semibold tracking-[-0.01em] text-near-ink">
               {title}
             </h2>
             {badge}
@@ -56,50 +84,10 @@ export function SectionHeader({
   );
 }
 
-const pillTone = {
-  on: "bg-sage-wash text-success-olive",
-  off: "bg-status-quiet text-status-quiet-ink",
-  warn: "bg-warning-clay/10 text-warning-clay",
-  neutral: "bg-status-quiet text-status-quiet-ink",
-} as const;
-
-const dotTone = {
-  on: "bg-current",
-  off: "bg-current",
-  warn: "bg-current",
-  neutral: "bg-current",
-} as const;
-
-export type PillTone = keyof typeof pillTone;
-
-export function StatusPill({
-  tone = "neutral",
-  dot = true,
-  children,
-  className,
-}: {
-  tone?: PillTone;
-  dot?: boolean;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium",
-        pillTone[tone],
-        className,
-      )}
-    >
-      {dot ? (
-        <span className={cn("size-1.5 rounded-full", dotTone[tone])} />
-      ) : null}
-      {children}
-    </span>
-  );
-}
-
-/** One cell of a divided horizontal stat strip (cockpit row). */
+/**
+ * One cell of a divided key/value strip (account, calendar, status…). Text
+ * values, not KPIs: numbers that matter use `StatTile`.
+ */
 export function StatCell({
   label,
   children,
@@ -111,32 +99,10 @@ export function StatCell({
 }) {
   return (
     <div className={cn("px-5 py-4", className)}>
-      <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-        {label}
-      </p>
-      <div className="mt-1 flex min-h-6 items-center gap-2 text-sm font-medium text-foreground">
+      <p className="text-caption font-medium text-soft-ink">{label}</p>
+      <div className="mt-1 flex min-h-6 items-center gap-2 text-body font-medium text-near-ink">
         {children}
       </div>
     </div>
-  );
-}
-
-/** A small brand/feature tile , square, bordered, holds a logo or duotone icon. */
-export function BrandTile({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <span
-      className={cn(
-        "flex size-10 shrink-0 items-center justify-center rounded-xl border bg-card",
-        className,
-      )}
-    >
-      {children}
-    </span>
   );
 }

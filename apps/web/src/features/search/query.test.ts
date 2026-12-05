@@ -9,6 +9,7 @@ import {
   matchRank,
   mergeRanges,
   normalizeSearchQuery,
+  textsMatchQuery,
 } from "./query";
 
 describe("normalizeSearchQuery", () => {
@@ -144,5 +145,25 @@ describe("matchRank", () => {
     const exact = matchRank(emailQuery, ["Ada@Example.com"], []);
     const prefix = matchRank(emailQuery, [], ["ada@example.com.au"]);
     expect(exact).toBeLessThan(prefix);
+  });
+});
+
+describe("textsMatchQuery", () => {
+  it("matches every token in any order across the given texts", () => {
+    const texts = ["Ada", "Lovelace", "ada@example.com", null];
+    expect(textsMatchQuery(texts, "Ada Lovelace")).toBe(true);
+    expect(textsMatchQuery(texts, "lovelace ada")).toBe(true);
+    expect(textsMatchQuery(texts, "ada example.com")).toBe(true);
+    expect(textsMatchQuery(texts, "Ada Byron")).toBe(false);
+  });
+
+  it("treats an empty or blank query as matching everything", () => {
+    expect(textsMatchQuery(["Ada"], "")).toBe(true);
+    expect(textsMatchQuery(["Ada"], "   ")).toBe(true);
+  });
+
+  it("accepts a one-character query when asked for a shorter minimum", () => {
+    expect(normalizeSearchQuery("a")).toBeNull();
+    expect(normalizeSearchQuery("a", { minLength: 1 })?.tokens).toEqual(["a"]);
   });
 });

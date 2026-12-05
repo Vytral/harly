@@ -242,9 +242,32 @@ export async function getProfileByUsernameAction(
   return { kind: "redirect", username: owner.username };
 }
 
+/**
+ * A teammate's profile by user id, for members without a username (the
+ * directory links them as `/people/<id>`). Same visibility as the username
+ * lookup: `members:read`, and only active members of this workspace.
+ */
+export async function getProfileByIdAction(userId: string): Promise<PersonProfile | null> {
+  const context = await requirePermission("members:read");
+  const [row] = await db
+    .select(PROFILE_COLUMNS)
+    .from(schema.user)
+    .innerJoin(schema.member, eq(schema.member.userId, schema.user.id))
+    .where(
+      and(
+        eq(schema.user.id, userId),
+        eq(schema.member.organizationId, context.organization.id),
+        eq(schema.member.status, "active"),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
 export type PersonRow = {
   id: string;
   name: string;
+  email: string;
   image: string | null;
   jobTitle: string | null;
   username: string | null;
@@ -282,6 +305,7 @@ export async function listPeopleAction(filters?: {
     .select({
       id: schema.user.id,
       name: schema.user.name,
+      email: schema.user.email,
       image: schema.user.image,
       jobTitle: schema.user.jobTitle,
       username: schema.user.username,

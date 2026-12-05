@@ -28,6 +28,7 @@ import { TASK_STATUS_LABELS, type TaskStatus } from "@/features/tasks/shared";
 import { getRolePolicy } from "@/features/workspaces/permissions-server";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 
+import { candidateFullName, lowerLike, tokensMatch } from "./match";
 import {
   actorHasPermission,
   candidateScopeSql,
@@ -66,19 +67,6 @@ export async function resolveSearchActor(): Promise<WorkspaceSearchActor> {
 // SQL building blocks. Text is compared through lower(...) so the trigram
 // indexes from migration 0155 apply to the same expressions.
 // ---------------------------------------------------------------------------
-
-const candidateFullName = sql`(${candidates.firstName} || ' ' || ${candidates.lastName})`;
-
-function lowerLike(expression: SQL | AnyColumn, pattern: string): SQL {
-  return sql`lower(${expression}) like ${pattern}`;
-}
-
-/** Every query token appears in the text (order-independent). */
-function tokensMatch(expression: SQL | AnyColumn, query: NormalizedSearchQuery): SQL {
-  return and(
-    ...query.tokenContainsPatterns.map((pattern) => lowerLike(expression, pattern)),
-  )!;
-}
 
 /**
  * Match tier per row, the SQL form of {@link matchRank}: 0 exact, 1 prefix,

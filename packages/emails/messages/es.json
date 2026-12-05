@@ -6,7 +6,8 @@
     "greeting": "Hola, {name}:",
     "ignore": "¿No solicitaste este enlace? Puedes ignorar este correo.",
     "signIn": "Iniciar sesión",
-    "logo": "Logotipo de {name}"
+    "logo": "Logotipo de {name}",
+    "unsubscribe": "Darte de baja de los correos masivos y automáticos"
   },
   "reset": {
     "subject": "Restablece tu contraseña",
@@ -114,6 +115,12 @@
     "start": "Fecha de inicio",
     "expires": "Responder antes de",
     "button": "Revisar oferta",
+    "reminderSubject": "Recordatorio: tu oferta de {company} — {job}",
+    "reminderHeading": "Tu oferta te está esperando",
+    "reminderBody": "Tu oferta para unirte a {company} como <strong>{job}</strong> sigue abierta. Te recordamos lo que te ofrecemos:",
+    "extendedSubject": "Más tiempo para responder: tu oferta de {company} — {job}",
+    "extendedHeading": "Ampliamos tu plazo",
+    "extendedBody": "Te dimos más tiempo para responder a tu oferta para unirte a {company} como <strong>{job}</strong>. Las condiciones actualizadas están a continuación:",
     "outro": "Revisa la oferta en el enlace anterior o responde a este correo si tienes preguntas. Esperamos tu respuesta."
   },
   "offerWithdrawn": {
@@ -173,5 +180,59 @@
   },
   "customTemplate": {
     "preview": "Una actualización de {company}."
+  },
+  "privacyRequest": {
+    "subject": "Recibimos tu solicitud de datos - {company}",
+    "preview": "{company} recibió tu solicitud para borrar tus datos personales.",
+    "heading": "Recibimos tu solicitud",
+    "body": "{company} recibió tu solicitud para borrar tus datos personales. Un miembro del equipo la revisará y te confirmará cuando esté completa.",
+    "next": "Si no hiciste esta solicitud, o tienes alguna pregunta, responde a este correo."
+  },
+  "interviewReminder": {
+    "subject": "Recordatorio: tu entrevista para {job} en {company}",
+    "preview": "Tu {type} es el {when}.",
+    "heading": "Tu entrevista se acerca",
+    "body": "Hola, {name}: te recordamos tu <strong>{type}</strong> para <strong>{job}</strong> en {company}.",
+    "time": "Cuándo",
+    "outro": "¿Necesitas cambiar el horario? Responde a este correo o usa tu portal de candidato."
+  },
+  "interviewTeamNotice": {
+    "candidate": "Candidato",
+    "role": "Puesto",
+    "when": "Cuándo",
+    "panel": "Panel",
+    "internalNotes": "Notas internas",
+    "openCandidate": "Abrir candidato",
+    "giveFeedback": "Dar feedback",
+    "scheduled": {
+      "subject": "Entrevista: {candidate} para {job}",
+      "preview": "Entrevistarás a {candidate} el {when}.",
+      "heading": "Tienes una entrevista",
+      "body": "Hola, {name}: participas en la <strong>{type}</strong> con <strong>{candidate}</strong> para <strong>{job}</strong>. Adjuntamos el archivo de calendario."
+    },
+    "rescheduled": {
+      "subject": "Entrevista actualizada: {candidate} para {job}",
+      "preview": "La entrevista con {candidate} cambió.",
+      "heading": "Entrevista actualizada",
+      "body": "Hola, {name}: la <strong>{type}</strong> con <strong>{candidate}</strong> para <strong>{job}</strong> cambió. Adjuntamos el archivo de calendario actualizado."
+    },
+    "canceled": {
+      "subject": "Entrevista cancelada: {candidate} para {job}",
+      "preview": "Se canceló la entrevista con {candidate}.",
+      "heading": "Entrevista cancelada",
+      "body": "Hola, {name}: se canceló la <strong>{type}</strong> con <strong>{candidate}</strong> para <strong>{job}</strong> del {when}."
+    },
+    "reminder": {
+      "subject": "Recordatorio: entrevista con {candidate}",
+      "preview": "Entrevistarás a {candidate} el {when}.",
+      "heading": "Entrevista próxima",
+      "body": "Hola, {name}: te recordamos que entrevistarás a <strong>{candidate}</strong> para <strong>{job}</strong>."
+    },
+    "feedback_due": {
+      "subject": "Feedback pendiente: {candidate} para {job}",
+      "preview": "Tu feedback sobre {candidate} está pendiente.",
+      "heading": "Tu feedback está pendiente",
+      "body": "Hola, {name}: cuéntanos cómo fue la <strong>{type}</strong> con <strong>{candidate}</strong> para <strong>{job}</strong>. El equipo está esperando tu feedback."
+    }
   }
 }

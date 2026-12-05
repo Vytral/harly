@@ -2,6 +2,9 @@
 
 import { getTranslations } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
+import { sql } from "drizzle-orm";
+
+import { revalidatePublicBoard } from "@/lib/public-urls";
 import { db, workspaceSettings } from "@harly/db";
 import { isDemoMode } from "@harly/config";
 
@@ -62,7 +65,12 @@ export async function saveCareerPageConfigAction(
       })
       .onConflictDoUpdate({
         target: workspaceSettings.organizationId,
-        set: { careerPageConfig: config, updatedAt: new Date() },
+        // The hiring compliance settings share this JSON column but are saved
+        // from Settings > Hiring; the builder never sends them, so keep them.
+        set: {
+          careerPageConfig: sql`${JSON.stringify(config)}::jsonb || jsonb_strip_nulls(jsonb_build_object('compliance', ${workspaceSettings.careerPageConfig} -> 'compliance'))`,
+          updatedAt: new Date(),
+        },
       });
   } catch (error) {
     log.error(error, "saveCareerPageConfigAction failed");
@@ -82,11 +90,7 @@ export async function saveCareerPageConfigAction(
     },
   });
 
-  revalidatePath(`/board/${context.organization.slug}`);
-  revalidatePath(`/board/${context.organization.slug}/jobs`);
-  revalidatePath("/");
-  revalidatePath("/jobs");
-  revalidatePath("/sitemap.xml");
+  revalidatePublicBoard(context.organization.slug);
   revalidatePath("/dashboard/career-page");
   return { success: true };
 }

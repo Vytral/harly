@@ -85,7 +85,10 @@ export const GET = withApi(async (request) => {
       ...(contract.requestBody
         ? {
             requestBody: {
-              required: true,
+              required: !(
+                "required" in contract.requestBody &&
+                contract.requestBody.required === false
+              ),
               content: {
                 "application/json": {
                   schema: jsonSchema(

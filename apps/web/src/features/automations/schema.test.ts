@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   ACTION_TYPES,
+  conditionSchema,
   MAX_ACTIONS_PER_WORKFLOW,
   OPERATORS,
   UNTITLED_WORKFLOW_NAME,
@@ -388,5 +389,24 @@ describe("automations schema — workflow input", () => {
   it("rejects a workflow without a trigger", () => {
     const res = workflowInputSchema.safeParse({ name: "x", actions: validInput.actions });
     expect(res.success).toBe(false);
+  });
+});
+
+describe("regex condition pattern validation", () => {
+  const leafWith = (value: string) => ({
+    type: "leaf" as const,
+    field: { kind: "candidate" as const, path: "location" },
+    op: "regex" as const,
+    value,
+  });
+
+  it("accepts a plain pattern", () => {
+    expect(conditionSchema.safeParse(leafWith("^Ber")).success).toBe(true);
+  });
+
+  it("rejects nested quantifiers and over-long patterns, including nested in and/or", () => {
+    expect(conditionSchema.safeParse(leafWith("^(a+)+$")).success).toBe(false);
+    expect(conditionSchema.safeParse(leafWith("a".repeat(201))).success).toBe(false);
+    expect(conditionSchema.safeParse({ type: "and", children: [leafWith("(.*)*")] }).success).toBe(false);
   });
 });

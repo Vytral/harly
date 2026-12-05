@@ -120,4 +120,27 @@ export class S3Adapter implements StorageAdapter {
     } while (continuationToken);
     return keys;
   }
+
+  async listWithMetadata(prefix: string) {
+    const objects: Array<{ key: string; lastModified: Date | null }> = [];
+    let continuationToken: string | undefined;
+    do {
+      const page = await this.client.send(
+        new ListObjectsV2Command({
+          Bucket: this.config.bucket,
+          Prefix: prefix,
+          ContinuationToken: continuationToken,
+        }),
+      );
+      for (const object of page.Contents ?? []) {
+        if (object.Key) {
+          objects.push({ key: object.Key, lastModified: object.LastModified ?? null });
+        }
+      }
+      continuationToken = page.IsTruncated
+        ? page.NextContinuationToken
+        : undefined;
+    } while (continuationToken);
+    return objects;
+  }
 }

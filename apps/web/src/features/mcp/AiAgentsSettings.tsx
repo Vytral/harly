@@ -14,8 +14,15 @@ import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CheckIcon, CopyIcon, PlugsConnectedIcon, RobotDuotoneIcon } from "@/components/ui/icons/phosphor";
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import {
+  CheckIcon,
+  CopyIcon,
+  BotIcon,
+  PlugZapIcon,
+  SlidersHorizontalIcon,
+} from "lucide-react";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import { revokeMcpConnectionAction, updateMcpSettingsAction } from "@/lib/mcp/settings-actions";
 import { toast } from "@/lib/notification-island/toast";
 import { copyText } from "@/lib/utils";
@@ -99,7 +106,7 @@ function SetupInstructions({ url, copied, onCopy }: { url: string; copied: strin
 
   return (
     <Tabs defaultValue="claude" className="gap-4">
-      <TabsList variant="line" className="h-auto max-w-full flex-wrap justify-start">
+      <TabsList>
         <TabsTrigger value="claude">Claude</TabsTrigger>
         <TabsTrigger value="chatgpt">ChatGPT</TabsTrigger>
         <TabsTrigger value="claude-code">Claude Code</TabsTrigger>
@@ -184,13 +191,13 @@ function ConnectionRow({ connection, showUser, isYours, busy, onRevoke }: { conn
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <p className="truncate text-sm font-medium text-near-ink">{connection.clientName}</p>
-          <StatusPill tone={writes ? "warn" : "neutral"} dot={false}>
+          <StatusPill tone={writes ? "warning" : "neutral"} dot={false}>
             {writes ? t("canChange") : t("readOnly")}
           </StatusPill>
-          {isYours && showUser ? <StatusPill tone="on" dot={false}>{t("you")}</StatusPill> : null}
+          {isYours && showUser ? <StatusPill tone="success" dot={false}>{t("you")}</StatusPill> : null}
         </div>
         <p className="text-[12.5px] text-soft-ink">{meta}</p>
-        {connection.clientHost ? <p className="truncate text-[12px] text-quiet-mist">{connection.clientHost}</p> : null}
+        {connection.clientHost ? <p className="truncate text-[12px] text-faint-ink">{connection.clientHost}</p> : null}
       </div>
       <Button variant="outline" size="sm" onClick={onRevoke} disabled={busy} className="shrink-0 self-start sm:self-center">
         {busy ? t("revoking") : t("revoke")}
@@ -261,10 +268,10 @@ export function AiAgentsSettings(props: {
     <div className="space-y-6">
       <Card className="gap-5 p-6">
         <SectionHeader
-          icon={RobotDuotoneIcon}
+          icon={BotIcon}
           title={t("title")}
           description={t("description", { workspace: props.workspaceName })}
-          badge={<StatusPill tone={enabled ? "on" : "off"}>{enabled ? t("statusOn") : t("statusOff")}</StatusPill>}
+          badge={<StatusPill tone={enabled ? "success" : "neutral"}>{enabled ? t("statusOn") : t("statusOff")}</StatusPill>}
         />
 
         {!enabled ? (
@@ -305,7 +312,7 @@ export function AiAgentsSettings(props: {
       {props.canUse ? (
         <Card className="gap-4 p-6">
           <SectionHeader
-            icon={PlugsConnectedIcon}
+            icon={PlugZapIcon}
             title={props.canManage ? t("connectedAppsTitle") : t("yourConnectedAppsTitle")}
             description={props.canManage ? t("connectedAppsAdminDesc") : t("connectedAppsMemberDesc")}
           />
@@ -335,7 +342,7 @@ export function AiAgentsSettings(props: {
         <Card className="gap-0 overflow-hidden p-0">
           <div className="px-6 pt-6 pb-2">
             <SectionHeader
-              icon={RobotDuotoneIcon}
+              icon={SlidersHorizontalIcon}
               title={t("controlsTitle")}
               description={t("controlsDesc")}
             />

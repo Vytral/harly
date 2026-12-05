@@ -7,6 +7,7 @@ import {
 } from "@dnd-kit/sortable";
 import { useTranslations } from "next-intl";
 import { BellIcon, BellSlashIcon } from "@/components/ui/icons/phosphor";
+import type { PipelineOrigin } from "@/features/candidates/origin";
 import { CandidateCard } from "@/features/pipeline/CandidateCard";
 import type {
   PipelineApplication,
@@ -40,6 +41,10 @@ type StageColumnProps = {
   index: number;
   total: number;
   onSelect: (applicationId: string, selected: boolean) => void;
+  /** Select every card of the column (after filters). */
+  onSelectColumn: (stageId: string) => void;
+  /** Origin for the profiles opened from this column's cards. */
+  cardOrigin?: PipelineOrigin;
   onToggleStageEmail: (stageId: string, enabled: boolean) => void;
   onShowMore: (stageId: string) => void;
 };
@@ -83,6 +88,8 @@ export function StageColumn({
   index,
   total,
   onSelect,
+  onSelectColumn,
+  cardOrigin,
   onToggleStageEmail,
   onShowMore,
 }: StageColumnProps) {
@@ -165,6 +172,13 @@ export function StageColumn({
             <DropdownMenuContent align="end" className="min-w-56">
               <DropdownMenuItem
                 className="gap-2.5"
+                disabled={totalCount === 0}
+                onSelect={() => onSelectColumn(stage.id)}
+              >
+                {t("selectColumn")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="gap-2.5"
                 onClick={() => onToggleStageEmail(stage.id, !emailOn)}
               >
                 {emailOn ? (
@@ -193,6 +207,7 @@ export function StageColumn({
               selected={selectedIds.has(application.id)}
               pending={pendingIds.has(application.id)}
               onSelect={onSelect}
+              origin={cardOrigin}
             />
           ))}
           {remainingCount > 0 ? (

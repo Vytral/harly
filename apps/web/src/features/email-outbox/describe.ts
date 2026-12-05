@@ -5,7 +5,7 @@ import { formatInterviewWhen } from "@/lib/email/interview-time";
  * returns short, human text. Never returns the raw payload.
  */
 
-export const OUTBOX_FILTERS = ["all", "failed", "pending", "sent"] as const;
+export const OUTBOX_FILTERS = ["all", "failed", "bounced", "pending", "sent"] as const;
 export type OutboxFilter = (typeof OUTBOX_FILTERS)[number];
 
 /** Translator bound to the `labels.emailOutbox` namespace. */
@@ -19,6 +19,7 @@ const KIND_KEYS: Record<string, string> = {
   "interview.rescheduled": "interviewRescheduled",
   "interview.canceled": "interviewCanceled",
   "offer.extended": "offerExtended",
+  "offer.reminder": "offerReminder",
   "offer.withdrawn": "offerWithdrawn",
   "application.received.candidate": "applicationReceivedCandidate",
   "application.received.recruiter": "applicationReceivedRecruiter",
@@ -26,6 +27,7 @@ const KIND_KEYS: Record<string, string> = {
   "native.signature.otp": "nativeSignatureOtp",
   "report.scheduled": "reportScheduled",
   "automation.email": "automationEmail",
+  "candidate.bulk": "candidateBulk",
 };
 
 function text(payload: Record<string, unknown>, key: string): string | null {
@@ -72,6 +74,7 @@ export function summaryOf(
       return when ? t("summary.interviewWithTime", { job: jobName, when }) : jobName;
     }
     case "offer.extended":
+    case "offer.reminder":
       return t("summary.offerFor", { job: job ?? t("summary.roleFallback") });
     case "offer.withdrawn":
       return t("summary.offerWithdrawn", { job: job ?? t("summary.roleFallback") });
@@ -82,6 +85,8 @@ export function summaryOf(
       return text(payload, "subject") ?? t("kinds.reportScheduled");
     case "automation.email":
       return text(payload, "subject") ?? t("kinds.automationEmail");
+    case "candidate.bulk":
+      return text(payload, "subject") ?? t("kinds.candidateBulk");
     case "native.signature.invitation":
       return text(payload, "documentName") ?? t("summary.documentFallback");
     case "native.signature.otp":
@@ -101,6 +106,8 @@ export function statusesForFilter(filter: OutboxFilter): string[] | null {
   switch (filter) {
     case "failed":
       return ["failed"];
+    case "bounced":
+      return ["bounced", "complained"];
     case "pending":
       return ["pending", "processing"];
     case "sent":

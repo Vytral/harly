@@ -72,11 +72,27 @@ export class SampleRecipientError extends Error {
   }
 }
 
+/**
+ * Thrown before any reservation or provider call: the address bounced, marked
+ * an earlier email as spam, or was blocked by an admin, so the workspace no
+ * longer emails it.
+ */
+export class SuppressedRecipientError extends Error {
+  readonly reason: "bounce" | "complaint" | "unsubscribe" | "manual";
+
+  constructor(reason: "bounce" | "complaint" | "unsubscribe" | "manual") {
+    super(`Recipient is on the suppression list (${reason}).`);
+    this.name = "SuppressedRecipientError";
+    this.reason = reason;
+  }
+}
+
 /** Recruiter-facing copy for a failed canonical send that is not a reservation conflict. */
 export function canonicalSendFailureMessage(
   error: unknown,
   t: MailDeliveryTranslate,
 ): string {
   if (error instanceof SampleRecipientError) return t("sendFailure.sampleRecipient");
+  if (error instanceof SuppressedRecipientError) return t("sendFailure.suppressed");
   return t("sendFailure.generic");
 }

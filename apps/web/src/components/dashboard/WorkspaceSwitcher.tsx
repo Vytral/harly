@@ -173,7 +173,6 @@ export function WorkspaceSwitcher({
         {content}
         <ChevronDown
           className="hidden size-4 shrink-0 text-near-ink md:block"
-          strokeWidth={2}
         />
       </PopoverTrigger>
       <PopoverContent
@@ -203,7 +202,7 @@ export function WorkspaceSwitcher({
               {ws.name}
             </span>
             {ws.isActive ? (
-              <Check className="size-4 shrink-0 text-near-ink" strokeWidth={2} />
+              <Check className="size-4 shrink-0 text-near-ink" />
             ) : null}
           </button>
         ))}

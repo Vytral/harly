@@ -1139,6 +1139,26 @@ function ConfigFieldEditor({
       </div>
     );
   }
+  if (field.kind === "toggle") {
+    const raw = literalValue(binding);
+    return (
+      <div>
+        <FieldLabel field={field} />
+        <BuilderSelect
+          aria-label={field.label}
+          value={raw === true ? "true" : raw === false ? "false" : ""}
+          onChange={(event) =>
+            onChange(event.target.value === "" ? undefined : asLiteral(event.target.value === "true"))
+          }
+          className={inputClass}
+        >
+          <option value="">{t("selectPlaceholder")}</option>
+          <option value="true">{t("toggleYes")}</option>
+          <option value="false">{t("toggleNo")}</option>
+        </BuilderSelect>
+      </div>
+    );
+  }
   if (field.kind === "select") {
     const usingData = binding?.kind !== undefined && binding.kind !== "literal";
     return (

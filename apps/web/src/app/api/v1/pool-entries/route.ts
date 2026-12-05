@@ -30,6 +30,7 @@ export const GET = withApi(
     const limit = q.limit ?? parseLimit(null);
     const rows = await listPoolEntriesForApi({
       workspaceId: auth.workspaceId,
+      viewer: auth.access,
       cursor: decodeCursor(q.cursor ?? null),
       limit,
       candidateId: q.candidateId,

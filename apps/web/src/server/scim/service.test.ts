@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  assertScimMayModifyMember,
+  pickScimPatchFields,
   createScimTokenValue,
   hashScimToken,
   parseScimBoolean,
@@ -63,5 +65,48 @@ describe("parseScimBoolean", () => {
   it("rejects anything else", () => {
     expect(() => parseScimBoolean("yes")).toThrow(ScimError);
     expect(() => parseScimBoolean(undefined)).toThrow(ScimError);
+  });
+});
+
+describe("pickScimPatchFields", () => {
+  it("keeps only whitelisted user attributes", () => {
+    const picked = pickScimPatchFields(
+      JSON.parse(
+        '{"displayName":"A","title":"T","externalId":"x","id":"m1","meta":{},"schemas":[],"__proto__":{"role":"owner"},"roles":[{"value":"viewer"}]}',
+      ),
+    );
+    expect(picked).toEqual({ displayName: "A", title: "T", roles: [{ value: "viewer" }] });
+    expect(Object.getPrototypeOf(picked)).toBe(Object.prototype);
+  });
+
+  it("ignores non-object values", () => {
+    expect(pickScimPatchFields(null)).toEqual({});
+    expect(pickScimPatchFields([1, 2])).toEqual({});
+    expect(pickScimPatchFields("x")).toEqual({});
+  });
+});
+
+describe("assertScimMayModifyMember", () => {
+  const owner = { role: "owner", email: "boss@example.test" };
+
+  it("refuses to deactivate, demote or re-address an owner", () => {
+    for (const input of [{ active: false }, { roles: [{ value: "viewer" }] }]) {
+      expect(() => assertScimMayModifyMember(owner, input, "boss@example.test")).toThrow(ScimError);
+    }
+    expect(() => assertScimMayModifyMember(owner, {}, "other@example.test")).toThrow(ScimError);
+    try {
+      assertScimMayModifyMember(owner, { active: false }, "boss@example.test");
+    } catch (error) {
+      expect((error as ScimError).status).toBe(403);
+    }
+  });
+
+  it("allows harmless owner syncs and unrestricted changes to other roles", () => {
+    expect(() =>
+      assertScimMayModifyMember(owner, { active: true, roles: [{ value: "owner" }] }, "BOSS@example.test".toLowerCase()),
+    ).not.toThrow();
+    expect(() =>
+      assertScimMayModifyMember({ role: "recruiter", email: "a@example.test" }, { active: false }, "a@example.test"),
+    ).not.toThrow();
   });
 });

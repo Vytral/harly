@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { getLocale, getTranslations } from "@/i18n/server";
 
 import {
@@ -23,6 +23,9 @@ import {
 } from "@/features/email-templates/interpolate";
 import { sanitizeTemplateHtml } from "@/features/email-templates/template-html.server";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import { getWorkspaceTimeZone } from "@/features/offers/core";
+import { actorHoldsPermission, resolveActorAccess } from "@/features/workspaces/actor-access";
+import { formatOfferComp } from "@/features/offers/shared";
 
 function escapeHtml(value: string) {
   return value
@@ -42,6 +45,8 @@ async function loadApplicationValues(input: {
   workspaceId: string;
   actorId: string;
   applicationId: string;
+  /** The offer the offer variables describe. Defaults to the application's current offer. */
+  offerId?: string;
   locale: string;
 }): Promise<{ values: TemplateValues; candidateId: string } | null> {
   const [row] = await db
@@ -66,23 +71,15 @@ async function loadApplicationValues(input: {
     )
     .limit(1);
   if (!row) return null;
-  const dateFormat = new Intl.DateTimeFormat(input.locale, { dateStyle: "medium" });
-  const [[workspace], [actor], [offer]] = await Promise.all([
+  const [[workspace], [actor], offer] = await Promise.all([
     db.select({ name: organization.name }).from(organization).where(eq(organization.id, input.workspaceId)).limit(1),
     db.select({ name: authUsers.name }).from(authUsers).where(eq(authUsers.id, input.actorId)).limit(1),
-    db
-      .select({
-        salaryAmount: offers.salaryAmount,
-        currency: offers.currency,
-        salaryPeriod: offers.salaryPeriod,
-        expiresAt: offers.expiresAt,
-        startDate: offers.startDate,
-      })
-      .from(offers)
-      .where(and(eq(offers.workspaceId, input.workspaceId), eq(offers.applicationId, input.applicationId)))
-      .orderBy(desc(offers.createdAt))
-      .limit(1),
+    // Offer terms (salary, equity, notes) are only for members who may manage offers.
+    resolveActorAccess(input.workspaceId, input.actorId).then((access) =>
+      access && actorHoldsPermission(access, "offers:manage") ? loadOfferForTemplate(input) : null,
+    ),
   ]);
+  const timeZone = await getWorkspaceTimeZone(input.workspaceId);
   const origin = getHarlyPublicOrigin();
   return {
     candidateId: row.candidateId,
@@ -95,13 +92,81 @@ async function loadApplicationValues(input: {
       company_name: workspace?.name ?? "Harly",
       sender_name: actor?.name ?? "",
       portal_link: `${origin}/portal/applications/${input.applicationId}`,
-      offer_salary:
-        offer && offer.salaryAmount !== null && offer.salaryAmount !== undefined
-          ? `${offer.currency ?? ""} ${offer.salaryAmount}${offer.salaryPeriod ? ` / ${offer.salaryPeriod}` : ""}`.trim()
-          : "",
-      offer_expiry: offer?.expiresAt ? dateFormat.format(offer.expiresAt) : "",
-      offer_start_date: offer?.startDate ? dateFormat.format(offer.startDate) : "",
+      ...(offer ? offerTemplateValues(offer, { locale: input.locale, timeZone }) : {
+        offer_title: "",
+        offer_salary: "",
+        offer_equity: "",
+        offer_notes: "",
+        offer_expiry: "",
+        offer_start_date: "",
+      }),
     },
+  };
+}
+
+/**
+ * The offer the template variables describe: the explicit one, else the
+ * application's most recent offer that is still alive or was accepted. A
+ * withdrawn, declined or expired offer never fills in a new document.
+ */
+async function loadOfferForTemplate(input: {
+  workspaceId: string;
+  applicationId: string;
+  offerId?: string;
+}) {
+  const [row] = await db
+    .select({
+      title: offers.title,
+      salaryAmount: offers.salaryAmount,
+      currency: offers.currency,
+      salaryPeriod: offers.salaryPeriod,
+      equity: offers.equity,
+      notes: offers.notes,
+      expiresAt: offers.expiresAt,
+      startDate: offers.startDate,
+    })
+    .from(offers)
+    .where(
+      and(
+        eq(offers.workspaceId, input.workspaceId),
+        eq(offers.applicationId, input.applicationId),
+        input.offerId
+          ? eq(offers.id, input.offerId)
+          : inArray(offers.status, ["draft", "sent", "accepted"]),
+      ),
+    )
+    .orderBy(desc(offers.createdAt))
+    .limit(1);
+  return row ?? null;
+}
+
+/** Offer variables for a template, formatted for the reader's locale. */
+export function offerTemplateValues(
+  offer: {
+    title: string;
+    salaryAmount: number | null;
+    currency: string | null;
+    salaryPeriod: "annual" | "monthly" | null;
+    equity: string | null;
+    notes: string | null;
+    expiresAt: Date | null;
+    startDate: Date | null;
+  },
+  options: { locale: string; timeZone: string },
+): TemplateValues {
+  const day = (date: Date | null, timeZone: string) =>
+    date
+      ? new Intl.DateTimeFormat(options.locale, { dateStyle: "long", timeZone }).format(date)
+      : "";
+  return {
+    offer_title: offer.title,
+    offer_salary: formatOfferComp(offer, options.locale) ?? "",
+    offer_equity: offer.equity ?? "",
+    offer_notes: offer.notes ?? "",
+    // The respond-by deadline is an instant read in the workspace timezone; the
+    // start date is a calendar day stored at noon UTC.
+    offer_expiry: day(offer.expiresAt, options.timeZone),
+    offer_start_date: day(offer.startDate, "UTC"),
   };
 }
 
@@ -124,9 +189,13 @@ export async function renderTemplateForApplication(input: {
   actorId: string;
   templateId: string;
   applicationId: string;
+  /** Fill the offer variables from this offer instead of the current one. */
+  offerId?: string;
+  /** Language for dates and money; defaults to the signed-in user's. */
+  locale?: string;
 }): Promise<RenderedTemplate> {
   const t = await getTranslations("server.documents.generateFromTemplate");
-  const locale = await getLocale();
+  const locale = input.locale ?? (await getLocale());
   const [template] = await db
     .select({
       name: workflowDocumentTemplates.name,

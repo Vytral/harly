@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import {
   db,
@@ -22,24 +22,22 @@ import {
 import { createLogger } from "@/lib/logger";
 import { getWorkspaceEsignConfig } from "@/lib/esign/config";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
-import { getOfferRecipient } from "@/features/offers/core";
-import { formatOfferComp } from "@/features/offers/shared";
+import { hashOfferTerms } from "@/features/offers/core";
+import { discardOfferLetter } from "./offer-cycle";
+import { buildOfferLetter, OFFER_SIGNER_ROLE } from "./offer-letter";
+
+export { OFFER_SIGNER_ROLE };
 
 const log = createLogger("esign-offer-signing");
 
 /**
- * DocuSeal offer flow: build the offer as an HTML document (no PDF render dep),
+ * DocuSeal offer flow: build the offer letter as HTML (no PDF render dep),
  * create a DocuSeal submission with the candidate as an embedded signer
  * (send_email: false — the offer email drives delivery, signing happens in the
  * candidate portal), and wire the completed-redirect back to the portal. The
  * `submission.completed` webhook downloads the signed PDF and attaches it to the
- * candidate. Mirrors the former lib/docusign/offer-document.ts.
+ * candidate.
  */
-
-/** The submitter role name the signature field tag is bound to. */
-export const OFFER_SIGNER_ROLE = "Candidate";
-/** The field name for the candidate's signature (referenced by the HTML tag). */
-const OFFER_SIGNATURE_FIELD = "Signature";
 
 /** MIME types DocuSeal can sign — used to filter attached-doc conflict checks. */
 const SIGNABLE_MIME = new Set([
@@ -51,100 +49,6 @@ const SIGNABLE_MIME = new Set([
 ]);
 
 /**
- * Revoke the signing ceremony of a sent offer before it is withdrawn: archives
- * the DocuSeal submission, and is a no-op (returns true) for native offers,
- * whose envelope is voided by the withdraw transaction itself.
- */
-export async function revokeOfferSigning(input: {
-  workspaceId: string;
-  esignSubmissionId: string | null;
-}): Promise<boolean> {
-  if (!input.esignSubmissionId || input.esignSubmissionId.startsWith("native:")) {
-    return true;
-  }
-  const ctx = await freshEsignContext(input.workspaceId);
-  if (!ctx) return false;
-  return archiveSubmissionIdempotent(ctx, input.esignSubmissionId);
-}
-
-function fmtDate(value: Date | string | null): string {
-  if (!value) return "—";
-  const d = value instanceof Date ? value : new Date(value);
-  if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("en-US", { dateStyle: "long" }).format(d);
-}
-
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-/**
- * Build the offer letter as an HTML string for the DocuSeal submission. A
- * `<signature-field>` tag near the bottom is what DocuSeal renders as the signer
- * ceremony; `role` MUST equal OFFER_SIGNER_ROLE so the submitter is bound to it.
- */
-export function buildOfferHtml(input: {
-  candidateName: string;
-  companyName: string;
-  jobTitle: string;
-  salary: string | null;
-  equity: string | null;
-  startDate: string | null;
-  expiresAt: string | null;
-  notes: string | null;
-}): string {
-  const rows: Array<{ label: string; value: string }> = [
-    { label: "Role", value: escapeHtml(input.jobTitle) },
-    ...(input.salary ? [{ label: "Compensation", value: escapeHtml(input.salary) }] : []),
-    ...(input.equity ? [{ label: "Equity", value: escapeHtml(input.equity) }] : []),
-    ...(input.startDate ? [{ label: "Start date", value: escapeHtml(input.startDate) }] : []),
-    ...(input.expiresAt ? [{ label: "Respond by", value: escapeHtml(input.expiresAt) }] : []),
-  ];
-
-  const tableRows = rows
-    .map(
-      (r) =>
-        `<tr><td style="padding:10px 12px;color:#44520f;font-size:14px;border-bottom:1px solid rgba(68,82,15,0.12)">${r.label}</td><td style="padding:10px 12px;color:#171717;font-size:14px;font-weight:600;border-bottom:1px solid rgba(68,82,15,0.12)">${r.value}</td></tr>`,
-    )
-    .join("");
-
-  const notesBlock = input.notes
-    ? `<p style="font-size:14px;color:#3f3f46;line-height:1.6;white-space:pre-wrap">${escapeHtml(input.notes)}</p>`
-    : "";
-
-  // DocuSeal signature field tag. `required` + `role` bind it to the candidate
-  // submitter; the inline style sizes the signing box.
-  const signatureTag = `<signature-field name="${OFFER_SIGNATURE_FIELD}" role="${OFFER_SIGNER_ROLE}" required="true" style="width:280px;height:64px;display:block"></signature-field>`;
-
-  return `<!doctype html><html><head><meta charset="utf-8"><style>
-  body{font-family:Onest,ui-sans-serif,system-ui,Helvetica,Arial,sans-serif;color:#171717;max-width:640px;margin:0 auto;padding:32px}
-  h1{font-size:28px;font-weight:600;letter-spacing:-0.5px;margin:0 0 8px}
-  .sub{color:#52525b;font-size:14px;margin-bottom:24px}
-  table{width:100%;border-collapse:collapse;background:#eaf6c8;border-radius:12px;overflow:hidden;margin:16px 0 24px}
-  p{font-size:14px;color:#3f3f46;line-height:1.6}
-  .sig{margin-top:48px}
-  .label{color:#52525b;font-size:12px;margin-top:6px}
-</style></head><body>
-  <h1>Offer of employment</h1>
-  <div class="sub">${escapeHtml(input.companyName)}</div>
-  <p>Dear ${escapeHtml(input.candidateName)},</p>
-  <p>We are delighted to offer you the position of <strong>${escapeHtml(input.jobTitle)}</strong> at ${escapeHtml(input.companyName)}. Below are the terms of your offer.</p>
-  <table><tbody>${tableRows}</tbody></table>
-  ${notesBlock}
-  <p>To accept this offer, please sign below. We are excited to have you join the team.</p>
-  <div class="sig">
-    ${signatureTag}
-    <div class="label">Signature</div>
-  </div>
-</body></html>`;
-}
-
-/**
  * Create a DocuSeal submission for an offer and persist the submission id on the
  * offer row. Returns the submission id, or null when e-signature is not
  * configured / not the selected channel (caller falls back to email-only).
@@ -153,8 +57,18 @@ export async function createOfferEnvelope(input: {
   workspaceId: string;
   offer: Offer;
 }): Promise<string | null> {
+  const termsHash = hashOfferTerms(input.offer);
   if (input.offer.esignSubmissionId) {
-    return input.offer.esignSubmissionId;
+    if (input.offer.letterTermsHash === termsHash) {
+      return input.offer.esignSubmissionId;
+    }
+    // The signature request was generated from older terms: replace it so the
+    // candidate can only ever sign what the offer currently says.
+    await discardOfferLetter({
+      workspaceId: input.workspaceId,
+      offerId: input.offer.id,
+      reason: "terms_changed",
+    });
   }
   const config = await getWorkspaceEsignConfig(input.workspaceId);
   if (!config || config.offerSignatureChannel !== "esign") {
@@ -170,31 +84,12 @@ export async function createOfferEnvelope(input: {
     return null;
   }
 
-  const recipient = await getOfferRecipient(input.workspaceId, input.offer.candidateId);
-  if (!recipient?.email) {
+  const letter = await buildOfferLetter({ workspaceId: input.workspaceId, offer: input.offer });
+  if (!letter) {
     log.warn({ offerId: input.offer.id }, "createOfferEnvelope: candidate has no email");
     return null;
   }
-  const recipientEmail = recipient.email;
-  const candidateName =
-    [recipient.firstName, recipient.lastName].filter(Boolean).join(" ") || recipient.email;
-
-  const salary = formatOfferComp({
-    salaryAmount: input.offer.salaryAmount,
-    currency: input.offer.currency,
-    salaryPeriod: input.offer.salaryPeriod,
-  });
-
-  const html = buildOfferHtml({
-    candidateName,
-    companyName: recipient.companyName ?? "the team",
-    jobTitle: input.offer.title,
-    salary,
-    equity: input.offer.equity,
-    startDate: fmtDate(input.offer.startDate),
-    expiresAt: fmtDate(input.offer.expiresAt),
-    notes: input.offer.notes,
-  });
+  const { html, candidateName, recipientEmail } = letter;
 
   // Attached ATS documents ride along in the same submission as extra PDF pages
   // are NOT supported by /submissions/html; the offer letter is the sole doc for
@@ -292,13 +187,15 @@ export async function createOfferEnvelope(input: {
         .set({
           esignSubmissionId: submissionId,
           signatureEnvelopeRefId: signatureEnvelope.id,
+          letterTermsHash: termsHash,
           updatedAt: new Date(),
         })
         .where(
           and(
             eq(offers.workspaceId, input.workspaceId),
             eq(offers.id, input.offer.id),
-            eq(offers.status, "draft"),
+            // An offer gets a fresh request when its deadline is extended.
+            inArray(offers.status, ["draft", "sent", "expired"]),
             isNull(offers.esignSubmissionId),
           ),
         )

@@ -1,6 +1,8 @@
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
 
+import { isRejectionEmailDelay } from "@/lib/email/rejection-delay";
+
 /**
  * Rejection reasons — client-safe constants, types and validation.
  *
@@ -99,6 +101,15 @@ export const rejectionDecisionSchema = z
      * template (falling back to the built-in one).
      */
     templateId: z.string().uuid().nullable().optional(),
+    /**
+     * Hold the email back this many hours (0, 1, 4, 24 or 72) so the decision
+     * can still be undone; omitted or 0 sends it at once. Ignored without
+     * `sendEmail`.
+     */
+    emailDelayHours: z
+      .number()
+      .refine(isRejectionEmailDelay, "Choose a delay of 0, 1, 4, 24 or 72 hours.")
+      .optional(),
   })
   .strict();
 
@@ -119,6 +130,8 @@ export type RejectApplicationsInput = z.input<typeof rejectApplicationsSchema>;
 export type RejectTarget = {
   applicationId: string;
   candidateName: string;
+  /** The candidate's photo for the dialog's subject row. */
+  avatarUrl?: string | null;
   jobTitle?: string | null;
 };
 

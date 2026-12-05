@@ -37,6 +37,10 @@ export type SendEmailOptions = {
   replyTo?: string;
   messageId?: string;
   idempotencyKey?: string;
+  /** Extra headers, e.g. `List-Unsubscribe` and `X-Harly-Outbox-Id`. */
+  headers?: Record<string, string>;
+  /** Plain-text alternative; rendered from `react` when omitted. */
+  text?: string;
   attachments?: EmailAttachment[];
 };
 

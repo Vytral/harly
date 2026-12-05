@@ -9,10 +9,12 @@ import { PlayfulGallery } from "@/features/career-page/templates/playful/Playful
 import { CareerFooter } from "@/features/career-page/CareerFooter";
 import { RichBody } from "@/features/career-page/RichBody";
 import { careerIcon } from "@/features/career-page/icons";
+import { normalizeHex, readableInk } from "@/features/career-page/color";
 import type { CareerPageConfig } from "@/features/career-page/config";
 import type { Job } from "@/features/career-page/types";
 
-// Playful value-tile palettes , bold, Memory-style abstract colour blocks.
+// Playful value-tile palettes: bold, Memory-style abstract colour blocks. They
+// are this template's identity, chosen by the recruiter with the template.
 const VALUE_ART = [
   { bg: "#FDE68A", blob: "#F472B6" },
   { bg: "#BFDBFE", blob: "#2563EB" },
@@ -39,8 +41,10 @@ export function PlayfulTemplate({
   portalEnabled?: boolean;
 }) {
   const t = useTranslations("features.careerPage.playfulTemplate");
-  const accent = config.theme.accent ?? workspace.primaryColor;
-  const ctaColor = config.cta.color ?? accent;
+  // One brand colour: the career theme accent, which defaults to the
+  // workspace primary colour. Text on a fill always gets a readable ink.
+  const accent = normalizeHex(config.theme.accent ?? workspace.primaryColor);
+  const ctaColor = normalizeHex(config.cta.color ?? accent);
   const overlayFrom = config.hero.overlayFrom ?? `${accent}E6`;
   const overlayTo = config.hero.overlayTo ?? `${accent}00`;
   const headline = config.hero.headline || t("defaultHeadline");
@@ -75,15 +79,21 @@ export function PlayfulTemplate({
 
         {/* Overlapping logo card */}
         <div className="mx-auto max-w-5xl px-6">
-          <div className="relative -mt-12 flex size-24 items-center justify-center overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:size-28">
+          {/* An uploaded logo sets its own shape: it sits on the hero as is,
+              with only a soft shadow. The initial fallback keeps the framed card. */}
+          <div
+            className={
+              logo
+                ? "relative -mt-12 flex size-24 items-center justify-center sm:size-28"
+                : "relative -mt-12 flex size-24 items-center justify-center overflow-hidden rounded-3xl border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900 sm:size-28"
+            }
+          >
             {logo ? (
-              <div
-                className="size-full"
-                style={{
-                  backgroundImage: `url(${logo})`,
-                  backgroundSize: "cover",
-                  backgroundPosition: "center",
-                }}
+              // eslint-disable-next-line @next/next/no-img-element -- workspace logo from storage
+              <img
+                src={logo}
+                alt={workspace.name}
+                className="size-full object-contain drop-shadow-lg"
               />
             ) : (
               <span
@@ -121,19 +131,14 @@ export function PlayfulTemplate({
             {config.intro.chips.length > 0 && (
               <div className="mt-6 flex flex-wrap gap-2.5">
                 {config.intro.chips.map((chip) => {
+                  // The recruiter picks each chip's icon in the builder.
                   const Icon = careerIcon(chip.icon);
                   return (
                     <span
                       key={chip.label}
                       className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 px-3.5 py-1.5 text-sm text-zinc-700 transition-colors hover:border-zinc-300 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-600"
                     >
-                      {Icon && (
-                        <Icon
-                          className="size-3.5"
-                          style={{ color: accent }}
-                          strokeWidth={1.8}
-                        />
-                      )}
+                      {Icon && <Icon aria-hidden className="size-3.5" style={{ color: accent }} />}
                       {chip.label}
                     </span>
                   );
@@ -149,10 +154,11 @@ export function PlayfulTemplate({
             >
               <div className="flex items-center gap-2.5">
                 <span
-                  className="flex size-9 items-center justify-center rounded-xl text-white"
+                  aria-hidden
+                  className="flex size-9 items-center justify-center rounded-xl"
                   style={{ backgroundColor: accent }}
                 >
-                  <Briefcase className="size-4" strokeWidth={1.8} />
+                  <Briefcase className="size-4 text-white" />
                 </span>
                 <h2 className="text-lg font-semibold">
                   {config.overview.title}
@@ -164,18 +170,13 @@ export function PlayfulTemplate({
                   return (
                     <div
                       key={stat.label}
-                      className="flex items-center justify-between text-sm"
+                      className="flex items-center justify-between gap-4 text-sm"
                     >
-                      <dt className="text-zinc-500 dark:text-zinc-400">
+                      <dt className="text-zinc-600 dark:text-zinc-400">
                         {stat.label}
                       </dt>
-                      <dd className="flex items-center gap-1.5 font-medium text-zinc-900 dark:text-zinc-100">
-                        {Icon && (
-                          <Icon
-                            className="size-3.5 text-zinc-400 dark:text-zinc-500"
-                            strokeWidth={1.8}
-                          />
-                        )}
+                      <dd className="flex items-center gap-1.5 text-right font-medium text-zinc-900 dark:text-zinc-100">
+                        {Icon && <Icon aria-hidden className="size-3.5 text-zinc-400 dark:text-zinc-500" />}
                         {stat.value}
                       </dd>
                     </div>
@@ -216,6 +217,7 @@ export function PlayfulTemplate({
                   style={{ animationDelay: `${i * 80}ms` }}
                 >
                   <div
+                    aria-hidden
                     className="relative aspect-square overflow-hidden rounded-3xl transition-transform duration-300 ease-out motion-reduce:transition-none [@media(hover:hover)]:group-hover:-translate-y-1"
                     style={{ backgroundColor: art.bg }}
                   >
@@ -232,7 +234,7 @@ export function PlayfulTemplate({
                     {value.title}
                   </h3>
                   {value.body && (
-                    <p className="mt-1 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
+                    <p className="mt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                       {value.body}
                     </p>
                   )}
@@ -322,8 +324,8 @@ export function PlayfulTemplate({
                   href={workspace.websiteUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-xl px-5 py-2.5 text-sm font-semibold text-white transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none"
-                  style={{ backgroundColor: ctaColor }}
+                  className="rounded-xl px-5 py-2.5 text-sm font-semibold transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none"
+                  style={{ backgroundColor: ctaColor, color: readableInk(ctaColor) }}
                 >
                   {t("getInTouch")}
                 </a>
@@ -341,6 +343,7 @@ export function PlayfulTemplate({
             maxWidth="max-w-5xl"
             portalEnabled={portalEnabled}
             legalBasePath={boardRoot === "/" ? "/legal" : `${boardRoot}/legal`}
+            hideHarlyBranding={workspace.hideHarlyBranding}
           />
         </div>
       </footer>

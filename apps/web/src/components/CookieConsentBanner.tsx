@@ -133,6 +133,7 @@ const CookiePanel = (props: CookiePanelProps) => {
   const [prefs, setPrefs] = useState<Prefs>({ necessary: true, embeds: false });
 
   const prefsRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const [prefsHeight, setPrefsHeight] = useState<number>(0);
   const [careerMode, setCareerMode] = useState<"light" | "dark" | null>(null);
 
@@ -199,6 +200,27 @@ const CookiePanel = (props: CookiePanelProps) => {
     }
   }, [showPrefs, prefs]);
 
+  // On phones the banner spans the width and would sit on top of whatever is at
+  // the bottom of the page (a sign-in button, a form's submit). Publish its
+  // height so the page can reserve that room and stay scrollable past it.
+  useEffect(() => {
+    const root = document.documentElement;
+    const panel = panelRef.current;
+    if (!render || !panel) return;
+    const publish = () => {
+      root.style.setProperty("--cookie-banner-offset", `${panel.offsetHeight}px`);
+      root.dataset.cookieBannerOpen = "true";
+    };
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(panel);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--cookie-banner-offset");
+      delete root.dataset.cookieBannerOpen;
+    };
+  }, [render, showPrefs]);
+
   const hide = () => {
     clearPending();
     setVisible(false);
@@ -231,6 +253,7 @@ const CookiePanel = (props: CookiePanelProps) => {
 
   return (
     <div
+      ref={panelRef}
       role="dialog"
       aria-live="polite"
       aria-label={t("dialogLabel")}

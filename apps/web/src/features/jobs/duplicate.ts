@@ -1,0 +1,63 @@
+import "server-only";
+
+import { revalidatePath } from "next/cache";
+
+import type { Job } from "@harly/db";
+
+import { requirePermission } from "@/features/workspaces/permissions-server";
+import { logAuditEvent } from "@/lib/audit-log";
+
+import { createJob, getDashboardJob } from "./data";
+import { jobToFormValues } from "./form-values";
+import type { JobLifecycleSource } from "./lifecycle";
+import { checkJobCreateScope, type JobCreateScopeResult } from "./status";
+
+export type DuplicateJobResult =
+  | { ok: true; job: Job }
+  | { ok: false; code: "jobNotFound" }
+  | Extract<JobCreateScopeResult, { ok: false }>;
+
+/**
+ * Copy a job's content (title suffixed "(copy)", description, sections, salary,
+ * location, keywords, application form) into a new DRAFT. Candidates, custom
+ * stages, the hiring team and the closing date are not copied: the copy gets
+ * the default stages and the caller as recruiter. One implementation for the
+ * dashboard and MCP.
+ */
+export async function duplicateJob(input: {
+  jobId: string;
+  title?: string;
+  source: JobLifecycleSource;
+}): Promise<DuplicateJobResult> {
+  const context = await requirePermission("jobs:create");
+  const source = await getDashboardJob(input.jobId);
+  if (!source) return { ok: false, code: "jobNotFound" };
+
+  const values = {
+    ...jobToFormValues(source.job),
+    title: input.title?.trim() || `${source.job.title} (copy)`.slice(0, 200),
+    slug: undefined,
+    validThrough: undefined,
+  };
+  const scope = await checkJobCreateScope(values.department);
+  if (!scope.ok) return scope;
+
+  const job = await createJob(values, { source: input.source });
+  await logAuditEvent({
+    workspaceId: context.organization.id,
+    actorId: context.user.id,
+    actorEmail: context.user.email,
+    action: "job.created",
+    resourceType: "job",
+    resourceId: job.id,
+    severity: "info",
+    metadata: {
+      title: job.title,
+      slug: job.slug,
+      source: input.source,
+      duplicatedFrom: source.job.id,
+    },
+  });
+  revalidatePath("/dashboard/jobs");
+  return { ok: true, job };
+}

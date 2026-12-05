@@ -5,7 +5,10 @@ import { db, documentAssociations, documents, offers } from "@harly/db";
 import { requireOfferPermission } from "@/features/workspaces/permissions-server";
 import { canDownloadOfferLetter } from "@/features/offers/core";
 import { getOrCreateNativeOfferDocument } from "@/lib/esign/native/offer-signing";
+import { createLogger } from "@/lib/logger";
 import { storage } from "@/lib/storage";
+
+const log = createLogger("offer-letter");
 
 export const runtime = "nodejs";
 
@@ -24,7 +27,8 @@ export async function GET(
   let context;
   try {
     context = await requireOfferPermission("offers:manage", offerId);
-  } catch {
+  } catch (error) {
+    log.warn({ offerId, error }, "offer letter refused: no permission or no offer");
     return NextResponse.json({ error: "Offer not found." }, { status: 404 });
   }
   const workspaceId = context.organization.id;
@@ -69,7 +73,8 @@ export async function GET(
         "X-Content-Type-Options": "nosniff",
       },
     });
-  } catch {
+  } catch (error) {
+    log.error({ offerId, error }, "offer letter could not be prepared or read");
     return NextResponse.json({ error: "Offer letter not found." }, { status: 404 });
   }
 }

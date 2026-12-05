@@ -1,7 +1,10 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { hireWithoutOfferReasonSchema } from "@harly/validators";
 
 import {
   activityEvents,
@@ -25,8 +28,13 @@ import {
   workflowDocumentTemplates,
   workspaceSettings,
   normalizeStageName,
+  candidateFacingStageName,
 } from "@harly/db";
-import { actorCanActOnApplication, actorHasPermission } from "./runtime/workflow-permissions";
+import { ApiError } from "@harly/api";
+import { automationTransitionActor } from "@/features/applications/transition-actors";
+import { operationPermission } from "@/features/workspaces/operation-permissions";
+import { resolveStageByKind } from "@/features/pipeline/stage-resolver";
+import { resolveEmailLocale } from "@harly/config/email-locale";
 
 import { decryptSecret } from "@/lib/crypto";
 import { createLogger } from "@/lib/logger";
@@ -60,6 +68,7 @@ import { evaluateApplicationForWorkflow } from "@/features/applications/auto-sco
 import { assertTaskReferences } from "@/features/tasks/service";
 import { isDemoMode } from "@harly/config";
 import { queueCandidateErasureForWorkflow } from "@/features/candidates/deletion-jobs";
+import { candidateMentionRecipients } from "@/features/candidates/mention-visibility";
 import { eraseExecutionMode } from "./erase-policy";
 import { createDocumentRequestsForWorkflow } from "@/features/documents/requests-service";
 import { generateDocumentForWorkflow, type WorkflowDocumentAttachment } from "@/features/documents/workflow-generation";
@@ -245,7 +254,7 @@ function erase<I>(handler: ActionHandler<I>): AnyActionHandler {
  * Returns nulls when the payload doesn't carry them; the handler then fails
  * with a clear "no target" error rather than a silent no-op.
  */
-function targetFromTrigger(payload: Record<string, unknown>): AutomationTarget {
+export function targetFromTrigger(payload: Record<string, unknown>): AutomationTarget {
   const app = payload.application as Record<string, unknown> | undefined;
   const candidate = payload.candidate as Record<string, unknown> | undefined;
   const interview = payload.interview as Record<string, unknown> | undefined;
@@ -508,6 +517,8 @@ async function loadTemplateValues(
 }> {
   const database = ctx.database ?? db;
   let candidate: { firstName: string; lastName: string; email: string } | null = null;
+  // Dates are written for the candidate who reads them, not in the server's language.
+  let dateLocale: string = resolveEmailLocale(null);
   let companyName = "Harly";
   let jobTitle = "";
   let stageName = "";
@@ -528,6 +539,7 @@ async function loadTemplateValues(
         email: candidates.email,
         firstName: candidates.firstName,
         lastName: candidates.lastName,
+        preferredEmailLocale: candidates.preferredEmailLocale,
       })
       .from(candidates)
       .where(
@@ -538,7 +550,11 @@ async function loadTemplateValues(
         ),
       )
       .limit(1);
-    if (cand) candidate = cand;
+    if (cand) {
+      const { preferredEmailLocale, ...rest } = cand;
+      candidate = rest;
+      dateLocale = resolveEmailLocale(preferredEmailLocale);
+    }
   }
 
   const [ws] = await database
@@ -557,15 +573,15 @@ async function loadTemplateValues(
     if (j) jobTitle = j.title;
   }
 
+  // The stage a candidate reads in an email is its public name, never the internal working name.
   const payload = ctx.triggerPayload;
   const namedStage =
     (typeof payload.toStageName === "string" && payload.toStageName) ||
     (typeof payload.stageName === "string" && payload.stageName) ||
     "";
-  if (namedStage) stageName = namedStage;
-  else if (target.applicationId) {
+  if (target.applicationId) {
     const [stage] = await database
-      .select({ name: jobStages.name })
+      .select({ name: jobStages.name, publicName: jobStages.publicName })
       .from(jobStages)
       .innerJoin(
         applications,
@@ -576,8 +592,9 @@ async function loadTemplateValues(
         ),
       )
       .limit(1);
-    if (stage) stageName = stage.name;
+    if (stage) stageName = candidateFacingStageName(stage);
   }
+  if (!stageName) stageName = namedStage;
 
   if (ctx.actorUserId) {
     const [actor] = await database
@@ -603,8 +620,9 @@ async function loadTemplateValues(
       .limit(1);
     if (interview) {
       const scheduledAt = interview.scheduledAt;
-      interviewDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(scheduledAt);
-      interviewTime = new Intl.DateTimeFormat("en-US", { timeStyle: "short" }).format(scheduledAt);
+      // Interviews carry no zone of their own here, so the time is stated in UTC and labelled as such.
+      interviewDate = new Intl.DateTimeFormat(dateLocale, { dateStyle: "medium", timeZone: "UTC" }).format(scheduledAt);
+      interviewTime = `${new Intl.DateTimeFormat(dateLocale, { timeStyle: "short", timeZone: "UTC" }).format(scheduledAt)} (UTC)`;
       interviewLocation = interview.location ?? interview.meetLink ?? "";
       interviewDuration = `${interview.durationMins} min`;
       if (interview.interviewerId) {
@@ -629,8 +647,8 @@ async function loadTemplateValues(
       offerSalary = offer.salaryAmount === null || offer.salaryAmount === undefined
         ? ""
         : `${offer.currency ?? ""} ${offer.salaryAmount}${offer.salaryPeriod ? ` / ${offer.salaryPeriod}` : ""}`.trim();
-      offerExpiry = offer.expiresAt ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(offer.expiresAt) : "";
-      offerStartDate = offer.startDate ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(offer.startDate) : "";
+      offerExpiry = offer.expiresAt ? new Intl.DateTimeFormat(dateLocale, { dateStyle: "medium", timeZone: "UTC" }).format(offer.expiresAt) : "";
+      offerStartDate = offer.startDate ? new Intl.DateTimeFormat(dateLocale, { dateStyle: "medium", timeZone: "UTC" }).format(offer.startDate) : "";
       offerUrl = `${getHarlyPublicOrigin()}/portal/applications/${offer.applicationId}`;
     }
   }
@@ -666,20 +684,64 @@ async function loadTemplateValues(
 // move_stage — move the triggering application to a stage
 // ---------------------------------------------------------------------------
 
+const stageKindSchema = z.enum([
+  "applied",
+  "screening",
+  "interview",
+  "offer",
+  "hired",
+  "rejected",
+  "withdrawn",
+  "custom",
+]);
+
+/**
+ * How an application is sent to a rejected stage or rejected by status. Both
+ * default to reason "other"; `sendEmail` defaults differ by action (see each
+ * handler) and are documented in the automation docs.
+ */
+const rejectionConfigShape = {
+  /** Reason code from the workspace's rejection reasons. Default: "other". */
+  rejectionReasonCode: z.string().trim().min(1).max(64).optional(),
+  /** Internal note, never shown to the candidate. */
+  rejectionNote: z.string().trim().max(2000).optional(),
+  /** Whether the candidate receives the rejection email. */
+  sendEmail: z.boolean().optional(),
+  /**
+   * For a hire (status hired, or a hired destination): why the candidate is
+   * hired without an accepted offer. Without an accepted offer and without a
+   * reason the step fails.
+   */
+  withoutOfferReason: hireWithoutOfferReasonSchema.optional(),
+};
+
 const moveStageSchema = z
   .object({
     /** Explicit target; otherwise the application from the trigger is used. */
     applicationId: z.string().min(1).optional(),
+    /** Preferred: an exact stage of the application's job. */
     toStageId: z.string().min(1).optional(),
-    /** Optional: target by stage name instead of id (resolved per job). */
+    /** Preferred over a name: the job's first active stage of this kind. */
+    toStageKind: stageKindSchema.optional(),
+    /**
+     * Legacy: target by stage name (resolved per job). Kept so existing
+     * workflows keep working; prefer `toStageId` or `toStageKind`.
+     */
     toStageName: z.string().min(1).optional(),
+    ...rejectionConfigShape,
   })
-  .refine((data) => Boolean(data.toStageId || data.toStageName), {
-    message: "Either toStageId or toStageName must be provided.",
-  });
+  .refine(
+    (data) => Boolean(data.toStageId || data.toStageKind || data.toStageName),
+    { message: "Provide toStageId, toStageKind or toStageName." },
+  );
 
 type ResolvedStage = { stageId: string } | { error: string } | null;
 
+/**
+ * Resolve the destination once, to a concrete stage id of the application's
+ * job. Precedence: id, then kind, then (legacy) name. From here on only the
+ * stage id and its stored kind decide behavior.
+ */
 async function resolveStageId(
   workspaceId: string,
   applicationId: string,
@@ -707,6 +769,25 @@ async function resolveStageId(
       )
       .limit(1);
     if (stage?.id) return { stageId: stage.id };
+  }
+  if (config.toStageKind) {
+    const [application] = await database
+      .select({ jobId: applications.jobId })
+      .from(applications)
+      .where(
+        and(
+          eq(applications.workspaceId, workspaceId),
+          eq(applications.id, applicationId),
+        ),
+      )
+      .limit(1);
+    if (!application) return null;
+    const stage = await resolveStageByKind(database, {
+      workspaceId,
+      jobId: application.jobId,
+      kind: config.toStageKind,
+    });
+    if (stage) return { stageId: stage.id };
   }
   if (config.toStageName) {
     // The name is the user's own input, so it is matched against active stages
@@ -740,7 +821,7 @@ async function resolveStageId(
     if (matches.length > 1) {
       const names = matches.map((stage) => `"${normalizeStageName(stage.name)}"`).join(", ");
       return {
-        error: `Stage name "${wanted}" is ambiguous: it matches more than one stage on this job (${names}). Use toStageId to pick one.`,
+        error: `Stage name "${wanted}" is ambiguous: it matches more than one stage on this job (${names}). Use toStageId or toStageKind to pick one.`,
       };
     }
     return null;
@@ -748,41 +829,64 @@ async function resolveStageId(
   return null;
 }
 
+/**
+ * The transition services refuse with typed errors (permission, stage, reason,
+ * conflict). An automation step reports them as a failed step instead of
+ * crashing the run.
+ */
+async function runTransitionStep<T>(
+  step: () => Promise<T>,
+): Promise<{ success: true; data: T } | { success: false; error: string }> {
+  try {
+    return { success: true, data: await step() };
+  } catch (error) {
+    if (error instanceof ApiError) return { success: false, error: error.message };
+    throw error;
+  }
+}
+
 const moveStageHandler: ActionHandler<z.infer<typeof moveStageSchema>> = {
   schema: moveStageSchema,
-  requiresPermission: "candidates:move",
+  requiresPermission: operationPermission("application.move"),
   label: "Move to stage",
   summarize: (input) =>
-    `Move to ${input.toStageName ?? input.toStageId}`,
+    `Move to ${input.toStageName ?? input.toStageKind ?? input.toStageId}`,
   async run(input, ctx) {
     const { applicationId } = effectiveTarget(ctx);
     if (!applicationId) return { success: false, error: "No application in trigger payload." };
-    const scope = await actorCanActOnApplication(
-      ctx.database ?? db,
-      ctx.workspaceId,
-      ctx.actorUserId,
-      applicationId,
-    );
-    if (!scope.ok) return { success: false, error: scope.reason };
 
     const resolved = await resolveStageId(ctx.workspaceId, applicationId, input, ctx.database);
     if (!resolved) return { success: false, error: "Target stage not found for this job." };
     if ("error" in resolved) return { success: false, error: resolved.error };
-    const stageId = resolved.stageId;
 
-    const updated = await moveApplicationStageForApi({
-      workspaceId: ctx.workspaceId,
-      applicationId,
-      toStageId: stageId,
-      actorId: ctx.actorUserId,
-      retryOnConflict: true,
-      automationRunId: ctx.runId,
-      database: ctx.database,
-    });
-
+    // A hired or rejected destination is a decision: the service routes it
+    // through hire / reject, which need their own permission. Rejecting here
+    // records reason "other" and sends no email unless configured.
+    const result = await runTransitionStep(() =>
+      moveApplicationStageForApi({
+        workspaceId: ctx.workspaceId,
+        applicationId,
+        toStageId: resolved.stageId,
+        rejection: {
+          reasonCode: input.rejectionReasonCode,
+          note: input.rejectionNote,
+          sendEmail: input.sendEmail,
+        },
+        withoutOfferReason: input.withoutOfferReason,
+        actor: automationTransitionActor({
+          database: ctx.database ?? db,
+          workspaceId: ctx.workspaceId,
+          actorUserId: ctx.actorUserId,
+        }),
+        retryOnConflict: true,
+        automationRunId: ctx.runId,
+        database: ctx.database,
+      }),
+    );
+    if (!result.success) return result;
     return {
       success: true,
-      data: { applicationId: updated.id, toStageId: updated.currentStageId },
+      data: { applicationId: result.data.id, toStageId: result.data.currentStageId },
     };
   },
 };
@@ -795,68 +899,58 @@ const setStatusSchema = z.object({
   /** Explicit target; otherwise the application from the trigger is used. */
   applicationId: z.string().min(1).optional(),
   status: z.enum(["active", "hired", "rejected", "withdrawn"]),
+  ...rejectionConfigShape,
 });
 
 const setStatusHandler: ActionHandler<z.infer<typeof setStatusSchema>> = {
   schema: setStatusSchema,
-  requiresPermission: "candidates:edit",
+  requiresPermission: operationPermission("application.hire"),
   label: "Set status",
   summarize: (input) => `Set status: ${input.status}`,
   async run(input, ctx) {
     const database = ctx.database ?? db;
     const { applicationId } = effectiveTarget(ctx);
     if (!applicationId) return { success: false, error: "No application in trigger payload." };
-    const scope = await actorCanActOnApplication(
-      database,
-      ctx.workspaceId,
-      ctx.actorUserId,
-      applicationId,
-    );
-    if (!scope.ok) return { success: false, error: scope.reason };
 
-    // Rejecting is its own permission; the handler-level gate is candidates:edit.
-    if (input.status === "rejected") {
-      const allowed = await actorHasPermission(
-        database,
-        ctx.workspaceId,
-        ctx.actorUserId,
-        "candidates:reject",
-      );
-      if (!allowed.ok) {
-        return {
-          success: false,
-          error: allowed.reason ?? "Workflow actor lacks permission: candidates:reject.",
-        };
-      }
-    }
-
-    if (input.status === "hired" || input.status === "rejected") {
-      const updated = await (input.status === "hired"
-        ? hireApplicationForApi
-        : rejectApplicationForApi)({
-        workspaceId: ctx.workspaceId,
-        applicationId,
-        actorId: ctx.actorUserId,
-        automationRunId: ctx.runId,
-        database: ctx.database,
-      });
-      return {
-        success: true,
-        data: { applicationId: updated.id, status: updated.status },
-      };
-    }
-
-    const updated = await setApplicationStatusForWorkflow({
+    // The core derives the permission from the transition (rejecting needs
+    // candidates:reject) and checks the creator's role and job scope.
+    const base = {
       workspaceId: ctx.workspaceId,
       applicationId,
-      status: input.status,
-      actorId: ctx.actorUserId,
+      actor: automationTransitionActor({
+        database,
+        workspaceId: ctx.workspaceId,
+        actorUserId: ctx.actorUserId,
+      }),
       automationRunId: ctx.runId,
-      retryOnConflict: true,
-      database,
+      database: ctx.database,
+    };
+    const result = await runTransitionStep(() => {
+      if (input.status === "hired") {
+        return hireApplicationForApi({ ...base, withoutOfferReason: input.withoutOfferReason });
+      }
+      if (input.status === "rejected") {
+        return rejectApplicationForApi({
+          ...base,
+          rejection: {
+            reasonCode: input.rejectionReasonCode,
+            note: input.rejectionNote,
+            sendEmail: input.sendEmail,
+          },
+        });
+      }
+      return setApplicationStatusForWorkflow({
+        ...base,
+        status: input.status,
+        sendEmail: input.sendEmail,
+        retryOnConflict: true,
+      });
     });
-
-    return { success: true, data: { applicationId: updated.id, status: updated.status } };
+    if (!result.success) return result;
+    return {
+      success: true,
+      data: { applicationId: result.data.id, status: result.data.status },
+    };
   },
 };
 
@@ -1171,7 +1265,7 @@ const createTaskSchema = z.object({
 
 const createTaskHandler: ActionHandler<z.infer<typeof createTaskSchema>> = {
   schema: createTaskSchema,
-  requiresPermission: "collab:write",
+  requiresPermission: "tasks:write",
   label: "Create task",
   summarize: (input) => `Create task: ${input.title}`,
   async run(input, ctx) {
@@ -1550,7 +1644,7 @@ const scheduleInterviewWorkflowSchema = z.object({
 
 const scheduleInterviewWorkflowHandler: ActionHandler<z.infer<typeof scheduleInterviewWorkflowSchema>> = {
   schema: scheduleInterviewWorkflowSchema,
-  requiresPermission: "interviews:manage",
+  requiresPermission: operationPermission("interview.schedule"),
   label: "Schedule interview",
   summarize: (input) => `Schedule ${input.type.replaceAll("_", " ")} interview`,
   async run(input, ctx) {
@@ -1727,7 +1821,7 @@ const createOfferWorkflowSchema = z.object({
 
 const createOfferWorkflowHandler: ActionHandler<z.infer<typeof createOfferWorkflowSchema>> = {
   schema: createOfferWorkflowSchema,
-  requiresPermission: "offers:manage",
+  requiresPermission: operationPermission("offer.create"),
   label: "Create offer",
   summarize: (input) => `Create offer: ${input.title}`,
   async run(input, ctx) {
@@ -1763,7 +1857,7 @@ const createOfferWorkflowHandler: ActionHandler<z.infer<typeof createOfferWorkfl
 const sendOfferWorkflowSchema = z.object({ offerId: z.string().min(1) });
 const sendOfferWorkflowHandler: ActionHandler<z.infer<typeof sendOfferWorkflowSchema>> = {
   schema: sendOfferWorkflowSchema,
-  requiresPermission: "offers:manage",
+  requiresPermission: operationPermission("offer.send"),
   label: "Send offer",
   summarize: () => "Send offer to candidate",
   async run(_input, ctx) {
@@ -1923,6 +2017,18 @@ const sendInAppAlertHandler: ActionHandler<z.infer<typeof sendInAppAlertSchema>>
     if (!recipient) {
       return { success: false, error: "Alert recipient is not a member of this workspace.", errorCode: "ALERT_RECIPIENT_NOT_FOUND" };
     }
+    // The text can carry the candidate's data, so the recipient must be able to
+    // open that candidate themselves (permission and role scope).
+    if (target.candidateId) {
+      const allowed = await candidateMentionRecipients(database, {
+        workspaceId: ctx.workspaceId,
+        candidateId: target.candidateId,
+        userIds: [recipient.userId],
+      });
+      if (!allowed.has(recipient.userId)) {
+        return { success: false, error: "Alert recipient cannot access this candidate.", errorCode: "ALERT_RECIPIENT_NO_ACCESS" };
+      }
+    }
 
     const href = input.href ? interpolateTemplate(input.href, values) : undefined;
     if (href && !href.startsWith("/")) {
@@ -1945,6 +2051,46 @@ const sendInAppAlertHandler: ActionHandler<z.infer<typeof sendInAppAlertSchema>>
   },
 };
 
+/**
+ * Who a workflow email may go to. Like the dashboard and MCP, an email goes to
+ * the candidate it concerns; the one extension is an active member of this
+ * workspace (for example a hiring manager). Any other address is refused, so a
+ * workflow cannot send candidate data to an arbitrary recipient.
+ */
+async function resolveWorkflowRecipient(
+  ctx: ActionContext,
+  requested: string | undefined,
+  candidateEmail: string | null | undefined,
+): Promise<{ ok: true; email: string } | { ok: false; error: string; errorCode: string }> {
+  if (!requested) {
+    return candidateEmail
+      ? { ok: true, email: candidateEmail }
+      : { ok: false, error: "No recipient email found for candidate.", errorCode: "RECIPIENT_REQUIRED" };
+  }
+  if (candidateEmail && requested.toLowerCase() === candidateEmail.toLowerCase()) {
+    return { ok: true, email: candidateEmail };
+  }
+  const [teammate] = await (ctx.database ?? db)
+    .select({ email: authUsers.email })
+    .from(workspaceMembers)
+    .innerJoin(authUsers, eq(authUsers.id, workspaceMembers.userId))
+    .where(
+      and(
+        eq(workspaceMembers.organizationId, ctx.workspaceId),
+        eq(workspaceMembers.status, "active"),
+        sql`lower(${authUsers.email}) = ${requested.toLowerCase()}`,
+      ),
+    )
+    .limit(1);
+  return teammate
+    ? { ok: true, email: teammate.email }
+    : {
+        ok: false,
+        error: "Emails can only be sent to the candidate or to a member of this workspace.",
+        errorCode: "RECIPIENT_NOT_ALLOWED",
+      };
+}
+
 // ---------------------------------------------------------------------------
 // send_email — enqueue a candidate email via the durable outbox
 // ---------------------------------------------------------------------------
@@ -1963,7 +2109,7 @@ const sendEmailSchema = z
 
 const sendEmailHandler: ActionHandler<z.infer<typeof sendEmailSchema>> = {
   schema: sendEmailSchema,
-  requiresPermission: "collab:write",
+  requiresPermission: operationPermission("email.send"),
   label: "Send email",
   summarize: (input) =>
     input.subject ? `Send email: ${input.subject}` : "Send candidate email",
@@ -1976,10 +2122,11 @@ const sendEmailHandler: ActionHandler<z.infer<typeof sendEmailSchema>> = {
       candidateId,
     });
 
-    const toEmail = input.toEmail ?? candidate?.email;
-    if (!toEmail) {
-      return { success: false, error: "No recipient email found for candidate." };
+    const recipient = await resolveWorkflowRecipient(ctx, input.toEmail, candidate?.email);
+    if (!recipient.ok) {
+      return { success: false, error: recipient.error, errorCode: recipient.errorCode };
     }
+    const toEmail = recipient.email;
 
     let subject = input.subject ?? "";
     let body = input.body ?? "";
@@ -2048,7 +2195,7 @@ const sendBookingLinkSchema = z.object({
 
 const sendBookingLinkHandler: ActionHandler<z.infer<typeof sendBookingLinkSchema>> = {
   schema: sendBookingLinkSchema,
-  requiresPermission: "collab:write",
+  requiresPermission: operationPermission("email.send"),
   label: "Send booking link",
   summarize: () => "Send a self-scheduling link",
   async run(input, ctx) {
@@ -2074,8 +2221,11 @@ const sendBookingLinkHandler: ActionHandler<z.infer<typeof sendBookingLinkSchema
     const target = effectiveTarget(ctx);
     const candidateId = target.candidateId;
     const { values, candidate, companyName } = await loadTemplateValues(ctx, { ...target, candidateId });
-    const toEmail = input.toEmail ?? candidate?.email;
-    if (!toEmail) return { success: false, error: "No recipient email found for candidate." };
+    const recipient = await resolveWorkflowRecipient(ctx, input.toEmail, candidate?.email);
+    if (!recipient.ok) {
+      return { success: false, error: recipient.error, errorCode: recipient.errorCode };
+    }
+    const toEmail = recipient.email;
 
     const name = [candidate?.firstName, candidate?.lastName].filter(Boolean).join(" ") || null;
     const bookingUrl = buildCalBookingLink({
@@ -2188,20 +2338,41 @@ async function readLimitedResponseBody(
 const SECRET_PLACEHOLDER_REGEX = /\{\{\s*secrets\.([^}]+)\}\}/g;
 const SECRET_NAME_REGEX = /^[A-Za-z][A-Za-z0-9_-]{0,127}$/;
 
-/** Replace {{secrets.NAME}} occurrences with decrypted workspace secret values. */
-async function injectSecrets(
+/**
+ * Render an author-written template with candidate values AND workspace
+ * secrets. Only `{{secrets.NAME}}` placeholders present in the raw template
+ * are expanded: they are swapped for per-call random sentinels before
+ * interpolation, so candidate-controlled values (e.g. a name of
+ * `{{secrets.API_TOKEN}}`) can never introduce a secret reference. Sentinels
+ * are replaced with plaintext last, in a single pass.
+ */
+async function renderTemplateWithSecrets(
   workspaceId: string,
-  text: string,
+  template: string,
+  values: Parameters<typeof interpolateTemplate>[1],
   refs: string[] | undefined,
   database: typeof db = db,
 ): Promise<{ value: string; missing: string[]; invalid: string[] }> {
-  const detected = [...text.matchAll(SECRET_PLACEHOLDER_REGEX)].map((match) => match[1]!.trim());
+  const nonce = randomUUID();
+  const sentinels = new Map<string, string>(); // sentinel -> secret name
+  const detected = [...template.matchAll(SECRET_PLACEHOLDER_REGEX)].map((match) => match[1]!.trim());
   const invalid = [...new Set(detected.filter((name) => !SECRET_NAME_REGEX.test(name)))];
-  const required = [...new Set([
-    ...(refs ?? []),
-    ...detected.filter((name) => SECRET_NAME_REGEX.test(name)),
-  ])];
-  if (required.length === 0) return { value: text, missing: [], invalid };
+  const sentinelFor = new Map<string, string>();
+  const protectedTemplate = template.replace(SECRET_PLACEHOLDER_REGEX, (match, raw: string) => {
+    const name = raw.trim();
+    if (!SECRET_NAME_REGEX.test(name)) return match;
+    let sentinel = sentinelFor.get(name);
+    if (!sentinel) {
+      sentinel = `\u0000secret:${nonce}:${sentinelFor.size}\u0000`;
+      sentinelFor.set(name, sentinel);
+      sentinels.set(sentinel, name);
+    }
+    return sentinel;
+  });
+  const interpolated = interpolateTemplate(protectedTemplate, values);
+
+  const required = [...new Set([...(refs ?? []), ...sentinelFor.keys()])];
+  if (required.length === 0) return { value: interpolated, missing: [], invalid };
   const rows = await database
     .select({ name: workspaceSecrets.name, ciphertext: workspaceSecrets.secretCiphertext, iv: workspaceSecrets.secretIv, tag: workspaceSecrets.secretTag })
     .from(workspaceSecrets)
@@ -2211,18 +2382,16 @@ async function injectSecrets(
     ))
     .limit(required.length);
   const byName = new Map(rows.map((r) => [r.name, r]));
-  const missing: string[] = [];
-  let value = text;
-  for (const ref of required) {
-    const row = byName.get(ref);
-    if (!row) {
-      missing.push(ref);
-      continue;
-    }
-    const plaintext = decryptSecret({ ciphertext: row.ciphertext, iv: row.iv, tag: row.tag });
-    const escaped = ref.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    value = value.replace(new RegExp(`\\{\\{\\s*secrets\\.${escaped}\\s*\\}\\}`, "g"), plaintext);
+  const missing = required.filter((name) => !byName.has(name));
+  const plaintexts = new Map<string, string>();
+  for (const [sentinel, name] of sentinels) {
+    const row = byName.get(name);
+    if (row) plaintexts.set(sentinel, decryptSecret({ ciphertext: row.ciphertext, iv: row.iv, tag: row.tag }));
   }
+  const value = interpolated.replace(
+    new RegExp(`\\u0000secret:${nonce}:\\d+\\u0000`, "g"),
+    (sentinel) => plaintexts.get(sentinel) ?? "",
+  );
   return { value, missing, invalid };
 }
 
@@ -2241,17 +2410,16 @@ const httpRequestHandler: ActionHandler<z.infer<typeof httpRequestSchema>> = {
     try {
       const headerEntries = await Promise.all(
         Object.entries(input.headers ?? {}).map(async ([key, val]) => {
-          const templated = interpolateTemplate(val, values);
-          const { value, missing, invalid } = await injectSecrets(ctx.workspaceId, templated, input.secretRefs, database);
+          const { value, missing, invalid } = await renderTemplateWithSecrets(ctx.workspaceId, val, values, input.secretRefs, database);
           if (missing.length > 0 || invalid.length > 0) return { key, val: null as string | null, missing, invalid };
           return { key, val: value, missing: [] as string[], invalid: [] as string[] };
         }),
       );
       const missingSecrets = headerEntries.flatMap((h) => h.missing);
       const invalidSecretPlaceholders = headerEntries.flatMap((h) => h.invalid);
-      let body = input.body === undefined ? undefined : interpolateTemplate(input.body, values);
-      if (body !== undefined) {
-        const injected = await injectSecrets(ctx.workspaceId, body, input.secretRefs, database);
+      let body: string | undefined;
+      if (input.body !== undefined) {
+        const injected = await renderTemplateWithSecrets(ctx.workspaceId, input.body, values, input.secretRefs, database);
         body = injected.value;
         missingSecrets.push(...injected.missing);
         invalidSecretPlaceholders.push(...injected.invalid);

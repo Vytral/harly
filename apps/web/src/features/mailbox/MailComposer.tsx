@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/select";
 import { SparkleFillIcon, PaperPlaneDuotoneIcon } from "@/components/ui/icons/phosphor";
 import { resolveUnknownMailDeliveryAction } from "@/features/mailbox/actions";
+import { htmlToPlainText } from "@/lib/mail/html-text";
 import { cn, randomId } from "@/lib/utils";
 
 const defaultResolveUnknown = (idempotencyKey: string) =>
@@ -41,19 +42,6 @@ export type ComposerPayload = {
 };
 
 export type ComposerTemplate = { id: string; name: string; subject: string; body: string };
-
-function htmlToPlainText(html: string) {
-  return html
-    .replace(/<\/(p|div|h[1-6]|li|blockquote)>/gi, "\n")
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
 
 function plainToHtml(value: string) {
   return `<p>${value.replace(/\n/g, "<br>")}</p>`;

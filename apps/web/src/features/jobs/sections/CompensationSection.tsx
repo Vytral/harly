@@ -60,6 +60,7 @@ export function CompensationSection({ job }: { job?: Job }) {
             <SelectContent>
               <SelectItem value="annual">{t("perYear")}</SelectItem>
               <SelectItem value="monthly">{t("perMonth")}</SelectItem>
+              <SelectItem value="hourly">{t("perHour")}</SelectItem>
             </SelectContent>
           </Select>
         </FieldBox>

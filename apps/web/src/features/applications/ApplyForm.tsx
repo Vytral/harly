@@ -53,6 +53,15 @@ import { Button } from "@/components/ui/button";
 import { CaptchaWidget } from "@/components/CaptchaWidget";
 import { HoneypotField } from "@/components/HoneypotField";
 import type { CaptchaProvider } from "@/lib/captcha";
+import { HiringNotices } from "@/features/compliance/HiringNotices";
+import type { ResolvedNotice } from "@/features/compliance/config";
+import {
+  parseSelfIdAnswers,
+  SELF_ID_CONSENT_FIELD,
+  type SelfIdForm,
+} from "@/features/compliance/self-id-form";
+import { SelfIdentificationFields } from "@/features/applications/SelfIdentificationFields";
+import { AttributionFields } from "@/features/applications/AttributionFields";
 
 const initialState: ApplyJobActionState = {
   status: "idle",
@@ -78,6 +87,14 @@ type ApplyFormProps = {
   legalPages?: Record<string, string> | null;
   /** Prefix for the workspace-scoped published legal pages. */
   legalBasePath?: string;
+  /** ISO country of the job, used as the phone field's starting country. */
+  phoneCountry?: string | null;
+  /** Company name used in the voluntary self-identification wording. */
+  companyName?: string;
+  /** Voluntary self-identification questions, when the job asks them. */
+  selfIdForm?: SelfIdForm | null;
+  /** Hiring notices placed on the application form. */
+  notices?: ResolvedNotice[];
 };
 
 type TextField =
@@ -695,6 +712,10 @@ export function ApplyForm({
   consentCheckboxText = null,
   legalPages = null,
   legalBasePath = "/legal",
+  phoneCountry = null,
+  companyName = "",
+  selfIdForm = null,
+  notices = [],
 }: ApplyFormProps) {
   const t = useTranslations("features.applications.applyForm");
   const tStorage = useTranslations("labels.storageValidation");
@@ -722,6 +743,9 @@ export function ApplyForm({
 
   const action = submitApplicationAction.bind(null, { jobSlug, workspaceSlug });
   const [state, formAction, isPending] = useActionState(action, initialState);
+  // Each submission spends the CAPTCHA token, so the widget starts a new
+  // challenge as soon as one is sent: a refused form can then be resubmitted.
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
   const [form, dispatch] = useReducer(formReducer, initialFormState);
   const {
@@ -750,6 +774,7 @@ export function ApplyForm({
   const [isUploadingResume, setIsUploadingResume] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [consentGiven, setConsentGiven] = useState(false);
+  const [selfIdErrors, setSelfIdErrors] = useState<Record<string, string[]>>({});
   const [consentError, setConsentError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmittingForm, setIsSubmittingForm] = useState(false);
@@ -841,7 +866,9 @@ export function ApplyForm({
 
   function focusField(field: string) {
     const form = formRef.current;
-    const element = form?.elements.namedItem(field);
+    const named = form?.elements.namedItem(field);
+    // Radio groups come back as a list; focus their first option.
+    const element = named instanceof RadioNodeList ? named[0] : named;
 
     if (element instanceof HTMLElement) {
       // Smooth-scroll the offending field into view before focusing, so the
@@ -966,6 +993,22 @@ export function ApplyForm({
     dispatch({ type: "SET_EDUCATION_ERRORS", errors: nextEducationErrors });
     dispatch({ type: "SET_EXPERIENCE_ERRORS", errors: nextExperienceErrors });
 
+    // The optional self-identification, checked with the same rules the server applies.
+    let nextSelfIdErrors: Record<string, string[]> = {};
+    if (selfIdForm && formRef.current) {
+      const data = new FormData(formRef.current);
+      const result = parseSelfIdAnswers(selfIdForm, (field) => data.get(field));
+      if (!result.ok) {
+        nextSelfIdErrors = {
+          [result.field ?? SELF_ID_CONSENT_FIELD]: [
+            result.error === "consentRequired" ? t("selfId.consentRequired") : t("selfId.invalidAnswer"),
+          ],
+        };
+      }
+    }
+    setSelfIdErrors(nextSelfIdErrors);
+    const firstSelfIdError = Object.keys(nextSelfIdErrors)[0];
+
     const firstError = Object.keys(nextErrors)[0];
     const firstQuestionError = Object.keys(nextQuestionErrors)[0];
     const firstEducationError = Object.keys(nextEducationErrors)[0];
@@ -975,7 +1018,8 @@ export function ApplyForm({
       firstError ||
       firstQuestionError ||
       firstEducationError ||
-      firstExperienceError
+      firstExperienceError ||
+      firstSelfIdError
     ) {
       focusField(
         focusTargetForField(firstError) ??
@@ -985,7 +1029,9 @@ export function ApplyForm({
             : undefined) ??
           (firstExperienceError
             ? `experience-company-${firstExperienceError}`
-            : ""),
+            : undefined) ??
+          firstSelfIdError ??
+          "",
       );
       return false;
     }
@@ -1113,9 +1159,16 @@ export function ApplyForm({
     }
   }
 
+  /** The upload must target the workspace this job belongs to, not the oldest one. */
+  function presignUrl(path: string) {
+    return workspaceSlug
+      ? `${path}?workspace=${encodeURIComponent(workspaceSlug)}`
+      : path;
+  }
+
   async function uploadResume(file: File) {
     const presignResponse = await fetch(
-      "/api/public/v1/resume/presign",
+      presignUrl("/api/public/v1/resume/presign"),
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1155,7 +1208,7 @@ export function ApplyForm({
 
   async function uploadImage(file: File) {
     const presignResponse = await fetch(
-      "/api/public/v1/image/presign",
+      presignUrl("/api/public/v1/image/presign"),
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1308,6 +1361,7 @@ export function ApplyForm({
       startTransition(() => {
         formAction(formData);
       });
+      setCaptchaResetKey((key) => key + 1);
     } catch (error) {
       setIsSubmittingForm(false);
       setResumeError(
@@ -1346,7 +1400,8 @@ export function ApplyForm({
         : undefined) ??
       (firstExperienceError
         ? `experience-company-${firstExperienceError}`
-        : undefined);
+        : undefined) ??
+      (state.selfIdErrors ? Object.keys(state.selfIdErrors)[0] : undefined);
 
     if (firstError) {
       focusField(firstError);
@@ -1830,6 +1885,7 @@ export function ApplyForm({
       className={flatVariant ? "space-y-8" : "space-y-6"}
     >
       <HoneypotField />
+      <AttributionFields />
       <input
         id="resumeFile"
         type="file"
@@ -1966,17 +2022,20 @@ export function ApplyForm({
                       </p>
                     </div>
                   </div>
-                  <label
-                    htmlFor="resumeFile"
-                    className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-transform duration-150 active:scale-[0.98]"
-                    style={{
-                      borderColor:
-                        "color-mix(in srgb, var(--board-primary) 40%, transparent)",
-                      color: "var(--board-primary)",
-                    }}
-                  >
-                    {resumeFile ? t("resume.replaceFile") : t("resume.uploadFile")}
-                  </label>
+                  {/* One way to upload: the dropzone below. Once a file is in, replacing it lives here. */}
+                  {resumeFile ? (
+                    <label
+                      htmlFor="resumeFile"
+                      className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-transform duration-150 active:scale-[0.98]"
+                      style={{
+                        borderColor:
+                          "color-mix(in srgb, var(--board-primary) 40%, transparent)",
+                        color: "var(--board-primary)",
+                      }}
+                    >
+                      {t("resume.replaceFile")}
+                    </label>
+                  ) : null}
                 </div>
 
                 {resumeFile ? (
@@ -2137,6 +2196,7 @@ export function ApplyForm({
                   autoComplete="tel"
                   value={fields.phone}
                   onChange={(v) => updateField("phone", v)}
+                  defaultCountry={phoneCountry}
                   className="mt-1.5"
                 />
                 <p className={hintClass}>
@@ -2609,9 +2669,30 @@ export function ApplyForm({
             </section>
           ) : null}
 
+          {selfIdForm ? (
+            <SelfIdentificationFields
+              form={selfIdForm}
+              companyName={companyName}
+              errors={{ ...(state.selfIdErrors ?? {}), ...selfIdErrors }}
+              onChange={(field) =>
+                setSelfIdErrors((current) => {
+                  if (!(field in current)) return current;
+                  const next = { ...current };
+                  delete next[field];
+                  return next;
+                })
+              }
+              flat={true}
+              cardClassName={""}
+              inputClassName={input}
+            />
+          ) : null}
+
+          <HiringNotices notices={notices} />
+
           {captchaSiteKey ? (
             <div className="flex justify-center">
-              <CaptchaWidget provider={captchaProvider} siteKey={captchaSiteKey} />
+              <CaptchaWidget provider={captchaProvider} siteKey={captchaSiteKey} resetKey={captchaResetKey} />
             </div>
           ) : null}
 
@@ -2624,7 +2705,11 @@ export function ApplyForm({
               privacyPolicyUrl={privacyPolicyUrl}
               error={consentError}
             />
-          ) : null}
+          ) : (
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              {t("consent.notice")}
+            </p>
+          )}
 
           <button
             type="submit"
@@ -2845,6 +2930,7 @@ export function ApplyForm({
                   autoComplete="tel"
                   value={fields.phone}
                   onChange={(v) => updateField("phone", v)}
+                  defaultCountry={phoneCountry}
                   className="mt-1.5"
                 />
                 <p className={hintClass}>
@@ -3257,9 +3343,30 @@ export function ApplyForm({
             </section>
           ) : null}
 
+          {selfIdForm ? (
+            <SelfIdentificationFields
+              form={selfIdForm}
+              companyName={companyName}
+              errors={{ ...(state.selfIdErrors ?? {}), ...selfIdErrors }}
+              onChange={(field) =>
+                setSelfIdErrors((current) => {
+                  if (!(field in current)) return current;
+                  const next = { ...current };
+                  delete next[field];
+                  return next;
+                })
+              }
+              flat={false}
+              cardClassName={card}
+              inputClassName={input}
+            />
+          ) : null}
+
+          <HiringNotices notices={notices} />
+
           {captchaSiteKey ? (
             <div className="flex justify-center">
-              <CaptchaWidget provider={captchaProvider} siteKey={captchaSiteKey} />
+              <CaptchaWidget provider={captchaProvider} siteKey={captchaSiteKey} resetKey={captchaResetKey} />
             </div>
           ) : null}
 
@@ -3272,7 +3379,11 @@ export function ApplyForm({
               privacyPolicyUrl={privacyPolicyUrl}
               error={consentError}
             />
-          ) : null}
+          ) : (
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              {t("consent.notice")}
+            </p>
+          )}
 
           <Button
             type="submit"

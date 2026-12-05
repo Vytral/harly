@@ -2,11 +2,8 @@ import type { ApplicationOutcome } from "@harly/db/stage-kind";
 import { useTranslations } from "next-intl";
 
 import { Badge } from "@/components/ui/badge";
-import {
-  isApplicationOutcome,
-  outcomeLabel,
-  type StageTone,
-} from "@/lib/stage-visuals";
+import { useApplicationStatusLabel } from "@/features/pipeline/use-labels";
+import { isApplicationOutcome, type StageTone } from "@/lib/stage-visuals";
 
 type BadgeVariant = React.ComponentProps<typeof Badge>["variant"];
 
@@ -36,12 +33,23 @@ export function toneBadgeVariant(tone: StageTone): BadgeVariant {
   return toneVariant[tone];
 }
 
-export function ApplicationStatusBadge({ status }: { status: string }) {
+export function ApplicationStatusBadge({
+  status,
+  className,
+}: {
+  status: string;
+  className?: string;
+  /** Accepted for callers that ask for the active chip; active always shows here. */
+  showActive?: boolean;
+}) {
+  const label = useApplicationStatusLabel();
   if (!isApplicationOutcome(status)) {
-    return <Badge variant="neutral">{status}</Badge>;
+    return <Badge variant="neutral" className={className}>{status}</Badge>;
   }
   return (
-    <Badge variant={applicationStatusVariant[status]}>{outcomeLabel(status)}</Badge>
+    <Badge variant={applicationStatusVariant[status]} className={className}>
+      {label(status)}
+    </Badge>
   );
 }
 

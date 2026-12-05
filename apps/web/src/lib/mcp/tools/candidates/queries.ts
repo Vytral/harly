@@ -20,6 +20,8 @@ import {
 } from "@harly/db";
 
 import { candidateScopeSql, jobScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
+import { scorecardVisibilitySql } from "@/features/scorecards/visibility";
+import type { Permission } from "@/features/workspaces/permissions";
 
 // Read queries that have no equivalent in the dashboard data layer. They apply
 // the same role scope (jobScopeSql / candidateScopeSql) the dashboard does.
@@ -104,6 +106,7 @@ export async function searchApplications(actor: WorkspaceSearchActor, filters: A
       stageKind: jobStages.kind,
       status: applications.status,
       source: applications.source,
+      ownerId: applications.ownerId,
       appliedAt: applications.appliedAt,
       updatedAt: applications.updatedAt,
       score: aiEvaluations.score,
@@ -291,8 +294,17 @@ export async function tagsForCandidate(workspaceId: string, candidateId: string)
     .orderBy(asc(candidateTags.label));
 }
 
-/** Side-by-side facts for 2..5 applications. Callers pass only applications the actor may see. */
-export async function compareApplications(workspaceId: string, applicationIds: readonly string[]) {
+/**
+ * Side-by-side facts for 2..5 applications. Callers pass only applications the
+ * viewer may see. Scorecard rating counts follow blind feedback: until the
+ * viewer has submitted their own, other people's ratings are not counted.
+ */
+export async function compareApplications(
+  viewer: { workspaceId: string; userId: string; permissions: readonly Permission[] },
+  applicationIds: readonly string[],
+) {
+  const workspaceId = viewer.workspaceId;
+  const visibility = await scorecardVisibilitySql(viewer);
   const rows = await db
     .select({
       applicationId: applications.id,
@@ -326,7 +338,13 @@ export async function compareApplications(workspaceId: string, applicationIds: r
   const ratings = await db
     .select({ applicationId: scorecards.applicationId, rating: scorecards.rating, total: count() })
     .from(scorecards)
-    .where(and(eq(scorecards.workspaceId, workspaceId), inArray(scorecards.applicationId, [...applicationIds])))
+    .where(
+      and(
+        eq(scorecards.workspaceId, workspaceId),
+        inArray(scorecards.applicationId, [...applicationIds]),
+        visibility,
+      ),
+    )
     .groupBy(scorecards.applicationId, scorecards.rating);
 
   return { rows, ratings };

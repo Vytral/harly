@@ -9,14 +9,15 @@ import { toast } from "@/lib/notification-island/toast";
 import { copyText } from "@/lib/utils";
 
 import { authClient } from "@harly/auth/client";
-import { SectionHeader, StatusPill } from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
 import {
-  DeviceMobileDuotoneIcon,
   CheckIcon,
-  SpinnerIcon,
   CopyIcon,
-  DownloadDuotoneIcon,
-} from "@/components/ui/icons/phosphor";
+  DownloadIcon,
+  LoaderCircleIcon,
+  SmartphoneIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -120,11 +121,11 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={DeviceMobileDuotoneIcon}
+        icon={SmartphoneIcon}
         title={t("title")}
         description={t("description")}
         badge={
-          <StatusPill tone={enabled ? "on" : "off"}>
+          <StatusPill tone={enabled ? "success" : "neutral"}>
             {enabled ? t("enabled") : t("disabled")}
           </StatusPill>
         }
@@ -178,7 +179,7 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
                   onClick={handleEnable}
                   disabled={!password || isPending}
                 >
-                  {isPending && <SpinnerIcon className="mr-1.5 size-3.5" />}
+                  {isPending && <LoaderCircleIcon className="mr-1.5 size-3.5 animate-spin" />}
                   {t("continue")}
                 </Button>
                 <Button variant="ghost" size="sm" onClick={reset}>
@@ -239,7 +240,7 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
                       className="h-7 text-xs"
                       onClick={downloadBackupCodes}
                     >
-                      <DownloadDuotoneIcon className="mr-1 size-3" />
+                      <DownloadIcon className="mr-1 size-3" />
                       {t("download")}
                     </Button>
                   </div>
@@ -270,7 +271,7 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
                     onClick={handleVerify}
                     disabled={otp.length !== 6 || isPending}
                   >
-                    {isPending && <SpinnerIcon className="mr-1.5 size-3.5" />}
+                    {isPending && <LoaderCircleIcon className="mr-1.5 size-3.5 animate-spin" />}
                     {t("verifyAndEnable")}
                   </Button>
                 </div>
@@ -289,10 +290,10 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={motionSafe.transition({ duration: duration.base, ease: easing.easeOut })}
-            className="flex items-start gap-3 rounded-xl border border-pine/20 bg-sage/10 p-4"
+            className="flex items-start gap-3 rounded-xl border border-near-ink/20 bg-sage-wash/10 p-4"
           >
-            <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-pine/15">
-              <CheckIcon className="size-3 text-pine" />
+            <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-near-ink/15">
+              <CheckIcon className="size-3 text-near-ink" />
             </span>
             <div className="space-y-1">
               <p className="text-sm font-medium">{t("activeTitle")}</p>
@@ -334,7 +335,7 @@ export function TwoFactorCard({ enabled }: { enabled: boolean }) {
                   onClick={handleDisable}
                   disabled={!password || isPending}
                 >
-                  {isPending && <SpinnerIcon className="mr-1.5 size-3.5" />}
+                  {isPending && <LoaderCircleIcon className="mr-1.5 size-3.5 animate-spin" />}
                   {t("disable2fa")}
                 </Button>
                 <Button variant="ghost" size="sm" onClick={reset}>

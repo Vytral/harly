@@ -1,6 +1,6 @@
 {
   "name": "@harly/cli",
-  "version": "0.7.2",
+  "version": "0.8.0",
   "private": false,
   "type": "module",
   "description": "Official CLI for self-hosted Harly deployments.",
@@ -50,12 +50,12 @@
     "pack:check": "pnpm build && npm pack --dry-run"
   },
   "devDependencies": {
-    "@types/node": "^22",
+    "@types/node": "^22.20.7",
     "esbuild": "^0.28.2",
     "typescript": "^6.0.3"
   },
   "dependencies": {
-    "@clack/prompts": "^1.7.0",
+    "@clack/prompts": "^1.9.0",
     "picocolors": "^1.1.1"
   }
 }

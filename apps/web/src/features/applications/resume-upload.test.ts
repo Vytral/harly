@@ -68,4 +68,37 @@ describe("verifyResumeUpload", () => {
     ).resolves.toBeNull();
     expect(mocks.read).not.toHaveBeenCalled();
   });
+
+  describe("zip packages", () => {
+    const key = "workspaces/workspace_1/resumes/upload/cv.docx";
+    const input = { workspaceId: "workspace_1", key, fileName: "cv.docx" };
+
+    function zipWith(...names: string[]) {
+      return Buffer.concat([
+        Buffer.from("PK\u0003\u0004"),
+        ...names.map((name) => Buffer.from(`\u0000\u0000${name}\u0000`, "latin1")),
+      ]);
+    }
+
+    it("accepts a real Word package", async () => {
+      mocks.read.mockResolvedValue(zipWith("[Content_Types].xml", "word/document.xml"));
+
+      await expect(verifyResumeUpload(input)).resolves.toMatchObject({
+        fileType:
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      });
+    });
+
+    it("rejects an arbitrary zip renamed to .docx", async () => {
+      mocks.read.mockResolvedValue(zipWith("notes.txt", "photos/cat.png"));
+
+      await expect(verifyResumeUpload(input)).resolves.toBeNull();
+    });
+
+    it("rejects an Office package that is not a Word document", async () => {
+      mocks.read.mockResolvedValue(zipWith("[Content_Types].xml", "xl/workbook.xml"));
+
+      await expect(verifyResumeUpload(input)).resolves.toBeNull();
+    });
+  });
 });

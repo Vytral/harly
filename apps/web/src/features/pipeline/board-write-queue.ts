@@ -2,6 +2,7 @@ import { toast } from "sonner";
 
 import {
   bulkMoveApplications,
+  emailCandidateStageUpdate,
   moveApplicationInPipeline,
   updateApplicationStatus,
 } from "@/features/pipeline/actions";
@@ -58,6 +59,8 @@ export async function runBoardWrite(operation: BoardOperation): Promise<WriteOut
           toStageId: operation.toStageId,
           workspaceId: operation.workspaceId,
           orderedApplicationIds: operation.orderedApplicationIds,
+          // A board move is quiet; the toast offers the email afterwards.
+          notifyCandidate: false,
         }),
       );
     }
@@ -78,6 +81,7 @@ export async function runBoardWrite(operation: BoardOperation): Promise<WriteOut
         applicationIds: operation.applicationIds,
         toStageId: operation.toStageId,
         workspaceId: operation.workspaceId,
+        notifyCandidate: operation.notifyCandidate ?? false,
       }),
     );
   } catch (error) {
@@ -90,7 +94,28 @@ export async function runBoardWrite(operation: BoardOperation): Promise<WriteOut
 
 /** Shows one settlement toast; used by a mounted board or, when none is, the queue. */
 export function showSettledToast(item: SettledToast) {
-  if (item.tone === "success") toast.success(item.message);
+  if (item.tone === "moved") {
+    const { emailAction } = item;
+    toast.message(item.message, {
+      duration: 10_000,
+      action: {
+        label: emailAction.label,
+        onClick: () => {
+          void emailCandidateStageUpdate({
+            workspaceId: emailAction.workspaceId,
+            applicationId: emailAction.applicationId,
+            stageId: emailAction.stageId,
+          })
+            .then((result) => {
+              if (!result.success) toast.error(result.error ?? emailAction.failedMessage);
+              else if (result.emailWarning) toast.warning(result.emailWarning);
+              else toast.success(emailAction.sentMessage);
+            })
+            .catch(() => toast.error(emailAction.failedMessage));
+        },
+      },
+    });
+  } else if (item.tone === "success") toast.success(item.message);
   else if (item.tone === "warning") toast.warning(item.message);
   else toast.error(item.message);
 }

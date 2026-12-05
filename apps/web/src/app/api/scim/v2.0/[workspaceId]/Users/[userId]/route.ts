@@ -3,6 +3,7 @@ import {
   deactivateScimUser,
   getScimUser,
   parseScimBoolean,
+  pickScimPatchFields,
   ScimError,
   upsertScimUser,
   type ScimUserInput,
@@ -69,7 +70,7 @@ async function patchUser(request: NextRequest, workspaceId: string, userId: stri
     else if (path === "region") input.region = String(operation.value ?? "");
     else if (path === "team") input.team = String(operation.value ?? "");
     else if (!path && operation.value && typeof operation.value === "object") {
-      Object.assign(input, operation.value);
+      Object.assign(input, pickScimPatchFields(operation.value));
       if ("active" in operation.value) {
         input.active = parseScimBoolean((operation.value as { active?: unknown }).active);
       }

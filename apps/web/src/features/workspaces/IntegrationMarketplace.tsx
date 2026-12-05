@@ -3,14 +3,15 @@ import type { Route } from "next";
 import type { ComponentType } from "react";
 import { getTranslations } from "next-intl/server";
 
-import { AlertTriangle } from "lucide-react";
-
 import {
+  AlertTriangle,
   ArrowUpRightIcon,
   CheckIcon,
   PlusIcon,
-} from "@/components/ui/icons/phosphor";
+} from "lucide-react";
+
 import { cn } from "@/lib/utils";
+import { BrandTile } from "@/components/ui/brand-tile";
 
 type Logo = ComponentType<{ className?: string }>;
 
@@ -20,7 +21,7 @@ export type MarketplaceIntegration = {
   description: string;
   logo: Logo;
   logoClassName?: string;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   href?: string;
   /**
    * `attention` = connected but degraded or erroring; `reconnect` = the stored
@@ -66,8 +67,8 @@ function RowIndicator({
     <span
       className={cn(
         "flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors group-hover:bg-accent group-hover:text-foreground",
-        connected && "text-pine group-hover:text-pine",
-        issue && "text-clay group-hover:text-clay",
+        connected && "text-near-ink group-hover:text-near-ink",
+        issue && "text-warning-clay group-hover:text-warning-clay",
       )}
     >
       {connected ? (
@@ -98,14 +99,7 @@ function IntegrationRow({
 
   const inner = (
     <>
-      <span
-        className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-lg shadow-sm ring-1 ring-black/5 dark:ring-white/10",
-          integration.tileClassName,
-        )}
-      >
-        <Logo className={cn("size-5", integration.logoClassName)} />
-      </span>
+      <BrandTile logo={Logo} logoClassName={integration.logoClassName} surface={integration.tileSurface} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className="truncate text-sm font-medium text-foreground">
@@ -115,14 +109,14 @@ function IntegrationRow({
             <span
               className={cn(
                 "shrink-0 text-[11px] font-medium",
-                connected ? "text-pine" : "text-clay",
+                connected ? "text-near-ink" : "text-warning-clay",
               )}
             >
               {stateLabel}
             </span>
           ) : null}
         </span>
-        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+        <span className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
           {integration.description}
         </span>
       </span>
@@ -134,7 +128,7 @@ function IntegrationRow({
   );
 
   const base =
-    "group flex min-w-0 items-center gap-3 border-t border-border/60 py-3.5 transition-colors sm:px-2";
+    "group flex min-w-0 items-center gap-3 border-t border-hairline py-3.5 transition-colors sm:px-2";
 
   if (interactive) {
     return (
@@ -143,7 +137,7 @@ function IntegrationRow({
         aria-label={labels.openIntegration(integration.name)}
         className={cn(
           base,
-          "rounded-lg hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none",
+          "rounded-lg hover:bg-pure-snow/70 focus-visible:bg-pure-snow/70 focus-visible:outline-none",
         )}
       >
         {inner}
@@ -176,10 +170,11 @@ export async function IntegrationMarketplace({
         <section key={group.label} aria-labelledby={`integration-${group.label}`}>
           <h3
             id={`integration-${group.label}`}
-            className="mb-3 text-sm font-semibold text-foreground"
+            className="mb-3 text-title font-semibold text-near-ink"
           >
             {group.label}
           </h3>
+          {/* Open rows on the canvas, two columns from tablet width up. */}
           <div className="grid gap-x-10 sm:grid-cols-2">
             {group.integrations.map((integration) => (
               <IntegrationRow

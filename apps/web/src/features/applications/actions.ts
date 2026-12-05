@@ -1,17 +1,20 @@
 "use server";
 
+import {
+  ATTRIBUTION_FIELD_PREFIX,
+  readAttribution,
+  resolveApplicationSource,
+} from "@/lib/application-attribution";
+import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { eq } from "drizzle-orm";
-import { getTranslations } from "@/i18n/server";
+import { getLocale, getTranslations } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { after } from "next/server";
 
 import { db, workspaceSettings } from "@harly/db";
 import { isDemoMode } from "@harly/config";
-import {
-  createPublicApplication,
-  DEFAULT_APPLICATION_CONSENT_TEXT,
-} from "@/features/applications/data";
+import { createPublicApplication } from "@/features/applications/data";
 import {
   CAPTCHA_RESPONSE_FIELDS,
   verifyCaptchaToken,
@@ -26,7 +29,6 @@ import {
   validateApplicationQuestionAnswers,
 } from "@/lib/validations/applications";
 import { getPublicJobApplicationContext } from "@/features/applications/data";
-import { sendApplicationReceivedEmails } from "@/features/applications/notifications";
 import { storage } from "@/lib/storage";
 import { extractResumeText } from "@/lib/resume/extract-text";
 import {
@@ -36,16 +38,27 @@ import {
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { parseResumeWithAI } from "@/lib/ai/surfaces/parse-resume";
 import { getServerLogger } from "@/lib/logger";
+import { enforceApplyThrottles } from "@/features/applications/throttle";
+import {
+  SELF_ID_CONSENT_FIELD,
+  parseSelfIdAnswers,
+} from "@/features/compliance/self-id-form";
+import { recordSelfIdentification } from "@/features/compliance/self-id-store";
 
 const aiParseLogger = getServerLogger().child({ component: "public-ai-parse" });
 import {
   extractResumeAutofillFields,
   type ResumeAutofillFields,
 } from "@/features/applications/resume-autofill";
-import { runApplicationIntakeJobs } from "@/features/applications/intake-jobs";
 
 const PARSE_LIMIT = 5;
 const PARSE_WINDOW_MS = 60_000;
+/**
+ * Anonymous AI parses are paid for by the employer. Cap them per workspace per
+ * day; beyond the cap the free heuristic parser is used instead.
+ */
+const PUBLIC_AI_PARSE_DAILY_CAP = 300;
+const PUBLIC_AI_PARSE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export type ParseResumeResult =
   | { ok: true; fields: ResumeAutofillFields }
@@ -125,6 +138,18 @@ export async function parseResumeAction(input: {
     aiConfig = isDemoMode() ? null : await getWorkspaceAiConfig(jobContext.workspaceId);
 
     if (aiConfig) {
+      try {
+        await enforceRateLimit(
+          `public:resume-parse-ai:${jobContext.workspaceId}`,
+          { limit: PUBLIC_AI_PARSE_DAILY_CAP, windowMs: PUBLIC_AI_PARSE_WINDOW_MS },
+        );
+      } catch {
+        // Over the daily budget: degrade to the heuristic parser, not an error.
+        aiConfig = null;
+      }
+    }
+
+    if (aiConfig) {
       const startedAt = Date.now();
       let ok = false;
       try {
@@ -173,6 +198,8 @@ export type ApplyJobActionState = {
   questionErrors?: Record<string, string[]>;
   educationErrors?: Record<string, Record<string, string[]>>;
   experienceErrors?: Record<string, Record<string, string[]>>;
+  /** Voluntary self-identification problem, keyed by form field. */
+  selfIdErrors?: Record<string, string[]>;
 };
 
 function parseEntryArray<T>(
@@ -243,7 +270,7 @@ export async function submitApplicationAction(
 ): Promise<ApplyJobActionState> {
   const t = await getTranslations("server.applications.actions");
   const tValidation = await getTranslations("server.applications.validation");
-  const jobContext = await getPublicJobApplicationContext(input);
+  const jobContext = await getPublicJobApplicationContext({ ...input, locale: await getLocale() });
 
   if (!jobContext) {
     return {
@@ -286,19 +313,6 @@ export async function submitApplicationAction(
 
   if (isHoneypotTripped(formData.get(HONEYPOT_FIELD))) {
     return { status: "error", message: t("botVerificationFailed") };
-  }
-
-  const captchaValid = await verifyCaptchaToken(
-    captchaToken,
-    jobContext.workspaceId,
-    remoteIp,
-    true,
-  );
-  if (!captchaValid) {
-    return {
-      status: "error",
-      message: t("botVerificationFailed"),
-    };
   }
 
   const applicationFormSchema = createApplicationFormSchema(
@@ -384,16 +398,26 @@ export async function submitApplicationAction(
     };
   }
 
-  const consentGiven = formData.get("consentGiven") === "true";
+  // Voluntary self-identification: stored apart from the application, and only
+  // read here so a bad answer is reported before anything is created.
+  const selfId = jobContext.selfIdForm
+    ? parseSelfIdAnswers(jobContext.selfIdForm, (field) => formData.get(field))
+    : null;
+  if (selfId && !selfId.ok) {
+    return {
+      status: "error",
+      message: t("reviewFields"),
+      selfIdErrors: {
+        [selfId.field ?? SELF_ID_CONSENT_FIELD]: [
+          selfId.error === "consentRequired" ? t("selfId.consentRequired") : t("selfId.invalidAnswer"),
+        ],
+      },
+    };
+  }
 
-  // Resolve the wording on the server, rather than trusting a browser value.
-  let consentText = DEFAULT_APPLICATION_CONSENT_TEXT;
+  const consentGiven = formData.get("consentGiven") === "true";
   const [settings] = await db
-    .select({
-      consentCheckboxText: workspaceSettings.consentCheckboxText,
-      legalConfigured: workspaceSettings.legalConfigured,
-      legalPages: workspaceSettings.legalPages,
-    })
+    .select({ legalConfigured: workspaceSettings.legalConfigured })
     .from(workspaceSettings)
     .where(eq(workspaceSettings.organizationId, jobContext.workspaceId))
     .limit(1);
@@ -403,41 +427,81 @@ export async function submitApplicationAction(
       message: t("failures.consentRequired"),
     };
   }
-  if (settings?.consentCheckboxText) {
-    consentText = settings.consentCheckboxText;
+
+  // The challenge is checked last. A CAPTCHA token works once, so spending it
+  // before the form was validated would leave the candidate with a dead
+  // widget after fixing a typo. (The form resets the widget after any error.)
+  const captchaValid = await verifyCaptchaToken(
+    captchaToken,
+    jobContext.workspaceId,
+    remoteIp,
+    true,
+  );
+  if (!captchaValid) {
+    return {
+      status: "error",
+      message: t("botVerificationFailed"),
+    };
+  }
+
+  // After the challenge, so only a verified caller spends the per-address and
+  // per-job budgets: the confirmation email must not be sprayable at arbitrary
+  // addresses, and one posting cannot be flooded.
+  try {
+    await enforceApplyThrottles(
+      jobContext.workspaceId,
+      input.jobSlug,
+      parsed.data.email,
+    );
+  } catch {
+    return { status: "error", message: t("tooManyAttempts") };
   }
 
   try {
+    // Where the candidate came from (tracking parameters and referrer carried
+    // by the job page's Apply link); unknown values keep "public_form".
+    const attribution = readAttribution((name) => formData.get(name), {
+      prefix: ATTRIBUTION_FIELD_PREFIX,
+      siteHost: getHarlyPublicOrigin(),
+    });
     const result = await createPublicApplication(input, parsed.data, {
-      consent: consentGiven
-        ? {
-            consentText,
-            ipAddress: remoteIp,
-            userAgent: requestHeaders.get("user-agent") ?? null,
-          }
-        : null,
+      channel: "public_form",
+      source: resolveApplicationSource(attribution),
+      attribution,
+      consent: {
+        given: consentGiven,
+        ipAddress: remoteIp,
+        userAgent: requestHeaders.get("user-agent") ?? null,
+      },
+      locale: await getLocale(),
     });
 
-    if (!result.ok) {
+    // An email that already applied (or cannot be used) gets the same answer as
+    // a first application, so the form cannot be used to test who has applied.
+    const indistinguishable =
+      !result.ok &&
+      (result.code === "alreadyApplied" || result.code === "duplicateApplication");
+    if (!result.ok && !indistinguishable) {
       return {
         status: "error",
         message: t(`failures.${result.code}`),
       };
     }
 
-    // The helper awaits durable outbox inserts before returning. Keep this
-    // awaited so serverless runtimes cannot finish the response first.
-    await sendApplicationReceivedEmails(result.email);
-
-    // Run opted-in AI automations after the response without risking a dropped
-    // fire-and-forget promise in serverless runtimes.
-    after(async () => {
-      await runApplicationIntakeJobs({
-        applicationId: result.applicationId,
-        candidateId: result.candidateId,
-        workspaceId: jobContext.workspaceId,
-      });
-    });
+    if (result.ok && selfId?.ok && selfId.demographics) {
+      try {
+        await recordSelfIdentification({
+          workspaceId: jobContext.workspaceId,
+          candidateId: result.candidateId,
+          demographics: selfId.demographics,
+        });
+      } catch (error) {
+        // The application is in; losing the optional answers must not fail it.
+        getServerLogger()
+          .child({ component: "public-apply" })
+          .error({ err: error }, "Could not store voluntary self-identification");
+      }
+    }
 
     revalidatePath("/dashboard/candidates");
     return {

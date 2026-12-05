@@ -1,6 +1,7 @@
 import { Download, Trash2 } from "lucide-react";
 
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
+import { dsarTone, TONE_DOT_CLASS } from "@/lib/status-tone";
 
 /**
  * Single source of truth for DSAR (Data Subject Access Request) status and
@@ -18,31 +19,12 @@ export type DsarType = "export" | "erasure";
 
 // Labels are translated at render time from `labels.workspaces.dsar`
 // (status.<status>, type.<type>) so the maps stay locale-free.
-export const DSAR_STATUS_META: Record<
-  DsarStatus,
-  { tone: StatusPillTone; accentClassName: string }
-> = {
-  pending: {
-    tone: "warning",
-    accentClassName: "bg-clay",
-  },
-  processing: {
-    tone: "info",
-    accentClassName: "bg-slate-info",
-  },
-  blocked: {
-    tone: "warning",
-    accentClassName: "bg-clay",
-  },
-  completed: {
-    tone: "success",
-    accentClassName: "bg-lime",
-  },
-  denied: {
-    tone: "danger",
-    accentClassName: "bg-destructive",
-  },
-};
+export const DSAR_STATUS_META = Object.fromEntries(
+  (["pending", "processing", "blocked", "completed", "denied"] as const).map((status) => [
+    status,
+    { tone: dsarTone(status), accentClassName: TONE_DOT_CLASS[dsarTone(status)] },
+  ]),
+) as Record<DsarStatus, { tone: StatusPillTone; accentClassName: string }>;
 
 export const DSAR_TYPE_META: Record<
   DsarType,
@@ -50,7 +32,7 @@ export const DSAR_TYPE_META: Record<
 > = {
   export: {
     icon: Download,
-    className: "bg-slate-info/10 text-slate-info",
+    className: "bg-status-quiet-ink/10 text-status-quiet-ink",
   },
   erasure: {
     icon: Trash2,

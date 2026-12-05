@@ -206,7 +206,7 @@ describe.skipIf(!runPipelineIntegration)("reject with reason and email control",
     expect(preview?.body).toContain("we've decided to move forward with other candidates");
   });
 
-  it("keeps legacy callers working: default reason Other, email with the active template", async () => {
+  it("refuses a rejection that carries no reason or email decision", async () => {
     const { applicationId } = await fx.addApplication({ stageId: fx.stages.screening!.id });
 
     const result = await updateApplicationStatus({
@@ -215,11 +215,9 @@ describe.skipIf(!runPipelineIntegration)("reject with reason and email control",
       status: "rejected",
     });
 
-    expect(result.success).toBe(true);
-    expect((await applicationOf(applicationId)).rejectionReasonCode).toBe("other");
-    const emails = lastEmails();
-    expect(emails).toHaveLength(1);
-    expect(emails[0]).not.toHaveProperty("templateId");
+    expect(result).toMatchObject({ success: false, code: "invalid" });
+    expect((await applicationOf(applicationId)).status).toBe("active");
+    expect(lastEmails()).toHaveLength(0);
   });
 
   it("refuses unknown or archived reasons and leaves the application untouched", async () => {
@@ -240,7 +238,7 @@ describe.skipIf(!runPipelineIntegration)("reject with reason and email control",
         reasonCode,
         sendEmail: true,
       });
-      expect(result).toEqual({ success: false, error: "Choose a valid rejection reason." });
+      expect(result).toMatchObject({ success: false, error: "Choose a valid rejection reason." });
     }
     expect((await applicationOf(applicationId)).status).toBe("active");
     expect(sent.calls).toHaveLength(0);

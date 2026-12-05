@@ -34,6 +34,7 @@ export const GET = withApi(
     const limit = q.limit ?? parseLimit(null);
     const rows = await listTasksForApi({
       workspaceId: auth.workspaceId,
+      viewer: auth.access,
       cursor: decodeCursor(q.cursor ?? null),
       limit,
       ownerId: q.ownerId,

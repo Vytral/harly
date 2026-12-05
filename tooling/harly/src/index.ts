@@ -187,7 +187,7 @@ setQuiet(quiet);
 const interactive = Boolean(
   !json && !flags.has("--non-interactive") && process.stdin.isTTY && process.stdout.isTTY && !process.env.CI,
 );
-const cliVersion = "0.7.2";
+const cliVersion = "0.8.0";
 let jsonResultWritten = false;
 
 function humanOut(message: string): void {
@@ -439,7 +439,7 @@ async function usage(topic?: string): Promise<boolean> {
   return true;
 }
 
-function unwrapPrompt<T>(value: T | symbol): T {
+function unwrapPrompt<T>(value: T | typeof p.CANCEL_SYMBOL): T {
   if (!p.isCancel(value)) return value;
   p.cancel("Installation cancelled.");
   throw new CliError("Operation cancelled.", 2, "CANCELLED");
@@ -1381,9 +1381,13 @@ S3_SECRET_ACCESS_KEY=
 S3_ENDPOINT=
 S3_PUBLIC_URL=
 HARLY_ALLOW_PRIVATE_WEBHOOKS=false
+HARLY_ALLOW_PRIVATE_MAIL_HOSTS=false
 
 # Email (Resend). Without a key, outgoing email is skipped.
 RESEND_API_KEY=
+# Signing secret of a Resend webhook for email.bounced and email.complained,
+# posted to /api/webhooks/email-events/resend (optional).
+RESEND_WEBHOOK_SECRET=
 EMAIL_FROM=Harly <noreply@mail.example.com>
 
 # Sign-in and integrations (leave empty to disable)
@@ -1575,6 +1579,7 @@ async function init() {
             ]
           : []),
         "RESEND_API_KEY=",
+        "RESEND_WEBHOOK_SECRET=",
         "EMAIL_FROM=",
         `HARLY_APP_MEMORY=${resources.app}`,
         `HARLY_APP_NODE_OPTIONS=${resources.appNodeOptions}`,
@@ -2557,7 +2562,10 @@ async function backup(
     );
   const temp = await mkdtemp(path.join(os.tmpdir(), "harly-backup-"));
   const outputDirectory = path.join(directory, "backups");
-  await mkdir(outputDirectory, { recursive: true });
+  await mkdir(outputDirectory, { recursive: true, mode: 0o700 });
+  // An existing backups/ directory may have been created with looser
+  // permissions by an older CLI; archives hold database contents and .env.
+  await chmod(outputDirectory, 0o700);
   compose(directory, ["stop", "app", "scheduler"], { allowFailure: true });
   let written = false;
   try {
@@ -2607,19 +2615,35 @@ async function backup(
       outputDirectory,
       `${automatic ? AUTOMATIC_BACKUP_PREFIX : "harly-"}${new Date().toISOString().replace(/[:.]/g, "-")}.tar.gz`,
     );
-    run("tar", ["-czf", archive, "-C", temp, "."]);
+    // Create the archive owner-only from the start (umask 077) so it is never
+    // readable by other users, not even briefly before the chmod below.
+    const previousUmask = process.umask(0o077);
+    try {
+      run("tar", ["-czf", archive, "-C", temp, "."]);
+    } finally {
+      process.umask(previousUmask);
+    }
     await chmod(archive, 0o600);
     // A mode-0600 archive is the automatic local rollback point used before
     // updates. It is intentionally dependency-free, but not a replacement for
     // an off-host disaster-recovery backup.
     if (!encrypt) {
       written = true;
+      if (!automatic)
+        process.stderr.write(
+          "Warning: this backup is not encrypted and includes .env (database password, auth secret, API keys). Store it securely, or use --encrypt with AGE_RECIPIENT.\n",
+        );
       if (automatic) await pruneAutomaticBackups(directory);
       if (print) process.stdout.write(`${archive}\n`);
       return archive;
     }
     const encrypted = `${archive}.age`;
-    run("age", ["-r", recipient!, "-o", encrypted, archive]);
+    const encryptUmask = process.umask(0o077);
+    try {
+      run("age", ["-r", recipient!, "-o", encrypted, archive]);
+    } finally {
+      process.umask(encryptUmask);
+    }
     await chmod(encrypted, 0o600);
     await rm(archive, { force: true });
     written = true;

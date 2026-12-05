@@ -12,9 +12,13 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/server/api/auth", () => ({
+  requireOperation: vi.fn(),
   authenticateApiKey: mocks.authenticate,
   hasApiScope: (scopes: string[], scope: string) => scopes.includes(scope),
   getRequestRateLimit: vi.fn(() => null),
+}));
+vi.mock("@/features/workspaces/actor-access", () => ({
+  actorCanAccess: vi.fn(async () => true),
 }));
 
 vi.mock("@/server/api/actor", () => ({
@@ -38,6 +42,7 @@ vi.mock("@/features/pipeline/service", async (importOriginal) => ({
 
 import { ApiError } from "@harly/api";
 
+import { testApiAccess } from "@/test-support/api-access";
 import { GET, POST } from "./route";
 import { PATCH, DELETE } from "./[stageId]/route";
 import { POST as ARCHIVE } from "./[stageId]/archive/route";
@@ -68,6 +73,7 @@ function stageSummary(overrides: Record<string, unknown> = {}) {
     archivedAt: null,
     applicationCount: 4,
     emailConfig: { candidateUpdatesEnabled: true },
+    slaDays: null,
     createdAt: new Date("2026-01-10T14:00:00.000Z"),
     updatedAt: new Date("2026-01-10T14:00:00.000Z"),
     ...overrides,
@@ -81,6 +87,7 @@ function authWith(scopes: string[]) {
     createdById: "user-1",
     type: "secret",
     scopes,
+    access: testApiAccess(),
   });
 }
 

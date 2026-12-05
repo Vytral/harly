@@ -1,7 +1,9 @@
 import {
   convertToModelMessages,
-  stepCountIs,
+  createUIMessageStreamResponse,
+  isStepCount,
   streamText,
+  toUIMessageStream,
   validateUIMessages,
   type InferUITools,
   type UIMessage,
@@ -609,7 +611,7 @@ export async function POST(req: Request) {
     // Stable core first (cache breakpoint: Anthropic renders tools → system,
     // so this caches the tool definitions and the core together), per-turn
     // context (date, user, surface, mentions, routing hint) last.
-    system: [
+    instructions: [
       {
         role: "system",
         content: systemPrompt.core,
@@ -666,7 +668,7 @@ export async function POST(req: Request) {
     // resolution, compilation, branch simulation, and the confirmation card
     // in one turn. This remains a request budget; work past ~110s must use
     // the durable simulation job and continue next turn.
-    stopWhen: stepCountIs(
+    stopWhen: isStepCount(
       demo
         ? DEMO_CHAT_STEP_BUDGET
         : intent === "automation_build"
@@ -680,7 +682,7 @@ export async function POST(req: Request) {
         : MAX_CHAT_OUTPUT_TOKENS,
     abortSignal: req.signal,
     timeout: 110_000,
-    onStepFinish: ({ toolCalls }) => {
+    onStepEnd: ({ toolCalls }) => {
       for (const call of toolCalls ?? []) agentToolCalls.add(call.toolName);
     },
     onError: (event) => {
@@ -713,7 +715,7 @@ export async function POST(req: Request) {
 
   // Aggregate all tool-loop steps, not merely the final model call. Attach
   // without blocking streaming and tolerate cancellation/errors.
-  void Promise.resolve(result.totalUsage)
+  void Promise.resolve(result.usage)
     .then((usage) => {
       recordAiUsage({
         surface: "chat",
@@ -737,18 +739,14 @@ export async function POST(req: Request) {
     })
     .catch(() => {});
 
-  return result.toUIMessageStreamResponse({
+  const uiStream = toUIMessageStream({
+    stream: result.stream,
     originalMessages: messages,
     // Friendly, non-leaky message sent to the client if the stream fails
     // mid-flight (IA-05 / IA-11).
     onError: () =>
       "Harly AI is temporarily unavailable. Please try again in a moment.",
-    consumeSseStream: ({ stream }) => {
-      void consumeSseStream(stream).catch((error) => {
-        console.error("Failed to consume Harly AI SSE stream", error);
-      });
-    },
-    onFinish: async ({ messages: finalMessages }) => {
+    onEnd: async ({ messages: finalMessages }) => {
       recordHarlyAgentTrace({
         conversationId,
         workspaceId,
@@ -776,5 +774,13 @@ export async function POST(req: Request) {
       }
     },
   });
-}
 
+  return createUIMessageStreamResponse({
+    stream: uiStream,
+    consumeSseStream: ({ stream }) => {
+      void consumeSseStream(stream).catch((error) => {
+        console.error("Failed to consume Harly AI SSE stream", error);
+      });
+    },
+  });
+}

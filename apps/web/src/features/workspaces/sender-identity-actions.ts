@@ -16,6 +16,7 @@ import {
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { requireOwner } from "@/features/workspaces/permissions-server";
 import { provisionMemberSenderIdentity } from "@/features/workspaces/sender-identity";
+import { isSafeSenderDisplayName } from "@/lib/email/display-name";
 import { logAuditEvent } from "@/lib/audit-log";
 import { createLogger } from "@/lib/logger";
 
@@ -96,6 +97,9 @@ export async function updateMemberSenderIdentityAction(input: {
     }
 
     const displayName = input.displayName?.trim() || null;
+    if (displayName && (displayName.length > 100 || !isSafeSenderDisplayName(displayName))) {
+      return { success: false, error: t("invalidDisplayName") };
+    }
 
     await db
       .insert(memberSenderIdentity)

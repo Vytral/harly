@@ -49,7 +49,7 @@ export async function ReviewQueueList({ items }: { items: ReviewQueueItem[] }) {
                 </span>
               </span>
               <span className="hidden sm:block">
-                <StatusPill tone={item.stageKind === "interview" ? "info" : "neutral"} size="sm">
+                <StatusPill tone={item.action === "resumeReview" ? "neutral" : "info"} size="sm">
                   {tAction(item.action)}
                 </StatusPill>
               </span>

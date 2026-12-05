@@ -4,17 +4,21 @@ import Link from "next/link";
 import { eq, and, inArray, isNull } from "drizzle-orm";
 import type { Route } from "next";
 import { getTranslations } from "next-intl/server";
+import { enumLabels } from "@/lib/enum-labels";
 
 import {
   applications,
   candidates,
   db,
   jobs,
+  workspaceSettings,
 } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShell } from "@/features/portal/PortalShellServer";
 import { JobApplyForm } from "@/features/portal/JobApplyForm";
 import { normalizeJobApplicationConfig } from "@/features/jobs/config";
+import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
+import { resolveApplicationConsentText } from "@/features/applications/consent";
 import { RichBody } from "@/features/career-page/RichBody";
 import {
   MapPinIcon,
@@ -42,37 +46,21 @@ function formatSalary(
     v >= 1000
       ? t("salary.thousandAmount", { currency: cur, value: Math.round(v / 1000) })
       : t("salary.amount", { currency: cur, value: v });
-  const suffix = t(period === "monthly" ? "salary.perMonth" : "salary.perYear");
+  const suffix = t(
+    period === "monthly"
+      ? "salary.perMonth"
+      : period === "hourly"
+        ? "salary.perHour"
+        : "salary.perYear",
+  );
   if (min && max) return t("salary.range", { min: fmt(min), max: fmt(max), period: suffix });
   if (min) return t("salary.from", { amount: fmt(min), period: suffix });
   return t("salary.upTo", { amount: fmt(max!), period: suffix });
 }
 
-const WORKPLACE_KEYS: Record<string, "remote" | "hybrid" | "onsite"> = {
-  remote: "remote",
-  hybrid: "hybrid",
-  onsite: "onsite",
-};
-
-const EMPLOYMENT_KEYS: Record<string, "fullTime" | "partTime" | "contract" | "internship"> = {
-  full_time: "fullTime",
-  part_time: "partTime",
-  contract: "contract",
-  internship: "internship",
-};
-
-function workplaceLabel(t: PortalT, value: string): string {
-  const key = WORKPLACE_KEYS[value];
-  return key ? t(`workplaceOptions.${key}`) : value;
-}
-
-function employmentLabel(t: PortalT, value: string): string {
-  const key = EMPLOYMENT_KEYS[value];
-  return key ? t(`employmentOptions.${key}`) : value;
-}
-
 export default async function JobDetailPage({ params }: PageProps) {
   const t = await getTranslations("pages.portalJobDetail.page");
+  const labels = enumLabels(await getTranslations("labels.enums"));
   const { jobId } = await params;
   const cookieStore = await cookies();
   const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
@@ -101,13 +89,22 @@ export default async function JobDetailPage({ params }: PageProps) {
       and(
         eq(jobs.id, jobId),
         eq(jobs.workspaceId, session.workspaceId),
-        eq(jobs.status, "open"),
-        isNull(jobs.deletedAt),
+        publicJobVisibilityConditions(),
       ),
     )
     .limit(1);
 
   if (!job) redirect("/portal/jobs" as Route);
+
+  // The same privacy text the hosted form shows and records.
+  const [legal] = await db
+    .select({
+      legalConfigured: workspaceSettings.legalConfigured,
+      consentCheckboxText: workspaceSettings.consentCheckboxText,
+    })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, session.workspaceId))
+    .limit(1);
 
   const [existingApp] = await db
     .select({ id: applications.id })
@@ -175,10 +172,10 @@ export default async function JobDetailPage({ params }: PageProps) {
               </span>
             )}
             {job.workplaceType && (
-              <span>{workplaceLabel(t, job.workplaceType)}</span>
+              <span>{labels.workplaceType(job.workplaceType)}</span>
             )}
             {job.employmentType && (
-              <span>{employmentLabel(t, job.employmentType)}</span>
+              <span>{labels.employmentType(job.employmentType)}</span>
             )}
             {salary && (
               <span className="flex items-center gap-1">
@@ -209,7 +206,15 @@ export default async function JobDetailPage({ params }: PageProps) {
             </Link>
           </div>
         ) : (
-          <JobApplyForm jobId={job.id} questions={questions} />
+          <JobApplyForm
+            jobId={job.id}
+            questions={questions}
+            legalConfigured={legal?.legalConfigured === true}
+            consentText={resolveApplicationConsentText({
+              legalConfigured: legal?.legalConfigured,
+              consentCheckboxText: legal?.consentCheckboxText,
+            })}
+          />
         )}
       </div>
     </PortalShell>

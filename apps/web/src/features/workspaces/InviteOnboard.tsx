@@ -73,6 +73,9 @@ export function InviteOnboard({
         name: name.trim(),
         email,
         password,
+        // The emailed invitation id proves mailbox control; the server only
+        // allows invitation sign-up (and marks the email verified) with it.
+        fetchOptions: { headers: { "x-harly-invitation-id": invitationId } },
       });
       if (signUp.error) {
         setError(errorText(authErrorKey(signUp.error.code, "signupFailed")));
@@ -159,7 +162,7 @@ export function InviteOnboard({
           <p className="text-center text-xs text-muted-foreground">
             {t("useInvitedEmail", { email })}
           </p>
-          <div className="flex items-center gap-4 text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+          <div className="flex items-center gap-4 text-caption text-soft-ink">
             <div className="h-px flex-1 bg-border" />
             {t("orPassword")}
             <div className="h-px flex-1 bg-border" />

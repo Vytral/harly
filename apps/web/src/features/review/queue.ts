@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 
 import {
   applicationStageHistory,
@@ -9,6 +9,7 @@ import {
   candidates,
   db,
   effectiveStageKindSql,
+  interviewFeedbackRequests,
   interviews,
   jobs,
   jobStages,
@@ -57,9 +58,10 @@ export type ReviewQueueItem = {
   avatarFallbackSrcs: string[];
   job: string;
   stage: string;
-  stageKind: ReviewStageKind;
+  /** `other` for feedback a teammate requested on an application outside review stages. */
+  stageKind: ReviewStageKind | "other";
   /** Stable code for the work owed; the UI resolves its label. */
-  action: "interviewFeedback" | "resumeReview";
+  action: "interviewFeedback" | "resumeReview" | "requestedFeedback";
   /** Days since the application entered its current stage. */
   ageDays: number;
 };
@@ -77,7 +79,7 @@ type Options = { limit?: number };
 
 /** Active applications in review-type stages within the actor's scope. */
 const loadReviewStageRows = cache(async (actor: WorkspaceSearchActor) => {
-  const [rows, mine, gravatarEnabled] = await Promise.all([
+  const [rows, mine, owed, gravatarEnabled] = await Promise.all([
     db
       .select({
         applicationId: applications.id,
@@ -141,8 +143,45 @@ const loadReviewStageRows = cache(async (actor: WorkspaceSearchActor) => {
           eq(scorecards.authorId, actor.userId),
         ),
       ),
+    db
+      .select({
+        interviewId: interviewFeedbackRequests.interviewId,
+        requestedApplicationId: interviewFeedbackRequests.applicationId,
+        requestedAt: interviewFeedbackRequests.createdAt,
+        applicationId: interviews.applicationId,
+        scheduledAt: interviews.scheduledAt,
+        durationMins: interviews.durationMins,
+      })
+      .from(interviewFeedbackRequests)
+      .leftJoin(interviews, eq(interviews.id, interviewFeedbackRequests.interviewId))
+      .where(
+        and(
+          eq(interviewFeedbackRequests.workspaceId, actor.workspaceId),
+          eq(interviewFeedbackRequests.userId, actor.userId),
+          eq(interviewFeedbackRequests.status, "pending"),
+        ),
+      ),
     getWorkspaceGravatarEnabled(actor.workspaceId),
   ]);
+
+  // Oldest ended interview per application: how long the feedback has waited.
+  const owedSince = new Map<string, Date>();
+  // Feedback a teammate asked for, waiting since the request.
+  const requestedSince = new Map<string, Date>();
+  for (const request of owed) {
+    if (request.interviewId === null) {
+      if (!request.requestedApplicationId) continue;
+      const current = requestedSince.get(request.requestedApplicationId);
+      if (!current || request.requestedAt < current) {
+        requestedSince.set(request.requestedApplicationId, request.requestedAt);
+      }
+      continue;
+    }
+    if (!request.applicationId || !request.scheduledAt || request.durationMins === null) continue;
+    const endedAt = new Date(request.scheduledAt.getTime() + request.durationMins * 60_000);
+    const current = owedSince.get(request.applicationId);
+    if (!current || endedAt < current) owedSince.set(request.applicationId, endedAt);
+  }
 
   return {
     rows: rows.map((r) => ({
@@ -151,11 +190,91 @@ const loadReviewStageRows = cache(async (actor: WorkspaceSearchActor) => {
       kind: r.stageKind as ReviewStageKind,
       name: `${r.first} ${r.last}`,
       ageDays: daysSince(r.enteredAt ?? r.appliedAt),
+      owesInterviewFeedback: owedSince.has(r.applicationId),
+      owesRequestedFeedback: requestedSince.has(r.applicationId),
     })),
+    owedSince,
+    requestedSince,
     mine: indexMyScorecards(mine),
     gravatarEnabled,
   };
 });
+
+/**
+ * Applications I owe interview feedback on that are no longer in a review
+ * stage (the candidate moved on, or the interview stage was archived). They
+ * stay in my queue until I give the feedback.
+ */
+async function loadFeedbackOnlyItems(
+  actor: WorkspaceSearchActor,
+  owedSince: ReadonlyMap<string, Date>,
+  requestedSince: ReadonlyMap<string, Date>,
+  alreadyListed: ReadonlySet<string>,
+  gravatarEnabled: boolean,
+): Promise<ReviewQueueItem[]> {
+  const missing = [...new Set([...owedSince.keys(), ...requestedSince.keys()])].filter(
+    (id) => !alreadyListed.has(id),
+  );
+  if (missing.length === 0) return [];
+  const rows = await db
+    .select({
+      applicationId: applications.id,
+      candidateId: candidates.id,
+      first: candidates.firstName,
+      last: candidates.lastName,
+      email: candidates.email,
+      avatarUrl: candidates.avatarUrl,
+      githubUrl: candidates.githubUrl,
+      jobTitle: jobs.title,
+      stageName: jobStages.name,
+    })
+    .from(applications)
+    .innerJoin(
+      candidates,
+      and(
+        eq(candidates.workspaceId, actor.workspaceId),
+        eq(candidates.id, applications.candidateId),
+        isNull(candidates.deletedAt),
+      ),
+    )
+    .innerJoin(
+      jobs,
+      and(
+        eq(jobs.workspaceId, actor.workspaceId),
+        eq(jobs.id, applications.jobId),
+        isNull(jobs.deletedAt),
+      ),
+    )
+    .leftJoin(jobStages, eq(jobStages.id, applications.currentStageId))
+    .where(
+      and(
+        eq(applications.workspaceId, actor.workspaceId),
+        eq(applications.status, "active"),
+        inArray(applications.id, missing),
+        jobScopeSql(actor),
+      ),
+    );
+  return rows.map((r) => ({
+    applicationId: r.applicationId,
+    candidateId: r.candidateId,
+    name: `${r.first} ${r.last}`,
+    avatarUrl: r.avatarUrl,
+    avatarFallbackSrcs: candidateAvatarFallbackSrcs(r.email, r.githubUrl, { gravatarEnabled }),
+    job: r.jobTitle,
+    stage: r.stageName ?? "",
+    ...(owedSince.has(r.applicationId)
+      ? {
+          stageKind: "interview" as const,
+          action: "interviewFeedback" as const,
+          ageDays: daysSince(owedSince.get(r.applicationId)!),
+        }
+      : {
+          stageKind: "other" as const,
+          action: "requestedFeedback" as const,
+          ageDays: daysSince(requestedSince.get(r.applicationId)!),
+        }),
+  }));
+}
 
 const oldestFirst = (
   a: { ageDays: number; applicationId: string },
@@ -169,7 +288,7 @@ export async function getReviewQueue(
   if (!actorHasPermission(actor, "candidates:view")) {
     return { total: 0, waitingOverWeek: 0, items: [] };
   }
-  const { rows, mine, gravatarEnabled } = await loadReviewStageRows(actor);
+  const { rows, mine, owedSince, requestedSince, gravatarEnabled } = await loadReviewStageRows(actor);
 
   const pending = rows
     .filter((r) =>
@@ -180,13 +299,15 @@ export async function getReviewQueue(
           stageName: r.stageName,
           kind: r.kind,
           hasInterview: r.hasInterview,
+          owesInterviewFeedback: r.owesInterviewFeedback,
+          owesRequestedFeedback: r.owesRequestedFeedback,
         },
         mine,
       ),
     )
     .sort(oldestFirst);
 
-  const items: ReviewQueueItem[] = pending.slice(0, limit).map((r) => ({
+  const stageItems: ReviewQueueItem[] = pending.map((r) => ({
     applicationId: r.applicationId,
     candidateId: r.candidateId,
     name: r.name,
@@ -195,14 +316,36 @@ export async function getReviewQueue(
     job: r.jobTitle,
     stage: r.stageName,
     stageKind: r.kind,
-    action: r.kind === "interview" ? "interviewFeedback" : "resumeReview",
-    ageDays: r.ageDays,
+    action:
+      r.kind === "interview" && r.owesInterviewFeedback
+        ? "interviewFeedback"
+        : r.owesRequestedFeedback
+          ? "requestedFeedback"
+          : r.kind === "interview"
+            ? "interviewFeedback"
+            : "resumeReview",
+    // Feedback waits from the end of the interview (or from the request), not
+    // from the stage entry.
+    ageDays:
+      r.kind === "interview" && owedSince.has(r.applicationId)
+        ? daysSince(owedSince.get(r.applicationId)!)
+        : requestedSince.has(r.applicationId)
+          ? daysSince(requestedSince.get(r.applicationId)!)
+          : r.ageDays,
   }));
+  const feedbackOnly = await loadFeedbackOnlyItems(
+    actor,
+    owedSince,
+    requestedSince,
+    new Set(rows.map((r) => r.applicationId)),
+    gravatarEnabled,
+  );
+  const all = [...stageItems, ...feedbackOnly].sort(oldestFirst);
 
   return {
-    total: pending.length,
-    waitingOverWeek: pending.filter((r) => r.ageDays > WAITING_OVER_WEEK_DAYS).length,
-    items,
+    total: all.length,
+    waitingOverWeek: all.filter((r) => r.ageDays > WAITING_OVER_WEEK_DAYS).length,
+    items: all.slice(0, limit),
   };
 }
 

@@ -13,8 +13,9 @@ import {
 } from "@/lib/storage-validation";
 
 /**
- * Validation messages. Form actions pass the translator for the applicant's
- * language; the public API keeps the English default.
+ * Validation messages. Callers pass the translator for the career site's
+ * language (the request language on career pages, the workspace's career
+ * language in the public API); English is the default.
  */
 export type ValidationTranslate = (
   key: string,
@@ -25,17 +26,37 @@ const englishMessages: ValidationTranslate = translatorFor(
   "server.applications.validation",
 );
 
-const optionalText = z.preprocess(
-  (value) => {
-    if (typeof value !== "string") {
-      return undefined;
-    }
+/** Upper bounds for anonymous free-text input (public form and public API). */
+export const APPLICATION_TEXT_LIMITS = {
+  name: 100,
+  headline: 200,
+  phone: 40,
+  address: 300,
+  email: 254,
+  shortText: 300,
+  coverLetter: 10_000,
+  description: 10_000,
+  answer: 10_000,
+  maxAnswers: 100,
+  maxAnswerKeyLength: 100,
+} as const;
 
-    const trimmed = value.trim();
-    return trimmed.length > 0 ? trimmed : undefined;
-  },
-  z.string().optional(),
-);
+function optionalTextMax(max: number) {
+  return z.preprocess(
+    (value) => {
+      if (typeof value !== "string") {
+        return undefined;
+      }
+
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : undefined;
+    },
+    z.string().max(max).optional(),
+  );
+}
+
+const optionalText = optionalTextMax(APPLICATION_TEXT_LIMITS.shortText);
+const optionalLongText = optionalTextMax(APPLICATION_TEXT_LIMITS.description);
 
 function createOptionalHttpsUrl(t: ValidationTranslate) {
   return z.preprocess(
@@ -97,12 +118,12 @@ export function createCandidateEducationEntrySchema(
 ) {
   return z.object({
     id: z.string().trim().min(1),
-    school: z.string().trim().min(1, t("schoolRequired")),
+    school: z.string().trim().min(1, t("schoolRequired")).max(300),
     degree: optionalText,
     field: optionalText,
     startDate: createOptionalDateString(t),
     endDate: createOptionalDateString(t),
-    description: optionalText,
+    description: optionalLongText,
   });
 }
 
@@ -112,13 +133,13 @@ export function createCandidateExperienceEntrySchema(
   return z
     .object({
       id: z.string().trim().min(1),
-      company: z.string().trim().min(1, t("companyRequired")),
-      title: z.string().trim().min(1, t("jobTitleRequired")),
+      company: z.string().trim().min(1, t("companyRequired")).max(300),
+      title: z.string().trim().min(1, t("jobTitleRequired")).max(300),
       startDate: createOptionalDateString(t),
       endDate: createOptionalDateString(t),
       current: z.boolean().optional(),
       location: optionalText,
-      description: optionalText,
+      description: optionalLongText,
     })
     .transform((value) => ({
       ...value,
@@ -187,10 +208,14 @@ function createResumeFieldsSchema(
   };
 }
 
-function optionalOrRequiredText(required: boolean, message: string) {
+function optionalOrRequiredText(
+  required: boolean,
+  message: string,
+  max: number = APPLICATION_TEXT_LIMITS.shortText,
+) {
   return required
-    ? z.string().trim().min(1, message)
-    : optionalText;
+    ? z.string().trim().min(1, message).max(max)
+    : optionalTextMax(max);
 }
 
 function optionalOrRequiredHttpsUrl(
@@ -212,9 +237,10 @@ function textFieldForConfig(
   enabled: boolean,
   required: boolean,
   message: string,
+  max: number = APPLICATION_TEXT_LIMITS.shortText,
 ) {
   return enabled
-    ? optionalOrRequiredText(required, message)
+    ? optionalOrRequiredText(required, message, max)
     : z.any().optional().transform(() => undefined);
 }
 
@@ -256,22 +282,33 @@ export function createApplicationFormSchema(
   const experienceVisibility = profile.experience?.visibility ?? "optional";
 
   return z.object({
-    firstName: z.string().trim().min(1, t("firstNameRequired")),
-    lastName: z.string().trim().min(1, t("lastNameRequired")),
+    firstName: z
+      .string()
+      .trim()
+      .min(1, t("firstNameRequired"))
+      .max(APPLICATION_TEXT_LIMITS.name),
+    lastName: z
+      .string()
+      .trim()
+      .min(1, t("lastNameRequired"))
+      .max(APPLICATION_TEXT_LIMITS.name),
     email: z
       .string()
       .trim()
+      .max(APPLICATION_TEXT_LIMITS.email)
       .email(t("emailInvalid"))
       .transform((value) => value.toLowerCase()),
     phone: textFieldForConfig(
       isFieldEnabled(personal.phone),
       isFieldRequired(personal.phone),
       t("phoneRequired"),
+      APPLICATION_TEXT_LIMITS.phone,
     ),
     address: textFieldForConfig(
       isFieldEnabled(personal.address),
       isFieldRequired(personal.address),
       t("addressRequired"),
+      APPLICATION_TEXT_LIMITS.address,
     ),
     // Legacy client compatibility: older custom forms still submit `location`.
     // A disabled address field must not be accepted through the legacy alias.
@@ -279,11 +316,13 @@ export function createApplicationFormSchema(
       isFieldEnabled(personal.address),
       false,
       t("addressRequired"),
+      APPLICATION_TEXT_LIMITS.address,
     ),
     headline: textFieldForConfig(
       isFieldEnabled(personal.headline),
       isFieldRequired(personal.headline),
       t("headlineRequired"),
+      APPLICATION_TEXT_LIMITS.headline,
     ),
     photoUrl: httpsUrlFieldForConfig(
       isFieldEnabled(personal.photo),
@@ -313,6 +352,7 @@ export function createApplicationFormSchema(
       isFieldEnabled(details.coverLetter),
       isFieldRequired(details.coverLetter),
       t("coverLetterRequired"),
+      APPLICATION_TEXT_LIMITS.coverLetter,
     ),
     educationEntries: collectionFieldForConfig(
       educationVisibility,
@@ -329,7 +369,16 @@ export function createApplicationFormSchema(
       isFieldRequired(profile.resume),
       t,
     ),
-    questionAnswers: z.record(z.string(), z.string().max(10_000)).default({}),
+    questionAnswers: z
+      .record(
+        z.string().max(APPLICATION_TEXT_LIMITS.maxAnswerKeyLength),
+        z.string().max(APPLICATION_TEXT_LIMITS.answer),
+      )
+      .refine(
+        (value) => Object.keys(value).length <= APPLICATION_TEXT_LIMITS.maxAnswers,
+        { message: "Too many answers." },
+      )
+      .default({}),
     // Derived from the parsed resume; previously stripped by the schema.
     skills: z.preprocess(
       (value) =>

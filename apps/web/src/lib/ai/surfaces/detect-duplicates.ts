@@ -36,6 +36,7 @@ export type DuplicateCheckInput = {
 const SYSTEM_PROMPT =
   "You are a data deduplication expert reviewing candidate profiles. " +
   "For each suspect candidate, determine if they are likely the same person as the target. " +
+  "Every suspect already has the same full name as the target, which alone is weak evidence: keep a suspect only when headline, skills, email or other details point to the same person. " +
   "Return only matches with confidence 'high' (near-certain same person) or 'medium' (probable same person). " +
   "Omit suspects that are clearly different people. " +
   "`reason` should be a short phrase explaining the match signal (e.g. 'Same name and email domain', 'Identical skills and headline'). " +
@@ -72,7 +73,7 @@ export async function detectDuplicatesWithAI(
 
   const result = await generateText({
     model: getModel(config),
-    system: withOutputLanguage(SYSTEM_PROMPT, "the candidate records"),
+    instructions: withOutputLanguage(SYSTEM_PROMPT, "the candidate records"),
     prompt: `Check if any suspect is a duplicate of the target candidate.\n\n## Target\n${targetBlock}\n\n## Suspects\n${suspectsBlock}`,
     output: Output.object({
       schema: duplicateCandidateSchema,

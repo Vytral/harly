@@ -23,7 +23,6 @@ import {
   CaretRightIcon,
   CheckIcon,
   DownloadDuotoneIcon,
-  MagicWandDuotoneIcon,
   MegaphoneDuotoneIcon,
   PaletteDuotoneIcon,
   RobotDuotoneIcon,
@@ -85,7 +84,7 @@ export function OwnerOnboarding({
   const router = useRouter();
   const steps: OnboardingStepMeta[] = [
     ...(!initialOrg && !suggestedCompanyName ? [{key: "workspace", label: t("company"), desc: t("companyDesc"), icon: BuildingsIcon}] : []),
-    {key: "branding", label: t("branding"), desc: t("brandingDesc"), icon: MagicWandDuotoneIcon},
+    {key: "branding", label: t("branding"), desc: t("brandingDesc"), icon: PaletteDuotoneIcon},
     {key: "profile", label: t("you"), desc: t("youDesc"), icon: UserCircleIcon},
   ];
   const [step, setStep] = useState(0);
