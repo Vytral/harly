@@ -1,7 +1,8 @@
 import "server-only";
 
 import { cache } from "react";
-import { and, asc, count, desc, eq, exists, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, exists, gte, inArray, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
+import { getTranslations } from "@/i18n/server";
 
 import {
   applications,
@@ -9,8 +10,12 @@ import {
   db,
   effectiveStageKind,
   interviews,
+  jobApprovalRequests,
   jobs,
   jobStages,
+  offerApprovals,
+  offers,
+  sampleDataItems,
   tasks,
   user,
 } from "@harly/db";
@@ -21,6 +26,8 @@ import {
   getHiringKpis,
   getWorkspaceTimeZone,
 } from "@/features/reports/canonical";
+import { rankRiskJobs } from "./risk-order";
+import { notSampleRecordSql } from "@/features/reports/sample-records";
 import {
   allTimeWindow,
   dayLabel,
@@ -36,7 +43,10 @@ import {
   type WorkspaceSearchActor,
 } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
+import { getNoMovement } from "@/features/dashboard/no-movement";
 import { getNeedsScheduling, getReviewQueue } from "@/features/review/queue";
+import { interviewIsMineSql } from "@/features/interviews/data";
+import { interviewTypeLabel } from "@/features/interviews/shared";
 import type { Permission } from "@/features/workspaces/permissions";
 import { taskDueState } from "@/features/tasks/shared";
 import { daysSince } from "@/lib/date";
@@ -66,7 +76,9 @@ export type DashboardWidgetAccess = {
   /** Interview-stage candidates that still need an interview booked. */
   scheduling: boolean;
   pipeline: boolean;
-  /** Job descriptions awaiting this actor's approval. */
+  /** My applications past their stage's SLA. */
+  noMovement: boolean;
+  /** Job and offer approval requests waiting for this actor's decision. */
   approvals: boolean;
   tasks: boolean;
   /** Canonical hiring metrics are workspace-wide, so only unrestricted actors see them. */
@@ -81,26 +93,12 @@ export const getDashboardWidgetAccess = cache(async (): Promise<DashboardWidgetA
     todayInterviews: hasAnyPermission(actor, ["interviews:manage", "interviews:feedback"]),
     scheduling: has("candidates:view") && has("interviews:manage"),
     pipeline: has("candidates:view"),
-    approvals: has("jobs:approve"),
+    noMovement: has("candidates:view"),
+    approvals: has("jobs:approve") || has("offers:approve"),
     tasks: has("tasks:read"),
     performance: has("reports:read") && isUnrestrictedScope(actor.scope),
   };
 });
-
-function interviewTypeLabel(type: string): string {
-  switch (type) {
-    case "culture_fit":
-      return "Culture fit interview";
-    case "technical":
-      return "Technical interview";
-    case "onsite":
-      return "Onsite interview";
-    case "final":
-      return "Final interview";
-    default:
-      return "Screening call";
-  }
-}
 
 // ── Pipeline overview (one job, counts per stage) ──────────────────────────
 
@@ -117,7 +115,17 @@ export const getPipelineOverview = cache(async (jobId?: string) => {
     .where(
       and(
         eq(jobs.workspaceId, workspace.id),
-        eq(jobs.status, "open"),
+        or(
+          eq(jobs.status, "open"),
+          and(
+            eq(jobs.status, "draft"),
+            exists(db.select({ id: sampleDataItems.id }).from(sampleDataItems).where(and(
+              eq(sampleDataItems.workspaceId, workspace.id),
+              eq(sampleDataItems.entityType, "job"),
+              eq(sampleDataItems.entityId, jobs.id),
+            ))),
+          ),
+        ),
         isNull(jobs.deletedAt),
         jobScopeSql(actor),
       ),
@@ -227,18 +235,28 @@ export const getPipelineOverview = cache(async (jobId?: string) => {
 // ── Today's interviews ──────────────────────────────────────────────────────
 
 const TODAY_INTERVIEWS_SHOWN = 8;
+const UNCLOSED_INTERVIEWS_SHOWN = 4;
+/** Past interviews still waiting to be closed are looked for this far back. */
+const UNCLOSED_LOOKBACK_DAYS = 14;
 
 /**
- * Interviews on the workspace's local day. `total` counts every interview of
- * the day (the calendar lists the same set); `items` is the first few. `date`
+ * Interviews on the workspace's local day, canceled ones excluded. `total`
+ * counts every remaining interview of the day; `items` is the first few. `date`
  * is that local day as `YYYY-MM-DD`, ready for `/dashboard/calendars?date=`.
+ *
+ * Someone who can manage interviews sees the whole workspace; an interviewer
+ * (feedback permission only) sees the interviews they are on. `unclosed` lists
+ * interviews whose time passed without being completed, canceled or marked as
+ * a no-show, so the coordinator can close them.
  */
 export const getTodayInterviews = cache(async () => {
   const { organization: workspace } = await getWorkspaceContext();
   const actor = await widgetActor();
   if (!hasAnyPermission(actor, ["interviews:manage", "interviews:feedback"])) {
-    return { total: 0, items: [], date: null };
+    return { total: 0, items: [], date: null, mine: false, unclosed: { total: 0, items: [] } };
   }
+  const tl = await getTranslations("labels.interviews");
+  const mine = !actorHasPermission(actor, "interviews:manage");
   // "Today" is the workspace's local day, not the server's.
   const timeZone = await getWorkspaceTimeZone(workspace.id);
   const now = new Date();
@@ -246,63 +264,85 @@ export const getTodayInterviews = cache(async () => {
   const start = today.from;
   const end = today.to;
 
-  const rows = await db
-    .select({
-      id: interviews.id,
-      scheduledAt: interviews.scheduledAt,
-      type: interviews.type,
-      title: interviews.title,
-      candidateId: candidates.id,
-      first: candidates.firstName,
-      last: candidates.lastName,
-      jobTitle: jobs.title,
-      interviewer: user.name,
-      interviewerImage: user.image,
-      gcalEventId: interviews.gcalEventId,
-    })
-    .from(interviews)
-    .innerJoin(
-      candidates,
-      and(
-        eq(candidates.workspaceId, workspace.id),
-        eq(candidates.id, interviews.candidateId),
-        isNull(candidates.deletedAt),
-      ),
-    )
-    .innerJoin(
-      jobs,
-      and(
-        eq(jobs.workspaceId, workspace.id),
-        eq(jobs.id, interviews.jobId),
-        isNull(jobs.deletedAt),
-      ),
-    )
-    .leftJoin(user, eq(user.id, interviews.interviewerId))
-    .where(
-      and(
-        eq(interviews.workspaceId, workspace.id),
-        gte(interviews.scheduledAt, start),
-        lt(interviews.scheduledAt, end),
-        jobScopeSql(actor),
-      ),
-    )
-    .orderBy(asc(interviews.scheduledAt));
+  const select = {
+    id: interviews.id,
+    scheduledAt: interviews.scheduledAt,
+    type: interviews.type,
+    title: interviews.title,
+    candidateId: candidates.id,
+    first: candidates.firstName,
+    last: candidates.lastName,
+    jobTitle: jobs.title,
+    interviewer: user.name,
+    interviewerImage: user.image,
+    gcalEventId: interviews.gcalEventId,
+  };
+  const base = (where: (SQL | undefined)[]) =>
+    db
+      .select(select)
+      .from(interviews)
+      .innerJoin(
+        candidates,
+        and(
+          eq(candidates.workspaceId, workspace.id),
+          eq(candidates.id, interviews.candidateId),
+          isNull(candidates.deletedAt),
+        ),
+      )
+      .innerJoin(
+        jobs,
+        and(
+          eq(jobs.workspaceId, workspace.id),
+          eq(jobs.id, interviews.jobId),
+          isNull(jobs.deletedAt),
+        ),
+      )
+      .leftJoin(user, eq(user.id, interviews.interviewerId))
+      .where(
+        and(
+          eq(interviews.workspaceId, workspace.id),
+          jobScopeSql(actor),
+          mine ? interviewIsMineSql(actor.userId) : undefined,
+          ...where,
+        ),
+      );
+  const toItem = (r: Awaited<ReturnType<ReturnType<typeof base>["limit"]>>[number]) => ({
+    id: r.id,
+    scheduledAt: r.scheduledAt,
+    type: r.type,
+    // Same wording as the calendar and the candidate profile.
+    label: r.title ?? interviewTypeLabel(r.type, tl),
+    hasCustomTitle: r.title !== null,
+    candidateId: r.candidateId,
+    candidate: `${r.first} ${r.last}`,
+    job: r.jobTitle,
+    interviewer: r.interviewer ?? null,
+    interviewerImage: r.interviewerImage ?? null,
+    inGoogleCalendar: r.gcalEventId !== null,
+  });
+
+  const rows = await base([
+    gte(interviews.scheduledAt, start),
+    lt(interviews.scheduledAt, end),
+    ne(interviews.status, "canceled"),
+  ]).orderBy(asc(interviews.scheduledAt));
+
+  const lookback = new Date(now.getTime() - UNCLOSED_LOOKBACK_DAYS * 86_400_000);
+  const unclosedRows = await base([
+    eq(interviews.status, "scheduled"),
+    gte(interviews.scheduledAt, lookback),
+    sql`${interviews.scheduledAt} + (${interviews.durationMins} * interval '1 minute') < ${now.toISOString()}`,
+  ]).orderBy(desc(interviews.scheduledAt));
 
   return {
     total: rows.length,
     date: localDateKey(now, timeZone),
-    items: rows.slice(0, TODAY_INTERVIEWS_SHOWN).map((r) => ({
-      id: r.id,
-      scheduledAt: r.scheduledAt,
-      type: r.type,
-      label: r.title ?? interviewTypeLabel(r.type),
-      candidateId: r.candidateId,
-      candidate: `${r.first} ${r.last}`,
-      job: r.jobTitle,
-      interviewer: r.interviewer ?? null,
-      interviewerImage: r.interviewerImage ?? null,
-      inGoogleCalendar: r.gcalEventId !== null,
-    })),
+    mine,
+    items: rows.slice(0, TODAY_INTERVIEWS_SHOWN).map(toItem),
+    unclosed: {
+      total: unclosedRows.length,
+      items: unclosedRows.slice(0, UNCLOSED_INTERVIEWS_SHOWN).map(toItem),
+    },
   };
 });
 
@@ -310,6 +350,7 @@ export const getTodayInterviews = cache(async () => {
 
 const REVIEW_SHOWN = 5;
 const SCHEDULING_SHOWN = 4;
+const NO_MOVEMENT_SHOWN = 5;
 
 /**
  * MY pending reviews (see `@/features/review/queue`): `total` is the real
@@ -319,6 +360,11 @@ export const getCandidatesNeedingReview = cache(async () =>
   getReviewQueue(await widgetActor(), { limit: REVIEW_SHOWN }),
 );
 
+/** My active applications past their stage's SLA (see `no-movement.ts`). */
+export const getNoMovementApplications = cache(async () =>
+  getNoMovement(await widgetActor(), { limit: NO_MOVEMENT_SHOWN }),
+);
+
 /** Interview-stage candidates with no interview scheduled yet. */
 export const getInterviewsToSchedule = cache(async () =>
   getNeedsScheduling(await widgetActor(), { limit: SCHEDULING_SHOWN }),
@@ -326,10 +372,13 @@ export const getInterviewsToSchedule = cache(async () =>
 
 // ── Jobs at risk ─────────────────────────────────────────────────────────────
 
+const RISK_JOBS_SHOWN = 4;
+
 export const getJobsAtRisk = cache(async () => {
   const { organization: workspace } = await getWorkspaceContext();
   const actor = await widgetActor();
   if (!actorHasPermission(actor, "reports:read")) return [];
+  const t = await getTranslations("shell.jobsAtRisk");
   const timeZone = await getWorkspaceTimeZone(workspace.id);
   const now = new Date();
   const recentWindow = resolveWindow(RISK_WINDOW_DAYS, timeZone, now);
@@ -350,6 +399,7 @@ export const getJobsAtRisk = cache(async () => {
         and(
           eq(applications.workspaceId, workspace.id),
           eq(applications.jobId, jobs.id),
+          notSampleRecordSql("application", applications.id, applications.workspaceId),
           exists(
             db
               .select({ id: candidates.id })
@@ -369,6 +419,8 @@ export const getJobsAtRisk = cache(async () => {
           eq(jobs.workspaceId, workspace.id),
           eq(jobs.status, "open"),
           isNull(jobs.deletedAt),
+          // Tracked sample jobs are not real roles, so they are never "at risk".
+          notSampleRecordSql("job", jobs.id, jobs.workspaceId),
           jobScopeSql(actor),
         ),
       )
@@ -378,7 +430,7 @@ export const getJobsAtRisk = cache(async () => {
     getHiresByJob({ workspaceId: workspace.id, window: allTimeWindow(timeZone) }),
   ]);
 
-  return rows
+  const atRisk = rows
     .map((r) => {
       const total = Number(r.total);
       const hiresLast30 = recentHires.get(r.id) ?? 0;
@@ -392,30 +444,37 @@ export const getJobsAtRisk = cache(async () => {
         : Infinity;
 
       let reason: string | null = null;
+      let reasonCode: "noApplications" | "noApplicationsWeek" | "noHires" | "lowConversion" | null = null;
       let severity: "critical" | "danger" | "warning" = "danger";
       if (lastAppDays >= 7) {
         if (total === 0) {
-          reason = "No applications yet";
+          reason = t("noApplications");
+          reasonCode = "noApplications";
           severity = "critical";
         } else {
-          reason = "No applications in 7 days";
+          reason = t("noApplicationsWeek");
+          reasonCode = "noApplicationsWeek";
           severity = "danger";
         }
       } else if (ageDays >= RISK_WINDOW_DAYS && hiresLast30 === 0) {
-        reason = "No hires in 30+ days";
+        reason = t("noHires");
+        reasonCode = "noHires";
         severity = "danger";
       } else if (total >= 5 && hiresEver / total < 0.1) {
-        reason = "Low conversion rate";
+        reason = t("lowConversion");
+        reasonCode = "lowConversion";
         severity = "warning";
       }
 
-      return reason ? { id: r.id, title: r.title, reason, severity } : null;
+      return reason && reasonCode ? { id: r.id, title: r.title, reason, reasonCode, severity } : null;
     })
     .filter(
-      (r): r is { id: string; title: string; reason: string; severity: "critical" | "danger" | "warning" } =>
+      (r): r is { id: string; title: string; reason: string; reasonCode: "noApplications" | "noApplicationsWeek" | "noHires" | "lowConversion"; severity: "critical" | "danger" | "warning" } =>
         r !== null,
-    )
-    .slice(0, 4);
+    );
+
+  // Most severe first (oldest first within a severity), then the top few.
+  return rankRiskJobs(atRisk).slice(0, RISK_JOBS_SHOWN);
 });
 
 // ── Hiring performance (KPIs + daily series) ────────────────────────────────
@@ -440,6 +499,7 @@ export const getHiringPerformance = cache(async () => {
     throw new Error("You do not have access to hiring performance.");
   }
   const timeZone = await getWorkspaceTimeZone(workspace.id);
+  const t = await getTranslations("features.reports.reportsDashboard.rangeLabels");
   const now = new Date();
   const current = resolveWindow(PERF_DAYS, timeZone, now);
   const prior = previousWindow(current, now);
@@ -466,7 +526,7 @@ export const getHiringPerformance = cache(async () => {
     points.map((p) => ({ label: dayLabel(p.key), value: p.count }));
 
   return {
-    rangeLabel: `Last ${PERF_DAYS} days`,
+    rangeLabel: t("lastDays", { count: PERF_DAYS }),
     metrics: {
       applications: {
         value: kpis.applications,
@@ -501,44 +561,121 @@ export const getHiringPerformance = cache(async () => {
   };
 });
 
-// ── Decisions waiting (job approvals) ───────────────────────────────────────
+// ── Approvals waiting on the viewer ─────────────────────────────────────────
 
 const APPROVALS_SHOWN = 5;
 
 /**
- * Decisions waiting on the viewer that are not candidate reviews: draft jobs
- * awaiting approval (`jobs:approve`). Candidate reviews live in the review
+ * Approval requests waiting for the viewer's decision, oldest first: job
+ * approval requests assigned to them (`jobs:approve`, the job in scope) and
+ * offers whose approval is pending and that someone else asked for
+ * (`offers:approve`, the job in scope). Candidate reviews live in the review
  * queue and scheduling in `getInterviewsToSchedule`, so nothing repeats here.
  */
 export const getInbox = cache(async () => {
   const { organization: workspace } = await getWorkspaceContext();
   const actor = await widgetActor();
-  if (!actorHasPermission(actor, "jobs:approve")) return { total: 0, items: [] };
+  const canApproveJobs = actorHasPermission(actor, "jobs:approve");
+  const canApproveOffers = actorHasPermission(actor, "offers:approve");
+  if (!canApproveJobs && !canApproveOffers) return { total: 0, items: [] as InboxEntry[] };
 
-  const drafts = await db
-    .select({ id: jobs.id, title: jobs.title, createdAt: jobs.createdAt })
-    .from(jobs)
-    .where(
-      and(
-        eq(jobs.workspaceId, workspace.id),
-        eq(jobs.status, "draft"),
-        isNull(jobs.deletedAt),
-        jobScopeSql(actor),
-      ),
-    )
-    .orderBy(asc(jobs.createdAt), asc(jobs.id));
+  const [jobRequests, offerRequests] = await Promise.all([
+    canApproveJobs
+      ? db
+          .select({ requestId: jobApprovalRequests.id, jobId: jobs.id, title: jobs.title, requestedAt: jobApprovalRequests.createdAt })
+          .from(jobApprovalRequests)
+          .innerJoin(
+            jobs,
+            and(
+              eq(jobs.id, jobApprovalRequests.jobId),
+              eq(jobs.workspaceId, workspace.id),
+              eq(jobs.status, "draft"),
+              isNull(jobs.deletedAt),
+              notSampleRecordSql("job", jobs.id, jobs.workspaceId),
+              jobScopeSql(actor),
+            ),
+          )
+          .where(
+            and(
+              eq(jobApprovalRequests.workspaceId, workspace.id),
+              eq(jobApprovalRequests.status, "pending"),
+              eq(jobApprovalRequests.approverId, actor.userId),
+            ),
+          )
+      : [],
+    canApproveOffers
+      ? db
+          .select({
+            approvalId: offerApprovals.id,
+            offerTitle: offers.title,
+            candidateId: candidates.id,
+            applicationId: offers.applicationId,
+            first: candidates.firstName,
+            last: candidates.lastName,
+            requestedAt: offerApprovals.createdAt,
+          })
+          .from(offerApprovals)
+          .innerJoin(
+            offers,
+            and(
+              eq(offers.id, offerApprovals.offerId),
+              eq(offers.workspaceId, workspace.id),
+              eq(offers.status, "draft"),
+            ),
+          )
+          .innerJoin(
+            candidates,
+            and(eq(candidates.id, offers.candidateId), eq(candidates.workspaceId, workspace.id), isNull(candidates.deletedAt)),
+          )
+          .innerJoin(
+            jobs,
+            and(eq(jobs.id, offers.jobId), eq(jobs.workspaceId, workspace.id), isNull(jobs.deletedAt), jobScopeSql(actor)),
+          )
+          .where(
+            and(
+              eq(offerApprovals.workspaceId, workspace.id),
+              eq(offerApprovals.status, "pending"),
+              // Nobody approves their own request.
+              or(isNull(offerApprovals.requestedById), ne(offerApprovals.requestedById, actor.userId)),
+            ),
+          )
+      : [],
+  ]);
 
-  return {
-    total: drafts.length,
-    items: drafts.slice(0, APPROVALS_SHOWN).map((job) => ({
-      id: job.id,
-      title: job.title,
-      subtitle: "Job description awaiting approval",
-      ageDays: daysSince(job.createdAt),
-      href: `/dashboard/jobs/${job.id}`,
+  const entries: InboxEntry[] = [
+    ...jobRequests.map((row) => ({
+      id: row.requestId,
+      kind: "job" as const,
+      title: row.title,
+      ageDays: daysSince(row.requestedAt),
+      requestedAt: row.requestedAt,
+      href: `/dashboard/jobs/${row.jobId}`,
     })),
-  };
+    ...offerRequests.map((row) => ({
+      id: row.approvalId,
+      kind: "offer" as const,
+      title: `${row.first} ${row.last}`.trim(),
+      subtitle: row.offerTitle,
+      ageDays: daysSince(row.requestedAt),
+      requestedAt: row.requestedAt,
+      href: `/dashboard/candidates/${row.candidateId}?application=${row.applicationId}`,
+    })),
+  ].sort((a, b) => a.requestedAt.getTime() - b.requestedAt.getTime() || a.id.localeCompare(b.id));
+
+  return { total: entries.length, items: entries.slice(0, APPROVALS_SHOWN) };
 });
+
+export type InboxEntry = {
+  /** The approval request's id (a job or offer approval, per `kind`). */
+  id: string;
+  kind: "job" | "offer";
+  title: string;
+  /** The offered role, for an offer. */
+  subtitle?: string;
+  ageDays: number;
+  requestedAt: Date;
+  href: string;
+};
 
 export type PipelineOverview = Awaited<ReturnType<typeof getPipelineOverview>>;
 export type ReviewCandidates = Awaited<ReturnType<typeof getCandidatesNeedingReview>>;
@@ -548,7 +685,7 @@ export type RiskJob = Awaited<ReturnType<typeof getJobsAtRisk>>[number] & {
   severity: "critical" | "danger" | "warning";
 };
 export type HiringPerformance = Awaited<ReturnType<typeof getHiringPerformance>>;
-export type InboxItem = Awaited<ReturnType<typeof getInbox>>["items"][number];
+export type InboxItem = InboxEntry;
 
 // ── My tasks (dashboard widget) ─────────────────────────────────────────────
 

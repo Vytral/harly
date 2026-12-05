@@ -6,7 +6,6 @@ const mocks = vi.hoisted(() => ({
   select: vi.fn(),
   transaction: vi.fn(),
 }));
-
 vi.mock("@harly/db", () => ({
   db: { select: mocks.select, transaction: mocks.transaction },
   domainEventOutbox: {},
@@ -36,6 +35,8 @@ import {
   receiveWorkflowWebhook,
   setWorkflowWebhookEndpointPayloadSchema,
 } from "./webhook-ingress";
+
+vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
 
 function query<T>(value: T) {
   const builder = new Proxy(function () {}, {
@@ -98,6 +99,27 @@ describe("receiveWorkflowWebhook", () => {
       status: 409,
       error: "This external event id was already accepted with a different payload.",
     });
+  });
+
+  it("fails instead of claiming a duplicate when the conflicting receipt is gone", async () => {
+    const body = JSON.stringify({ id: "provider-event-2" });
+    const timestamp = String(Math.floor(Date.now() / 1_000));
+    const tx = {
+      insert: vi.fn(() => query([])),
+      select: vi.fn(() => query([])),
+    };
+    mocks.transaction.mockImplementation(async (callback: (value: typeof tx) => unknown) => callback(tx));
+
+    const result = await receiveWorkflowWebhook({
+      endpointId: endpoint.id,
+      token,
+      rawBody: body,
+      signature: signature(timestamp, body, "provider-event-2"),
+      timestamp,
+      externalEventId: "provider-event-2",
+    });
+
+    expect(result).toMatchObject({ ok: false, status: 500 });
   });
 
   it("blocks direct webhook receipt in public demo before reading or persisting", async () => {

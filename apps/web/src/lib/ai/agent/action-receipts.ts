@@ -171,6 +171,11 @@ export async function reserveAgentAction(input: {
         and(
           eq(aiActionReceipts.workspaceId, input.workspaceId),
           eq(aiActionReceipts.actionId, actionId),
+          // The id is unique per workspace, but a receipt (hash, status and
+          // result) belongs to the member who reserved it. Another member
+          // reusing the id gets the same generic conflict as a lost race and
+          // never sees or replays someone else's result.
+          eq(aiActionReceipts.actorId, input.actorId),
         ),
       )
       .limit(1);

@@ -60,6 +60,9 @@ export default defineConfig({
       CRON_SECRET: E2E_CRON_SECRET,
       HARLY_E2E_SMTP_PORT: String(E2E_SMTP_PORT),
       HARLY_E2E_SMTP_CAPTURE: E2E_SMTP_CAPTURE,
+      // The SMTP capture server listens on loopback, which outbound mail
+      // refuses by default (private and internal hosts are blocked).
+      HARLY_ALLOW_PRIVATE_MAIL_HOSTS: "true",
       // Workspace email configuration is intentionally fail-closed when the
       // installation has no encryption key, even for this passwordless SMTP
       // fixture. Keep the key deterministic and scoped to the disposable E2E

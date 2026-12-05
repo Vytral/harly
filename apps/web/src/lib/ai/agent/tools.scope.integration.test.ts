@@ -18,6 +18,12 @@ const ctx = vi.hoisted(() => ({
 }));
 
 vi.mock("server-only", () => ({}));
+// Offer visibility is gated by an offers permission; this suite is about job
+// scope, so the caller is given it.
+vi.mock("@/features/workspaces/permissions-server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/workspaces/permissions-server")>()),
+  can: vi.fn(async (permission: string) => permission === "offers:manage"),
+}));
 vi.mock("@/features/workspaces/context", () => ({
   getWorkspaceContext: vi.fn(async () => ({
     organization: { id: ctx.workspaceId, name: "Auth", slug: "auth" },
@@ -32,7 +38,7 @@ vi.mock("@/features/workspaces/context", () => ({
 
 import { buildReadTools } from "./tools";
 
-const EXECUTION = { toolCallId: "tools-scope-test", messages: [] };
+const EXECUTION = { toolCallId: "tools-scope-test", messages: [], context: {} };
 
 describe.skipIf(!runPipelineIntegration)("Harly AI read tools respect role scope (database)", () => {
   let fx: AuthorizationFixture;

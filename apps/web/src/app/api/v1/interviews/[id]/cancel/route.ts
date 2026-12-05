@@ -2,7 +2,7 @@ import { ApiError } from "@harly/api";
 import { NextResponse } from "next/server";
 
 import {
-  serializeInterview,
+  presentInterview,
   setInterviewStatusForApi,
 } from "@/features/interviews/service";
 import { buildRouteHandler } from "@/server/api/contracts";
@@ -29,6 +29,7 @@ export const POST = withApi(
       if (reservation.kind === "replay") {
         return NextResponse.json(reservation.response.body, {
           status: reservation.response.status,
+          headers: { "Idempotent-Replayed": "true" },
         });
       }
       const interview = await setInterviewStatusForApi({
@@ -37,7 +38,7 @@ export const POST = withApi(
         interviewId: params.id,
         status: "canceled",
       });
-      const response = apiOk(serializeInterview(interview));
+      const response = apiOk(await presentInterview(auth.workspaceId, interview));
       if (reservation.kind === "reserved") {
         await reservation.complete({
           status: response.status,

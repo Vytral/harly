@@ -1,6 +1,6 @@
 import { ApiError } from "@harly/api";
 
-import { sendOfferForApi, serializeOffer } from "@/features/offers/service";
+import { sendOfferForApi, serializeOfferWithApproval } from "@/features/offers/service";
 import { resolveWorkspaceActorUserId } from "@/server/api/actor";
 import { buildRouteHandler } from "@/server/api/contracts";
 import { sendOfferContract } from "@/server/api/contracts/offers";
@@ -26,6 +26,6 @@ export const POST = withApi(
       offerId: params.id,
     });
 
-    return apiOk(serializeOffer(offer));
+    return apiOk(await serializeOfferWithApproval(offer));
   }),
 );

@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
 
 import { HarlyAIProvider } from "@/components/dashboard/HarlyAIWidget";
 import { AppHeader } from "@/components/dashboard/AppHeader";
@@ -12,6 +13,7 @@ import {
   listNotifications,
 } from "@/features/notifications/data";
 import { getUnreadInboxThreadCount } from "@/features/mailbox/data";
+import { parseReleaseVersion } from "@/features/updates/release-version";
 import { isDemoMode } from "@harly/config";
 
 import { isLiveSandboxWorkspace } from "@/features/demo/sandbox-access";
@@ -30,10 +32,18 @@ import { getMyTasksDueCount } from "@/features/tasks/data";
 import { getOwnProfileAction } from "@/features/people/actions";
 import { RealtimeProvider } from "@/components/dashboard/RealtimeProvider";
 import { RealtimePageSync } from "@/components/dashboard/RealtimePageSync";
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
+
+/** Running version, read per request so it tracks the deployed image. */
+function runningVersion(): string | null {
+  const raw = process.env.HARLY_VERSION?.trim() || process.env.NEXT_PUBLIC_HARLY_VERSION || "";
+  return parseReleaseVersion(raw) ? raw.replace(/^v/, "") : null;
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const { organization } = await getWorkspaceContext();
   return {
+    ...NOINDEX_METADATA,
     icons: {
       icon: organization.logo ?? "/favicon.svg",
     },
@@ -85,6 +95,7 @@ export default async function DashboardLayout({
     name: organization.name,
     logoUrl: organization.logo ?? null,
   };
+  const t = await getTranslations("pages.dashboardRoot.layout");
 
   return (
     <RealtimeProvider>
@@ -108,7 +119,7 @@ export default async function DashboardLayout({
               href="#main-content"
               className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-50 focus-visible:rounded-[var(--radius-btn)] focus-visible:bg-near-ink focus-visible:px-3 focus-visible:py-2 focus-visible:text-sm focus-visible:text-pure-snow"
             >
-              Skip to content
+              {t("skipToContent")}
             </a>
             <AppHeader
               user={{
@@ -130,12 +141,13 @@ export default async function DashboardLayout({
               sidebarLogo={sidebarLogo}
               assignableRoles={assignableRoles}
               demoMode={demo}
+              version={runningVersion()}
             />
             <PageTitleProvider>
               <main
                 id="main-content"
                 tabIndex={-1}
-                className="mx-auto w-full max-w-[1280px] px-4 pb-12 pt-6 outline-none md:px-6"
+                className="mx-auto w-full max-w-[var(--page-max)] px-4 pb-12 pt-6 outline-none md:px-6 xl:px-8"
               >
                 <ShellPageHeading />
                 {children}

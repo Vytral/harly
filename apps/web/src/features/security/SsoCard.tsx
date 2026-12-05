@@ -1,10 +1,16 @@
 "use client";
 
 import { useTransition } from "react";
+import { useTranslations } from "next-intl";
 
 import { authClient } from "@harly/auth/client";
-import { SectionHeader, StatusPill, BrandTile } from "@/features/workspaces/settings-ui";
-import { SsoDuotoneIcon, CheckIcon } from "@/components/ui/icons/phosphor";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { StatusPill } from "@/components/ui/status-pill";
+import { BrandTile } from "@/components/ui/brand-tile";
+import {
+  CheckIcon,
+  KeyRoundIcon,
+} from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { SsoConfigDrawer } from "@/features/security/SsoConfigDrawer";
 import { SsoProviderDrawer } from "@/features/security/SsoProviderDrawer";
@@ -58,6 +64,7 @@ export function SsoCard({
   ssoProviders?: SSOProviderConfig[];
 }) {
   const [isPending, startTransition] = useTransition();
+  const t = useTranslations("features.security.ssoCard");
 
   function connect(provider: OAuthProvider) {
     startTransition(async () => {
@@ -96,14 +103,14 @@ export function SsoCard({
   return (
     <Card className="gap-5 p-6">
       <SectionHeader
-        icon={SsoDuotoneIcon}
-        title="Single Sign-On"
-        description="Allow team members to authenticate via OAuth providers or enterprise SSO."
+        icon={KeyRoundIcon}
+        title={t("title")}
+        description={t("description")}
         badge={
           anyConfigured || hasEnterpriseSso ? (
-            <StatusPill tone="on">SSO configured</StatusPill>
+            <StatusPill tone="success">{t("configuredBadge")}</StatusPill>
           ) : (
-            <StatusPill tone="off">No SSO configured</StatusPill>
+            <StatusPill tone="neutral">{t("notConfiguredBadge")}</StatusPill>
           )
         }
       />
@@ -125,16 +132,11 @@ export function SsoCard({
                 <div>
                   <p className="text-sm font-medium">{provider.name}</p>
                   <p className="text-xs text-muted-foreground">
-                    {isConfigured ? (
-                      <>
-                        Configured
-                        {source === "env" && (
-                          <span className="ml-1 text-muted-foreground">(via env vars)</span>
-                        )}
-                      </>
-                    ) : (
-                      "Not configured"
-                    )}
+                    {isConfigured
+                      ? source === "env"
+                        ? t("configuredViaEnv")
+                        : t("configured")
+                      : t("notConfigured")}
                   </p>
                 </div>
               </div>
@@ -144,10 +146,10 @@ export function SsoCard({
                     type="button"
                     onClick={() => connect(provider.id)}
                     disabled={isPending}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-pine/20 bg-sage/30 px-2.5 py-1 text-xs font-medium text-pine transition-colors hover:bg-sage/50 disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-near-ink/20 bg-sage-wash/30 px-2.5 py-1 text-xs font-medium text-near-ink transition-colors hover:bg-sage-wash/50 disabled:opacity-50"
                   >
                     <CheckIcon className="size-3" />
-                    Test sign-in
+                    {t("testSignIn")}
                   </button>
                 ) : null}
                 <SsoConfigDrawer
@@ -161,17 +163,16 @@ export function SsoCard({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        You can configure OAuth credentials here or via environment variables. 
-        Database configuration takes precedence over env vars.
+        {t("credentialsHint")}
       </p>
 
       {/* Enterprise SSO Section */}
       <div className="border-t pt-5">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h3 className="text-sm font-medium">Enterprise SSO</h3>
+            <h3 className="text-sm font-medium">{t("enterpriseTitle")}</h3>
             <p className="text-xs text-muted-foreground">
-              Configure SAML 2.0 or OpenID Connect for enterprise single sign-on.
+              {t("enterpriseDescription")}
             </p>
           </div>
           <SsoProviderDrawer />
@@ -202,11 +203,11 @@ export function SsoCard({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <StatusPill tone={provider.enabled ? "on" : "off"}>
-                    {provider.enabled ? "Active" : "Disabled"}
+                  <StatusPill tone={provider.enabled ? "success" : "neutral"}>
+                    {provider.enabled ? t("active") : t("disabled")}
                   </StatusPill>
-                  <StatusPill tone={provider.domainVerified ? "on" : "off"}>
-                    {provider.domainVerified ? "Domain verified" : "Domain unverified"}
+                  <StatusPill tone={provider.domainVerified ? "success" : "neutral"}>
+                    {provider.domainVerified ? t("domainVerified") : t("domainUnverified")}
                   </StatusPill>
                   <SsoProviderDrawer existingProvider={provider} />
                 </div>
@@ -216,10 +217,10 @@ export function SsoCard({
         ) : (
           <div className="rounded-lg border border-dashed p-4 text-center">
             <p className="text-sm text-muted-foreground">
-              No enterprise SSO providers configured.
+              {t("noProviders")}
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              Add a provider to enable SAML or OIDC authentication for your organization.
+              {t("addProviderHint")}
             </p>
           </div>
         )}

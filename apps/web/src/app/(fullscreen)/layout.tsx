@@ -1,3 +1,7 @@
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
+
+export const metadata = NOINDEX_METADATA;
+
 /**
  * Focus-mode route group. Deliberately bare: no AppSidebar, no global TopBar,
  * no padded <main>. Global providers (ThemeProvider, Tooltip, Toaster) live in

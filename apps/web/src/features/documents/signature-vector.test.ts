@@ -11,10 +11,10 @@ import {
   getVectorFromType,
   rebuildVectorMark,
   rebuildVectorPreview,
-  serverVectorExtractor,
   verifyVectorPayload,
   type VectorExtractor,
 } from "./signature-vector";
+import { serverVectorExtractor } from "./signature-vector-server";
 
 const DIMS = { width: 700, height: 180 };
 

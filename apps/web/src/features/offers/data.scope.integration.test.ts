@@ -13,6 +13,13 @@ const ctx = vi.hoisted(() => ({
   workspaceId: "",
   userId: "",
   roleKey: "owner",
+  /** Permissions the mocked caller holds; scope is what this suite is about. */
+  held: ["offers:manage"] as string[],
+}));
+
+vi.mock("@/features/workspaces/permissions-server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/workspaces/permissions-server")>()),
+  can: vi.fn(async (permission: string) => ctx.held.includes(permission)),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -77,6 +84,16 @@ describe.skipIf(!runPipelineIntegration)("candidate offers respect job scope (da
     const ids = (await listOffersForCandidate(fx.candidateAB)).map((offer) => offer.id);
     expect(ids).toContain(offerOnA);
     expect(ids).not.toContain(offerOnB);
+  });
+
+  it("refuses a caller without any offer permission", async () => {
+    actAs("full");
+    ctx.held = [];
+    try {
+      await expect(listOffersForCandidate(fx.candidateAB)).rejects.toThrow(/permission/i);
+    } finally {
+      ctx.held = ["offers:manage"];
+    }
   });
 
   it("returns every offer for an unrestricted caller", async () => {

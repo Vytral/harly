@@ -1,15 +1,22 @@
 import { describe, expect, it } from "vitest";
 
+import { makeT } from "@/test-support/translator";
 import {
   DEFAULT_REJECTION_REASONS,
   LEGACY_REJECTION_REASON_CODE,
   rejectApplicationsSchema,
-  rejectDialogCopy,
+  rejectDialogCopy as rejectDialogCopyWith,
   rejectionDecisionSchema,
   rejectionReasonCodeFromLabel,
   rejectionReasonLabel,
   rejectionReasonLabelSchema,
 } from "./shared";
+
+const translator = makeT("labels.rejectionReasons.dialogCopy");
+
+function rejectDialogCopy(targets: Parameters<typeof rejectDialogCopyWith>[1]) {
+  return rejectDialogCopyWith(translator, targets);
+}
 
 const TEMPLATE_ID = "6f1c2b8e-4a5d-4c3b-9e2f-1a2b3c4d5e6f";
 
@@ -139,14 +146,14 @@ describe("rejectDialogCopy", () => {
     });
   });
 
-  it("counts many candidates and summarises their jobs", () => {
+  it("counts many applications and summarises their jobs", () => {
     const copy = rejectDialogCopy([
       { applicationId: "a", candidateName: "A", jobTitle: "Designer" },
       { applicationId: "b", candidateName: "B", jobTitle: "Engineer" },
       { applicationId: "c", candidateName: "C", jobTitle: "Engineer" },
     ]);
-    expect(copy.title).toBe("Reject 3 candidates?");
-    expect(copy.confirmLabel).toBe("Reject 3 candidates");
+    expect(copy.title).toBe("Reject 3 applications?");
+    expect(copy.confirmLabel).toBe("Reject 3 applications");
     expect(copy.jobLine).toBe("Across 2 jobs.");
     expect(
       rejectDialogCopy([

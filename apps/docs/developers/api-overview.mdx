@@ -188,6 +188,10 @@ The list endpoint supports the optional `department`, `location`,
 `workplaceType`, and `q` query filters. It returns a standard `{ data }`
 success envelope containing the workspace branding and serialized public jobs.
 
+Each job includes its `description` and `contentSections` (the recruiter's
+sections as sanitized HTML, ready to render). Internal fields such as sourcing
+keywords are never exposed.
+
 Use the returned job's `slug` as the public job identifier. A custom frontend
 should use the slug rather than the internal job `id`.
 
@@ -213,8 +217,10 @@ of truth for custom questions:
 ```
 
 The question's `id` is the key used in `questionAnswers`. Supported question
-types are `text`, `textarea`, `url`, and `select`; `select` questions also
-return an `options` array. The same response describes standard fields under
+types are `text`, `textarea`, `url`, `select`, `consent`, and `info`. `select`
+questions also return an `options` array. A `consent` question is answered
+`"agree"` and carries its text in `description`; an `info` question is read-only
+text and takes no answer. The same response describes standard fields under
 `applicationConfig.sections`, including resume, links, education, experience,
 and cover letter visibility (`required`, `optional`, or `disabled`).
 
@@ -268,7 +274,18 @@ It returns `201` with this success envelope:
 
 The API validates required standard fields and every custom answer, so the
 frontend should render from `applicationConfig` instead of duplicating the
-form configuration. If CAPTCHA is configured for the workspace, the
+form configuration. Each answer is stored with the question wording as it was
+when the candidate applied, so later edits to the form do not rewrite it.
+
+`applicationConfig.legalConfigured` says whether the workspace has legal pages.
+When it is `true`, send `consentGiven: true` after showing
+`applicationConfig.consentText`. When it is `false` there is nothing to tick:
+show `consentText` as a short notice, because applying counts as agreeing to it
+and Harly records that agreement with the same text.
+
+To send the candidate's first email in their language, set the browser's
+`Accept-Language` header (browsers do this automatically) or pass a `locale`
+such as `"es"` or `"pt-BR"` in the body. If CAPTCHA is configured for the workspace, the
 application request must include a valid token in `captchaToken` (the legacy
 `turnstileToken` name is also accepted).
 
@@ -276,6 +293,29 @@ The public application endpoint is rate-limited to protect the intake flow.
 Clients must handle `429` and retry after the `Retry-After` response header.
 The request also accepts the `_hp` honeypot field; real forms should leave it
 empty.
+
+### Embed widget
+
+The widget is one script tag:
+
+```html
+<div id="harly-jobs-container"></div>
+<script src="https://hiring.example.com/embed/widget.js"
+        data-pk="harly_pk_live_YOUR_PUBLISHABLE_KEY" defer></script>
+```
+
+By default each role links to its hosted job page. Add `data-apply="inline"` to
+apply inside the widget instead. The inline form renders every question type
+(including `select`, `consent` and `info`), shows validation errors under the
+field they belong to, and restarts the CAPTCHA after a refused submission. A job
+that **requires** details the widget cannot collect (education history, work
+experience, or a photo) sends the candidate to the hosted form instead. Other
+attributes: `data-container`, `data-job`, `data-theme`, `data-accent`,
+`data-department`, `data-limit`.
+
+The widget's hosted form and the key-less public routes accept `?workspace=<slug>`
+(including the resume and image upload endpoints), so an installation with
+several workspaces uploads into the right one.
 
 ### Uploads
 
@@ -370,4 +410,12 @@ Public routes use the same error envelope as the authenticated API:
 
 Common statuses are `400` for a missing or malformed workspace selector, `403`
 for a failed CAPTCHA or missing publishable-key scope, `404` for a job that is
-not public, `422` for invalid application fields, and `429` for rate limiting.
+not public (unknown, draft, closed, expired or in the trash), `422` for invalid
+application fields, a missing or invalid resume, or a missing consent, `409`
+when the job cannot take applications right now or the candidate is still being
+created (retry), and `429` for rate limiting.
+
+The application endpoint never reveals whether an email address has already
+applied: a duplicate gets the same `201` response as a first application. The
+CAPTCHA token is checked last, after the form validates, so a request refused for
+a field error does not use up the token; request a new token for each attempt.

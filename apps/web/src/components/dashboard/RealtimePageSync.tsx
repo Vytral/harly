@@ -20,7 +20,7 @@ function affectsPath(pathname: string, event: RealtimeClientEvent): boolean {
   if (event.eventName === "notifications.invalidate") {
     return pathname.startsWith("/dashboard/notifications");
   }
-  if (event.eventName === "inbox.invalidate" || name === "mail.received") {
+  if (event.eventName === "inbox.invalidate") {
     return pathname.startsWith("/dashboard/inbox") || pathname.startsWith("/dashboard/replies");
   }
   if (event.eventName === "dashboard.invalidate") {

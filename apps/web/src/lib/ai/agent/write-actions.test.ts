@@ -118,7 +118,7 @@ describe("Harly AI task updates", () => {
       "jobs:create", "jobs:view", "jobs:edit", "jobs:delete", "jobs:publish", "jobs:approve",
       "hiring_team:manage", "candidates:view", "candidates:edit", "candidates:reject", "candidates:delete", "candidates:move",
       "dsar:manage", "collab:write", "interviews:manage", "interviews:feedback", "tasks:read", "tasks:write",
-      "offers:manage", "offers:approve", "templates:manage", "reports:read", "members:read", "members:invite",
+      "offers:manage", "offers:approve", "offers:decide", "templates:manage", "reports:read", "members:read", "members:invite",
       "members:edit", "members:remove", "invite_links:manage", "settings:edit", "integrations:manage",
       "roles:manage", "security:manage", "documents:read", "documents:manage", "documents:share", "automations:manage",
     ]);
@@ -387,6 +387,7 @@ describe("Harly AI task updates", () => {
       fromStageId: null,
       toStageId,
       workspaceId: "workspace-1",
+      notifyCandidate: false,
     });
   });
 
@@ -522,6 +523,7 @@ describe("Harly AI task updates", () => {
       fromStageId: "22222222-2222-4222-8222-222222222222",
       toStageId: "11111111-1111-4111-8111-111111111111",
       workspaceId: "workspace-1",
+      notifyCandidate: false,
     });
     expect(complete).toHaveBeenCalledWith({
       success: true,
@@ -620,6 +622,7 @@ describe("Harly AI task updates", () => {
       fromStageId: "stage-2",
       toStageId: "stage-1",
       workspaceId: "workspace-1",
+      notifyCandidate: false,
     });
     expect(innerComplete).toHaveBeenCalled();
     expect(outerComplete).toHaveBeenCalled();
@@ -650,6 +653,45 @@ describe("Harly AI task updates", () => {
         sendEmail: false,
       }),
     );
+  });
+
+  it("rejects a candidate with the reason and email choice the tool input carries", async () => {
+    const applicationId = "11111111-1111-4111-8111-111111111111";
+    vi.mocked(updateApplicationStatus).mockResolvedValue({ success: true });
+    await expect(
+      confirmAgentWriteAction("rejectCandidate", {
+        applicationId,
+        reasonCode: "skills_mismatch",
+        note: "Needs more depth",
+        sendEmail: true,
+      }),
+    ).resolves.toMatchObject({ success: true });
+    expect(updateApplicationStatus).toHaveBeenLastCalledWith({
+      applicationIds: [applicationId],
+      workspaceId: "workspace-1",
+      status: "rejected",
+      rejection: { reasonCode: "skills_mismatch", note: "Needs more depth", sendEmail: true },
+    });
+
+    await confirmAgentWriteAction("rejectCandidate", {
+      applicationId,
+      reasonCode: null,
+      note: null,
+      sendEmail: false,
+    });
+    expect(updateApplicationStatus).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        rejection: { reasonCode: "other", note: undefined, sendEmail: false },
+      }),
+    );
+  });
+
+  it("refuses a rejection that leaves the candidate email undecided", async () => {
+    const result = await confirmAgentWriteAction("rejectCandidate", {
+      applicationId: "11111111-1111-4111-8111-111111111111",
+    });
+    expect(result.success).toBe(false);
+    expect(updateApplicationStatus).not.toHaveBeenCalled();
   });
 
   it("rejects prepare and confirm of applyAutomationProposal when actor lacks automations:manage", async () => {
@@ -715,7 +757,7 @@ describe("AI write results name the records they changed", () => {
     mocks.getActorPermissions.mockResolvedValue([
       "jobs:create", "jobs:view", "candidates:view", "candidates:edit", "candidates:reject", "candidates:move",
       "candidates:delete", "collab:write", "interviews:manage", "interviews:feedback", "tasks:read",
-      "tasks:write", "offers:manage", "offers:approve", "automations:manage", "reports:read",
+      "tasks:write", "offers:manage", "offers:approve", "offers:decide", "automations:manage", "reports:read",
     ]);
     mocks.getApplicationForApi.mockResolvedValue({ currentStageId: STAGE_ID });
     mocks.moveApplicationStage.mockResolvedValue({ success: true });
@@ -755,7 +797,7 @@ describe("AI write results name the records they changed", () => {
       { applicationId: APP_ID, toStageId: STAGE_ID },
       { applicationId: APP_ID },
     ],
-    ["rejectCandidate", { applicationId: APP_ID }, { applicationId: APP_ID }],
+    ["rejectCandidate", { applicationId: APP_ID, reasonCode: null, note: null, sendEmail: false }, { applicationId: APP_ID }],
     [
       "createTask",
       { title: "Follow up", priority: "medium", jobId: JOB_ID, candidateId: null, applicationId: null },

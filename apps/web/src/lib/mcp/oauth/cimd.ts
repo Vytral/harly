@@ -73,6 +73,47 @@ function optionalHttpsUrl(value: unknown): string | null {
   }
 }
 
+/**
+ * An optional list of grant/response types. When present it must be a
+ * non-empty array of non-empty strings naming `required`; other (unsupported)
+ * entries are allowed and ignored.
+ */
+function assertTypeList(value: unknown, field: string, required: string): void {
+  if (value === undefined) return;
+  if (!Array.isArray(value) || value.length === 0 || !value.every((v) => typeof v === "string" && v.length > 0)) {
+    throw new ClientMetadataError(`${field} must be a non-empty array of non-empty strings`);
+  }
+  if (!value.includes(required)) throw new ClientMetadataError(`${field} must include ${required}`);
+}
+
+/**
+ * This server only runs public clients (token endpoint auth "none"). A client
+ * may still offer other methods: under MCP SEP-3149 the plural
+ * `token_endpoint_auth_methods_supported` lists every method the client can
+ * use, and the singular `token_endpoint_auth_method` is only a preference kept
+ * for older servers (ChatGPT publishes `["none", "private_key_jwt"]` with
+ * `"private_key_jwt"` as the preference). The client then picks a method from
+ * the intersection with our metadata, which is "none". So: when the plural
+ * list is present it must include "none" and decides; otherwise the singular
+ * field, when present, must be "none".
+ */
+function assertPublicClientAuth(body: Record<string, unknown>): void {
+  const methods = body.token_endpoint_auth_methods_supported;
+  if (methods !== undefined) {
+    if (!Array.isArray(methods) || methods.length === 0 || !methods.every((m) => typeof m === "string" && m.length > 0)) {
+      throw new ClientMetadataError("token_endpoint_auth_methods_supported must be a non-empty array of strings");
+    }
+    if (!methods.includes("none")) {
+      throw new ClientMetadataError("the client must support token endpoint auth method \"none\"");
+    }
+    return;
+  }
+  const method = body.token_endpoint_auth_method;
+  if (method !== undefined && method !== "none") {
+    throw new ClientMetadataError("only token_endpoint_auth_method \"none\" is supported");
+  }
+}
+
 /** Validate a parsed metadata document against the URL it was served from. */
 export function parseClientMetadataDocument(clientId: string, doc: unknown): ClientMetadata {
   if (!doc || typeof doc !== "object" || Array.isArray(doc)) {
@@ -85,22 +126,13 @@ export function parseClientMetadataDocument(clientId: string, doc: unknown): Cli
   for (const forbidden of ["client_secret", "client_secret_expires_at", "registration_access_token"]) {
     if (forbidden in body) throw new ClientMetadataError(`metadata must not contain ${forbidden}`);
   }
-  const method = body.token_endpoint_auth_method;
-  if (method !== undefined && method !== "none") {
-    throw new ClientMetadataError("only token_endpoint_auth_method \"none\" is supported");
-  }
-  const grantTypes = body.grant_types;
-  if (grantTypes !== undefined) {
-    if (!Array.isArray(grantTypes) || !grantTypes.every((g) => g === "authorization_code" || g === "refresh_token")) {
-      throw new ClientMetadataError("unsupported grant_types");
-    }
-  }
-  const responseTypes = body.response_types;
-  if (responseTypes !== undefined) {
-    if (!Array.isArray(responseTypes) || !responseTypes.every((t) => t === "code")) {
-      throw new ClientMetadataError("unsupported response_types");
-    }
-  }
+  assertPublicClientAuth(body);
+  // Real documents list grants this server never issues (Claude: jwt-bearer,
+  // VS Code: device_code). As with DCR (RFC 7591 section 2) we ignore what we
+  // don't support; the token endpoint only ever runs code + refresh anyway.
+  // The client must still be able to use the authorization code flow.
+  assertTypeList(body.grant_types, "grant_types", "authorization_code");
+  assertTypeList(body.response_types, "response_types", "code");
   const redirectUris = body.redirect_uris;
   if (!Array.isArray(redirectUris) || redirectUris.length === 0 || redirectUris.length > MAX_REDIRECT_URIS) {
     throw new ClientMetadataError(`redirect_uris must list 1 to ${MAX_REDIRECT_URIS} URIs`);

@@ -52,8 +52,11 @@ import { TEMPLATE_VARIABLES } from "@/features/email-templates/interpolate";
 import {
   allowedDocumentContentTypes,
   createDocumentStorageKey,
+  documentExtensionMatches,
   maxDocumentFileSize,
 } from "@/lib/storage-validation";
+
+import { documentMagicBytesMatch } from "./file-signature";
 import { safeFetchHttp } from "@/lib/ssrf";
 import { storage } from "@/lib/storage";
 import { activityEvents, db } from "@harly/db";
@@ -156,6 +159,13 @@ async function resolveUploadBytes(input: { contentBase64?: string; sourceUrl?: s
 /** Store the bytes under a fresh workspace key; returns what createDocument / createDocumentVersion need. */
 async function stageUpload(workspaceId: string, fileName: string, mimeType: string, bytes: Buffer) {
   if (bytes.byteLength > maxDocumentFileSize) throw new McpToolError("The file exceeds the 25 MB limit.", "invalid_input");
+  if (bytes.byteLength === 0) throw new McpToolError("The file is empty.", "invalid_input");
+  if (!documentExtensionMatches(fileName, mimeType)) {
+    throw new McpToolError("The file extension does not match mimeType.", "invalid_input");
+  }
+  if (!documentMagicBytesMatch(bytes, mimeType)) {
+    throw new McpToolError("The file contents do not match the declared mimeType.", "invalid_input");
+  }
   const storageKey = createDocumentStorageKey(workspaceId, fileName);
   await storage.put(storageKey, bytes, mimeType);
   return {
@@ -609,6 +619,7 @@ export const documentTools = [
     input: z.object({
       templateId: idField("Template id", "documents_list_templates"),
       applicationId: idField("Application to fill the template for", "candidates_get"),
+      offerId: z.string().uuid().optional().describe("Fill the offer variables from this offer (offers_list). Defaults to the application's current draft, sent or accepted offer."),
     }),
     async run(input) {
       const res = assertOk(await previewTemplateDocument(input), "Preview failed.");
@@ -628,6 +639,7 @@ export const documentTools = [
     input: z.object({
       templateId: idField("Template id", "documents_list_templates"),
       applicationId: idField("Application to generate for", "candidates_get"),
+      offerId: z.string().uuid().optional().describe("Fill the offer variables from this offer (offers_list). Defaults to the application's current draft, sent or accepted offer."),
     }),
     async run(input, ctx) {
       const res = assertOk(await generateDocumentFromTemplate(input), "Document could not be generated.");
@@ -639,13 +651,13 @@ export const documentTools = [
     name: "documents_list_requests",
     title: "List document requests",
     description:
-      "List document requests made to candidates (e.g. 'passport copy'), with status pending (awaiting upload), submitted (needs review), accepted, declined or waived, plus the uploaded document when there is one. Filter by status (use submitted to find items awaiting review), candidate or application. Uploaded files come from candidates; read them with documents_download.",
+      "List document requests made to candidates (e.g. 'passport copy'), with status pending (awaiting upload), submitted (needs review), accepted, declined, waived or cancelled, plus the uploaded document when there is one. Filter by status (use submitted to find items awaiting review), candidate or application. Uploaded files come from candidates; read them with documents_download.",
     group: "documents",
     scope: "documents:read",
     permission: "documents:read",
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     input: z.object({
-      status: z.enum(["pending", "submitted", "accepted", "declined", "waived"]).optional().describe("Only requests in this status."),
+      status: z.enum(["pending", "submitted", "accepted", "declined", "waived", "cancelled"]).optional().describe("Only requests in this status."),
       candidateId: z.string().optional().describe("Only this candidate's requests."),
       applicationId: z.string().optional().describe("Only this application's requests."),
       ...paginationInput,
@@ -733,7 +745,7 @@ export const documentTools = [
   defineMcpTool({
     name: "documents_waive_request",
     title: "Waive document request",
-    description: "Mark a document request as no longer needed (terminal). The candidate is not asked for it any more.",
+    description: "Mark a document request as no longer needed (terminal). Works on pending, submitted and declined requests; accepted, waived and cancelled requests cannot be waived. The candidate is not asked for it any more.",
     group: "documents",
     scope: "documents:write",
     permission: "documents:manage",
@@ -748,7 +760,7 @@ export const documentTools = [
   defineMcpTool({
     name: "documents_cancel_request",
     title: "Cancel document request",
-    description: "Delete a document request that has not been submitted yet. Submitted requests must be reviewed instead. Cannot be undone.",
+    description: "Cancel a document request the candidate has not acted on yet (status pending). The request stays in the history as cancelled and the candidate is told it is no longer needed. Submitted, declined and accepted requests cannot be cancelled: review or waive them instead.",
     group: "documents",
     scope: "documents:write",
     permission: "documents:manage",

@@ -1,6 +1,6 @@
 import {
   getOfferForApi,
-  serializeOffer,
+  serializeOfferWithApproval,
   updateOfferForApi,
 } from "@/features/offers/service";
 import { buildRouteHandler } from "@/server/api/contracts";
@@ -19,7 +19,7 @@ export const GET = withApi(
       workspaceId: auth.workspaceId,
       offerId: params.id,
     });
-    return apiOk(serializeOffer(offer));
+    return apiOk(await serializeOfferWithApproval(offer));
   }),
 );
 
@@ -40,6 +40,6 @@ export const PATCH = withApi(
           : { expiresAt: expiresAt ? new Date(expiresAt) : null }),
       },
     });
-    return apiOk(serializeOffer(offer));
+    return apiOk(await serializeOfferWithApproval(offer));
   }),
 );

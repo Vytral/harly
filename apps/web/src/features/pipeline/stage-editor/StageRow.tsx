@@ -13,6 +13,7 @@ import {
   Archive,
   Check,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -32,13 +33,11 @@ import { duration, easing, useMotionSafe } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 import {
-  KIND_DESCRIPTIONS,
   KIND_OPTIONS,
-  OUTCOME_EXPLANATIONS,
   STAGE_SWATCHES,
-  countLabel,
   isOutcomeKind,
   kindLockNote,
+  nameErrorMessage,
   type EditorStage,
   type KindDecision,
   type NameCheck,
@@ -59,6 +58,9 @@ type StageRowProps = {
   onRecolor: (color: string | null) => void;
   onChangeKind: (kind: StageKind) => void;
   onToggleEmail: (enabled: boolean) => void;
+  onChangePublicName: (publicName: string | null) => void;
+  /** Days an active application may sit in this stage; null uses the default. */
+  onChangeSla: (slaDays: number | null) => void;
   onArchive: () => void;
   onDelete: () => void;
 };
@@ -82,9 +84,14 @@ export function StageRow({
   onRecolor,
   onChangeKind,
   onToggleEmail,
+  onChangePublicName,
+  onChangeSla,
   onArchive,
   onDelete,
 }: StageRowProps) {
+  const t = useTranslations("features.pipeline.StageRow");
+  const labels = useTranslations("labels.pipeline.stageEditor");
+  const kindNames = useTranslations("labels.pipeline.stageKinds");
   const motionSafe = useMotionSafe();
   const sortable = useSortable({ id: stage.id, disabled: busy });
   const { attributes, listeners, setActivatorNodeRef, setNodeRef, transform, isDragging } =
@@ -98,16 +105,41 @@ export function StageRow({
   const shownName = draft && draft.base === stage.name ? draft.value : stage.name;
   const editingName = draft !== null && draft.base === stage.name;
 
-  const lockNote = kindLockNote(stage);
+  const lockNote = kindLockNote(stage, labels);
   const hasCandidates = stage.applicationCount > 0;
   const nameInputId = `stage-name-${stage.id}`;
   const emailId = `stage-email-${stage.id}`;
+  const publicNameId = `stage-public-name-${stage.id}`;
+  const [publicNameDraft, setPublicNameDraft] = useState<{ value: string; base: string | null } | null>(null);
+  const editingPublicName = publicNameDraft !== null && publicNameDraft.base === stage.publicName;
+  const shownPublicName = editingPublicName ? publicNameDraft.value : (stage.publicName ?? "");
+
+  const slaId = `stage-sla-${stage.id}`;
+  const [slaDraft, setSlaDraft] = useState<{ value: string; base: number | null } | null>(null);
+  const editingSla = slaDraft !== null && slaDraft.base === stage.slaDays;
+  const shownSla = editingSla ? slaDraft.value : (stage.slaDays?.toString() ?? "");
+
+  function commitSla() {
+    if (!editingSla || busy) return;
+    const raw = slaDraft.value.trim();
+    const parsed = raw === "" ? null : Number(raw);
+    setSlaDraft(null);
+    if (parsed !== null && (!Number.isInteger(parsed) || parsed < 1 || parsed > 365)) return;
+    if (parsed !== stage.slaDays) onChangeSla(parsed);
+  }
+
+  function commitPublicName() {
+    if (!editingPublicName || busy) return;
+    const next = publicNameDraft.value.trim() || null;
+    setPublicNameDraft(null);
+    if (next !== stage.publicName) onChangePublicName(next);
+  }
 
   function commitName() {
     if (!editingName || busy) return;
     const check = checkName(shownName);
     if (!check.ok) {
-      setNameError(check.error);
+      setNameError(nameErrorMessage(check, labels));
       return;
     }
     setNameError(null);
@@ -155,7 +187,7 @@ export function StageRow({
           size="icon"
           className="size-8 shrink-0 cursor-grab text-muted-foreground active:cursor-grabbing"
           disabled={busy}
-          aria-label={`Drag to reorder ${stage.name}. Or use the arrow buttons. Position ${position} of ${total}.`}
+          aria-label={t("dragToReorder", { name: stage.name, position, total })}
           {...attributes}
           {...listeners}
         >
@@ -167,15 +199,15 @@ export function StageRow({
             <button
               type="button"
               disabled={busy}
-              aria-label={`Colour for ${stage.name}`}
+              aria-label={t("stageColour", { name: stage.name })}
               className="size-6 shrink-0 rounded-full border border-hairline transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50"
               style={{ backgroundColor: stage.color ?? "transparent" }}
             >
-              {stage.color ? null : <span className="sr-only">No colour</span>}
+              {stage.color ? null : <span className="sr-only">{t("noColour")}</span>}
             </button>
           </PopoverTrigger>
           <PopoverContent align="start" className="w-auto p-2">
-            <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">Stage colour</p>
+            <p className="px-1 pb-2 text-xs font-medium text-muted-foreground">{t("stageColourHeading")}</p>
             <div className="grid grid-cols-4 gap-2">
               {STAGE_SWATCHES.map((swatch) => {
                 const selected = stage.color === swatch.value;
@@ -183,7 +215,7 @@ export function StageRow({
                   <button
                     key={swatch.value}
                     type="button"
-                    aria-label={swatch.label}
+                    aria-label={labels(`swatches.${swatch.id}`)}
                     aria-pressed={selected}
                     onClick={() => onRecolor(swatch.value)}
                     className={cn(
@@ -204,14 +236,14 @@ export function StageRow({
               className="mt-2 w-full justify-start"
               onClick={() => onRecolor(null)}
             >
-              No colour
+              {t("noColour")}
             </Button>
           </PopoverContent>
         </Popover>
 
         <div className="min-w-0 flex-1">
           <Label htmlFor={nameInputId} className="sr-only">
-            Stage name
+            {t("stageName")}
           </Label>
           <Input
             id={nameInputId}
@@ -239,7 +271,7 @@ export function StageRow({
             className="size-8"
             disabled={busy || !canMoveUp}
             onClick={() => onMoveStep(-1)}
-            aria-label={`Move ${stage.name} up`}
+            aria-label={t("moveUp", { name: stage.name })}
           >
             <ChevronUp className="size-4" aria-hidden="true" />
           </Button>
@@ -250,7 +282,7 @@ export function StageRow({
             className="size-8"
             disabled={busy || !canMoveDown}
             onClick={() => onMoveStep(1)}
-            aria-label={`Move ${stage.name} down`}
+            aria-label={t("moveDown", { name: stage.name })}
           >
             <ChevronDown className="size-4" aria-hidden="true" />
           </Button>
@@ -263,7 +295,7 @@ export function StageRow({
               size="icon"
               className="size-8 shrink-0"
               disabled={busy}
-              aria-label={`More actions for ${stage.name}`}
+              aria-label={t("moreActions", { name: stage.name })}
             >
               <MoreHorizontal className="size-4" aria-hidden="true" />
             </Button>
@@ -271,14 +303,14 @@ export function StageRow({
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={onArchive}>
               <Archive className="size-4" aria-hidden="true" />
-              Archive…
+              {t("archive")}
             </DropdownMenuItem>
             {hasCandidates ? null : (
               <>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem variant="destructive" onSelect={onDelete}>
                   <Trash2 className="size-4" aria-hidden="true" />
-                  Delete stage
+                  {t("deleteStage")}
                 </DropdownMenuItem>
               </>
             )}
@@ -298,16 +330,16 @@ export function StageRow({
           disabled={busy}
           onValueChange={(value) => onChangeKind(value as StageKind)}
         >
-          <SelectTrigger size="sm" className="w-36" aria-label={`Kind of ${stage.name}`}>
+          <SelectTrigger size="sm" className="w-36" aria-label={t("kindOf", { name: stage.name })}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {KIND_OPTIONS.map((option) => {
-              const decision = decideKind(option.value);
-              const disabled = !decision.allowed && option.value !== stage.kind;
+              const decision = decideKind(option);
+              const disabled = !decision.allowed && option !== stage.kind;
               return (
-                <SelectItem key={option.value} value={option.value} disabled={disabled}>
-                  {option.label}
+                <SelectItem key={option} value={option} disabled={disabled}>
+                  {kindNames(option)}
                 </SelectItem>
               );
             })}
@@ -315,29 +347,87 @@ export function StageRow({
         </Select>
 
         <StatusPill size="sm" tone={hasCandidates ? "info" : "neutral"}>
-          {countLabel(stage.applicationCount)}
+          {labels("candidateCount", { count: stage.applicationCount })}
         </StatusPill>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" title={t("emailCandidatesHelp")}>
           <Switch
             id={emailId}
             checked={stage.emailConfig.candidateUpdatesEnabled}
             disabled={busy}
             onCheckedChange={onToggleEmail}
-            aria-label={`Email candidates when they reach ${stage.name}`}
+            aria-label={t("emailToggleLabel", { name: stage.name })}
           />
           <Label htmlFor={emailId} className="text-xs font-normal text-muted-foreground">
-            Email candidates
+            {t("emailCandidates")}
           </Label>
         </div>
 
       </div>
 
+      <div className="mt-2 flex flex-wrap items-center gap-2 pl-[4.5rem]">
+        <Label htmlFor={publicNameId} className="text-xs font-normal text-muted-foreground">
+          {t("publicNameLabel")}
+        </Label>
+        <Input
+          id={publicNameId}
+          value={shownPublicName}
+          maxLength={120}
+          disabled={busy}
+          placeholder={stage.name}
+          onChange={(event) => setPublicNameDraft({ value: event.target.value, base: stage.publicName })}
+          onBlur={commitPublicName}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              event.preventDefault();
+              commitPublicName();
+            } else if (event.key === "Escape" && editingPublicName) {
+              event.preventDefault();
+              setPublicNameDraft(null);
+            }
+          }}
+          className="h-7 w-56 text-xs"
+        />
+        <p className="basis-full text-xs text-muted-foreground">{t("publicNameHelp")}</p>
+      </div>
+
+      {isOutcomeKind(stage.kind) ? null : (
+        <div className="mt-2 flex flex-wrap items-center gap-2 pl-[4.5rem]">
+          <Label htmlFor={slaId} className="text-xs font-normal text-muted-foreground">
+            {t("slaLabel")}
+          </Label>
+          <Input
+            id={slaId}
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={365}
+            value={shownSla}
+            disabled={busy}
+            placeholder={t("slaPlaceholder")}
+            onChange={(event) => setSlaDraft({ value: event.target.value, base: stage.slaDays })}
+            onBlur={commitSla}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                commitSla();
+              } else if (event.key === "Escape" && editingSla) {
+                event.preventDefault();
+                setSlaDraft(null);
+              }
+            }}
+            className="h-7 w-24 text-xs"
+          />
+          <span className="text-xs text-muted-foreground">{t("slaUnit")}</span>
+          <p className="basis-full text-xs text-muted-foreground">{t("slaHelp")}</p>
+        </div>
+      )}
+
       <div className="mt-1.5 space-y-1 pl-[4.5rem] text-xs leading-5 text-muted-foreground">
         <p>
           {isOutcomeKind(stage.kind)
-            ? OUTCOME_EXPLANATIONS[stage.kind]
-            : KIND_DESCRIPTIONS[stage.kind]}
+            ? labels(`outcomeExplanations.${stage.kind}`)
+            : labels(`kindDescriptions.${stage.kind}`)}
         </p>
         {lockNote ? <p>{lockNote}</p> : null}
       </div>

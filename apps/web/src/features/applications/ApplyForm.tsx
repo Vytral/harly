@@ -18,6 +18,7 @@ import {
   UploadCloud,
   Upload,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import {
   parseResumeAction,
@@ -50,7 +51,17 @@ import {
 import { PhoneInput } from "@/components/ui/PhoneInput";
 import { Button } from "@/components/ui/button";
 import { CaptchaWidget } from "@/components/CaptchaWidget";
+import { HoneypotField } from "@/components/HoneypotField";
 import type { CaptchaProvider } from "@/lib/captcha";
+import { HiringNotices } from "@/features/compliance/HiringNotices";
+import type { ResolvedNotice } from "@/features/compliance/config";
+import {
+  parseSelfIdAnswers,
+  SELF_ID_CONSENT_FIELD,
+  type SelfIdForm,
+} from "@/features/compliance/self-id-form";
+import { SelfIdentificationFields } from "@/features/applications/SelfIdentificationFields";
+import { AttributionFields } from "@/features/applications/AttributionFields";
 
 const initialState: ApplyJobActionState = {
   status: "idle",
@@ -60,7 +71,7 @@ const initialState: ApplyJobActionState = {
  * "ashby" and "join" templates share the flat, sectioned layout (join swaps in
  * its own minimal resume uploader), while every other template keeps its
  * existing card-based form unchanged. */
-type ApplyFormVariant = "ashby" | "join" | "default";
+type ApplyFormVariant = "ashby" | "join" | "playful" | "default";
 
 type ApplyFormProps = {
   jobSlug: string;
@@ -76,6 +87,14 @@ type ApplyFormProps = {
   legalPages?: Record<string, string> | null;
   /** Prefix for the workspace-scoped published legal pages. */
   legalBasePath?: string;
+  /** ISO country of the job, used as the phone field's starting country. */
+  phoneCountry?: string | null;
+  /** Company name used in the voluntary self-identification wording. */
+  companyName?: string;
+  /** Voluntary self-identification questions, when the job asks them. */
+  selfIdForm?: SelfIdForm | null;
+  /** Hiring notices placed on the application form. */
+  notices?: ResolvedNotice[];
 };
 
 type TextField =
@@ -150,6 +169,18 @@ function createExperienceEntry(): ExperienceEntry {
   };
 }
 
+/** Accent span used inside drop-zone prompts. */
+function dropAccent(
+  chunks: React.ReactNode,
+  weight: "font-medium" | "font-semibold",
+) {
+  return (
+    <span className={weight} style={{ color: "var(--board-primary)" }}>
+      {chunks}
+    </span>
+  );
+}
+
 function FieldError({ errors }: { errors: string[] | undefined }) {
   if (!errors?.length) {
     return null;
@@ -176,7 +207,10 @@ function mergeErrors(
   return clientErrors?.length ? clientErrors : serverErrors;
 }
 
-function validateUrl(value: string): string | null {
+function validateUrl(
+  value: string,
+  t: ReturnType<typeof useTranslations>,
+): string | null {
   const trimmed = value.trim();
 
   if (!trimmed) {
@@ -191,7 +225,7 @@ function validateUrl(value: string): string | null {
     new URL(normalUrl);
     return null;
   } catch {
-    return "Enter a valid URL.";
+    return t("errors.invalidUrl");
   }
 }
 
@@ -341,6 +375,7 @@ function YesNoToggle({
   value: string;
   onChange: (next: string) => void;
 }) {
+  const t = useTranslations("features.applications.applyForm");
   return (
     <div
       className={cn(
@@ -368,7 +403,7 @@ function YesNoToggle({
               active ? { backgroundColor: "var(--board-primary)" } : undefined
             }
           >
-            {option}
+            {option === "Yes" ? t("yesNo.yes") : t("yesNo.no")}
           </button>
         );
       })}
@@ -677,15 +712,40 @@ export function ApplyForm({
   consentCheckboxText = null,
   legalPages = null,
   legalBasePath = "/legal",
+  phoneCountry = null,
+  companyName = "",
+  selfIdForm = null,
+  notices = [],
 }: ApplyFormProps) {
+  const t = useTranslations("features.applications.applyForm");
+  const tStorage = useTranslations("labels.storageValidation");
   const isAshby = variant === "ashby";
   const isJoin = variant === "join";
   const flatVariant = isAshby || isJoin;
-  const input = flatVariant ? inputClassAshby : inputClass;
-  const textarea = flatVariant ? textareaClassAshby : textareaClass;
+  // Playful keeps the default layout but takes the career page's radius
+  // tokens, so the form matches the rounded list and job pages around it.
+  const isPlayful = variant === "playful";
+  const input = flatVariant
+    ? inputClassAshby
+    : isPlayful
+      ? cn(inputClass, "rounded-[var(--career-r-inner,12px)]")
+      : inputClass;
+  const textarea = flatVariant
+    ? textareaClassAshby
+    : isPlayful
+      ? cn(textareaClass, "rounded-[var(--career-r-inner,12px)]")
+      : textareaClass;
+  const card = isPlayful ? cn(cardClass, "rounded-[var(--career-r-card,16px)]") : cardClass;
+  const rInner = isPlayful ? "rounded-[var(--career-r-inner,12px)]" : "rounded-md";
+  const rInnerLg = isPlayful ? "rounded-[var(--career-r-inner,12px)]" : "rounded-lg";
+  const rBtn = isPlayful ? "rounded-[var(--career-r-btn,10px)]" : "rounded-md";
+  const rBtnLg = isPlayful ? "rounded-[var(--career-r-btn,10px)]" : "rounded-lg";
 
   const action = submitApplicationAction.bind(null, { jobSlug, workspaceSlug });
   const [state, formAction, isPending] = useActionState(action, initialState);
+  // Each submission spends the CAPTCHA token, so the widget starts a new
+  // challenge as soon as one is sent: a refused form can then be resubmitted.
+  const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
   const [form, dispatch] = useReducer(formReducer, initialFormState);
   const {
@@ -714,6 +774,7 @@ export function ApplyForm({
   const [isUploadingResume, setIsUploadingResume] = useState(false);
   const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
   const [consentGiven, setConsentGiven] = useState(false);
+  const [selfIdErrors, setSelfIdErrors] = useState<Record<string, string[]>>({});
   const [consentError, setConsentError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmittingForm, setIsSubmittingForm] = useState(false);
@@ -726,7 +787,7 @@ export function ApplyForm({
     : null;
   const consentText =
     consentCheckboxText ||
-    "I agree to the privacy policy and consent to the processing of my personal data.";
+    t("consent.defaultText");
   const showPhone = isFieldEnabled(applicationConfig.sections.personal.phone);
   const showAddress = isFieldEnabled(
     applicationConfig.sections.personal.address,
@@ -805,7 +866,9 @@ export function ApplyForm({
 
   function focusField(field: string) {
     const form = formRef.current;
-    const element = form?.elements.namedItem(field);
+    const named = form?.elements.namedItem(field);
+    // Radio groups come back as a list; focus their first option.
+    const element = named instanceof RadioNodeList ? named[0] : named;
 
     if (element instanceof HTMLElement) {
       // Smooth-scroll the offending field into view before focusing, so the
@@ -825,33 +888,33 @@ export function ApplyForm({
     const profileFields = applicationConfig.sections.profile;
 
     if (isFieldRequired(personalFields.phone) && !fields.phone.trim()) {
-      nextErrors.phone = ["This field is required."];
+      nextErrors.phone = [t("errors.required")];
     }
 
     if (isFieldRequired(personalFields.address) && !fields.address.trim()) {
-      nextErrors.address = ["This field is required."];
+      nextErrors.address = [t("errors.required")];
     }
 
     if (isFieldRequired(personalFields.headline) && !fields.headline.trim()) {
-      nextErrors.headline = ["This field is required."];
+      nextErrors.headline = [t("errors.required")];
     }
 
     if (isFieldRequired(personalFields.photo) && !fields.photoUrl.trim()) {
-      nextErrors.photoUrl = ["This field is required."];
+      nextErrors.photoUrl = [t("errors.required")];
     }
 
     if (
       isFieldRequired(profileFields.education) &&
       educationEntries.length === 0
     ) {
-      nextErrors.educationEntries = ["Add at least one education entry."];
+      nextErrors.educationEntries = [t("errors.addEducation")];
     }
 
     if (
       isFieldRequired(profileFields.experience) &&
       experienceEntries.length === 0
     ) {
-      nextErrors.experienceEntries = ["Add at least one experience entry."];
+      nextErrors.experienceEntries = [t("errors.addExperience")];
     }
 
     for (const entry of educationEntries) {
@@ -859,7 +922,7 @@ export function ApplyForm({
         Record<Extract<keyof EducationEntry, string>, string[]>
       > = {};
       if (!entry.school?.trim()) {
-        entryErrors.school = ["School is required."];
+        entryErrors.school = [t("errors.schoolRequired")];
       }
       if (Object.keys(entryErrors).length > 0) {
         nextEducationErrors[entry.id] = entryErrors;
@@ -871,10 +934,10 @@ export function ApplyForm({
         Record<Extract<keyof ExperienceEntry, string>, string[]>
       > = {};
       if (!entry.company?.trim()) {
-        entryErrors.company = ["Company is required."];
+        entryErrors.company = [t("errors.companyRequired")];
       }
       if (!entry.title?.trim()) {
-        entryErrors.title = ["Job title is required."];
+        entryErrors.title = [t("errors.jobTitleRequired")];
       }
       if (Object.keys(entryErrors).length > 0) {
         nextExperienceErrors[entry.id] = entryErrors;
@@ -891,10 +954,10 @@ export function ApplyForm({
       const setting = linkPlatforms[field];
       const value = fields[field].trim();
       if (setting.required && !value) {
-        nextErrors[field] = ["This field is required."];
+        nextErrors[field] = [t("errors.required")];
         continue;
       }
-      const error = validateUrl(fields[field]);
+      const error = validateUrl(fields[field], t);
       if (error) {
         nextErrors[field] = [error];
       }
@@ -907,19 +970,19 @@ export function ApplyForm({
 
       const value = answers[question.id]?.trim() ?? "";
       if (question.required && !value) {
-        nextQuestionErrors[question.id] = ["This question is required."];
+        nextQuestionErrors[question.id] = [t("errors.questionRequired")];
         continue;
       }
       if (question.type === "consent" && question.required && value !== "agree") {
         nextQuestionErrors[question.id] = [
-          "You must agree to continue with your application.",
+          t("errors.consentQuestion"),
         ];
         continue;
       }
       if (question.type !== "url") {
         continue;
       }
-      const error = validateUrl(value);
+      const error = validateUrl(value, t);
       if (error) {
         nextQuestionErrors[question.id] = [error];
       }
@@ -930,6 +993,22 @@ export function ApplyForm({
     dispatch({ type: "SET_EDUCATION_ERRORS", errors: nextEducationErrors });
     dispatch({ type: "SET_EXPERIENCE_ERRORS", errors: nextExperienceErrors });
 
+    // The optional self-identification, checked with the same rules the server applies.
+    let nextSelfIdErrors: Record<string, string[]> = {};
+    if (selfIdForm && formRef.current) {
+      const data = new FormData(formRef.current);
+      const result = parseSelfIdAnswers(selfIdForm, (field) => data.get(field));
+      if (!result.ok) {
+        nextSelfIdErrors = {
+          [result.field ?? SELF_ID_CONSENT_FIELD]: [
+            result.error === "consentRequired" ? t("selfId.consentRequired") : t("selfId.invalidAnswer"),
+          ],
+        };
+      }
+    }
+    setSelfIdErrors(nextSelfIdErrors);
+    const firstSelfIdError = Object.keys(nextSelfIdErrors)[0];
+
     const firstError = Object.keys(nextErrors)[0];
     const firstQuestionError = Object.keys(nextQuestionErrors)[0];
     const firstEducationError = Object.keys(nextEducationErrors)[0];
@@ -939,7 +1018,8 @@ export function ApplyForm({
       firstError ||
       firstQuestionError ||
       firstEducationError ||
-      firstExperienceError
+      firstExperienceError ||
+      firstSelfIdError
     ) {
       focusField(
         focusTargetForField(firstError) ??
@@ -949,7 +1029,9 @@ export function ApplyForm({
             : undefined) ??
           (firstExperienceError
             ? `experience-company-${firstExperienceError}`
-            : ""),
+            : undefined) ??
+          firstSelfIdError ??
+          "",
       );
       return false;
     }
@@ -992,8 +1074,8 @@ export function ApplyForm({
 
     setAutofillMessage(
       filledCount > 0
-        ? `Resume attached. Autofilled ${filledCount} field${filledCount === 1 ? "" : "s"}.`
-        : "Resume attached.",
+        ? t("resume.autofilled", { count: filledCount })
+        : t("resume.attached"),
     );
   }
 
@@ -1008,7 +1090,7 @@ export function ApplyForm({
       return;
     }
 
-    const validationError = getResumeFileValidationError(file);
+    const validationError = getResumeFileValidationError(file, tStorage);
 
     if (validationError) {
       setResumeFile(null);
@@ -1036,7 +1118,7 @@ export function ApplyForm({
 
       if (!parseResult.ok) {
         setAutofillMessage(
-          "Resume attached. We couldn't autofill fields from this file.",
+          t("resume.notAutofilled"),
         );
         return;
       }
@@ -1048,7 +1130,7 @@ export function ApplyForm({
       setResumeError(
         error instanceof Error
           ? error.message
-          : "Unable to read this resume. Please try again.",
+          : t("errors.resumeRead"),
       );
     } finally {
       setIsUploadingResume(false);
@@ -1077,9 +1159,16 @@ export function ApplyForm({
     }
   }
 
+  /** The upload must target the workspace this job belongs to, not the oldest one. */
+  function presignUrl(path: string) {
+    return workspaceSlug
+      ? `${path}?workspace=${encodeURIComponent(workspaceSlug)}`
+      : path;
+  }
+
   async function uploadResume(file: File) {
     const presignResponse = await fetch(
-      "/api/public/v1/resume/presign",
+      presignUrl("/api/public/v1/resume/presign"),
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1096,7 +1185,7 @@ export function ApplyForm({
     );
 
     if (!presignResponse.ok || !presignPayload) {
-      throw new Error("Unable to prepare resume upload.");
+      throw new Error(t("errors.resumePrepare"));
     }
 
     const uploadResponse = await fetch(presignPayload.uploadUrl, {
@@ -1106,7 +1195,7 @@ export function ApplyForm({
     });
 
     if (!uploadResponse.ok) {
-      throw new Error("Unable to upload resume.");
+      throw new Error(t("errors.resumeUpload"));
     }
 
     return {
@@ -1119,7 +1208,7 @@ export function ApplyForm({
 
   async function uploadImage(file: File) {
     const presignResponse = await fetch(
-      "/api/public/v1/image/presign",
+      presignUrl("/api/public/v1/image/presign"),
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1136,7 +1225,7 @@ export function ApplyForm({
     );
 
     if (!presignResponse.ok || !presignPayload) {
-      throw new Error("Unable to prepare photo upload.");
+      throw new Error(t("errors.photoPrepare"));
     }
 
     const uploadResponse = await fetch(presignPayload.uploadUrl, {
@@ -1146,7 +1235,7 @@ export function ApplyForm({
     });
 
     if (!uploadResponse.ok) {
-      throw new Error("Unable to upload photo.");
+      throw new Error(t("errors.photoUpload"));
     }
 
     return {
@@ -1167,7 +1256,7 @@ export function ApplyForm({
       return;
     }
 
-    const validationError = getImageFileValidationError(file);
+    const validationError = getImageFileValidationError(file, tStorage);
     if (validationError) {
       setPhotoFile(null);
       updateField("photoUrl", "");
@@ -1188,7 +1277,7 @@ export function ApplyForm({
       setPhotoError(
         error instanceof Error
           ? error.message
-          : "Unable to upload this photo. Please try again.",
+          : t("errors.photoRetry"),
       );
     } finally {
       setIsUploadingPhoto(false);
@@ -1205,12 +1294,12 @@ export function ApplyForm({
     }
 
     if (applicationConfig.resumeRequired && !resumeFile) {
-      setResumeError("Resume is required.");
+      setResumeError(t("errors.resumeRequired"));
       return;
     }
 
     const validationError = resumeFile
-      ? getResumeFileValidationError(resumeFile)
+      ? getResumeFileValidationError(resumeFile, tStorage)
       : null;
 
     if (validationError) {
@@ -1220,7 +1309,7 @@ export function ApplyForm({
 
     if (showConsentCheckbox && !consentGiven) {
       setConsentError(
-        "You must agree to the privacy policy to submit your application.",
+        t("errors.consentRequired"),
       );
       return;
     }
@@ -1247,7 +1336,7 @@ export function ApplyForm({
       const form = formRef.current;
 
       if (!form) {
-        throw new Error("Application form is not available.");
+        throw new Error(t("errors.formUnavailable"));
       }
 
       const formData = new FormData(form);
@@ -1272,12 +1361,13 @@ export function ApplyForm({
       startTransition(() => {
         formAction(formData);
       });
+      setCaptchaResetKey((key) => key + 1);
     } catch (error) {
       setIsSubmittingForm(false);
       setResumeError(
         error instanceof Error
           ? error.message
-          : "Unable to upload resume. Please try again.",
+          : t("errors.resumeRetry"),
       );
     }
   }
@@ -1310,7 +1400,8 @@ export function ApplyForm({
         : undefined) ??
       (firstExperienceError
         ? `experience-company-${firstExperienceError}`
-        : undefined);
+        : undefined) ??
+      (state.selfIdErrors ? Object.keys(state.selfIdErrors)[0] : undefined);
 
     if (firstError) {
       focusField(firstError);
@@ -1328,10 +1419,10 @@ export function ApplyForm({
           <Check className="size-6" strokeWidth={2.5} />
         </span>
         <p className="mt-4 text-xs font-medium uppercase tracking-[0.08em] text-zinc-500 dark:text-zinc-400">
-          Application submitted
+          {t("success.eyebrow")}
         </p>
         <h2 className="mt-2 text-xl font-semibold text-zinc-900 dark:text-zinc-100">
-          Thank you for applying
+          {t("success.title")}
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
           {state.message}
@@ -1346,7 +1437,7 @@ export function ApplyForm({
     <>
       {isUploadingResume ? (
         <p className="mt-2 rounded-md bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-800/50 dark:text-zinc-400">
-          Reading your resume…
+          {t("resume.reading")}
         </p>
       ) : autofillMessage ? (
         <p className="mt-2 rounded-md bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-800/50 dark:text-zinc-400">
@@ -1360,7 +1451,7 @@ export function ApplyForm({
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
           {detected.experienceYears !== undefined ? (
             <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-              {detected.experienceYears}+ yrs experience
+              {t("resume.experienceYears", { years: detected.experienceYears })}
             </span>
           ) : null}
           {detected.education ? (
@@ -1389,7 +1480,7 @@ export function ApplyForm({
     <>
       {isUploadingPhoto ? (
         <p className="mt-2 rounded-md bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-800/50 dark:text-zinc-400">
-          Uploading your photo…
+          {t("photo.uploading")}
         </p>
       ) : photoFile ? (
         <p className="mt-2 rounded-md bg-zinc-50 px-3 py-2 text-xs text-zinc-600 dark:bg-zinc-800/50 dark:text-zinc-400">
@@ -1409,9 +1500,10 @@ export function ApplyForm({
     : "space-y-4 rounded-lg border border-zinc-200 bg-zinc-50/50 p-4 dark:border-zinc-800 dark:bg-zinc-900/40";
   const subLabelClass =
     "text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400";
-  const secondaryButtonClass = flatVariant
+  const secondaryButtonBase = flatVariant
     ? "inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3.5 py-2 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800/50"
-    : "inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800/50";
+    : "inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3.5 py-2 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800/50";;
+  const secondaryButtonClass = isPlayful ? secondaryButtonBase.replace("rounded-lg", "rounded-xl") : secondaryButtonBase;
   const removeButtonClass =
     "inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100";
   const educationFieldErrors = mergeErrors(
@@ -1431,9 +1523,9 @@ export function ApplyForm({
       <div key={entry.id} className={entryCardClass}>
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className={subLabelClass}>Education {index + 1}</p>
+            <p className={subLabelClass}>{t("education.entryLabel", { number: index + 1 })}</p>
             <p className="mt-1 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-              Add a school, degree, and dates if relevant.
+              {t("education.entryHint")}
             </p>
           </div>
           <button
@@ -1442,7 +1534,7 @@ export function ApplyForm({
             className={removeButtonClass}
           >
             <TrashIcon className="size-3.5" />
-            Remove
+            {t("actions.remove")}
           </button>
         </div>
         <FieldError
@@ -1451,7 +1543,7 @@ export function ApplyForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <FieldLabel ashby={flatVariant} required>
-              School
+              {t("education.school")}
             </FieldLabel>
             <input
               id={`education-school-${entry.id}`}
@@ -1461,7 +1553,7 @@ export function ApplyForm({
               onChange={(event) =>
                 updateEducationEntry(entry.id, "school", event.target.value)
               }
-              placeholder="University of..."
+              placeholder={t("education.schoolPlaceholder")}
               className={`${input} mt-1.5`}
             />
             <FieldError
@@ -1472,7 +1564,7 @@ export function ApplyForm({
             />
           </label>
           <label className="block">
-            <FieldLabel ashby={flatVariant}>Degree</FieldLabel>
+            <FieldLabel ashby={flatVariant}>{t("education.degree")}</FieldLabel>
             <input
               id={`education-degree-${entry.id}`}
               name={`education-degree-${entry.id}`}
@@ -1481,7 +1573,7 @@ export function ApplyForm({
               onChange={(event) =>
                 updateEducationEntry(entry.id, "degree", event.target.value)
               }
-              placeholder="Bachelor's degree"
+              placeholder={t("education.degreePlaceholder")}
               className={`${input} mt-1.5`}
             />
             <FieldError
@@ -1492,7 +1584,7 @@ export function ApplyForm({
             />
           </label>
           <label className="block">
-            <FieldLabel ashby={flatVariant}>Field of study</FieldLabel>
+            <FieldLabel ashby={flatVariant}>{t("education.field")}</FieldLabel>
             <input
               id={`education-field-${entry.id}`}
               name={`education-field-${entry.id}`}
@@ -1501,7 +1593,7 @@ export function ApplyForm({
               onChange={(event) =>
                 updateEducationEntry(entry.id, "field", event.target.value)
               }
-              placeholder="Computer science"
+              placeholder={t("education.fieldPlaceholder")}
               className={`${input} mt-1.5`}
             />
             <FieldError
@@ -1513,7 +1605,7 @@ export function ApplyForm({
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <FieldLabel ashby={flatVariant}>Start date</FieldLabel>
+              <FieldLabel ashby={flatVariant}>{t("common.startDate")}</FieldLabel>
               <input
                 id={`education-startDate-${entry.id}`}
                 name={`education-startDate-${entry.id}`}
@@ -1540,7 +1632,7 @@ export function ApplyForm({
               />
             </label>
             <label className="block">
-              <FieldLabel ashby={flatVariant}>End date</FieldLabel>
+              <FieldLabel ashby={flatVariant}>{t("common.endDate")}</FieldLabel>
               <input
                 id={`education-endDate-${entry.id}`}
                 name={`education-endDate-${entry.id}`}
@@ -1565,7 +1657,7 @@ export function ApplyForm({
           </div>
         </div>
         <label className="block">
-          <FieldLabel ashby={flatVariant}>Description</FieldLabel>
+          <FieldLabel ashby={flatVariant}>{t("common.description")}</FieldLabel>
           <textarea
             id={`education-description-${entry.id}`}
             name={`education-description-${entry.id}`}
@@ -1574,7 +1666,7 @@ export function ApplyForm({
             onChange={(event) =>
               updateEducationEntry(entry.id, "description", event.target.value)
             }
-            placeholder="Achievements, honors, thesis, or relevant notes."
+            placeholder={t("education.descriptionPlaceholder")}
             className={`${textarea} mt-1.5`}
           />
           <FieldError
@@ -1600,9 +1692,9 @@ export function ApplyForm({
       <div key={entry.id} className={entryCardClass}>
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className={subLabelClass}>Experience {index + 1}</p>
+            <p className={subLabelClass}>{t("experience.entryLabel", { number: index + 1 })}</p>
             <p className="mt-1 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-              Add your role, company, and scope of work.
+              {t("experience.entryHint")}
             </p>
           </div>
           <button
@@ -1611,7 +1703,7 @@ export function ApplyForm({
             className={removeButtonClass}
           >
             <TrashIcon className="size-3.5" />
-            Remove
+            {t("actions.remove")}
           </button>
         </div>
         <FieldError
@@ -1620,7 +1712,7 @@ export function ApplyForm({
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <FieldLabel ashby={flatVariant} required>
-              Company
+              {t("experience.company")}
             </FieldLabel>
             <input
               id={`experience-company-${entry.id}`}
@@ -1630,7 +1722,7 @@ export function ApplyForm({
               onChange={(event) =>
                 updateExperienceEntry(entry.id, "company", event.target.value)
               }
-              placeholder="Company name"
+              placeholder={t("experience.companyPlaceholder")}
               className={`${input} mt-1.5`}
             />
             <FieldError
@@ -1646,7 +1738,7 @@ export function ApplyForm({
           </label>
           <label className="block">
             <FieldLabel ashby={flatVariant} required>
-              Job title
+              {t("experience.jobTitle")}
             </FieldLabel>
             <input
               id={`experience-title-${entry.id}`}
@@ -1656,7 +1748,7 @@ export function ApplyForm({
               onChange={(event) =>
                 updateExperienceEntry(entry.id, "title", event.target.value)
               }
-              placeholder="Senior software engineer"
+              placeholder={t("experience.jobTitlePlaceholder")}
               className={`${input} mt-1.5`}
             />
             <FieldError
@@ -1667,7 +1759,7 @@ export function ApplyForm({
             />
           </label>
           <label className="block">
-            <FieldLabel ashby={flatVariant}>Location</FieldLabel>
+            <FieldLabel ashby={flatVariant}>{t("experience.location")}</FieldLabel>
             <input
               id={`experience-location-${entry.id}`}
               name={`experience-location-${entry.id}`}
@@ -1676,7 +1768,7 @@ export function ApplyForm({
               onChange={(event) =>
                 updateExperienceEntry(entry.id, "location", event.target.value)
               }
-              placeholder="Remote, Santiago, Chile"
+              placeholder={t("experience.locationPlaceholder")}
               className={`${input} mt-1.5`}
             />
             <FieldError
@@ -1692,7 +1784,7 @@ export function ApplyForm({
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
-              <FieldLabel ashby={flatVariant}>Start date</FieldLabel>
+              <FieldLabel ashby={flatVariant}>{t("common.startDate")}</FieldLabel>
               <input
                 id={`experience-startDate-${entry.id}`}
                 name={`experience-startDate-${entry.id}`}
@@ -1719,7 +1811,7 @@ export function ApplyForm({
               />
             </label>
             <label className="block">
-              <FieldLabel ashby={flatVariant}>End date</FieldLabel>
+              <FieldLabel ashby={flatVariant}>{t("common.endDate")}</FieldLabel>
               <input
                 id={`experience-endDate-${entry.id}`}
                 name={`experience-endDate-${entry.id}`}
@@ -1755,10 +1847,10 @@ export function ApplyForm({
             }
             className="size-4 rounded border-zinc-300 text-[var(--board-primary)] focus:ring-[var(--board-primary)]"
           />
-          I currently work here
+          {t("experience.current")}
         </label>
         <label className="block">
-          <FieldLabel ashby={flatVariant}>Description</FieldLabel>
+          <FieldLabel ashby={flatVariant}>{t("common.description")}</FieldLabel>
           <textarea
             id={`experience-description-${entry.id}`}
             name={`experience-description-${entry.id}`}
@@ -1767,7 +1859,7 @@ export function ApplyForm({
             onChange={(event) =>
               updateExperienceEntry(entry.id, "description", event.target.value)
             }
-            placeholder="Scope, achievements, technologies, or impact."
+            placeholder={t("experience.descriptionPlaceholder")}
             className={`${textarea} mt-1.5`}
           />
           <FieldError
@@ -1792,6 +1884,8 @@ export function ApplyForm({
       onSubmit={handleSubmit}
       className={flatVariant ? "space-y-8" : "space-y-6"}
     >
+      <HoneypotField />
+      <AttributionFields />
       <input
         id="resumeFile"
         type="file"
@@ -1838,7 +1932,7 @@ export function ApplyForm({
               <div className={cn("space-y-4", reveal)} style={{ animationDelay: "0ms" }}>
                 <div className="border-b border-zinc-200 pb-2.5 dark:border-zinc-800">
                   <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                    Resume
+                    {t("resume.heading")}
                   </h2>
                 </div>
                 {resumeFile ? (
@@ -1858,7 +1952,7 @@ export function ApplyForm({
                       className="cursor-pointer text-sm font-medium underline underline-offset-2"
                       style={{ color: "var(--board-primary)" }}
                     >
-                      Replace
+                      {t("resume.replace")}
                     </label>
                   </div>
                 ) : (
@@ -1886,13 +1980,16 @@ export function ApplyForm({
                       <UploadCloud className="size-5" strokeWidth={1.6} />
                     </span>
                     <p className="text-sm text-zinc-700 dark:text-zinc-300">
-                      <span className="font-semibold" style={{ color: "var(--board-primary)" }}>
-                        {isDragging ? "Drop here" : "Upload your resume"}
-                      </span>{" "}
-                      {isDragging ? "" : "or drag and drop"}
+                      {isDragging
+                        ? t.rich("resume.dropJoinActive", {
+                            accent: (chunks) => dropAccent(chunks, "font-semibold"),
+                          })
+                        : t.rich("resume.dropJoin", {
+                            accent: (chunks) => dropAccent(chunks, "font-semibold"),
+                          })}
                     </p>
                     <p className="text-xs text-zinc-400 dark:text-zinc-500">
-                      PDF, DOC, or DOCX · up to 10MB
+                      {t("resume.formats")}
                     </p>
                   </label>
                 )}
@@ -1918,24 +2015,27 @@ export function ApplyForm({
                     </span>
                     <div>
                       <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                        Autofill from resume
+                        {t("resume.autofillTitle")}
                       </p>
                       <p className="mt-1 max-w-sm text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                        Upload your resume to autofill key application fields.
+                        {t("resume.autofillHint")}
                       </p>
                     </div>
                   </div>
-                  <label
-                    htmlFor="resumeFile"
-                    className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-transform duration-150 active:scale-[0.98]"
-                    style={{
-                      borderColor:
-                        "color-mix(in srgb, var(--board-primary) 40%, transparent)",
-                      color: "var(--board-primary)",
-                    }}
-                  >
-                    {resumeFile ? "Replace file" : "Upload file"}
-                  </label>
+                  {/* One way to upload: the dropzone below. Once a file is in, replacing it lives here. */}
+                  {resumeFile ? (
+                    <label
+                      htmlFor="resumeFile"
+                      className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 text-sm font-semibold transition-transform duration-150 active:scale-[0.98]"
+                      style={{
+                        borderColor:
+                          "color-mix(in srgb, var(--board-primary) 40%, transparent)",
+                        color: "var(--board-primary)",
+                      }}
+                    >
+                      {t("resume.replaceFile")}
+                    </label>
+                  ) : null}
                 </div>
 
                 {resumeFile ? (
@@ -1971,16 +2071,16 @@ export function ApplyForm({
                       }}
                     >
                       <Paperclip className="size-4" strokeWidth={2} />
-                      {isDragging ? "Drop here" : "Upload File"}
+                      {isDragging ? t("resume.dropHere") : t("resume.uploadFile")}
                     </span>
                     <span className="text-sm text-zinc-500 dark:text-zinc-400">
-                      {isDragging ? "Release to upload" : "or drag and drop here"}
+                      {isDragging ? t("resume.releaseToUpload") : t("resume.orDragDropHere")}
                     </span>
                   </label>
                 )}
                 {!resumeFile ? (
                   <p className="mt-2 text-center text-xs text-zinc-400 dark:text-zinc-500 sm:text-left">
-                    .pdf, .doc, .docx · up to 10MB
+                    {t("resume.formats")}
                   </p>
                 ) : null}
                 {resumeStatus}
@@ -1989,7 +2089,7 @@ export function ApplyForm({
           ) : null}
 
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            <span className={requiredMarkClass}>*</span> Required fields
+            <span className={requiredMarkClass}>*</span> {t("common.requiredFields")}
           </p>
 
           {/* Personal Information */}
@@ -1999,7 +2099,7 @@ export function ApplyForm({
           >
             <div className="flex items-center justify-between border-b border-zinc-200 pb-2.5 dark:border-zinc-800">
               <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                Personal Information
+                {t("sections.personalInfo")}
               </h2>
               <button
                 type="button"
@@ -2007,14 +2107,14 @@ export function ApplyForm({
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100"
               >
                 <TrashIcon className="size-3.5" />
-                Clear
+                {t("actions.clear")}
               </button>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
                 <FieldLabel ashby required>
-                  First name
+                  {t("common.firstName")}
                 </FieldLabel>
                 <input
                   name="firstName"
@@ -2024,7 +2124,7 @@ export function ApplyForm({
                   onChange={(event) =>
                     updateField("firstName", event.target.value)
                   }
-                  placeholder="Type here..."
+                  placeholder={t("common.typeHere")}
                   className={`${input} mt-1.5`}
                 />
                 <FieldError errors={fieldErrorsFor(state, "firstName")} />
@@ -2032,7 +2132,7 @@ export function ApplyForm({
 
               <label className="block">
                 <FieldLabel ashby required>
-                  Last name
+                  {t("common.lastName")}
                 </FieldLabel>
                 <input
                   name="lastName"
@@ -2042,7 +2142,7 @@ export function ApplyForm({
                   onChange={(event) =>
                     updateField("lastName", event.target.value)
                   }
-                  placeholder="Type here..."
+                  placeholder={t("common.typeHere")}
                   className={`${input} mt-1.5`}
                 />
                 <FieldError errors={fieldErrorsFor(state, "lastName")} />
@@ -2051,7 +2151,7 @@ export function ApplyForm({
 
             <label className="block">
               <FieldLabel ashby required>
-                Email
+                {t("common.email")}
               </FieldLabel>
               <input
                 name="email"
@@ -2059,7 +2159,7 @@ export function ApplyForm({
                 autoComplete="email"
                 value={fields.email}
                 onChange={(event) => updateField("email", event.target.value)}
-                placeholder="hello@example.com..."
+                placeholder={t("common.emailPlaceholder")}
                 className={`${input} mt-1.5`}
               />
               <FieldError errors={fieldErrorsFor(state, "email")} />
@@ -2073,14 +2173,14 @@ export function ApplyForm({
                     applicationConfig.sections.personal.photo,
                   )}
                 >
-                  Photo
+                  {t("photo.label")}
                 </FieldLabel>
                 <label
                   htmlFor="photoFile"
                   className="mt-1.5 flex cursor-pointer items-center justify-between rounded-lg border border-dashed border-input px-4 py-3 text-sm text-foreground transition hover:border-ring hover:bg-muted"
                 >
                   <span>
-                    {photoFile ? photoFile.name : "Upload a profile photo"}
+                    {photoFile ? photoFile.name : t("photo.uploadPlaceholder")}
                   </span>
                   <span className="text-xs text-muted-foreground">PNG, JPG, WEBP</span>
                 </label>
@@ -2090,17 +2190,17 @@ export function ApplyForm({
 
             {showPhone ? (
               <label className="block">
-                <FieldLabel ashby>Phone</FieldLabel>
+                <FieldLabel ashby>{t("common.phone")}</FieldLabel>
                 <PhoneInput
                   name="phone"
                   autoComplete="tel"
                   value={fields.phone}
                   onChange={(v) => updateField("phone", v)}
+                  defaultCountry={phoneCountry}
                   className="mt-1.5"
                 />
                 <p className={hintClass}>
-                  The hiring team may use this number to contact you about this
-                  job.
+                  {t("common.phoneHint")}
                 </p>
                 <FieldError errors={fieldErrorsFor(state, "phone")} />
               </label>
@@ -2114,7 +2214,7 @@ export function ApplyForm({
                     applicationConfig.sections.personal.address,
                   )}
                 >
-                  Address
+                  {t("common.address")}
                 </FieldLabel>
                 <div className="relative mt-1.5">
                   <InputIcon>
@@ -2128,13 +2228,12 @@ export function ApplyForm({
                     onChange={(event) =>
                       updateField("address", event.target.value)
                     }
-                    placeholder="City, region, country"
+                    placeholder={t("common.addressPlaceholder")}
                     className={`${input} ${inputIconClass}`}
                   />
                 </div>
                 <p className={hintClass}>
-                  Include your city, region, and country so the hiring team can
-                  evaluate your application.
+                  {t("common.addressHint")}
                 </p>
                 <FieldError errors={fieldErrorsFor(state, "address")} />
               </label>
@@ -2148,7 +2247,7 @@ export function ApplyForm({
                     applicationConfig.sections.personal.headline,
                   )}
                 >
-                  Headline
+                  {t("common.headline")}
                 </FieldLabel>
                 <input
                   name="headline"
@@ -2157,7 +2256,7 @@ export function ApplyForm({
                   onChange={(event) =>
                     updateField("headline", event.target.value)
                   }
-                  placeholder="Senior backend engineer"
+                  placeholder={t("common.headlinePlaceholder")}
                   className={`${input} mt-1.5`}
                 />
                 <FieldError errors={fieldErrorsFor(state, "headline")} />
@@ -2173,7 +2272,7 @@ export function ApplyForm({
             >
               <div className="border-b border-zinc-200 pb-2.5 dark:border-zinc-800">
                 <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                  Profile
+                  {t("sections.profile")}
                 </h2>
               </div>
               <div className="space-y-5">
@@ -2182,7 +2281,7 @@ export function ApplyForm({
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                          Education
+                          {t("profile.education")}
                           {isFieldRequired(
                             applicationConfig.sections.profile.education,
                           ) ? (
@@ -2190,7 +2289,7 @@ export function ApplyForm({
                           ) : null}
                         </p>
                         <p className={hintClass}>
-                          Add one or more education entries.
+                          {t("profile.educationHint")}
                         </p>
                       </div>
                       <button
@@ -2201,7 +2300,7 @@ export function ApplyForm({
                         className={secondaryButtonClass}
                       >
                         <Plus className="size-4" strokeWidth={2} />
-                        Add education
+                        {t("profile.addEducation")}
                       </button>
                     </div>
                     <FieldError errors={educationFieldErrors} />
@@ -2218,7 +2317,7 @@ export function ApplyForm({
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                          Experience
+                          {t("profile.experience")}
                           {isFieldRequired(
                             applicationConfig.sections.profile.experience,
                           ) ? (
@@ -2226,7 +2325,7 @@ export function ApplyForm({
                           ) : null}
                         </p>
                         <p className={hintClass}>
-                          Add one or more work experience entries.
+                          {t("profile.experienceHint")}
                         </p>
                       </div>
                       <button
@@ -2237,7 +2336,7 @@ export function ApplyForm({
                         className={secondaryButtonClass}
                       >
                         <Plus className="size-4" strokeWidth={2} />
-                        Add experience
+                        {t("profile.addExperience")}
                       </button>
                     </div>
                     <FieldError errors={experienceFieldErrors} />
@@ -2260,7 +2359,7 @@ export function ApplyForm({
             >
               <div className="border-b border-zinc-200 pb-2.5 dark:border-zinc-800">
                 <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                  Links
+                  {t("sections.links")}
                 </h2>
               </div>
 
@@ -2272,7 +2371,7 @@ export function ApplyForm({
                   className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3.5 py-2 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800/50"
                 >
                   <Plus className="size-4" strokeWidth={2} />
-                  Add links
+                  {t("links.add")}
                 </button>
               ) : (
                 <div className="space-y-4">
@@ -2287,7 +2386,7 @@ export function ApplyForm({
                         LinkedIn
                       </FieldLabel>
                       <p className={hintClass}>
-                        e.g.: linkedin.com/in/yourname
+                        {t("links.linkedinExample")}
                       </p>
                       <div className="relative mt-1.5">
                         <InputIcon>
@@ -2301,7 +2400,7 @@ export function ApplyForm({
                           onChange={(event) =>
                             updateField("linkedinUrl", event.target.value)
                           }
-                          placeholder="Type here..."
+                          placeholder={t("common.typeHere")}
                           className={`${input} ${inputIconClass}`}
                         />
                       </div>
@@ -2323,7 +2422,7 @@ export function ApplyForm({
                       >
                         GitHub
                       </FieldLabel>
-                      <p className={hintClass}>e.g.: github.com/yourname</p>
+                      <p className={hintClass}>{t("links.githubExample")}</p>
                       <div className="relative mt-1.5">
                         <InputIcon>
                           <GitHubIcon className="size-4" />
@@ -2336,7 +2435,7 @@ export function ApplyForm({
                           onChange={(event) =>
                             updateField("githubUrl", event.target.value)
                           }
-                          placeholder="Type here..."
+                          placeholder={t("common.typeHere")}
                           className={`${input} ${inputIconClass}`}
                         />
                       </div>
@@ -2356,9 +2455,9 @@ export function ApplyForm({
                           applicationConfig.profileLinks.website.required
                         }
                       >
-                        Portfolio or personal website
+                        {t("links.portfolio")}
                       </FieldLabel>
-                      <p className={hintClass}>e.g.: yoursite.com</p>
+                      <p className={hintClass}>{t("links.websiteExample")}</p>
                       <div className="relative mt-1.5">
                         <InputIcon>
                           <Globe className="size-4" strokeWidth={1.8} />
@@ -2371,7 +2470,7 @@ export function ApplyForm({
                           onChange={(event) =>
                             updateField("websiteUrl", event.target.value)
                           }
-                          placeholder="Type here..."
+                          placeholder={t("common.typeHere")}
                           className={`${input} ${inputIconClass}`}
                         />
                       </div>
@@ -2396,7 +2495,7 @@ export function ApplyForm({
             >
               <div className="border-b border-zinc-200 pb-2.5 dark:border-zinc-800">
                 <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                  Additional information
+                  {t("sections.additionalInfo")}
                 </h2>
               </div>
               <div className="space-y-5">
@@ -2408,7 +2507,7 @@ export function ApplyForm({
                         applicationConfig.sections.details.coverLetter,
                       )}
                     >
-                      Cover letter
+                      {t("coverLetter.label")}
                     </FieldLabel>
                     <textarea
                       name="coverLetter"
@@ -2417,7 +2516,7 @@ export function ApplyForm({
                       onChange={(event) =>
                         updateAnswer("coverLetter", event.target.value)
                       }
-                      placeholder="Tell the team why you're interested in this role."
+                      placeholder={t("coverLetter.placeholder")}
                       className={`${textarea} mt-1.5`}
                     />
                     <FieldError errors={fieldErrorsFor(state, "coverLetter")} />
@@ -2445,7 +2544,7 @@ export function ApplyForm({
                       ) : null}
                       {!yesNo && question.placeholder ? (
                         <p className={hintClass}>
-                          e.g.: {question.placeholder}
+                          {t("questions.example", { example: question.placeholder })}
                         </p>
                       ) : null}
                       {question.type === "textarea" ? (
@@ -2456,7 +2555,7 @@ export function ApplyForm({
                           onChange={(event) =>
                             updateAnswer(question.id, event.target.value)
                           }
-                          placeholder="Type here..."
+                          placeholder={t("common.typeHere")}
                           className={`${textarea} mt-1.5`}
                         />
                       ) : null}
@@ -2468,7 +2567,7 @@ export function ApplyForm({
                           onChange={(event) =>
                             updateAnswer(question.id, event.target.value)
                           }
-                          placeholder="Type here..."
+                          placeholder={t("common.typeHere")}
                           className={`${input} mt-1.5`}
                         />
                       ) : null}
@@ -2480,7 +2579,7 @@ export function ApplyForm({
                           onChange={(event) =>
                             updateAnswer(question.id, event.target.value)
                           }
-                          placeholder="Type here..."
+                          placeholder={t("common.typeHere")}
                           className={`${input} mt-1.5`}
                         />
                       ) : null}
@@ -2523,7 +2622,7 @@ export function ApplyForm({
                           className={`${input} mt-1.5`}
                         >
                           <option value="">
-                            {question.placeholder ?? "Select"}
+                            {question.placeholder ?? t("common.select")}
                           </option>
                           {question.options?.map((option) => (
                             <option key={option} value={option}>
@@ -2546,15 +2645,15 @@ export function ApplyForm({
                                 className="accent-[var(--board-primary)]"
                               />
                               {value === "agree"
-                                ? question.agreeLabel ?? "I agree"
-                                : question.disagreeLabel ?? "I do not agree"}
+                                ? question.agreeLabel ?? t("questions.agree")
+                                : question.disagreeLabel ?? t("questions.disagree")}
                             </label>
                           ))}
                         </fieldset>
                       ) : null}
                       {question.minLength ? (
                         <p className={hintClass}>
-                          Minimum {question.minLength} characters if answered.
+                          {t("questions.minLength", { count: question.minLength })}
                         </p>
                       ) : null}
                       <FieldError
@@ -2570,9 +2669,30 @@ export function ApplyForm({
             </section>
           ) : null}
 
+          {selfIdForm ? (
+            <SelfIdentificationFields
+              form={selfIdForm}
+              companyName={companyName}
+              errors={{ ...(state.selfIdErrors ?? {}), ...selfIdErrors }}
+              onChange={(field) =>
+                setSelfIdErrors((current) => {
+                  if (!(field in current)) return current;
+                  const next = { ...current };
+                  delete next[field];
+                  return next;
+                })
+              }
+              flat={true}
+              cardClassName={""}
+              inputClassName={input}
+            />
+          ) : null}
+
+          <HiringNotices notices={notices} />
+
           {captchaSiteKey ? (
             <div className="flex justify-center">
-              <CaptchaWidget provider={captchaProvider} siteKey={captchaSiteKey} />
+              <CaptchaWidget provider={captchaProvider} siteKey={captchaSiteKey} resetKey={captchaResetKey} />
             </div>
           ) : null}
 
@@ -2585,7 +2705,11 @@ export function ApplyForm({
               privacyPolicyUrl={privacyPolicyUrl}
               error={consentError}
             />
-          ) : null}
+          ) : (
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              {t("consent.notice")}
+            </p>
+          )}
 
           <button
             type="submit"
@@ -2616,10 +2740,10 @@ export function ApplyForm({
               </svg>
             ) : null}
             {isSubmittingForm
-              ? "Uploading..."
+              ? t("submit.uploading")
               : isPending
-                ? "Submitting..."
-                : "Submit Application"}
+                ? t("submit.submitting")
+                : t("submit.submit")}
             {!isSubmittingForm && !isPending ? (
               <Send className="size-4" strokeWidth={2} />
             ) : null}
@@ -2629,31 +2753,30 @@ export function ApplyForm({
         /* ────────────────────────── Default variant ────────────────────────── */
         <>
           {showResume ? (
-            <div className={cardClass}>
+            <div className={card}>
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.08em] text-zinc-900 dark:text-zinc-100">
-                    Resume
+                    {t("resume.heading")}
                   </p>
                   <p className="mt-1.5 max-w-md text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                    Upload once. We&apos;ll attach it to your application and
-                    use it to pre-fill the form below.
+                    {t("resume.defaultHint")}
                   </p>
                 </div>
                 {resumeFile ? (
                   <label
                     htmlFor="resumeFile"
-                    className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-md border border-zinc-200 bg-white px-5 text-sm font-medium text-zinc-700 transition hover:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-500"
+                    className={`inline-flex h-10 shrink-0 cursor-pointer items-center justify-center ${rBtn} border border-zinc-200 bg-white px-5 text-sm font-medium text-zinc-700 transition hover:border-zinc-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-500`}
                   >
-                    Replace file
+                    {t("resume.replaceFile")}
                   </label>
                 ) : (
                   <label
                     htmlFor="resumeFile"
-                    className="inline-flex h-10 shrink-0 cursor-pointer items-center justify-center rounded-md px-5 text-sm font-medium text-[var(--board-primary-contrast)] transition hover:brightness-110"
+                    className={`inline-flex h-10 shrink-0 cursor-pointer items-center justify-center ${rBtn} px-5 text-sm font-medium text-[var(--board-primary-contrast)] transition hover:brightness-110`}
                     style={{ backgroundColor: "var(--board-primary)" }}
                   >
-                    Upload resume
+                    {t("resume.uploadResume")}
                   </label>
                 )}
               </div>
@@ -2666,8 +2789,10 @@ export function ApplyForm({
                   >
                     <Check className="size-3" strokeWidth={3} />
                   </span>
-                  Uploaded: {resumeFile.name} ({formatFileSize(resumeFile.size)}
-                  )
+                  {t("resume.uploaded", {
+                    name: resumeFile.name,
+                    size: formatFileSize(resumeFile.size),
+                  })}
                 </p>
               ) : (
                 <label
@@ -2676,7 +2801,7 @@ export function ApplyForm({
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
                   className={cn(
-                    "group mt-4 flex cursor-pointer flex-col items-center rounded-md border border-dashed bg-zinc-50/50 px-6 py-8 text-center transition hover:bg-zinc-50 dark:bg-zinc-800/30 dark:hover:bg-zinc-800/50",
+                    "group mt-4 flex cursor-pointer flex-col items-center border border-dashed bg-zinc-50/50 px-6 py-8 text-center transition hover:bg-zinc-50 dark:bg-zinc-800/30 dark:hover:bg-zinc-800/50", rInner,
                     isDragging
                       ? "border-[color:var(--board-primary)] bg-[color:var(--board-primary)]/5"
                       : "border-zinc-300 hover:border-zinc-400 dark:border-zinc-700 dark:hover:border-zinc-500",
@@ -2694,16 +2819,16 @@ export function ApplyForm({
                     <UploadCloud className="size-5" strokeWidth={1.8} />
                   </span>
                   <p className="text-sm text-zinc-700 dark:text-zinc-300">
-                    <span
-                      className="font-medium"
-                      style={{ color: "var(--board-primary)" }}
-                    >
-                      {isDragging ? "Drop here" : "Choose a file"}
-                    </span>{" "}
-                    {isDragging ? "Release to upload" : "or drag and drop here"}
+                    {isDragging
+                      ? t.rich("resume.dropDefaultActive", {
+                          accent: (chunks) => dropAccent(chunks, "font-medium"),
+                        })
+                      : t.rich("resume.dropDefault", {
+                          accent: (chunks) => dropAccent(chunks, "font-medium"),
+                        })}
                   </p>
                   <p className="mt-1 text-xs text-zinc-400 dark:text-zinc-500">
-                    .pdf, .doc, .docx · up to 10MB
+                    {t("resume.formats")}
                   </p>
                 </label>
               )}
@@ -2712,13 +2837,13 @@ export function ApplyForm({
           ) : null}
 
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            <span className={requiredMarkClass}>*</span> Required fields
+            <span className={requiredMarkClass}>*</span> {t("common.requiredFields")}
           </p>
 
-          <section className={cardClass}>
+          <section className={card}>
             <div className="flex items-center justify-between border-b border-zinc-100 pb-4 dark:border-zinc-800">
               <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                Personal information
+                {t("sections.personalInfo")}
               </h2>
               <button
                 type="button"
@@ -2726,13 +2851,13 @@ export function ApplyForm({
                 className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 transition hover:text-zinc-900 dark:hover:text-zinc-100"
               >
                 <TrashIcon className="size-3.5" />
-                Clear
+                {t("actions.clear")}
               </button>
             </div>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <label className="block">
-                <FieldLabel required>First name</FieldLabel>
+                <FieldLabel required>{t("common.firstName")}</FieldLabel>
                 <input
                   name="firstName"
                   type="text"
@@ -2747,7 +2872,7 @@ export function ApplyForm({
               </label>
 
               <label className="block">
-                <FieldLabel required>Last name</FieldLabel>
+                <FieldLabel required>{t("common.lastName")}</FieldLabel>
                 <input
                   name="lastName"
                   type="text"
@@ -2763,7 +2888,7 @@ export function ApplyForm({
             </div>
 
             <label className="mt-4 block">
-              <FieldLabel required>Email</FieldLabel>
+              <FieldLabel required>{t("common.email")}</FieldLabel>
               <input
                 name="email"
                 type="email"
@@ -2782,14 +2907,14 @@ export function ApplyForm({
                     applicationConfig.sections.personal.photo,
                   )}
                 >
-                  Photo
+                  {t("photo.label")}
                 </FieldLabel>
                 <label
                   htmlFor="photoFile"
-                  className="mt-1.5 flex cursor-pointer items-center justify-between rounded-lg border border-dashed border-input px-4 py-3 text-sm text-foreground transition hover:border-ring hover:bg-muted"
+                  className={`mt-1.5 flex cursor-pointer items-center justify-between ${rInnerLg} border border-dashed border-input px-4 py-3 text-sm text-foreground transition hover:border-ring hover:bg-muted`}
                 >
                   <span>
-                    {photoFile ? photoFile.name : "Upload a profile photo"}
+                    {photoFile ? photoFile.name : t("photo.uploadPlaceholder")}
                   </span>
                   <span className="text-xs text-muted-foreground">PNG, JPG, WEBP</span>
                 </label>
@@ -2799,17 +2924,17 @@ export function ApplyForm({
 
             {showPhone ? (
               <label className="mt-4 block">
-                <FieldLabel>Phone</FieldLabel>
+                <FieldLabel>{t("common.phone")}</FieldLabel>
                 <PhoneInput
                   name="phone"
                   autoComplete="tel"
                   value={fields.phone}
                   onChange={(v) => updateField("phone", v)}
+                  defaultCountry={phoneCountry}
                   className="mt-1.5"
                 />
                 <p className={hintClass}>
-                  The hiring team may use this number to contact you about this
-                  job.
+                  {t("common.phoneHint")}
                 </p>
                 <FieldError errors={fieldErrorsFor(state, "phone")} />
               </label>
@@ -2822,7 +2947,7 @@ export function ApplyForm({
                     applicationConfig.sections.personal.address,
                   )}
                 >
-                  Address
+                  {t("common.address")}
                 </FieldLabel>
                 <input
                   name="address"
@@ -2832,12 +2957,11 @@ export function ApplyForm({
                   onChange={(event) =>
                     updateField("address", event.target.value)
                   }
-                  placeholder="City, region, country"
+                  placeholder={t("common.addressPlaceholder")}
                   className={`${input} mt-1.5`}
                 />
                 <p className={hintClass}>
-                  Include your city, region, and country so the hiring team can
-                  evaluate your application.
+                  {t("common.addressHint")}
                 </p>
                 <FieldError errors={fieldErrorsFor(state, "address")} />
               </label>
@@ -2850,7 +2974,7 @@ export function ApplyForm({
                     applicationConfig.sections.personal.headline,
                   )}
                 >
-                  Headline
+                  {t("common.headline")}
                 </FieldLabel>
                 <input
                   name="headline"
@@ -2859,7 +2983,7 @@ export function ApplyForm({
                   onChange={(event) =>
                     updateField("headline", event.target.value)
                   }
-                  placeholder="Senior backend engineer"
+                  placeholder={t("common.headlinePlaceholder")}
                   className={`${input} mt-1.5`}
                 />
                 <FieldError errors={fieldErrorsFor(state, "headline")} />
@@ -2873,10 +2997,10 @@ export function ApplyForm({
                   <button
                     type="button"
                     onClick={() => setShowLinks(true)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-3.5 py-2 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800/50"
+                    className={`inline-flex items-center gap-1.5 ${rBtnLg} border border-zinc-200 px-3.5 py-2 text-sm font-medium text-zinc-700 transition hover:border-zinc-300 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:border-zinc-600 dark:hover:bg-zinc-800/50`}
                   >
                     <Plus className="size-4" strokeWidth={2} />
-                    Add links
+                    {t("links.add")}
                   </button>
                 ) : (
                   <div className="grid gap-4 sm:grid-cols-3">
@@ -2901,7 +3025,7 @@ export function ApplyForm({
                             onChange={(event) =>
                               updateField("linkedinUrl", event.target.value)
                             }
-                            placeholder="linkedin.com/in/..."
+                            placeholder={t("links.linkedinPlaceholder")}
                             className={`${input} ${inputIconClass}`}
                           />
                         </div>
@@ -2934,7 +3058,7 @@ export function ApplyForm({
                             onChange={(event) =>
                               updateField("githubUrl", event.target.value)
                             }
-                            placeholder="github.com/..."
+                            placeholder={t("links.githubPlaceholder")}
                             className={`${input} ${inputIconClass}`}
                           />
                         </div>
@@ -2953,7 +3077,7 @@ export function ApplyForm({
                             applicationConfig.profileLinks.website.required
                           }
                         >
-                          Website
+                          {t("links.website")}
                         </FieldLabel>
                         <div className="relative mt-1.5">
                           <InputIcon>
@@ -2967,7 +3091,7 @@ export function ApplyForm({
                             onChange={(event) =>
                               updateField("websiteUrl", event.target.value)
                             }
-                            placeholder="example.com"
+                            placeholder={t("links.websitePlaceholder")}
                             className={`${input} ${inputIconClass}`}
                           />
                         </div>
@@ -2986,10 +3110,10 @@ export function ApplyForm({
           </section>
 
           {profileSectionEnabled ? (
-            <section className={cardClass}>
+            <section className={card}>
               <div className="border-b border-zinc-100 pb-4 dark:border-zinc-800">
                 <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                  Profile
+                  {t("sections.profile")}
                 </h2>
               </div>
               <div className="mt-5 space-y-5">
@@ -2998,7 +3122,7 @@ export function ApplyForm({
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                          Education
+                          {t("profile.education")}
                           {isFieldRequired(
                             applicationConfig.sections.profile.education,
                           ) ? (
@@ -3006,7 +3130,7 @@ export function ApplyForm({
                           ) : null}
                         </p>
                         <p className={hintClass}>
-                          Add one or more education entries.
+                          {t("profile.educationHint")}
                         </p>
                       </div>
                       <button
@@ -3017,7 +3141,7 @@ export function ApplyForm({
                         className={secondaryButtonClass}
                       >
                         <Plus className="size-4" strokeWidth={2} />
-                        Add education
+                        {t("profile.addEducation")}
                       </button>
                     </div>
                     <FieldError errors={educationFieldErrors} />
@@ -3034,7 +3158,7 @@ export function ApplyForm({
                     <div className="flex items-center justify-between gap-3">
                       <div>
                         <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                          Experience
+                          {t("profile.experience")}
                           {isFieldRequired(
                             applicationConfig.sections.profile.experience,
                           ) ? (
@@ -3042,7 +3166,7 @@ export function ApplyForm({
                           ) : null}
                         </p>
                         <p className={hintClass}>
-                          Add one or more work experience entries.
+                          {t("profile.experienceHint")}
                         </p>
                       </div>
                       <button
@@ -3053,7 +3177,7 @@ export function ApplyForm({
                         className={secondaryButtonClass}
                       >
                         <Plus className="size-4" strokeWidth={2} />
-                        Add experience
+                        {t("profile.addExperience")}
                       </button>
                     </div>
                     <FieldError errors={experienceFieldErrors} />
@@ -3069,10 +3193,10 @@ export function ApplyForm({
           ) : null}
 
           {showCoverLetter || applicationConfig.questions.length > 0 ? (
-            <section className={cardClass}>
+            <section className={card}>
               <div className="border-b border-zinc-100 pb-4 dark:border-zinc-800">
                 <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                  Details
+                  {t("sections.details")}
                 </h2>
               </div>
               <div className="mt-5 space-y-5">
@@ -3083,7 +3207,7 @@ export function ApplyForm({
                         applicationConfig.sections.details.coverLetter,
                       )}
                     >
-                      Cover letter
+                      {t("coverLetter.label")}
                     </FieldLabel>
                     <textarea
                       name="coverLetter"
@@ -3092,14 +3216,14 @@ export function ApplyForm({
                       onChange={(event) =>
                         updateAnswer("coverLetter", event.target.value)
                       }
-                      placeholder="Tell the team why you're interested in this role."
+                      placeholder={t("coverLetter.placeholder")}
                       className={`${textarea} mt-1.5`}
                     />
                     <FieldError errors={fieldErrorsFor(state, "coverLetter")} />
                   </label>
                 ) : null}
                 {applicationConfig.questions.map((question) => question.type === "info" ? (
-                  <aside key={question.id} className="rounded-lg border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
+                  <aside key={question.id} className={`${rInnerLg} border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-900/60`}>
                     <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{question.label}</h3>
                     <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">{question.description}</p>
                   </aside>
@@ -3142,7 +3266,7 @@ export function ApplyForm({
                         onChange={(event) =>
                           updateAnswer(question.id, event.target.value)
                         }
-                        placeholder={question.placeholder ?? "example.com"}
+                        placeholder={question.placeholder ?? t("questions.urlPlaceholder")}
                         className={`${input} mt-1.5`}
                       />
                     ) : null}
@@ -3151,7 +3275,7 @@ export function ApplyForm({
                         <fieldset className="mt-2 space-y-2">
                           <legend className="sr-only">{question.label}</legend>
                           {question.options?.map((option, optionIndex) => (
-                            <label key={option} className="flex cursor-pointer items-start gap-3 rounded-md border border-zinc-200 p-3 dark:border-zinc-700">
+                            <label key={option} className={`flex cursor-pointer items-start gap-3 ${rInner} border border-zinc-200 p-3 dark:border-zinc-700`}>
                               <input
                                 type="radio"
                                 name={question.id}
@@ -3176,7 +3300,7 @@ export function ApplyForm({
                         className={`${input} mt-1.5`}
                       >
                         <option value="">
-                          {question.placeholder ?? "Select"}
+                          {question.placeholder ?? t("common.select")}
                         </option>
                         {question.options?.map((option) => (
                           <option key={option} value={option}>
@@ -3189,7 +3313,7 @@ export function ApplyForm({
                       <fieldset className="mt-3 space-y-2">
                         <legend className="sr-only">{question.label}</legend>
                         {(["agree", "disagree"] as const).map((value) => (
-                          <label key={value} className="flex cursor-pointer items-center gap-3 rounded-md border border-zinc-200 px-3 py-2.5 text-sm dark:border-zinc-700">
+                          <label key={value} className={`flex cursor-pointer items-center gap-3 ${rInner} border border-zinc-200 px-3 py-2.5 text-sm dark:border-zinc-700`}>
                             <input
                               type="radio"
                               name={question.id}
@@ -3198,14 +3322,14 @@ export function ApplyForm({
                               onChange={() => updateAnswer(question.id, value)}
                               className="accent-[var(--board-primary)]"
                             />
-                            {value === "agree" ? question.agreeLabel ?? "I agree" : question.disagreeLabel ?? "I do not agree"}
+                            {value === "agree" ? question.agreeLabel ?? t("questions.agree") : question.disagreeLabel ?? t("questions.disagree")}
                           </label>
                         ))}
                       </fieldset>
                     ) : null}
                     {question.minLength ? (
                       <p className={hintClass}>
-                        Minimum {question.minLength} characters if answered.
+                        {t("questions.minLength", { count: question.minLength })}
                       </p>
                     ) : null}
                     <FieldError
@@ -3219,9 +3343,30 @@ export function ApplyForm({
             </section>
           ) : null}
 
+          {selfIdForm ? (
+            <SelfIdentificationFields
+              form={selfIdForm}
+              companyName={companyName}
+              errors={{ ...(state.selfIdErrors ?? {}), ...selfIdErrors }}
+              onChange={(field) =>
+                setSelfIdErrors((current) => {
+                  if (!(field in current)) return current;
+                  const next = { ...current };
+                  delete next[field];
+                  return next;
+                })
+              }
+              flat={false}
+              cardClassName={card}
+              inputClassName={input}
+            />
+          ) : null}
+
+          <HiringNotices notices={notices} />
+
           {captchaSiteKey ? (
             <div className="flex justify-center">
-              <CaptchaWidget provider={captchaProvider} siteKey={captchaSiteKey} />
+              <CaptchaWidget provider={captchaProvider} siteKey={captchaSiteKey} resetKey={captchaResetKey} />
             </div>
           ) : null}
 
@@ -3234,12 +3379,16 @@ export function ApplyForm({
               privacyPolicyUrl={privacyPolicyUrl}
               error={consentError}
             />
-          ) : null}
+          ) : (
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              {t("consent.notice")}
+            </p>
+          )}
 
           <Button
             type="submit"
             disabled={isPending || isSubmittingForm}
-            className="w-full"
+            className={cn("w-full", isPlayful && rBtn)}
             size="lg"
             style={{
               backgroundColor: "var(--board-primary)",
@@ -3247,10 +3396,10 @@ export function ApplyForm({
             }}
           >
             {isSubmittingForm
-              ? "Uploading…"
+              ? t("submit.uploading")
               : isPending
-                ? "Submitting…"
-                : "Submit application"}
+                ? t("submit.submitting")
+                : t("submit.submit")}
           </Button>
         </>
       )}

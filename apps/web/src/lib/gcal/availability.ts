@@ -1,12 +1,17 @@
 "use server";
 
-import { and, eq, gt, lt, ne } from "drizzle-orm";
+import { getTranslations } from "@/i18n/server";
 
-import { db, interviews } from "@harly/db";
+import { and, eq, isNull, lt, ne, sql } from "drizzle-orm";
+
+import { db, interviews, jobs } from "@harly/db";
 import { recordIntegrationSuccess } from "@/features/integrations/health/repository";
 import { getWorkspaceGCalConfig, recordGCalCallFailure } from "@/lib/gcal/config";
 import { getFreeBusy } from "@/lib/gcal/client";
-import { getWorkspaceContext } from "@/features/workspaces/context";
+import { interviewIsMineSql } from "@/features/interviews/data";
+import { jobScopeSql } from "@/features/search/scope";
+import { resolveSearchActor } from "@/features/search/workspace-search";
+import { requirePermission } from "@/features/workspaces/permissions-server";
 
 /**
  * `checked`: Google answered. `unknown`: Google is connected but could not
@@ -15,33 +20,48 @@ import { getWorkspaceContext } from "@/features/workspaces/context";
  */
 type GCalAvailability = "checked" | "unknown" | "not_connected";
 
+type ConflictingInterview = {
+  interviewId: string;
+  title: string | null;
+  scheduledAt: string;
+  durationMins: number;
+};
+
 type AvailabilityResult = {
   gcalBusy: Array<{ start: string; end: string }>;
   gcalAvailability: GCalAvailability;
-  internalConflicts: Array<{
-    interviewId: string;
-    title: string | null;
-    scheduledAt: string;
-    durationMins: number;
-  }>;
+  /** Scheduled Harly interviews that overlap for any of the interviewers. */
+  internalConflicts: Array<ConflictingInterview & { interviewerId: string }>;
+  /** Scheduled Harly interviews that overlap for the candidate: a double booking. */
+  candidateConflicts: ConflictingInterview[];
   error?: string;
 };
 
 /**
- * Check availability from two sources:
- * 1. Google Calendar free/busy (external events)
- * 2. Internal interview overlaps (same interviewer, same time)
+ * Check availability from three sources:
+ * 1. Google Calendar free/busy of the connected workspace calendar. The
+ *    integration holds one workspace calendar, not one per person, so this
+ *    shows that calendar's busy time, not each interviewer's own agenda.
+ * 2. Harly interviews that overlap for each interviewer (lead or panelist).
+ *    This is the per-person check Harly can make for everyone.
+ * 3. Harly interviews that overlap for the candidate.
  *
- * Optionally filter by interviewerId to check a specific person's conflicts.
+ * Needs `interviews:manage`. Interviews on jobs outside the caller's scope are
+ * not reported, so availability never reveals them.
  */
 export async function checkAvailability(opts: {
   timeMin: Date;
   timeMax: Date;
   interviewerId?: string;
+  /** The lead and panelists; combined with `interviewerId`. */
+  interviewerIds?: string[];
+  candidateId?: string;
   excludeInterviewId?: string;
 }): Promise<AvailabilityResult> {
   try {
-    const { organization: workspace } = await getWorkspaceContext();
+    await requirePermission("interviews:manage");
+    const actor = await resolveSearchActor();
+    const workspace = { id: actor.workspaceId };
 
     // 1. GCal free/busy
     let gcalBusy: Array<{ start: string; end: string }> = [];
@@ -66,28 +86,14 @@ export async function checkAvailability(opts: {
       }
     }
 
-    // 2. Internal interview conflicts (same interviewer overlap)
-    let internalConflicts: AvailabilityResult["internalConflicts"] = [];
-    if (opts.interviewerId) {
-      const conditions = [
-        eq(interviews.workspaceId, workspace.id),
-        eq(interviews.interviewerId, opts.interviewerId),
-        eq(interviews.status, "scheduled"),
-        lt(interviews.scheduledAt, opts.timeMax),
-        gt(
-          // scheduledAt + durationMins > timeMin
-          // We approximate by comparing scheduledAt + 480min max as upper bound
-          // and use the DB-level check below.
-          interviews.scheduledAt,
-          new Date(opts.timeMin.getTime() - 480 * 60_000),
-        ),
-      ];
+    const interviewerIds = [
+      ...new Set([...(opts.interviewerId ? [opts.interviewerId] : []), ...(opts.interviewerIds ?? [])]),
+    ];
 
-      if (opts.excludeInterviewId) {
-        conditions.push(ne(interviews.id, opts.excludeInterviewId));
-      }
-
-      const overlapping = await db
+    // 2 and 3. Overlapping Harly interviews, inside the caller's job scope.
+    const overlapping = async (who: { interviewerId?: string; candidateId?: string }) => {
+      if (!who.interviewerId && !who.candidateId) return [];
+      const rows = await db
         .select({
           id: interviews.id,
           title: interviews.title,
@@ -95,30 +101,46 @@ export async function checkAvailability(opts: {
           durationMins: interviews.durationMins,
         })
         .from(interviews)
-        .where(and(...conditions));
-
-      // Precise overlap check in JS (DB can't do scheduledAt + durationMins easily).
-      internalConflicts = overlapping.filter((iv) => {
-        const ivStart = new Date(iv.scheduledAt).getTime();
-        const ivEnd = ivStart + iv.durationMins * 60_000;
-        const reqStart = opts.timeMin.getTime();
-        const reqEnd = opts.timeMax.getTime();
-        return ivStart < reqEnd && ivEnd > reqStart;
-      }).map((iv) => ({
+        .innerJoin(jobs, and(eq(jobs.id, interviews.jobId), isNull(jobs.deletedAt)))
+        .where(
+          and(
+            eq(interviews.workspaceId, workspace.id),
+            eq(interviews.status, "scheduled"),
+            who.interviewerId ? interviewIsMineSql(who.interviewerId) : undefined,
+            who.candidateId ? eq(interviews.candidateId, who.candidateId) : undefined,
+            opts.excludeInterviewId ? ne(interviews.id, opts.excludeInterviewId) : undefined,
+            lt(interviews.scheduledAt, opts.timeMax),
+            sql`${interviews.scheduledAt} + (${interviews.durationMins} * interval '1 minute') > ${opts.timeMin.toISOString()}`,
+            jobScopeSql(actor),
+          ),
+        );
+      return rows.map((iv) => ({
         interviewId: iv.id,
         title: iv.title,
         scheduledAt: iv.scheduledAt.toISOString(),
         durationMins: iv.durationMins,
       }));
-    }
+    };
 
-    return { gcalBusy, gcalAvailability, internalConflicts };
+    const internalConflicts: AvailabilityResult["internalConflicts"] = [];
+    for (const interviewerId of interviewerIds) {
+      for (const conflict of await overlapping({ interviewerId })) {
+        internalConflicts.push({ ...conflict, interviewerId });
+      }
+    }
+    const candidateConflicts = opts.candidateId
+      ? await overlapping({ candidateId: opts.candidateId })
+      : [];
+
+    return { gcalBusy, gcalAvailability, internalConflicts, candidateConflicts };
   } catch {
+    const t = await getTranslations("server.gcal.availability");
     return {
       gcalBusy: [],
       gcalAvailability: "unknown",
       internalConflicts: [],
-      error: "Could not check availability.",
+      candidateConflicts: [],
+      error: t("checkFailed"),
     };
   }
 }

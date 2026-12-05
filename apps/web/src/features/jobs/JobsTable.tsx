@@ -1,12 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { Search } from "lucide-react";
 
 import { JobStatusBadge } from "@/components/ui/StatusBadge";
-import { JobActionsMenu } from "@/features/jobs/JobActionsMenu";
+import {
+  JobActionsMenu,
+  type JobActionsPermissions,
+} from "@/features/jobs/JobActionsMenu";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -20,10 +25,12 @@ import {
 } from "@/components/ui/human-table";
 import { ShortDate } from "@/lib/date-hydration";
 import { JobIdentity } from "@/features/jobs/JobIdentity";
+import { canonicalDepartments, departmentKey } from "@/features/jobs/department";
 import {
-  formatEmploymentType,
-  formatWorkplaceType,
-} from "@/lib/format";
+  EMPLOYMENT_TYPES,
+  WORKPLACE_TYPES,
+  useEnumLabels,
+} from "@/lib/enum-labels";
 
 export type JobRow = {
   id: string;
@@ -36,37 +43,35 @@ export type JobRow = {
   status: "draft" | "open" | "closed";
   applicants: number;
   activeApplicants: number;
+  hiredApplicants: number;
   newApplicants: number;
+  openings: number;
   createdAt: Date;
 };
 
 type SortKey = "recent" | "oldest" | "applicants" | "title";
 
-function uniqueSorted(values: (string | null)[]) {
-  return Array.from(
-    new Set(values.filter((v): v is string => Boolean(v && v.trim()))),
-  ).sort((a, b) => a.localeCompare(b));
-}
 
 const STATUS_OPTIONS = ["draft", "open", "closed"];
-const STATUS_LABELS: Record<string, string> = {
-  draft: "Draft",
-  open: "Open",
-  closed: "Closed",
-};
-
-const EMPLOYMENT_OPTIONS = ["full_time", "part_time", "contract", "internship"];
-const WORKPLACE_OPTIONS = ["remote", "hybrid", "onsite"];
+const EMPLOYMENT_OPTIONS: string[] = [...EMPLOYMENT_TYPES];
+const WORKPLACE_OPTIONS: string[] = [...WORKPLACE_TYPES];
 
 const SORT_OPTIONS = ["recent", "oldest", "applicants", "title"];
-const SORT_LABELS: Record<string, string> = {
-  recent: "Most recent",
-  oldest: "Oldest",
-  applicants: "Most applicants",
-  title: "Title A–Z",
-};
-
-export function JobsTable({ jobs }: { jobs: JobRow[] }) {
+export function JobsTable({
+  jobs,
+  boardBase,
+  permissions,
+}: {
+  jobs: JobRow[];
+  /** Public board base of the workspace (`getPublicBoardBase`). */
+  boardBase: string;
+  permissions: JobActionsPermissions;
+}) {
+  const t = useTranslations("jobs.table");
+  const labels = useEnumLabels();
+  const router = useRouter();
+  const statusLabels = { draft: t("draft"), open: t("open"), closed: t("closed") };
+  const sortLabels = { recent: t("mostRecent"), oldest: t("oldest"), applicants: t("mostApplicants"), title: t("titleAZ") };
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState(FILTER_ALL);
   const [dept, setDept] = useState(FILTER_ALL);
@@ -74,8 +79,9 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
   const [workplace, setWorkplace] = useState(FILTER_ALL);
   const [sortKey, setSortKey] = useState<SortKey>("recent");
 
+  // "Engineering" and "engineering" are one department.
   const departments = useMemo(
-    () => uniqueSorted(jobs.map((j) => j.department)),
+    () => canonicalDepartments(jobs.map((j) => j.department)),
     [jobs],
   );
 
@@ -90,7 +96,7 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
         if (!haystack.includes(q)) return false;
       }
       if (status !== FILTER_ALL && j.status !== status) return false;
-      if (dept !== FILTER_ALL && j.department !== dept) return false;
+      if (dept !== FILTER_ALL && departmentKey(j.department) !== departmentKey(dept)) return false;
       if (employment !== FILTER_ALL && j.employmentType !== employment)
         return false;
       if (workplace !== FILTER_ALL && j.workplaceType !== workplace) return false;
@@ -130,48 +136,48 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search jobs…"
-            aria-label="Search jobs"
+    placeholder={t("search")}
+            aria-label={t("search")}
             className="h-9 rounded-full border-transparent bg-card-inset pl-9 shadow-none"
           />
         </div>
         <FilterPill
-          label="Status"
+          label={t("status")}
           value={status}
           onChange={setStatus}
           options={STATUS_OPTIONS}
-          labelMap={STATUS_LABELS}
+          labelMap={statusLabels}
         />
         <FilterPill
-          label="Department"
+          label={t("department")}
           value={dept}
           onChange={setDept}
           options={departments}
         />
         <FilterPill
-          label="Type"
+          label={t("type")}
           value={employment}
           onChange={setEmployment}
           options={EMPLOYMENT_OPTIONS}
           labelMap={Object.fromEntries(
-            EMPLOYMENT_OPTIONS.map((o) => [o, formatEmploymentType(o)]),
+            EMPLOYMENT_OPTIONS.map((o) => [o, labels.employmentType(o)]),
           )}
         />
         <FilterPill
-          label="Workplace"
+          label={t("workplace")}
           value={workplace}
           onChange={setWorkplace}
           options={WORKPLACE_OPTIONS}
           labelMap={Object.fromEntries(
-            WORKPLACE_OPTIONS.map((o) => [o, formatWorkplaceType(o)]),
+            WORKPLACE_OPTIONS.map((o) => [o, labels.workplaceType(o)]),
           )}
         />
         <FilterPill
-          label="Sort"
+          label={t("sort")}
           value={sortKey}
           onChange={(v) => setSortKey(v as SortKey)}
           options={SORT_OPTIONS}
-          labelMap={SORT_LABELS}
+          labelMap={sortLabels}
           allValue="recent"
         />
         {filtersActive ? (
@@ -181,31 +187,31 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
             onClick={clearFilters}
             className="rounded-full text-soft-ink"
           >
-            Clear
+            {t("clear")}
           </Button>
         ) : null}
       </div>
 
       <p className="border-t border-hairline px-4 py-3 text-[13px] text-soft-ink sm:px-5" aria-live="polite">
-        Total{" "}
+        {t("total")} {" "}
         <span className="font-semibold tabular-nums text-near-ink">{filtered.length}</span>{" "}
-        {filtered.length === 1 ? "item" : "items"}
+        {t("items", { count: filtered.length })}
       </p>
 
       {filtered.length > 0 ? (
         <HumanTable className="px-2 pb-3">
           <HumanTableHead>
-            <Th>Job title</Th>
-            <Th className="hidden md:table-cell">Created</Th>
-            <Th className="hidden sm:table-cell">Type</Th>
-            <Th>Pending candidates</Th>
-            <Th className="hidden lg:table-cell">Candidates</Th>
-            <Th>Status</Th>
-            <Th srOnly>Actions</Th>
+            <Th>{t("jobTitle")}</Th>
+            <Th className="hidden md:table-cell">{t("created")}</Th>
+            <Th className="hidden sm:table-cell">{t("type")}</Th>
+            <Th>{t("pendingCandidates")}</Th>
+            <Th className="hidden lg:table-cell">{t("candidates")}</Th>
+            <Th>{t("status")}</Th>
+            <Th srOnly>{t("actions")}</Th>
           </HumanTableHead>
           <tbody>
             {filtered.map((job) => (
-              <Tr key={job.id}>
+              <Tr key={job.id} onActivate={() => router.push(`/dashboard/jobs/${job.id}` as Route)}>
                 <Td className="min-w-56">
                   <Link
                     href={`/dashboard/jobs/${job.id}` as Route}
@@ -222,9 +228,9 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
                   <ShortDate value={job.createdAt} />
                 </Td>
                 <Td className="hidden whitespace-nowrap text-[13px] text-soft-ink sm:table-cell">
-                  {formatEmploymentType(job.employmentType)}
-                  <span className="mx-1 text-quiet-mist" aria-hidden="true">·</span>
-                  {formatWorkplaceType(job.workplaceType)}
+                  {[labels.employmentType(job.employmentType), labels.distinctWorkplace(job)]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </Td>
                 <Td className="whitespace-nowrap">
                   {job.activeApplicants > 0 ? (
@@ -232,31 +238,42 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
                       href={`/dashboard/pipeline?jobId=${job.id}` as Route}
                       className="text-[13.5px] font-medium text-near-ink underline decoration-hairline decoration-2 underline-offset-4 hover:decoration-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
                     >
-                      Active ({job.activeApplicants})
+                      {t("active", { count: job.activeApplicants })}
                     </Link>
                   ) : (
-                    <span className="text-[13.5px] text-quiet-mist">None pending</span>
+                    <span className="text-[13.5px] text-quiet-mist">{t("nonePending")}</span>
                   )}
                   {job.newApplicants > 0 ? (
                     <span className="ml-2 text-[11.5px] font-medium text-success-olive">
-                      +{job.newApplicants} new
+                      {t("newCandidates", { count: job.newApplicants })}
                     </span>
                   ) : null}
                 </Td>
                 <Td className="hidden lg:table-cell">
                   <span
                     className="inline-flex items-center rounded-full bg-card-inset px-2.5 py-1 text-[12px] font-medium tabular-nums text-near-ink"
-                    title={`${job.applicants} ${job.applicants === 1 ? "candidate" : "candidates"}, ${job.activeApplicants} active`}
+                    title={t("candidateCounts", { total: job.applicants, active: job.activeApplicants })}
                   >
                     {job.activeApplicants}/{job.applicants}
-                    <span className="sr-only"> candidates active</span>
+                    <span className="sr-only">{t("candidatesActive")}</span>
+                  </span>
+                  <span className="ml-2 text-[12px] tabular-nums text-soft-ink">
+                    {t("hired", { hired: job.hiredApplicants, openings: job.openings })}
                   </span>
                 </Td>
                 <Td>
                   <JobStatusBadge status={job.status} />
                 </Td>
                 <Td className="w-12 text-right">
-                  <JobActionsMenu jobId={job.id} slug={job.slug} />
+                  <JobActionsMenu
+                    jobId={job.id}
+                    slug={job.slug}
+                    jobTitle={job.title}
+                    status={job.status}
+                    boardBase={boardBase}
+                    activeApplications={job.activeApplicants}
+                    permissions={permissions}
+                  />
                 </Td>
               </Tr>
             ))}
@@ -265,10 +282,10 @@ export function JobsTable({ jobs }: { jobs: JobRow[] }) {
       ) : (
         <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
           <Search className="size-5 text-quiet-mist" />
-          <p className="text-sm text-soft-ink">No jobs match your filters.</p>
+          <p className="text-sm text-soft-ink">{t("noMatches")}</p>
           {filtersActive ? (
             <Button variant="outline" size="sm" onClick={clearFilters}>
-              Clear filters
+              {t("clearFilters")}
             </Button>
           ) : null}
         </div>

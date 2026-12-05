@@ -2,8 +2,29 @@ import { describe, expect, it, vi } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn(), replace: vi.fn() }),
+  usePathname: () => "/dashboard/candidates/candidate-1",
+}));
+vi.mock("next-intl", () => ({
+  useTranslations: (namespace: string) => (key: string, values?: Record<string, string | number>) => {
+    const english: Record<string, string> = {
+      "features.candidates.applicationFocus.label": "Application in focus",
+      "features.candidates.applicationFocus.option": "{job} · {stage}",
+      "candidates.actionBar.decideFor": "Decide for",
+    };
+    return Object.entries(values ?? {}).reduce(
+      (message, [name, value]) => message.replace(`{${name}}`, String(value)),
+      english[`${namespace}.${key}`] ?? `${namespace}.${key}`,
+    );
+  },
+}));
 vi.mock("lucide-react", () => ({
+  BadgeDollarSign: () => null,
+  BanIcon: () => null,
+  Bookmark: () => null,
+  ClipboardPlus: () => null,
+  KeyRound: () => null,
   Briefcase: () => null,
   Check: () => null,
   MoreHorizontal: () => null,
@@ -18,17 +39,37 @@ vi.mock("lucide-react", () => ({
   RotateCcw: () => null,
   Trash2: () => null,
   UserMinus: () => null,
+  UserPlus: () => null,
+  MessageSquarePlus: () => null,
 }));
 vi.mock("@/lib/notification-island/toast", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("@/features/candidates/EditCandidateDrawer", () => ({ EditCandidateDrawer: () => null }));
 vi.mock("@/features/candidates/EmailDrawer", () => ({ EmailDrawer: () => null }));
-vi.mock("@/features/candidates/EvaluationDrawer", () => ({ EvaluationDrawer: () => null }));
-vi.mock("@/features/candidates/MoveStageButton", () => ({ MoveStageButton: () => null }));
+vi.mock("@/features/candidates/EvaluationDialog", () => ({ EvaluationDialog: () => null }));
+vi.mock("@/features/candidates/MoveStageMenu", () => ({ MoveStageMenu: () => null }));
+vi.mock("@/features/candidates/FollowUpDialog", () => ({ FollowUpDialog: () => null }));
+vi.mock("@/features/candidates/AssignOwnerDialog", () => ({ AssignOwnerDialog: () => null }));
+vi.mock("@/features/candidates/RequestFeedbackDialog", () => ({ RequestFeedbackDialog: () => null }));
+vi.mock("@/features/candidates/use-application-decisions", () => ({
+  useApplicationDecisions: () => ({
+    isPending: false,
+    requestStage: vi.fn(),
+    hire: vi.fn(),
+    withdraw: vi.fn(),
+    reactivate: vi.fn(),
+    moveToStage: vi.fn(),
+  }),
+}));
+vi.mock("@/features/offers/OfferDrawer", () => ({ OfferDrawer: () => null }));
+vi.mock("@/features/applications/HireWithoutOfferDialog", () => ({ HireWithoutOfferDialog: () => null }));
 vi.mock("@/features/candidates/PdfViewer", () => ({ PdfViewer: () => null }));
-vi.mock("@/features/candidates/ScheduleDrawer", () => ({ ScheduleDrawer: () => null }));
+vi.mock("@/features/candidates/ScheduleDialog", () => ({ ScheduleDialog: () => null }));
 vi.mock("@/features/candidates/actions", () => ({
-  bulkUpdateCandidateStatusAction: vi.fn(),
   trashCandidateAction: vi.fn(),
+}));
+vi.mock("@/features/pipeline/use-labels", () => ({
+  useStageLabel: () => (name: string) => name,
+  useApplicationStatusLabel: () => (status: string) => status,
 }));
 vi.mock("@/features/rejection-reasons/RejectDialog", () => ({ RejectDialog: () => null }));
 vi.mock("@/features/pool/CandidatePoolButton", () => ({
@@ -57,73 +98,88 @@ vi.mock("@/components/ui/dropdown-menu", () => ({
   DropdownMenuShortcut: () => null,
   DropdownMenuTrigger: () => null,
 }));
-vi.mock("@/components/ui/icons/phosphor", () => ({
-  BookmarkSimpleIcon: () => null,
-  ProhibitIcon: () => null,
-}));
 
-import {
-  CandidateActionBar,
-  decisionApplicationIds,
-} from "./CandidateActionBar";
+import { CandidateActionBar } from "./CandidateActionBar";
 
 const applications = [
   {
     applicationId: "application-a",
+    workspaceId: "workspace-1",
+    jobId: "job-a",
     jobTitle: "Frontend Engineer",
+    currentStageId: "stage-a",
     currentStageName: "Screening",
+    stageKind: "screening" as const,
+    status: "active" as const,
+    ownerId: null,
+    ownerName: null,
   },
   {
     applicationId: "application-b",
+    workspaceId: "workspace-1",
+    jobId: "job-b",
     jobTitle: "Product Designer",
+    currentStageId: "stage-b",
     currentStageName: "Interview",
+    stageKind: "interview" as const,
+    status: "active" as const,
+    ownerId: null,
+    ownerName: null,
   },
 ];
 
-describe("candidate decision application scope", () => {
-  it("returns only the explicitly selected application", () => {
-    expect(decisionApplicationIds(applications, "application-b")).toEqual([
-      "application-b",
-    ]);
-  });
+const candidate = {
+  id: "candidate-1",
+  workspaceId: "workspace-1",
+  firstName: "Ada",
+  lastName: "Lovelace",
+  email: "ada@example.com",
+  phone: null,
+  address: null,
+  location: null,
+  linkedinUrl: null,
+  githubUrl: null,
+  websiteUrl: null,
+  avatarUrl: null,
+  headline: null,
+  summary: null,
+  experienceEntries: [],
+};
 
-  it("falls back to the first application when the selection is stale", () => {
-    expect(decisionApplicationIds(applications, "missing-application")).toEqual([
-      "application-a",
-    ]);
-  });
+function render(variant: "full" | "compact", focusedApplicationId: string | null) {
+  return renderToStaticMarkup(
+    createElement(CandidateActionBar, {
+      candidate,
+      name: "Ada Lovelace",
+      resumeUrl: null,
+      applications,
+      focusedApplicationId,
+      members: [],
+      currentUserId: "user-1",
+      cal: { enabled: false, bookingUrl: null },
+      now: "2026-06-10T12:00:00.000Z",
+      variant,
+    }),
+  );
+}
 
+describe("candidate decision bar: one application in focus", () => {
   it("renders an explicit application selector when a candidate has several applications", () => {
-    const markup = renderToStaticMarkup(
-      createElement(CandidateActionBar, {
-        candidate: {
-          id: "candidate-1",
-          workspaceId: "workspace-1",
-          firstName: "Ada",
-          lastName: "Lovelace",
-          email: "ada@example.com",
-          phone: null,
-          address: null,
-          location: null,
-          linkedinUrl: null,
-          githubUrl: null,
-          websiteUrl: null,
-          avatarUrl: null,
-          headline: null,
-          summary: null,
-        },
-        name: "Ada Lovelace",
-        resumeUrl: null,
-        stageName: "Screening",
-        applications,
-        members: [],
-        cal: { enabled: false, bookingUrl: null },
-        move: null,
-      }),
-    );
-
-    expect(markup).toContain('aria-label="Application to update"');
+    const markup = render("full", "application-a");
+    expect(markup).toContain('aria-label="Application in focus"');
     expect(markup).toContain("Frontend Engineer");
     expect(markup).toContain("Product Designer");
+  });
+
+  it("selects the focused application in both the full and the sticky bar", () => {
+    for (const variant of ["full", "compact"] as const) {
+      const markup = render(variant, "application-b");
+      expect(markup).toMatch(/<option value="application-b" selected/);
+      expect(markup).not.toMatch(/<option value="application-a" selected/);
+    }
+  });
+
+  it("falls back to the first application when the focus is stale", () => {
+    expect(render("full", "missing")).toMatch(/<option value="application-a" selected/);
   });
 });

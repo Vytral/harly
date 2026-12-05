@@ -2,18 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
-import { generateText } from "ai";
+import { Output, generateText } from "ai";
+import { redactTestError } from "@/lib/ai/test-error";
 import { z } from "zod";
+import { getTranslations } from "@/i18n/server";
 
 import { db, organization, workspaceSettings } from "@harly/db";
 
+import { clearIntegrationHealth } from "@/features/integrations/health/repository";
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
 import { getWorkspaceAiConfig, getWorkspaceAiStatus } from "@/lib/ai/config";
 import { fetchOpenRouterModels, getModel, resolveBaseUrl } from "@/lib/ai/registry";
 import { assertSafeAiBaseUrl } from "@/lib/ai/base-url";
 import {
-  assistantBrandingSchema,
+  createAssistantBrandingSchema,
   writeAssistantBranding,
   type AssistantBranding,
 } from "@/lib/ai/assistant-branding-shared";
@@ -33,14 +36,18 @@ import { assertNotDemo } from "@/features/demo/assert-not-demo";
 
 export type AiSettingsActionResult = { ok: boolean; error?: string };
 
-const saveSchema = z.object({
-  provider: z.string().min(1),
-  modelId: z.string().trim().min(1, "Choose a model.").max(200),
-  apiKey: z.string().trim().max(500).optional(),
-  baseUrl: z.string().trim().max(500).optional(),
-  enabled: z.boolean(),
-  autoScore: z.boolean().optional(),
-});
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
+function buildSaveSchema(t: Translate) {
+  return z.object({
+    provider: z.string().min(1),
+    modelId: z.string().trim().min(1, t("chooseModel")).max(200),
+    apiKey: z.string().trim().max(500).optional(),
+    baseUrl: z.string().trim().max(500).optional(),
+    enabled: z.boolean(),
+    autoScore: z.boolean().optional(),
+  });
+}
 
 export async function saveAiSettingsAction(input: {
   provider: string;
@@ -52,36 +59,37 @@ export async function saveAiSettingsAction(input: {
 }): Promise<AiSettingsActionResult> {
   assertNotDemo();
   const context = await requirePermission("settings:edit");
+  const t = await getTranslations("server.workspaces.aiSettingsActions");
 
   if (!isEncryptionConfigured()) {
     return {
       ok: false,
-      error: "Server is missing AI_ENCRYPTION_KEY. Set it to enable AI.",
+      error: t("encryptionKeyMissing"),
     };
   }
 
-  const parsed = saveSchema.safeParse(input);
+  const parsed = buildSaveSchema(t).safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid settings.",
+      error: parsed.error.issues[0]?.message ?? t("invalidSettings"),
     };
   }
 
   const { provider, modelId, apiKey, baseUrl, enabled, autoScore } = parsed.data;
   if (!isAiProviderId(provider)) {
-    return { ok: false, error: "Unknown provider." };
+    return { ok: false, error: t("unknownProvider") };
   }
 
   try {
     assertSafeAiBaseUrl(provider, resolveBaseUrl({ provider, baseUrl }));
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Invalid AI baseUrl." };
+    return { ok: false, error: error instanceof Error ? error.message : t("invalidEndpointUrl") };
   }
 
   const info = getProvider(provider)!;
   if (info.requiresBaseUrl && !baseUrl) {
-    return { ok: false, error: `${info.label} needs an endpoint URL.` };
+    return { ok: false, error: t("needsEndpointUrl", { label: info.label }) };
   }
 
   const status = await getWorkspaceAiStatus(context.organization.id);
@@ -91,7 +99,9 @@ export async function saveAiSettingsAction(input: {
   if (!apiKey && !keyReusable && info.requiresKey) {
     return {
       ok: false,
-      error: `Add your ${info.label} API key${enabled ? " before enabling AI" : ""}.`,
+      error: enabled
+        ? t("addApiKeyBeforeEnabling", { label: info.label })
+        : t("addApiKey", { label: info.label }),
     };
   }
 
@@ -129,6 +139,8 @@ export async function saveAiSettingsAction(input: {
         updatedAt: new Date(),
       },
     });
+  // Failures recorded against the previous model or key no longer apply.
+  await clearIntegrationHealth(context.organization.id, "ai");
 
   revalidatePath("/settings");
   return { ok: true };
@@ -155,25 +167,26 @@ export async function testAiConnectionAction(input: {
 }): Promise<AiSettingsActionResult> {
   assertNotDemo();
   const context = await requirePermission("settings:edit");
+  const t = await getTranslations("server.workspaces.aiSettingsActions");
 
   if (!isEncryptionConfigured()) {
-    return { ok: false, error: "Server is missing AI_ENCRYPTION_KEY." };
+    return { ok: false, error: t("encryptionKeyMissingShort") };
   }
   if (!isAiProviderId(input.provider)) {
-    return { ok: false, error: "Unknown provider." };
+    return { ok: false, error: t("unknownProvider") };
   }
   if (!input.modelId.trim()) {
-    return { ok: false, error: "Choose a model first." };
+    return { ok: false, error: t("chooseModelFirst") };
   }
   try {
     assertSafeAiBaseUrl(input.provider, input.baseUrl?.trim() || undefined);
   } catch (error) {
-    return { ok: false, error: error instanceof Error ? error.message : "Invalid AI baseUrl." };
+    return { ok: false, error: error instanceof Error ? error.message : t("invalidEndpointUrl") };
   }
 
   const info = getProvider(input.provider)!;
   if (info.requiresBaseUrl && !input.baseUrl?.trim()) {
-    return { ok: false, error: `${info.label} needs an endpoint URL.` };
+    return { ok: false, error: t("needsEndpointUrl", { label: info.label }) };
   }
 
   let apiKey = input.apiKey?.trim();
@@ -184,7 +197,7 @@ export async function testAiConnectionAction(input: {
     } else if (!info.requiresKey) {
       apiKey = KEYLESS_PLACEHOLDER;
     } else {
-      return { ok: false, error: `Enter your ${info.label} API key to test.` };
+      return { ok: false, error: t("enterApiKeyToTest", { label: info.label }) };
     }
   }
 
@@ -200,21 +213,45 @@ export async function testAiConnectionAction(input: {
       prompt: "Reply with the single word: OK",
       maxOutputTokens: 16,
     });
-    return text.trim()
-      ? { ok: true }
-      : { ok: false, error: "The model returned an empty response." };
+    if (!text.trim()) return { ok: false, error: t("emptyResponse") };
   } catch (error) {
-    const raw =
-      error instanceof Error ? error.message : "Connection failed.";
-    // Redact any API-key material (e.g. "Incorrect API key provided: sk-***AB")
-    // before surfacing the provider's error to the client (IA-13).
-    const redacted = raw
-      .replace(/(sk-)[A-Za-z0-9_-]{4,}/g, "$1***REDACTED***")
-      .split(apiKey)
-      .join("***REDACTED***");
-    return { ok: false, error: `Connection failed: ${redacted}` };
+    return {
+      ok: false,
+      error: t("connectionFailedWithReason", { reason: redactTestError(error, apiKey, t("connectionFailed")) }),
+    };
+  }
+
+  // Most AI features (resume parsing, scoring, job generation) request
+  // structured output, which a model can reject while plain text works.
+  // Check it here so a model that cannot serve them fails the test instead of
+  // the features silently falling back later.
+  try {
+    const model = getModel({
+      provider: input.provider,
+      modelId: input.modelId.trim(),
+      apiKey,
+      baseUrl: input.baseUrl?.trim() || undefined,
+    });
+    const { output } = await generateText({
+      model,
+      prompt: 'Return the word "OK" in the `reply` field.',
+      output: Output.object({
+        schema: connectionTestSchema,
+        name: "connection_test",
+      }),
+      maxOutputTokens: 256,
+    });
+    if (!output) throw new Error(t("emptyResponse"));
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      error: t("structuredOutputFailed", { reason: redactTestError(error, apiKey, t("connectionFailed")) }),
+    };
   }
 }
+
+const connectionTestSchema = z.object({ reply: z.string() });
 
 export async function saveAiAutoScoreAction(
   autoScore: boolean,
@@ -298,12 +335,14 @@ export async function saveAssistantBrandingAction(
 ): Promise<AiSettingsActionResult> {
   assertNotDemo();
   const context = await requirePermission("settings:edit");
+  const t = await getTranslations("server.workspaces.aiSettingsActions");
+  const tBranding = await getTranslations("server.ai.assistantBranding");
 
-  const parsed = assistantBrandingSchema.safeParse(input);
+  const parsed = createAssistantBrandingSchema(tBranding).safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid assistant settings.",
+      error: parsed.error.issues[0]?.message ?? t("invalidAssistantSettings"),
     };
   }
 

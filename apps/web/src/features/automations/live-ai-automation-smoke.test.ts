@@ -36,7 +36,7 @@ describe.skipIf(!live)("live Harly AI automation smoke test", () => {
       { buildHarlySystemPrompt },
       { getModel },
       { toolsForProvider },
-      { generateText, stepCountIs },
+      { generateText, isStepCount },
     ] = await Promise.all([
       import("@/lib/ai/config"),
       import("@/lib/ai/agent/tools"),
@@ -132,7 +132,7 @@ describe.skipIf(!live)("live Harly AI automation smoke test", () => {
 
       const result = await generateText({
         model: getModel(config!),
-        system: buildHarlySystemPrompt({
+        instructions: buildHarlySystemPrompt({
           workspaceName: workspace!.workspaceName,
           userName: workspace!.actorName ?? "Isabella",
           role: "owner",
@@ -154,7 +154,7 @@ describe.skipIf(!live)("live Harly AI automation smoke test", () => {
         ),
         prompt:
           "Crea una propuesta de automatización nueva. Cuando se cree una postulación, ejecuta ai_score. Si ai.score es menor que 50, rechaza la postulación, envía un correo de rechazo con asunto Rechazo por puntaje y cuerpo Hemos decidido no continuar con tu postulación, y encola el borrado durable de sus datos. Si es 50 o más, agrega la etiqueta Revisar manualmente. Ya tienes suficiente contexto: llama ahora una sola vez a prepareAutomationPlan con toda la rama, y después llama inmediatamente a simulateAutomationProposal con todos los escenarios. No apliques el cambio ni envíes ningún correo real.",
-        stopWhen: stepCountIs(16),
+        stopWhen: isStepCount(16),
         maxOutputTokens: 6_144,
       });
 

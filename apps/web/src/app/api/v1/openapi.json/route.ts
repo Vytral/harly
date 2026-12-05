@@ -68,9 +68,6 @@ export const GET = withApi(async (request) => {
 
   const paths: Record<string, Record<string, unknown>> = {};
   for (const contract of apiContracts) {
-    // The Automations HTTP API is withdrawn (its routes answer 410 Gone), so it
-    // must not be advertised as callable in the public spec.
-    if (contract.tags?.includes("Automations")) continue;
     const method = contract.method.toLowerCase();
     paths[contract.path] ??= {};
     paths[contract.path][method] = {
@@ -88,7 +85,10 @@ export const GET = withApi(async (request) => {
       ...(contract.requestBody
         ? {
             requestBody: {
-              required: true,
+              required: !(
+                "required" in contract.requestBody &&
+                contract.requestBody.required === false
+              ),
               content: {
                 "application/json": {
                   schema: jsonSchema(

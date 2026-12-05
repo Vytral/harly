@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/button";
-import { CaretLeftIcon } from "@/components/ui/icons/phosphor";
+import {
+  ChevronLeftIcon,
+} from "lucide-react";
 import { AiSettingsForm } from "@/features/workspaces/AiSettingsCard";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
@@ -14,13 +17,14 @@ export default async function ConfigureAiSettingsPage() {
   await requirePagePermission("settings:edit");
   const { organization } = await getWorkspaceContext();
   const status = await getWorkspaceAiStatus(organization.id);
+  const t = await getTranslations("pages.settingsAiConfigure.page");
 
   return (
     <div className="space-y-5">
       <Button asChild variant="ghost" size="sm" className="-ml-3 w-fit">
         <Link href="/settings/ai">
-          <CaretLeftIcon className="size-4" />
-          AI settings
+          <ChevronLeftIcon className="size-4" />
+          {t("backToAiSettings")}
         </Link>
       </Button>
       <AiSettingsForm status={status} allowLocalLlm={isLocalLlmAllowed()} />

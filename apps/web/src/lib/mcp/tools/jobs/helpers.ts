@@ -8,15 +8,15 @@ import {
   parseJobApplicationQuestions,
   parseJobContentSections,
   parseKeywords,
-  parseOfficePhotos,
   type ApplicationFieldVisibility,
   type JobApplicationConfig,
   type JobApplicationQuestion,
-  type JobBoardConfig,
   type JobContentSection,
 } from "@/features/jobs/config";
-import type { JobFormValues } from "@/features/jobs/validation";
-import { EVALUATION_MODES, type EvaluationMode } from "@/lib/evaluation/mode";
+import { jobToFormValues, legacyAwareSections } from "@/features/jobs/form-values";
+import { JOB_SALARY_PERIODS, type JobFormValues } from "@/features/jobs/validation";
+import { EVALUATION_MODES } from "@/lib/evaluation/mode";
+import { publicBoardLinks, type PublicBoardBase } from "@/lib/public-board-urls";
 import { McpToolError } from "../../types";
 
 // Pure helpers for the jobs MCP tools: no database, no session. Everything
@@ -70,7 +70,7 @@ export const jobFieldsShape = {
   salaryMin: z.number().int().nonnegative().nullable().optional().describe("Minimum salary in whole currency units. Needs currency and salaryPeriod. null clears."),
   salaryMax: z.number().int().nonnegative().nullable().optional().describe("Maximum salary in whole currency units. null clears."),
   currency: z.string().trim().length(3).nullable().optional().describe("ISO 4217 currency code, e.g. EUR. Required when a salary is set."),
-  salaryPeriod: z.enum(["annual", "monthly"]).nullable().optional().describe("Pay period. Required when a salary is set."),
+  salaryPeriod: z.enum(JOB_SALARY_PERIODS).nullable().optional().describe("Pay period. Required when a salary is set."),
   officeAddress: z.string().trim().max(300).nullable().optional().describe("Office address for onsite/hybrid roles. null clears."),
   jobLocationCountry: z.string().trim().length(2).nullable().optional().describe("ISO 3166-1 alpha-2 country, e.g. ES. null clears."),
   jobLocationRegion: z.string().trim().max(120).nullable().optional().describe("Region / state, used for region-scoped roles. null clears."),
@@ -79,7 +79,8 @@ export const jobFieldsShape = {
     .max(100)
     .optional()
     .describe("ISO alpha-2 countries remote candidates may apply from. Replaces the list."),
-  validThrough: z.iso.datetime({ offset: true }).nullable().optional().describe("ISO date-time after which the public posting expires. null clears."),
+  validThrough: z.iso.datetime({ offset: true }).nullable().optional().describe("Apply-until date. A time of exactly 00:00:00Z is read as that calendar day, and the job stays open through the end of the day in the workspace time zone. Must not be in the past when publishing. null clears."),
+  openings: z.number().int().min(1).max(500).optional().describe("How many hires fill the job (default 1). The job closes itself, reason 'filled', when that many are hired."),
 } as const;
 
 export const jobFieldsObject = z.object(jobFieldsShape);
@@ -158,51 +159,7 @@ const CLEARABLE_KEYS = [
   "validThrough",
 ] as const;
 
-function legacyAwareSections(job: Pick<Job, "contentSections" | "requirements" | "benefits">): JobContentSection[] {
-  const existing = parseJobContentSections(job.contentSections);
-  if (existing.length > 0) return existing;
-  // updateJob() nulls the legacy columns, so fold them into sections first
-  // (the edit form does the same) or the text would be lost on save.
-  const migrated: JobContentSection[] = [];
-  if (job.requirements) migrated.push({ id: "migrated-req", title: "Requirements", body: job.requirements });
-  if (job.benefits) migrated.push({ id: "migrated-ben", title: "Benefits", body: job.benefits });
-  return migrated;
-}
-
-/** Current persisted job as the full value set `updateJob` rewrites. */
-export function jobToFormValues(job: Job): JobFormValues {
-  return {
-    title: job.title,
-    slug: job.slug,
-    department: job.department ?? undefined,
-    sector: job.sector ?? undefined,
-    location: job.location ?? undefined,
-    employmentType: job.employmentType,
-    workplaceType: job.workplaceType,
-    experienceLevel: job.experienceLevel ?? undefined,
-    education: job.education ?? undefined,
-    evaluationMode: (EVALUATION_MODES as readonly string[]).includes(job.evaluationMode)
-      ? (job.evaluationMode as EvaluationMode)
-      : "balanced",
-    keywords: parseKeywords(job.keywords),
-    description: job.description,
-    contentSections: legacyAwareSections(job),
-    salaryMin: job.salaryMin ?? undefined,
-    salaryMax: job.salaryMax ?? undefined,
-    currency: job.currency ?? undefined,
-    salaryPeriod: job.salaryPeriod === "annual" || job.salaryPeriod === "monthly" ? job.salaryPeriod : undefined,
-    officeAddress: job.officeAddress ?? undefined,
-    jobLocationCountry: job.jobLocationCountry ?? undefined,
-    jobLocationRegion: job.jobLocationRegion ?? undefined,
-    remoteEligibleCountries: Array.isArray(job.remoteEligibleCountries)
-      ? (job.remoteEligibleCountries as unknown[]).filter((c): c is string => typeof c === "string")
-      : [],
-    validThrough: job.validThrough ?? undefined,
-    officePhotos: parseOfficePhotos(job.officePhotos),
-    applicationConfig: normalizeJobApplicationConfig(job.applicationConfig),
-    boardConfig: (job.boardConfig ?? {}) as JobBoardConfig,
-  };
-}
+export { jobToFormValues };
 
 /** Values for a brand-new job: the form defaults plus whatever the caller set. */
 export function newJobBase(title: string): JobFormValues {
@@ -224,6 +181,7 @@ export function newJobBase(title: string): JobFormValues {
     salaryMax: undefined,
     currency: undefined,
     salaryPeriod: undefined,
+    openings: 1,
     officeAddress: undefined,
     jobLocationCountry: undefined,
     jobLocationRegion: undefined,
@@ -252,6 +210,7 @@ export function mergeJobValues(base: JobFormValues, patch: JobFieldsPatch): JobF
   const next: Record<string, unknown> = { ...base };
 
   if (patch.title !== undefined) next.title = patch.title.trim();
+  if (patch.openings !== undefined) next.openings = patch.openings;
   if (patch.slug !== undefined) next.slug = patch.slug.trim() || undefined;
   if (patch.employmentType !== undefined) next.employmentType = patch.employmentType;
   if (patch.workplaceType !== undefined) next.workplaceType = patch.workplaceType;
@@ -423,6 +382,7 @@ export function applyApplicationFormPatch(
     },
     sections,
     questions: patch.questions ?? config.questions,
+    ...(config.compliance ? { compliance: config.compliance } : {}),
   };
 }
 
@@ -462,8 +422,11 @@ export function dashboardJobUrl(origin: string, jobId: string): string {
   return `${origin}/dashboard/jobs/${jobId}`;
 }
 
-export function boardUrl(origin: string, workspaceSlug: string): string {
-  return `${origin}/board/${workspaceSlug}`;
+/** Context for public URLs: the app origin and the workspace's board base (`getPublicBoardBase`). */
+export type PublicUrlContext = { origin: string; boardBase: PublicBoardBase };
+
+export function boardUrl(ctx: PublicUrlContext): string {
+  return publicBoardLinks(ctx.boardBase, ctx.origin).boardUrl;
 }
 
 /** Mirrors `publicJobVisibilityConditions`. */
@@ -480,16 +443,16 @@ export function isPubliclyVisible(
 }
 
 export function publicJobLinks(
-  origin: string,
-  workspaceSlug: string,
+  ctx: PublicUrlContext,
   job: Pick<Job, "slug" | "status" | "deletedAt" | "publishedAt" | "validThrough">,
   now = new Date(),
 ) {
   const visible = isPubliclyVisible(job, now);
+  const links = publicBoardLinks(ctx.boardBase, ctx.origin);
   return {
     publiclyVisible: visible,
-    publicUrl: visible ? `${boardUrl(origin, workspaceSlug)}/jobs/${job.slug}` : null,
-    applyUrl: visible ? `${boardUrl(origin, workspaceSlug)}/apply/${job.slug}` : null,
+    publicUrl: visible ? links.jobUrl(job.slug) : null,
+    applyUrl: visible ? links.applyUrl(job.slug) : null,
   };
 }
 
@@ -535,7 +498,7 @@ export function jobRisk(
 
 export function serializeJobListRow(
   row: JobListRow,
-  ctx: { origin: string; workspaceSlug: string },
+  ctx: PublicUrlContext,
   now = new Date(),
 ) {
   return {
@@ -556,7 +519,7 @@ export function serializeJobListRow(
     createdAt: row.createdAt.toISOString(),
     deletedAt: iso(row.deletedAt),
     url: dashboardJobUrl(ctx.origin, row.id),
-    publicUrl: publicJobLinks(ctx.origin, ctx.workspaceSlug, {
+    publicUrl: publicJobLinks(ctx, {
       slug: row.slug,
       status: row.status,
       deletedAt: row.deletedAt ?? null,
@@ -568,11 +531,11 @@ export function serializeJobListRow(
 
 export function serializeJobDetail(
   job: Job,
-  ctx: { origin: string; workspaceSlug: string },
+  ctx: PublicUrlContext,
   now = new Date(),
 ) {
   const sections = legacyAwareSections(job);
-  const links = publicJobLinks(ctx.origin, ctx.workspaceSlug, job, now);
+  const links = publicJobLinks(ctx, job, now);
   const hasSalary = job.salaryMin !== null || job.salaryMax !== null;
   return {
     id: job.id,
@@ -596,6 +559,9 @@ export function serializeJobDetail(
     jobLocationRegion: job.jobLocationRegion,
     remoteEligibleCountries: Array.isArray(job.remoteEligibleCountries) ? job.remoteEligibleCountries : [],
     validThrough: iso(job.validThrough),
+    openings: job.openings,
+    closedAt: iso(job.closedAt),
+    closedReason: job.closedReason,
     publishedAt: iso(job.publishedAt),
     createdAt: job.createdAt.toISOString(),
     updatedAt: job.updatedAt.toISOString(),
@@ -614,6 +580,28 @@ function digestOf(error: unknown): string {
   return typeof error === "object" && error !== null && "digest" in error && typeof error.digest === "string"
     ? error.digest
     : "";
+}
+
+/** Stable lifecycle / approval codes to the tool error class an agent can act on. */
+export function classifyFailureCode(code: string): McpToolError["code"] {
+  switch (code) {
+    case "jobNotFound":
+    case "approvalNotFound":
+      return "not_found";
+    case "notAssignedApprover":
+    case "approvalNotAllowed":
+    case "createScopeRegions":
+    case "createScopeDepartment":
+    case "notPermitted":
+      return "forbidden";
+    case "pendingApproval":
+    case "approvalAlreadyDecided":
+    case "jobNotDraft":
+    case "jobHasActiveWork":
+      return "conflict";
+    default:
+      return "invalid_input";
+  }
 }
 
 /** Classify a plain failure message from the existing actions. */

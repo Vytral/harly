@@ -20,6 +20,8 @@ import {
   type PersistedDomainEvent,
 } from "@/server/events/emit";
 import { emitWebhookEvent, webhookOptionsAfterPersist } from "@/server/webhooks/emit";
+import { taskScopeSql } from "@/features/search/scope";
+import { type ActorAccess } from "@/features/workspaces/actor-access";
 
 /**
  * Workspace-scoped task service for the REST API.  It deliberately accepts an
@@ -49,6 +51,35 @@ export type TaskLinks = Pick<
   Task,
   "candidateId" | "applicationId" | "jobId" | "interviewId"
 >;
+
+export type TaskMessageKey =
+  | "actorNotMember"
+  | "ownerNotMember"
+  | "candidateNotInWorkspace"
+  | "applicationNotInWorkspace"
+  | "jobNotInWorkspace"
+  | "interviewNotInWorkspace"
+  | "applicationMismatch"
+  | "interviewMismatch"
+  | "notFound";
+
+/**
+ * An API error whose English message is the REST contract. The key lets the
+ * dashboard actions show the same failure in the viewer's language without
+ * matching on message text.
+ */
+export class TaskMessageError extends ApiError {
+  readonly key: TaskMessageKey;
+
+  constructor(
+    key: TaskMessageKey,
+    message: string,
+    code: ConstructorParameters<typeof ApiError>[0] = "unprocessable",
+  ) {
+    super(code, message);
+    this.key = key;
+  }
+}
 
 export function serializeTask(task: Task) {
   return {
@@ -81,6 +112,8 @@ function cursorWhere(cursor: Cursor | null) {
 
 export async function listTasksForApi(input: {
   workspaceId: string;
+  /** The member the key acts as; records outside their role scope are left out. */
+  viewer: ActorAccess;
   cursor: Cursor | null;
   limit: number;
   ownerId?: string;
@@ -98,6 +131,7 @@ export async function listTasksForApi(input: {
       and(
         eq(tasks.workspaceId, input.workspaceId),
         isNull(tasks.deletedAt),
+        taskScopeSql(input.viewer),
         or(
           isNull(tasks.candidateId),
           exists(
@@ -206,12 +240,16 @@ export async function assertWorkspaceMember(input: {
       and(
         eq(member.organizationId, input.workspaceId),
         eq(member.userId, input.userId),
+        // A suspended or deprovisioned member keeps a row; they are not an
+        // eligible actor or task owner.
+        eq(member.status, "active"),
       ),
     )
     .limit(1);
 
   if (!membership) {
-    throw ApiError.unprocessable(
+    throw new TaskMessageError(
+      input.label === "Actor" ? "actorNotMember" : "ownerNotMember",
       `${input.label} must be a member of this workspace.`,
     );
   }
@@ -285,16 +323,16 @@ export async function assertTaskLinks(
   ]);
 
   if (links.candidateId && !candidate[0]) {
-    throw ApiError.unprocessable("Candidate does not belong to this workspace.");
+    throw new TaskMessageError("candidateNotInWorkspace", "Candidate does not belong to this workspace.");
   }
   if (links.applicationId && !application[0]) {
-    throw ApiError.unprocessable("Application does not belong to this workspace.");
+    throw new TaskMessageError("applicationNotInWorkspace", "Application does not belong to this workspace.");
   }
   if (links.jobId && !job[0]) {
-    throw ApiError.unprocessable("Job does not belong to this workspace.");
+    throw new TaskMessageError("jobNotInWorkspace", "Job does not belong to this workspace.");
   }
   if (links.interviewId && !interview[0]) {
-    throw ApiError.unprocessable("Interview does not belong to this workspace.");
+    throw new TaskMessageError("interviewNotInWorkspace", "Interview does not belong to this workspace.");
   }
 
   const applicationLink = application[0];
@@ -304,7 +342,8 @@ export async function assertTaskLinks(
     ((links.candidateId && applicationLink.candidateId !== links.candidateId) ||
       (links.jobId && applicationLink.jobId !== links.jobId))
   ) {
-    throw ApiError.unprocessable(
+    throw new TaskMessageError(
+      "applicationMismatch",
       "Application must match the linked candidate and job.",
     );
   }
@@ -314,7 +353,8 @@ export async function assertTaskLinks(
       (links.applicationId && interviewLink.applicationId !== links.applicationId) ||
       (links.jobId && interviewLink.jobId !== links.jobId))
   ) {
-    throw ApiError.unprocessable(
+    throw new TaskMessageError(
+      "interviewMismatch",
       "Interview must match the linked candidate, application, and job.",
     );
   }

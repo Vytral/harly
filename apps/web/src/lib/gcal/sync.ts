@@ -147,26 +147,34 @@ export async function cancelInterviewGCalEvent(opts: {
  */
 export async function updateInterviewGCalEvent(opts: {
   workspaceId: string;
+  /** Stored back with the Meet link when the update created one. */
+  interviewId?: string;
   gcalEventId: string;
   summary?: string;
+  /** What the candidate may read. Never the internal notes. */
+  description?: string;
   start?: Date;
   durationMins?: number;
   attendees?: string[];
   location?: string;
   status?: "confirmed" | "cancelled";
   timeZone?: string;
+  /** Attach a Google Meet link to an event that has none (phone to video). */
+  conferenceData?: boolean;
 }): Promise<boolean> {
   try {
     const startedAt = new Date();
     const config = await getWorkspaceGCalConfig(opts.workspaceId);
     if (!config) return false;
 
-    await updateEvent(
+    const event = await updateEvent(
       config.oauth2Client,
       config.calendarId,
       opts.gcalEventId,
       {
         summary: opts.summary,
+        description: opts.description,
+        conferenceData: opts.conferenceData,
         start: opts.start,
         durationMins: opts.durationMins,
         attendees: opts.attendees,
@@ -175,6 +183,17 @@ export async function updateInterviewGCalEvent(opts: {
         timeZone: opts.timeZone ?? "UTC",
       },
     );
+    if (opts.conferenceData && opts.interviewId && event.hangoutLink) {
+      await db
+        .update(interviews)
+        .set({ meetLink: event.hangoutLink })
+        .where(
+          and(
+            eq(interviews.id, opts.interviewId),
+            eq(interviews.workspaceId, opts.workspaceId),
+          ),
+        );
+    }
     await recordIntegrationSuccess(opts.workspaceId, "gcal", { startedAt });
     return true;
   } catch (err) {

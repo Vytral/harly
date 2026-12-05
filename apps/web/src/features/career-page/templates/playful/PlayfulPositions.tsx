@@ -4,9 +4,11 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { Route } from "next";
 import { ArrowUpRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
-import { formatEmploymentType, formatWorkplaceType } from "@/lib/format";
+import { useEnumLabels } from "@/lib/enum-labels";
+import { applyFacets, filterMeta, jobLocation, jobType } from "@/features/career-page/job-filters";
 
 import type { Job } from "../../types";
 
@@ -22,12 +24,6 @@ function facet(jobs: Job[], pick: (j: Job) => string | null): string[] {
   return Array.from(set).sort();
 }
 
-const FILTER_META: Record<FilterKind, { label: string; pick: (j: Job) => string | null }> = {
-  department: { label: "Department", pick: (j) => j.department },
-  location: { label: "Location", pick: (j) => j.location ?? formatWorkplaceType(j.workplaceType) },
-  type: { label: "Type", pick: (j) => formatEmploymentType(j.employmentType) },
-};
-
 export function PlayfulPositions({
   jobs,
   boardRoot,
@@ -39,14 +35,17 @@ export function PlayfulPositions({
   accent: string;
   filters?: FilterKind[];
 }) {
+  const t = useTranslations("features.careerPage.playfulPositions");
+  const labels = useEnumLabels();
+
   // Compute distinct values per enabled facet.
   const facetValues = useMemo(() => {
     const result: Record<FilterKind, string[]> = { department: [], location: [], type: [] };
     for (const f of filters) {
-      result[f] = facet(jobs, FILTER_META[f].pick);
+      result[f] = facet(jobs, filterMeta(labels)[f].pick);
     }
     return result;
-  }, [jobs, filters]);
+  }, [jobs, filters, labels]);
 
   // Multi-select state per facet (AND between facets, OR within facet).
   const [sel, setSel] = useState<Record<FilterKind, Set<string>>>({
@@ -64,20 +63,7 @@ export function PlayfulPositions({
     });
   }
 
-  const shown = useMemo(() => {
-    return jobs.filter((j) => {
-      if (sel.department.size && !(j.department && sel.department.has(j.department))) return false;
-      if (sel.location.size) {
-        const loc = j.location ?? formatWorkplaceType(j.workplaceType);
-        if (!sel.location.has(loc)) return false;
-      }
-      if (sel.type.size) {
-        const t = formatEmploymentType(j.employmentType);
-        if (!sel.type.has(t)) return false;
-      }
-      return true;
-    });
-  }, [jobs, sel]);
+  const shown = useMemo(() => applyFacets(jobs, sel, labels), [jobs, sel, labels]);
 
   const activeFilters = filters.filter((f) => facetValues[f].length > 0);
 
@@ -99,7 +85,7 @@ export function PlayfulPositions({
                 : "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100",
             )}
           >
-            All
+            {t("all")}
           </button>
           {facetValues[f].map((value) => {
             const on = sel[f].has(value);
@@ -124,7 +110,7 @@ export function PlayfulPositions({
 
       {shown.length === 0 ? (
         <p className="py-12 text-center text-sm text-zinc-500 dark:text-zinc-400">
-          No open positions match these filters.
+          {t("noMatches")}
         </p>
       ) : (
         <div className="divide-y divide-zinc-100 border-t border-zinc-100 dark:divide-zinc-800 dark:border-zinc-800">
@@ -132,7 +118,7 @@ export function PlayfulPositions({
             <Link
               key={job.id}
               href={`${boardRoot}/jobs/${job.slug}` as Route}
-              className="group grid grid-cols-1 items-center gap-2 py-5 transition-colors duration-150 hover:bg-zinc-50/80 dark:hover:bg-zinc-800/50 sm:grid-cols-[1fr_auto_auto_auto] sm:gap-6 sm:px-2"
+              className="group grid grid-cols-1 items-center gap-1 py-4 sm:py-5 transition-colors duration-150 hover:bg-zinc-50/80 dark:hover:bg-zinc-800/50 sm:grid-cols-[1fr_auto_auto_auto] sm:gap-6 sm:px-2"
             >
               <span className="flex items-center gap-2 text-lg font-medium tracking-tight text-zinc-900 dark:text-zinc-100">
                 {job.title}
@@ -141,14 +127,18 @@ export function PlayfulPositions({
                   style={{ color: accent }}
                 />
               </span>
-              <span className="text-sm text-zinc-500 dark:text-zinc-400">
-                {job.department ?? "Not specified"}
+              {/* Mobile: one meta line under the title. */}
+              <span className="text-sm text-zinc-600 sm:hidden dark:text-zinc-400">
+                {[job.department ?? t("notSpecified"), jobType(job, labels), jobLocation(job, labels)].join(" · ")}
               </span>
-              <span className="text-sm text-zinc-500 dark:text-zinc-400">
-                {formatEmploymentType(job.employmentType)}
+              <span className="hidden text-sm text-zinc-600 sm:inline dark:text-zinc-400">
+                {job.department ?? t("notSpecified")}
               </span>
-              <span className="text-sm text-zinc-500 dark:text-zinc-400">
-                {job.location ?? formatWorkplaceType(job.workplaceType) ?? "Not specified"}
+              <span className="hidden text-sm text-zinc-600 sm:inline dark:text-zinc-400">
+                {jobType(job, labels)}
+              </span>
+              <span className="hidden text-sm text-zinc-600 sm:inline dark:text-zinc-400">
+                {jobLocation(job, labels)}
               </span>
             </Link>
           ))}

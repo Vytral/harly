@@ -1,13 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { toast } from "@/lib/notification-island/toast";
 
 import { joinViaInviteLinkAction } from "@/features/workspaces/actions";
 import { authClient } from "@/lib/auth-client";
+import { authPrimaryButtonClassName } from "@/components/ui/auth-fields";
 
 export function JoinWorkspaceButton({ token }: { token: string }) {
+  const t = useTranslations("accessInvitation");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
@@ -15,13 +18,13 @@ export function JoinWorkspaceButton({ token }: { token: string }) {
     <button
       type="button"
       disabled={isPending}
-      className="w-full rounded-lg bg-primary py-3.5 text-sm font-semibold text-primary-foreground transition hover:bg-pine-strong disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
+      className={authPrimaryButtonClassName}
       onClick={() => {
         startTransition(async () => {
           const result = await joinViaInviteLinkAction(token);
 
           if (!result.success || !result.organizationId) {
-            toast.error(result.error ?? "Unable to join workspace.");
+            toast.error(result.error ?? t("joinFailed"));
             return;
           }
 
@@ -34,7 +37,7 @@ export function JoinWorkspaceButton({ token }: { token: string }) {
         });
       }}
     >
-      {isPending ? "Joining…" : "Join workspace"}
+      {isPending ? t("joining") : t("joinWorkspace")}
     </button>
   );
 }

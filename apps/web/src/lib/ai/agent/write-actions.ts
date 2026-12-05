@@ -20,6 +20,11 @@ import {
   moveApplicationStage,
   updateApplicationStatus,
 } from "@/features/pipeline/actions";
+import { rejectionReasonLabels } from "@/features/rejection-reasons/data";
+import {
+  LEGACY_REJECTION_REASON_CODE,
+  rejectionReasonLabel,
+} from "@/features/rejection-reasons/shared";
 import {
   completeMyOpenTasks,
   createTask,
@@ -457,6 +462,22 @@ async function resolveAgentWritePreview(
           ...detail("Candidate", candidateName),
           ...detail("Role", application.jobTitle),
           ...detail("Current stage", stage?.name),
+          ...detail(
+            "Reason",
+            rejectionReasonLabel(
+              typeof input.reasonCode === "string" && input.reasonCode.trim()
+                ? input.reasonCode.trim()
+                : LEGACY_REJECTION_REASON_CODE,
+              await rejectionReasonLabels(workspaceId),
+            ),
+          ),
+          ...detail("Note", input.note),
+          ...detail(
+            "Candidate email",
+            input.sendEmail === true
+              ? "The rejection email is sent now"
+              : "No email is sent",
+          ),
         ],
       };
     }
@@ -835,6 +856,20 @@ const moveStageSchema = z.object({
 
 const rejectSchema = z.object({
   applicationId: z.string().min(1),
+  reasonCode: z
+    .string()
+    .trim()
+    .max(64)
+    .nullish()
+    .transform((value) => value || undefined),
+  note: z
+    .string()
+    .trim()
+    .max(2000)
+    .nullish()
+    .transform((value) => value || undefined),
+  /** Explicit: the model must say whether the candidate is emailed. */
+  sendEmail: z.boolean(),
 });
 
 const createTaskSchema = z.object({
@@ -983,7 +1018,11 @@ const scheduleInterviewSchema = z.object({
   interviewerId: z.string().nullable(),
   title: z.string().trim().max(120).nullable().optional(),
   location: z.string().trim().max(500).nullable().optional(),
+  /** Internal notes for the hiring team. Never sent to the candidate. */
   notes: z.string().trim().max(5000).nullable().optional(),
+  /** What the candidate reads in the invitation. */
+  candidateMessage: z.string().trim().max(2000).nullable().optional(),
+  panelIds: z.array(z.string().trim().min(1)).max(20).optional(),
   meetingProvider: z
     .enum(["auto", "google_meet", "zoom", "teams", "jitsi", "external"])
     .default("auto"),
@@ -1114,6 +1153,8 @@ const HANDLERS = {
         fromStageId: null,
         toStageId: input.toStageId,
         workspaceId: ctx.workspaceId,
+        // A move the assistant makes is quiet, like a manual one.
+        notifyCandidate: false,
       });
       return {
         success: res.success,
@@ -1140,13 +1181,15 @@ const HANDLERS = {
       input: z.infer<typeof rejectSchema>,
       ctx: { workspaceId: string },
     ): Promise<WriteResult> => {
-      // No `rejection`: the tool contract has no reason/email fields, so the
-      // service records the legacy default reason ("Other") and sends the
-      // rejection email with the active template, as before.
       const res = await updateApplicationStatus({
         applicationIds: [input.applicationId],
         workspaceId: ctx.workspaceId,
         status: "rejected",
+        rejection: {
+          reasonCode: input.reasonCode ?? LEGACY_REJECTION_REASON_CODE,
+          note: input.note,
+          sendEmail: input.sendEmail,
+        },
       });
       return {
         success: res.success,
@@ -1419,6 +1462,8 @@ const HANDLERS = {
         title: normalizeInterviewTitle(input.title),
         location: input.location,
         notes: input.notes,
+        candidateMessage: input.candidateMessage,
+        panelIds: input.panelIds,
         meetingProvider: input.meetingProvider,
         sendEmail: input.sendEmail,
       });
@@ -2009,6 +2054,7 @@ export async function undoAgentWriteAction(
             fromStageId: undo.expectedCurrentStageId,
             toStageId: undo.previousStageId,
             workspaceId: context.organization.id,
+            notifyCandidate: false,
           })
         : undo.kind === "deleteTask"
           ? await deleteTask(undo.taskId, undo.expectedUpdatedAt)

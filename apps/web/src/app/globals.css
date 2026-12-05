@@ -37,6 +37,15 @@
 
   /* ── Ink ── */
   --near-ink: #171717;     /* primary text + primary solid actions */
+  --page-max: 1600px;
+  --faint-ink: #767672;
+  --near-ink-hover: #2e2e2e;
+  --neutral-wash: #efefed;
+  --neutral-ink: #5f5f5b;
+  --info-wash: #e9f0f7;
+  --info-ink: #35628f;
+  --warning-ink: #9a4a08;
+  --danger-ink: #b4322a;
   --soft-ink: #6a6a67;     /* secondary body, column headers , ≥4.5:1 on paper */
   --quiet-mist: #9a9a96;   /* placeholders, disabled labels, tertiary meta */
 
@@ -233,6 +242,14 @@
   --color-soft-kraft: var(--soft-kraft);
   --color-row-wash: var(--row-wash);
   --color-near-ink: var(--near-ink);
+  --color-faint-ink: var(--faint-ink);
+  --color-near-ink-hover: var(--near-ink-hover);
+  --color-neutral-wash: var(--neutral-wash);
+  --color-neutral-ink: var(--neutral-ink);
+  --color-info-wash: var(--info-wash);
+  --color-info-ink: var(--info-ink);
+  --color-warning-ink: var(--warning-ink);
+  --color-danger-ink: var(--danger-ink);
   --color-soft-ink: var(--soft-ink);
   --color-quiet-mist: var(--quiet-mist);
   --color-hairline: var(--hairline-c);
@@ -255,6 +272,26 @@
   --radius-md: 12px;  /* inputs, small buttons, menus */
   --radius-lg: 16px;  /* cards, panels, table shell */
   --radius-xl: 20px;
+  --radius-2xl: 16px;
+  --radius-3xl: 16px;
+  --text-micro: 11px;
+  --text-micro--line-height: 14px;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-small: 13px;
+  --text-small--line-height: 18px;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-title: 15px;
+  --text-title--line-height: 20px;
+  --text-heading: 18px;
+  --text-heading--line-height: 24px;
+  --text-page: 28px;
+  --text-page--line-height: 36px;
+  --text-page--letter-spacing: -0.02em;
+  --text-hero: 32px;
+  --text-hero--line-height: 38px;
+  --text-hero--letter-spacing: -0.02em;
   --radius-row: 14px;   /* selected rows / soft blocks */
   --radius-shell: 24px; /* app outer frame */
   --radius-btn: 10px;   /* buttons (pills stay for chips, filters, nav) */
@@ -785,6 +822,10 @@
 .dark {
   color-scheme: dark;
 
+  /* Floating surfaces (menus, popovers) need a darker, tighter shadow to lift
+     off charcoal; the light value disappears there. */
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.04);
+
   /* Surfaces: paper → deep charcoal, snow → elevated charcoal (DESIGN.md).
      Chartreuse keeps its value , it glows correctly on charcoal. */
   --warm-paper: #161614;
@@ -797,6 +838,14 @@
   --lime-glow: #1c2410;
 
   --near-ink: #f2f2f0;
+  --faint-ink: #8b8b86;
+  --near-ink-hover: #ffffff;
+  --neutral-wash: #262624;
+  --neutral-ink: #a3a39e;
+  --info-wash: #1c2733;
+  --info-ink: #9cc0e3;
+  --warning-ink: #f0a866;
+  --danger-ink: #f08a75;
   --soft-ink: #9c9c98;
   --quiet-mist: #74746f;
 
@@ -1125,6 +1174,19 @@ html body[data-scroll-locked] {
   padding-right: 0 !important;
 }
 
+/* The lock sets overflow: hidden on <body>. Browsers only hand that to the
+   viewport while <html> has overflow: visible, and <html> carries
+   overflow-x: clip, so <body> became a scroll container itself: the sticky
+   header scrolled away with the page and vanished whenever a menu, select or
+   dialog opened. Put the lock on <html> (the viewport) and leave <body> alone,
+   so the page keeps its scroll position and position: sticky keeps working. */
+html:has(body[data-scroll-locked]) {
+  overflow: hidden;
+}
+html body[data-scroll-locked] {
+  overflow: visible !important;
+}
+
 /* iOS Safari zooms the whole page when a focused field is under 16px and never
    zooms back out, which looks like a broken layout. Phones only: desktop keeps
    its denser sizes. Unlayered on purpose so it wins over text-sm/text-xs. */
@@ -1133,5 +1195,13 @@ html body[data-scroll-locked] {
   select,
   textarea {
     font-size: max(16px, 1em);
+  }
+}
+
+/* Room for the full-width cookie banner on phones, so the bottom of the page
+   (a sign-in button, a submit) can scroll above it. See CookieConsentBanner. */
+@media (max-width: 639.98px) {
+  html[data-cookie-banner-open] body {
+    padding-bottom: calc(var(--cookie-banner-offset, 0px) + 1.5rem);
   }
 }

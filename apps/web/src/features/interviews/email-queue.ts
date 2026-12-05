@@ -4,9 +4,12 @@ import { randomUUID } from "node:crypto";
 
 import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
 
-import { db, emailOutbox, user as authUsers } from "@harly/db";
+import { db, emailOutbox, user as authUsers, workspaceSettings } from "@harly/db";
+
+import { getTranslations } from "@/i18n/server";
 
 import { createLogger } from "@/lib/logger";
+import type { LabelTranslator } from "@/features/interviews/shared";
 import { emailDeliveryWarning } from "@/lib/email/delivery-warning";
 import { withDeliveryBudget } from "@/lib/email/delivery-budget";
 import {
@@ -20,10 +23,6 @@ import {
 
 const log = createLogger("interview-email");
 
-const INTERVIEW_EMAIL_LABEL = "interview email";
-const NOT_QUEUED_WARNING = `The ${INTERVIEW_EMAIL_LABEL} could not be queued and will not be sent automatically.`;
-const SLOW_WARNING = `The ${INTERVIEW_EMAIL_LABEL} is queued. Delivery is taking longer than usual and will continue in the background.`;
-const UNCONFIRMED_WARNING = `The ${INTERVIEW_EMAIL_LABEL} is queued, but its delivery could not be confirmed. It will be retried automatically; check the Delivery log if it does not arrive.`;
 
 export type InterviewEmailKind =
   | "interview.scheduled"
@@ -38,14 +37,16 @@ export type InterviewEmailQueueResult = {
 };
 
 /**
- * The zone the candidate should see: the zone from the scheduling request,
- * then the scheduler's profile zone, then UTC.
+ * The zone for the base chain "requested zone, scheduler's profile zone,
+ * workspace zone, UTC". Prefer `resolveInterviewZone`, which also honours the
+ * original invite's zone; this is its tail and is exported for tests.
  */
 export async function resolveInterviewEmailTimeZone(
   requested: string | null | undefined,
   actorUserId?: string | null,
+  workspaceId?: string | null,
 ): Promise<string> {
-  // A valid zone from the request needs no profile read.
+  // A valid zone from the request needs no profile or workspace read.
   if (isValidTimeZone(requested)) return requested;
   let profileZone: string | null = null;
   if (actorUserId) {
@@ -60,20 +61,41 @@ export async function resolveInterviewEmailTimeZone(
       log.warn({ error }, "could not read the scheduler's time zone");
     }
   }
-  return resolveInterviewTimeZone(requested, profileZone);
+  let workspaceZone: string | null = null;
+  if (workspaceId && !isValidTimeZone(profileZone)) {
+    try {
+      const [settings] = await db
+        .select({ timezone: workspaceSettings.timezone })
+        .from(workspaceSettings)
+        .where(eq(workspaceSettings.organizationId, workspaceId))
+        .limit(1);
+      workspaceZone = settings?.timezone ?? null;
+    } catch (error) {
+      log.warn({ error }, "could not read the workspace time zone");
+    }
+  }
+  return resolveInterviewTimeZone(requested, profileZone, workspaceZone);
 }
 
 /**
- * The zone a candidate email about this interview is written in. Reschedule and
- * cancel emails keep the original invite's zone; a new invite uses the request
- * zone, then the scheduler's profile zone, then UTC. In-app text must call this
- * too, so it shows the same zone as the email.
+ * THE interview time zone resolver. Candidate emails, the in-app text and the
+ * calendar / video-provider events all use it, so they always agree. Order:
+ *   1. the interview's own zone: for a reschedule or cancel, the zone the
+ *      original invite was sent in (the candidate keeps one zone per interview);
+ *   2. for a new invite, the candidate's own zone when it is known, then the
+ *      zone from the scheduling request;
+ *   3. the scheduler's profile zone;
+ *   4. the workspace time zone (Settings > Company);
+ *   5. UTC.
+ * A new invite starts at step 2.
  */
-export async function resolveInterviewEmailZoneFor(input: {
+export async function resolveInterviewZone(input: {
   workspaceId: string;
   kind: InterviewEmailKind;
   interviewId?: string | null;
   requested?: string | null;
+  /** The candidate's own zone (`candidates.timezone`), when known. */
+  candidateTimeZone?: string | null;
   actorId?: string | null;
   database?: typeof db;
 }): Promise<string> {
@@ -81,7 +103,17 @@ export async function resolveInterviewEmailZoneFor(input: {
     input.kind !== "interview.scheduled" && input.interviewId
       ? await resolveOriginalInviteTimeZone(input.workspaceId, input.interviewId, input.database)
       : null;
-  return original ?? (await resolveInterviewEmailTimeZone(input.requested, input.actorId));
+  if (original) return original;
+  if (input.kind === "interview.scheduled" && isValidTimeZone(input.candidateTimeZone)) {
+    return input.candidateTimeZone;
+  }
+  return (
+    (await resolveInterviewEmailTimeZone(
+      input.requested,
+      input.actorId,
+      input.workspaceId,
+    ))
+  );
 }
 
 /**
@@ -163,16 +195,18 @@ export async function queueInterviewEmail(
     /** The interview row's `updatedAt` in epoch ms. */
     revision?: number;
   },
-  actorId?: string,
+  actorId: string | undefined,
   /** The zone the caller already resolved for the in-app text, so it is not looked up twice. */
-  resolvedTimeZone?: string | null,
+  resolvedTimeZone: string | null | undefined,
+  /** Server-action translator; warnings are shown to the recruiter. */
+  t: LabelTranslator,
 ): Promise<InterviewEmailQueueResult> {
   let outboxId: string;
   try {
     const interviewId = typeof payload.interviewId === "string" ? payload.interviewId : null;
     const timeZone = isValidTimeZone(resolvedTimeZone)
       ? resolvedTimeZone
-      : await resolveInterviewEmailZoneFor({
+      : await resolveInterviewZone({
           workspaceId,
           kind,
           interviewId,
@@ -197,18 +231,18 @@ export async function queueInterviewEmail(
     );
   } catch (error) {
     log.error(error, "Interview email could not be queued");
-    return { status: "failed", warning: NOT_QUEUED_WARNING };
+    return { status: "failed", warning: t("emailNotQueued") };
   }
 
   try {
     const outcome = await withDeliveryBudget(
       processEmailOutbox({ ids: [outboxId], workspaceId }),
     );
-    if (outcome.timedOut) return { status: "failed", warning: SLOW_WARNING };
+    if (outcome.timedOut) return { status: "failed", warning: t("emailSlow") };
   } catch (error) {
     // The row exists, so the outbox owns it: it is queued, not lost.
     log.error(error, "Interview email processing failed after it was queued");
-    return { status: "failed", warning: UNCONFIRMED_WARNING };
+    return { status: "failed", warning: t("emailUnconfirmed") };
   }
 
   try {
@@ -217,14 +251,18 @@ export async function queueInterviewEmail(
       .from(emailOutbox)
       .where(eq(emailOutbox.id, outboxId))
       .limit(1);
-    if (!state) return { status: "failed", warning: UNCONFIRMED_WARNING };
+    if (!state) return { status: "failed", warning: t("emailUnconfirmed") };
     return {
       status: state.status === "sent" ? "sent" : "failed",
-      warning: emailDeliveryWarning(INTERVIEW_EMAIL_LABEL, [state]),
+      warning: emailDeliveryWarning(
+        await getTranslations("server.emailDelivery"),
+        (await getTranslations("labels.emailDelivery"))("interviewEmail"),
+        [state],
+      ),
     };
   } catch (error) {
     log.error(error, "Interview email state could not be read");
-    return { status: "failed", warning: UNCONFIRMED_WARNING };
+    return { status: "failed", warning: t("emailUnconfirmed") };
   }
 }
 

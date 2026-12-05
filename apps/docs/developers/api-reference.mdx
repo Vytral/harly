@@ -29,18 +29,24 @@ Example secret key: `harly_sk_live_AbCdEf123...`
 Publishable keys (`pk`) are limited to `jobs:read` and `applications:write` —
 the subset safe to expose in a browser. Even with `applications:write`, a
 publishable key can only create applications; moving, rejecting, hiring, and
-bulk-creating require a secret key. Use secret keys for all server-side
+bulk-creating require a secret key. A publishable key only sees jobs that are
+public on the career page (open and published), with public fields only, and
+can only apply to such jobs. Use secret keys for all server-side
 integrations.
+
+An API key acts for the member who created it: it stops working when that
+member is removed or deactivated. Create keys from an account that stays in the
+workspace.
 
 ## Resources
 
 | Area | Common operations | Required scopes |
 | --- | --- | --- |
 | Jobs | List, read, publish, close | `jobs:read`, `jobs:write` |
-| Candidates | List, create, update, delete, notes, tags, files | `candidates:read`, `candidates:write`, `notes:read`, `notes:write`, `tags:read`, `tags:write`, `files:read` |
+| Candidates | List, create, update, delete, notes, tags, files | `candidates:read`, `candidates:write`, `candidates:delete`, `notes:read`, `notes:write`, `tags:read`, `tags:write`, `files:read` |
 | Applications | List, create, move, reject, hire, bulk create | `applications:read`, `applications:write` |
 | Interviews | List, create, update, cancel, complete | `interviews:read`, `interviews:write` |
-| Offers | Draft, send, decide, withdraw | `offers:read`, `offers:write` |
+| Offers | Draft, send, decide, withdraw, request approval, extend the deadline. Offers carry `approvalStatus` (`pending`, `approved`, `rejected` or `null`) and `termsApproved`; an offer waiting for approval is still a `draft` | `offers:read`, `offers:write`, `offers:decide`, `offers:approve` |
 | Scorecards | Create, read | `scorecards:read`, `scorecards:write` |
 | Tasks | List, create, update | `tasks:read`, `tasks:write` |
 | Talent pool | List, create, assign | `pool:read`, `pool:write` |
@@ -49,6 +55,24 @@ integrations.
 | Webhooks | CRUD endpoints, view deliveries, replay | `webhooks:read`, `webhooks:write` |
 | API keys | List, create, rotate, delete | `api_keys:read`, `api_keys:write` |
 | Automations | Withdrawn (HTTP 410) | Dashboard only until automations v2 |
+
+Interviews carry two text fields: `notes` are internal and never sent to the
+candidate, and `candidateMessage` is shown in the invitation email and the
+calendar event. `panelIds` adds interviewers to the lead in `interviewerId`, and
+`notifyCandidate: false` changes an interview without emailing the candidate.
+An update that omits `durationMins` keeps the interview's own duration, and only
+a change to the time, duration, mode, location, or interviewers reaches the
+calendar and the candidate. Scorecards accept an `interviewId`: there is one
+scorecard per author and interview, and a scorecard without a stage is filed
+under the application's current stage. The author must be an interviewer of the
+application, a member of the job's hiring team, or hold `hiring_team:manage`,
+and needs the `interviews:feedback` permission.
+
+The legacy `webhooks:manage` scope is still accepted on existing keys and covers
+every webhook operation. `GET /api/v1/me` needs no scope and introspects the
+presented key. Every `/automations` path returns `410 Gone`, even when
+Automations is enabled in the dashboard; use the dashboard or see
+[Automations](/developers/automations).
 
 ## Mutation examples
 
@@ -109,15 +133,93 @@ curl --fail-with-body -X POST \
   --data '{"toStageId":"stage_interview"}'
 ```
 
+When a stage email is sent: the REST API has no per-request switch for it.
+A `/move` emails the candidate the stage update only when the move is forward
+(the destination comes after the current stage) and the destination stage has
+`emailConfig.candidateUpdatesEnabled` set to `true`; otherwise nothing is sent.
+This is unchanged. The Harly dashboard works differently: a move there is quiet
+unless the person moving chooses to email the candidate. Rejection emails follow
+`sendEmail` on `/reject`, and reopening an application emails only with
+`sendEmail: true`.
+
 ### Reject an application
 
 ```bash
 curl --fail-with-body -X POST \
   'https://hiring.example.com/api/v1/applications/app_01j1abc/reject' \
   -H 'Authorization: Bearer harly_sk_live_YOUR_KEY' \
-  -H 'Content-Type: application/json' \
-  --data '{"reason":"Not a fit at this time"}'
+  -H 'Idempotency-Key: reject-app_01j1abc-2026-07-27T12:00:00Z'
 ```
+
+The body is optional. Without it, Harly records the reason **Other**, sends the
+workspace's rejection email, and closes any open offers on the application.
+Send a JSON body to decide each part. Every field is optional:
+
+| Field | Meaning |
+| --- | --- |
+| `reasonCode` | A code from the workspace's [rejection reasons](/product/candidates-and-pipeline#rejection-reasons), such as `skills_mismatch`. Default: `other`. An unknown or archived code returns `422`. |
+| `note` | Internal note, up to 2,000 characters. Never shown to the candidate. |
+| `sendEmail` | `false` rejects without emailing the candidate. Default: `true`. |
+| `templateId` | A rejection email template id, or `null` for Harly's built-in email. Only used when `sendEmail` is true. |
+| `emailDelayHours` | Hold the rejection email back for `0`, `1`, `4`, `24` or `72` hours so the decision can still be undone. Reopening the application cancels an email that has not been sent. Default: `0` (send now). Only used when `sendEmail` is true. |
+
+```bash
+curl --fail-with-body -X POST \
+  'https://hiring.example.com/api/v1/applications/app_01j1abc/reject' \
+  -H 'Authorization: Bearer harly_sk_live_YOUR_KEY' \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: reject-app_01j1abc-2026-07-27T12:00:00Z' \
+  --data '{"reasonCode":"skills_mismatch","note":"Needs more depth","sendEmail":false}'
+```
+
+See [Reject and hire](/product/candidates-and-pipeline#reject-and-hire).
+
+### Moving into a hired or rejected stage
+
+A stage's kind decides what moving into it means. Moving an application to a
+stage of kind `hired` or `rejected` through `/move` is the same decision as
+calling `/hire` or `/reject`: the key needs the `applications:hire` or
+`applications:reject` scope, and the side effects are identical. For a rejected
+stage, add an optional `rejection` object with the same fields as the reject
+body. Its defaults are reason `other` and no candidate email.
+
+```json
+{ "toStageId": "stage_not_a_fit", "rejection": { "reasonCode": "position_filled" } }
+```
+
+`/hire` also withdraws the candidate's other active applications and closes the
+application's open offers.
+
+### Hiring needs an accepted offer
+
+<Warning>
+  Changed in 0.6.0. Before 0.6.0, `/hire` (and a `/move` into a `hired` stage)
+  hired any application. Integrations that hire without recording an offer now
+  receive an error until they send a reason.
+</Warning>
+
+An application is hired once its offer was accepted. Without an accepted offer
+on the application, `/hire` and a `/move` into a `hired` stage fail with
+`422` and `error.details.code` `offer_required`. To hire anyway (a paper
+contract, an internal transfer), send the reason in `withoutOfferReason` (1 to
+500 characters):
+
+```json
+{ "withoutOfferReason": "Internal transfer, no offer letter" }
+```
+
+The reason is stored in the application's timeline and sent in the
+`application.hired` webhook as `hiredWithoutOffer.reason`. Accepting an offer
+(`POST /api/v1/offers/{id}/decision` with `accepted`) still hires the
+application in the same step.
+
+### Offers follow the pipeline
+
+`POST /api/v1/offers` creates a draft only for an active application at a stage
+of kind `offer` (or a `custom` stage that comes after one) that has no draft or
+sent offer. Otherwise it fails with `409` and `error.details.code`
+`application_not_active`, `offer_stage_required` or `offer_already_open`. Move
+the application to the Offer stage first.
 
 ### Rotate an API key
 
@@ -141,7 +243,7 @@ text only: renaming a stage never changes its outcome.
 | --- | --- | --- |
 | List | `GET /api/v1/jobs/{id}/stages` | Active stages in order. Add `?includeArchived=true` to include archived ones. |
 | Create | `POST /api/v1/jobs/{id}/stages` | `position` is the index among active stages. Default: before the first `hired`, `rejected` or `withdrawn` stage. |
-| Update | `PATCH /api/v1/jobs/{id}/stages/{stageId}` | Rename, recolor, change `emailConfig` or `kind`. |
+| Update | `PATCH /api/v1/jobs/{id}/stages/{stageId}` | Rename, recolor, change `emailConfig` or `kind`. `emailConfig.candidateUpdatesEnabled` lets API, MCP and automation moves email the candidate on a forward move into the stage; in the dashboard it only suggests the email. |
 | Reorder | `POST /api/v1/jobs/{id}/stages/reorder` | `stageIds` must list every active stage exactly once. |
 | Archive | `POST /api/v1/jobs/{id}/stages/{stageId}/archive` | Moves its applications to `mergeIntoStageId` and keeps history. |
 | Delete | `DELETE /api/v1/jobs/{id}/stages/{stageId}` | Only for a stage that has never held an application. |
@@ -180,10 +282,10 @@ Stage endpoints use the `stages:read` and `stages:write` scopes.
 
 ```text
 jobs:read          jobs:write
-candidates:read    candidates:write
+candidates:read    candidates:write    candidates:delete
 applications:read  applications:write
 interviews:read    interviews:write
-offers:read        offers:write
+offers:read        offers:write       offers:approve
 scorecards:read    scorecards:write
 tasks:read         tasks:write
 notes:read         notes:write
@@ -232,6 +334,13 @@ for request and response examples.
 Publishable keys are limited to `jobs:read` and `applications:write`. They are
 safe to expose in browser code, but they are not authentication for a person;
 they only identify and scope the workspace. Never expose a secret key.
+
+Job objects include `hostedJobUrl`, `hostedApplyUrl` and `boardUrl`, the
+canonical public addresses of the job, its application form and the career
+page (see [public addresses](/product/career-page#public-addresses)). The list
+and job responses also return `language`, the career site's language, and `ui`,
+the embed widget's interface text in that language. Field validation messages
+of a public application use the same language.
 
 The public list endpoint accepts `department`, `location`, `workplaceType`,
 and `q` filters. Public application submissions return `201`; validation

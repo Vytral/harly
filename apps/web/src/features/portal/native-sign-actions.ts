@@ -1,8 +1,9 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { and, eq, isNull } from "drizzle-orm";
+import { getTranslations } from "@/i18n/server";
 import { z } from "zod";
 
 import {
@@ -15,7 +16,11 @@ import {
 } from "@harly/db";
 
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
+import { hashOfferTerms } from "@/features/offers/core";
+import { OfferDecisionError } from "@/features/offers/decision";
+import { ESIGN_CONSENT_VERSION } from "@/lib/esign/native/consent";
 import { finalizeNativeSignature } from "@/lib/esign/native/finalize";
+import { resolveClientIp } from "@/server/security/client-ip";
 import {
   ensureNativeOfferEnvelope,
   isNativeOfferSubmission,
@@ -36,6 +41,8 @@ const inputSchema = z.object({
   offerId: z.uuid(),
   signatureVectorBase64: z.string().min(1).max(MAX_VECTOR_COMPRESSED_CHARS),
   textValues: z.record(z.string(), z.string().max(200)).optional(),
+  /** The candidate ticked the e-sign disclosure. The timestamp is stamped by the server. */
+  consent: z.literal(true),
 });
 
 export type PortalNativeSignResult = { ok: true } | { ok: false; error: string };
@@ -48,10 +55,15 @@ async function getCandidatePortalSession() {
 /** Candidate self-signs their offer letter in-portal — the native counterpart
  *  to the DocuSeal hosted-signing-page redirect. */
 export async function signOfferNatively(input: unknown): Promise<PortalNativeSignResult> {
+  const t = await getTranslations("server.portal.nativeSign");
   const session = await getCandidatePortalSession();
-  if (!session) return { ok: false, error: "Your session has expired. Please sign in again." };
+  if (!session) return { ok: false, error: t("sessionExpired") };
   const parsed = inputSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Invalid signature details." };
+  if (!parsed.success) {
+    // The disclosure is part of the signature: refuse to sign without it.
+    const missingConsent = parsed.error.issues.some((issue) => issue.path[0] === "consent");
+    return { ok: false, error: missingConsent ? t("consentRequired") : t("invalidSignature") };
+  }
 
   const [offer] = await db
     .select({
@@ -66,6 +78,7 @@ export async function signOfferNatively(input: unknown): Promise<PortalNativeSig
       title: offers.title,
       expiresAt: offers.expiresAt,
       applicationStatus: applications.status,
+      terms: offers,
     })
     .from(offers)
     .innerJoin(
@@ -91,10 +104,10 @@ export async function signOfferNatively(input: unknown): Promise<PortalNativeSig
       ),
     )
     .limit(1);
-  if (!offer) return { ok: false, error: "Offer not found." };
-  if (offer.status !== "sent") return { ok: false, error: "This offer is no longer awaiting a signature." };
+  if (!offer) return { ok: false, error: t("offerNotFound") };
+  if (offer.status !== "sent") return { ok: false, error: t("offerNotAwaiting") };
   if (!isNativeOfferSubmission(offer.esignSubmissionId)) {
-    return { ok: false, error: "This offer is not set up for native signing." };
+    return { ok: false, error: t("notNative") };
   }
   if (
     !isNativeOfferAcceptanceAvailable({
@@ -103,7 +116,12 @@ export async function signOfferNatively(input: unknown): Promise<PortalNativeSig
       expiresAt: offer.expiresAt,
     })
   ) {
-    return { ok: false, error: "This offer is no longer available for signing." };
+    return { ok: false, error: t("offerUnavailable") };
+  }
+
+  // The letter on screen must be the one the offer's current terms produce.
+  if (offer.terms.letterTermsHash !== hashOfferTerms(offer.terms)) {
+    return { ok: false, error: t("offerUnavailable") };
   }
 
   const [association] = await db
@@ -121,9 +139,9 @@ export async function signOfferNatively(input: unknown): Promise<PortalNativeSig
       ),
     )
     .limit(1);
-  if (!association) return { ok: false, error: "The offer letter could not be found." };
+  if (!association) return { ok: false, error: t("letterNotFound") };
   if (!isSignableNativeFieldsSnapshot(association.fieldsSnapshot)) {
-    return { ok: false, error: "This offer is not ready for signing." };
+    return { ok: false, error: t("notReady") };
   }
 
   const [candidate] = await db
@@ -131,8 +149,14 @@ export async function signOfferNatively(input: unknown): Promise<PortalNativeSig
     .from(candidates)
     .where(and(eq(candidates.id, session.candidateId), eq(candidates.workspaceId, session.workspaceId), isNull(candidates.deletedAt)))
     .limit(1);
-  if (!candidate) return { ok: false, error: "Candidate profile not found." };
+  if (!candidate) return { ok: false, error: t("candidateNotFound") };
   const signerName = [candidate.firstName, candidate.lastName].filter(Boolean).join(" ") || candidate.email || "Candidate";
+
+  // What the signature evidence records about who signed and from where, the
+  // same as the emailed signing link does.
+  const requestHeaders = await headers();
+  const ipAddress = resolveClientIp(requestHeaders) ?? null;
+  const userAgent = requestHeaders.get("user-agent")?.slice(0, 300) ?? null;
 
   try {
     const envelope = await ensureNativeOfferEnvelope({
@@ -146,7 +170,10 @@ export async function signOfferNatively(input: unknown): Promise<PortalNativeSig
       documentId: association.documentId,
       fieldsSnapshot: association.fieldsSnapshot,
     });
-    const checked = validateVectorSaveInput({ vectorData: parsed.data.signatureVectorBase64 });
+    const checked = validateVectorSaveInput(
+      { vectorData: parsed.data.signatureVectorBase64 },
+      await getTranslations("server.documents.signatureVector"),
+    );
     if (!checked.ok) return { ok: false, error: checked.error };
     await finalizeNativeSignature({
       workspaceId: session.workspaceId,
@@ -157,13 +184,21 @@ export async function signOfferNatively(input: unknown): Promise<PortalNativeSig
       signatureVector: checked.vectorData,
       textValues: parsed.data.textValues,
       verification: "self_sign",
+      consentAt: new Date(),
+      consentVersion: ESIGN_CONSENT_VERSION,
+      ipAddress,
+      userAgent,
       existingEnvelopeId: envelope.envelopeId,
       existingRecipientId: envelope.recipientId,
       offerId: offer.id,
     });
   } catch (error) {
     log.error({ error, offerId: offer.id }, "native offer signature failed");
-    return { ok: false, error: error instanceof Error ? error.message : "Could not sign the offer." };
+    // Internal messages are English and technical: show catalog copy instead.
+    return {
+      ok: false,
+      error: error instanceof OfferDecisionError ? t("offerUnavailable") : t("signFailed"),
+    };
   }
 
   revalidatePath(`/portal/applications/${offer.applicationId}`);

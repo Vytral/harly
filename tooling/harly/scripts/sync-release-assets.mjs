@@ -11,7 +11,9 @@ const digitalOceanPath = path.join(
   root,
   "deploy/digitalocean/app.template.yaml",
 );
-const digitalOceanButtonPath = path.join(root, ".do/app.yaml");
+const digitalOceanButtonPath = path.join(root, ".do/deploy.template.yaml");
+const cloudflareImagePath = path.join(root, "deploy/cloudflare-managed/Dockerfile");
+const cloudflareEnvPath = path.join(root, "deploy/cloudflare/.env.example");
 const renderPath = path.join(root, "render.yaml");
 const releaseModulePath = path.join(root, "tooling/harly/src/release.ts");
 const args = process.argv.slice(2);
@@ -89,9 +91,19 @@ const render = (await readFile(renderPath, "utf8")).replaceAll(
   tagImage,
 );
 
+const cloudflareEnv = (await readFile(cloudflareEnvPath, "utf8"))
+  .replace(/^HARLY_IMAGE=.*$/m, `HARLY_IMAGE=${digestImage}`)
+  .replace(/^HARLY_VERSION=.*$/m, `HARLY_VERSION=${manifest.version}`);
+
+const cloudflareImage = (await readFile(cloudflareImagePath, "utf8"))
+  .replace(/^FROM ghcr\.io\/vytral\/harly[^\n]*$/m, `FROM ${tagImage}@${manifest.digest}`)
+  .replace(/\bHARLY_VERSION=[^\s]+/, `HARLY_VERSION=${manifest.version}`);
+
 const outputs = new Map([
   [manifestPath, `${JSON.stringify(manifest, null, 2)}\n`],
   [flyPath, fly],
+  [cloudflareEnvPath, cloudflareEnv],
+  [cloudflareImagePath, cloudflareImage],
   [digitalOceanPath, digitalOcean],
   [digitalOceanButtonPath, digitalOceanButton],
   [renderPath, render],

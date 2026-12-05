@@ -74,6 +74,7 @@ import {
   requireSendableCandidate,
   requireVisibleThread,
 } from "./messages/queries";
+import { operationPermission } from "@/features/workspaces/operation-permissions";
 
 /**
  * Messages group: the recruiting Inbox (threads, replies, new emails, bulk
@@ -112,7 +113,7 @@ const idempotencyKeyField = z
     "Optional unique key (for example a UUID you generate). Re-sending the same key with the same content never delivers a second email, so supply it whenever you may retry. Without it every call is a new send.",
   );
 const attachmentsField = z
-  .array(composerAttachmentSchema)
+  .array(composerAttachmentSchema())
   .max(5)
   .optional()
   .describe("Optional files to attach, as base64. At most 5 files, 10 MB each and 20 MB in total.");
@@ -524,7 +525,7 @@ const sendEmailTool = defineMcpTool({
   description: `SENDS A REAL EMAIL to a candidate's address on file and opens a new Inbox thread; it cannot be unsent. The recipient is always the candidate's own email (sample-data candidates cannot receive mail). Either give subject and body (plain text), or a templateId (from messages_list_templates) which is filled in with the candidate's details; template variables Harly cannot fill (interview time, booking link) must be passed in \`variables\` or the send is refused. Replies route to the candidate's latest application. There is no CC/BCC. Use messages_draft_email first if you want an AI draft to review. Pass idempotencyKey so retries never send twice. Returns threadId and delivered.`,
   group: "messages",
   scope: "messages:send",
-  permission: "collab:write",
+  permission: operationPermission("email.send"),
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true },
   input: z.object({
     candidateId: uuid("Candidate to email (from candidates_search)."),
@@ -689,7 +690,7 @@ const listTemplatesTool = defineMcpTool({
     const templates = await listEmailTemplates();
     return {
       templates: templates.filter((t) => !input.type || t.type === input.type).map((t) => formatTemplate(t, ctx.appOrigin)),
-      variables: TEMPLATE_VARIABLES.map((variable) => ({ key: variable.key, label: variable.label })),
+      variables: TEMPLATE_VARIABLES.map((variable) => ({ key: variable.key, label: variable.key })),
     };
   },
 });

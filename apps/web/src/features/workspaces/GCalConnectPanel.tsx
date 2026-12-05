@@ -5,6 +5,7 @@ import type { IntegrationHealthView } from "@/features/integrations/health/model
 import { providerStatusLabel, providerStatusTone } from "@/features/integrations/health/connection-label";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -18,24 +19,31 @@ import type { WorkspaceGCalStatus } from "@/lib/gcal/config";
 import {
   IntegrationHeader,
   InlineReveal,
+  IntegrationSetupGuide,
 } from "@/features/workspaces/IntegrationDetailShell";
 import { StatCell } from "@/features/workspaces/settings-ui";
 import { GoogleCalendarLogo } from "@/components/ui/icons/brands";
 import {
-  GearSixIcon,
-  SealCheckDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  BadgeCheckIcon,
+  LoaderCircleIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export function GCalConnectPanel({
   status,
   canEdit,
   workspaceId,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
@@ -43,21 +51,22 @@ export function GCalConnectPanel({
   status: WorkspaceGCalStatus;
   canEdit: boolean;
   workspaceId: string;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
+  const t = useTranslations("features.workspaces.gcalConnectPanel");
   const router = useRouter();
   const isConnected = status.hasRefreshToken;
   const [open, setOpen] = useState(isConnected);
   const [disconnecting, startDisconnect] = useTransition();
   const [testing, startTest] = useTransition();
 
-  const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "on" : "off") : "neutral");
+  const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "success" : "neutral") : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected
     ? status.enabled
-      ? "Connected"
-      : "Disabled"
-    : "Not connected");
+      ? t("connected")
+      : t("disabled")
+    : t("notConnected"));
 
   const installUrl = `/api/integrations/google/install?ws=${workspaceId}`;
 
@@ -65,10 +74,10 @@ export function GCalConnectPanel({
     startDisconnect(async () => {
       const result = await disconnectGCalAction();
       if (!result.ok) {
-        toast.error(result.error ?? "Could not disconnect.");
+        toast.error(result.error ?? t("disconnectFailed"));
         return;
       }
-      toast.success("Google Calendar disconnected");
+      toast.success(t("disconnected"));
       router.refresh();
     });
   }
@@ -77,9 +86,9 @@ export function GCalConnectPanel({
     startTest(async () => {
       const result = await testGCalConnectionAction();
       if (result.ok) {
-        toast.success("Connection is working!");
+        toast.success(t("connectionWorking"));
       } else {
-        toast.error(result.error ?? "Connection test failed.");
+        toast.error(result.error ?? t("testFailed"));
         // An invalid_grant clears the stored token server-side. Refresh here so
         // the panel immediately changes from the stale connected state to the
         // actionable Connect Google state.
@@ -92,7 +101,7 @@ export function GCalConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={GoogleCalendarLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Google Calendar"
         description={description}
         statusLabel={statusLabel}
@@ -105,63 +114,51 @@ export function GCalConnectPanel({
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
               >
-                <GearSixIcon className="size-4" />
-                {open ? "Hide settings" : "Manage"}
+                <SettingsIcon className="size-4" />
+                {open ? t("hideSettings") : t("manage")}
               </Button>
             ) : status.hasCredentials ? (
               <Button asChild>
                 <a href={installUrl}>
                   <GoogleCalendarLogo className="size-4" />
-                  Connect Google
+                  {t("connectGoogle")}
                 </a>
               </Button>
-            ) : (
-              <Button disabled>
-                <GoogleCalendarLogo className="size-4" />
-                Credentials not set
-              </Button>
-            )
+            ) : null
           ) : null
         }
       />
       {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
 
       {!status.hasCredentials && !isConnected ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
-          <p>
-            Set <code className="font-mono text-xs">GOOGLE_CLIENT_ID</code> and{" "}
-            <code className="font-mono text-xs">GOOGLE_CLIENT_SECRET</code> on
-            the server to enable Google Calendar.
-          </p>
-        </div>
+        <IntegrationSetupGuide envVars={["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"]} />
       ) : null}
 
       {isConnected ? (
         <Card className="overflow-hidden p-0">
           <div className="grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            <StatCell label="Account">
+            <StatCell label={t("account")}>
               <GoogleCalendarLogo className="size-4" />
-              {status.accountEmail ?? "Not connected"}
+              {status.accountEmail ?? t("notConnected")}
             </StatCell>
-            <StatCell label="Calendar">
+            <StatCell label={t("calendar")}>
               {status.calendarId === "primary"
-                ? "Primary calendar"
-                : status.calendarId ?? "Not selected"}
+                ? t("primaryCalendar")
+                : status.calendarId ?? t("notSelected")}
             </StatCell>
-            <StatCell label="Status">
+            <StatCell label={t("status")}>
               <button
                 type="button"
                 onClick={testConnection}
                 disabled={testing}
-                className="flex items-center gap-1.5 text-sm font-medium text-pine hover:underline disabled:opacity-50"
+                className="flex items-center gap-1.5 text-sm font-medium text-near-ink hover:underline disabled:opacity-50"
               >
                 {testing ? (
-                  <SpinnerIcon className="size-3.5" />
+                  <LoaderCircleIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <SealCheckDuotoneIcon className="size-3.5" />
+                  <BadgeCheckIcon className="size-3.5" />
                 )}
-                {testing ? "Testing…" : "Test connection"}
+                {testing ? t("testing") : t("testConnection")}
               </button>
             </StatCell>
           </div>
@@ -193,6 +190,7 @@ function GCalConfigForm({
   onDisconnect: () => void;
   disconnecting: boolean;
 }) {
+  const t = useTranslations("features.workspaces.gcalConfigForm");
   const [calendars, setCalendars] = useState<GCalCalendar[] | null>(null);
   const [selected, setSelected] = useState(currentCalendarId ?? "primary");
   const [loading, startLoad] = useTransition();
@@ -202,7 +200,7 @@ function GCalConfigForm({
     startLoad(async () => {
       const result = await listGCalCalendarsAction();
       if (!result.ok) {
-        toast.error(result.error ?? "Could not load calendars.");
+        toast.error(result.error ?? t("couldNotLoadCalendars"));
         return;
       }
       setCalendars(result.calendars);
@@ -213,10 +211,10 @@ function GCalConfigForm({
     startSave(async () => {
       const result = await saveGCalSettingsAction({ calendarId: selected });
       if (!result.ok) {
-        toast.error(result.error ?? "Could not save.");
+        toast.error(result.error ?? t("saveFailed"));
         return;
       }
-      toast.success("Calendar saved");
+      toast.success(t("saved"));
       onSaved();
     });
   }
@@ -225,15 +223,15 @@ function GCalConfigForm({
     <Card className="p-6">
       <div className="mb-5 space-y-0.5">
         <h2 className="font-display text-base font-semibold tracking-tight">
-          Configure Google Calendar
+          {t("title")}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Choose which calendar to use for interview events.
+          {t("description")}
         </p>
       </div>
 
       <div className="space-y-2">
-        <Label>Calendar</Label>
+        <Label htmlFor="gcal-calendar">{t("calendar")}</Label>
         {calendars === null ? (
           <Button
             variant="outline"
@@ -241,22 +239,32 @@ function GCalConfigForm({
             onClick={loadCalendars}
             disabled={loading}
           >
-            {loading ? <SpinnerIcon className="size-3.5" /> : null}
-            {loading ? "Loading calendars…" : "Load calendars"}
+            {loading ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
+            {loading ? t("loadingCalendars") : t("loadCalendars")}
           </Button>
         ) : (
-          <select
-            className="w-full rounded-lg border bg-card px-3 py-2 text-sm"
-            value={selected}
-            onChange={(e) => setSelected(e.target.value)}
+          <Select
+            // A stored id that is not in the list (the "primary" alias) shows
+            // the primary calendar, as the native select used to, without
+            // changing what gets saved until the user picks one.
+            value={
+              calendars.some((cal) => cal.id === selected)
+                ? selected
+                : (calendars.find((cal) => cal.primary) ?? calendars[0])?.id ?? ""
+            }
+            onValueChange={setSelected}
           >
-            {calendars.map((cal) => (
-              <option key={cal.id} value={cal.id}>
-                {cal.name}
-                {cal.primary ? " (Primary)" : ""}
-              </option>
-            ))}
-          </select>
+            <SelectTrigger id="gcal-calendar" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {calendars.map((cal) => (
+                <SelectItem key={cal.id} value={cal.id}>
+                  {cal.primary ? t("primaryOption", { name: cal.name }) : cal.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         )}
       </div>
 
@@ -269,12 +277,12 @@ function GCalConfigForm({
           onClick={onDisconnect}
           disabled={disconnecting}
         >
-          {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
-          Disconnect
+          {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
+          {t("disconnect")}
         </Button>
         <Button onClick={save} disabled={saving}>
-          {saving ? <SpinnerIcon className="size-3.5" /> : null}
-          Save
+          {saving ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
+          {t("save")}
         </Button>
       </div>
     </Card>

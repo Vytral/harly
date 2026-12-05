@@ -6,7 +6,9 @@ import { cache } from "react";
 import { db, workspaceSettings } from "@harly/db";
 
 import { listOpenJobsForWorkspaceSlug } from "@/features/jobs/data";
+import { getPublicWorkspace } from "@/lib/public-workspace";
 import {
+  isCareerPageConfigured,
   normalizeCareerPageConfig,
   type CareerPageConfig,
 } from "./config";
@@ -37,3 +39,19 @@ export const getCareerPageData = cache(async function getCareerPageData(slug: st
     config: normalizeCareerPageConfig(settings?.config),
   };
 });
+
+/**
+ * Whether the site root shows a published career page: a public workspace
+ * exists and its career page was published at least once from the builder.
+ * Staff sign-in screens use it to point lost candidates to the open jobs.
+ */
+export async function isRootBoardPublished(): Promise<boolean> {
+  const workspace = await getPublicWorkspace();
+  if (!workspace) return false;
+  const [settings] = await db
+    .select({ config: workspaceSettings.careerPageConfig })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, workspace.id))
+    .limit(1);
+  return isCareerPageConfigured(normalizeCareerPageConfig(settings?.config));
+}

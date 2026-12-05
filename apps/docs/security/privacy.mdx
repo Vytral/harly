@@ -152,16 +152,38 @@ changes. Before enabling:
 
 ## Candidate avatars and Gravatar
 
-Gravatar is off by default. When a candidate has no uploaded photo, Harly
-shows initials. A workspace owner or admin can turn on **Settings → Gravatar
-profile pictures** to show pictures from [Gravatar](https://gravatar.com)
-instead. When it is on, Harly sends a SHA-256 hash of each candidate's email
+Gravatar is on by default. When a candidate has no
+uploaded photo, Harly shows their picture from [Gravatar](https://gravatar.com)
+if they have one, and initials otherwise. A workspace owner or admin can turn
+it off in **Settings → Hiring → Gravatar profile pictures**. When it is on, Harly sends a SHA-256 hash of each candidate's email
 address to `www.gravatar.com`. The image request is made by the viewer's
 browser, so Gravatar also receives that browser's IP address. While the setting
 is off, no email hash is sent to Gravatar and the page does not connect to
-Gravatar. Turning it on applies only from that point. Workspaces that existed
-before this setting was added start with it off. Upload a photo to replace
+Gravatar. When upgrading to 0.6.0, a workspace that has saved any workspace
+setting keeps the Gravatar choice it had (off unless an admin turned it on); a
+workspace that has never saved a setting shows Gravatar pictures, like a new one. Upload a photo to replace
 any avatar.
+
+### Photo from the resume
+
+Many resumes include the candidate's portrait. When a candidate has no photo
+and applies with a PDF or Word resume, Harly uses the portrait found in that
+resume as their avatar. This is on by default.
+
+- Harly reads the image on your own server, from the stored resume file. It
+  looks at the first page of a PDF, or the pictures in the body of a Word
+  document, and picks one by size and shape. It does not recognize faces and
+  does not call any third-party service.
+- Logos, flat colour blocks and images that fill the page are ignored, so a
+  resume without a portrait keeps showing initials (or Gravatar when enabled).
+- The picture is re-encoded as a square WebP of at most 512 px with its
+  metadata removed, and stored like any photo uploaded by a recruiter.
+- It only fills an empty avatar. A photo uploaded by the candidate or a
+  recruiter is never replaced, and recruiters can remove or replace the photo
+  from the candidate's profile.
+- To turn it off, a workspace owner or admin switches off **Settings → Hiring →
+  Use the photo in the resume**. Photos already taken from resumes stay until
+  they are removed or replaced.
 
 ## Search recents in the browser
 
@@ -185,6 +207,38 @@ local storage, separately for each user and workspace on that browser.
 Recents stay in your browser. To show them, the palette sends the ids of your
 recent results to the server, which checks that you can still see each one and
 returns only those. Recents are not stored on the server.
+
+## Compliance checklist
+
+Harly provides controls; the organization operating a workspace remains
+responsible for its own legal assessment, notices, contracts, and notifications.
+This is an operational checklist, not legal advice.
+
+- **Before collecting data:** identify the controller, DPO (if any), and a
+  contact for data-subject requests. Publish the Privacy Policy, Candidate
+  Privacy Notice, Cookie Policy, Terms, and AI Transparency Notice, and record a
+  lawful basis and retention period per purpose. A generic consent checkbox is
+  not a substitute. Sign a data-processing agreement with every processor.
+- **Record of processing (ROPA):** one entry per purpose covering roles,
+  purpose, people and data, lawful basis, recipients, retention, security
+  controls, and international transfers. Review it when adding an integration,
+  analytics tool, AI provider, candidate source, or automated assessment.
+- **DPIA and AI assessment:** run a DPIA before enabling high-risk processing.
+  For each AI feature document its purpose, provider and model, data supplied,
+  whether it ranks or profiles candidates, risks and mitigations, a trained
+  human reviewer who can override it, and test and monitoring results. Candidate
+  scoring is logged as advisory AI activity and must never be the sole basis for
+  a hiring decision.
+- **Subprocessor register:** keep a current list with service, data categories,
+  location, transfer mechanism, DPA link, and last review date. Adding
+  Turnstile, analytics, email, storage, or an AI provider needs an entry.
+- **DSAR evidence:** keep a separate request register (date, identity check,
+  right, decision, responder, due date, outcome). Database history can be
+  removed by a candidate's cascaded deletion, so it is not sufficient evidence.
+- **Incidents:** contain and preserve logs, assess affected data and people,
+  record the assessment even when notification is not required, notify the
+  authority without undue delay (within 72 hours under GDPR) when rights are
+  at risk, then review the root cause and update notices, DPIA, and ROPA.
 
 ## Audit log
 

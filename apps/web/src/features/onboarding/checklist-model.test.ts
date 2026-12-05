@@ -9,6 +9,7 @@ import {
   type ChecklistPreferences,
   normalizeSkippedKeys,
   setupReadsFor,
+  showFirstRunWelcome,
 } from "./checklist-model";
 
 const EMPTY_FACTS: ChecklistFacts = {
@@ -33,6 +34,7 @@ function build(
     facts: { ...EMPTY_FACTS, ...facts },
     preferences: { ...NONE, ...preferences },
     canManage,
+    t: (key) => key,
   });
 }
 
@@ -80,7 +82,7 @@ describe("buildSetupChecklist: derivation matrix", () => {
   it("offers AI as an optional, skippable step", () => {
     const ai = build().items.find((item) => item.key === "connect_ai");
     expect(ai?.optional).toBe(true);
-    expect(ai?.title).toMatch(/optional/i);
+    expect(ai?.title).toBe("connectAi.title");
     const skipped = build({}, { skipped: ["connect_ai"] }).items.find(
       (item) => item.key === "connect_ai",
     );
@@ -257,5 +259,16 @@ describe("setupReadsFor", () => {
       checklist: false,
       sampleStatus: false,
     });
+  });
+});
+
+describe("first-run welcome", () => {
+  it("yields to the dashboard for sample data and returns after it is removed", () => {
+    const empty = { visible: true, hasJobOrApplication: false };
+    expect(showFirstRunWelcome({ ...empty, sampleDataActive: false })).toBe(true);
+    expect(showFirstRunWelcome({ ...empty, sampleDataActive: true })).toBe(false);
+    expect(showFirstRunWelcome({ ...empty, sampleDataActive: false })).toBe(true);
+    expect(showFirstRunWelcome({ ...empty, sampleDataActive: false, hasJobOrApplication: true })).toBe(false);
+    expect(showFirstRunWelcome({ ...empty, sampleDataActive: false, visible: false })).toBe(false);
   });
 });

@@ -1,9 +1,12 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ACTION_CATALOG } from "./builder/catalog";
+import { makeT } from "@/test-support/translator";
+import { actionMeta, pickableActions } from "./builder/catalog";
 import { ACTION_TYPES } from "./schema";
 import { createRegistryActionAdapter } from "./runtime/worker";
 import { defaultSimulationFixture } from "./runtime/simulation-fixtures";
+
+const t = makeT("labels.automations");
 
 const { createNotification } = vi.hoisted(() => ({
   createNotification: vi.fn().mockResolvedValue(undefined),
@@ -64,6 +67,21 @@ function memberDatabase(rows: Array<{ userId: string }>) {
   } as never;
 }
 
+/** Resolves the recipient lookup (members joined to users) to one teammate. */
+function teammateDatabase(email: string) {
+  const empty = () => ({ where: vi.fn(() => ({ limit: vi.fn().mockResolvedValue([]) })) });
+  return {
+    select: vi.fn(() => ({
+      from: vi.fn(() => ({
+        ...empty(),
+        innerJoin: vi.fn(() => ({
+          where: vi.fn(() => ({ limit: vi.fn().mockResolvedValue([{ email }]) })),
+        })),
+      })),
+    })),
+  } as never;
+}
+
 function queuedDatabase(rows: unknown[][]) {
   return {
     select: vi.fn(() => ({
@@ -76,6 +94,65 @@ function queuedDatabase(rows: unknown[][]) {
   } as never;
 }
 
+describe("workflow email recipients", () => {
+  const ctx = (database: never) => ({
+    database,
+    workspaceId: "workspace-1",
+    actorUserId: "actor-1",
+    triggerEvent: "application.created" as const,
+    triggerPayload: {},
+    effectKey: "workflow:run-9:node:email",
+    runId: "run-9",
+  });
+  const noTeammate = {
+    select: vi.fn(() => ({
+      from: vi.fn(() => ({
+        where: vi.fn(() => ({ limit: vi.fn().mockResolvedValue([]) })),
+        innerJoin: vi.fn(() => ({
+          where: vi.fn(() => ({ limit: vi.fn().mockResolvedValue([]) })),
+        })),
+      })),
+    })),
+  } as never;
+
+  it("refuses an address that is neither the candidate nor a member of the workspace", async () => {
+    enqueueEmailOutbox.mockClear();
+    const result = await ACTION_REGISTRY.send_email!.run(
+      { toEmail: "outsider@example.net", subject: "Hello", body: "Hi" },
+      ctx(noTeammate),
+    );
+    expect(result).toMatchObject({ success: false, errorCode: "RECIPIENT_NOT_ALLOWED" });
+    expect(enqueueEmailOutbox).not.toHaveBeenCalled();
+  });
+
+  it("refuses the same address for a booking link", async () => {
+    enqueueEmailOutbox.mockClear();
+    const result = await ACTION_REGISTRY.send_booking_link!.run(
+      { toEmail: "outsider@example.net" },
+      ctx(noTeammate),
+    );
+    expect(result).toMatchObject({ success: false, errorCode: "RECIPIENT_NOT_ALLOWED" });
+    expect(enqueueEmailOutbox).not.toHaveBeenCalled();
+  });
+
+  it("allows an active member of the workspace", async () => {
+    enqueueEmailOutbox.mockClear();
+    const result = await ACTION_REGISTRY.send_email!.run(
+      { toEmail: "manager@example.com", subject: "Hello", body: "Hi" },
+      ctx(teammateDatabase("manager@example.com")),
+    );
+    expect(result).toMatchObject({ success: true });
+    expect(enqueueEmailOutbox).toHaveBeenCalledWith(
+      "workspace-1",
+      "automation.email",
+      expect.objectContaining({ to: "manager@example.com" }),
+      "workflow:run-9:node:email",
+      "actor-1",
+      expect.anything(),
+    );
+  });
+});
+
 describe("automation action registry", () => {
   beforeEach(() => {
     createNotification.mockClear();
@@ -86,11 +163,11 @@ describe("automation action registry", () => {
 
   it("keeps every selectable catalog action backed by a runtime handler", () => {
     const registered = new Set(Object.keys(ACTION_REGISTRY));
-    for (const action of ACTION_CATALOG.filter((item) => item.available)) {
+    for (const action of pickableActions(undefined, t)) {
       expect(registered.has(action.type), `${action.type} is selectable but has no handler`).toBe(true);
     }
     for (const type of ACTION_TYPES) {
-      expect(ACTION_CATALOG.some((item) => item.type === type), `${type} is missing from the catalog`).toBe(true);
+      expect(actionMeta(type, t), `${type} is missing from the catalog`).toBeDefined();
     }
   });
 
@@ -167,7 +244,7 @@ describe("automation action registry", () => {
   });
 
   it("keeps every visible config field aligned with its runtime action schema", () => {
-    for (const action of ACTION_CATALOG.filter((item) => item.available)) {
+    for (const action of pickableActions(undefined, t)) {
       const handler = ACTION_REGISTRY[action.type];
       expect(handler, `${action.type} must have a runtime schema`).toBeDefined();
       const shape = (handler!.schema as unknown as { shape: Record<string, unknown> }).shape;
@@ -272,7 +349,7 @@ describe("automation action registry", () => {
   });
 
   it("reads Cal.com settings through the worker database seam", async () => {
-    const database = memberDatabase([]);
+    const database = teammateDatabase("candidate@example.com");
     const result = await ACTION_REGISTRY.send_booking_link!.run(
       { toEmail: "candidate@example.com" },
       {
@@ -296,6 +373,30 @@ describe("automation action registry", () => {
       "actor-1",
       database,
     );
+  });
+
+  it("sanitizes the booking email body and escapes the booking link", async () => {
+    enqueueEmailOutbox.mockClear();
+    await ACTION_REGISTRY.send_booking_link!.run(
+      {
+        toEmail: "candidate@example.com",
+        body: '<p onclick="x()">Hello</p><script>alert(1)</script>{{booking_link}}',
+      },
+      {
+        database: teammateDatabase("candidate@example.com"),
+        workspaceId: "workspace-1",
+        actorUserId: "actor-1",
+        triggerEvent: "application.created",
+        triggerPayload: {},
+        effectKey: "workflow:run-4:node:booking",
+        runId: "run-4",
+      },
+    );
+
+    const payload = enqueueEmailOutbox.mock.calls[0]![2] as { bodyHtml: string };
+    expect(payload.bodyHtml).not.toContain("<script");
+    expect(payload.bodyHtml).not.toContain("onclick");
+    expect(payload.bodyHtml).toContain("Choose a time");
   });
 
   it("accepts the builder's line-based HTTP headers and rejects malformed entries", () => {

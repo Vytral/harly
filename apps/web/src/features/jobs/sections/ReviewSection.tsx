@@ -1,16 +1,13 @@
 import { CheckCircle2, Rocket } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useEnumLabels } from "@/lib/enum-labels";
 import type { Job } from "@harly/db";
 
 import type { HiringTeamMember, WorkspaceMemberOption } from "../hiring-team-data";
 import { JobHiringTeam } from "../JobHiringTeam";
+import { NewJobTeamPicker } from "../NewJobTeamPicker";
 import { PublicJobPreview } from "../PublicJobPreview";
 import { SemanticMatchPanel } from "@/features/matching/SemanticMatchPanel";
-
-const WORKPLACE_LABEL: Record<string, string> = {
-  remote: "Remote",
-  hybrid: "Hybrid",
-  onsite: "Onsite",
-};
 
 export function ReviewSection({
   job,
@@ -22,6 +19,8 @@ export function ReviewSection({
   workspaceMembers,
   aiConfigured,
   candidatePoolCount,
+  newJobTeam,
+  boardBase,
 }: {
   job?: Job;
   title: string;
@@ -32,7 +31,13 @@ export function ReviewSection({
   workspaceMembers?: WorkspaceMemberOption[];
   aiConfigured?: boolean;
   candidatePoolCount?: number;
+  /** Who can be added to a job that is being created; undefined hides the picker. */
+  newJobTeam?: { members: WorkspaceMemberOption[]; currentUserId: string };
+  /** Public board base of the workspace; absent when no career page exists yet. */
+  boardBase?: string;
 }) {
+  const t = useTranslations("jobs.review");
+  const labels = useEnumLabels();
   return (
     <div data-section="review" className="space-y-5">
       <div className="rounded-[var(--radius-card)] bg-card p-5 shadow-[var(--shadow-card)]">
@@ -42,11 +47,11 @@ export function ReviewSection({
           </span>
           <div className="min-w-0">
             <p className="font-display text-[15px] font-semibold tracking-tight">
-              {title || "New job"}
+              {title || t("newJob")}
             </p>
             <p className="mt-0.5 text-sm text-soft-ink">
-              {WORKPLACE_LABEL[workplace] ?? workplace}
-              {job ? " · Ready to save" : ` · Ready to ${submitLabel.toLowerCase()}`}
+              {labels.workplaceType(workplace)}
+              {job ? ` · ${t("readyToSave")}` : ` · ${t("readyTo", { action: submitLabel.toLowerCase() })}`}
             </p>
           </div>
         </div>
@@ -62,21 +67,30 @@ export function ReviewSection({
                 aiConfigured={Boolean(aiConfigured)}
                 candidatePoolCount={candidatePoolCount ?? 0}
               />
-              <PublicJobPreview slug={job.slug} />
+              {boardBase !== undefined && job.status === "open" ? (
+                <PublicJobPreview slug={job.slug} boardBase={boardBase} />
+              ) : null}
             </>
           ) : null}
         </>
       ) : (
+        <>
+          {newJobTeam ? (
+            <NewJobTeamPicker
+              members={newJobTeam.members}
+              currentUserId={newJobTeam.currentUserId}
+            />
+          ) : null}
         <div className="flex flex-col items-center gap-2 rounded-[var(--radius-card)] bg-card p-8 text-center shadow-[var(--shadow-card)]">
           <span className="flex size-10 items-center justify-center rounded-full bg-card-inset text-soft-ink">
             <Rocket className="size-5" />
           </span>
-          <p className="text-sm font-medium">Hiring team, AI matching, and live preview unlock after you publish</p>
+          <p className="text-sm font-medium">{t("unlocksAfterPublish")}</p>
           <p className="max-w-sm text-sm text-soft-ink">
-            Save this job first. You&apos;ll be able to assign a hiring team, rank your candidate pool, and preview
-            the public listing right after.
+            {t("publishFirst")}
           </p>
         </div>
+        </>
       )}
     </div>
   );

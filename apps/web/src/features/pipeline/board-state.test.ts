@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest";
 
+import { makeT } from "@/test-support/translator";
 import {
   applyOperation,
   buildColumns,
-  settleWrite,
-  THROWN_FAILURE_MESSAGE,
+  settleWrite as settleWriteWith,
   CARD_PAGE_SIZE,
   cancelledMessage,
   deriveColumns,
   enqueue,
   failureMessage,
-  FALLBACK_FAILURE_MESSAGE,
   hasUnfinished,
   limitToReveal,
   markRunning,
@@ -27,7 +26,17 @@ import {
   type BoardOperation,
   type MoveOperation,
   type QueueEntry,
+  type WriteOutcome,
 } from "@/features/pipeline/board-state";
+
+const t = makeT("labels.pipeline.board");
+
+const THROWN_FAILURE_MESSAGE = t("thrownFailure");
+const FALLBACK_FAILURE_MESSAGE = t("fallbackFailure");
+
+function settleWrite(entries: readonly QueueEntry[], operation: BoardOperation, outcome: WriteOutcome) {
+  return settleWriteWith(entries, operation, outcome, t);
+}
 import type {
   PipelineApplication,
   PipelineStage,
@@ -48,6 +57,7 @@ function stage(
     kind,
     color: null,
     order,
+    slaDays: null,
     emailConfig: { candidateUpdatesEnabled: true },
   };
 }
@@ -76,6 +86,9 @@ function application(
     appliedAt: "2026-10-01T00:00:00.000Z",
     createdAt: "2026-10-01T00:00:00.000Z",
     lastStageMovedAt: null,
+    slaDays: 14,
+    ownerId: null,
+    ownerName: null,
     aiScore: null,
     evaluationSource: null,
     evaluationEngineVersion: null,
@@ -83,6 +96,7 @@ function application(
     aiSummary: null,
     aiUsedResume: null,
     isFeaturedReferral: false,
+    hasAcceptedOffer: false,
     ...overrides,
   };
 }
@@ -424,24 +438,25 @@ describe("write queue", () => {
 
 describe("messages", () => {
   it("prefers the server message and never shows raw text when none is given", () => {
-    expect(failureMessage("Workspace access denied.")).toBe("Workspace access denied.");
-    expect(failureMessage("   ")).toBe(FALLBACK_FAILURE_MESSAGE);
-    expect(failureMessage(undefined)).toBe(FALLBACK_FAILURE_MESSAGE);
+    expect(failureMessage("Workspace access denied.", t)).toBe("Workspace access denied.");
+    expect(failureMessage("   ", t)).toBe(FALLBACK_FAILURE_MESSAGE);
+    expect(failureMessage(undefined, t)).toBe(FALLBACK_FAILURE_MESSAGE);
   });
 
   it("explains cancelled writes in the singular and the plural", () => {
-    expect(cancelledMessage(1)).toMatch(/^1 queued change was not applied/);
-    expect(cancelledMessage(3)).toMatch(/^3 queued changes were not applied/);
+    expect(cancelledMessage(1, t)).toMatch(/^1 queued change was not applied/);
+    expect(cancelledMessage(3, t)).toMatch(/^3 queued changes were not applied/);
   });
 
   it("announces success and email warnings in plain language", () => {
     const move = moveOp({ id: "m", subject: "Ada Lovelace", toStageName: "Interview" });
-    expect(successAnnouncement(move)).toBe("Ada Lovelace moved to Interview.");
-    expect(warningMessage(move, "Email is queued.")).toBe("Stage updated. Email is queued.");
+    expect(successAnnouncement(move, t)).toBe("Ada Lovelace moved to Interview.");
+    expect(warningMessage(move, "Email is queued.", t)).toBe("Stage updated. Email is queued.");
     expect(
       warningMessage(
         { kind: "status", id: "s", workspaceId: WORKSPACE, subject: "x", issuedAt: ISSUED, applicationIds: ["a"], status: "hired" },
         "Email is queued.",
+        t,
       ),
     ).toBe("Status updated. Email is queued.");
   });
@@ -599,7 +614,7 @@ describe("settleWrite", () => {
     const result = settleWrite(running([status]), status, { ok: true });
 
     expect(result.deselect).toEqual(["a", "b"]);
-    expect(result.announcement).toBe("Status updated for 2 candidates.");
+    expect(result.announcement).toBe("Status updated for 2 applications.");
   });
 
   it("returns focus to a keyboard-moved card, and hands it across the refresh", () => {
@@ -628,5 +643,94 @@ describe("settleWrite", () => {
 
     expect(result.focusApplicationId).toBe("a");
     expect(result.handoffFocusApplicationId).toBeNull();
+  });
+});
+
+describe("quiet board moves", () => {
+  function running(operations: BoardOperation[]): QueueEntry[] {
+    let entries: QueueEntry[] = [];
+    for (const operation of operations) entries = enqueue(entries, operation);
+    return markRunning(entries, operations[0].id);
+  }
+
+  it("flags a forward drop into a stage with candidate updates on as one that offers the email", () => {
+    const columns = sampleColumns([application("a", "s-applied")]);
+    const operation = planDropOperation({
+      id: "op-1",
+      columns,
+      stages,
+      applicationId: "a",
+      overId: "s-screen",
+      issuedAt: ISSUED,
+      keyboard: false,
+    });
+    expect(operation?.offersEmail).toBe(true);
+  });
+
+  it("does not offer it for a backward drop, or when the stage has updates off", () => {
+    const backward = planDropOperation({
+      id: "op-1",
+      columns: sampleColumns([application("a", "s-screen")]),
+      stages,
+      applicationId: "a",
+      overId: "s-applied",
+      issuedAt: ISSUED,
+      keyboard: false,
+    });
+    expect(backward?.offersEmail).toBe(false);
+
+    const quietStages = stages.map((item) =>
+      item.id === "s-screen" ? { ...item, emailConfig: { candidateUpdatesEnabled: false } } : item,
+    );
+    const off = planDropOperation({
+      id: "op-2",
+      columns: sampleColumns([application("a", "s-applied")]),
+      stages: quietStages,
+      applicationId: "a",
+      overId: "s-screen",
+      issuedAt: ISSUED,
+      keyboard: false,
+    });
+    expect(off?.offersEmail).toBe(false);
+  });
+
+  it("settles an offering move with a toast that carries the email action", () => {
+    const operation = {
+      ...planDropOperation({
+        id: "op-1",
+        columns: sampleColumns([application("a", "s-applied")]),
+        stages,
+        applicationId: "a",
+        overId: "s-screen",
+        issuedAt: ISSUED,
+        keyboard: false,
+      })!,
+    };
+    const result = settleWrite(running([operation]), operation, { ok: true });
+    expect(result.toasts).toEqual([
+      expect.objectContaining({
+        tone: "moved",
+        message: "Moved to Screening",
+        emailAction: expect.objectContaining({
+          label: "Email candidate",
+          workspaceId: WORKSPACE,
+          applicationId: "a",
+          stageId: "s-screen",
+        }),
+      }),
+    ]);
+  });
+
+  it("adds no email action to a move that does not offer one", () => {
+    const operation = planDropOperation({
+      id: "op-1",
+      columns: sampleColumns([application("a", "s-screen")]),
+      stages,
+      applicationId: "a",
+      overId: "s-applied",
+      issuedAt: ISSUED,
+      keyboard: false,
+    })!;
+    expect(settleWrite(running([operation]), operation, { ok: true }).toasts).toEqual([]);
   });
 });

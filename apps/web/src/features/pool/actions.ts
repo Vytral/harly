@@ -1,22 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
+import { getTranslations } from "@/i18n/server";
 import { db } from "@harly/db";
+import { candidates, poolEntries } from "@harly/db";
 import {
-  applications,
-  applicationStageHistory,
-  candidates,
-  jobs,
-  poolEntries,
-} from "@harly/db";
-import { requirePermission } from "@/features/workspaces/permissions-server";
-import { resolveEntryStage } from "@/features/pipeline/stage-resolver";
-import {
-  ACTIVE_POOL_ENTRY_CONFLICT_MESSAGE,
-  isActivePoolEntryUniqueViolation,
-} from "@/features/pool/errors";
+  requireCandidatePermission,
+  requireJobPermission,
+  requirePermission,
+} from "@/features/workspaces/permissions-server";
+import { createApplication } from "@/features/applications/create-application";
+import { isActivePoolEntryUniqueViolation } from "@/features/pool/errors";
 
 export type PoolActionState = { success: boolean; error?: string };
 
@@ -33,10 +29,22 @@ export async function addToPoolAction(input: {
   jobId?: string;
   reason?: string;
 }): Promise<PoolActionState> {
+  const t = await getTranslations("server.pool.actions");
   const parsed = addToPoolSchema.safeParse(input);
-  if (!parsed.success) return { success: false, error: "Invalid input." };
+  if (!parsed.success) return { success: false, error: t("invalidInput") };
 
   const { user, organization: workspace } = await requirePermission("candidates:edit");
+
+  // Role scope: out-of-scope and unknown candidates/jobs answer identically so
+  // the action is not an existence oracle.
+  try {
+    await requireCandidatePermission("candidates:edit", parsed.data.candidateId);
+    if (parsed.data.jobId) {
+      await requireJobPermission("candidates:edit", parsed.data.jobId);
+    }
+  } catch {
+    return { success: false, error: t("candidateNotFound") };
+  }
 
   const [candidate] = await db
     .select({ id: candidates.id })
@@ -49,7 +57,7 @@ export async function addToPoolAction(input: {
       ),
     )
     .limit(1);
-  if (!candidate) return { success: false, error: "Candidate not found." };
+  if (!candidate) return { success: false, error: t("candidateNotFound") };
 
   // Check if already in pool
   const [existing] = await db
@@ -65,7 +73,7 @@ export async function addToPoolAction(input: {
     .limit(1);
 
   if (existing) {
-    return { success: false, error: ACTIVE_POOL_ENTRY_CONFLICT_MESSAGE };
+    return { success: false, error: t("alreadyInPool") };
   }
 
   try {
@@ -79,7 +87,7 @@ export async function addToPoolAction(input: {
     });
   } catch (error) {
     if (isActivePoolEntryUniqueViolation(error)) {
-      return { success: false, error: ACTIVE_POOL_ENTRY_CONFLICT_MESSAGE };
+      return { success: false, error: t("alreadyInPool") };
     }
     throw error;
   }
@@ -96,10 +104,17 @@ const removeFromPoolSchema = z.object({
 export async function removeFromPoolAction(input: {
   candidateId: string;
 }): Promise<PoolActionState> {
+  const t = await getTranslations("server.pool.actions");
   const parsed = removeFromPoolSchema.safeParse(input);
-  if (!parsed.success) return { success: false, error: "Invalid input." };
+  if (!parsed.success) return { success: false, error: t("invalidInput") };
 
   const { organization: workspace } = await requirePermission("candidates:edit");
+
+  try {
+    await requireCandidatePermission("candidates:edit", parsed.data.candidateId);
+  } catch {
+    return { success: false, error: t("notInPool") };
+  }
 
   const [entry] = await db
     .select({ id: poolEntries.id })
@@ -114,7 +129,7 @@ export async function removeFromPoolAction(input: {
     .limit(1);
 
   if (!entry) {
-    return { success: false, error: "Candidate is not in the pool." };
+    return { success: false, error: t("notInPool") };
   }
 
   await db
@@ -134,28 +149,40 @@ const bulkRemoveFromPoolSchema = z.object({
 export async function bulkRemoveFromPoolAction(input: {
   candidateIds: string[];
 }): Promise<PoolActionState> {
+  const t = await getTranslations("server.pool.actions");
   const parsed = bulkRemoveFromPoolSchema.safeParse(input);
-  if (!parsed.success) return { success: false, error: "Invalid selection." };
+  if (!parsed.success) return { success: false, error: t("invalidSelection") };
 
   const { organization: workspace } = await requirePermission("candidates:edit");
 
-  // Find active pool entries for these candidates
-  const entries = await db
-    .select({ id: poolEntries.id, candidateId: poolEntries.candidateId })
-    .from(poolEntries)
-    .where(
-      and(
-        eq(poolEntries.workspaceId, workspace.id),
-        isNull(poolEntries.removedAt),
-      ),
-    );
+  // Only candidates the caller can reach are considered; the rest are treated
+  // exactly like candidates that are not in the pool.
+  const reachableIds: string[] = [];
+  for (const candidateId of new Set(parsed.data.candidateIds)) {
+    try {
+      await requireCandidatePermission("candidates:edit", candidateId);
+      reachableIds.push(candidateId);
+    } catch {
+      // Out of scope or unknown: skipped without revealing which.
+    }
+  }
 
-  const entriesToRemove = entries.filter((e) =>
-    parsed.data.candidateIds.includes(e.candidateId),
-  );
+  // Find active pool entries for these candidates
+  const entriesToRemove = reachableIds.length
+    ? await db
+        .select({ id: poolEntries.id, candidateId: poolEntries.candidateId })
+        .from(poolEntries)
+        .where(
+          and(
+            eq(poolEntries.workspaceId, workspace.id),
+            isNull(poolEntries.removedAt),
+            inArray(poolEntries.candidateId, reachableIds),
+          ),
+        )
+    : [];
 
   if (entriesToRemove.length === 0) {
-    return { success: false, error: "No candidates found in pool." };
+    return { success: false, error: t("noCandidatesInPool") };
   }
 
   const now = new Date();
@@ -179,128 +206,36 @@ export async function assignFromPoolToJobAction(input: {
   candidateId: string;
   jobId: string;
 }): Promise<PoolActionState> {
+  const t = await getTranslations("server.pool.actions");
   const parsed = assignFromPoolSchema.safeParse(input);
-  if (!parsed.success) return { success: false, error: "Invalid input." };
+  if (!parsed.success) return { success: false, error: t("invalidInput") };
 
   const { organization: workspace } = await requirePermission("candidates:edit");
+  // Role scope: the caller must be able to reach both the candidate and the job.
+  await requireCandidatePermission("candidates:edit", parsed.data.candidateId);
+  await requireJobPermission("candidates:edit", parsed.data.jobId);
 
-  // Verify candidate exists
-  const [candidate] = await db
-    .select({ id: candidates.id })
-    .from(candidates)
-    .where(
-      and(
-        eq(candidates.id, parsed.data.candidateId),
-        eq(candidates.workspaceId, workspace.id),
-        isNull(candidates.deletedAt),
-      ),
-    )
-    .limit(1);
-
-  if (!candidate) {
-    return { success: false, error: "Candidate not found." };
-  }
-
-  // Verify job exists and is open
-  const [job] = await db
-    .select({ id: jobs.id })
-    .from(jobs)
-    .where(
-      and(
-        eq(jobs.id, parsed.data.jobId),
-        eq(jobs.workspaceId, workspace.id),
-        eq(jobs.status, "open"),
-        isNull(jobs.deletedAt),
-      ),
-    )
-    .limit(1);
-
-  if (!job) {
-    return { success: false, error: "Job is not open or was not found." };
-  }
-
-  // Check for duplicate application
-  const [duplicate] = await db
-    .select({ id: applications.id })
-    .from(applications)
-    .where(
-      and(
-        eq(applications.workspaceId, workspace.id),
-        eq(applications.candidateId, parsed.data.candidateId),
-        eq(applications.jobId, parsed.data.jobId),
-      ),
-    )
-    .limit(1);
-
-  if (duplicate) {
-    return { success: false, error: "Candidate already has an application for this job." };
-  }
-
-  // Get first stage of the job
-  const firstStage = await resolveEntryStage(db, {
+  // The shared service checks the candidate, that the job is open, the
+  // duplicate rule and the entry stage, and delivers the usual events.
+  const { user } = await requirePermission("candidates:edit");
+  const outcome = await createApplication({
     workspaceId: workspace.id,
     jobId: parsed.data.jobId,
+    channel: "pool",
+    candidate: { kind: "existing", candidateId: parsed.data.candidateId },
+    actorUserId: user.id,
   });
-
-  if (!firstStage) {
-    return {
-      success: false,
-      error: "This job has no open pipeline stage to receive applications.",
-    };
-  }
-
-  // Get next pipeline order
-  const [nextOrder] = await db
-    .select({
-      value: sql<number>`coalesce(max(${applications.pipelineOrder}), 0) + 1`,
-    })
-    .from(applications)
-    .where(
-      and(
-        eq(applications.workspaceId, workspace.id),
-        eq(applications.currentStageId, firstStage.id),
-      ),
-    );
-
-  // Create application
-  const created = await db.transaction(async (tx) => {
-    const [application] = await tx
-      .insert(applications)
-      .values({
-        workspaceId: workspace.id,
-        candidateId: parsed.data.candidateId,
-        jobId: parsed.data.jobId,
-        currentStageId: firstStage.id,
-        pipelineOrder: nextOrder?.value ?? 1,
-        source: "sourced",
-        status: "active",
-        appliedAt: new Date(),
-      })
-      .onConflictDoNothing({
-        target: [
-          applications.workspaceId,
-          applications.candidateId,
-          applications.jobId,
-        ],
-      })
-      .returning();
-
-    if (!application) return null;
-    await tx.insert(applicationStageHistory).values({
-      workspaceId: workspace.id,
-      applicationId: application.id,
-      fromStageId: null,
-      toStageId: firstStage.id,
-      movedById: null,
-    });
-    return application;
-  });
-
-  if (!created) {
-    return {
-      success: false,
-      error: "Candidate already has an application for this job.",
-    };
+  if (!outcome.ok) {
+    switch (outcome.code) {
+      case "candidateNotFound":
+        return { success: false, error: t("candidateNotFound") };
+      case "alreadyApplied":
+        return { success: false, error: t("alreadyApplied") };
+      case "notAccepting":
+        return { success: false, error: t("noOpenStage") };
+      default:
+        return { success: false, error: t("jobNotOpen") };
+    }
   }
 
   revalidatePath("/dashboard/talent-pool");
@@ -319,19 +254,29 @@ export async function bulkAssignFromPoolToJobAction(input: {
   candidateIds: string[];
   jobId: string;
 }): Promise<PoolActionState & { assigned?: number; failed?: number }> {
+  const t = await getTranslations("server.pool.actions");
   const parsed = bulkAssignFromPoolSchema.safeParse(input);
-  if (!parsed.success) return { success: false, error: "Invalid input." };
+  if (!parsed.success) return { success: false, error: t("invalidInput") };
+
+  await requirePermission("candidates:edit");
+  // Fail the whole request when the job is out of scope; per-candidate scope
+  // failures below only count as failed assignments.
+  await requireJobPermission("candidates:edit", parsed.data.jobId);
 
   let assigned = 0;
   let failed = 0;
 
   for (const candidateId of parsed.data.candidateIds) {
-    const result = await assignFromPoolToJobAction({
-      candidateId,
-      jobId: parsed.data.jobId,
-    });
-    if (result.success) assigned++;
-    else failed++;
+    try {
+      const result = await assignFromPoolToJobAction({
+        candidateId,
+        jobId: parsed.data.jobId,
+      });
+      if (result.success) assigned++;
+      else failed++;
+    } catch {
+      failed++;
+    }
   }
 
   return {

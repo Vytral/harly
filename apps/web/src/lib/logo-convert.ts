@@ -1,11 +1,24 @@
-import sharp from "sharp";
 import { eq } from "drizzle-orm";
 
 import { db, organization as organizationTable } from "@harly/db";
 import { safeFetchImage } from "@/lib/ssrf";
+import { isWorkspaceStorageKey } from "@/lib/storage-validation";
 
-export type ImageFormat = "png" | "jpeg" | "webp";
+import type { ImageFormat } from "./image-processing-types";
+import { convertEmailLogo as convertLogoForEmail } from "./image-processor-node";
+
+export type { ConvertLogoOptions, ImageFormat } from "./image-processing-types";
+export { convertEmailLogo as convertLogoForEmail } from "./image-processor-node";
+
 const MAX_LOGO_DOWNLOAD_BYTES = 5 * 1024 * 1024;
+/** Local-storage logo keys a workspace may convert: its own images or logos only. */
+export function isOwnLogoStorageKey(organizationId: string, key: string): boolean {
+  if (key.includes("..") || key.includes("\\")) return false;
+  return (
+    isWorkspaceStorageKey(organizationId, key, "images") ||
+    key.startsWith(`logos/${organizationId}/`)
+  );
+}
 
 const EXTENSION_MIME_TYPES: Record<string, string> = {
   svg: "image/svg+xml",
@@ -43,85 +56,6 @@ async function readLogoBody(response: Response): Promise<Buffer> {
   return Buffer.concat(chunks);
 }
 
-export type ConvertLogoOptions = {
-  /** Target format for email compatibility */
-  format?: ImageFormat;
-  /** Maximum width in pixels (default: 400) */
-  width?: number;
-  /** Maximum height in pixels (default: 120) */
-  height?: number;
-  /** JPEG/WebP quality (1-100, default: 90) */
-  quality?: number;
-};
-
-/**
- * Convert an image buffer to a format compatible with email clients.
- * SVG is converted to PNG. Other formats are optimized.
- */
-export async function convertLogoForEmail(
-  inputBuffer: Buffer,
-  inputMimeType: string,
-  options: ConvertLogoOptions = {},
-): Promise<{ buffer: Buffer; mimeType: string; extension: string }> {
-  const {
-    format = "png",
-    width = 400,
-    height = 120,
-    quality = 90,
-  } = options;
-
-  // Trim uniform-colour/transparent padding baked into the source artwork
-  // (common with exported logos) before resizing. Falls back to the
-  // untrimmed buffer if the image is a single flat colour (sharp throws).
-  let trimmed = inputBuffer;
-  try {
-    trimmed = await sharp(inputBuffer).trim().toBuffer();
-  } catch {
-    // Nothing to trim (e.g. solid-colour image) — keep original.
-  }
-
-  // If input is already a raster format and matches target, just optimize
-  if (
-    inputMimeType === `image/${format}` &&
-    !inputMimeType.includes("svg")
-  ) {
-    const optimized = await sharp(trimmed)
-      .resize(width, height, { fit: "inside", withoutEnlargement: true })
-      .toFormat(format, { quality })
-      .toBuffer();
-    return {
-      buffer: optimized,
-      mimeType: `image/${format}`,
-      extension: format === "jpeg" ? "jpg" : format,
-    };
-  }
-
-  // Convert SVG or other formats to target format
-  let pipeline = sharp(trimmed).resize(width, height, {
-    fit: "inside",
-    withoutEnlargement: true,
-  });
-
-  switch (format) {
-    case "jpeg":
-      pipeline = pipeline.jpeg({ quality });
-      break;
-    case "webp":
-      pipeline = pipeline.webp({ quality });
-      break;
-    case "png":
-    default:
-      pipeline = pipeline.png();
-      break;
-  }
-
-  const buffer = await pipeline.toBuffer();
-  const mimeType = `image/${format}`;
-  const extension = format === "jpeg" ? "jpg" : format;
-
-  return { buffer, mimeType, extension };
-}
-
 /**
  * Fetch a logo URL (SSRF-safe), convert it to an email-friendly format, upload
  * it, and persist the resulting URL on the organization row. The organization
@@ -151,7 +85,11 @@ export async function convertAndStoreLogo(input: {
   let buffer: Buffer;
   let contentType: string;
   if (logoUrl.startsWith("/uploads/")) {
-    buffer = await storage.read(logoUrl.slice("/uploads/".length));
+    const key = logoUrl.slice("/uploads/".length);
+    if (!isOwnLogoStorageKey(organizationId, key)) {
+      throw new Error("Logo must be one of this workspace's uploaded images.");
+    }
+    buffer = await storage.read(key);
     contentType = guessMimeTypeFromExtension(logoUrl);
   } else {
     const response = await safeFetchImage(logoUrl);

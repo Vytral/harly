@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 export type SegmentedOption<T extends string> = {
   value: T;
   label: ReactNode;
-  icon?: ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon?: ComponentType<{ className?: string }>;
   disabled?: boolean;
 };
 
@@ -82,7 +82,7 @@ export function SegmentedControl<T extends string>({
                 : "text-muted-foreground hover:bg-muted",
             )}
           >
-            {Icon ? <Icon className="size-4" strokeWidth={1.8} aria-hidden="true" /> : null}
+            {Icon ? <Icon className="size-4" aria-hidden="true" /> : null}
             {option.label}
           </button>
         );

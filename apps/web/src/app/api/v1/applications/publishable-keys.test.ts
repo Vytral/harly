@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   after: vi.fn(),
   scheduleAutoScore: vi.fn(),
   scheduleAutoDuplicateCheck: vi.fn(),
+  scheduleApplicationResumeParse: vi.fn(),
 }));
 
 vi.mock("next/server", async (importOriginal) => ({
@@ -17,10 +18,14 @@ vi.mock("next/server", async (importOriginal) => ({
   after: mocks.after,
 }));
 vi.mock("@/server/api/auth", () => ({
+  requireOperation: vi.fn(),
   authenticateApiKey: mocks.authenticate,
   hasApiScope: (scopes: string[], scope: string) => scopes.includes(scope),
   requireScope: vi.fn(),
   getRequestRateLimit: () => null,
+}));
+vi.mock("@/features/workspaces/actor-access", () => ({
+  actorCanAccess: vi.fn(async () => true),
 }));
 vi.mock("@/server/api/idempotency", () => ({
   reserveIdempotencyKey: vi.fn(async () => ({ kind: "not_requested" })),
@@ -47,7 +52,11 @@ vi.mock("@/features/applications/auto-score", () => ({
 vi.mock("@/features/applications/auto-duplicates", () => ({
   scheduleAutoDuplicateCheck: mocks.scheduleAutoDuplicateCheck,
 }));
+vi.mock("@/features/applications/auto-resume-parse", () => ({
+  scheduleApplicationResumeParse: mocks.scheduleApplicationResumeParse,
+}));
 
+import { testApiAccess } from "@/test-support/api-access";
 import { POST as createPost } from "./route";
 import { POST as movePost } from "./[id]/move/route";
 import { POST as rejectPost } from "./[id]/reject/route";
@@ -67,6 +76,7 @@ function asKey(type: "publishable" | "secret", scopes = ["applications:write"]) 
     type,
     environment: "test",
     scopes,
+    access: testApiAccess(),
     rateLimit: { limit: 1000, remaining: 999, resetAt: 0 },
   });
 }
@@ -163,6 +173,23 @@ describe("publishable keys cannot change application state", () => {
     );
     expect(response.status).toBe(201);
     expect(mocks.createApplicationForApi).toHaveBeenCalledTimes(1);
+  });
+
+  it("applies the same rules to secret keys: the service decides, not the key type", async () => {
+    asKey("secret");
+    await createPost(
+      jsonRequest("https://example.test/api/v1/applications", {
+        jobId: JOB_ID,
+        candidateId: CANDIDATE_ID,
+        source: "agency",
+      }),
+    );
+    expect(mocks.createApplicationForApi).toHaveBeenCalledWith({
+      workspaceId: "ws-1",
+      jobId: JOB_ID,
+      candidateId: CANDIDATE_ID,
+      source: "agency",
+    });
   });
 
   it("keeps secret keys working for move, reject, hire and bulk", async () => {

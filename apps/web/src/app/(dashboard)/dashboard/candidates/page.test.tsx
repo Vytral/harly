@@ -15,6 +15,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ notFound: vi.fn(), redirect: vi.fn() }));
+vi.mock("next-intl/server", () => ({
+  getTranslations: vi.fn(async () => (key: string) => key),
+  getLocale: vi.fn(async () => "en"),
+}));
 vi.mock("@/features/workspaces/permissions-server", () => ({
   requirePagePermission: mocks.requirePagePermission,
   can: mocks.can,
@@ -36,6 +40,8 @@ vi.mock("@/features/candidates/CandidatesTable", () => ({ CandidatesTable: () =>
 vi.mock("@/features/candidates/import/ImportCandidatesDrawer", () => ({ ImportCandidatesDrawer: () => null }));
 vi.mock("@/features/candidates/TrashCandidateActions", () => ({ TrashCandidateActions: () => null }));
 vi.mock("@/features/candidates/AddCandidateDrawer", () => ({ AddCandidateDrawer: () => null }));
+vi.mock("@/features/saved-views/data", () => ({ listMySavedViews: vi.fn(async () => []) }));
+vi.mock("@/features/saved-views/SavedViewsMenu", () => ({ SavedViewsMenu: () => null }));
 
 import CandidatesPage from "./page";
 

@@ -1,18 +1,17 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
-import { JobChrome } from "@/features/career-page/job/JobChrome";
-import { JobOverviewBody } from "@/features/career-page/job/JobOverviewBody";
-import {
-  jobPostingJsonLd,
-  publicJobMetadata,
-  serializeJsonLd,
-} from "@/features/career-page/seo";
+import { PublicJobOverview } from "@/features/career-page/job/PublicJobOverview";
+import { publicJobMetadata } from "@/features/career-page/seo";
 import { getPublicJobDetail } from "@/features/jobs/data";
 import { isPortalEnabled } from "@/lib/portal-auth";
+import { redirectRootWorkspaceBoard } from "@/lib/public-urls";
 
 export const dynamic = "force-dynamic";
-type Props = { params: Promise<{ workspaceSlug: string; jobSlug: string }> };
+type Props = {
+  params: Promise<{ workspaceSlug: string; jobSlug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
 
 async function getDetail(params: Props["params"]) {
   const { workspaceSlug, jobSlug } = await params;
@@ -24,33 +23,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return detail ? publicJobMetadata(detail.workspace, detail.config, detail.job) : {};
 }
 
-export default async function BoardJobPage({ params }: Props) {
+export default async function BoardJobPage({ params, searchParams }: Props) {
+  const { workspaceSlug, jobSlug } = await params;
+  await redirectRootWorkspaceBoard(workspaceSlug, ["jobs", jobSlug], await searchParams);
   const [detail, portalEnabled] = await Promise.all([
     getDetail(params),
     isPortalEnabled(),
   ]);
   if (!detail) notFound();
-  const { workspaceSlug } = await params;
-  const { job, workspace, config } = detail;
-  const boardRoot = `/board/${workspaceSlug}`;
-  const jsonLd = config.seo.indexable ? jobPostingJsonLd(workspace, job) : null;
-
   return (
-    <>
-      {jsonLd ? (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
-        />
-      ) : null}
-      <JobChrome config={config} workspace={workspace} job={job} boardRoot={boardRoot} activeTab="overview" portalEnabled={portalEnabled}>
-        <JobOverviewBody
-          job={job}
-          process={config.process}
-          accent={config.theme.accent ?? workspace.primaryColor ?? undefined}
-          rounded={config.theme.rounded}
-        />
-      </JobChrome>
-    </>
+    <PublicJobOverview
+      detail={detail}
+      boardRoot={`/board/${workspaceSlug}`}
+      portalEnabled={portalEnabled}
+    />
   );
 }

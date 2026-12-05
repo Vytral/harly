@@ -3,6 +3,8 @@ import localFont from "next/font/local";
 import { GeistMono } from "geist/font/mono";
 
 import Script from "next/script";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale } from "next-intl/server";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ConfirmProvider } from "@/components/ui/confirm-dialog";
 import { Toaster } from "@/components/ui/sonner";
@@ -42,7 +44,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(getHarlyPublicOrigin()),
     title: "Harly",
-    description: "Open-source applicant tracking system for modern teams.",
+    // No default description: one host serves the career site and the staff
+    // app, so a product description here would become the search snippet of
+    // any public page that does not set its own. Career pages describe the
+    // hiring company (features/career-page/seo.ts); staff pages are noindex.
     icons: {
       icon: "/favicon.svg",
     },
@@ -52,14 +57,15 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getLocale();
   return (
     <html
-      lang="en"
+      lang={locale}
       suppressHydrationWarning
       className={`${instrumentSans.variable} ${GeistMono.variable} h-full antialiased`}
       data-scroll-behavior="smooth"
@@ -75,18 +81,20 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://lh3.googleusercontent.com" />
       </head>
       <body className="min-h-full">
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <TooltipProvider delayDuration={200}>
-            <ConfirmProvider>{children}</ConfirmProvider>
-          </TooltipProvider>
-          <Toaster position="bottom-center" closeButton />
-          <CookiePanel />
-        </ThemeProvider>
+        <NextIntlClientProvider>
+          <ThemeProvider
+            attribute="class"
+            defaultTheme="system"
+            enableSystem
+            disableTransitionOnChange
+          >
+            <TooltipProvider delayDuration={200}>
+              <ConfirmProvider>{children}</ConfirmProvider>
+            </TooltipProvider>
+            <Toaster position="bottom-center" closeButton />
+            <CookiePanel />
+          </ThemeProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

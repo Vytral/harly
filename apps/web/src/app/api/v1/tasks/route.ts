@@ -34,6 +34,7 @@ export const GET = withApi(
     const limit = q.limit ?? parseLimit(null);
     const rows = await listTasksForApi({
       workspaceId: auth.workspaceId,
+      viewer: auth.access,
       cursor: decodeCursor(q.cursor ?? null),
       limit,
       ownerId: q.ownerId,
@@ -59,6 +60,7 @@ export const POST = withApi(
     if (reservation.kind === "replay") {
       return NextResponse.json(reservation.response.body, {
         status: reservation.response.status,
+        headers: { "Idempotent-Replayed": "true" },
       });
     }
     const actorId = await resolveWorkspaceActorUserId(

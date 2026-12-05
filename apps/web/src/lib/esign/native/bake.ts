@@ -2,17 +2,17 @@ import "server-only";
 
 import { PDFDocument } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
-import fs from "node:fs/promises";
-import path from "node:path";
-import sharp from "sharp";
+import { renderSvgToPng } from "@/lib/image-processor-node";
+import { getTranslations } from "@/i18n/server";
 
 import {
   rebuildVectorMark,
-  serverVectorExtractor,
   validateVectorSaveInput,
   vectorMarkSvg,
 } from "@/features/documents/signature-vector";
+import { serverVectorExtractor } from "@/features/documents/signature-vector-server";
 import { fitContainOnPage } from "./fit";
+import { readNativeUnicodeFont } from "./unicode-font-node";
 
 export const NATIVE_ENVELOPE_MAX_BYTES = 20 * 1024 * 1024;
 export const NATIVE_SIGNATURE_MAX_BYTES = 500 * 1024;
@@ -23,13 +23,11 @@ export const NATIVE_FIELD_TEXT_MAX_LENGTH = 200;
 export const NATIVE_FIELD_MAX_COUNT = 40;
 const MIN_TEXT_FONT_SIZE = 6;
 
-const UNICODE_FONT_PATH = path.join(__dirname, "fonts", "NotoSans-Variable.ttf");
-
 /** Shared by native signing and workflow-generated PDFs so the standalone
  * server resolves the bundled font from one known module-relative location. */
 export async function embedNativeUnicodeFont(pdf: PDFDocument) {
   pdf.registerFontkit(fontkit);
-  const fontBytes = await fs.readFile(UNICODE_FONT_PATH);
+  const fontBytes = await readNativeUnicodeFont();
   return pdf.embedFont(fontBytes, { subset: true });
 }
 
@@ -153,12 +151,7 @@ export async function bakeFieldsIntoPdf(input: {
   }
 
   const image = needsSignature ? await pdf.embedPng(input.signaturePngBytes!) : null;
-  let markAspect = 1;
-  if (needsSignature && input.signaturePngBytes) {
-    const meta = await sharp(input.signaturePngBytes).metadata();
-    if (!meta.width || !meta.height) throw new Error("The signature image could not be read.");
-    markAspect = meta.width / meta.height;
-  }
+  const markAspect = image ? image.width / image.height : 1;
   const hasTextField = input.fields.some((f) => f.type === "text");
   let unicodeFont: Awaited<ReturnType<typeof pdf.embedFont>> | null = null;
   if (hasTextField) {
@@ -225,7 +218,7 @@ export type RenderedVectorSignature = {
 
 /**
  * Fase A vector bake, step 1: verify + decompress a stored compressed payload
- * and rasterize its outline to a Hi-DPI PNG (sharp, same pattern as
+ * and rasterize its outline to a Hi-DPI PNG (same pattern as
  * `native/preview.ts`). Coordinates from the extractor are normalized 0..1,
  * so the path is scaled into pixel space with `<g transform>` and the ink
  * stroke keeps its capture-relative weight (`thickness / captureWidth`).
@@ -236,7 +229,10 @@ export async function renderVectorSignaturePng(input: {
   vectorData: string;
   maxDim?: number;
 }): Promise<RenderedVectorSignature> {
-  const shaped = validateVectorSaveInput({ vectorData: input.vectorData });
+  const shaped = validateVectorSaveInput(
+    { vectorData: input.vectorData },
+    await getTranslations("server.documents.signatureVector"),
+  );
   if (!shaped.ok) throw new Error("The vector signature is invalid.");
   const maxDim = input.maxDim ?? VECTOR_BAKE_MAX_DIM;
   const mark = await rebuildVectorMark(shaped.vectorData, await serverVectorExtractor());
@@ -244,16 +240,15 @@ export async function renderVectorSignaturePng(input: {
 
   const longSide = Math.max(8, Math.min(maxDim, 1200));
   const width = mark.aspect >= 1 ? longSide : Math.max(8, Math.round(longSide * mark.aspect));
-  const height = mark.aspect >= 1 ? Math.max(8, Math.round(longSide / mark.aspect)) : longSide;
-  const pngBytes = await sharp(Buffer.from(vectorMarkSvg(mark, width))).png().toBuffer();
+  const pngBytes = await renderSvgToPng(vectorMarkSvg(mark, width));
   if (pngBytes.byteLength <= 0 || pngBytes.byteLength > NATIVE_SIGNATURE_MAX_BYTES) {
     throw new Error("The signature image is empty or exceeds the 500 KB limit.");
   }
-  const meta = await sharp(pngBytes).metadata();
   return {
     pngBytes,
-    width: meta.width ?? width,
-    height: meta.height ?? height,
+    // A rendered PNG starts with IHDR, whose first fields are its width and height.
+    width: pngBytes.readUInt32BE(16),
+    height: pngBytes.readUInt32BE(20),
     areContours: mark.areContours,
   };
 }

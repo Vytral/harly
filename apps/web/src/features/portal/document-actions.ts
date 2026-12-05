@@ -3,6 +3,7 @@
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { and, eq } from "drizzle-orm";
+import { getTranslations } from "@/i18n/server";
 import { z } from "zod";
 
 import {
@@ -22,8 +23,13 @@ import { canCandidateUpload } from "@/features/documents/requests-shared";
 import { verifyUploadedDocument } from "@/features/documents/verify";
 import { createLogger } from "@/lib/logger";
 import { resumeWorkflowDocumentWaits } from "@/features/automations/runtime/worker";
-import { reconcileDocumentRequestPackage } from "@/features/documents/requests-service";
+import {
+  reconcileDocumentRequestPackage,
+  resolveDocumentRequestStaff,
+} from "@/features/documents/requests-service";
+import { appendDocumentVersion } from "@/features/documents/versions";
 import { rotateNativePortalSigningLink } from "@/lib/esign/native/remote";
+import { withNotificationCopy } from "@/features/notifications/copy";
 
 const log = createLogger("portal-document-submit");
 
@@ -37,13 +43,14 @@ const signingViewSchema = z.object({ requestId: z.uuid() });
  * repeated here instead of trusting a client-supplied document or envelope id.
  */
 export async function createDocumentSigningViewAction(input: unknown): Promise<{ ok: true; signingUrl: string; expiresAt: string } | { ok: false; error: string }> {
+  const t = await getTranslations("server.portal.documents");
   const cookieStore = await cookies();
   const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
-  if (!token) return { ok: false, error: "Your session has expired." };
+  if (!token) return { ok: false, error: t("sessionExpired") };
   const session = await resolvePortalSession(token);
-  if (!session) return { ok: false, error: "Your session has expired." };
+  if (!session) return { ok: false, error: t("sessionExpired") };
   const parsed = signingViewSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Invalid signing request." };
+  if (!parsed.success) return { ok: false, error: t("invalidSigningRequest") };
 
   const [request] = await db
     .select({
@@ -66,10 +73,10 @@ export async function createDocumentSigningViewAction(input: unknown): Promise<{
     ))
     .limit(1);
   if (!request || !request.documentId || !request.envelopeId) {
-    return { ok: false, error: "This signing request was not found." };
+    return { ok: false, error: t("signingRequestNotFound") };
   }
   if (request.signatureProvider !== "native" || request.signatureStatus !== "pending") {
-    return { ok: false, error: "This document is not available for portal signing." };
+    return { ok: false, error: t("notAvailableForSigning") };
   }
 
   const [recipient] = await db
@@ -83,7 +90,7 @@ export async function createDocumentSigningViewAction(input: unknown): Promise<{
     ))
     .orderBy(signatureRecipients.routingOrder, signatureRecipients.createdAt)
     .limit(1);
-  if (!recipient) return { ok: false, error: "This signing request is not ready." };
+  if (!recipient) return { ok: false, error: t("signingNotReady") };
 
   const result = await rotateNativePortalSigningLink({
     workspaceId: session.workspaceId,
@@ -118,14 +125,15 @@ export async function submitDocumentRequestAction(input: {
   checksum: string;
   storageKey: string;
 }): Promise<PortalSubmitResult> {
+  const t = await getTranslations("server.portal.documents");
   const cookieStore = await cookies();
   const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
-  if (!token) return { ok: false, error: "Your session has expired." };
+  if (!token) return { ok: false, error: t("sessionExpired") };
   const session = await resolvePortalSession(token);
-  if (!session) return { ok: false, error: "Your session has expired." };
+  if (!session) return { ok: false, error: t("sessionExpired") };
 
   const parsed = submitSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Invalid upload." };
+  if (!parsed.success) return { ok: false, error: t("invalidUpload") };
 
   const [request] = await db
     .select({
@@ -134,6 +142,7 @@ export async function submitDocumentRequestAction(input: {
       title: documentRequests.title,
       applicationId: documentRequests.applicationId,
       packageId: documentRequests.packageId,
+      documentId: documentRequests.documentId,
       requestedById: documentRequests.requestedById,
     })
     .from(documentRequests)
@@ -145,9 +154,9 @@ export async function submitDocumentRequestAction(input: {
       ),
     )
     .limit(1);
-  if (!request) return { ok: false, error: "This document request was not found." };
+  if (!request) return { ok: false, error: t("requestNotFound") };
   if (!canCandidateUpload(request.status)) {
-    return { ok: false, error: "This document can no longer be uploaded." };
+    return { ok: false, error: t("cannotUpload") };
   }
 
   const name = parsed.data.originalName.replace(/[\r\n]/g, "").slice(0, 255);
@@ -163,49 +172,79 @@ export async function submitDocumentRequestAction(input: {
 
   try {
     await db.transaction(async (tx) => {
-      const [document] = await tx
-        .insert(documents)
-        .values({
+      // A re-upload (after a decline, or a second submission) adds a version to
+      // the document already linked to the request, so the history stays on one
+      // document. A missing, archived or signature-locked document is replaced.
+      let documentId: string | null = null;
+      let versionNumber = 1;
+      if (request.documentId) {
+        const [existing] = await tx
+          .select({ id: documents.id, status: documents.status, signatureStatus: documents.signatureStatus })
+          .from(documents)
+          .where(and(eq(documents.id, request.documentId), eq(documents.workspaceId, session.workspaceId)))
+          .for("update")
+          .limit(1);
+        if (existing && existing.status === "active" && !["signed", "pending"].includes(existing.signatureStatus)) {
+          documentId = existing.id;
+          ({ versionNumber } = await appendDocumentVersion(tx, {
+            workspaceId: session.workspaceId,
+            documentId: existing.id,
+            originalName: name,
+            mimeType: parsed.data.mimeType,
+            sizeBytes: parsed.data.sizeBytes,
+            checksum: checked.checksum,
+            storageKey: parsed.data.storageKey,
+            uploadedById: request.requestedById ?? null,
+          }));
+        }
+      }
+      if (!documentId) {
+        const [document] = await tx
+          .insert(documents)
+          .values({
+            workspaceId: session.workspaceId,
+            name: request.title.slice(0, 255),
+            originalName: name,
+            mimeType: parsed.data.mimeType,
+            sizeBytes: parsed.data.sizeBytes,
+            checksum: checked.checksum,
+            storageKey: parsed.data.storageKey,
+            // No dashboard user owns a candidate upload; the requester reviews it.
+            ownerId: request.requestedById ?? null,
+            createdById: request.requestedById ?? null,
+          })
+          .returning({ id: documents.id });
+        if (!document) throw new Error(t("documentNotSaved"));
+        documentId = document.id;
+
+        await tx.insert(documentVersions).values({
           workspaceId: session.workspaceId,
-          name: request.title.slice(0, 255),
-          originalName: name,
-          mimeType: parsed.data.mimeType,
+          documentId,
+          versionNumber,
+          storageKey: parsed.data.storageKey,
           sizeBytes: parsed.data.sizeBytes,
           checksum: checked.checksum,
-          storageKey: parsed.data.storageKey,
-          // No dashboard user owns a candidate upload; the requester reviews it.
-          ownerId: request.requestedById ?? null,
-          createdById: request.requestedById ?? null,
-        })
-        .returning({ id: documents.id });
-      if (!document) throw new Error("Document could not be saved.");
+          mimeType: parsed.data.mimeType,
+          uploadedById: request.requestedById ?? null,
+        });
 
-      await tx.insert(documentVersions).values({
-        workspaceId: session.workspaceId,
-        documentId: document.id,
-        versionNumber: 1,
-        storageKey: parsed.data.storageKey,
-        sizeBytes: parsed.data.sizeBytes,
-        checksum: checked.checksum,
-        uploadedById: request.requestedById ?? null,
-      });
-
-      await tx.insert(documentAssociations).values([
-        {
-          workspaceId: session.workspaceId,
-          documentId: document.id,
-          targetType: "candidate",
-          targetId: session.candidateId,
-          createdById: request.requestedById ?? null,
-        },
-        {
-          workspaceId: session.workspaceId,
-          documentId: document.id,
-          targetType: "application",
-          targetId: request.applicationId,
-          createdById: request.requestedById ?? null,
-        },
-      ]);
+        await tx.insert(documentAssociations).values([
+          {
+            workspaceId: session.workspaceId,
+            documentId,
+            targetType: "candidate",
+            targetId: session.candidateId,
+            createdById: request.requestedById ?? null,
+          },
+          {
+            workspaceId: session.workspaceId,
+            documentId,
+            targetType: "application",
+            targetId: request.applicationId,
+            createdById: request.requestedById ?? null,
+          },
+        ]);
+      }
 
       // Atomically claim the request: only advance if still uploadable, so a
       // double submit can't overwrite an already-submitted upload.
@@ -213,7 +252,7 @@ export async function submitDocumentRequestAction(input: {
         .update(documentRequests)
         .set({
           status: "submitted",
-          documentId: document.id,
+          documentId,
           submittedAt: new Date(),
           // Clear any prior review so a re-upload after a decline reopens it.
           reviewedById: null,
@@ -229,7 +268,7 @@ export async function submitDocumentRequestAction(input: {
           ),
         )
         .returning({ id: documentRequests.id });
-      if (!advanced) throw new Error("This document was already submitted.");
+      if (!advanced) throw new Error(t("alreadySubmitted"));
       if (request.packageId) await reconcileDocumentRequestPackage(tx, { workspaceId: session.workspaceId, packageId: request.packageId });
 
       await tx.insert(activityEvents).values({
@@ -241,32 +280,47 @@ export async function submitDocumentRequestAction(input: {
         metadata: {
           requestId: request.id,
           applicationId: request.applicationId,
-          documentId: document.id,
+          documentId,
+          versionNumber,
           title: request.title,
         },
       });
 
-      // Notify the requester (falls back to nobody if the requester is gone).
-      if (request.requestedById) {
+      // Tell the requester; when they are gone or no longer a member, the job's
+      // hiring team hears about it instead.
+      const staff = await resolveDocumentRequestStaff(tx, {
+        workspaceId: session.workspaceId,
+        applicationId: request.applicationId,
+        requestedById: request.requestedById,
+      });
+      if (staff.length > 0) {
         const candidateName = [session.firstName, session.lastName].filter(Boolean).join(" ") || session.email;
-        await tx.insert(notifications).values({
-          workspaceId: session.workspaceId,
-          userId: request.requestedById,
-          actorId: null,
-          type: "document.submitted",
-          title: "Document submitted",
-          body: `${candidateName} uploaded "${request.title}" for review.`,
-          href: `/dashboard/candidates/${session.candidateId}`,
-          metadata: { requestId: request.id, applicationId: request.applicationId },
-          dedupeKey: `doc-request-submit-${request.id}-${document.id}`,
-        });
+        await tx
+          .insert(notifications)
+          .values(staff.map((userId) => ({
+            workspaceId: session.workspaceId,
+            userId,
+            actorId: null,
+            type: "document.submitted",
+            title: "Document submitted",
+            body: `${candidateName} uploaded "${request.title}" for review.`,
+            href: `/dashboard/candidates/${session.candidateId}`,
+            metadata: withNotificationCopy(
+              { requestId: request.id, applicationId: request.applicationId },
+              { key: "documentSubmitted", values: { candidateName, documentTitle: request.title } },
+            ),
+            dedupeKey: `doc-request-submit-${request.id}-${documentId}-v${versionNumber}`,
+          })))
+          .onConflictDoNothing({
+            target: [notifications.workspaceId, notifications.userId, notifications.dedupeKey],
+          });
       }
     });
   } catch (error) {
     log.error({ error, requestId: request.id }, "submitDocumentRequestAction failed");
     return {
       ok: false,
-      error: error instanceof Error ? error.message : "Could not submit the document.",
+      error: error instanceof Error ? error.message : t("submitFailed"),
     };
   }
 

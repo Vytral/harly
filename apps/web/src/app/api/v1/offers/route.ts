@@ -1,10 +1,12 @@
 import { decodeCursor, paginate, parseLimit } from "@harly/api";
 import { NextResponse } from "next/server";
+import type { z } from "zod";
 
 import {
   createOfferForApi,
   listOffersForApi,
-  serializeOffer,
+  serializeOfferWithApproval,
+  serializeOffersWithApproval,
 } from "@/features/offers/service";
 import { resolveWorkspaceActorUserId } from "@/server/api/actor";
 import { buildRouteHandler } from "@/server/api/contracts";
@@ -21,18 +23,13 @@ export const runtime = "nodejs";
 
 export const GET = withApi(
   buildRouteHandler(listOffersContract, async ({ query, auth }) => {
-    const q = query as {
-      limit?: number;
-      cursor?: string;
-      candidateId?: string;
-      applicationId?: string;
-      status?: string;
-    };
+    const q = query as z.infer<typeof listOffersContract.parameters.query>;
     const rows = await listOffersForApi({
       workspaceId: auth.workspaceId,
+      viewer: auth.access,
       candidateId: q.candidateId,
       applicationId: q.applicationId,
-      status: q.status as never,
+      status: q.status,
       cursor: decodeCursor(q.cursor ?? null),
       limit: q.limit ?? parseLimit(null),
     });
@@ -44,7 +41,7 @@ export const GET = withApi(
         id: offer.id,
       }),
     );
-    return apiOk(items.map(serializeOffer), { pagination: meta });
+    return apiOk(await serializeOffersWithApproval(items), { pagination: meta });
   }),
 );
 
@@ -55,6 +52,7 @@ export const POST = withApi(
     if (reservation.kind === "replay") {
       return NextResponse.json(reservation.response.body, {
         status: reservation.response.status,
+        headers: { "Idempotent-Replayed": "true" },
       });
     }
     const actor = await resolveWorkspaceActorUserId(
@@ -79,9 +77,11 @@ export const POST = withApi(
         startDate: values.startDate ? new Date(values.startDate) : null,
         expiresAt: values.expiresAt ? new Date(values.expiresAt) : null,
         notes: values.notes,
+        letterTemplateId: values.letterTemplateId ?? null,
+        supersedesOfferId: values.supersedesOfferId ?? null,
       },
     });
-    const response = apiOk(serializeOffer(offer), { status: 201 });
+    const response = apiOk(await serializeOfferWithApproval(offer), { status: 201 });
     if (reservation.kind === "reserved") {
       await reservation.complete({
         status: response.status,

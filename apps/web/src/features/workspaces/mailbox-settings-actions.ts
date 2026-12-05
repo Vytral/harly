@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { getTranslations } from "@/i18n/server";
 
 import { db, mailboxes } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
+import { pinMailHost } from "@/lib/mailbox/host-policy";
 import { syncMailbox } from "@/lib/mailbox/sync";
 
 const schema = z.object({
@@ -36,22 +38,32 @@ export async function saveMailboxSettingsAction(
 ): Promise<MailboxActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  const t = await getTranslations("server.workspaces.mailboxSettingsActions");
   if (!isEncryptionConfigured())
-    return { ok: false, error: "Server encryption is not configured." };
+    return { ok: false, error: t("encryptionNotConfigured") };
   const parsed = schema.safeParse(input);
   if (!parsed.success)
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid mailbox settings.",
+      error: parsed.error.issues[0]?.message ?? t("invalidSettings"),
     };
   const value = parsed.data;
+  try {
+    await pinMailHost(value.imapHost);
+    await pinMailHost(value.smtpHost);
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : t("invalidSettings"),
+    };
+  }
   const [existing] = await db
     .select()
     .from(mailboxes)
     .where(eq(mailboxes.workspaceId, context.organization.id))
     .limit(1);
   if (!existing && (!value.imapPassword || !value.smtpPassword))
-    return { ok: false, error: "Add both mailbox passwords before saving." };
+    return { ok: false, error: t("passwordsRequired") };
   const imap = value.imapPassword ? encryptSecret(value.imapPassword) : null;
   const smtp = value.smtpPassword ? encryptSecret(value.smtpPassword) : null;
   const columns = {
@@ -108,15 +120,15 @@ export async function saveMailboxSettingsAction(
 export async function testMailboxConnectionAction(): Promise<MailboxActionResult> {
   assertNotDemo();
   const context = await requirePermission("integrations:manage");
+  const t = await getTranslations("server.workspaces.mailboxSettingsActions");
   try {
     await syncMailbox(context.organization.id);
     revalidatePath("/settings/email");
     return { ok: true };
-  } catch (error) {
-    return {
-      ok: false,
-      error: error instanceof Error ? error.message : "Connection test failed.",
-    };
+  } catch {
+    // Raw socket / protocol errors can reveal what is listening on an internal
+    // address, so the caller only learns that the test failed.
+    return { ok: false, error: t("connectionTestFailed") };
   }
 }
 

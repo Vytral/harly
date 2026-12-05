@@ -2,18 +2,35 @@ import "server-only";
 
 import { and, desc, eq, exists, isNull, lt, or } from "drizzle-orm";
 
+import { getMemberPermissions } from "@/features/workspaces/member-permissions";
+
 import { ApiError, type Cursor } from "@harly/api";
 import {
   applications,
   candidates,
   db,
+  interviewFeedbackRequests,
+  interviewParticipants,
+  interviews,
+  jobHiringTeam,
   jobs,
   member,
   scorecards,
   type Scorecard,
 } from "@harly/db";
 
+import {
+  fulfilApplicationFeedbackRequests,
+  hasOpenFeedbackRequest,
+} from "@/features/review/feedback-requests";
+import {
+  persistDomainEvent,
+  publishPersistedDomainEvents,
+} from "@/server/events/emit";
+import { emitWebhookEvent, webhookOptionsAfterPersist } from "@/server/webhooks/emit";
 import { findActiveJobStage } from "./stage";
+import { interviewFeedbackBlock } from "@/features/applications/next-steps";
+import { scorecardScopeSql, type ActorAccess } from "@/features/workspaces/actor-access";
 
 /** Workspace-scoped scorecard service for REST API. Never reads session state. */
 
@@ -22,10 +39,17 @@ export type ScorecardApiInput = {
   applicationId?: string | null;
   stageId?: string | null;
   stageName?: string | null;
+  /** The interview this feedback is about: one scorecard per author and interview. */
+  interviewId?: string | null;
   rating: "strong" | "mixed" | "weak";
   comment?: string | null;
   criteria?: unknown[];
 };
+
+export const INTERVIEW_NOT_ENDED_MESSAGE =
+  "Feedback for this interview opens once the interview has ended.";
+export const INTERVIEW_NOT_HELD_MESSAGE =
+  "This interview was canceled or the candidate did not show up, so it takes no feedback.";
 
 export function serializeScorecard(scorecard: Scorecard) {
   return {
@@ -34,6 +58,7 @@ export function serializeScorecard(scorecard: Scorecard) {
     applicationId: scorecard.applicationId,
     stageId: scorecard.stageId,
     stageName: scorecard.stageName,
+    interviewId: scorecard.interviewId,
     authorId: scorecard.authorId,
     rating: scorecard.rating,
     comment: scorecard.comment,
@@ -54,6 +79,8 @@ function cursorWhere(cursor: Cursor | null) {
 
 export async function listScorecardsForApi(input: {
   workspaceId: string;
+  /** The member the key acts as; records outside their role scope are left out. */
+  viewer: ActorAccess;
   candidateId?: string;
   applicationId?: string;
   cursor: Cursor | null;
@@ -65,6 +92,11 @@ export async function listScorecardsForApi(input: {
     .where(
       and(
         eq(scorecards.workspaceId, input.workspaceId),
+        scorecardScopeSql(input.viewer, {
+          interviewId: scorecards.interviewId,
+          applicationId: scorecards.applicationId,
+          candidateId: scorecards.candidateId,
+        }),
         exists(
           db
             .select({ id: candidates.id })
@@ -102,6 +134,7 @@ export async function createScorecardForApi(input: {
       and(
         eq(member.organizationId, input.workspaceId),
         eq(member.userId, input.actorUserId),
+        eq(member.status, "active"),
       ),
     )
     .limit(1);
@@ -121,20 +154,61 @@ export async function createScorecardForApi(input: {
   if (!candidate) throw ApiError.notFound("Candidate not found.");
 
   let application:
-    | { id: string; candidateId: string; jobId: string }
+    | { id: string; candidateId: string; jobId: string; currentStageId: string | null }
     | undefined;
-  if (input.values.applicationId) {
+
+  // An interview pins the scorecard to its application; the caller may omit it.
+  let interview: { id: string; applicationId: string } | undefined;
+  if (input.values.interviewId) {
+    const [row] = await db
+      .select({
+        id: interviews.id,
+        applicationId: interviews.applicationId,
+        candidateId: interviews.candidateId,
+        status: interviews.status,
+        scheduledAt: interviews.scheduledAt,
+        durationMins: interviews.durationMins,
+      })
+      .from(interviews)
+      .where(
+        and(
+          eq(interviews.workspaceId, input.workspaceId),
+          eq(interviews.id, input.values.interviewId),
+        ),
+      )
+      .limit(1);
+    if (!row || row.candidateId !== candidate.id) {
+      throw ApiError.notFound("Interview not found.");
+    }
+    if (input.values.applicationId && input.values.applicationId !== row.applicationId) {
+      throw ApiError.unprocessable("Interview does not belong to this application.");
+    }
+    // Feedback is about an interview that took place: once it is completed or
+    // its end time has passed, never for a canceled one or a no-show.
+    const block = interviewFeedbackBlock(row, new Date());
+    if (block === "afterInterviewEnds") {
+      throw new ApiError("conflict", INTERVIEW_NOT_ENDED_MESSAGE, { code: "interview_not_ended" });
+    }
+    if (block === "interviewNotHeld") {
+      throw new ApiError("conflict", INTERVIEW_NOT_HELD_MESSAGE, { code: "interview_not_held" });
+    }
+    interview = { id: row.id, applicationId: row.applicationId };
+  }
+  const applicationId = input.values.applicationId ?? interview?.applicationId;
+
+  if (applicationId) {
     const [row] = await db
       .select({
         id: applications.id,
         candidateId: applications.candidateId,
         jobId: applications.jobId,
+        currentStageId: applications.currentStageId,
       })
       .from(applications)
       .where(
         and(
           eq(applications.workspaceId, input.workspaceId),
-          eq(applications.id, input.values.applicationId),
+          eq(applications.id, applicationId),
           exists(
             db
               .select({ id: candidates.id })
@@ -172,6 +246,9 @@ export async function createScorecardForApi(input: {
   if ((input.values.stageId || input.values.stageName) && !application) {
     throw ApiError.unprocessable("A stage requires an application.");
   }
+  if (interview && !application) {
+    throw ApiError.unprocessable("An interview requires an application.");
+  }
 
   let stage: { id: string; name: string } | undefined;
   if (input.values.stageId || input.values.stageName) {
@@ -187,6 +264,16 @@ export async function createScorecardForApi(input: {
       );
     }
     stage = resolved;
+  } else if (application?.currentStageId) {
+    // No stage given: the feedback belongs to where the application is now.
+    // The review queue keys on the stage, so leaving it empty would never
+    // clear the item. An archived current stage stays unset.
+    stage =
+      (await findActiveJobStage(db, {
+        workspaceId: input.workspaceId,
+        jobId: application.jobId,
+        stageId: application.currentStageId,
+      })) ?? undefined;
   }
 
   if (
@@ -198,50 +285,181 @@ export async function createScorecardForApi(input: {
   }
 
   if (application) {
-    const [existingScorecard] = await db
-      .select({ id: scorecards.id })
-      .from(scorecards)
-      .where(
-        and(
-          eq(scorecards.workspaceId, input.workspaceId),
-          eq(scorecards.applicationId, application.id),
-          eq(scorecards.authorId, actor.userId),
-          stage ? eq(scorecards.stageId, stage.id) : isNull(scorecards.stageId),
-        ),
-      )
-      .limit(1);
-
-    if (existingScorecard) {
-      const [updated] = await db
-        .update(scorecards)
-        .set({
-          rating: input.values.rating,
-          comment: input.values.comment?.trim() || null,
-          criteria: input.values.criteria ?? [],
-          stageId: stage?.id ?? null,
-          stageName: stage?.name ?? null,
-          updatedAt: new Date(),
-        })
-        .where(eq(scorecards.id, existingScorecard.id))
-        .returning();
-      return updated;
-    }
+    await assertMayGiveFeedback({
+      workspaceId: input.workspaceId,
+      userId: actor.userId,
+      applicationId: application.id,
+      jobId: application.jobId,
+    });
   }
 
-  const [created] = await db
-    .insert(scorecards)
-    .values({
+  const values = {
+    rating: input.values.rating,
+    comment: input.values.comment?.trim() || null,
+    criteria: input.values.criteria ?? [],
+    stageId: stage?.id ?? null,
+    stageName: stage?.name ?? null,
+    interviewId: interview?.id ?? null,
+  };
+
+  let resubmitted = false;
+  const saved = await db.transaction(async (tx) => {
+    let row: Scorecard | undefined;
+    if (application) {
+      const [existing] = await tx
+        .select({ id: scorecards.id })
+        .from(scorecards)
+        .where(
+          and(
+            eq(scorecards.workspaceId, input.workspaceId),
+            eq(scorecards.applicationId, application.id),
+            eq(scorecards.authorId, actor.userId),
+            // Interview feedback is keyed by interview; stage-level feedback
+            // keeps its per-stage identity.
+            interview
+              ? eq(scorecards.interviewId, interview.id)
+              : and(
+                  isNull(scorecards.interviewId),
+                  stage ? eq(scorecards.stageId, stage.id) : isNull(scorecards.stageId),
+                ),
+          ),
+        )
+        .limit(1);
+      if (existing) {
+        resubmitted = true;
+        [row] = await tx
+          .update(scorecards)
+          .set({ ...values, updatedAt: new Date() })
+          .where(eq(scorecards.id, existing.id))
+          .returning();
+      }
+    }
+    if (!row) {
+      [row] = await tx
+        .insert(scorecards)
+        .values({
+          workspaceId: input.workspaceId,
+          candidateId: candidate.id,
+          applicationId: application?.id ?? null,
+          authorId: actor.userId,
+          ...values,
+        })
+        .returning();
+    }
+    if (!row) throw ApiError.internal("Unable to create scorecard.");
+
+    if (application) {
+      // Feedback a teammate asked for on this application is answered by any scorecard on it.
+      await fulfilApplicationFeedbackRequests(tx, {
+        workspaceId: input.workspaceId,
+        applicationId: application.id,
+        userId: actor.userId,
+        scorecardId: row.id,
+      });
+    }
+    if (interview) {
+      await tx
+        .update(interviewFeedbackRequests)
+        .set({ status: "submitted", scorecardId: row.id, updatedAt: new Date() })
+        .where(
+          and(
+            eq(interviewFeedbackRequests.workspaceId, input.workspaceId),
+            eq(interviewFeedbackRequests.interviewId, interview.id),
+            eq(interviewFeedbackRequests.userId, actor.userId),
+          ),
+        );
+    }
+    const event = await persistDomainEvent(tx, {
+      name: "scorecard.submitted",
       workspaceId: input.workspaceId,
-      candidateId: candidate.id,
-      applicationId: application?.id ?? null,
-      stageId: stage?.id ?? null,
-      stageName: stage?.name ?? null,
-      authorId: actor.userId,
-      rating: input.values.rating,
-      comment: input.values.comment?.trim() || null,
-      criteria: input.values.criteria ?? [],
-    })
-    .returning();
-  if (!created) throw ApiError.internal("Unable to create scorecard.");
-  return created;
+      actorId: actor.userId,
+      aggregateType: "scorecard",
+      aggregateId: row.id,
+      payload: {
+        scorecard: serializeScorecard(row),
+        candidate: { id: row.candidateId },
+        ...(application
+          ? {
+              application: { id: application.id },
+              job: { id: application.jobId },
+            }
+          : {}),
+        ...(interview ? { interview: { id: interview.id } } : {}),
+        resubmitted,
+      },
+    });
+    return { row, event };
+  });
+  await publishPersistedDomainEvents([saved.event]);
+  await emitWebhookEvent(
+    input.workspaceId,
+    "scorecard.submitted",
+    { ...saved.event.payload, eventId: saved.event.eventId },
+    webhookOptionsAfterPersist(saved.event),
+  );
+  return saved.row;
+}
+
+/**
+ * Feedback comes from the people who ran the interview or own the job: an
+ * interviewer or panelist of one of the application's interviews, a member of
+ * the job's hiring team, or someone who manages that team (the owner, admins
+ * and recruiters who can add themselves to it anyway). Everyone also needs the
+ * `interviews:feedback` permission.
+ */
+export async function assertMayGiveFeedback(input: {
+  workspaceId: string;
+  userId: string;
+  applicationId: string;
+  jobId: string;
+}): Promise<void> {
+  const permissions = await getMemberPermissions(input.workspaceId, input.userId);
+  if (!permissions.includes("interviews:feedback")) {
+    throw ApiError.forbidden("You do not have permission to submit interview feedback.");
+  }
+  const [onTeam] = await db
+    .select({ id: jobHiringTeam.id })
+    .from(jobHiringTeam)
+    .where(
+      and(
+        eq(jobHiringTeam.workspaceId, input.workspaceId),
+        eq(jobHiringTeam.jobId, input.jobId),
+        eq(jobHiringTeam.userId, input.userId),
+      ),
+    )
+    .limit(1);
+  if (onTeam) return;
+
+  const [interviewer] = await db
+    .select({ id: interviews.id })
+    .from(interviews)
+    .where(
+      and(
+        eq(interviews.workspaceId, input.workspaceId),
+        eq(interviews.applicationId, input.applicationId),
+        or(
+          eq(interviews.interviewerId, input.userId),
+          exists(
+            db
+              .select({ id: interviewParticipants.id })
+              .from(interviewParticipants)
+              .where(
+                and(
+                  eq(interviewParticipants.interviewId, interviews.id),
+                  eq(interviewParticipants.userId, input.userId),
+                ),
+              ),
+          ),
+        ),
+      ),
+    )
+    .limit(1);
+  if (interviewer) return;
+
+  if (permissions.includes("hiring_team:manage")) return;
+  // Someone asked for feedback on this application may give it.
+  if (await hasOpenFeedbackRequest(input)) return;
+  throw ApiError.forbidden(
+    "Only the interviewers and the hiring team of this job can submit feedback.",
+  );
 }

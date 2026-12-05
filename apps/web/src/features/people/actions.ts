@@ -3,13 +3,21 @@
 import { revalidatePath } from "next/cache";
 import { and, eq, ilike, isNull, or } from "drizzle-orm";
 
-import { db, schema } from "@harly/db";
+import { getTranslations } from "@/i18n/server";
+
+import {
+  USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
+  db,
+  schema,
+} from "@harly/db";
 
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import {
   updateProfileSchema,
+  updateEmailPreferenceSchema,
   usernameSchema,
   type UpdateProfileInput,
 } from "./validators";
@@ -28,6 +36,7 @@ const PROFILE_COLUMNS = {
   websiteUrl: schema.user.websiteUrl,
   username: schema.user.username,
   timezone: schema.user.timezone,
+  preferredEmailLocale: schema.user.preferredEmailLocale,
   specialties: schema.user.specialties,
   languages: schema.user.languages,
   weeklyAvailability: schema.user.weeklyAvailability,
@@ -47,6 +56,22 @@ export async function getOwnProfileAction(): Promise<PersonProfile | null> {
     .where(eq(schema.user.id, context.user.id))
     .limit(1);
   return row ?? null;
+}
+
+/** Update the signed-in person's email language preference. The database
+ * predicate is always the current user's id; no target id comes from the client. */
+export async function updateOwnEmailPreferenceAction(data: unknown) {
+  assertNotDemo();
+  const context = await getWorkspaceContext();
+  const parsed = updateEmailPreferenceSchema.parse(data);
+
+  await db
+    .update(schema.user)
+    .set({ preferredEmailLocale: parsed.preferredEmailLocale })
+    .where(eq(schema.user.id, context.user.id));
+
+  revalidatePath("/account");
+  return { success: true } as const;
 }
 
 export async function updateOwnProfileAction(data: UpdateProfileInput) {
@@ -100,17 +125,22 @@ async function isUsernameTaken(username: string, excludeUserId?: string) {
 
 export async function checkUsernameAvailableAction(username: string) {
   const parsed = usernameSchema.safeParse(username);
+  const t = await getTranslations("server.people.username");
   if (!parsed.success) {
+    const issue = parsed.error.issues[0]?.message;
     return {
       available: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid username.",
+      code: "invalid",
+      error: issue
+        ? t(issue, { min: USERNAME_MIN_LENGTH, max: USERNAME_MAX_LENGTH })
+        : t("invalid"),
     } as const;
   }
 
   const context = await getWorkspaceContext();
   const taken = await isUsernameTaken(parsed.data, context.user.id);
   if (taken) {
-    return { available: false, error: "Username is already taken." } as const;
+    return { available: false, code: "taken", error: t("taken") } as const;
   }
   return { available: true } as const;
 }
@@ -132,7 +162,8 @@ export async function changeUsernameAction(newUsername: string) {
 
   const taken = await isUsernameTaken(parsed, context.user.id);
   if (taken) {
-    return { success: false, error: "Username is already taken." } as const;
+    const t = await getTranslations("server.people.username");
+    return { success: false, code: "taken", error: t("taken") } as const;
   }
 
   await db.transaction(async (tx) => {
@@ -163,12 +194,21 @@ export async function getProfileByUsernameAction(
 ): Promise<ProfileByUsernameResult> {
   // Cross-user directory lookup: members without directory visibility
   // (custom roles without members:read) must not enumerate profiles.
-  await requirePermission("members:read");
+  const context = await requirePermission("members:read");
+
+  // Only active members of THIS workspace are visible: the user table is
+  // global, so without the membership join a username from another workspace
+  // (or a removed/suspended member) would leak name, email and phone.
+  const activeMember = and(
+    eq(schema.member.organizationId, context.organization.id),
+    eq(schema.member.status, "active"),
+  );
 
   const [row] = await db
     .select(PROFILE_COLUMNS)
     .from(schema.user)
-    .where(eq(schema.user.username, username))
+    .innerJoin(schema.member, eq(schema.member.userId, schema.user.id))
+    .where(and(eq(schema.user.username, username), activeMember))
     .limit(1);
 
   if (row) {
@@ -178,7 +218,11 @@ export async function getProfileByUsernameAction(
   const [historyRow] = await db
     .select({ userId: schema.usernameHistory.userId })
     .from(schema.usernameHistory)
-    .where(eq(schema.usernameHistory.oldUsername, username))
+    .innerJoin(
+      schema.member,
+      eq(schema.member.userId, schema.usernameHistory.userId),
+    )
+    .where(and(eq(schema.usernameHistory.oldUsername, username), activeMember))
     .limit(1);
 
   if (!historyRow) {
@@ -198,9 +242,32 @@ export async function getProfileByUsernameAction(
   return { kind: "redirect", username: owner.username };
 }
 
+/**
+ * A teammate's profile by user id, for members without a username (the
+ * directory links them as `/people/<id>`). Same visibility as the username
+ * lookup: `members:read`, and only active members of this workspace.
+ */
+export async function getProfileByIdAction(userId: string): Promise<PersonProfile | null> {
+  const context = await requirePermission("members:read");
+  const [row] = await db
+    .select(PROFILE_COLUMNS)
+    .from(schema.user)
+    .innerJoin(schema.member, eq(schema.member.userId, schema.user.id))
+    .where(
+      and(
+        eq(schema.user.id, userId),
+        eq(schema.member.organizationId, context.organization.id),
+        eq(schema.member.status, "active"),
+      ),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
 export type PersonRow = {
   id: string;
   name: string;
+  email: string;
   image: string | null;
   jobTitle: string | null;
   username: string | null;
@@ -238,6 +305,7 @@ export async function listPeopleAction(filters?: {
     .select({
       id: schema.user.id,
       name: schema.user.name,
+      email: schema.user.email,
       image: schema.user.image,
       jobTitle: schema.user.jobTitle,
       username: schema.user.username,

@@ -1,0 +1,20 @@
+# Apply last to run Harly against a PostgreSQL server outside this stack.
+x-external-database: &external-database
+  DATABASE_URL: ${HARLY_EXTERNAL_DATABASE_URL:?Set HARLY_EXTERNAL_DATABASE_URL for external PostgreSQL}
+
+services:
+  postgres:
+    profiles: !override [bundled-db]
+
+  docuseal:
+    profiles: !override [bundled-db]
+
+  migrate:
+    environment: *external-database
+    depends_on: !reset {}
+
+  app:
+    environment: *external-database
+
+  scheduler:
+    environment: *external-database

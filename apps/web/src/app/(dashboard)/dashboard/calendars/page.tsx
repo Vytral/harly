@@ -1,13 +1,12 @@
+import { getLocale } from "next-intl/server";
+
 import { listInterviewsForRange } from "@/features/interviews/data";
 import { CalendarBoard } from "@/features/interviews/CalendarBoard";
 import { listJobOptions } from "@/features/jobs/data";
 import { listWorkspaceMembers } from "@/features/jobs/hiring-team-data";
+import { actorHasPermission } from "@/features/search/scope";
+import { resolveSearchActor } from "@/features/search/workspace-search";
 import { requireAnyPagePermission } from "@/features/workspaces/permissions-server";
-
-const MONTH_LABEL_FORMAT = new Intl.DateTimeFormat("en", {
-  month: "long",
-  year: "numeric",
-});
 
 function parseMonthParam(raw: string | undefined): { year: number; month: number; param: string } {
   const now = new Date();
@@ -29,12 +28,12 @@ function parseDateParam(raw: string | undefined): { year: number; month: number;
 }
 
 type CalendarsPageProps = {
-  searchParams: Promise<{ month?: string; date?: string }>;
+  searchParams: Promise<{ month?: string; date?: string; view?: string; scope?: string }>;
 };
 
 export default async function CalendarsPage({ searchParams }: CalendarsPageProps) {
   await requireAnyPagePermission(["interviews:manage", "interviews:feedback"]);
-  const { month: monthRaw, date: dateRaw } = await searchParams;
+  const { month: monthRaw, date: dateRaw, view: viewRaw, scope: scopeRaw } = await searchParams;
   // `?date=` (Home's "Interviews today") wins over `?month=`: show that day's
   // month with the day selected.
   const focus = parseDateParam(dateRaw);
@@ -42,24 +41,35 @@ export default async function CalendarsPage({ searchParams }: CalendarsPageProps
     ? parseMonthParam(`${focus.year}-${String(focus.month).padStart(2, "0")}`)
     : parseMonthParam(monthRaw);
 
+  const locale = await getLocale();
   const monthStart = new Date(year, month - 1, 1);
-  const gridStart = new Date(monthStart);
-  gridStart.setDate(gridStart.getDate() - gridStart.getDay());
-  const gridEnd = new Date(gridStart);
-  gridEnd.setDate(gridEnd.getDate() + 42);
+  // The grid's days are the browser's, not the server's. Load a window that
+  // covers any browser's six-week grid (the server zone and the viewer's can
+  // differ by up to a day either way); the board keeps what falls inside its grid.
+  const rangeStart = new Date(Date.UTC(year, month - 1, 1) - 9 * 86_400_000);
+  const rangeEnd = new Date(Date.UTC(year, month - 1, 1) + 50 * 86_400_000);
+
+  // Someone who manages interviews sees the whole workspace and may switch to
+  // their own; an interviewer only has their own interviews.
+  const actor = await resolveSearchActor();
+  const canSeeEveryone = actorHasPermission(actor, "interviews:manage");
+  const scope = canSeeEveryone && scopeRaw !== "mine" ? "all" : "mine";
 
   const [interviews, jobs, members] = await Promise.all([
-    listInterviewsForRange(gridStart, gridEnd),
+    listInterviewsForRange(rangeStart, rangeEnd, scope),
     listJobOptions(),
     listWorkspaceMembers(),
   ]);
 
   return (
     <CalendarBoard
-      key={dateRaw ?? "month"}
+      key={`${dateRaw ?? "month"}-${viewRaw ?? ""}-${scope}`}
+      initialView={viewRaw === "week" ? "week" : "month"}
+      scope={scope}
+      canSeeEveryone={canSeeEveryone}
       focusDate={focus ? `${param}-${String(focus.day).padStart(2, "0")}` : null}
       monthParam={param}
-      monthLabel={MONTH_LABEL_FORMAT.format(monthStart)}
+      monthLabel={new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(monthStart)}
       interviews={interviews}
       jobOptions={jobs.map((j) => ({ value: j.id, label: j.title }))}
       interviewerOptions={members.map((m) => ({ value: m.userId, label: m.name }))}

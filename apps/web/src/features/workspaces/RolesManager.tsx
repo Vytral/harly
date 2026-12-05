@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -18,12 +19,12 @@ import {
 } from "@/features/workspaces/permissions";
 import { DrawerLayout } from "@/features/candidates/DrawerLayout";
 import {
-  LockDuotoneIcon,
-  PencilIcon,
-  ShieldCheckDuotoneIcon,
-  SpinnerIcon,
-  TrashIcon,
-} from "@/components/ui/icons/phosphor";
+  LoaderCircleIcon,
+  LockIcon,
+  ShieldCheckIcon,
+  Trash2Icon,
+} from "lucide-react";
+import { IconTile } from "@/features/workspaces/settings-ui";
 import { AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -64,6 +65,7 @@ const TOTAL_PERMISSIONS = PERMISSION_GROUPS.reduce(
 );
 
 export function RolesManager({ roles }: { roles: RoleSummary[] }) {
+  const t = useTranslations("features.workspaces.rolesManager");
   const [editing, setEditing] = useState<RoleSummary | null>(null);
 
   return (
@@ -73,102 +75,89 @@ export function RolesManager({ roles }: { roles: RoleSummary[] }) {
         const pct = fullAccess
           ? 100
           : Math.round((role.permissions.length / TOTAL_PERMISSIONS) * 100);
+        const scoped =
+          role.scope.jobAccess === "assigned" ||
+          role.scope.departments.length > 0 ||
+          role.scope.regions.length > 0;
 
         return (
           <Card key={role.key} className="gap-0 p-5">
             <div className="flex items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sage text-pine ring-1 ring-pine/10">
-                  {role.isOwner ? (
-                    <LockDuotoneIcon className="size-5" />
-                  ) : (
-                    <ShieldCheckDuotoneIcon className="size-5" />
-                  )}
-                </span>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="font-medium">{role.name}</p>
+              <div className="flex min-w-0 items-start gap-3">
+                <IconTile
+                  icon={role.isOwner ? LockIcon : ShieldCheckIcon}
+                  tone="sage"
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate text-body font-medium text-near-ink">{role.name}</p>
                     <Badge variant={role.isBuiltin ? "secondary" : "outline"}>
-                      {role.isBuiltin ? "Built-in" : "Custom"}
+                      {role.isBuiltin ? t("builtIn") : t("custom")}
                     </Badge>
                   </div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {role.memberCount}{" "}
-                    {role.memberCount === 1 ? "member" : "members"}
-                  </p>
                   {role.isBuiltin && isBuiltinRole(role.key) ? (
-                    <p className="mt-0.5 text-xs text-muted-foreground">
+                    <p className="mt-0.5 text-caption text-soft-ink">
                       {BUILTIN_ROLE_DESCRIPTIONS[role.key]}
                     </p>
                   ) : null}
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <Sheet
-                  open={editing?.key === role.key}
-                  onOpenChange={(o) => setEditing(o ? role : null)}
-                  mobilePresentation="bottom-on-mobile"
-                >
-                  <SheetTrigger asChild>
-                    <Button variant="outline" size="sm">
-                      {role.editable ? (
-                        <>
-                          <PencilIcon className="size-4" />
-                          Edit
-                        </>
-                      ) : (
-                        "View"
-                      )}
-                    </Button>
-                  </SheetTrigger>
-                  <RoleEditor
-                    mode={role.editable ? "edit" : "view"}
-                    role={role}
-                    onDone={() => setEditing(null)}
-                  />
-                </Sheet>
-              </div>
+              <Sheet
+                open={editing?.key === role.key}
+                onOpenChange={(o) => setEditing(o ? role : null)}
+                mobilePresentation="bottom-on-mobile"
+              >
+                <SheetTrigger asChild>
+                  <Button variant="outline" size="sm" className="shrink-0">
+                    {role.editable ? t("edit") : t("view")}
+                  </Button>
+                </SheetTrigger>
+                <RoleEditor
+                  mode={role.editable ? "edit" : "view"}
+                  role={role}
+                  onDone={() => setEditing(null)}
+                />
+              </Sheet>
             </div>
 
             <div className="mt-4 space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Permissions</span>
-                <span className="font-medium tabular-nums">
+              <div className="flex items-center justify-between text-caption">
+                <span className="text-soft-ink">{t("permissions")}</span>
+                <span className="font-medium tabular-nums text-near-ink">
                   {fullAccess
-                    ? "Full access"
+                    ? t("fullAccess")
                     : `${role.permissions.length} / ${TOTAL_PERMISSIONS}`}
                 </span>
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-card-inset">
                 <div
                   className={cn(
-                    "h-full rounded-full transition-all",
-                    fullAccess ? "bg-pine" : "bg-pine/70",
+                    "h-full rounded-full transition-[width]",
+                    fullAccess ? "bg-sage-ink" : "bg-sage-ink/70",
                   )}
                   style={{ width: `${Math.max(pct, 4)}%` }}
                 />
               </div>
             </div>
 
-            {role.scope.jobAccess === "assigned" ||
-            role.scope.departments.length > 0 ||
-            role.scope.regions.length > 0 ? (
-              <p className="mt-3 text-xs text-muted-foreground">
-                Scoped to {role.scope.jobAccess === "assigned" ? "assigned jobs" : "selected filters"}
-                {role.scope.departments.length > 0
-                  ? ` · ${role.scope.departments.length} department${role.scope.departments.length === 1 ? "" : "s"}`
-                  : ""}
-                {role.scope.regions.length > 0
-                  ? ` · ${role.scope.regions.length} region${role.scope.regions.length === 1 ? "" : "s"}`
-                  : ""}
+            {scoped ? (
+              <p className="mt-3 text-caption text-soft-ink">
+                {t("scopedSummary", {
+                  access:
+                    role.scope.jobAccess === "assigned"
+                      ? t("scopeAssignedJobs")
+                      : t("scopeSelectedFilters"),
+                  departments: role.scope.departments.length,
+                  regions: role.scope.regions.length,
+                })}
               </p>
             ) : null}
 
-            {role.members.length > 0 && (
-              <div className="mt-4 border-t pt-4">
-                <p className="mb-2 text-xs font-medium text-muted-foreground">
-                  Members with this role
+            {role.members.length > 0 ? (
+              <div className="mt-4 border-t border-hairline pt-4">
+                <p className="mb-2 text-caption font-medium text-soft-ink">
+                  {t("membersWithRole")}
                 </p>
                 <AvatarGroup>
                   {role.members.slice(0, 5).map((member) => (
@@ -180,14 +169,12 @@ export function RolesManager({ roles }: { roles: RoleSummary[] }) {
                       className="ring-2 ring-background"
                     />
                   ))}
-                  {role.members.length > 5 && (
-                    <AvatarGroupCount>
-                      +{role.members.length - 5}
-                    </AvatarGroupCount>
-                  )}
+                  {role.members.length > 5 ? (
+                    <AvatarGroupCount>+{role.members.length - 5}</AvatarGroupCount>
+                  ) : null}
                 </AvatarGroup>
               </div>
-            )}
+            ) : null}
           </Card>
         );
       })}
@@ -204,6 +191,7 @@ export function RoleEditor({
   role?: RoleSummary;
   onDone: () => void;
 }) {
+  const t = useTranslations("features.workspaces.roleEditor");
   const router = useRouter();
   const readOnly = mode === "view";
   const [name, setName] = useState(role?.name ?? "");
@@ -242,10 +230,10 @@ export function RoleEditor({
           ? await createCustomRole({ name, permissions, scope })
           : await updateCustomRole({ key: role!.key, name, permissions, scope });
       if (!result.ok) {
-        toast.error(result.error ?? "Could not save role.");
+        toast.error(result.error ?? t("couldNotSave"));
         return;
       }
-      toast.success(mode === "create" ? "Role created" : "Role updated");
+      toast.success(mode === "create" ? t("roleCreated") : t("roleUpdated"));
       onDone();
       router.refresh();
     });
@@ -256,10 +244,10 @@ export function RoleEditor({
     startDelete(async () => {
       const result = await deleteCustomRole({ key: role.key });
       if (!result.ok) {
-        toast.error(result.error ?? "Could not delete role.");
+        toast.error(result.error ?? t("couldNotDelete"));
         return;
       }
-      toast.success("Role deleted. Members moved to Recruiter");
+      toast.success(t("roleDeleted"));
       onDone();
       router.refresh();
     });
@@ -267,10 +255,10 @@ export function RoleEditor({
 
   const title =
     mode === "create"
-      ? "New role"
+      ? t("newRole")
       : mode === "view"
-        ? role?.name ?? "Role"
-        : `Edit ${role?.name ?? "role"}`;
+        ? role?.name ?? t("roleFallback")
+        : t("editRole", { name: role?.name ?? t("roleFallback") });
 
   return (
     <DrawerLayout
@@ -278,15 +266,15 @@ export function RoleEditor({
       className="sm:max-w-2xl"
       description={
         readOnly
-          ? "The Owner role always has full access and can't be changed."
+          ? t("readOnlyDescription")
           : role?.isBuiltin
-            ? "Built-in role. Tune its permissions. The name is fixed."
-            : "Pick a name and the permissions this role grants."
+            ? t("builtInDescription")
+            : t("createDescription")
       }
       footer={
         readOnly ? (
           <SheetClose asChild>
-            <Button variant="outline">Close</Button>
+            <Button variant="outline">{t("close")}</Button>
           </SheetClose>
         ) : (
           <>
@@ -298,21 +286,21 @@ export function RoleEditor({
                 onClick={remove}
               >
                 {deleting ? (
-                  <SpinnerIcon className="size-4" />
+                  <LoaderCircleIcon className="size-4 animate-spin" />
                 ) : (
-                  <TrashIcon className="size-4" />
+                  <Trash2Icon className="size-4" />
                 )}
-                Delete
+                {t("delete")}
               </Button>
             ) : null}
             <SheetClose asChild>
               <Button variant="outline" disabled={saving}>
-                Cancel
+                {t("cancel")}
               </Button>
             </SheetClose>
             <Button onClick={save} disabled={saving || name.trim().length < 2}>
-              {saving ? <SpinnerIcon className="size-4" /> : null}
-              Save
+              {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
+              {t("save")}
             </Button>
           </>
         )
@@ -320,41 +308,41 @@ export function RoleEditor({
     >
       <div className="space-y-5">
         <div className="space-y-2">
-          <Label htmlFor="role-name">Role name</Label>
+          <Label htmlFor="role-name">{t("roleName")}</Label>
           <Input
             id="role-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Sourcer"
+            placeholder={t("roleNamePlaceholder")}
             disabled={readOnly || Boolean(role?.isBuiltin)}
           />
         </div>
 
         <div className="space-y-3 rounded-xl border bg-muted/20 p-4">
           <div>
-            <p className="text-sm font-medium">Access scope</p>
+            <p className="text-sm font-medium">{t("accessScope")}</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Limit this role to assigned jobs, departments, or regions. Empty filters mean unrestricted access.
+              {t("accessScopeHelp")}
             </p>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="role-job-access">Jobs</Label>
+              <Label htmlFor="role-job-access">{t("jobs")}</Label>
               <Select value={jobAccess} onValueChange={(value) => setJobAccess(value as RoleScope["jobAccess"])} disabled={readOnly}>
                 <SelectTrigger id="role-job-access"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">All matching jobs</SelectItem>
-                  <SelectItem value="assigned">Assigned jobs only</SelectItem>
+                  <SelectItem value="all">{t("allMatchingJobs")}</SelectItem>
+                  <SelectItem value="assigned">{t("assignedJobsOnly")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="role-departments">Departments</Label>
-              <Input id="role-departments" value={departments} onChange={(e) => setDepartments(e.target.value)} placeholder="Engineering, Sales" disabled={readOnly} />
+              <Label htmlFor="role-departments">{t("departments")}</Label>
+              <Input id="role-departments" value={departments} onChange={(e) => setDepartments(e.target.value)} placeholder={t("departmentsPlaceholder")} disabled={readOnly} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="role-regions">Regions</Label>
-              <Input id="role-regions" value={regions} onChange={(e) => setRegions(e.target.value)} placeholder="LATAM, EMEA" disabled={readOnly} />
+              <Label htmlFor="role-regions">{t("regions")}</Label>
+              <Input id="role-regions" value={regions} onChange={(e) => setRegions(e.target.value)} placeholder={t("regionsPlaceholder")} disabled={readOnly} />
             </div>
           </div>
         </div>
@@ -372,7 +360,7 @@ export function RoleEditor({
                     className={cn(
                       "flex items-start gap-3 rounded-lg border px-3 py-2.5 transition-colors",
                       !readOnly && "hover:border-foreground/15",
-                      selected.has(perm.key) && "border-pine/30 bg-sage/30",
+                      selected.has(perm.key) && "border-near-ink/30 bg-sage-wash/30",
                     )}
                   >
                     <Checkbox

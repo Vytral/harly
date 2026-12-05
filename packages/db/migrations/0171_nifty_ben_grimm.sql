@@ -1,0 +1,1 @@
+ALTER TABLE "workspace_settings" ADD COLUMN "use_resume_photo" boolean DEFAULT true NOT NULL;

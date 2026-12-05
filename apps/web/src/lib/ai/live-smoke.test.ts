@@ -199,7 +199,6 @@ describe.skipIf(!live)("configured AI provider smoke test", () => {
       {
         totalActive: 12,
         stalledCandidates: 2,
-        stalledDays: 7,
         unscored: 3,
         byRecommendation: { strong_yes: 1, yes: 3, maybe: 4, no: 1 },
       },

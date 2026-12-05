@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { authErrorKey } from "@/features/auth/i18n/error-keys";
 
 import { authClient } from "@/lib/auth-client";
+import { joinViaInviteLinkAction } from "@/features/workspaces/actions";
 import {
   AuthMethodsRow,
   AuthSpinner,
@@ -11,7 +14,16 @@ import {
   GoogleIcon,
 } from "../../_components/auth-methods";
 
-export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean }) {
+export function SignupForm({
+  googleEnabled = false,
+  inviteToken,
+}: {
+  googleEnabled?: boolean;
+  /** Shareable invite-link token: lets a new person sign up and join. */
+  inviteToken?: string;
+}) {
+  const errorText = useTranslations("accessAuthErrors");
+  const t = useTranslations("accessSignup");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -33,10 +45,10 @@ export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean 
     const trimmedName = name.trim();
     const trimmedEmail = email.trim();
 
-    if (!trimmedName) { setError("Full name is required."); return; }
-    if (!trimmedEmail) { setError("Email is required."); return; }
-    if (password.length < 8) { setError("Password must be at least 8 characters."); return; }
-    if (password !== confirmPassword) { setError("Passwords do not match."); return; }
+    if (!trimmedName) { setError(t("nameRequired")); return; }
+    if (!trimmedEmail) { setError(t("emailRequired")); return; }
+    if (password.length < 8) { setError(t("minLength")); return; }
+    if (password !== confirmPassword) { setError(t("mismatch")); return; }
 
     setPending("email");
     try {
@@ -44,10 +56,23 @@ export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean 
         name: trimmedName,
         email: trimmedEmail,
         password,
+        ...(inviteToken
+          ? { fetchOptions: { headers: { "x-harly-invite-link": inviteToken } } }
+          : {}),
       });
       if (result.error) {
-        setError(result.error.message ?? "Unable to create account.");
+        setError(errorText(authErrorKey(result.error.code, "signupFailed")));
         return;
+      }
+      if (inviteToken) {
+        const joined = await joinViaInviteLinkAction(inviteToken);
+        if (!joined.success || !joined.organizationId) {
+          setError(joined.error ?? t("createFailed"));
+          return;
+        }
+        await authClient.organization.setActive({
+          organizationId: joined.organizationId,
+        });
       }
       // Play a brief exit before the hard navigation to onboarding so the
       // handoff feels continuous instead of snapping to a blank reload.
@@ -67,11 +92,11 @@ export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean 
         callbackURL: "/onboarding",
       });
       if (result.error) {
-        setError("Unable to continue with Google.");
+        setError(t("googleFailed"));
         setPending(null);
       }
     } catch {
-      setError("Unable to continue with Google.");
+      setError(t("googleFailed"));
       setPending(null);
     }
   }
@@ -81,22 +106,22 @@ export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean 
       <form className="space-y-6" onSubmit={handleSubmit}>
         <Field
           id="name"
-          label="Full name"
+          label={t("name") }
           type="text"
           autoComplete="name"
           autoFocus
           value={name}
-          placeholder="Ada Lovelace"
+          placeholder={t("namePlaceholder")}
           onChange={(v) => { setName(v); setError(null); }}
         />
 
         <Field
           id="email"
-          label="Email address"
+          label={t("email") }
           type="email"
           autoComplete="email"
           value={email}
-          placeholder="you@company.com"
+          placeholder={t("emailPlaceholder")}
           onChange={(v) => { setEmail(v); setError(null); }}
         />
 
@@ -105,7 +130,7 @@ export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean 
             htmlFor="password"
             className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
           >
-            Password
+            {t("password")}
           </label>
           <div className="relative mt-2">
             <input
@@ -115,14 +140,14 @@ export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean 
               autoComplete="new-password"
               value={password}
               onChange={(e) => { setPassword(e.target.value); setError(null); }}
-              placeholder="At least 8 characters"
+              placeholder={t("minLengthPlaceholder")}
               className="auth-field w-full border-0 border-b border-input bg-transparent pb-2.5 pr-10 text-base md:text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
             />
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
               className="absolute right-0 top-0 text-muted-foreground transition-colors hover:text-foreground"
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={showPassword ? t("hidePassword") : t("showPassword")}
             >
               {showPassword ? <EyeOffIcon /> : <EyeIcon />}
             </button>
@@ -134,7 +159,7 @@ export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean 
             htmlFor="confirm-password"
             className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted-foreground"
           >
-            Confirm password
+            {t("confirmPassword")}
           </label>
           <div className="relative mt-2">
             <input
@@ -144,14 +169,14 @@ export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean 
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => { setConfirmPassword(e.target.value); setError(null); }}
-              placeholder="Repeat your password"
+              placeholder={t("repeatPlaceholder")}
               className="auth-field w-full border-0 border-b border-input bg-transparent pb-2.5 pr-10 text-base md:text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-ring"
             />
             <button
               type="button"
               onClick={() => setShowConfirm((v) => !v)}
               className="absolute right-0 top-0 text-muted-foreground transition-colors hover:text-foreground"
-              aria-label={showConfirm ? "Hide password" : "Show password"}
+              aria-label={showConfirm ? t("hidePassword") : t("showPassword")}
             >
               {showConfirm ? <EyeOffIcon /> : <EyeIcon />}
             </button>
@@ -169,10 +194,10 @@ export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean 
           {pending === "email" ? (
             <>
               <AuthSpinner />
-              <span>Creating account…</span>
+              <span>{t("creating")}</span>
             </>
           ) : (
-            <span>Continue</span>
+            <span>{t("continue")}</span>
           )}
         </button>
       </form>
@@ -181,7 +206,7 @@ export function SignupForm({ googleEnabled = false }: { googleEnabled?: boolean 
         <>
           <div className="flex items-center gap-4 text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
             <div className="h-px flex-1 bg-border" />
-            or
+            {t("or")}
             <div className="h-px flex-1 bg-border" />
           </div>
 

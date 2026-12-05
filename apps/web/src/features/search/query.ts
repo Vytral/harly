@@ -45,7 +45,11 @@ function isStrippedControl(codePoint: number): boolean {
  * {@link SEARCH_MIN_QUERY_LENGTH}), so the caller can answer without touching
  * the database.
  */
-export function normalizeSearchQuery(raw: unknown): NormalizedSearchQuery | null {
+export function normalizeSearchQuery(
+  raw: unknown,
+  options: { minLength?: number } = {},
+): NormalizedSearchQuery | null {
+  const minLength = options.minLength ?? SEARCH_MIN_QUERY_LENGTH;
   if (typeof raw !== "string") return null;
   const printable = Array.from(raw)
     .filter((char) => !isStrippedControl(char.codePointAt(0) ?? 0))
@@ -53,7 +57,7 @@ export function normalizeSearchQuery(raw: unknown): NormalizedSearchQuery | null
   const collapsed = printable.replace(/\s+/g, " ").trim();
   if (!collapsed) return null;
   const text = Array.from(collapsed).slice(0, SEARCH_MAX_QUERY_LENGTH).join("").trim();
-  if (!text || Array.from(text).length < SEARCH_MIN_QUERY_LENGTH) return null;
+  if (!text || Array.from(text).length < minLength) return null;
 
   const lower = text.toLowerCase();
   const tokens = lower.split(" ").filter(Boolean).slice(0, SEARCH_MAX_TOKENS);
@@ -66,6 +70,22 @@ export function normalizeSearchQuery(raw: unknown): NormalizedSearchQuery | null
     prefixPattern: `${escaped}%`,
     tokenContainsPatterns: tokens.map((token) => `%${escapeLikePattern(token)}%`),
   };
+}
+
+/**
+ * Whether every query token appears somewhere in the given texts (name, email,
+ * job…), order-independent. The client-side twin of the SQL `tokensMatch`, so a
+ * list narrowed while typing agrees with what the server returns for the same
+ * query. An empty query matches everything.
+ */
+export function textsMatchQuery(
+  texts: readonly (string | null | undefined)[],
+  rawQuery: string,
+): boolean {
+  const query = normalizeSearchQuery(rawQuery, { minLength: 1 });
+  if (!query) return true;
+  const haystack = texts.filter(Boolean).join(" ").toLowerCase();
+  return query.tokens.every((token) => haystack.includes(token));
 }
 
 export function clampSearchLimit(value: number | undefined): number {

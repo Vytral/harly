@@ -36,10 +36,10 @@ describe("providerStatusLabel", () => {
 
 describe("providerStatusTone", () => {
   it("keeps the configured tone while healthy and warns about attention states", () => {
-    expect(providerStatusTone(viewFor("connected"), "on")).toBe("on");
-    expect(providerStatusTone(viewFor("needs_reconnect"), "on")).toBe("warn");
-    expect(providerStatusTone(viewFor("degraded"), "on")).toBe("warn");
-    expect(providerStatusTone(viewFor("error"), "on")).toBe("warn");
+    expect(providerStatusTone(viewFor("connected"), "success")).toBe("success");
+    expect(providerStatusTone(viewFor("needs_reconnect"), "success")).toBe("warning");
+    expect(providerStatusTone(viewFor("degraded"), "success")).toBe("warning");
+    expect(providerStatusTone(viewFor("error"), "success")).toBe("warning");
     expect(providerStatusTone(undefined, "neutral")).toBe("neutral");
   });
 });

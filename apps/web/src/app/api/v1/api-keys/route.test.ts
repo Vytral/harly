@@ -17,6 +17,7 @@ vi.mock("@/features/developers/data", () => ({
   serializeApiKey: mocks.serialize,
 }));
 vi.mock("@/server/api/auth", () => ({
+  requireOperation: vi.fn(),
   authenticateApiKey: mocks.authenticate,
   hasApiScope: (scopes: string[], scope: string) => scopes.includes(scope),
   getRequestRateLimit: mocks.getRequestRateLimit,

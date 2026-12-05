@@ -1,28 +1,20 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import { getTranslations } from "@/i18n/server";
 
+import { candidates, db, jobs } from "@harly/db";
 import {
-  activityEvents,
-  applications,
-  applicationStageHistory,
-  candidates,
-  db,
-  jobs,
-} from "@harly/db";
-import { resolveEntryStage } from "@/features/pipeline/stage-resolver";
+  createApplicationInTx,
+  type ApplicationCreatedEffects,
+} from "@/features/applications/create-application";
+import { isJobOpenForApplications } from "@/features/jobs/visibility";
 import { isDemoMode } from "@harly/config";
 
 import { requireJobPermission } from "@/features/workspaces/permissions-server";
 import { createLogger } from "@/lib/logger";
-import { emitWebhookEvent } from "@/server/webhooks/emit";
-import {
-  persistDomainEvent,
-  publishPersistedDomainEvents,
-  type PersistedDomainEvent,
-} from "@/server/events/emit";
 import {
   fetchGreenhouseCandidateImportRows,
   GreenhouseImportError,
@@ -34,8 +26,16 @@ import {
 import { fetchAshbyCandidateImportRows, AshbyImportError } from "./ashby";
 import { fetchLeverCandidateImportRows, LeverImportError } from "./lever";
 import { fetchJoinCandidateImportRows, JoinImportError } from "./join";
+import { providerErrorMessage } from "./provider-messages";
 
 const log = createLogger("candidate-import");
+
+/** Zod messages are i18n ids; anything else passes through unchanged. */
+async function issueMessage(message: string | undefined, fallbackId: string) {
+  const t = await getTranslations("server.candidates.validation");
+  if (!message) return t(fallbackId);
+  return t.has(message) ? t(message) : message;
+}
 
 const optionalText = z
   .string()
@@ -140,12 +140,12 @@ const optionalProfileUrl = z.string().transform((value) => {
 });
 
 const importRowSchema = z.object({
-  firstName: z.string().trim().min(1, "First name is required."),
-  lastName: z.string().trim().min(1, "Last name is required."),
+  firstName: z.string().trim().min(1, "firstNameRequired"),
+  lastName: z.string().trim().min(1, "lastNameRequired"),
   email: z
     .string()
     .trim()
-    .email("Invalid email address.")
+    .email("invalidEmailAddress")
     .transform((value) => value.toLowerCase()),
   phone: optionalText,
   location: optionalText,
@@ -168,8 +168,8 @@ const importSchema = z.object({
         values: z.record(z.string(), z.string()),
       }),
     )
-    .min(1, "No rows to import.")
-    .max(500, "You can import up to 500 rows at a time."),
+    .min(1, "noRowsToImport")
+    .max(500, "maxRowsPerImport"),
 });
 
 export type ImportCandidatesResult =
@@ -183,10 +183,6 @@ export type ImportCandidatesResult =
 
 /** External ATS importers call third-party APIs with visitor-supplied keys;
  * the public demo has no reason to make those outbound requests. */
-const DEMO_IMPORT_DISABLED = {
-  success: false as const,
-  error: "Importing from other ATS providers is disabled in the demo.",
-};
 
 /** Imports a full Greenhouse candidate export into one existing Harly pipeline.
  * The credential is used only for this request and is never written to the DB or logs. */
@@ -194,12 +190,13 @@ export async function importGreenhouseCandidatesAction(input: {
   jobId: string;
   apiKey: string;
 }): Promise<ImportCandidatesResult & { skipped?: number }> {
-  if (isDemoMode()) return DEMO_IMPORT_DISABLED;
+  const t = await getTranslations("server.candidates.import");
+  if (isDemoMode()) return { success: false as const, error: t("importDisabledInDemo") };
   if (
     !z.uuid().safeParse(input.jobId).success ||
     typeof input.apiKey !== "string"
   ) {
-    return { success: false, error: "Invalid Greenhouse import request." };
+    return { success: false, error: t("invalidGreenhouseRequest") };
   }
   try {
     await requireJobPermission("candidates:edit", input.jobId);
@@ -207,7 +204,7 @@ export async function importGreenhouseCandidatesAction(input: {
     log.error(error, "Greenhouse import permission failed");
     return {
       success: false,
-      error: "You do not have permission to add candidates.",
+      error: t("noPermissionToAddCandidates"),
     };
   }
   const apiKey = input.apiKey.trim();
@@ -239,11 +236,11 @@ export async function importGreenhouseCandidatesAction(input: {
     return { success: true, ...totals, skipped: exportRows.skipped };
   } catch (error) {
     if (error instanceof GreenhouseImportError)
-      return { success: false, error: error.message };
+      return { success: false, error: await providerErrorMessage(error.message) };
     log.error(error, "Greenhouse candidate import failed");
     return {
       success: false,
-      error: "Could not import candidates from Greenhouse.",
+      error: t("importFailedGreenhouse"),
     };
   }
 }
@@ -253,13 +250,14 @@ export async function importWorkableCandidatesAction(input: {
   subdomain: string;
   apiToken: string;
 }): Promise<ImportCandidatesResult & { skipped?: number }> {
-  if (isDemoMode()) return DEMO_IMPORT_DISABLED;
+  const t = await getTranslations("server.candidates.import");
+  if (isDemoMode()) return { success: false as const, error: t("importDisabledInDemo") };
   if (
     !z.uuid().safeParse(input.jobId).success ||
     typeof input.subdomain !== "string" ||
     typeof input.apiToken !== "string"
   )
-    return { success: false, error: "Invalid Workable import request." };
+    return { success: false, error: t("invalidWorkableRequest") };
   try {
     await requireJobPermission("candidates:edit", input.jobId);
     const exportRows = await fetchWorkableCandidateImportRows(input);
@@ -289,11 +287,11 @@ export async function importWorkableCandidatesAction(input: {
     return { success: true, ...totals, skipped: exportRows.skipped };
   } catch (error) {
     if (error instanceof WorkableImportError)
-      return { success: false, error: error.message };
+      return { success: false, error: await providerErrorMessage(error.message) };
     log.error(error, "Workable candidate import failed");
     return {
       success: false,
-      error: "Could not import candidates from Workable.",
+      error: t("importFailedWorkable"),
     };
   }
 }
@@ -302,12 +300,13 @@ export async function importAshbyCandidatesAction(input: {
   jobId: string;
   apiKey: string;
 }): Promise<ImportCandidatesResult & { skipped?: number }> {
-  if (isDemoMode()) return DEMO_IMPORT_DISABLED;
+  const t = await getTranslations("server.candidates.import");
+  if (isDemoMode()) return { success: false as const, error: t("importDisabledInDemo") };
   if (
     !z.uuid().safeParse(input.jobId).success ||
     typeof input.apiKey !== "string"
   )
-    return { success: false, error: "Invalid Ashby import request." };
+    return { success: false, error: t("invalidAshbyRequest") };
   try {
     await requireJobPermission("candidates:edit", input.jobId);
     const exportRows = await fetchAshbyCandidateImportRows(input.apiKey);
@@ -337,9 +336,9 @@ export async function importAshbyCandidatesAction(input: {
     return { success: true, ...totals, skipped: exportRows.skipped };
   } catch (error) {
     if (error instanceof AshbyImportError)
-      return { success: false, error: error.message };
+      return { success: false, error: await providerErrorMessage(error.message) };
     log.error(error, "Ashby candidate import failed");
-    return { success: false, error: "Could not import candidates from Ashby." };
+    return { success: false, error: t("importFailedAshby") };
   }
 }
 
@@ -347,12 +346,13 @@ export async function importLeverCandidatesAction(input: {
   jobId: string;
   apiKey: string;
 }): Promise<ImportCandidatesResult & { skipped?: number }> {
-  if (isDemoMode()) return DEMO_IMPORT_DISABLED;
+  const t = await getTranslations("server.candidates.import");
+  if (isDemoMode()) return { success: false as const, error: t("importDisabledInDemo") };
   if (
     !z.uuid().safeParse(input.jobId).success ||
     typeof input.apiKey !== "string"
   )
-    return { success: false, error: "Invalid Lever import request." };
+    return { success: false, error: t("invalidLeverRequest") };
   try {
     await requireJobPermission("candidates:edit", input.jobId);
     const exportRows = await fetchLeverCandidateImportRows(input.apiKey);
@@ -382,9 +382,9 @@ export async function importLeverCandidatesAction(input: {
     return { success: true, ...totals, skipped: exportRows.skipped };
   } catch (error) {
     if (error instanceof LeverImportError)
-      return { success: false, error: error.message };
+      return { success: false, error: await providerErrorMessage(error.message) };
     log.error(error, "Lever candidate import failed");
-    return { success: false, error: "Could not import candidates from Lever." };
+    return { success: false, error: t("importFailedLever") };
   }
 }
 
@@ -394,12 +394,13 @@ export async function importJoinCandidatesAction(input: {
   jobId: string;
   apiToken: string;
 }): Promise<ImportCandidatesResult & { skipped?: number }> {
-  if (isDemoMode()) return DEMO_IMPORT_DISABLED;
+  const t = await getTranslations("server.candidates.import");
+  if (isDemoMode()) return { success: false as const, error: t("importDisabledInDemo") };
   if (
     !z.uuid().safeParse(input.jobId).success ||
     typeof input.apiToken !== "string"
   ) {
-    return { success: false, error: "Invalid JOIN import request." };
+    return { success: false, error: t("invalidJoinRequest") };
   }
   try {
     await requireJobPermission("candidates:edit", input.jobId);
@@ -431,9 +432,9 @@ export async function importJoinCandidatesAction(input: {
     return { success: true, ...totals, skipped: exportRows.skipped };
   } catch (error) {
     if (error instanceof JoinImportError)
-      return { success: false, error: error.message };
+      return { success: false, error: await providerErrorMessage(error.message) };
     log.error(error, "JOIN candidate import failed");
-    return { success: false, error: "Could not import candidates from JOIN." };
+    return { success: false, error: t("importFailedJoin") };
   }
 }
 
@@ -441,11 +442,12 @@ export async function importCandidatesAction(input: {
   jobId: string;
   rows: { rowNumber: number; values: Record<string, string> }[];
 }): Promise<ImportCandidatesResult> {
+  const t = await getTranslations("server.candidates.import");
   const parsed = importSchema.safeParse(input);
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid import data.",
+      error: await issueMessage(parsed.error.issues[0]?.message, "invalidImportData"),
     };
   }
 
@@ -456,53 +458,37 @@ export async function importCandidatesAction(input: {
     log.error(error, "importCandidatesAction permission failed");
     return {
       success: false,
-      error: "You do not have permission to add candidates.",
+      error: t("noPermissionToAddCandidates"),
     };
   }
   const workspaceId = context.organization.id;
 
   const [job] = await db
-    .select({ id: jobs.id, title: jobs.title })
+    .select({
+      id: jobs.id,
+      status: jobs.status,
+      publishedAt: jobs.publishedAt,
+      validThrough: jobs.validThrough,
+      deletedAt: jobs.deletedAt,
+    })
     .from(jobs)
     .where(
       and(eq(jobs.workspaceId, workspaceId), eq(jobs.id, parsed.data.jobId)),
     )
     .limit(1);
 
-  if (!job) {
-    return { success: false, error: "Job not found." };
+  if (!job || job.deletedAt) {
+    return { success: false, error: t("jobNotFound") };
   }
-
-  const firstStage = await resolveEntryStage(db, {
-    workspaceId,
-    jobId: job.id,
-  });
-
-  if (!firstStage) {
-    return {
-      success: false,
-      error: "This job has no open pipeline stage to receive applications.",
-    };
+  // Drafts, closed and expired jobs take no applications, imported or not.
+  if (!isJobOpenForApplications(job)) {
+    return { success: false, error: t("jobNotOpen") };
   }
-
-  const [pipelineCount] = await db
-    .select({
-      value: sql<number>`coalesce(max(${applications.pipelineOrder}), 0)`,
-    })
-    .from(applications)
-    .where(
-      and(
-        eq(applications.workspaceId, workspaceId),
-        eq(applications.currentStageId, firstStage.id),
-      ),
-    );
-  let nextPipelineOrder = (pipelineCount?.value ?? 0) + 1;
 
   let imported = 0;
   let alreadyInPipeline = 0;
   const errors: { row: number; email: string; reason: string }[] = [];
-  const importedApplicationIds: string[] = [];
-  const persistedEvents: PersistedDomainEvent[] = [];
+  const deliveries: ApplicationCreatedEffects[] = [];
 
   for (const importedRow of parsed.data.rows) {
     const raw = importedRow.values;
@@ -511,16 +497,17 @@ export async function importCandidatesAction(input: {
       errors.push({
         row: importedRow.rowNumber,
         email: raw.email ?? "",
-        reason: row.error.issues[0]?.message ?? "Invalid row.",
+        reason: await issueMessage(row.error.issues[0]?.message, "invalidRow"),
       });
       continue;
     }
     const values = row.data;
 
     try {
-      await db.transaction(async (tx) => {
+      // Every row is its own transaction: one bad row never rolls back the rest.
+      const outcome = await db.transaction(async (tx) => {
         const [existingCandidate] = await tx
-          .select({ id: candidates.id })
+          .select({ id: candidates.id, deletedAt: candidates.deletedAt })
           .from(candidates)
           .where(
             and(
@@ -529,140 +516,81 @@ export async function importCandidatesAction(input: {
             ),
           )
           .limit(1);
+        if (existingCandidate?.deletedAt) return { kind: "trashed" as const };
 
-        const candidate = existingCandidate
-          ? existingCandidate
-          : (
-              await tx
-                .insert(candidates)
-                .values({
-                  workspaceId,
-                  firstName: values.firstName,
-                  lastName: values.lastName,
-                  email: values.email,
-                  phone: values.phone,
-                  location: values.location,
-                  linkedinUrl: values.linkedinUrl,
-                  githubUrl: values.githubUrl,
-                  websiteUrl: values.websiteUrl,
-                  headline: values.headline,
-                  summary: values.summary,
-                  skills: values.skills,
-                  educationEntries: values.educationEntries,
-                  experienceEntries: values.experienceEntries,
-                })
-                .returning({ id: candidates.id })
-            )[0];
+        const candidateId =
+          existingCandidate?.id ??
+          (
+            await tx
+              .insert(candidates)
+              .values({
+                workspaceId,
+                firstName: values.firstName,
+                lastName: values.lastName,
+                email: values.email,
+                phone: values.phone,
+                location: values.location,
+                linkedinUrl: values.linkedinUrl,
+                githubUrl: values.githubUrl,
+                websiteUrl: values.websiteUrl,
+                headline: values.headline,
+                summary: values.summary,
+                skills: values.skills,
+                educationEntries: values.educationEntries,
+                experienceEntries: values.experienceEntries,
+              })
+              .returning({ id: candidates.id })
+          )[0]?.id;
+        if (!candidateId) throw new Error("Candidate could not be created.");
 
-        if (!candidate) {
-          throw new Error("Candidate could not be created.");
-        }
-
-        const [duplicateApplication] = await tx
-          .select({ id: applications.id })
-          .from(applications)
-          .where(
-            and(
-              eq(applications.workspaceId, workspaceId),
-              eq(applications.candidateId, candidate.id),
-              eq(applications.jobId, job.id),
-              inArray(applications.status, ["active", "hired"]),
-            ),
-          )
-          .limit(1);
-
-        if (duplicateApplication) {
-          alreadyInPipeline += 1;
-          return;
-        }
-
-        const pipelineOrder = nextPipelineOrder;
-        nextPipelineOrder += 1;
-
-        const [application] = await tx
-          .insert(applications)
-          .values({
-            workspaceId,
-            candidateId: candidate.id,
-            jobId: job.id,
-            currentStageId: firstStage.id,
-            pipelineOrder,
-            source: "csv_import",
-            status: "active",
-            appliedAt: new Date(),
-          })
-          .returning({ id: applications.id });
-
-        if (!application) {
-          throw new Error("Application could not be created.");
-        }
-
-        await tx.insert(applicationStageHistory).values({
+        const created = await createApplicationInTx(tx, {
           workspaceId,
-          applicationId: application.id,
-          fromStageId: null,
-          toStageId: firstStage.id,
-          movedById: context.user.id,
+          jobId: job.id,
+          channel: "csv_import",
+          candidate: { kind: "existing", candidateId },
+          actorUserId: context.user.id,
         });
-
-        await tx.insert(activityEvents).values({
-          workspaceId,
-          actorId: context.user.id,
-          entityType: "application",
-          entityId: application.id,
-          type: "application.created",
-          metadata: {
-            jobTitle: job.title,
-            candidateName: `${values.firstName} ${values.lastName}`,
-            source: "csv_import",
-          },
-        });
-
-        imported += 1;
-        importedApplicationIds.push(application.id);
-        persistedEvents.push(
-          await persistDomainEvent(tx, {
-            name: "application.created",
-            workspaceId,
-            actorId: context.user.id,
-            aggregateType: "application",
-            aggregateId: application.id,
-            payload: {
-              application: { id: application.id, jobId: job.id },
-              candidate: { id: candidate.id },
-              job: { id: job.id, title: job.title },
-              source: "csv_import",
-            },
-          }),
-        );
+        return { kind: "application" as const, created };
       });
+
+      if (outcome.kind === "trashed") {
+        errors.push({
+          row: importedRow.rowNumber,
+          email: values.email,
+          reason: t("candidateInTrash"),
+        });
+      } else if (outcome.created.ok) {
+        imported += 1;
+        deliveries.push(outcome.created.effects);
+      } else if (outcome.created.code === "alreadyApplied") {
+        alreadyInPipeline += 1;
+      } else if (outcome.created.code === "notAccepting") {
+        errors.push({
+          row: importedRow.rowNumber,
+          email: values.email,
+          reason: t("noOpenPipelineStage"),
+        });
+      } else {
+        errors.push({
+          row: importedRow.rowNumber,
+          email: values.email,
+          reason: t("importRowFailed"),
+        });
+      }
     } catch (error) {
       log.error(error, "importCandidatesAction row import failed");
       errors.push({
         row: importedRow.rowNumber,
         email: values.email,
-        reason: "Could not import this row.",
+        reason: t("importRowFailed"),
       });
     }
   }
 
   revalidatePath("/dashboard/candidates");
   revalidatePath("/dashboard/pipeline");
-  await publishPersistedDomainEvents(persistedEvents);
-
-  importedApplicationIds.forEach((applicationId, index) => {
-    const persisted = persistedEvents[index];
-    void emitWebhookEvent(
-      workspaceId,
-      "application.created",
-      {
-        application: { id: applicationId },
-        source: "csv_import",
-        eventId: persisted?.eventId,
-      },
-      { actorId: context.user.id, skipDomainEvent: true, eventId: persisted?.eventId },
-    );
-  });
+  // Events, webhooks and the usual follow-up work, now that the rows are stored.
+  for (const delivery of deliveries) await delivery.run();
 
   return { success: true, imported, alreadyInPipeline, errors };
 }

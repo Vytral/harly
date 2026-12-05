@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { useLocale, useTranslations } from "next-intl";
 import type { Route } from "next";
 import { CalendarClock, CalendarPlus, ExternalLink } from "lucide-react";
 
@@ -7,19 +8,9 @@ import { UserAvatar } from "@/components/ui/UserAvatar";
 import type { InterviewsToSchedule, TodayInterview } from "@/features/dashboard/widgets";
 import { Tile, TileHeader, TileLink, EmptyHint } from "./primitives";
 
-const timeFmt = new Intl.DateTimeFormat("en", {
-  hour: "numeric",
-  minute: "2-digit",
-});
-
 /** Google Calendar's day view for a `YYYY-MM-DD` date (no per-event deep link is stored). */
 function googleDayUrl(date: string) {
   return `https://calendar.google.com/calendar/r/day/${date.replaceAll("-", "/")}`;
-}
-
-function waitingLabel(days: number) {
-  if (days <= 0) return "Today";
-  return `${days} day${days === 1 ? "" : "s"}`;
 }
 
 /**
@@ -32,10 +23,19 @@ export function TodayInterviews({
   scheduling,
   className,
 }: {
-  interviews: { total: number; date: string | null; items: TodayInterview[] };
+  interviews: {
+    total: number;
+    date: string | null;
+    mine: boolean;
+    items: TodayInterview[];
+    unclosed: { total: number; items: TodayInterview[] };
+  };
   scheduling: InterviewsToSchedule | null;
   className?: string;
 }) {
+  const locale = useLocale();
+  const t = useTranslations("shell.todayInterviews");
+  const timeFmt = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
   const { date } = interviews;
   const calendarHref = (date ? `/dashboard/calendars?date=${date}` : "/dashboard/calendars") as Route;
 
@@ -43,9 +43,9 @@ export function TodayInterviews({
     <Tile className={className}>
       <TileHeader
         icon={CalendarClock}
-        title="Today's interviews"
+        title={t("title")}
         count={interviews.total}
-        action={<TileLink href={calendarHref}>Calendar</TileLink>}
+        action={<TileLink href={calendarHref}>{interviews.mine ? t("myCalendar") : t("calendar")}</TileLink>}
       />
       <div className="flex flex-1 flex-col px-2 pb-3 pt-3">
         {interviews.items.length > 0 ? (
@@ -87,8 +87,8 @@ export function TodayInterviews({
                     target="_blank"
                     rel="noopener noreferrer"
                     className="shrink-0 pt-3 text-soft-ink hover:text-near-ink"
-                    title="Open the day in Google Calendar"
-                    aria-label={`Open ${iv.candidate}'s day in Google Calendar`}
+                    title={t("googleTitle")}
+                    aria-label={t("googleAria", { candidate: iv.candidate })}
                   >
                     <ExternalLink className="size-3.5" />
                   </a>
@@ -99,7 +99,7 @@ export function TodayInterviews({
         ) : (
           <EmptyHint
             icon={CalendarClock}
-            text="No interviews today. Scheduled interviews show up here."
+            text={t("empty")}
           />
         )}
         {interviews.total > interviews.items.length ? (
@@ -107,15 +107,48 @@ export function TodayInterviews({
             href={calendarHref}
             className="mx-3 mt-1 rounded-[var(--radius-md)] px-3 py-2.5 text-center text-xs font-medium text-soft-ink transition hover:bg-row-wash"
           >
-            {interviews.total - interviews.items.length} more on the calendar
+            {t("more", { count: interviews.total - interviews.items.length })}
           </Link>
         ) : null}
 
-        {scheduling && scheduling.total > 0 ? (
-          <section aria-label="Needs scheduling" className="mt-3 border-t border-hairline pt-3">
+        {interviews.unclosed.total > 0 ? (
+          <section aria-label={t("needsClosing")} className="mt-3 border-t border-hairline pt-3">
             <h3 className="flex items-center gap-2 px-3 pb-1 text-xs font-semibold text-near-ink">
-              <CalendarPlus className="size-3.5" strokeWidth={1.8} />
-              Needs scheduling
+              <CalendarClock className="size-3.5" />
+              {t("needsClosing")}
+              <span className="font-chrome rounded-full bg-soft-kraft px-1.5 text-[11px] leading-[18px] text-soft-ink tabular">
+                {interviews.unclosed.total}
+              </span>
+            </h3>
+            <p className="px-3 pb-1 text-xs text-soft-ink">{t("needsClosingHint")}</p>
+            <ul className="flex flex-col gap-0.5">
+              {interviews.unclosed.items.map((iv) => (
+                <li key={iv.id}>
+                  <Link
+                    href={`/dashboard/candidates/${iv.candidateId}` as Route}
+                    className="flex items-center gap-3 rounded-[var(--radius-md)] px-3 py-2 transition-colors hover:bg-row-wash focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-medium">{iv.candidate}</p>
+                      <p className="truncate text-xs text-soft-ink">
+                        {iv.job} · {iv.label}
+                      </p>
+                    </div>
+                    <span className="shrink-0 text-xs tabular-nums text-soft-ink">
+                      {new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" }).format(new Date(iv.scheduledAt))}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
+
+        {scheduling && scheduling.total > 0 ? (
+          <section aria-label={t("needsScheduling")} className="mt-3 border-t border-hairline pt-3">
+            <h3 className="flex items-center gap-2 px-3 pb-1 text-xs font-semibold text-near-ink">
+              <CalendarPlus className="size-3.5" />
+              {t("needsScheduling")}
               <span className="font-chrome rounded-full bg-soft-kraft px-1.5 text-[11px] leading-[18px] text-soft-ink tabular">
                 {scheduling.total}
               </span>
@@ -134,7 +167,7 @@ export function TodayInterviews({
                       </p>
                     </div>
                     <Badge variant={c.ageDays > 3 ? "warning" : "neutral"} dot={false} className="shrink-0">
-                      {waitingLabel(c.ageDays)}
+                      {c.ageDays <= 0 ? t("today") : t("days", { count: c.ageDays })}
                     </Badge>
                   </Link>
                 </li>

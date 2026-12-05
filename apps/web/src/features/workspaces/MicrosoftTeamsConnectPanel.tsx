@@ -6,6 +6,7 @@ import { providerStatusLabel, providerStatusTone } from "@/features/integrations
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -16,6 +17,7 @@ import type { WorkspaceOutlookStatus } from "@/lib/outlook/config";
 import {
   IntegrationHeader,
   InlineReveal,
+  IntegrationSetupGuide,
 } from "@/features/workspaces/IntegrationDetailShell";
 import { StatCell } from "@/features/workspaces/settings-ui";
 import {
@@ -24,11 +26,10 @@ import {
 } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  GearSixIcon,
-  SealCheckDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  BadgeCheckIcon,
+  LoaderCircleIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -42,7 +43,7 @@ export function MicrosoftTeamsConnectPanel({
   status,
   canEdit,
   workspaceId,
-  tileClassName,
+  tileSurface,
   description,
   health,
 }: {
@@ -50,21 +51,22 @@ export function MicrosoftTeamsConnectPanel({
   status: WorkspaceOutlookStatus;
   canEdit: boolean;
   workspaceId: string;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
+  const t = useTranslations("features.workspaces.microsoftTeamsConnectPanel");
   const router = useRouter();
   const isConnected = status.hasToken;
   const [open, setOpen] = useState(isConnected);
   const [disconnecting, startDisconnect] = useTransition();
   const [testing, startTest] = useTransition();
 
-  const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "on" : "off") : "neutral");
+  const statusTone = providerStatusTone(health, isConnected ? (status.enabled ? "success" : "neutral") : "neutral");
   const statusLabel = providerStatusLabel(health, isConnected
     ? status.enabled
-      ? "Connected"
-      : "Disabled"
-    : "Not connected");
+      ? t("connected")
+      : t("disabled")
+    : t("notConnected"));
 
   const installUrl = `/api/integrations/outlook/install?ws=${workspaceId}`;
 
@@ -72,10 +74,10 @@ export function MicrosoftTeamsConnectPanel({
     startDisconnect(async () => {
       const result = await disconnectOutlookAction();
       if (!result.ok) {
-        toast.error(result.error ?? "Could not disconnect.");
+        toast.error(result.error ?? t("disconnectFailed"));
         return;
       }
-      toast.success("Microsoft Teams disconnected");
+      toast.success(t("disconnected"));
       router.refresh();
     });
   }
@@ -84,9 +86,9 @@ export function MicrosoftTeamsConnectPanel({
     startTest(async () => {
       const result = await testOutlookAction();
       if (result.ok) {
-        toast.success("Connection is working!");
+        toast.success(t("connectionWorking"));
       } else {
-        toast.error(result.error ?? "Connection test failed.");
+        toast.error(result.error ?? t("connectionFailed"));
       }
     });
   }
@@ -95,7 +97,7 @@ export function MicrosoftTeamsConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={MicrosoftTeamsLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Microsoft Teams"
         description={description}
         statusLabel={statusLabel}
@@ -108,68 +110,56 @@ export function MicrosoftTeamsConnectPanel({
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
               >
-                <GearSixIcon className="size-4" />
-                {open ? "Hide settings" : "Manage"}
+                <SettingsIcon className="size-4" />
+                {open ? t("hideSettings") : t("manage")}
               </Button>
             ) : status.hasCredentials ? (
               <Button asChild>
                 <a href={installUrl}>
                   <MicrosoftOutlookLogo className="size-4" />
-                  Connect Microsoft
+                  {t("connectMicrosoft")}
                 </a>
               </Button>
-            ) : (
-              <Button disabled>
-                <MicrosoftOutlookLogo className="size-4" />
-                Credentials not set
-              </Button>
-            )
+            ) : null
           ) : null
         }
       />
       {health ? <IntegrationHealthNotice health={health} reconnectHref={installUrl} /> : null}
 
       {!status.hasCredentials && !isConnected ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
-          <p>
-            Set <code className="font-mono text-xs">MICROSOFT_CLIENT_ID</code> and{" "}
-            <code className="font-mono text-xs">MICROSOFT_CLIENT_SECRET</code> on
-            the server to enable Microsoft Teams.
-          </p>
-        </div>
+        <IntegrationSetupGuide envVars={["MICROSOFT_CLIENT_ID", "MICROSOFT_CLIENT_SECRET"]} />
       ) : null}
 
       {isConnected ? (
         <Card className="overflow-hidden p-0">
           <div className="grid grid-cols-1 divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            <StatCell label="Account">
+            <StatCell label={t("accountLabel")}>
               <MicrosoftOutlookLogo className="size-4" />
-              {status.accountEmail ?? "Not connected"}
+              {status.accountEmail ?? t("notConnected")}
             </StatCell>
             <StatCell label="Teams">
               {status.enabled ? (
                 <>
-                  <SealCheckDuotoneIcon className="size-3.5 text-pine" />
-                  Ready
+                  <BadgeCheckIcon className="size-3.5 text-near-ink" />
+                  {t("ready")}
                 </>
               ) : (
-                "Not enabled"
+                t("notEnabled")
               )}
             </StatCell>
-            <StatCell label="Status">
+            <StatCell label={t("statusLabel")}>
               <button
                 type="button"
                 onClick={testConnection}
                 disabled={testing}
-                className="flex items-center gap-1.5 text-sm font-medium text-pine hover:underline disabled:opacity-50"
+                className="flex items-center gap-1.5 text-sm font-medium text-near-ink hover:underline disabled:opacity-50"
               >
                 {testing ? (
-                  <SpinnerIcon className="size-3.5" />
+                  <LoaderCircleIcon className="size-3.5 animate-spin" />
                 ) : (
-                  <SealCheckDuotoneIcon className="size-3.5" />
+                  <BadgeCheckIcon className="size-3.5" />
                 )}
-                {testing ? "Testing…" : "Test connection"}
+                {testing ? t("testing") : t("testConnection")}
               </button>
             </StatCell>
           </div>
@@ -184,8 +174,7 @@ export function MicrosoftTeamsConnectPanel({
                 Microsoft Teams
               </h2>
               <p className="text-sm text-muted-foreground">
-                Teams creates a meeting link for every video interview scheduled
-                through Outlook. Calendar selection lives on the Outlook card.
+                {t("teamsDescription")}
               </p>
             </div>
 
@@ -198,12 +187,12 @@ export function MicrosoftTeamsConnectPanel({
                 onClick={disconnect}
                 disabled={disconnecting}
               >
-                {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
-                Disconnect
+                {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
+                {t("disconnect")}
               </Button>
               <Button asChild size="sm" variant="outline">
                 <Link href="/settings/integrations/outlook">
-                  Manage calendar
+                  {t("manageCalendar")}
                   <ArrowUpRightIcon className="size-3.5" />
                 </Link>
               </Button>

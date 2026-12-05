@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PipelineBoard } from "@/features/pipeline/PipelineBoard";
 import { JobCandidateRanking } from "@/features/pipeline/JobCandidateRanking";
@@ -6,6 +7,8 @@ import { PipelineJobSelect } from "@/features/pipeline/PipelineJobSelect";
 import { PipelineList } from "@/features/pipeline/PipelineList";
 import { PipelineSummaryCard } from "@/features/pipeline/PipelineSummaryCard";
 import { PipelineViewToggle } from "@/features/pipeline/PipelineViewToggle";
+import { SavedViewsMenu } from "@/features/saved-views/SavedViewsMenu";
+import { listMySavedViews } from "@/features/saved-views/data";
 import { StageEditorTrigger } from "@/features/pipeline/stage-editor/StageEditorTrigger";
 import { getPipelineData, type PipelineData } from "@/features/pipeline/data";
 import { getWorkspaceAiStatus } from "@/lib/ai/config";
@@ -26,22 +29,25 @@ type PipelinePageProps = {
 
 export default async function PipelinePage({ searchParams }: PipelinePageProps) {
   await requirePagePermission("candidates:view");
+  const t = await getTranslations("pages.dashboardPipeline.page");
   const { job, jobId, view: rawView } = await searchParams;
   const view = rawView === "board" ? "board" : "list";
-  const { organization: workspace } = await getWorkspaceContext();
-  const [data, aiStatus, canEditJobs] = await Promise.all([
+  const { organization: workspace, user: currentUser } = await getWorkspaceContext();
+  const [data, aiStatus, canEditJobs, canAssignOwner, savedViews] = await Promise.all([
     getPipelineData(jobId ?? job),
     getWorkspaceAiStatus(workspace.id),
     can("jobs:edit"),
+    can("candidates:edit"),
+    listMySavedViews("pipeline"),
   ]);
 
   if (data.kind === "empty") {
     return (
       <div className="space-y-4">
         <EmptyState
-          title="No jobs yet"
-          description="Create a job to start building your pipeline."
-          action={{ href: "/dashboard/jobs/new", label: "Create job" }}
+          title={t("noJobsTitle")}
+          description={t("noJobsDescription")}
+          action={{ href: "/dashboard/jobs/new", label: t("createJob") }}
         />
       </div>
     );
@@ -60,6 +66,7 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
             jobTitle={data.selectedJob.title}
           />
         ) : null}
+        <SavedViewsMenu surface="pipeline" views={savedViews} />
         {data.stages.length > 0 ? (
           <PipelineViewToggle jobId={data.selectedJob.id} view={view} />
         ) : null}
@@ -72,8 +79,8 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
       <div className="space-y-4">
         {toolbar}
         <EmptyState
-          title="No stages configured"
-          description="Add pipeline stages to this job to start tracking candidates."
+          title={t("noStagesTitle")}
+          description={t("noStagesDescription")}
         />
       </div>
     );
@@ -84,8 +91,8 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
       <div className="space-y-4">
         {toolbar}
         <EmptyState
-          title="No candidates yet"
-          description="Candidates will appear here once they apply."
+          title={t("noCandidatesTitle")}
+          description={t("noCandidatesDescription")}
         />
       </div>
     );
@@ -112,6 +119,9 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
           key={`list-${data.selectedJob.id}`}
           stages={data.stages}
           applications={data.applications}
+          currentUserId={currentUser.id}
+          onHiringTeam={data.onHiringTeam}
+          canAssignOwner={canAssignOwner}
         />
       ) : (
         <PipelineBoard
@@ -120,6 +130,9 @@ export default async function PipelinePage({ searchParams }: PipelinePageProps) 
           selectedJob={data.selectedJob}
           stages={data.stages}
           applications={data.applications}
+          currentUserId={currentUser.id}
+          onHiringTeam={data.onHiringTeam}
+          canAssignOwner={canAssignOwner}
         />
       )}
     </div>
@@ -132,12 +145,12 @@ function pipelineBoardKey(
   applications: PipelineDataReady["applications"],
 ) {
   const stageVersion = stages
-    .map((stage) => `${stage.id}:${stage.order}:${stage.emailConfig.candidateUpdatesEnabled}`)
+    .map((stage) => `${stage.id}:${stage.order}:${stage.emailConfig.candidateUpdatesEnabled}:${stage.slaDays ?? ""}`)
     .join(",");
   const applicationVersion = applications
     .map(
       (application) =>
-        `${application.id}:${application.currentStageId}:${application.pipelineOrder}:${application.status}:${application.lastStageMovedAt ?? ""}:${application.aiScore ?? ""}`,
+        `${application.id}:${application.currentStageId}:${application.pipelineOrder}:${application.status}:${application.lastStageMovedAt ?? ""}:${application.ownerId ?? ""}:${application.aiScore ?? ""}`,
     )
     .join(",");
   return `${jobId}:${stageVersion}:${applicationVersion}`;

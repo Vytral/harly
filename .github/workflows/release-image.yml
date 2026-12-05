@@ -23,11 +23,11 @@ concurrency:
   group: release-image-${{ github.ref }}
   cancel-in-progress: false
 
+# Least privilege: the workflow default is read-only. Jobs that push to GHCR
+# (build, image) or write to the repository (release-channel, github-release)
+# declare what they need. No job uses OIDC or artifact attestations.
 permissions:
   contents: read
-  packages: write
-  id-token: write
-  attestations: write
 
 jobs:
   # A tag is not validated by ci.yml, which runs on branches and pull requests.
@@ -65,8 +65,15 @@ jobs:
           else
             echo "prerelease=false" >> "$GITHUB_OUTPUT"
           fi
+      # Fail before a 40-minute build, not after it: a stable release must
+      # have its CHANGELOG.md section, which becomes the GitHub Release body.
+      - name: Require release notes
+        run: |
+          flag=""
+          if [ "${{ steps.version.outputs.prerelease }}" = "true" ]; then flag="--prerelease"; fi
+          node tooling/scripts/changelog-section.mjs CHANGELOG.md "${{ steps.version.outputs.version }}" $flag > /dev/null
       - id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
         with:
           images: ghcr.io/vytral/harly
           labels: |
@@ -85,14 +92,17 @@ jobs:
           - platform: linux/arm64
             runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
       - id: platform
         run: echo "slug=${PLATFORM//\//-}" >> "$GITHUB_OUTPUT"
         env:
           PLATFORM: ${{ matrix.platform }}
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -102,7 +112,7 @@ jobs:
       # architectures, so nothing installable appears half-built.
       - id: build
         name: Build and push this architecture by digest
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           platforms: ${{ matrix.platform }}
@@ -120,7 +130,7 @@ jobs:
       - name: Install Trivy
         uses: ./.github/actions/install-trivy
       - name: Block HIGH and CRITICAL vulnerabilities before tagging
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         env:
           # Each digest holds one architecture; Trivy otherwise looks for
           # linux/amd64 and cannot find it in the arm64 image.
@@ -154,14 +164,17 @@ jobs:
       version: ${{ needs.prepare.outputs.version }}
       prerelease: ${{ needs.prepare.outputs.prerelease }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: ${{ runner.temp }}/digests
           pattern: digest-*
           merge-multiple: true
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -268,7 +281,7 @@ jobs:
             echo "Merge the release into main before tagging."
             exit 1
           fi
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         if: steps.decide.outputs.owns == 'true'
         with:
           registry: ghcr.io
@@ -302,8 +315,10 @@ jobs:
             release-manifest.json \
             fly.toml \
             render.yaml \
-            .do/app.yaml \
+            .do/deploy.template.yaml \
             deploy/digitalocean/app.template.yaml \
+            deploy/cloudflare/.env.example \
+            deploy/cloudflare-managed/Dockerfile \
             tooling/harly/src/release.ts
           git commit -m "chore(release): publish $RELEASE_VERSION [skip ci]"
 
@@ -329,7 +344,7 @@ jobs:
 
   github-release:
     # Published last, and only once the channel has been settled: the stable
-    # notes tell operators to run `npx @harly/cli update`, which reads the
+    # notes tell operators to run `harly update`, which reads the
     # manifest that release-channel writes. A prerelease skips that job by
     # design, so a skipped dependency still counts as success here.
     needs: [image, release-channel]
@@ -342,10 +357,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      # The tagged commit, for its CHANGELOG.md.
+      - uses: actions/checkout@v4
       - name: Publish the GitHub Release
         env:
-          # gh resolves the repository from a local checkout or from GH_REPO.
-          # There is no checkout in this job, so GH_REPO is what makes it work.
           GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.image.outputs.version }}
@@ -357,38 +372,28 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           notes="$(mktemp)"
+          flag=""
+          if [ "$PRERELEASE" = "true" ]; then flag="--prerelease"; fi
           {
-            echo "Harly ${VERSION}"
-            echo
             if [ "$PRERELEASE" = "true" ]; then
-              echo "This is a prerelease. \`npx @harly/cli update\` stays on the current stable version."
-              echo
-              echo "Opt in from an existing install:"
-              echo
-              echo '```bash'
-              echo "npx @harly/cli update --to ${VERSION}"
-              echo '```'
+              echo "> [!NOTE]"
+              echo "> This is a prerelease. \`harly update\` stays on the current stable version. Opt in from an existing install with \`harly update --to ${VERSION}\`."
             elif [ "$LATEST" = "true" ]; then
-              echo "Self-hosted installs move to this version with:"
-              echo
-              echo '```bash'
-              echo "npx @harly/cli update"
-              echo '```'
-              echo
-              echo "\`ghcr.io/vytral/harly:latest\` points at this same image."
+              echo "Self-hosted installs move to this version with \`harly update\`. \`ghcr.io/vytral/harly:latest\` points at this same image."
             else
-              echo "This is a patch on an older release line, so it does not become the default."
-              echo "\`ghcr.io/vytral/harly:latest\` and \`npx @harly/cli update\` stay on the newest stable version."
-              echo
-              echo "Install it deliberately:"
-              echo
-              echo '```bash'
-              echo "npx @harly/cli update --to ${VERSION}"
-              echo '```'
+              echo "> [!NOTE]"
+              echo "> This is a patch on an older release line, so it does not become the default. Install it deliberately with \`harly update --to ${VERSION}\`."
             fi
+            echo
+            node tooling/scripts/changelog-section.mjs CHANGELOG.md "$VERSION" $flag \
+              "--link-base=https://github.com/${GH_REPO}/blob/${TAG}/"
+            echo
+            echo "---"
             echo
             echo "Image: \`ghcr.io/vytral/harly:${VERSION}\`"
             echo "Digest: \`${DIGEST}\`"
+            echo
+            echo "Full changelog: [CHANGELOG.md](https://github.com/${GH_REPO}/blob/${TAG}/CHANGELOG.md)"
           } > "$notes"
           # Only a release that actually owns the latest channel is marked Latest.
           if [ "$LATEST" = "true" ]; then

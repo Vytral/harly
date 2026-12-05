@@ -297,7 +297,12 @@ export const reportsTools: McpToolDefinition[] = [
     input: z.object({ ...rangeFields }),
     async run(input) {
       const { range, data } = await advancedAnalytics(input);
-      return { window: windowOut(range), minimumGroupSize: 5, groups: data.diversity };
+      return {
+        window: windowOut(range),
+        minimumGroupSize: 5,
+        coverage: data.diversityCoverage,
+        groups: data.diversity,
+      };
     },
   }),
 

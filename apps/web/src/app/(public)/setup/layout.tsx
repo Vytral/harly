@@ -1,4 +1,7 @@
 import { SetupBrandPanel } from "./SetupBrandPanel";
+import { NOINDEX_METADATA } from "@/lib/seo/noindex";
+
+export const metadata = NOINDEX_METADATA;
 
 export default function SetupLayout({
   children,

@@ -1,5 +1,6 @@
-import { FileSpreadsheet } from "lucide-react";
+import { FileSpreadsheet, PencilIcon, PlugIcon, WebhookIcon } from "lucide-react";
 import type { ComponentType } from "react";
+import { getTranslations } from "next-intl/server";
 
 import {
   AshbyLogo,
@@ -13,8 +14,6 @@ import {
   WorkableLogo,
 } from "@/components/ui/icons/brands";
 import { OAuthFeedback } from "@/components/OAuthFeedback";
-import { PlugIcon } from "@/components/ui/icons/settings";
-import { PencilIcon } from "@/components/ui/icons/phosphor";
 import {
   IntegrationMarketplace,
   type MarketplaceGroup,
@@ -31,10 +30,9 @@ import {
 } from "@/features/workspaces/integrations-registry";
 import { integrationHealthKeyForSlug } from "@/features/integrations/health/registry-mapping";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
-import {
-  SectionHeader,
-  StatusPill,
-} from "@/features/workspaces/settings-ui";
+import { SectionHeader } from "@/features/workspaces/settings-ui";
+import { Card } from "@/components/ui/card";
+import { StatusPill } from "@/components/ui/status-pill";
 
 export const dynamic = "force-dynamic";
 
@@ -68,7 +66,8 @@ const INTEGRATION_LOGOS: Record<IntegrationSlug, Logo> = {
   gmail: svgBrand("gmail", "Gmail"),
   linkedin: svgBrand("linkedin", "LinkedIn"),
   zapier: svgBrand("zapier", "Zapier"),
-  webhooks: svgBrand("zapier", "Webhooks"),
+  // House feature: a webhook glyph, never another vendor's logo.
+  webhooks: WebhookIcon,
   "harly-sign": PencilIcon,
   docuseal: DocuSealLogo,
   turnstile: CloudflareLogo,
@@ -80,92 +79,60 @@ const GreenhouseImportLogo = svgBrand("greenhouse", "Greenhouse");
 
 type Importer = {
   id: string;
-  name: string;
-  description: string;
+  /** Vendor or product name. Omitted when the label is translated. */
+  name?: string;
   logo: Logo;
   logoClassName?: string;
-  tileClassName: string;
   href: string;
 };
 
 const IMPORTERS: Importer[] = [
   {
     id: "csv",
-    name: "CSV import",
-    description: "Bring in a spreadsheet of candidates.",
     logo: FileSpreadsheet,
-    tileClassName:
-      "bg-gradient-to-br from-lime-500 via-lime-300 to-emerald-300 text-white",
     href: "/dashboard/candidates?import=csv",
   },
   {
     id: "greenhouse",
     name: "Greenhouse",
-    description: "Move eligible candidates into a Harly pipeline.",
     logo: GreenhouseImportLogo,
-    tileClassName:
-      "bg-gradient-to-br from-lime-300 via-yellow-300 to-emerald-200",
     href: "/dashboard/candidates?import=greenhouse",
   },
   {
     id: "workable",
     name: "Workable",
-    description: "Migrate candidate profiles with a read-only token.",
     logo: WorkableLogo,
     logoClassName: "size-6",
-    tileClassName:
-      "bg-gradient-to-br from-emerald-100 via-teal-200 to-cyan-300",
     href: "/dashboard/candidates?import=workable",
   },
   {
     id: "ashby",
     name: "Ashby",
-    description: "Import complete candidate profiles securely.",
     logo: AshbyLogo,
     logoClassName: "size-6",
-    tileClassName:
-      "bg-muted text-foreground ring-1 ring-border",
     href: "/dashboard/candidates?import=ashby",
   },
   {
     id: "lever",
     name: "Lever",
-    description: "Bring opportunities and candidate details across.",
     logo: LeverLogo,
     logoClassName: "size-6",
-    tileClassName:
-      "bg-gradient-to-br from-slate-950 via-slate-800 to-slate-600",
     href: "/dashboard/candidates?import=lever",
   },
   {
     id: "join",
     name: "JOIN.com",
-    description: "Migrate candidate profiles with a read-only token.",
     logo: JoinLogo,
     logoClassName: "size-6",
-    tileClassName: "bg-gradient-to-br from-zinc-100 via-stone-200 to-neutral-300",
     href: "/dashboard/candidates?import=join",
   },
 ];
 
-const JOIN_MARKETPLACE_INTEGRATION: MarketplaceIntegration = {
-  id: "join-import",
-  name: "JOIN.com",
-  description: "Import candidate profiles with a read-only token.",
-  logo: JoinLogo,
-  logoClassName: "size-6",
-  tileClassName:
-    "bg-gradient-to-br from-zinc-100 via-stone-200 to-neutral-300",
-  href: "/dashboard/candidates?import=join",
-  actionLabel: "Import",
-  status: "available",
-};
-
 export default async function IntegrationsSettingsPage() {
+  const t = await getTranslations("pages.settingsIntegrations.page");
   await requirePagePermission("integrations:manage");
   const { organization } = await getWorkspaceContext();
   const statuses = await getIntegrationStatuses(organization.id);
-
   const integrationsConfigured = INTEGRATIONS.some(
     (i) => !i.comingSoon && isConnected(i.slug, statuses),
   );
@@ -185,7 +152,7 @@ export default async function IntegrationsSettingsPage() {
           description: i.description,
           logo: INTEGRATION_LOGOS[i.slug],
           logoClassName: i.logoClassName,
-          tileClassName: i.tileClassName,
+          tileSurface: i.tileSurface,
           href: i.externalHref ?? `/settings/integrations/${i.slug}`,
           status: i.comingSoon
             ? "coming-soon"
@@ -201,66 +168,55 @@ export default async function IntegrationsSettingsPage() {
     }),
   ).filter((g) => g.integrations.length > 0);
 
+  const importAction = t("importAction");
+
   const importerGroups: MarketplaceGroup[] = [
     {
-      label: "Sources",
+      label: t("groups.sources"),
       integrations: IMPORTERS.map<MarketplaceIntegration>((i) => ({
         id: i.id,
-        name: i.name,
-        description: i.description,
+        name: i.name ?? t("importers.csv.name"),
+        description: t(`importers.${i.id}.description`),
         logo: i.logo,
         logoClassName: i.logoClassName,
-        tileClassName: i.tileClassName,
         href: i.href,
-        actionLabel: "Import",
+        actionLabel: importAction,
         status: "available",
       })),
     },
   ];
 
-  const marketplaceGroupsWithSources: MarketplaceGroup[] = [
-    ...marketplaceGroups,
-    {
-      label: "Candidate sources",
-      integrations: [JOIN_MARKETPLACE_INTEGRATION],
-    },
-  ];
-
   return (
-    <div className="space-y-10">
+    <Card className="gap-10 p-6 sm:p-8">
       <OAuthFeedback />
 
-      <div className="border-b border-border/70 pb-5">
+      <div className="border-b border-hairline pb-5">
         <SectionHeader
           icon={PlugIcon}
-          title="Integrations"
+          title={t("title")}
           badge={
-            <StatusPill tone={integrationsConfigured ? "on" : "neutral"}>
-              {integrationsConfigured ? "Configured" : "Not configured"}
+            <StatusPill tone={integrationsConfigured ? "success" : "neutral"}>
+              {integrationsConfigured ? t("configured") : t("notConfigured")}
             </StatusPill>
           }
-          description="Connect calendars, communication tools, and automation to your workspace. Select an integration to set it up."
+          description={t("description")}
         />
       </div>
 
-      <IntegrationMarketplace groups={marketplaceGroupsWithSources} />
+      <IntegrationMarketplace groups={marketplaceGroups} />
 
-      <section className="space-y-4 border-t border-border/70 pt-8">
-        <div className="space-y-1">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-            Data migration
-          </p>
-          <h2 className="font-display text-xl font-semibold tracking-tight">
-            Import candidates
+      <section className="space-y-4 border-t border-hairline pt-8">
+        <div className="space-y-0.5">
+          <h2 className="text-heading font-semibold text-near-ink">
+            {t("migration.title")}
           </h2>
-          <p className="text-sm text-muted-foreground">
-            One-time migrations from a spreadsheet or another ATS. These run an
-            import, not a live connection.
+          <p className="text-small text-soft-ink">
+            {t("migration.description")}
           </p>
         </div>
 
         <IntegrationMarketplace groups={importerGroups} />
       </section>
-    </div>
+    </Card>
   );
 }

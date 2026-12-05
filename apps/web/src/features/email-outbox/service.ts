@@ -2,7 +2,9 @@ import "server-only";
 
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 
-import { db, emailOutbox } from "@harly/db";
+import { getLocale, getTranslations } from "@/i18n/server";
+
+import { db, emailOutbox, emailSuppressions } from "@harly/db";
 
 import { processEmailOutbox } from "@/lib/email/outbox-processor";
 import {
@@ -26,6 +28,8 @@ export type DeliveryLogRow = {
   attempts: number;
   lastError: string | null;
   nextRetryAt: string | null;
+  /** When a deferred email becomes due. Null for emails queued to send at once. */
+  sendAt: string | null;
   sentAt: string | null;
   createdAt: string;
   canRetry: boolean;
@@ -51,6 +55,8 @@ export async function listDeliveryLog(input: {
 }): Promise<DeliveryLogPage> {
   const page = Math.max(1, Math.floor(input.page));
   const statuses = statusesForFilter(input.filter);
+  const t = await getTranslations("labels.emailOutbox");
+  const locale = await getLocale();
   const rows = await db
     .select({
       id: emailOutbox.id,
@@ -60,6 +66,7 @@ export async function listDeliveryLog(input: {
       attempts: emailOutbox.attempts,
       lastError: emailOutbox.lastError,
       nextRetryAt: emailOutbox.nextRetryAt,
+      sendAt: emailOutbox.sendAt,
       sentAt: emailOutbox.sentAt,
       createdAt: emailOutbox.createdAt,
       providerMessageId: emailOutbox.providerMessageId,
@@ -91,13 +98,14 @@ export async function listDeliveryLog(input: {
       return {
         id: row.id,
         kind: row.kind,
-        kindLabel: kindLabelOf(row.kind),
+        kindLabel: kindLabelOf(row.kind, t),
         recipient: recipientOf(payload),
-        summary: summaryOf(row.kind, payload),
+        summary: summaryOf(row.kind, payload, t, locale),
         status: row.status,
         attempts: row.attempts,
         lastError: row.lastError,
         nextRetryAt: iso(row.nextRetryAt),
+        sendAt: row.status === "pending" ? iso(row.sendAt) : null,
         sentAt: iso(row.sentAt),
         createdAt: row.createdAt.toISOString(),
         canRetry: actionable,
@@ -113,16 +121,17 @@ async function refusalFor(
   id: string,
   verb: "retried" | "cancelled",
 ): Promise<string> {
+  const t = await getTranslations("server.emailOutbox");
   const [row] = await db
     .select({ status: emailOutbox.status, providerMessageId: emailOutbox.providerMessageId, sentAt: emailOutbox.sentAt })
     .from(emailOutbox)
     .where(and(eq(emailOutbox.id, id), eq(emailOutbox.workspaceId, workspaceId)))
     .limit(1);
   if (row && (row.providerMessageId || row.sentAt)) {
-    return `The email provider already accepted this email, so it cannot be ${verb}.`;
+    return t(`service.refusal.${verb}.accepted`);
   }
-  if (row?.status === "sent") return `This email was already sent, so it cannot be ${verb}.`;
-  return `This email can no longer be ${verb}.`;
+  if (row?.status === "sent") return t(`service.refusal.${verb}.sent`);
+  return t(`service.refusal.${verb}.gone`);
 }
 
 /**
@@ -152,6 +161,8 @@ export async function retryDelivery(input: {
       status: "pending",
       attempts: 0,
       nextRetryAt: null,
+      // Retrying a deferred email means "send it now", not "wait for its time again".
+      sendAt: null,
       lockedAt: null,
       lockedBy: null,
       payload: {
@@ -215,4 +226,27 @@ export async function cancelDelivery(input: {
     return { ok: false, error: await refusalFor(input.workspaceId, input.id, "cancelled") };
   }
   return { ok: true };
+}
+
+export type SuppressionListItem = {
+  email: string;
+  reason: "bounce" | "complaint" | "unsubscribe" | "manual";
+  detail: string | null;
+  createdAt: string;
+};
+
+/** Addresses this workspace no longer emails, newest first. */
+export async function listSuppressions(workspaceId: string): Promise<SuppressionListItem[]> {
+  const rows = await db
+    .select({
+      email: emailSuppressions.email,
+      reason: emailSuppressions.reason,
+      detail: emailSuppressions.detail,
+      createdAt: emailSuppressions.createdAt,
+    })
+    .from(emailSuppressions)
+    .where(eq(emailSuppressions.workspaceId, workspaceId))
+    .orderBy(desc(emailSuppressions.createdAt))
+    .limit(200);
+  return rows.map((row) => ({ ...row, createdAt: row.createdAt.toISOString() }));
 }

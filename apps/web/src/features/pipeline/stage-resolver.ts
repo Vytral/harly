@@ -1,8 +1,12 @@
 import "server-only";
 
-import { and, asc, eq, isNull, max } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, max } from "drizzle-orm";
+
+import { ApiError } from "@harly/api";
 
 import {
+  applicationStageHistory,
+  applicationStatusForStage,
   STAGE_KIND_LABELS,
   DEFAULT_PIPELINE_STAGES,
   db,
@@ -12,6 +16,7 @@ import {
   jobs,
   jobStages,
   normalizeStageName,
+  type ApplicationOutcome,
   type JobStage,
   type StageKind,
 } from "@harly/db";
@@ -184,3 +189,87 @@ export async function ensureStageOfKind(
 export function kindOf(stage: Pick<JobStage, "kind" | "name">): StageKind {
   return effectiveStageKind(stage);
 }
+
+/**
+ * The stage an application must occupy for a status, resolved by stage kind.
+ * Returns null when the application may stay where it is.
+ *
+ * - hired / rejected / withdrawn: the job's stage of that kind, created at the
+ *   end of the pipeline when the job has none, so the outcome is always
+ *   recorded in stage history.
+ * - active: stays put unless its current stage is terminal or archived. It then
+ *   returns to the most recent open stage it came from, else the entry stage.
+ */
+export async function stageForApplicationStatus(
+  tx: StageExecutor,
+  input: {
+    workspaceId: string;
+    jobId: string;
+    applicationId: string;
+    currentStageId: string;
+    status: ApplicationOutcome;
+  },
+): Promise<JobStage | null> {
+  const scope = { workspaceId: input.workspaceId, jobId: input.jobId };
+  if (input.status !== "active") {
+    return ensureStageOfKind(tx, { ...scope, kind: input.status });
+  }
+
+  const [currentStage] = await tx
+    .select()
+    .from(jobStages)
+    .where(
+      and(
+        eq(jobStages.workspaceId, input.workspaceId),
+        eq(jobStages.id, input.currentStageId),
+      ),
+    )
+    .limit(1);
+  if (
+    currentStage &&
+    !currentStage.archivedAt &&
+    applicationStatusForStage(currentStage) === "active"
+  ) {
+    return null;
+  }
+
+  // Choosing an open stage must see the pipeline as committed: hold the job
+  // lock so no kind change can land between this read and the placement.
+  await lockJobForStageChoice(tx, scope);
+  const stages = await listActiveJobStages(tx, scope);
+  const openStages = new Map(
+    stages
+      .filter((stage) => applicationStatusForStage(stage) === "active")
+      .map((stage) => [stage.id, stage]),
+  );
+
+  // The most recent open stage the application entered before it became
+  // terminal. Terminal stages in between (e.g. withdrawn, then rejected) are
+  // skipped, so reactivation returns to where the candidate actually was.
+  const history = await tx
+    .select({ toStageId: applicationStageHistory.toStageId })
+    .from(applicationStageHistory)
+    .where(
+      and(
+        eq(applicationStageHistory.workspaceId, input.workspaceId),
+        eq(applicationStageHistory.applicationId, input.applicationId),
+      ),
+    )
+    .orderBy(
+      desc(applicationStageHistory.createdAt),
+      desc(applicationStageHistory.id),
+    );
+  for (const row of history) {
+    const previous = openStages.get(row.toStageId);
+    if (previous) return previous;
+  }
+
+  const entry = entryStage(stages);
+  if (!entry) {
+    throw ApiError.unprocessable(
+      "This job has no open pipeline stage to move the application into.",
+    );
+  }
+  return entry;
+}
+

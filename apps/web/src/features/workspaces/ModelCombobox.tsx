@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronsUpDown, Check, TriangleAlert } from "lucide-react";
+import {
+  Check,
+  ChevronsUpDown,
+  LoaderCircleIcon,
+  TriangleAlert,
+} from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import {
   Command,
@@ -12,7 +18,6 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { SpinnerIcon } from "@/components/ui/icons/phosphor";
 import {
   formatContextWindow,
   formatPricePerM,
@@ -27,7 +32,7 @@ function Chip({ children, tone }: { children: React.ReactNode; tone?: "warn" }) 
       className={cn(
         "rounded-full border px-1.5 py-px text-[10.5px] leading-4 font-medium",
         tone === "warn"
-          ? "border-clay/30 bg-clay/5 text-clay"
+          ? "border-warning-clay/30 bg-warning-clay/5 text-warning-clay"
           : "border-hairline bg-card-inset text-soft-ink",
       )}
     >
@@ -37,17 +42,18 @@ function Chip({ children, tone }: { children: React.ReactNode; tone?: "warn" }) 
 }
 
 function ModelChips({ model }: { model: ModelOption }) {
+  const t = useTranslations("features.workspaces.modelCombobox");
   const price = formatPricePerM(model.inputCostPerM, model.outputCostPerM);
   const ctx = formatContextWindow(model.contextWindow);
   return (
     <span className="mt-1 flex flex-wrap gap-1">
       {ctx ? <Chip>{ctx}</Chip> : null}
-      {model.toolCall ? <Chip>tools</Chip> : null}
-      {model.reasoning ? <Chip>reasoning</Chip> : null}
-      {model.attachments ? <Chip>images</Chip> : null}
+      {model.toolCall ? <Chip>{t("chipTools")}</Chip> : null}
+      {model.reasoning ? <Chip>{t("chipReasoning")}</Chip> : null}
+      {model.attachments ? <Chip>{t("chipImages")}</Chip> : null}
       {price ? <Chip>{price}</Chip> : null}
-      {lacksToolCalling(model) ? <Chip tone="warn">no tool calling</Chip> : null}
-      {model.deprecated ? <Chip tone="warn">deprecated</Chip> : null}
+      {lacksToolCalling(model) ? <Chip tone="warn">{t("chipNoToolCalling")}</Chip> : null}
+      {model.deprecated ? <Chip tone="warn">{t("chipDeprecated")}</Chip> : null}
     </span>
   );
 }
@@ -74,6 +80,7 @@ export function ModelCombobox({
   placeholder: string;
   disabled?: boolean;
 }) {
+  const t = useTranslations("features.workspaces.modelCombobox");
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
 
@@ -112,11 +119,11 @@ export function ModelCombobox({
             {value ? (
               <span className="font-mono text-sm text-near-ink">{value}</span>
             ) : (
-              <span className="text-quiet-mist">{placeholder}</span>
+              <span className="text-faint-ink">{placeholder}</span>
             )}
           </span>
           {loading ? (
-            <SpinnerIcon className="size-4 shrink-0 text-muted-foreground" />
+            <LoaderCircleIcon className="size-4 shrink-0 text-muted-foreground animate-spin" />
           ) : (
             <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           )}
@@ -135,7 +142,7 @@ export function ModelCombobox({
           <CommandInput
             value={search}
             onValueChange={setSearch}
-            placeholder="Search models or type an ID…"
+            placeholder={t("searchPlaceholder")}
             name="ai_model_search"
             autoComplete="off"
             autoCorrect="off"
@@ -155,13 +162,16 @@ export function ModelCombobox({
                 className="mx-1 mt-1"
               >
                 <span className="min-w-0 truncate">
-                  Use <span className="font-mono">{typed}</span>
+                  {t.rich("useModel", {
+                    modelId: typed,
+                    mono: (chunks) => <span className="font-mono">{chunks}</span>,
+                  })}
                 </span>
               </CommandItem>
             ) : null}
             {models.length === 0 && !canUseTyped ? (
               <CommandEmpty>
-                {loading ? "Loading models…" : "Type a model ID to use it."}
+                {loading ? t("loadingModels") : t("typeModelId")}
               </CommandEmpty>
             ) : (
               <CommandGroup>
@@ -201,12 +211,12 @@ export function ModelCombobox({
 
 /** Quiet warning shown under the field when the chosen model can't call tools. */
 export function ToolCallingWarning({ model }: { model: ModelOption | undefined }) {
+  const t = useTranslations("features.workspaces.modelCombobox");
   if (!lacksToolCalling(model)) return null;
   return (
-    <p className="flex items-start gap-1.5 text-xs text-clay">
+    <p className="flex items-start gap-1.5 text-xs text-warning-clay">
       <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-      This model does not support tool calling. Harly AI uses tools to read and update
-      your pipeline, so it may not work well with it.
+      {t("toolCallingWarning")}
     </p>
   );
 }

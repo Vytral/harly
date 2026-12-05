@@ -1,14 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { makeT } from "@/test-support/translator";
 import { AI_PROVIDERS, AI_PROVIDER_IDS } from "./providers";
 import { getModel, resolveBaseUrl, splitAzureEndpoint } from "./registry";
+
+const tProviders = makeT("labels.ai.providers");
 
 describe("provider registry", () => {
   it("has one catalog entry per provider id, with stable fields", () => {
     expect(AI_PROVIDERS.map((p) => p.id).sort()).toEqual([...AI_PROVIDER_IDS].sort());
     for (const p of AI_PROVIDERS) {
       expect(p.label).toBeTruthy();
-      expect(p.tagline).toBeTruthy();
+      expect(tProviders(`${p.id}.tagline`), `${p.id} needs a tagline`).toBeTruthy();
       expect(p.modelExample).toBeTruthy();
       expect(p.allowedHosts.length).toBeGreaterThan(0);
     }
@@ -33,13 +36,11 @@ describe("provider registry", () => {
 
   it("sends requests to the custom base URL", async () => {
     const calls: string[] = [];
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL) => {
-        calls.push(String(input instanceof Request ? input.url : input));
-        return new Response("{}", { status: 500 });
-      }),
-    );
+    const ssrf = await import("@/lib/ssrf");
+    const spy = vi.spyOn(ssrf, "safeFetchHttp").mockImplementation(async (url: string) => {
+      calls.push(url);
+      return new Response("{}", { status: 500 });
+    });
     const model = getModel({
       provider: "openai-compatible",
       modelId: "m",
@@ -53,7 +54,7 @@ describe("provider registry", () => {
     )
       .doGenerate({ prompt: [{ role: "user", content: [{ type: "text", text: "hi" }] }] })
       .catch(() => undefined);
-    vi.unstubAllGlobals();
+    spy.mockRestore();
     expect(calls[0]).toBe("https://gateway.example.com/v1/chat/completions");
   });
 

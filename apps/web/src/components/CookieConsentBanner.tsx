@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Cookie, Shield, Info, X, ChevronDown, ChevronUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -20,6 +21,8 @@ type Prefs = {
 // `dark` class) on its own root, and globals.css redefines the same tokens
 // under those classes, so a light career page keeps light tokens even inside
 // the admin shell's `.dark` tree.
+const EXIT_MS = 200;
+
 const primaryButtonClass =
   "inline-flex items-center justify-center rounded-xl bg-primary px-3.5 py-2.5 text-[13px] font-semibold text-primary-foreground shadow-sm transition-all hover:opacity-90 active:scale-[0.98]";
 
@@ -83,6 +86,7 @@ function PrefRow({
   checked: boolean;
   onToggle: () => void;
 }) {
+  const t = useTranslations("ui.cookieConsentBanner");
   return (
     <div className="flex items-start justify-between gap-4 py-3.5 text-muted-foreground">
       <div className="min-w-0">
@@ -90,7 +94,7 @@ function PrefRow({
           {label}
           {locked && (
             <span className="rounded-full bg-muted px-1.5 py-[1px] text-[10px] font-medium tracking-wide text-muted-foreground">
-              REQUIRED
+              {t("required")}
             </span>
           )}
         </div>
@@ -102,19 +106,20 @@ function PrefRow({
         checked={checked}
         locked={locked}
         onToggle={() => !locked && onToggle()}
-        label={`${label} cookies`}
+        label={t("switchLabel", { label })}
       />
     </div>
   );
 }
 
 const CookiePanel = (props: CookiePanelProps) => {
+  const t = useTranslations("ui.cookieConsentBanner");
   const {
-    title = "Cookies on this site",
-    message = "Harly uses only the cookies needed to run the site. Videos, maps, and other embeds added by this organization stay off until you allow them.",
-    acceptText = "Accept all",
-    necessaryText = "Necessary only",
-    customizeText = "Manage preferences",
+    title = t("title"),
+    message = t("message"),
+    acceptText = t("acceptAll"),
+    necessaryText = t("necessaryOnly"),
+    customizeText = t("customize"),
     icon = "cookie",
     className,
     privacyHref = "/legal/privacy-policy",
@@ -128,16 +133,37 @@ const CookiePanel = (props: CookiePanelProps) => {
   const [prefs, setPrefs] = useState<Prefs>({ necessary: true, embeds: false });
 
   const prefsRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const [prefsHeight, setPrefsHeight] = useState<number>(0);
   const [careerMode, setCareerMode] = useState<"light" | "dark" | null>(null);
 
-  const show = useCallback((options?: { preferences?: boolean }) => {
-    const stored = readCookiePreferences();
-    setPrefs(stored ?? { necessary: true, embeds: false });
-    setShowPrefs(options?.preferences ?? false);
-    setRender(true);
-    requestAnimationFrame(() => setVisible(true));
+  // One pending timer/frame at a time, so a quick close cannot be undone by
+  // a show frame that was still queued, and a reopen cancels a pending unmount.
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showFrame = useRef<number | null>(null);
+  const clearPending = useCallback(() => {
+    if (hideTimer.current !== null) clearTimeout(hideTimer.current);
+    if (showFrame.current !== null) cancelAnimationFrame(showFrame.current);
+    hideTimer.current = null;
+    showFrame.current = null;
   }, []);
+
+  const show = useCallback(
+    (options?: { preferences?: boolean }) => {
+      clearPending();
+      const stored = readCookiePreferences();
+      setPrefs(stored ?? { necessary: true, embeds: false });
+      setShowPrefs(options?.preferences ?? false);
+      setRender(true);
+      showFrame.current = requestAnimationFrame(() => {
+        showFrame.current = null;
+        setVisible(true);
+      });
+    },
+    [clearPending],
+  );
+
+  useEffect(() => clearPending, [clearPending]);
 
   useEffect(() => {
     const read = () => {
@@ -174,9 +200,40 @@ const CookiePanel = (props: CookiePanelProps) => {
     }
   }, [showPrefs, prefs]);
 
+  // On phones the banner spans the width and would sit on top of whatever is at
+  // the bottom of the page (a sign-in button, a form's submit). Publish its
+  // height so the page can reserve that room and stay scrollable past it.
+  useEffect(() => {
+    const root = document.documentElement;
+    const panel = panelRef.current;
+    if (!render || !panel) return;
+    const publish = () => {
+      root.style.setProperty("--cookie-banner-offset", `${panel.offsetHeight}px`);
+      root.dataset.cookieBannerOpen = "true";
+    };
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(panel);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--cookie-banner-offset");
+      delete root.dataset.cookieBannerOpen;
+    };
+  }, [render, showPrefs]);
+
   const hide = () => {
+    clearPending();
     setVisible(false);
-    setTimeout(() => setRender(false), 300);
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion) {
+      setRender(false);
+      return;
+    }
+    // Unmount once the exit transition (EXIT_MS) has finished.
+    hideTimer.current = setTimeout(() => {
+      hideTimer.current = null;
+      setRender(false);
+    }, EXIT_MS);
   };
 
   const save = (embeds: boolean) => {
@@ -185,18 +242,26 @@ const CookiePanel = (props: CookiePanelProps) => {
     hide();
   };
 
+  // Closing with the X records a choice too; otherwise the banner returns on
+  // the next page. It keeps a choice already stored (reopened from the
+  // footer) and falls back to necessary only.
+  const dismiss = () => save(readCookiePreferences()?.embeds ?? false);
+
   if (!render) return null;
 
   const IconEl = icon === "shield" ? Shield : icon === "info" ? Info : Cookie;
 
   return (
     <div
+      ref={panelRef}
       role="dialog"
       aria-live="polite"
-      aria-label="Cookie consent"
+      aria-label={t("dialogLabel")}
+      aria-hidden={visible ? undefined : true}
       className={cn(
         "fixed inset-x-4 bottom-4 sm:inset-x-auto sm:right-6 sm:bottom-6",
         "z-50 sm:w-[380px]",
+        !visible && "pointer-events-none",
         careerMode,
       )}
     >
@@ -204,17 +269,18 @@ const CookiePanel = (props: CookiePanelProps) => {
         className={cn(
           "relative overflow-hidden rounded-[20px] border border-border bg-card p-6 shadow-[0_24px_70px_-20px_rgba(15,23,20,0.25)] dark:shadow-[0_24px_70px_-20px_rgba(0,0,0,0.6)]",
           "flex flex-col",
-          visible
-            ? "animate-in fade-in slide-in-from-bottom-3 duration-300 ease-out"
-            : "animate-out fade-out slide-out-to-bottom-3 duration-200 ease-in",
+          // A transition (not a keyframe animation) so the closed state holds
+          // until unmount instead of snapping back to full opacity.
+          "transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none",
+          visible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
           className,
         )}
       >
         <button
           type="button"
-          onClick={hide}
+          onClick={dismiss}
           className="absolute right-4 top-4 inline-flex size-7 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          aria-label="Close"
+          aria-label={t("close")}
         >
           <X className="size-4" strokeWidth={2} aria-hidden="true" />
         </button>
@@ -230,21 +296,25 @@ const CookiePanel = (props: CookiePanelProps) => {
         </div>
 
         <p className="mt-2 text-[13.5px] leading-relaxed text-muted-foreground">
-          {message}{" "}
-          <a
-            href={cookieHref}
-            className="font-medium text-foreground underline decoration-border underline-offset-2 transition-colors hover:text-foreground/80"
-          >
-            Cookie Policy
-          </a>{" "}
-          and{" "}
-          <a
-            href={privacyHref}
-            className="font-medium text-foreground underline decoration-border underline-offset-2 transition-colors hover:text-foreground/80"
-          >
-            Privacy Policy
-          </a>
-          .
+          {t.rich("policyLinks", {
+            message,
+            cookiePolicy: (chunks) => (
+              <a
+                href={cookieHref}
+                className="font-medium text-foreground underline decoration-border underline-offset-2 transition-colors hover:text-foreground/80"
+              >
+                {chunks}
+              </a>
+            ),
+            privacyPolicy: (chunks) => (
+              <a
+                href={privacyHref}
+                className="font-medium text-foreground underline decoration-border underline-offset-2 transition-colors hover:text-foreground/80"
+              >
+                {chunks}
+              </a>
+            ),
+          })}
         </p>
 
         <div
@@ -257,15 +327,15 @@ const CookiePanel = (props: CookiePanelProps) => {
             className="mt-1 flex flex-col divide-y divide-border border-t border-border"
           >
             <PrefRow
-              label="Strictly necessary"
-              desc="Session when you sign in, and storing this choice. Always on."
+              label={t("strictlyNecessary")}
+              desc={t("strictlyNecessaryDescription")}
               locked
               checked
               onToggle={() => {}}
             />
             <PrefRow
-              label="Embedded content"
-              desc="Videos, maps, and other third-party embeds this organization adds."
+              label={t("embeddedContent")}
+              desc={t("embeddedContentDescription")}
               checked={prefs.embeds}
               onToggle={() => setPrefs((current) => ({ ...current, embeds: !current.embeds }))}
             />
@@ -311,10 +381,10 @@ const CookiePanel = (props: CookiePanelProps) => {
             onClick={() => save(prefs.embeds)}
             className={cn(
               primaryButtonClass,
-              "mt-2 w-full animate-in fade-in slide-in-from-top-1 duration-200",
+              "mt-2 w-full animate-in fade-in slide-in-from-top-1 duration-200 motion-reduce:animate-none",
             )}
           >
-            Save preferences
+            {t("savePreferences")}
           </button>
         )}
       </div>

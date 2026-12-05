@@ -44,6 +44,8 @@ export const NOTIFICATION_TYPE_CONFIG: Record<
   "interview.canceled": { icon: "solar:calendar-mark-minimalistic-bold", ...TONE_CLASSES.danger },
   "interview.completed": { icon: "solar:calendar-check-read-bold", ...TONE_CLASSES.success },
   "interview.rescheduled": { icon: "solar:calendar-restart-bold", ...TONE_CLASSES.warning },
+  "interview.feedback_due": { icon: "solar:clipboard-check-bold", ...TONE_CLASSES.warning },
+  "interview.reschedule_requested": { icon: "solar:calendar-restart-bold", ...TONE_CLASSES.warning },
 
   // Jobs
   "job.published": { icon: "solar:briefcase-bold", ...TONE_CLASSES.success },
@@ -56,6 +58,12 @@ export const NOTIFICATION_TYPE_CONFIG: Record<
   "offer.accepted": { icon: "solar:document-check-bold", ...TONE_CLASSES.success },
   "offer.declined": { icon: "solar:document-close-bold", ...TONE_CLASSES.danger },
   "offer.withdrawn": { icon: "solar:document-delete-bold", ...TONE_CLASSES.warning },
+  "offer.expired": { icon: "solar:document-delete-bold", ...TONE_CLASSES.warning },
+  "offer.expiring": { icon: "solar:document-send-bold", ...TONE_CLASSES.warning },
+  "offer.signature_not_applied": { icon: "solar:document-close-bold", ...TONE_CLASSES.danger },
+  "offer.approval_requested": { icon: "solar:document-send-bold", ...TONE_CLASSES.info },
+  "offer.approval_approved": { icon: "solar:document-check-bold", ...TONE_CLASSES.success },
+  "offer.approval_rejected": { icon: "solar:document-close-bold", ...TONE_CLASSES.danger },
 };
 
 const DEFAULT_CONFIG = {

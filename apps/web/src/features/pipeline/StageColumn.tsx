@@ -5,7 +5,9 @@ import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
+import { useTranslations } from "next-intl";
 import { BellIcon, BellSlashIcon } from "@/components/ui/icons/phosphor";
+import type { PipelineOrigin } from "@/features/candidates/origin";
 import { CandidateCard } from "@/features/pipeline/CandidateCard";
 import type {
   PipelineApplication,
@@ -20,6 +22,7 @@ import {
 import type { StageKind } from "@harly/db/stage-kind";
 
 import { isTerminalStage, kindOf, stageDisplayName } from "@/lib/stage-visuals";
+import { stageLabel } from "@/features/pipeline/stage-label";
 import { cn } from "@/lib/utils";
 
 type StageColumnProps = {
@@ -38,6 +41,10 @@ type StageColumnProps = {
   index: number;
   total: number;
   onSelect: (applicationId: string, selected: boolean) => void;
+  /** Select every card of the column (after filters). */
+  onSelectColumn: (stageId: string) => void;
+  /** Origin for the profiles opened from this column's cards. */
+  cardOrigin?: PipelineOrigin;
   onToggleStageEmail: (stageId: string, enabled: boolean) => void;
   onShowMore: (stageId: string) => void;
 };
@@ -81,6 +88,8 @@ export function StageColumn({
   index,
   total,
   onSelect,
+  onSelectColumn,
+  cardOrigin,
   onToggleStageEmail,
   onShowMore,
 }: StageColumnProps) {
@@ -91,12 +100,14 @@ export function StageColumn({
   const emailOn = stage.emailConfig.candidateUpdatesEnabled;
   const kind = kindOf(stage);
   const terminal = isTerminalStage(stage);
-  const displayName = stageDisplayName(stage);
+  const t = useTranslations("features.pipeline.StageColumn");
+  const tStages = useTranslations("labels.pipeline.stages");
+  const displayName = stageLabel(stageDisplayName(stage), tStages);
 
   return (
     <section
       ref={setNodeRef}
-      aria-label={`${displayName}, ${totalCount} candidate${totalCount === 1 ? "" : "s"}`}
+      aria-label={t("columnLabel", { name: displayName, count: totalCount })}
       className={cn(
         // The column is a region of paper, not a bordered grey box. Depth is
         // luminance: paper column on the snow stage, and the drop target lights
@@ -141,7 +152,7 @@ export function StageColumn({
           */}
           <DropdownMenu>
             <DropdownMenuTrigger
-              aria-label={`${displayName} settings`}
+              aria-label={t("stageSettings", { name: displayName })}
               className="flex size-6 shrink-0 items-center justify-center rounded-full text-quiet-mist opacity-0 transition-opacity hover:text-near-ink focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring group-hover/board:opacity-100 data-[state=open]:opacity-100"
             >
               <svg
@@ -161,6 +172,13 @@ export function StageColumn({
             <DropdownMenuContent align="end" className="min-w-56">
               <DropdownMenuItem
                 className="gap-2.5"
+                disabled={totalCount === 0}
+                onSelect={() => onSelectColumn(stage.id)}
+              >
+                {t("selectColumn")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="gap-2.5"
                 onClick={() => onToggleStageEmail(stage.id, !emailOn)}
               >
                 {emailOn ? (
@@ -169,8 +187,8 @@ export function StageColumn({
                   <BellIcon className="size-4 text-soft-ink" />
                 )}
                 {emailOn
-                  ? "Stop emailing candidates here"
-                  : "Email candidates who reach here"}
+                  ? t("stopEmailing")
+                  : t("emailWhenReached")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -189,16 +207,17 @@ export function StageColumn({
               selected={selectedIds.has(application.id)}
               pending={pendingIds.has(application.id)}
               onSelect={onSelect}
+              origin={cardOrigin}
             />
           ))}
           {remainingCount > 0 ? (
             <button
               type="button"
               onClick={() => onShowMore(stage.id)}
-              aria-label={`Show ${revealCount} more of ${remainingCount} hidden candidates in ${displayName}`}
+              aria-label={t("showMoreHidden", { count: revealCount, remaining: remainingCount, name: displayName })}
               className="font-chrome rounded-[var(--radius-md)] px-2 py-2 text-center text-[12px] text-soft-ink transition-colors hover:bg-row-wash hover:text-near-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
             >
-              Show {revealCount} more
+              {t("showMore", { count: revealCount })}
             </button>
           ) : null}
           {totalCount === 0 ? (
@@ -214,7 +233,7 @@ export function StageColumn({
               )}
             >
               <span className="font-chrome text-[11px]">
-                {isOver ? "Drop to move here" : "Empty"}
+                {isOver ? t("dropToMove") : t("empty")}
               </span>
             </div>
           ) : null}

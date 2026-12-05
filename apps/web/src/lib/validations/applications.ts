@@ -6,95 +6,151 @@ import type {
   JobApplicationQuestion,
 } from "@/features/jobs/config";
 import { isFieldEnabled, isFieldRequired } from "@/features/jobs/config";
+import { translatorFor } from "@/i18n/translator";
 import {
   allowedResumeContentTypes,
   maxResumeFileSize,
 } from "@/lib/storage-validation";
 
-const optionalText = z.preprocess(
-  (value) => {
-    if (typeof value !== "string") {
-      return undefined;
-    }
-
-    const trimmed = value.trim();
-    return trimmed.length > 0 ? trimmed : undefined;
-  },
-  z.string().optional(),
+/**
+ * Validation messages. Callers pass the translator for the career site's
+ * language (the request language on career pages, the workspace's career
+ * language in the public API); English is the default.
+ */
+export type ValidationTranslate = (
+  key: string,
+  values?: Record<string, string | number | Date>,
+) => string;
+const englishMessages: ValidationTranslate = translatorFor(
+  "en",
+  "server.applications.validation",
 );
 
-const optionalHttpsUrl = z.preprocess(
-  (value) => {
-    if (typeof value !== "string") {
-      return undefined;
-    }
+/** Upper bounds for anonymous free-text input (public form and public API). */
+export const APPLICATION_TEXT_LIMITS = {
+  name: 100,
+  headline: 200,
+  phone: 40,
+  address: 300,
+  email: 254,
+  shortText: 300,
+  coverLetter: 10_000,
+  description: 10_000,
+  answer: 10_000,
+  maxAnswers: 100,
+  maxAnswerKeyLength: 100,
+} as const;
 
-    const trimmed = value.trim();
-    return trimmed.length > 0 ? trimmed : undefined;
-  },
-  z
-    .string()
-    .url("Enter a valid URL.")
-    .refine(
-      (value) => value.startsWith("https://"),
-      "URL must start with https://",
-    )
-    .optional(),
-);
+function optionalTextMax(max: number) {
+  return z.preprocess(
+    (value) => {
+      if (typeof value !== "string") {
+        return undefined;
+      }
 
-const requiredResumeUrlSchema = z
-  .string()
-  .trim()
-  .min(1, "Resume is required.")
-  .refine(
-    (value) =>
-      value.startsWith("/uploads/") ||
-      value.startsWith("/api/storage/file?key=") ||
-      URL.canParse(value),
-    "Resume upload is invalid.",
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : undefined;
+    },
+    z.string().max(max).optional(),
   );
+}
 
-const optionalResumeUrlSchema = z.preprocess(
-  (value) => (typeof value === "string" && value.trim() ? value : undefined),
-  requiredResumeUrlSchema.optional(),
-);
+const optionalText = optionalTextMax(APPLICATION_TEXT_LIMITS.shortText);
+const optionalLongText = optionalTextMax(APPLICATION_TEXT_LIMITS.description);
 
-const optionalDateString = z.preprocess(
-  (value) => {
-    if (typeof value !== "string") {
-      return undefined;
-    }
-    const trimmed = value.trim();
-    return trimmed.length > 0 ? trimmed : undefined;
-  },
-  z.string().regex(/^\d{4}(?:-\d{2}){0,2}$/, "Enter a valid date.").optional(),
-);
+function createOptionalHttpsUrl(t: ValidationTranslate) {
+  return z.preprocess(
+    (value) => {
+      if (typeof value !== "string") {
+        return undefined;
+      }
 
-export const candidateEducationEntrySchema = z.object({
-  id: z.string().trim().min(1),
-  school: z.string().trim().min(1, "School is required."),
-  degree: optionalText,
-  field: optionalText,
-  startDate: optionalDateString,
-  endDate: optionalDateString,
-  description: optionalText,
-});
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : undefined;
+    },
+    z
+      .string()
+      .url(t("urlInvalid"))
+      .refine(
+        (value) => value.startsWith("https://"),
+        t("urlNotHttps"),
+      )
+      .optional(),
+  );
+}
 
-export const candidateExperienceEntrySchema = z
-  .object({
+function createRequiredResumeUrlSchema(t: ValidationTranslate) {
+  return z
+    .string()
+    .trim()
+    .min(1, t("resumeRequired"))
+    .refine(
+      (value) =>
+        value.startsWith("/uploads/") ||
+        value.startsWith("/api/storage/file?key=") ||
+        URL.canParse(value),
+      t("resumeInvalid"),
+    );
+}
+
+function createOptionalResumeUrlSchema(t: ValidationTranslate) {
+  return z.preprocess(
+    (value) => (typeof value === "string" && value.trim() ? value : undefined),
+    createRequiredResumeUrlSchema(t).optional(),
+  );
+}
+
+function createOptionalDateString(t: ValidationTranslate) {
+  return z.preprocess(
+    (value) => {
+      if (typeof value !== "string") {
+        return undefined;
+      }
+      const trimmed = value.trim();
+      return trimmed.length > 0 ? trimmed : undefined;
+    },
+    z.string().regex(/^\d{4}(?:-\d{2}){0,2}$/, t("dateInvalid")).optional(),
+  );
+}
+
+export function createCandidateEducationEntrySchema(
+  t: ValidationTranslate = englishMessages,
+) {
+  return z.object({
     id: z.string().trim().min(1),
-    company: z.string().trim().min(1, "Company is required."),
-    title: z.string().trim().min(1, "Job title is required."),
-    startDate: optionalDateString,
-    endDate: optionalDateString,
-    current: z.boolean().optional(),
-    location: optionalText,
-    description: optionalText,
-  })
-  .transform((value) => ({
-    ...value,
-    endDate: value.current ? undefined : value.endDate,
-  }));
+    school: z.string().trim().min(1, t("schoolRequired")).max(300),
+    degree: optionalText,
+    field: optionalText,
+    startDate: createOptionalDateString(t),
+    endDate: createOptionalDateString(t),
+    description: optionalLongText,
+  });
+}
+
+export function createCandidateExperienceEntrySchema(
+  t: ValidationTranslate = englishMessages,
+) {
+  return z
+    .object({
+      id: z.string().trim().min(1),
+      company: z.string().trim().min(1, t("companyRequired")).max(300),
+      title: z.string().trim().min(1, t("jobTitleRequired")).max(300),
+      startDate: createOptionalDateString(t),
+      endDate: createOptionalDateString(t),
+      current: z.boolean().optional(),
+      location: optionalText,
+      description: optionalLongText,
+    })
+    .transform((value) => ({
+      ...value,
+      endDate: value.current ? undefined : value.endDate,
+    }));
+}
+
+export const candidateEducationEntrySchema =
+  createCandidateEducationEntrySchema();
+export const candidateExperienceEntrySchema =
+  createCandidateExperienceEntrySchema();
 
 export type CandidateEducationEntryInput = z.infer<
   typeof candidateEducationEntrySchema
@@ -103,7 +159,11 @@ export type CandidateExperienceEntryInput = z.infer<
   typeof candidateExperienceEntrySchema
 >;
 
-function createResumeFieldsSchema(enabled: boolean, required: boolean) {
+function createResumeFieldsSchema(
+  enabled: boolean,
+  required: boolean,
+  t: ValidationTranslate,
+) {
   if (!enabled) {
     return {
       resumeUrl: z.any().optional().transform(() => undefined),
@@ -116,20 +176,20 @@ function createResumeFieldsSchema(enabled: boolean, required: boolean) {
 
   if (required) {
     return {
-      resumeUrl: requiredResumeUrlSchema,
-      resumeKey: z.string().trim().min(1, "Resume upload is invalid."),
-      resumeFileName: z.string().trim().min(1, "Resume filename is required."),
+      resumeUrl: createRequiredResumeUrlSchema(t),
+      resumeKey: z.string().trim().min(1, t("resumeInvalid")),
+      resumeFileName: z.string().trim().min(1, t("resumeFilenameRequired")),
       resumeFileType: z.enum(allowedResumeContentTypes),
       resumeFileSize: z.coerce
         .number()
         .int()
-        .positive("Resume is required.")
-        .max(maxResumeFileSize, "Resume must be 10MB or smaller."),
+        .positive(t("resumeRequired"))
+        .max(maxResumeFileSize, t("resumeTooLarge")),
     };
   }
 
   return {
-    resumeUrl: optionalResumeUrlSchema,
+    resumeUrl: createOptionalResumeUrlSchema(t),
     resumeKey: optionalText,
     resumeFileName: optionalText,
     resumeFileType: z.preprocess(
@@ -142,36 +202,45 @@ function createResumeFieldsSchema(enabled: boolean, required: boolean) {
         .number()
         .int()
         .positive()
-        .max(maxResumeFileSize, "Resume must be 10MB or smaller.")
+        .max(maxResumeFileSize, t("resumeTooLarge"))
         .optional(),
     ),
   };
 }
 
-function optionalOrRequiredText(required: boolean, message: string) {
+function optionalOrRequiredText(
+  required: boolean,
+  message: string,
+  max: number = APPLICATION_TEXT_LIMITS.shortText,
+) {
   return required
-    ? z.string().trim().min(1, message)
-    : optionalText;
+    ? z.string().trim().min(1, message).max(max)
+    : optionalTextMax(max);
 }
 
-function optionalOrRequiredHttpsUrl(required: boolean, message: string) {
+function optionalOrRequiredHttpsUrl(
+  required: boolean,
+  message: string,
+  t: ValidationTranslate,
+) {
   return required
     ? z
         .string()
         .trim()
         .min(1, message)
-        .url("Enter a valid URL.")
-        .refine((value) => value.startsWith("https://"), "URL must start with https://")
-    : optionalHttpsUrl;
+        .url(t("urlInvalid"))
+        .refine((value) => value.startsWith("https://"), t("urlNotHttps"))
+    : createOptionalHttpsUrl(t);
 }
 
 function textFieldForConfig(
   enabled: boolean,
   required: boolean,
   message: string,
+  max: number = APPLICATION_TEXT_LIMITS.shortText,
 ) {
   return enabled
-    ? optionalOrRequiredText(required, message)
+    ? optionalOrRequiredText(required, message, max)
     : z.any().optional().transform(() => undefined);
 }
 
@@ -179,9 +248,10 @@ function httpsUrlFieldForConfig(
   enabled: boolean,
   required: boolean,
   message: string,
+  t: ValidationTranslate,
 ) {
   return enabled
-    ? optionalOrRequiredHttpsUrl(required, message)
+    ? optionalOrRequiredHttpsUrl(required, message, t)
     : z.any().optional().transform(() => undefined);
 }
 
@@ -203,6 +273,7 @@ function collectionFieldForConfig<T extends z.ZodTypeAny>(
 
 export function createApplicationFormSchema(
   applicationConfig: JobApplicationConfig,
+  t: ValidationTranslate = englishMessages,
 ) {
   const personal = applicationConfig.sections.personal;
   const profile = applicationConfig.sections.profile;
@@ -211,75 +282,103 @@ export function createApplicationFormSchema(
   const experienceVisibility = profile.experience?.visibility ?? "optional";
 
   return z.object({
-    firstName: z.string().trim().min(1, "First name is required."),
-    lastName: z.string().trim().min(1, "Last name is required."),
+    firstName: z
+      .string()
+      .trim()
+      .min(1, t("firstNameRequired"))
+      .max(APPLICATION_TEXT_LIMITS.name),
+    lastName: z
+      .string()
+      .trim()
+      .min(1, t("lastNameRequired"))
+      .max(APPLICATION_TEXT_LIMITS.name),
     email: z
       .string()
       .trim()
-      .email("Enter a valid email address.")
+      .max(APPLICATION_TEXT_LIMITS.email)
+      .email(t("emailInvalid"))
       .transform((value) => value.toLowerCase()),
     phone: textFieldForConfig(
       isFieldEnabled(personal.phone),
       isFieldRequired(personal.phone),
-      "Phone is required.",
+      t("phoneRequired"),
+      APPLICATION_TEXT_LIMITS.phone,
     ),
     address: textFieldForConfig(
       isFieldEnabled(personal.address),
       isFieldRequired(personal.address),
-      "Address is required.",
+      t("addressRequired"),
+      APPLICATION_TEXT_LIMITS.address,
     ),
     // Legacy client compatibility: older custom forms still submit `location`.
     // A disabled address field must not be accepted through the legacy alias.
     location: textFieldForConfig(
       isFieldEnabled(personal.address),
       false,
-      "Address is required.",
+      t("addressRequired"),
+      APPLICATION_TEXT_LIMITS.address,
     ),
     headline: textFieldForConfig(
       isFieldEnabled(personal.headline),
       isFieldRequired(personal.headline),
-      "Headline is required.",
+      t("headlineRequired"),
+      APPLICATION_TEXT_LIMITS.headline,
     ),
     photoUrl: httpsUrlFieldForConfig(
       isFieldEnabled(personal.photo),
       isFieldRequired(personal.photo),
-      "Photo is required.",
+      t("photoRequired"),
+      t,
     ),
     linkedinUrl: httpsUrlFieldForConfig(
       isFieldEnabled(profile.linkedinUrl),
       isFieldRequired(profile.linkedinUrl),
-      "LinkedIn is required.",
+      t("linkedinRequired"),
+      t,
     ),
     githubUrl: httpsUrlFieldForConfig(
       isFieldEnabled(profile.githubUrl),
       isFieldRequired(profile.githubUrl),
-      "GitHub is required.",
+      t("githubRequired"),
+      t,
     ),
     websiteUrl: httpsUrlFieldForConfig(
       isFieldEnabled(profile.websiteUrl),
       isFieldRequired(profile.websiteUrl),
-      "Website is required.",
+      t("websiteRequired"),
+      t,
     ),
     coverLetter: textFieldForConfig(
       isFieldEnabled(details.coverLetter),
       isFieldRequired(details.coverLetter),
-      "Cover letter is required.",
+      t("coverLetterRequired"),
+      APPLICATION_TEXT_LIMITS.coverLetter,
     ),
     educationEntries: collectionFieldForConfig(
       educationVisibility,
-      candidateEducationEntrySchema,
-      "Add at least one education entry.",
+      createCandidateEducationEntrySchema(t),
+      t("educationRequired"),
     ),
     experienceEntries: collectionFieldForConfig(
       experienceVisibility,
-      candidateExperienceEntrySchema,
-      "Add at least one experience entry.",
+      createCandidateExperienceEntrySchema(t),
+      t("experienceRequired"),
     ),
     ...createResumeFieldsSchema(
       isFieldEnabled(profile.resume),
       isFieldRequired(profile.resume),
+      t,
     ),
-    questionAnswers: z.record(z.string(), z.string().max(10_000)).default({}),
+    questionAnswers: z
+      .record(
+        z.string().max(APPLICATION_TEXT_LIMITS.maxAnswerKeyLength),
+        z.string().max(APPLICATION_TEXT_LIMITS.answer),
+      )
+      .refine(
+        (value) => Object.keys(value).length <= APPLICATION_TEXT_LIMITS.maxAnswers,
+        { message: "Too many answers." },
+      )
+      .default({}),
     // Derived from the parsed resume; previously stripped by the schema.
     skills: z.preprocess(
       (value) =>
@@ -360,6 +459,7 @@ export type ApplicationFormValues = {
 export function validateApplicationQuestionAnswers(
   answers: Record<string, string>,
   questions: readonly JobApplicationQuestion[],
+  t: ValidationTranslate = englishMessages,
 ) {
   const errors: Record<string, string[]> = {};
 
@@ -371,12 +471,12 @@ export function validateApplicationQuestionAnswers(
     const value = answers[question.id]?.trim() ?? "";
 
     if (question.required && value.length === 0) {
-      errors[question.id] = ["This question is required."];
+      errors[question.id] = [t("questionRequired")];
       continue;
     }
 
     if (question.type === "consent" && question.required && value !== "agree") {
-      errors[question.id] = ["You must agree to continue with your application."];
+      errors[question.id] = [t("consentRequired")];
       continue;
     }
 
@@ -385,9 +485,7 @@ export function validateApplicationQuestionAnswers(
       value.length > 0 &&
       value.length < question.minLength
     ) {
-      errors[question.id] = [
-        `Enter at least ${question.minLength} characters.`,
-      ];
+      errors[question.id] = [t("minLength", { min: question.minLength })];
       continue;
     }
 
@@ -397,7 +495,7 @@ export function validateApplicationQuestionAnswers(
       question.options &&
       !question.options.includes(value)
     ) {
-      errors[question.id] = ["Select a valid option."];
+      errors[question.id] = [t("optionInvalid")];
     }
 
     if (question.type === "url" && value.length > 0) {
@@ -405,10 +503,10 @@ export function validateApplicationQuestionAnswers(
         const url = new URL(value);
 
         if (url.protocol !== "https:") {
-          errors[question.id] = ["URL must start with https://"];
+          errors[question.id] = [t("urlNotHttps")];
         }
       } catch {
-        errors[question.id] = ["Enter a valid URL."];
+        errors[question.id] = [t("urlInvalid")];
       }
     }
   }

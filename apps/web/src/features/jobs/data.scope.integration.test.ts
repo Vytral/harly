@@ -104,11 +104,11 @@ describe.skipIf(!runPipelineIntegration)("job lists: role scope (database)", () 
   });
 
   it("offers only departments of in-scope jobs in the department picker", async () => {
-    // Trashed jobs still count here, as before: Engineering is trashed but in scope.
+    // Trashed jobs no longer contribute: Engineering only exists on a trashed job.
     actAs(fx.roleKeys.scoped);
-    expect(await listWorkspaceDepartments()).toEqual(["Engineering", "Sales"]);
+    expect(await listWorkspaceDepartments()).toEqual(["Sales"]);
     actAs(fx.roleKeys.full);
-    expect(await listWorkspaceDepartments()).toEqual(["Engineering", "Legal", "Sales"]);
+    expect(await listWorkspaceDepartments()).toEqual(["Legal", "Sales"]);
   });
 
   it("lists only in-scope trashed jobs", async () => {

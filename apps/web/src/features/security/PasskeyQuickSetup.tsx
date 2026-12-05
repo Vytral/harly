@@ -2,14 +2,15 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { startRegistration } from "@simplewebauthn/browser";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
-  FingerPrintDuotoneIcon,
-  SpinnerIcon,
   CheckIcon,
-} from "@/components/ui/icons/phosphor";
+  FingerprintIcon,
+  LoaderCircleIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -19,6 +20,7 @@ import { Button } from "@/components/ui/button";
  */
 export function PasskeyQuickSetup() {
   const router = useRouter();
+  const t = useTranslations("features.security.passkeyQuickSetup");
   const [done, setDone] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -26,7 +28,7 @@ export function PasskeyQuickSetup() {
     startTransition(async () => {
       try {
         const optRes = await fetch("/api/passkey/register");
-        if (!optRes.ok) throw new Error("Failed to start passkey setup");
+        if (!optRes.ok) throw new Error(t("errors.startFailed"));
         const { challengeId, ...options } = await optRes.json();
 
         const attestation = await startRegistration({ optionsJSON: options });
@@ -38,25 +40,25 @@ export function PasskeyQuickSetup() {
         });
         if (!verRes.ok) {
           const err = await verRes.json();
-          throw new Error(err.error ?? "Passkey setup failed");
+          throw new Error(err.error ?? t("errors.setupFailed"));
         }
 
-        toast.success("Passkey registered");
+        toast.success(t("toasts.registered"));
         setDone(true);
         router.refresh();
       } catch (err: unknown) {
         // User dismissed the browser dialog , not an error.
         if (err instanceof Error && err.name === "NotAllowedError") return;
-        toast.error(err instanceof Error ? err.message : "Passkey setup failed");
+        toast.error(err instanceof Error ? err.message : t("errors.setupFailed"));
       }
     });
   }
 
   if (done) {
     return (
-      <div className="flex items-center gap-2.5 rounded-xl border border-pine/20 bg-sage/30 px-4 py-3">
-        <CheckIcon className="size-4 text-pine" />
-        <p className="text-sm font-medium text-foreground">Passkey added.</p>
+      <div className="flex items-center gap-2.5 rounded-xl border border-near-ink/20 bg-sage-wash/30 px-4 py-3">
+        <CheckIcon className="size-4 text-near-ink" />
+        <p className="text-sm font-medium text-foreground">{t("added")}</p>
       </div>
     );
   }
@@ -64,14 +66,13 @@ export function PasskeyQuickSetup() {
   return (
     <div className="flex items-center justify-between gap-4 rounded-xl border bg-card px-4 py-3.5">
       <span className="flex items-start gap-3">
-        <FingerPrintDuotoneIcon className="mt-0.5 size-5 text-pine" />
+        <FingerprintIcon className="mt-0.5 size-5 text-near-ink" />
         <span>
           <span className="block text-sm font-medium text-foreground">
-            Set up a passkey
+            {t("title")}
           </span>
           <span className="mt-0.5 block text-xs text-muted-foreground">
-            Sign in with your fingerprint, face, or security key , no password
-            needed.
+            {t("description")}
           </span>
         </span>
       </span>
@@ -83,11 +84,11 @@ export function PasskeyQuickSetup() {
         disabled={isPending}
       >
         {isPending ? (
-          <SpinnerIcon className="mr-1.5 size-3.5" />
+          <LoaderCircleIcon className="mr-1.5 size-3.5 animate-spin" />
         ) : (
-          <FingerPrintDuotoneIcon className="mr-1.5 size-3.5" />
+          <FingerprintIcon className="mr-1.5 size-3.5" />
         )}
-        Add passkey
+        {t("addPasskey")}
       </Button>
     </div>
   );

@@ -24,5 +24,9 @@ export function buildQuestionAnswerRows({
     applicationId,
     questionId: question.dbId,
     answer: answers[question.id]?.trim() ?? "",
+    // The wording the candidate saw. Editing the job's questions later must not
+    // rewrite what past candidates were asked.
+    questionLabel: question.label,
+    questionType: question.type,
   }));
 }

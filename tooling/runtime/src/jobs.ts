@@ -54,20 +54,44 @@ export const baseJobs: Job[] = [
     intervalMs: 60_000,
   },
   {
+    // 24 hour interview reminders, feedback requests and overdue-feedback
+    // nudges. Each step claims its rows first, so a slow run never repeats one.
+    name: "interview-reminders",
+    path: "/api/cron/interview-reminders",
+    intervalMs: 5 * 60_000,
+    timeoutMs: 120_000,
+  },
+  {
     name: "evaluation-jobs",
     path: "/api/cron/evaluation-jobs",
     intervalMs: 60_000,
   },
   { name: "mailbox-sync", path: "/api/cron/mailbox-sync", intervalMs: 120_000 },
   {
+    name: "offer-deadlines",
+    path: "/api/cron/offer-deadlines",
+    intervalMs: 5 * 60_000,
+  },
+  {
     name: "document-expiry",
     path: "/api/cron/document-expiry",
     intervalMs: 60_000,
   },
   {
+    name: "job-expiry",
+    path: "/api/cron/job-expiry",
+    intervalMs: 15 * 60_000,
+  },
+  {
     name: "retention-enforcement",
     path: "/api/cron/retention-enforcement",
     intervalMs: 60_000,
+  },
+  {
+    // In-app reminder when a task becomes due; idempotent per task and due date.
+    name: "task-reminders",
+    path: "/api/cron/task-reminders",
+    intervalMs: 15 * 60_000,
   },
   {
     name: "candidate-deletions",

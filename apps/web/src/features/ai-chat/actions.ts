@@ -1,11 +1,15 @@
 "use server";
 
 import { and, eq, isNull } from "drizzle-orm";
+import { getTranslations } from "@/i18n/server";
 
 import { aiConversations, candidates, db } from "@harly/db";
 
 import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
-import { getCurrentPermissions } from "@/features/workspaces/permissions-server";
+import {
+  getCurrentPermissions,
+  requireCandidatePermission,
+} from "@/features/workspaces/permissions-server";
 import { searchWorkspace } from "@/features/search/data";
 import {
   getConversationMessages,
@@ -42,6 +46,13 @@ export async function getCandidateContextAction(candidateId: string): Promise<{
   const context = await getWorkspaceContextOrNull();
   if (!context) return null;
   if (!(await canViewCandidates())) return null;
+  // Role scope: a restricted member only resolves candidates they can open.
+  // Out-of-scope and unknown ids both return null.
+  try {
+    await requireCandidatePermission("candidates:view", candidateId);
+  } catch {
+    return null;
+  }
 
   const [candidate] = await db
     .select({
@@ -99,7 +110,10 @@ export async function deleteConversationAction(
   conversationId: string,
 ): Promise<{ success: boolean; error?: string }> {
   const context = await getWorkspaceContextOrNull();
-  if (!context) return { success: false, error: "Not signed in." };
+  if (!context) {
+    const t = await getTranslations("server.aiChat.actions");
+    return { success: false, error: t("notSignedIn") };
+  }
 
   await db
     .delete(aiConversations)
@@ -120,10 +134,16 @@ export async function renameConversationAction(
   title: string,
 ): Promise<{ success: boolean; error?: string }> {
   const context = await getWorkspaceContextOrNull();
-  if (!context) return { success: false, error: "Not signed in." };
+  if (!context) {
+    const t = await getTranslations("server.aiChat.actions");
+    return { success: false, error: t("notSignedIn") };
+  }
 
   const trimmed = title.trim().slice(0, 120);
-  if (!trimmed) return { success: false, error: "Title is required." };
+  if (!trimmed) {
+    const t = await getTranslations("server.tasks.actions");
+    return { success: false, error: t("titleRequired") };
+  }
 
   await db
     .update(aiConversations)

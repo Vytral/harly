@@ -83,7 +83,7 @@ export const HARLY_PRODUCT_KNOWLEDGE: readonly HarlyKnowledgeEntry[] = [
       "job posting",
     ],
     content:
-      "Each workspace can publish a canonical public board at /board/<workspace-slug>. Career pages support discovery and SEO metadata, public job pages, structured JobPosting data, and embeddable job widgets. A job's current public visibility and URL must always come from live workspace data, not this documentation.",
+      "The workspace served at the site root publishes its career site at / with jobs at /jobs/<job-slug> and applications at /apply/<job-slug>; other workspaces on the same install publish theirs at /board/<workspace-slug>, and old /board links of the root workspace redirect permanently to the root. Career pages support discovery and SEO metadata, public job pages, structured JobPosting data, and embeddable job widgets. A job's current public visibility and URL must always come from live workspace data, not this documentation.",
   },
   {
     id: "harly-candidate-intelligence",

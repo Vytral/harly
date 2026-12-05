@@ -1,16 +1,17 @@
 import { ApiError } from "@harly/api";
 
-import { decideOfferForApi, serializeOffer } from "@/features/offers/service";
+import { decideOfferForApi, serializeOfferWithApproval } from "@/features/offers/service";
 import { resolveWorkspaceActorUserId } from "@/server/api/actor";
 import { buildRouteHandler } from "@/server/api/contracts";
 import { decideOfferContract } from "@/server/api/contracts/offers";
 import { apiOk, withApi } from "@/server/api/respond";
+import { offerDecisionSchema } from "@/server/api/schemas";
 
 export const runtime = "nodejs";
 
 export const POST = withApi(
   buildRouteHandler(decideOfferContract, async ({ params, body, auth }) => {
-    const decisionBody = body as { decision: "accepted" | "declined" };
+    const decisionBody = offerDecisionSchema.parse(body);
     const actorUserId = await resolveWorkspaceActorUserId(
       auth.workspaceId,
       auth.createdById,
@@ -26,8 +27,10 @@ export const POST = withApi(
       actorUserId,
       offerId: params.id,
       decision: decisionBody.decision,
+      declineReasonCode: decisionBody.declineReasonCode,
+      declineReason: decisionBody.declineReason,
     });
 
-    return apiOk(serializeOffer(offer));
+    return apiOk(await serializeOfferWithApproval(offer));
   }),
 );

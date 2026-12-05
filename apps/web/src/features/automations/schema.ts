@@ -28,6 +28,10 @@ export const WORKFLOW_EVENTS = [
   "application.status_changed",
   "application.hired",
   "application.rejected",
+  "application.withdrawn",
+  "offer.accepted",
+  "offer.declined",
+  "scorecard.submitted",
   "candidate.created",
   "candidate.updated",
   "interview.scheduled",
@@ -163,6 +167,25 @@ const conditionValueSchema = z.union([
   z.array(z.union([z.string(), z.number(), z.boolean()])),
 ]);
 
+export const MAX_REGEX_PATTERN_LENGTH = 200;
+export const MAX_REGEX_INPUT_LENGTH = 10_000;
+/** A quantified group that itself contains a quantifier, e.g. `(a+)+`. */
+const NESTED_QUANTIFIER = /(\([^)]*[+*][^)]*\))[+*{]/;
+
+/**
+ * Why an author-supplied regex is rejected (ReDoS guard), or null when it is
+ * acceptable. Shared by the save-time schema check and the evaluator.
+ */
+export function regexPatternProblem(pattern: string): string | null {
+  if (pattern.length > MAX_REGEX_PATTERN_LENGTH) {
+    return `Regex patterns are limited to ${MAX_REGEX_PATTERN_LENGTH} characters.`;
+  }
+  if (NESTED_QUANTIFIER.test(pattern)) {
+    return "Regex patterns with nested quantifiers (such as (a+)+) are not allowed.";
+  }
+  return null;
+}
+
 /**
  * Recursive condition tree. `leaf` compares a field to a value; `and`/`or`
  * combine children; `not` negates one child. An empty `and` = true, an empty
@@ -188,7 +211,12 @@ export const conditionSchema: z.ZodType<ConditionNode> = z.lazy(() =>
       type: z.literal("not"),
       child: conditionSchema,
     }),
-  ]),
+  ]).superRefine((node, ctx) => {
+    if (node.type === "leaf" && node.op === "regex" && typeof node.value === "string") {
+      const problem = regexPatternProblem(node.value);
+      if (problem) ctx.addIssue({ code: "custom", message: problem, path: ["value"] });
+    }
+  }),
 );
 
 export type LeafCondition = {

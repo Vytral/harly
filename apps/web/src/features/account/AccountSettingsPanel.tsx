@@ -4,29 +4,31 @@ import Link from "next/link";
 import type { Route } from "next";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import {
   AtSign,
-  CalendarDays,
+  Briefcase,
   Camera,
   CheckCircle2,
   Clock,
-  Copy,
   Eye,
   EyeOff,
   Globe,
-  Hash,
   Languages,
   LogOut,
+  Link2,
   LockKeyhole,
   MapPin,
   Mail,
+  MonitorSmartphone,
   PencilLine,
   Phone,
-  Sparkles,
+  Tag,
   UserRound,
   XCircle,
 } from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
+import { IconTile } from "@/components/ui/icon-tile";
 
 import { authClient, signOut } from "@/lib/auth-client";
 import { getImageFileValidationError } from "@/lib/storage-validation";
@@ -55,7 +57,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn, copyText } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { revokeMySessionAction, revokeOtherMySessionsAction, type SessionDevice } from "@/features/security/session-actions";
 
 const WEEKDAYS: (keyof WeeklyAvailability)[] = [
@@ -67,15 +69,6 @@ const WEEKDAYS: (keyof WeeklyAvailability)[] = [
   "saturday",
   "sunday",
 ];
-const DAY_LABELS: Record<keyof WeeklyAvailability, string> = {
-  monday: "Mon",
-  tuesday: "Tue",
-  wednesday: "Wed",
-  thursday: "Thu",
-  friday: "Fri",
-  saturday: "Sat",
-  sunday: "Sun",
-};
 
 function emptyWeek(): WeeklyAvailability {
   return {
@@ -90,7 +83,7 @@ function emptyWeek(): WeeklyAvailability {
 }
 
 /** "09:00-17:00, 18:00-19:00" -> TimeRange[]; throws on malformed input. */
-function parseDayRanges(text: string) {
+function parseDayRanges(text: string, t: Translator) {
   const trimmed = text.trim();
   if (!trimmed) return [];
   return trimmed.split(",").map((chunk) => {
@@ -102,7 +95,7 @@ function parseDayRanges(text: string) {
       !/^\d{2}:\d{2}$/.test(start ?? "") ||
       !/^\d{2}:\d{2}$/.test(end ?? "")
     ) {
-      throw new Error(`Invalid range "${chunk.trim()}". Use HH:mm-HH:mm.`);
+      throw new Error(t("invalidRange", { range: chunk.trim() }));
     }
     return { start, end };
   });
@@ -111,6 +104,8 @@ function parseDayRanges(text: string) {
 function formatDayRanges(ranges: { start: string; end: string }[]) {
   return ranges.map((r) => `${r.start}-${r.end}`).join(", ");
 }
+
+type Translator = ReturnType<typeof useTranslations>;
 
 type AccountUser = {
   id: string;
@@ -133,21 +128,28 @@ type AccountUser = {
   createdAt?: Date;
 };
 
-function formatDate(date: Date | undefined) {
-  if (!date) return "Not set";
-  return new Intl.DateTimeFormat("en-US", {
+function formatDate(
+  date: Date | undefined,
+  t: Translator,
+  locale: string,
+) {
+  if (!date) return t("notSet");
+  return new Intl.DateTimeFormat(locale, {
     month: "long",
     year: "numeric",
   }).format(new Date(date));
 }
 
 function SectionCard({
+  icon,
   title,
   description,
   action,
   children,
   className,
 }: {
+  /** The section's icon, in the soft tile before the title. */
+  icon?: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   title: string;
   description?: string;
   action?: React.ReactNode;
@@ -164,11 +166,14 @@ function SectionCard({
           compact ? "flex items-center justify-between py-3.5" : "pt-4 !pb-3.5",
         )}
       >
-        <div className={cn(compact ? "flex items-center" : "space-y-1.5")}>
-          <CardTitle className="text-base">{title}</CardTitle>
-          {description ? (
-            <CardDescription>{description}</CardDescription>
-          ) : null}
+        <div className="flex min-w-0 items-center gap-3">
+          {icon ? <IconTile icon={icon} /> : null}
+          <div className={cn("min-w-0", compact ? "flex items-center" : "space-y-1")}>
+            <CardTitle className="text-base">{title}</CardTitle>
+            {description ? (
+              <CardDescription>{description}</CardDescription>
+            ) : null}
+          </div>
         </div>
         {action ? <CardAction>{action}</CardAction> : null}
       </CardHeader>
@@ -212,6 +217,7 @@ function PasswordField({
   icon: React.ComponentType<{ className?: string }>;
 }) {
   const [visible, setVisible] = useState(false);
+  const t = useTranslations("features.account.accountSettingsPanel");
 
   return (
     <div className="space-y-2">
@@ -231,7 +237,7 @@ function PasswordField({
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          aria-label={visible ? "Hide password" : "Show password"}
+          aria-label={visible ? t("hidePassword") : t("showPassword")}
           className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground transition hover:text-foreground"
         >
           {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
@@ -280,7 +286,7 @@ function splitPersonName(name: string) {
   };
 }
 
-async function uploadImage(file: File | Blob): Promise<string> {
+async function uploadImage(file: File | Blob, t: Translator): Promise<string> {
   const filename = file instanceof File ? file.name : "avatar.jpg";
   const presign = await fetch("/api/storage/presign", {
     method: "POST",
@@ -293,7 +299,7 @@ async function uploadImage(file: File | Blob): Promise<string> {
     }),
   });
 
-  if (!presign.ok) throw new Error("Could not prepare the upload.");
+  if (!presign.ok) throw new Error(t("uploadPrepareFailed"));
 
   const data = (await presign.json()) as {
     uploadUrl: string;
@@ -307,23 +313,29 @@ async function uploadImage(file: File | Blob): Promise<string> {
     body: file,
   });
 
-  if (!put.ok) throw new Error("Upload failed. Try again.");
+  if (!put.ok) throw new Error(t("uploadRetryFailed"));
   return data.fileUrl;
 }
 
 export function AccountSettingsPanel({
   user,
   securitySlot,
+  preferencesSlot,
   sessions,
   demoLocked = false,
 }: {
   user: AccountUser;
   securitySlot?: React.ReactNode;
+  /** Interface and email language, shown in the Preferences tab. */
+  preferencesSlot?: React.ReactNode;
   sessions: SessionDevice[];
   demoLocked?: boolean;
 }) {
   const router = useRouter();
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const t = useTranslations("features.account.accountSettingsPanel");
+  const tStorage = useTranslations("labels.storageValidation");
+  const locale = useLocale();
 
   const initialName = splitPersonName(user.name);
   const [firstName, setFirstName] = useState(initialName.firstName);
@@ -404,9 +416,7 @@ export function AccountSettingsPanel({
           setUsernameStatus("available");
           setUsernameError(null);
         } else {
-          setUsernameStatus(
-            result.error === "Username is already taken." ? "taken" : "invalid",
-          );
+          setUsernameStatus(result.code === "taken" ? "taken" : "invalid");
           setUsernameError(result.error ?? null);
         }
       });
@@ -419,10 +429,10 @@ export function AccountSettingsPanel({
     startUsername(async () => {
       const result = await changeUsernameAction(username.trim());
       if (!result.success) {
-        toast.error(result.error ?? "Could not update username.");
+        toast.error(result.error ?? t("usernameUpdateFailed"));
         return;
       }
-      toast.success("Username updated.");
+      toast.success(t("usernameUpdated"));
       setUsernameStatus("idle");
       router.refresh();
     });
@@ -432,11 +442,11 @@ export function AccountSettingsPanel({
     let weeklyAvailability: WeeklyAvailability;
     try {
       weeklyAvailability = Object.fromEntries(
-        WEEKDAYS.map((day) => [day, parseDayRanges(availabilityText[day])]),
+        WEEKDAYS.map((day) => [day, parseDayRanges(availabilityText[day], t)]),
       ) as WeeklyAvailability;
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Invalid availability.",
+        error instanceof Error ? error.message : t("invalidAvailability"),
       );
       throw error;
     }
@@ -477,7 +487,7 @@ export function AccountSettingsPanel({
       const result = await updateOwnProfileAction(payload);
 
       if (!result.success) {
-        toast.error("Could not update profile.");
+        toast.error(t("profileUpdateFailed"));
         return;
       }
 
@@ -486,7 +496,7 @@ export function AccountSettingsPanel({
         image: image.trim() || undefined,
       });
 
-      toast.success("Profile updated.");
+      toast.success(t("profileUpdated"));
       setProfileDirty(false);
       router.refresh();
     });
@@ -494,7 +504,7 @@ export function AccountSettingsPanel({
 
   function handleAvatarFileSelect(file: File | null) {
     if (!file) return;
-    const error = getImageFileValidationError(file);
+    const error = getImageFileValidationError(file, tStorage);
     if (error) {
       toast.error(error);
       return;
@@ -508,7 +518,7 @@ export function AccountSettingsPanel({
     setCropOpen(false);
     startProfile(async () => {
       try {
-        const url = await uploadImage(blob);
+        const url = await uploadImage(blob, t);
         setImage(url);
         let payload: ReturnType<typeof buildProfilePayload>;
         try {
@@ -519,7 +529,7 @@ export function AccountSettingsPanel({
         const result = await updateOwnProfileAction(payload);
 
         if (!result.success) {
-          toast.error("Could not update avatar.");
+          toast.error(t("avatarUpdateFailed"));
           return;
         }
 
@@ -528,10 +538,10 @@ export function AccountSettingsPanel({
           image: url,
         });
 
-        toast.success("Avatar updated.");
+        toast.success(t("avatarUpdated"));
         router.refresh();
       } catch {
-        toast.error("Upload failed.");
+        toast.error(t("uploadFailed"));
       } finally {
         if (cropSrc) URL.revokeObjectURL(cropSrc);
         setCropSrc(null);
@@ -551,12 +561,12 @@ export function AccountSettingsPanel({
       const result = await updateOwnProfileAction(payload);
 
       if (!result.success) {
-        toast.error("Could not remove avatar.");
+        toast.error(t("avatarRemoveFailed"));
         return;
       }
 
       await authClient.updateUser({ name: displayName, image: undefined });
-      toast.success("Avatar removed.");
+      toast.success(t("avatarRemoved"));
       router.refresh();
     });
   }
@@ -567,9 +577,9 @@ export function AccountSettingsPanel({
     startEmail(async () => {
       const result = await authClient.changeEmail({ newEmail: email });
       if (result.error) {
-        toast.error(result.error.message ?? "Could not change email.");
+        toast.error(result.error.message ?? t("emailUpdateFailed"));
       } else {
-        toast.success("Email updated.");
+        toast.success(t("emailUpdated"));
         setNewEmail("");
         router.refresh();
       }
@@ -578,9 +588,7 @@ export function AccountSettingsPanel({
 
   function savePassword() {
     if (!canSavePassword) {
-      toast.error(
-        "Enter your current password and a matching new one (8+ chars).",
-      );
+      toast.error(t("passwordRequirements"));
       return;
     }
     startPassword(async () => {
@@ -590,9 +598,9 @@ export function AccountSettingsPanel({
         revokeOtherSessions: true,
       });
       if (result.error) {
-        toast.error(result.error.message ?? "Could not change password.");
+        toast.error(result.error.message ?? t("passwordChangeFailed"));
       } else {
-        toast.success("Password changed.");
+        toast.success(t("passwordChanged"));
         setCurrentPassword("");
         setNewPassword("");
         setConfirmPassword("");
@@ -612,7 +620,7 @@ export function AccountSettingsPanel({
     startSignOut(async () => {
       const result = await revokeMySessionAction(sessionId);
       if (!result.ok) {
-        toast.error(result.error ?? "Could not revoke session.");
+        toast.error(result.error ?? t("sessionRevokeFailed"));
         return;
       }
       if (result.current) {
@@ -620,26 +628,17 @@ export function AccountSettingsPanel({
         router.replace("/login");
         router.refresh();
       } else {
-        toast.success("Session revoked.");
+        toast.success(t("sessionRevoked"));
         router.refresh();
       }
     });
   }
 
-  async function copyUserId() {
-    try {
-      await copyText(user.id);
-      toast.success("Account ID copied.");
-    } catch {
-      // silent
-    }
-  }
-
   return (
-    <div className="mx-auto max-w-3xl space-y-8">
+    <div className="max-w-3xl space-y-8">
       {demoLocked ? (
         <DemoLockedNotice>
-          Account identity changes are locked in the demo so the shared login stays usable for everyone.
+          {t("demoLocked")}
         </DemoLockedNotice>
       ) : null}
       {/* ─── Profile header ─── */}
@@ -655,16 +654,16 @@ export function AccountSettingsPanel({
             type="button"
             onClick={() => avatarInputRef.current?.click()}
             disabled={demoLocked || savingProfile}
-            aria-label="Change avatar"
+            aria-label={t("changeAvatar")}
             className="absolute inset-0 flex items-center justify-center rounded-full bg-black/0 text-white/0 transition-all duration-150 ease-out hover:bg-black/40 hover:text-white/90 focus-visible:bg-black/40 focus-visible:text-white/90 focus-visible:outline-none active:scale-[0.97]"
           >
-            <Camera className="size-5" strokeWidth={1.8} />
+            <Camera className="size-5" />
           </button>
           {image && (
             <button
               type="button"
               onClick={removeAvatar}
-              aria-label="Remove avatar"
+              aria-label={t("removeAvatar")}
               className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full border bg-card text-muted-foreground shadow-sm transition-colors hover:bg-destructive/10 hover:text-destructive"
             >
               <span className="text-xs leading-none">×</span>
@@ -695,40 +694,30 @@ export function AccountSettingsPanel({
           </div>
           <p className="mt-0.5 text-sm text-muted-foreground">{user.email}</p>
           <div className="mt-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-muted-foreground sm:justify-start">
-            <span className="flex items-center gap-1.5">
-              <CalendarDays className="size-3.5" />
-              Member since {formatDate(user.createdAt)}
-            </span>
-            <button
-              type="button"
-              onClick={copyUserId}
-              className="group flex items-center gap-1.5 transition hover:text-foreground"
-            >
-              <Hash className="size-3.5" />
-              <span>{user.id.slice(0, 12)}…</span>
-              <Copy className="size-3 opacity-0 transition-opacity group-hover:opacity-100" />
-            </button>
+            <span>{t("memberSince", { date: formatDate(user.createdAt, t, locale) })}</span>
           </div>
         </div>
       </div>
 
       <Tabs defaultValue="profile">
         <TabsList>
-          <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="security">Security</TabsTrigger>
-          <TabsTrigger value="session">Session</TabsTrigger>
+          <TabsTrigger value="profile">{t("tabProfile")}</TabsTrigger>
+          {preferencesSlot ? <TabsTrigger value="preferences">{t("tabPreferences")}</TabsTrigger> : null}
+          <TabsTrigger value="security">{t("tabSecurity")}</TabsTrigger>
+          <TabsTrigger value="session">{t("tabSession")}</TabsTrigger>
         </TabsList>
 
         {/* ─── PROFILE TAB ─── */}
         <TabsContent value="profile" className="mt-6 space-y-6">
           <SectionCard
-            title="Personal info"
-            description="Your name and how others see you on the platform."
+            icon={UserRound}
+            title={t("personalInfoTitle")}
+            description={t("personalInfoDescription")}
           >
             <div className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="acc-first-name">First name</Label>
+                  <Label htmlFor="acc-first-name">{t("firstName")}</Label>
                   <Input
                     id="acc-first-name"
                     value={firstName}
@@ -740,7 +729,7 @@ export function AccountSettingsPanel({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="acc-last-name">Last name</Label>
+                  <Label htmlFor="acc-last-name">{t("lastName")}</Label>
                   <Input
                     id="acc-last-name"
                     value={lastName}
@@ -754,7 +743,7 @@ export function AccountSettingsPanel({
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="acc-job-title">Job title</Label>
+                  <Label htmlFor="acc-job-title">{t("jobTitle")}</Label>
                   <IconInput
                     icon={UserRound}
                     id="acc-job-title"
@@ -763,11 +752,11 @@ export function AccountSettingsPanel({
                       setJobTitle(e.target.value);
                       markDirty();
                     }}
-                    placeholder="e.g. Engineering Manager"
+                    placeholder={t("jobTitlePlaceholder")}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="acc-phone">Phone</Label>
+                  <Label htmlFor="acc-phone">{t("phone")}</Label>
                   <IconInput
                     icon={Phone}
                     id="acc-phone"
@@ -783,7 +772,7 @@ export function AccountSettingsPanel({
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="acc-location">Location</Label>
+                  <Label htmlFor="acc-location">{t("location")}</Label>
                   <IconInput
                     icon={MapPin}
                     id="acc-location"
@@ -800,8 +789,9 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           <SectionCard
-            title="Bio"
-            description="A short description shown on your profile and hiring team views."
+            icon={PencilLine}
+            title={t("bio")}
+            description={t("bioDescription")}
           >
             <Textarea
               id="acc-bio"
@@ -810,14 +800,15 @@ export function AccountSettingsPanel({
                 setBio(e.target.value);
                 markDirty();
               }}
-              placeholder="Tell your team a bit about yourself…"
+              placeholder={t("bioPlaceholder")}
               className="min-h-[100px] resize-y"
             />
           </SectionCard>
 
           <SectionCard
-            title="Links"
-            description="Connected profiles and personal links."
+            icon={Link2}
+            title={t("linksTitle")}
+            description={t("linksDescription")}
           >
             <div className="space-y-4">
               <SocialLinkField
@@ -842,7 +833,7 @@ export function AccountSettingsPanel({
               />
               <SocialLinkField
                 icon={Globe}
-                label="Website"
+                label={t("website")}
                 placeholder="https://yoursite.com"
                 value={websiteUrl}
                 onChange={(v) => {
@@ -854,8 +845,9 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           <SectionCard
-            title="Username"
-            description="Your internal profile URL. Changing it keeps the old link working via a redirect."
+            icon={AtSign}
+            title={t("usernameTitle")}
+            description={t("usernameDescription")}
             action={
               <Button
                 variant="outline"
@@ -866,7 +858,7 @@ export function AccountSettingsPanel({
                   username.trim() === (user.username ?? "")
                 }
               >
-                {savingUsername ? "Saving…" : "Save username"}
+                {savingUsername ? t("saving") : t("saveUsername")}
               </Button>
             }
           >
@@ -908,28 +900,29 @@ export function AccountSettingsPanel({
               >
                 {usernameError ??
                   (user.username
-                    ? `Your profile: /people/${user.username}`
-                    : "Pick a username to get a public internal profile.")}
+                    ? t("yourProfile", { path: `/people/${user.username}` })
+                    : t("pickUsername"))}
               </p>
               {user.username && (
                 <Link
                   href={`/people/${user.username}` as Route}
                   className="inline-block text-xs text-primary hover:underline"
                 >
-                  View public profile
+                  {t("viewPublicProfile")}
                 </Link>
               )}
             </div>
           </SectionCard>
 
           <SectionCard
-            title="Operational details"
-            description="Specialties, languages, and timezone shown on your internal profile."
+            icon={Briefcase}
+            title={t("operationalTitle")}
+            description={t("operationalDescription")}
           >
             <div className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="acc-timezone">Timezone</Label>
+                  <Label htmlFor="acc-timezone">{t("timezone")}</Label>
                   <IconInput
                     icon={Globe}
                     id="acc-timezone"
@@ -942,7 +935,7 @@ export function AccountSettingsPanel({
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="acc-capacity">Capacity (hrs/week)</Label>
+                  <Label htmlFor="acc-capacity">{t("capacity")}</Label>
                   <IconInput
                     icon={Clock}
                     id="acc-capacity"
@@ -959,23 +952,23 @@ export function AccountSettingsPanel({
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="acc-specialties">Specialties</Label>
+                <Label htmlFor="acc-specialties">{t("specialties")}</Label>
                 <IconInput
-                  icon={Sparkles}
+                  icon={Tag}
                   id="acc-specialties"
                   value={specialtiesText}
                   onChange={(e) => {
                     setSpecialtiesText(e.target.value);
                     markDirty();
                   }}
-                  placeholder="Technical sourcing, Executive search"
+                  placeholder={t("specialtiesPlaceholder")}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Comma-separated.
+                  {t("commaSeparated")}
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="acc-languages">Languages</Label>
+                <Label htmlFor="acc-languages">{t("languages")}</Label>
                 <IconInput
                   icon={Languages}
                   id="acc-languages"
@@ -984,18 +977,19 @@ export function AccountSettingsPanel({
                     setLanguagesText(e.target.value);
                     markDirty();
                   }}
-                  placeholder="English, Spanish"
+                  placeholder={t("languagesPlaceholder")}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Comma-separated.
+                  {t("commaSeparated")}
                 </p>
               </div>
             </div>
           </SectionCard>
 
           <SectionCard
-            title="Weekly availability"
-            description="Ranges in HH:mm-HH:mm, comma-separated for multiple ranges per day."
+            icon={Clock}
+            title={t("availabilityTitle")}
+            description={t("availabilityDescription")}
           >
             <div className="space-y-3">
               {WEEKDAYS.map((day) => (
@@ -1007,7 +1001,7 @@ export function AccountSettingsPanel({
                     htmlFor={`acc-avail-${day}`}
                     className="text-xs text-muted-foreground"
                   >
-                    {DAY_LABELS[day]}
+                    {t(`days.${day}`)}
                   </Label>
                   <Input
                     id={`acc-avail-${day}`}
@@ -1019,7 +1013,8 @@ export function AccountSettingsPanel({
                       }));
                       markDirty();
                     }}
-                    placeholder="09:00-17:00"
+                    // Weekends start empty: most teams do not interview then.
+                    placeholder={day === "saturday" || day === "sunday" ? t("availabilityOff") : "09:00-17:00"}
                     className="text-sm"
                   />
                 </div>
@@ -1028,9 +1023,9 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           {profileDirty ? (
-            <div className="sticky bottom-4 z-10 flex items-center justify-between rounded-xl border border-pine/30 bg-card px-5 py-3.5 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
+            <div className="sticky bottom-4 z-10 flex items-center justify-between rounded-xl border border-near-ink/30 bg-card px-5 py-3.5 shadow-[0_8px_24px_-12px_rgba(31,41,38,0.25)]">
               <p className="text-sm text-muted-foreground">
-                You have unsaved changes.
+                {t("unsavedChanges")}
               </p>
               <div className="flex items-center gap-2">
                 <Button
@@ -1069,7 +1064,7 @@ export function AccountSettingsPanel({
                   }}
                   disabled={demoLocked || savingProfile}
                 >
-                  Discard
+                  {t("discard")}
                 </Button>
                 <Button
                   size="sm"
@@ -1077,7 +1072,7 @@ export function AccountSettingsPanel({
                   disabled={demoLocked || savingProfile}
                 >
                   <PencilLine className="size-4" />
-                  {savingProfile ? "Saving…" : "Save profile"}
+                  {savingProfile ? t("saving") : t("saveProfile")}
                 </Button>
               </div>
             </div>
@@ -1085,17 +1080,24 @@ export function AccountSettingsPanel({
         </TabsContent>
 
         {/* ─── SECURITY TAB ─── */}
+        {preferencesSlot ? (
+          <TabsContent value="preferences" className="mt-6 space-y-6">
+            {preferencesSlot}
+          </TabsContent>
+        ) : null}
+
         <TabsContent value="security" className="mt-6 space-y-6">
           <SectionCard
-            title="Email address"
-            description="Your primary email used for sign-in and notifications."
+            icon={Mail}
+            title={t("emailTitle")}
+            description={t("emailDescription")}
             action={
               <Button
                 variant="outline"
                 onClick={saveEmail}
                 disabled={demoLocked || savingEmail || !newEmail.trim()}
               >
-                {savingEmail ? "Updating…" : "Update email"}
+                {savingEmail ? t("updating") : t("updateEmail")}
               </Button>
             }
           >
@@ -1104,11 +1106,11 @@ export function AccountSettingsPanel({
                 <AtSign className="size-4 shrink-0 text-muted-foreground" />
                 <span className="flex-1 text-sm font-medium">{user.email}</span>
                 <Badge variant="secondary" className="shrink-0">
-                  Current
+                  {t("currentBadge")}
                 </Badge>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="acc-email">New email</Label>
+                <Label htmlFor="acc-email">{t("newEmail")}</Label>
                 <IconInput
                   icon={Mail}
                   id="acc-email"
@@ -1122,22 +1124,23 @@ export function AccountSettingsPanel({
           </SectionCard>
 
           <SectionCard
-            title="Password"
-            description="Changing your password signs out every other session."
+            icon={LockKeyhole}
+            title={t("passwordTitle")}
+            description={t("passwordDescription")}
             action={
               <Button
                 variant="outline"
                 onClick={savePassword}
                 disabled={demoLocked || savingPassword || !canSavePassword}
               >
-                {savingPassword ? "Saving…" : "Change password"}
+                {savingPassword ? t("saving") : t("changePassword")}
               </Button>
             }
           >
             <div className="space-y-4">
               <PasswordField
                 id="acc-current"
-                label="Current password"
+                label={t("currentPassword")}
                 value={currentPassword}
                 onChange={setCurrentPassword}
                 autoComplete="current-password"
@@ -1146,7 +1149,7 @@ export function AccountSettingsPanel({
               <div className="grid gap-4 sm:grid-cols-2">
                 <PasswordField
                   id="acc-new"
-                  label="New password"
+                  label={t("newPassword")}
                   value={newPassword}
                   onChange={setNewPassword}
                   autoComplete="new-password"
@@ -1154,7 +1157,7 @@ export function AccountSettingsPanel({
                 />
                 <PasswordField
                   id="acc-confirm"
-                  label="Confirm new password"
+                  label={t("confirmPassword")}
                   value={confirmPassword}
                   onChange={setConfirmPassword}
                   autoComplete="new-password"
@@ -1170,8 +1173,8 @@ export function AccountSettingsPanel({
                 )}
               >
                 {passwordsMismatch
-                  ? "New password and confirmation don't match."
-                  : "Use 8+ characters."}
+                  ? t("passwordMismatch")
+                  : t("passwordHint")}
               </p>
             </div>
           </SectionCard>
@@ -1181,20 +1184,19 @@ export function AccountSettingsPanel({
 
         {/* ─── SESSION TAB ─── */}
         <TabsContent value="session" className="mt-6 space-y-6">
-          <SectionCard title="Active sessions">
+          <SectionCard icon={MonitorSmartphone} title={t("activeSessions")}>
             <div className="space-y-3">
               {sessions.map((item) => (
                 <div key={item.id} className="flex items-center gap-3 rounded-lg border bg-muted/20 px-4 py-3">
                   <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Globe className="size-4" /></span>
-                  <div className="min-w-0 flex-1"><p className="text-sm font-medium">{item.current ? "Current browser" : "Other device"}</p><p className="truncate text-xs text-muted-foreground">{item.userAgent ?? "Unknown browser"}{item.ipAddress ? ` · ${item.ipAddress}` : ""}</p><p className="text-[11px] text-muted-foreground">Last active {item.updatedAt.toLocaleString()}</p></div>
-                  {item.current ? <Badge variant="secondary" className="shrink-0">This device</Badge> : <Button type="button" size="sm" variant="outline" onClick={() => revokeSession(item.id)}>Revoke</Button>}
+                  <div className="min-w-0 flex-1"><p className="text-sm font-medium">{item.current ? t("currentBrowser") : t("otherDevice")}</p><p className="truncate text-xs text-muted-foreground">{item.userAgent ?? t("unknownBrowser")}{item.ipAddress ? ` · ${item.ipAddress}` : ""}</p><p className="text-[11px] text-muted-foreground">{t("lastActive", { date: item.updatedAt.toLocaleString(locale) })}</p></div>
+                  {item.current ? <Badge variant="secondary" className="shrink-0">{t("thisDevice")}</Badge> : <Button type="button" size="sm" variant="outline" onClick={() => revokeSession(item.id)}>{t("revoke")}</Button>}
                 </div>
               ))}
               <p className="text-xs text-muted-foreground">
-                Signing out will end this session. Use &ldquo;Sign out
-                everywhere&rdquo; from settings to revoke all sessions.
+                {t("signOutEverywhereHint")}
               </p>
-              {sessions.some((item) => !item.current) ? <Button type="button" variant="outline" onClick={() => startSignOut(async () => { const result = await revokeOtherMySessionsAction(); if (result.ok) { toast.success("Other sessions revoked."); router.refresh(); } })}>Sign out everywhere else</Button> : null}
+              {sessions.some((item) => !item.current) ? <Button type="button" variant="outline" onClick={() => startSignOut(async () => { const result = await revokeOtherMySessionsAction(); if (result.ok) { toast.success(t("otherSessionsRevoked")); router.refresh(); } })}>{t("signOutEverywhereElse")}</Button> : null}
             </div>
           </SectionCard>
 
@@ -1202,16 +1204,16 @@ export function AccountSettingsPanel({
             <CardHeader className="border-b border-destructive/10 bg-destructive/[0.03] px-6 py-3">
               <CardTitle className="flex items-center gap-2 text-base text-destructive">
                 <LogOut className="size-4" />
-                Danger zone
+                {t("dangerTitle")}
               </CardTitle>
               <CardDescription>
-                End your current session on this device.
+                {t("dangerDescription")}
               </CardDescription>
             </CardHeader>
             <CardContent className="px-6 py-3">
               <div className="flex items-center justify-between gap-4">
                 <p className="text-sm text-muted-foreground">
-                  You&apos;ll need to sign in again to access your account.
+                  {t("signInAgain")}
                 </p>
                 <Button
                   variant="outline"
@@ -1220,7 +1222,7 @@ export function AccountSettingsPanel({
                   disabled={signingOut}
                 >
                   <LogOut className="size-4" />
-                  {signingOut ? "Signing out…" : "Sign out"}
+                  {signingOut ? t("signingOut") : t("signOut")}
                 </Button>
               </div>
             </CardContent>

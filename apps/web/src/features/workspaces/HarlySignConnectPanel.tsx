@@ -3,12 +3,19 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
-import { saveOfferSignatureChannelAction } from "@/features/workspaces/esign-settings-actions";
+import {
+  saveOffersRequireApprovalAction,
+  saveOfferSignatureChannelAction,
+} from "@/features/workspaces/esign-settings-actions";
 import type { WorkspaceEsignStatus } from "@/lib/esign/config";
 import { IntegrationHeader } from "@/features/workspaces/IntegrationDetailShell";
-import { PencilIcon, GearSixIcon } from "@/components/ui/icons/phosphor";
+import {
+  PencilIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -20,16 +27,17 @@ import { Card } from "@/components/ui/card";
 export function HarlySignConnectPanel({
   status,
   canEdit,
-  tileClassName,
+  tileSurface,
   description,
   docusealConnected,
 }: {
   status: WorkspaceEsignStatus;
   canEdit: boolean;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
   docusealConnected: boolean;
 }) {
+  const t = useTranslations("features.workspaces.harlySignConnectPanel");
   const router = useRouter();
   const [savingChannel, startSaveChannel] = useTransition();
 
@@ -37,16 +45,28 @@ export function HarlySignConnectPanel({
     startSaveChannel(async () => {
       const result = await saveOfferSignatureChannelAction(channel);
       if (!result.ok) {
-        toast.error(result.error ?? "Could not update offer signature settings.");
+        toast.error(result.error ?? t("updateFailed"));
         return;
       }
       toast.success(
         channel === "esign"
-          ? "DocuSeal enabled for offers"
+          ? t("docusealEnabled")
           : channel === "native"
-            ? "Native signing enabled for offers"
-            : "Email enabled for offers",
+            ? t("nativeEnabled")
+            : t("emailEnabled"),
       );
+      router.refresh();
+    });
+  }
+
+  function setRequireApproval(required: boolean) {
+    startSaveChannel(async () => {
+      const result = await saveOffersRequireApprovalAction(required);
+      if (!result.ok) {
+        toast.error(result.error ?? t("updateFailed"));
+        return;
+      }
+      toast.success(required ? t("approvalEnabled") : t("approvalDisabled"));
       router.refresh();
     });
   }
@@ -55,16 +75,16 @@ export function HarlySignConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
       logo={PencilIcon}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Harly Sign"
         description={description}
-        statusLabel="Connected"
-        statusTone="on"
+        statusLabel={t("connected")}
+        statusTone="success"
         action={
           <Button variant="outline" asChild>
             <Link href="/settings/signature">
-              <GearSixIcon className="size-4" />
-              Signature settings
+              <SettingsIcon className="size-4" />
+              {t("signatureSettings")}
             </Link>
           </Button>
         }
@@ -73,20 +93,40 @@ export function HarlySignConnectPanel({
       {canEdit ? (
         <Card className="space-y-4 p-5">
           <div>
-            <h2 className="font-display text-base font-semibold tracking-tight">Offer signature delivery</h2>
-            <p className="text-sm text-muted-foreground">Choose how candidates receive offers by default.</p>
+            <h2 className="font-display text-base font-semibold tracking-tight">{t("offerSignatureDelivery")}</h2>
+            <p className="text-sm text-muted-foreground">{t("description")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant={status.offerSignatureChannel === "email" ? "default" : "outline"} disabled={savingChannel} onClick={() => setChannel("email")}>Email</Button>
-            <Button variant={status.offerSignatureChannel === "native" ? "default" : "outline"} disabled={savingChannel} onClick={() => setChannel("native")}>Native (built-in)</Button>
+            <Button variant={status.offerSignatureChannel === "email" ? "default" : "outline"} disabled={savingChannel} onClick={() => setChannel("email")}>{t("email")}</Button>
+            <Button variant={status.offerSignatureChannel === "native" ? "default" : "outline"} disabled={savingChannel} onClick={() => setChannel("native")}>{t("native")}</Button>
             <Button
               variant={status.offerSignatureChannel === "esign" ? "default" : "outline"}
               disabled={savingChannel || !docusealConnected}
-              title={docusealConnected ? undefined : "Connect DocuSeal first"}
+              title={docusealConnected ? undefined : t("connectDocuSealFirst")}
               onClick={() => setChannel("esign")}
             >
-              DocuSeal{docusealConnected ? "" : " (not connected)"}
+              {docusealConnected ? "DocuSeal" : t("docusealNotConnected")}
             </Button>
+          </div>
+          <div className="space-y-2 border-t border-border/60 pt-4">
+            <h3 className="text-sm font-semibold">{t("approvalTitle")}</h3>
+            <p className="text-sm text-muted-foreground">{t("approvalDescription")}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant={status.offersRequireApproval ? "outline" : "default"}
+                disabled={savingChannel}
+                onClick={() => setRequireApproval(false)}
+              >
+                {t("approvalOff")}
+              </Button>
+              <Button
+                variant={status.offersRequireApproval ? "default" : "outline"}
+                disabled={savingChannel}
+                onClick={() => setRequireApproval(true)}
+              >
+                {t("approvalOn")}
+              </Button>
+            </div>
           </div>
         </Card>
       ) : null}

@@ -1,19 +1,23 @@
 "use client";
 
-import { useState, type ComponentType, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { SecretField } from "@/components/ui/secret-field";
-import { CheckIcon, CopyIcon } from "@/components/ui/icons/phosphor";
+import {
+  CheckIcon,
+  CopyIcon,
+} from "lucide-react";
 import { toast } from "@/lib/notification-island/toast";
 import { cn, copyText } from "@/lib/utils";
 
 /** Shared building blocks for the Developers & API settings sections. */
 
-export function copy(value: string) {
+export function copy(value: string, t: ReturnType<typeof useTranslations>) {
   copyText(value).then(
-    () => toast.success("Copied"),
-    () => toast.error("Could not copy"),
+    () => toast.success(t("copied")),
+    () => toast.error(t("copyFailed")),
   );
 }
 
@@ -35,35 +39,12 @@ export function Chip({
       className={cn(
         "rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-near-ink/10",
         active
-          ? "border-pine/40 bg-sage/50 text-sage-ink"
+          ? "border-near-ink/40 bg-sage-wash/50 text-sage-ink"
           : "bg-card text-muted-foreground hover:border-foreground/15 hover:text-foreground",
       )}
     >
       {children}
     </button>
-  );
-}
-
-export function EmptyRow({
-  icon: Icon,
-  title,
-  description,
-  action,
-}: {
-  icon: ComponentType<{ className?: string }>;
-  title: string;
-  description: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col items-center gap-2 rounded-[var(--radius-inner)] border border-dashed border-hairline py-10 text-center">
-      <span className="flex size-10 items-center justify-center rounded-xl bg-card-inset text-soft-ink">
-        <Icon className="size-5" />
-      </span>
-      <p className="text-sm font-medium text-near-ink">{title}</p>
-      <p className="max-w-sm px-4 text-[12.5px] text-soft-ink">{description}</p>
-      {action ? <div className="mt-1">{action}</div> : null}
-    </div>
   );
 }
 
@@ -76,6 +57,7 @@ export function SecretBanner({
   value: string;
   onDismiss: () => void;
 }) {
+  const t = useTranslations("features.developers.developersUi");
   return (
     <div
       role="status"
@@ -83,7 +65,7 @@ export function SecretBanner({
     >
       <p className="text-[13px] font-medium text-near-ink">{label}</p>
       <p className="mt-0.5 text-[12.5px] text-soft-ink">
-        Copy it now. You won&apos;t be able to see it again.
+        {t("copyNotice")}
       </p>
       <div className="mt-2">
         <SecretField
@@ -92,7 +74,7 @@ export function SecretBanner({
           defaultRevealed
           actions={
             <Button variant="ghost" className="shrink-0" onClick={onDismiss}>
-              Done
+              {t("done")}
             </Button>
           }
         />
@@ -113,6 +95,7 @@ export function CodePanel({
   className?: string;
   maxHeightClass?: string;
 }) {
+  const t = useTranslations("features.developers.developersUi");
   const [copied, setCopied] = useState(false);
   return (
     <div
@@ -128,7 +111,7 @@ export function CodePanel({
         <button
           type="button"
           onClick={() => {
-            copy(code);
+            copy(code, t);
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1500);
           }}
@@ -136,11 +119,11 @@ export function CodePanel({
         >
           {copied ? (
             <>
-              <CheckIcon className="size-3.5 text-success-olive" /> Copied
+              <CheckIcon className="size-3.5 text-success-olive" /> {t("copied")}
             </>
           ) : (
             <>
-              <CopyIcon className="size-3.5" /> Copy
+              <CopyIcon className="size-3.5" /> {t("copy")}
             </>
           )}
         </button>

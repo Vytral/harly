@@ -24,10 +24,11 @@ import {
   user as authUsers,
 } from "@harly/db";
 
-import { TASK_STATUS_LABELS } from "@/features/tasks/shared";
+import { TASK_STATUS_LABELS, type TaskStatus } from "@/features/tasks/shared";
 import { getRolePolicy } from "@/features/workspaces/permissions-server";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 
+import { candidateFullName, lowerLike, tokensMatch } from "./match";
 import {
   actorHasPermission,
   candidateScopeSql,
@@ -66,19 +67,6 @@ export async function resolveSearchActor(): Promise<WorkspaceSearchActor> {
 // SQL building blocks. Text is compared through lower(...) so the trigram
 // indexes from migration 0155 apply to the same expressions.
 // ---------------------------------------------------------------------------
-
-const candidateFullName = sql`(${candidates.firstName} || ' ' || ${candidates.lastName})`;
-
-function lowerLike(expression: SQL | AnyColumn, pattern: string): SQL {
-  return sql`lower(${expression}) like ${pattern}`;
-}
-
-/** Every query token appears in the text (order-independent). */
-function tokensMatch(expression: SQL | AnyColumn, query: NormalizedSearchQuery): SQL {
-  return and(
-    ...query.tokenContainsPatterns.map((pattern) => lowerLike(expression, pattern)),
-  )!;
-}
 
 /**
  * Match tier per row, the SQL form of {@link matchRank}: 0 exact, 1 prefix,
@@ -321,10 +309,17 @@ function buildGroup(
 export async function searchWorkspaceForActor(
   actor: WorkspaceSearchActor,
   rawQuery: string,
-  options: { limitPerGroup?: number } = {},
+  options: {
+    limitPerGroup?: number;
+    /** Translated task status for the palette. Defaults to the English label. */
+    taskStatusLabel?: (status: string) => string;
+  } = {},
 ): Promise<WorkspaceSearchResults> {
   const query = normalizeSearchQuery(rawQuery);
   if (!query) return emptyWorkspaceSearchResults("");
+  const taskStatusLabel =
+    options.taskStatusLabel ??
+    ((status: string) => TASK_STATUS_LABELS[status as TaskStatus] ?? status);
 
   const limit = clampSearchLimit(options.limitPerGroup);
   const fetchLimit = limit + 1;
@@ -396,7 +391,7 @@ export async function searchWorkspaceForActor(
       group: "tasks",
       id: task.id,
       primary: task.title,
-      secondary: TASK_STATUS_LABELS[task.status as keyof typeof TASK_STATUS_LABELS] ?? task.status,
+      secondary: taskStatusLabel(task.status),
       href: "/dashboard/tasks",
       avatarUrl: null,
       highlight: highlightRanges(task.title, query.tokens),

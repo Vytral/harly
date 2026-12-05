@@ -11,6 +11,7 @@ import {
 } from "react";
 import { toast } from "@/lib/notification-island/toast";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import type { Job } from "@harly/db";
 
 import {
@@ -21,6 +22,13 @@ import {
   type JobContentSection,
 } from "./config";
 import { getPublishBlockers, jobFormSchema } from "./validation";
+import { getJobActionErrorKey } from "./action-errors";
+import type { SaveJobResult } from "./actions";
+import {
+  dateInputToValue,
+  normalizeValidThrough,
+  validThroughToDateInput,
+} from "./valid-through";
 import {
   readFormPreviewFields,
   sameFormPreviewFields,
@@ -37,6 +45,8 @@ import { EssentialsSection } from "./sections/EssentialsSection";
 import { DescriptionSection } from "./sections/DescriptionSection";
 import { CompensationSection } from "./sections/CompensationSection";
 import { ApplicationSection } from "./sections/ApplicationSection";
+import type { HiringComplianceSettings } from "@/features/compliance/config";
+import type { JobPostingDraft } from "@/features/compliance/JobComplianceFields";
 import { AdvancedSection } from "./sections/AdvancedSection";
 import { ReviewSection } from "./sections/ReviewSection";
 import { JobEditorTopBar } from "./JobEditorTopBar";
@@ -56,11 +66,18 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { CareerPageConfig } from "@/features/career-page/config";
 import type { WorkspaceBoardBranding } from "@/features/workspaces/board";
+import { boardBasePath } from "@/lib/public-board-urls";
+import type { CareerPreviewMessages } from "@/features/career-page/preview-messages";
 
 type JobFormProps = {
-  action: (formData: FormData) => Promise<void>;
+  /** Saves the job. Resolves with a result; the form navigates on success. */
+  action: (formData: FormData) => Promise<SaveJobResult>;
   job?: Job;
   submitLabel: string;
+  /** IANA zone the "apply until" day is read in. */
+  workspaceTimeZone: string;
+  /** Without publish permission a new job is saved as a draft. */
+  canPublish?: boolean;
   departments: string[];
   hiringTeam?: HiringTeamMember[];
   workspaceMembers?: WorkspaceMemberOption[];
@@ -69,14 +86,25 @@ type JobFormProps = {
   eyebrow?: string;
   statusBadge?: ReactNode;
   headerActions?: ReactNode;
-  /** View job / Share job / status actions , rendered in the editor rail
+  /** View job / Share job / status actions - rendered in the editor rail
    *  (desktop) and behind the title (mobile/tablet) instead of the top bar. */
   railActions?: ReactNode;
   previewWorkspace?: (WorkspaceBoardBranding & { id: string }) | null;
   previewConfig?: CareerPageConfig | null;
+  /** Public board base of the workspace (`getPublicBoardBase`): `""` at the site root. */
+  previewBoardBase?: string;
+  /** Career-page messages in the career site's language, for the public preview. */
+  previewMessages?: CareerPreviewMessages;
+  /** Workspace self-identification and notice settings (Settings > Hiring). */
+  hiringCompliance?: HiringComplianceSettings | null;
+  /** New jobs only: lets the creator pick the hiring team up front. */
+  newJobTeam?: { members: WorkspaceMemberOption[]; currentUserId: string };
 };
 
-function initialSectionsFor(job?: Job): JobContentSection[] {
+function initialSectionsFor(
+  job: Job | undefined,
+  labels: { requirements: string; benefits: string },
+): JobContentSection[] {
   const existing = parseJobContentSections(job?.contentSections);
   if (existing.length > 0) return existing;
   if (job) {
@@ -84,18 +112,18 @@ function initialSectionsFor(job?: Job): JobContentSection[] {
     if (job.requirements)
       migrated.push({
         id: "migrated-req",
-        title: "Requirements",
+        title: labels.requirements,
         body: job.requirements,
       });
     if (job.benefits)
       migrated.push({
         id: "migrated-ben",
-        title: "Benefits",
+        title: labels.benefits,
         body: job.benefits,
       });
     return migrated;
   }
-  // New jobs start with just the main description , no pre-seeded empty
+  // New jobs start with just the main description - no pre-seeded empty
   // Responsibilities/Requirements/Benefits editors (three empty rich-text
   // boxes was ~700px of dead space on every new job). "Add section" below
   // the editor still lets the user add them when they actually want to.
@@ -105,38 +133,23 @@ function initialSectionsFor(job?: Job): JobContentSection[] {
 const SECTIONS = [
   {
     key: "essentials",
-    label: "Details",
-    blurb: "Use a common, searchable job title. One role per posting.",
   },
   {
     key: "description",
-    label: "Description",
-    blurb: "Lead with impact and team. Keep must-haves short and scannable.",
   },
   {
     key: "compensation",
-    label: "Compensation",
-    blurb: "Listing a salary range measurably increases applications.",
   },
   {
     key: "application",
-    label: "Application form",
-    blurb:
-      "Ask only what you'll actually use to decide , fewer required fields, more completions.",
   },
   {
     key: "advanced",
-    label: "Advanced",
-    blurb:
-      "Keywords improve search on your careers page. A custom slug keeps URLs clean.",
   },
   {
     key: "review",
-    label: "Team & publish",
-    blurb:
-      "Assign a hiring team, then preview the listing exactly as candidates will see it.",
   },
-] as const satisfies readonly { key: string; label: string; blurb: string }[];
+] as const;
 
 type SectionKey = (typeof SECTIONS)[number]["key"];
 
@@ -146,6 +159,8 @@ const FIELD_TO_SECTION: Record<string, SectionKey> = {
   location: "essentials",
   workplaceType: "essentials",
   employmentType: "essentials",
+  validThrough: "essentials",
+  openings: "essentials",
   description: "description",
   contentSectionsJson: "description",
   salaryMin: "compensation",
@@ -154,6 +169,7 @@ const FIELD_TO_SECTION: Record<string, SectionKey> = {
   salaryPeriod: "compensation",
   resumeRequired: "application",
   applicationPhoneVisibility: "application",
+  applicationComplianceJson: "application",
   applicationAddressVisibility: "application",
   applicationPhotoVisibility: "application",
   applicationHeadlineVisibility: "application",
@@ -200,16 +216,12 @@ const FIELD_PREVIEW_TARGET: Record<string, string> = {
   officeAddress: "office",
 };
 
-const RAIL_SECTIONS: EditorRailSection[] = SECTIONS.map((s) => ({
-  key: s.key,
-  label: s.label,
-}));
-
-
 export function JobForm({
   action,
   job,
   submitLabel,
+  workspaceTimeZone,
+  canPublish = true,
   departments,
   hiringTeam,
   workspaceMembers,
@@ -221,7 +233,24 @@ export function JobForm({
   railActions,
   previewWorkspace,
   previewConfig,
+  previewBoardBase,
+  previewMessages,
+  newJobTeam,
+  hiringCompliance = null,
 }: JobFormProps) {
+  const t = useTranslations("jobs.form");
+  // Without a resolved base, `/board/<slug>` still works: it redirects to the
+  // root when this is the workspace served there.
+  const boardBase =
+    previewBoardBase ?? (previewWorkspace ? boardBasePath(previewWorkspace.slug, null) : undefined);
+  const tValidation = useTranslations("jobs.validation");
+  const tErrors = useTranslations("jobs.errors");
+  const localizedSections = SECTIONS.map((section) => ({
+    key: section.key,
+    label: t(`section.${section.key}`),
+    blurb: t(`sectionBlurb.${section.key}`),
+  }));
+  const railSections: EditorRailSection[] = localizedSections.map(({ key, label }) => ({ key, label }));
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -239,7 +268,10 @@ export function JobForm({
   // is ever submitted as the description.
   const [description, setDescription] = useState(job?.description ?? "");
   const [sections, setSections] = useState<JobContentSection[]>(() =>
-    initialSectionsFor(job),
+    initialSectionsFor(job, {
+      requirements: t("sectionRequirements"),
+      benefits: t("sectionBenefits"),
+    }),
   );
   const [keywords, setKeywords] = useState<string[]>(() =>
     parseKeywords(job?.keywords),
@@ -249,6 +281,7 @@ export function JobForm({
   );
   const [descriptionVersion, setDescriptionVersion] = useState(0);
   const [aiPending, startAi] = useTransition();
+  const [saving, startSaving] = useTransition();
 
   const [dirty, setDirty] = useState(false);
   const { confirmDiscard, discardDialogProps } = useUnsavedChangesGuard(dirty);
@@ -260,7 +293,7 @@ export function JobForm({
   const reviewSectionRef = useRef<HTMLDivElement>(null);
 
   // Lazy-mount the hiring-team/AI-matching panel only once the Review
-  // section actually scrolls into view , avoids running the AI cost surface
+  // section actually scrolls into view - avoids running the AI cost surface
   // just because it's technically in the DOM below the fold.
   useEffect(() => {
     if (reviewInView) return;
@@ -279,7 +312,7 @@ export function JobForm({
   // Fields the live preview needs but that aren't already lifted controlled
   // state (title/description/sections/keywords/photos/workplace all are).
   // Read straight off the form via a single bubbling listener instead of
-  // lifting every remaining field to controlled state , keeps every section
+  // lifting every remaining field to controlled state - keeps every section
   // file's existing uncontrolled/FormData submission mechanics untouched.
   const [extraFields, setExtraFields] = useState<FormPreviewFields>({
     department: job?.department ?? "",
@@ -297,9 +330,7 @@ export function JobForm({
     remoteEligibleCountries: (
       (job?.remoteEligibleCountries as string[] | undefined) ?? []
     ).join(", "),
-    validThrough: job?.validThrough
-      ? job.validThrough.toISOString().slice(0, 10)
-      : "",
+    validThrough: validThroughToDateInput(job?.validThrough, workspaceTimeZone),
     slug: job?.slug ?? "",
     evaluationMode: job?.evaluationMode ?? "balanced",
     visibility: visibilityFromConfig(applicationConfig),
@@ -323,7 +354,7 @@ export function JobForm({
         // Same values -> same state object -> no re-render of the whole form.
         setExtraFields((prev) => (sameFormPreviewFields(prev, next) ? prev : next));
       });
-      // Skip the sync triggered by mounting/hydration , only real user edits
+      // Skip the sync triggered by mounting/hydration - only real user edits
       // should flip the "unsaved changes" guard on.
       if (!isInitialSync) setDirty(true);
       isInitialSync = false;
@@ -423,18 +454,49 @@ export function JobForm({
 
   // Publishing needs readable content; saving a draft only needs a title.
   const publishBlockers = useMemo(
-    () => getPublishBlockers({ description, contentSections: sections }),
-    [description, sections],
+    () =>
+      getPublishBlockers({
+        description,
+        contentSections: sections,
+        validThrough: normalizeValidThrough(
+          dateInputToValue(extraFields.validThrough),
+          workspaceTimeZone,
+        ),
+      }),
+    [description, sections, extraFields.validThrough, workspaceTimeZone],
   );
   const publishHint =
     (!job || job.status === "open") && publishBlockers.length > 0
-      ? publishBlockers[0]
+      ? tValidation(publishBlockers[0]!)
       : null;
   const aiOn = Boolean(aiConfigured);
 
+  // What the Canadian posting checks read, kept in step with the editor.
+  const postingDraft = useMemo<JobPostingDraft>(
+    () => ({
+      country: extraFields.jobLocationCountry,
+      region: extraFields.jobLocationRegion,
+      location: extraFields.location,
+      salaryMin: extraFields.salaryMin ?? null,
+      salaryMax: extraFields.salaryMax ?? null,
+      currency: extraFields.currency,
+      salaryPeriod:
+        extraFields.salaryPeriod === "annual" ||
+        extraFields.salaryPeriod === "monthly" ||
+        extraFields.salaryPeriod === "hourly"
+          ? extraFields.salaryPeriod
+          : null,
+      text: [description, ...sections.map((section) => section.body)],
+      questionLabels: extraFields.questions.map((question) => question.label),
+      aiScreening: aiOn,
+    }),
+    [extraFields, description, sections, aiOn],
+  );
+
   async function handleExit() {
     if (!(await confirmDiscard())) return;
-    router.push("/dashboard/jobs");
+    // An existing job goes back to its overview; a new one has nowhere to go but the list.
+    router.push(job ? `/dashboard/jobs/${job.id}` : "/dashboard/jobs");
   }
 
   function jumpToSection(key: SectionKey) {
@@ -473,6 +535,7 @@ export function JobForm({
       salaryMax: fd.get("salaryMax"),
       currency: fd.get("currency"),
       salaryPeriod: fd.get("salaryPeriod"),
+      openings: fd.get("openings"),
       officeAddress: fd.get("officeAddress"),
       officePhotosJson: fd.get("officePhotosJson"),
       applicationPhoneVisibility: fd.get("applicationPhoneVisibility"),
@@ -491,15 +554,20 @@ export function JobForm({
         "applicationCoverLetterVisibility",
       ),
       applicationQuestionsJson: fd.get("applicationQuestionsJson"),
+      applicationComplianceJson: fd.get("applicationComplianceJson"),
     });
 
     const intent = (event.currentTarget as HTMLButtonElement).value;
     const publishing =
-      intent !== "draft" && (!job || job.status === "open");
+      intent !== "draft" && ((!job && canPublish) || job?.status === "open");
     const blockers = publishing
       ? getPublishBlockers({
           description: String(fd.get("description") ?? ""),
           contentSections: fd.get("contentSectionsJson"),
+          validThrough: normalizeValidThrough(
+            dateInputToValue(String(fd.get("validThrough") ?? "")),
+            workspaceTimeZone,
+          ),
         })
       : [];
 
@@ -507,20 +575,38 @@ export function JobForm({
 
     event.preventDefault();
     const issue = result.success
-      ? { message: blockers[0], path: ["description"] }
+      ? {
+          message: blockers[0],
+          path: [blockers[0] === "validThroughPast" ? "validThrough" : "description"],
+        }
       : result.error.issues[0];
     if (!issue) return;
 
-    toast.error(issue.message);
-
     const fieldName = String(issue.path[0] ?? "");
+    const validationMessage =
+      fieldName === "title"
+        ? tValidation("titleRequired")
+        : fieldName === "salaryMax"
+          ? tValidation("salaryOrder")
+          : fieldName === "currency"
+            ? tValidation("currencyRequired")
+            : fieldName === "salaryPeriod"
+              ? tValidation("periodRequired")
+              : fieldName === "description"
+                ? tValidation("descriptionRequired")
+                : fieldName === "validThrough"
+                  ? tValidation("validThroughPast")
+                  : fieldName === "applicationQuestionsJson"
+                    ? tValidation("questionsInvalid")
+                    : issue.message;
+    toast.error(validationMessage);
     const sectionKey = FIELD_TO_SECTION[fieldName] ?? "essentials";
     jumpToSection(sectionKey);
 
     if (fieldName === "title") {
       setTitleError(true);
     }
-  }, [job]);
+  }, [job, tValidation, canPublish, workspaceTimeZone]);
 
   const handleActiveChange = useCallback(
     (key: string) => {
@@ -536,68 +622,80 @@ export function JobForm({
     [pointPreviewAt, setActiveSection],
   );
 
-  const activeIndex = SECTIONS.findIndex((s) => s.key === activeSection);
-  const previousSection = activeIndex > 0 ? SECTIONS[activeIndex - 1].key : null;
+  const activeIndex = localizedSections.findIndex((s) => s.key === activeSection);
+  const previousSection = activeIndex > 0 ? localizedSections[activeIndex - 1].key : null;
   const nextSection =
-    activeIndex >= 0 && activeIndex < SECTIONS.length - 1
-      ? SECTIONS[activeIndex + 1].key
+    activeIndex >= 0 && activeIndex < localizedSections.length - 1
+      ? localizedSections[activeIndex + 1].key
       : null;
 
-  const primaryActions = (
+  // A new job offers "Save as draft" and (with permission) "Publish". An
+  // existing job has one "Save": it never changes status, and unpublishing is a
+  // separate, confirmed action in the rail.
+  const draftButton = (variant?: "ghost" | "outline" | "default") => (
+    <Button
+      type="submit"
+      name="intent"
+      value="draft"
+      variant={variant ?? (canPublish ? "ghost" : "default")}
+      size="sm"
+      disabled={saving}
+      onClick={validateBeforeSubmit}
+    >
+      {t("saveAsDraft")}
+    </Button>
+  );
+  const mainButton = (
+    <Button
+      type="submit"
+      name="intent"
+      value="continue"
+      size="sm"
+      disabled={saving}
+      onClick={validateBeforeSubmit}
+    >
+      {submitLabel}
+    </Button>
+  );
+  const primaryActions = job ? (
+    mainButton
+  ) : (
     <>
-      <Button
-        type="submit"
-        name="intent"
-        value="draft"
-        variant="ghost"
-        size="sm"
-        onClick={validateBeforeSubmit}
-      >
-        Save as draft
-      </Button>
-      <Button
-        type="submit"
-        name="intent"
-        value="continue"
-        size="sm"
-        onClick={validateBeforeSubmit}
-      >
-        {submitLabel}
-      </Button>
+      {draftButton()}
+      {canPublish ? mainButton : null}
     </>
   );
 
-  // Phones: the top bar only has room for the main save; "Save as draft"
-  // stays reachable in the wizard footer on the last step.
-  const topBarActions = (
-    <>
-      <Button
-        type="submit"
-        name="intent"
-        value="draft"
-        variant="ghost"
-        size="sm"
-        className="max-md:hidden"
-        onClick={validateBeforeSubmit}
-      >
-        Save as draft
-      </Button>
-      <Button
-        type="submit"
-        name="intent"
-        value="continue"
-        size="sm"
-        onClick={validateBeforeSubmit}
-      >
-        {submitLabel}
-      </Button>
-    </>
-  );
+  // A new job publishes from the last step only, after every step has been
+  // seen; the top bar keeps "Save as draft". An existing job saves from the top.
+  const topBarActions = job ? mainButton : draftButton(canPublish ? "outline" : "default");
+
+  /** Runs the server action and navigates on success; shows the reason on failure. */
+  function handleAction(formData: FormData) {
+    startSaving(async () => {
+      const result = await action(formData);
+      if (!result.success) {
+        const key = getJobActionErrorKey(result.code);
+        toast.error(key ? tErrors(key) : (result.error ?? t("saveError")));
+        return;
+      }
+      setDirty(false);
+      if (result.draftReason === "noPublishPermission") {
+        toast.info(t("savedAsDraftNoPermission"));
+      }
+      router.push(
+        result.published
+          ? `/dashboard/jobs/${result.jobId}?published=1`
+          : `/dashboard/jobs/${result.jobId}`,
+      );
+      router.refresh();
+    });
+  }
 
   return (
     <form
       ref={formRef}
-      action={action}
+      action={handleAction}
       className="contents"
       onFocusCapture={handleFocusCapture}
     >
@@ -622,6 +720,7 @@ export function JobForm({
           topBar={
           <JobEditorTopBar
             onExit={handleExit}
+            exitLabel={job ? "job" : "jobs"}
             title={title}
             eyebrow={eyebrow}
             statusBadge={statusBadge}
@@ -632,7 +731,7 @@ export function JobForm({
         }
       >
         <JobEditorRail
-          sections={RAIL_SECTIONS}
+          sections={railSections}
           scrollRootRef={scrollRef}
           active={activeSection}
           onActiveChange={handleActiveChange}
@@ -643,10 +742,10 @@ export function JobForm({
         <div
           ref={scrollRef}
           {...{ [EDITOR_SCROLL_ROOT_ATTR]: "" }}
-          className="relative mx-auto flex w-full min-w-0 max-w-2xl flex-1 flex-col overflow-y-auto overscroll-contain xl:mx-0 xl:w-[34rem] xl:flex-none 2xl:w-[40rem]"
+          className="relative flex w-full min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain xl:w-[34rem] xl:flex-none 2xl:w-[40rem]"
         >
           {/*
-            No `min-h-full` here on purpose , percentage min-height on a flex
+            No `min-h-full` here on purpose - percentage min-height on a flex
             item inside this `overflow-y-auto` column freezes the item's own
             box at the column's viewport height instead of growing with real
             content (a Chromium flex sizing quirk), while content keeps
@@ -657,13 +756,13 @@ export function JobForm({
             before it rather than a forced full-viewport stretch.
           */}
           <JobEditorMobileNav
-            sections={RAIL_SECTIONS}
+            sections={railSections}
             active={activeSection}
             onSelect={(key) => jumpToSection(key as SectionKey)}
           />
           <div className="flex flex-col px-4 pb-8 pt-6 sm:px-6">
             <div className="space-y-10">
-              {SECTIONS.map((s) => (
+              {localizedSections.map((s) => (
                 <section
                   key={s.key}
                   id={s.key}
@@ -692,6 +791,7 @@ export function JobForm({
                         setTitleError={setTitleError}
                         workplace={workplace}
                         setWorkplace={setWorkplace}
+                        workspaceTimeZone={workspaceTimeZone}
                       />
                     </Card>
                   ) : null}
@@ -724,6 +824,8 @@ export function JobForm({
                     <Card className="p-5">
                       <ApplicationSection
                         applicationConfig={applicationConfig}
+                        hiringCompliance={hiringCompliance}
+                        postingDraft={postingDraft}
                         aiContext={
                           aiOn ? { title, description, keywords } : undefined
                         }
@@ -757,6 +859,8 @@ export function JobForm({
                         workspaceMembers={workspaceMembers}
                         aiConfigured={aiConfigured}
                         candidatePoolCount={candidatePoolCount}
+                        newJobTeam={newJobTeam}
+                        boardBase={boardBase}
                       />
                     </div>
                   ) : null}
@@ -768,17 +872,19 @@ export function JobForm({
 
           {/* Sticky wizard bar: Back (ghost) and Continue (ink) walk the steps;
               the last step swaps Continue for the real submit actions. */}
-          <div className="sticky bottom-0 z-10 mt-auto flex items-center flex-wrap justify-between gap-2 border-t border-hairline bg-pure-snow/90 px-4 py-3 backdrop-blur-sm sm:px-6">
+          <div className="sticky bottom-0 z-10 mt-auto flex items-center flex-wrap justify-between gap-2 border-t border-hairline bg-pure-snow px-4 py-3 sm:px-6">
             <div className="flex items-center gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => previousSection && jumpToSection(previousSection)}
-                disabled={!previousSection}
-              >
-                <ArrowLeft className="size-4" />
-                Back
-              </Button>
+              {/* No Back on the first step. */}
+              {previousSection ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => jumpToSection(previousSection)}
+                >
+                  <ArrowLeft className="size-4" />
+                  {t("back")}
+                </Button>
+              ) : null}
               {!previewDocked ? (
                 <Button
                   type="button"
@@ -786,13 +892,13 @@ export function JobForm({
                   onClick={() => setPreviewOpen(true)}
                 >
                   <Eye className="size-4" />
-                  Preview
+                  {t("preview")}
                 </Button>
               ) : null}
             </div>
             {nextSection ? (
               <Button type="button" onClick={() => jumpToSection(nextSection)}>
-                Continue
+                {t("continue")}
                 <ArrowRight className="size-4" />
               </Button>
             ) : (
@@ -804,6 +910,8 @@ export function JobForm({
         <JobLivePreview
           job={previewJob}
           workspace={previewWorkspace ?? null}
+          boardBase={boardBase}
+          messages={previewMessages}
           config={previewConfig ?? null}
           focus={previewFocus}
           docked={previewDocked}

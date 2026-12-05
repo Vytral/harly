@@ -104,27 +104,6 @@ async function defaultExtractor(): Promise<VectorExtractor> {
   return pdfjs.SignatureExtractor as unknown as VectorExtractor;
 }
 
-/**
- * Server/Node extractor. The default browser build touches DOMMatrix at
- * module top-level and crashes in node — the legacy build is the same
- * algorithm and loads cleanly (verified in Fase 0/1 node tests).
- * Server actions and `server-only` modules must pass this explicitly;
- * never import the default build on the server.
- */
-export async function serverVectorExtractor(): Promise<VectorExtractor> {
-  // Non-literal specifier so the client bundle does not pull this Node build.
-  // Turbopack otherwise rewrites its import.meta.url to file:/// and Firefox blocks it.
-  // The legacy build still runs `new DOMMatrix()` at module top-level and
-  // polyfills it only from @napi-rs/canvas, which the image does not ship.
-  // SignatureExtractor never uses it, so an inert stub is enough to load.
-  if (!("DOMMatrix" in globalThis)) {
-    (globalThis as Record<string, unknown>).DOMMatrix = class DOMMatrix {};
-  }
-  const specifier = ["pdfjs-dist", "legacy/build/pdf.mjs"].join("/");
-  const m = await import(/* webpackIgnore: true */ specifier);
-  return (m as unknown as { SignatureExtractor: VectorExtractor }).SignatureExtractor;
-}
-
 export type VerifiedVector = {
   width: number;
   height: number;
@@ -142,7 +121,8 @@ export async function verifyVectorPayload(
   vectorData: string,
   loadExtractor: () => Promise<VectorExtractor> = defaultExtractor,
 ): Promise<VerifiedVector | null> {
-  const shaped = validateVectorSaveInput({ vectorData });
+  // Only the `ok` flag is used here, so the message text is never shown.
+  const shaped = validateVectorSaveInput({ vectorData }, (key) => key);
   if (!shaped.ok) return null;
   try {
     const ext = await loadExtractor();
@@ -181,20 +161,24 @@ export async function verifyVectorPayload(
  * The server action additionally decompresses for real before persisting
  * (fail closed).
  */
+/** Resolves `server.documents.signatureVector.<key>` messages. */
+export type VectorSaveTranslator = (key: string) => string;
+
 export function validateVectorSaveInput(
   input: unknown,
+  t: VectorSaveTranslator,
 ): { ok: true; vectorData: string } | { ok: false; error: string } {
   const raw =
     typeof input === "object" && input !== null
       ? (input as Record<string, unknown>).vectorData
       : undefined;
-  if (typeof raw !== "string") return { ok: false, error: "Invalid vector signature." };
+  if (typeof raw !== "string") return { ok: false, error: t("invalid") };
   const vectorData = raw.trim();
   if (vectorData.length < 1 || vectorData.length > MAX_VECTOR_COMPRESSED_CHARS) {
-    return { ok: false, error: "Invalid vector signature." };
+    return { ok: false, error: t("invalid") };
   }
   if (!/^[A-Za-z0-9+/=_-]+$/.test(vectorData)) {
-    return { ok: false, error: "Invalid vector signature encoding." };
+    return { ok: false, error: t("invalidEncoding") };
   }
   return { ok: true, vectorData };
 }

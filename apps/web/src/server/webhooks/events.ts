@@ -9,6 +9,7 @@ export const WEBHOOK_EVENTS = [
   "application.stage_changed",
   "application.status_changed",
   "application.hired",
+  "application.withdrawn",
   "application.rejected",
   "candidate.created",
   "candidate.updated",
@@ -18,6 +19,14 @@ export const WEBHOOK_EVENTS = [
   "interview.canceled",
   "interview.completed",
   "interview.rescheduled",
+  "interview.no_show",
+  "offer.created",
+  "offer.sent",
+  "offer.accepted",
+  "offer.declined",
+  "offer.withdrawn",
+  "offer.expired",
+  "scorecard.submitted",
   "task.created",
   "task.updated",
   "task.completed",
@@ -28,7 +37,6 @@ export const WEBHOOK_EVENTS = [
   "job.published",
   "job.updated",
   "job.closed",
-  "mail.received",
   "evaluation.completed",
   "webhook.received",
 ] as const;
@@ -40,6 +48,7 @@ export const WEBHOOK_EVENT_LABELS: Record<WebhookEvent, string> = {
   "application.stage_changed": "Application moved stage",
   "application.status_changed": "Application status changed",
   "application.hired": "Candidate hired",
+  "application.withdrawn": "Application withdrawn",
   "application.rejected": "Application rejected",
   "candidate.created": "Candidate created",
   "candidate.updated": "Candidate updated",
@@ -49,6 +58,14 @@ export const WEBHOOK_EVENT_LABELS: Record<WebhookEvent, string> = {
   "interview.canceled": "Interview canceled",
   "interview.completed": "Interview completed",
   "interview.rescheduled": "Interview rescheduled",
+  "interview.no_show": "Candidate did not show up",
+  "offer.created": "Offer created",
+  "offer.sent": "Offer sent",
+  "offer.accepted": "Offer accepted",
+  "offer.declined": "Offer declined",
+  "offer.withdrawn": "Offer withdrawn",
+  "offer.expired": "Offer expired",
+  "scorecard.submitted": "Scorecard submitted",
   "task.created": "Task created",
   "task.updated": "Task updated",
   "task.completed": "Task completed",
@@ -59,10 +76,18 @@ export const WEBHOOK_EVENT_LABELS: Record<WebhookEvent, string> = {
   "job.published": "Job published",
   "job.updated": "Job updated",
   "job.closed": "Job closed",
-  "mail.received": "Mail received",
   "evaluation.completed": "AI evaluation completed",
   "webhook.received": "Inbound webhook received",
 };
+
+/**
+ * camelCase key under `labels.webhooks.events` for an event id, so UI can show
+ * a translated label. WEBHOOK_EVENT_LABELS stays English for stored data and
+ * outbound messages.
+ */
+export function webhookEventLabelKey(event: WebhookEvent): string {
+  return event.replace(/[._]([a-z])/g, (_match, letter: string) => letter.toUpperCase());
+}
 
 export function isWebhookEvent(value: string): value is WebhookEvent {
   return (WEBHOOK_EVENTS as readonly string[]).includes(value);

@@ -2,6 +2,7 @@ import { toast } from "sonner";
 
 import {
   bulkMoveApplications,
+  emailCandidateStageUpdate,
   moveApplicationInPipeline,
   updateApplicationStatus,
 } from "@/features/pipeline/actions";
@@ -12,6 +13,7 @@ import {
   pruneSaved,
   settleWrite,
   type BoardOperation,
+  type BoardTranslator,
   type QueueEntry,
   type Settlement,
   type SettledToast,
@@ -57,6 +59,8 @@ export async function runBoardWrite(operation: BoardOperation): Promise<WriteOut
           toStageId: operation.toStageId,
           workspaceId: operation.workspaceId,
           orderedApplicationIds: operation.orderedApplicationIds,
+          // A board move is quiet; the toast offers the email afterwards.
+          notifyCandidate: false,
         }),
       );
     }
@@ -77,6 +81,7 @@ export async function runBoardWrite(operation: BoardOperation): Promise<WriteOut
         applicationIds: operation.applicationIds,
         toStageId: operation.toStageId,
         workspaceId: operation.workspaceId,
+        notifyCandidate: operation.notifyCandidate ?? false,
       }),
     );
   } catch (error) {
@@ -89,7 +94,28 @@ export async function runBoardWrite(operation: BoardOperation): Promise<WriteOut
 
 /** Shows one settlement toast; used by a mounted board or, when none is, the queue. */
 export function showSettledToast(item: SettledToast) {
-  if (item.tone === "success") toast.success(item.message);
+  if (item.tone === "moved") {
+    const { emailAction } = item;
+    toast.message(item.message, {
+      duration: 10_000,
+      action: {
+        label: emailAction.label,
+        onClick: () => {
+          void emailCandidateStageUpdate({
+            workspaceId: emailAction.workspaceId,
+            applicationId: emailAction.applicationId,
+            stageId: emailAction.stageId,
+          })
+            .then((result) => {
+              if (!result.success) toast.error(result.error ?? emailAction.failedMessage);
+              else if (result.emailWarning) toast.warning(result.emailWarning);
+              else toast.success(emailAction.sentMessage);
+            })
+            .catch(() => toast.error(emailAction.failedMessage));
+        },
+      },
+    });
+  } else if (item.tone === "success") toast.success(item.message);
   else if (item.tone === "warning") toast.warning(item.message);
   else toast.error(item.message);
 }
@@ -124,9 +150,10 @@ export class BoardWriteQueue {
     };
   }
 
-  enqueue(operation: BoardOperation) {
+  /** `t` renders the outcome messages for this write and the ones queued behind it. */
+  enqueue(operation: BoardOperation, t: BoardTranslator) {
     this.replace(enqueue(this.entries, operation));
-    this.pump();
+    this.pump(t);
   }
 
   /** Saved writes are part of the server data now; drop them from the overlay. */
@@ -140,7 +167,7 @@ export class BoardWriteQueue {
     for (const listener of this.listeners) listener();
   }
 
-  private pump() {
+  private pump(t: BoardTranslator) {
     if (this.running) return;
     const head = nextQueued(this.entries);
     if (!head) return;
@@ -150,7 +177,7 @@ export class BoardWriteQueue {
 
     void this.write(head.operation).then((outcome) => {
       this.running = false;
-      const settlement = settleWrite(this.entries, head.operation, outcome);
+      const settlement = settleWrite(this.entries, head.operation, outcome, t);
       this.replace(settlement.entries);
       if (this.sink) {
         this.sink.onSettled(head.operation, settlement);
@@ -159,7 +186,7 @@ export class BoardWriteQueue {
         // to reach the person, so it goes out as a toast from here.
         for (const item of settlement.toasts) showSettledToast(item);
       }
-      this.pump();
+      this.pump(t);
     });
   }
 }

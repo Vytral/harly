@@ -1,5 +1,45 @@
 # Changelog
 
+## Unreleased
+
+## 0.8.0 — 2026-12-04
+
+### Added
+
+- `harly init` writes `RESEND_WEBHOOK_SECRET` to the generated `.env`. Set it to the signing secret of a Resend webhook for `email.bounced` and `email.complained` so Harly marks bounced addresses and stops emailing them.
+- `harly init` writes `HARLY_ALLOW_PRIVATE_MAIL_HOSTS=false` to the generated `.env`, and the generated `compose.yaml` forwards it. Set it to `true` only if the workspace mailbox or outbound SMTP server is on an internal address.
+
+### Security
+
+- `harly backup` creates `backups/` with mode 0700 and writes archives readable only by their owner, and warns that an unencrypted backup includes `.env`.
+
+## 0.7.2 — 2026-11-22
+
+### Fixed
+
+- `harly deploy digitalocean` sets `HARLY_INTERNAL_URL=${web.PRIVATE_URL}` on the scheduler worker. Without it the scheduler could not reach the web service and scheduled jobs never ran; add the variable to the scheduler component of apps created with an earlier version.
+
+## 0.7.1 — 2026-11-18
+
+### Added
+
+- `harly backup prune [directory] --keep N` deletes all but the newest N archives in `backups/` (`--dry-run` previews). `harly update` and `harly restore` name their automatic rollback archives `harly-auto-<timestamp>` and keep only the newest 5. Archives you create with `harly backup` are never deleted automatically.
+- `harly init` generates `DOCUSEAL_SECRET_KEY_BASE`, so the bundled e-signature service starts with `COMPOSE_PROFILES=proxy,esign`.
+
+### Removed
+
+- Anonymous install telemetry is gone. `harly init` no longer asks about it and sends nothing, and the `harly telemetry` command and the `HARLY_TELEMETRY` and `HARLY_TELEMETRY_URL` settings no longer exist. `--telemetry` and `--no-telemetry` are still accepted and ignored, so existing install scripts keep working. A saved telemetry choice in the CLI preferences file is ignored.
+
+### Changed
+
+- `harly init` writes a copy of the repository's `compose.yaml` (embedded at build time) instead of a separate template. New installs forward OAuth credentials (Microsoft, GitHub, LinkedIn, Slack, Zoom), `TRUSTED_PROXY_IPS`, `RATE_LIMIT_STORE`, `LOG_LEVEL`, `NATIVE_SIGN_SESSION_SECRET`, retention settings, Turnstile, database pool timeouts and the bundled `docuseal` service, and the generated `.env.example` lists every setting. Existing installs keep their `compose.yaml`; `harly update` does not rewrite it.
+- Help text and the README use the global `harly` command instead of `npx`.
+- The CLI documentation has a command reference (`status`, `update`/`upgrade`, `updater`, `install-global`). Resource-profile thresholds in the docs match the installer.
+
+### Fixed
+
+- `harly restore` rejects an archive whose `manifest.json` is missing, malformed or does not list `database.dump` with a clear error, before anything is changed, instead of crashing.
+
 ## 0.7.0 — 2026-11-07
 
 ### Telemetry (opt-in)
@@ -131,3 +171,99 @@
 - Installation discovery works from nested directories, and the CLI reports
   when no installation can be found instead of treating the current directory
   as one.
+
+## 0.4.0
+
+- Report the running deployment by release name instead of a 64-character
+  digest. `harly` resolves the friendliest honest label available — a semver
+  tag, a digest that matches the published release manifest, or the
+  `org.opencontainers.image.version` and `.revision` labels CI bakes into every
+  image — and degrades to a short digest only when nothing else is known. A
+  moving channel is reported with its build commit (`edge · cd78e8e`) so two
+  `edge` deployments can be told apart.
+- Record a resolved release name in `HARLY_VERSION` at install and upgrade time.
+  A digest-pinned installation previously wrote the literal string `digest`,
+  which the application then reported as its own version at
+  `/api/health/ready` and in its OpenAPI document.
+- Split the rollback backup out of `harly update` into its own reported phase.
+  The upgrade now renders as four numbered steps (rollback point, images,
+  migrations, health) and names the archive it wrote, instead of running the
+  backup silently and printing a bare path mid-flow.
+- Keep the interactive vertical rail unbroken. `doctor`, `backup`, `launch`,
+  `uninstall`, and the install outro wrote directly to stdout inside a prompt
+  flow, which severed the rail and left output floating unindented; the setup
+  secret block was the worst affected. Automation output is unchanged: `--json`
+  and non-interactive runs still carry the machine check keys, and
+  `harly backup` still prints the bare archive path for `$(harly backup)`.
+- Group `doctor` checks with per-domain glyphs and an aligned detail column, and
+  drop the internal check keys (`service:postgres`, `readiness`) from the
+  interactive render. They remain in `--json` and non-interactive output.
+- Report download rate and active layers while pulling images. Layer counts
+  stay the progress measure because Docker never reports a layer's total size,
+  so a byte percentage would be fiction.
+- Add `HARLY_ASCII=1` for terminals without box-drawing glyph coverage.
+
+## 0.3.1
+
+- Treat restricted `EACCES`/`EPERM` port probes as inconclusive so the CLI can
+  continue in constrained runners and let Docker perform the authoritative
+  publish check.
+- Polish the interactive installer summaries, progress labels, and compact
+  branding for narrow SSH sessions.
+- Make CLI tests resilient to shared ports and ANSI-formatted dry-run output.
+
+## 0.3.0
+
+- New `harly check` command that prints a host requirements table (Docker
+  version, Compose, free memory, free disk, firewall) without touching the
+  install. Useful for "is my VPS ready?" before running the wizard.
+- New `harly setup-secret` command that prints `HARLY_SETUP_SECRET` from
+  `.env` so operators can finish `/setup` without opening the file.
+- New `harly init --dry-run` flag that lists the files that would be created
+  without writing anything.
+- New `harly doctor --fix` flag that offers to restart stopped services or
+  bring the stack up when interactive.
+- Demoted managed-cloud providers (Railway, Fly.io, DigitalOcean) from the
+  welcome menu to a discoverable `harly deploy <provider>` subcommand. The
+  welcome menu is now `Install / Deploy to a managed cloud / Show advanced
+  commands`.
+- Port-conflict errors are now actionable: the CLI classifies the owner
+  (systemd unit, container, raw process) and offers to stop it, switch to
+  external-proxy mode, or pick a different port. In CI it prints the exact
+  command to fix it instead of "port already in use".
+- DNS failures in interactive mode run a 5-minute wait-and-retry loop so
+  propagation can finish on its own.
+- `launch` now polls each service individually and reports per-service timing
+  (`✓ postgres ready · 8.2s`, `✓ migrate applied · 1.4s`, `✓ app ready · 14.1s`,
+  …) plus a public-URL smoke test at the end.
+- `init` prints the install outro with the setup secret copy-pasted, so the
+  `/setup` flow is one read-and-paste away.
+- Resource profile detection now uses `os.freemem()` minus Harly's known
+  reservations instead of `os.totalmem()`, so a VPS that already runs other
+  services isn't mis-sized.
+- Added a `ufw` firewall check that warns when 80/443 are not allowed on
+  active firewalls (cloud security groups, transparent proxies, and
+  no-firewall VPS providers remain valid configurations).
+- Removed the duplicate "Welcome to Harly" `p.intro` inside the install flow
+  — `showBrand` is the single branding surface.
+
+## 0.2.4
+
+- Redesigned the CLI around the Harly palette: the full mark renders once per
+  session and later screens use a compact wordmark, replacing the cyan styling
+  that repeated the logo on every surface.
+- Streamed `docker compose pull` instead of buffering it, so a cold install
+  reports live per-layer progress rather than freezing a spinner for minutes.
+- Rewrote `doctor` output in plain language and stylised `harly --help`.
+  The `--json` keys and exit codes are unchanged.
+
+## 0.1.0
+
+- Added shared fail-fast runtime configuration and canonical `HARLY_URL`.
+- Added protected singleton first-owner bootstrap.
+- Added standalone image commands, production Compose topology, scheduler, and
+  Caddy profile.
+- Added durable queue leases, PostgreSQL advisory locks, and opaque health
+  probes.
+- Added `@harly/cli` init, launch, doctor, backup, restore, and upgrade
+  commands.

@@ -58,8 +58,13 @@ function TabsList({
 
 function TabsTrigger({
   className,
+  count,
+  children,
   ...props
-}: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+}: React.ComponentProps<typeof TabsPrimitive.Trigger> & {
+  /** Optional quiet count after the label. */
+  count?: number
+}) {
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
@@ -71,7 +76,12 @@ function TabsTrigger({
         className
       )}
       {...props}
-    />
+    >
+      {children}
+      {count === undefined ? null : (
+        <span className="text-xs font-normal tabular-nums text-muted-foreground">{count}</span>
+      )}
+    </TabsPrimitive.Trigger>
   )
 }
 

@@ -10,6 +10,7 @@ vi.mock("drizzle-orm", () => ({
   and: vi.fn(),
   asc: vi.fn(),
   eq: vi.fn(),
+  inArray: vi.fn(),
   isNull: vi.fn(),
   sql: vi.fn(),
 }));
@@ -39,11 +40,16 @@ vi.mock("@harly/db", () => ({
 
 vi.mock("@/features/workspaces/permissions-server", () => ({
   requirePermission: mocks.requirePermission,
+  requireCandidatePermission: vi.fn(async () => undefined),
+  requireJobPermission: vi.fn(async () => undefined),
 }));
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("@/features/applications/create-application", () => ({ createApplication: vi.fn() }));
 
 import { addToPoolAction } from "./actions";
+
+vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
 
 describe("addToPoolAction concurrency handling", () => {
   beforeEach(() => {

@@ -36,11 +36,11 @@ describe("isPendingMyReview", () => {
     expect(isPendingMyReview(row(), mine)).toBe(true);
   });
 
-  it("is pending again once the application moves to a new stage", () => {
+  it("is pending again once the application moves to another screening stage", () => {
     const mine = indexMyScorecards([
       { applicationId: "app-1", stageId: "stage-1", stageName: "Screening" },
     ]);
-    const moved = row({ stageId: "stage-2", stageName: "Interview", kind: "interview", hasInterview: true });
+    const moved = row({ stageId: "stage-2", stageName: "Second screen" });
     expect(isPendingMyReview(moved, mine)).toBe(true);
   });
 
@@ -59,7 +59,30 @@ describe("isPendingMyReview", () => {
   it("does not ask for interview feedback before an interview exists", () => {
     const interview = row({ kind: "interview", stageName: "Interview" });
     expect(isPendingMyReview(interview, indexMyScorecards([]))).toBe(false);
-    expect(isPendingMyReview({ ...interview, hasInterview: true }, indexMyScorecards([]))).toBe(true);
+  });
+
+  it("asks for interview feedback only from someone who owes it", () => {
+    const interview = row({ kind: "interview", stageName: "Interview", hasInterview: true });
+    // Seeing the candidate is not enough: only the interviewers owe feedback.
+    expect(isPendingMyReview(interview, indexMyScorecards([]))).toBe(false);
+    expect(
+      isPendingMyReview({ ...interview, owesInterviewFeedback: true }, indexMyScorecards([])),
+    ).toBe(true);
+  });
+
+  it("is not cleared by stage-level feedback once an interview owes feedback", () => {
+    const interview = row({
+      kind: "interview",
+      stageId: "stage-2",
+      stageName: "Interview",
+      hasInterview: true,
+      owesInterviewFeedback: true,
+    });
+    const mine = indexMyScorecards([
+      { applicationId: "app-1", stageId: "stage-2", stageName: "Interview" },
+    ]);
+    // The feedback request, not a stage scorecard, is what clears interview feedback.
+    expect(isPendingMyReview(interview, mine)).toBe(true);
   });
 });
 

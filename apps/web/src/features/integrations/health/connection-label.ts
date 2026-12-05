@@ -10,17 +10,20 @@ import { INTEGRATION_STATE_LABEL, type IntegrationHealthState, type IntegrationH
 export function providerStatusLabel(
   health: Pick<IntegrationHealthView, "state"> | null | undefined,
   configuredLabel: string,
+  t?: (key: string) => string,
 ): string {
   if (!health || health.state === "connected") return configuredLabel;
-  return INTEGRATION_STATE_LABEL[health.state as IntegrationHealthState];
+  const state = health.state as IntegrationHealthState;
+  if (t) return t(`features.integrations.integrationHealthNotice.states.${state}`);
+  return INTEGRATION_STATE_LABEL[state];
 }
 
-/** Pill tone for a provider panel: attention states use the warn tone. */
+/** Pill tone for a provider panel: attention states use the warning tone. */
 export function providerStatusTone<T extends string>(
   health: Pick<IntegrationHealthView, "state"> | null | undefined,
   configuredTone: T,
-): T | "warn" {
+): T | "warning" {
   if (!health || health.state === "connected") return configuredTone;
   if (health.state === "not_connected") return configuredTone;
-  return "warn";
+  return "warning";
 }

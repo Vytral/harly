@@ -45,6 +45,7 @@ export const listTasksContract = defineContract({
   summary: "List tasks",
   tags: ["Tasks"],
   auth: { scopes: ["tasks:read"] },
+  access: { records: "scoped" },
   parameters: { query: taskQuery },
   responses: {
     200: successEnvelopeSchema(z.array(taskSchema)),
@@ -60,6 +61,15 @@ export const createTaskContract = defineContract({
   summary: "Create task",
   tags: ["Tasks"],
   auth: { scopes: ["tasks:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "body", field: "candidateId", resource: "candidate" },
+      { from: "body", field: "applicationId", resource: "application" },
+      { from: "body", field: "jobId", resource: "job" },
+      { from: "body", field: "interviewId", resource: "interview" },
+    ],
+  },
   idempotent: true,
   requestBody: taskCreateSchema,
   responses: {
@@ -78,6 +88,12 @@ export const getTaskContract = defineContract({
   summary: "Get task",
   tags: ["Tasks"],
   auth: { scopes: ["tasks:read"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "task" },
+    ],
+  },
   parameters: { path: taskIdPath },
   responses: {
     200: successEnvelopeSchema(taskSchema),
@@ -94,6 +110,16 @@ export const updateTaskContract = defineContract({
   summary: "Update task",
   tags: ["Tasks"],
   auth: { scopes: ["tasks:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "task" },
+      { from: "body", field: "candidateId", resource: "candidate" },
+      { from: "body", field: "applicationId", resource: "application" },
+      { from: "body", field: "jobId", resource: "job" },
+      { from: "body", field: "interviewId", resource: "interview" },
+    ],
+  },
   parameters: { path: taskIdPath },
   requestBody: taskUpdateSchema,
   responses: {
@@ -112,6 +138,12 @@ export const deleteTaskContract = defineContract({
   summary: "Delete task",
   tags: ["Tasks"],
   auth: { scopes: ["tasks:write"] },
+  access: {
+    records: "scoped",
+    refs: [
+      { from: "path", field: "id", resource: "task" },
+    ],
+  },
   parameters: { path: taskIdPath },
   responses: {
     200: successEnvelopeSchema(z.object({ deleted: z.boolean() })),

@@ -1,12 +1,19 @@
+import { getTranslations } from "next-intl/server";
+
 import {
   parseJobContentSections,
-  parseKeywords,
   parseOfficePhotos,
 } from "@/features/jobs/config";
+import {
+  descriptionHeadingKeys,
+  sectionsNotInDescription,
+} from "@/features/career-page/job/job-content";
 import { ThirdPartyEmbed } from "@/components/ThirdPartyEmbed";
 import { RichBody } from "@/features/career-page/RichBody";
 import { CareerProcess } from "@/features/career-page/CareerProcess";
 import type { CareerPageConfig } from "@/features/career-page/config";
+import type { ResolvedNotice } from "@/features/compliance/config";
+import { HiringNotices } from "@/features/compliance/HiringNotices";
 
 type JobLike = {
   description: string;
@@ -15,7 +22,6 @@ type JobLike = {
   contentSections?: unknown;
   officePhotos?: unknown;
   officeAddress?: string | null;
-  keywords?: unknown;
 };
 
 function JobContent({ content }: { content: string }) {
@@ -40,15 +46,17 @@ function Heading({ children }: { children: React.ReactNode }) {
 
 /**
  * Template-agnostic job overview content (description, custom sections,
- * requirements/benefits, office, keywords). Theme-aware so it reads correctly
+ * requirements/benefits, office). Keywords are for matching and scoring
+ * applicants and are not shown. Theme-aware so it reads correctly
  * inside any career template and in dark mode. The surrounding chrome (header,
  * meta column, tabs) is supplied by the per-template shell.
  */
-export function JobOverviewBody({
+export async function JobOverviewBody({
   job,
   process,
   accent,
   rounded,
+  notices = [],
 }: {
   job: JobLike;
   /** Optional "How we hire" block from the career-page config. Rendered after
@@ -57,10 +65,15 @@ export function JobOverviewBody({
   /** Accent for the step numbers (theme accent ?? workspace primary). */
   accent?: string;
   rounded?: "soft" | "sharp";
+  /** Hiring notices placed on the job page (equal opportunity, pay, AI). */
+  notices?: ResolvedNotice[];
 }) {
-  const sections = parseJobContentSections(job.contentSections);
+  const t = await getTranslations("features.careerPage.jobOverviewBody");
+  const allSections = parseJobContentSections(job.contentSections);
+  // Parts the description already covers are not repeated as sections.
+  const sections = sectionsNotInDescription(job.description, allSections);
+  const covered = descriptionHeadingKeys(job.description);
   const officePhotos = parseOfficePhotos(job.officePhotos);
-  const keywords = parseKeywords(job.keywords);
   const mapSrc = job.officeAddress
     ? `https://maps.google.com/maps?q=${encodeURIComponent(job.officeAddress)}&z=14&output=embed`
     : null;
@@ -73,12 +86,12 @@ export function JobOverviewBody({
     <article className="space-y-10 text-base leading-7 text-zinc-600 dark:text-zinc-300">
       {hasDescription ? (
         <section data-preview-section="description">
-          <Heading>About this role</Heading>
+          <Heading>{t("aboutRole")}</Heading>
           <JobContent content={job.description} />
         </section>
       ) : null}
 
-      {sections.length > 0 ? (
+      {allSections.length > 0 ? (
         sections.map((section) => (
           <section key={section.id} data-preview-section={`section:${section.id}`}>
             {section.title ? <Heading>{section.title}</Heading> : null}
@@ -87,15 +100,15 @@ export function JobOverviewBody({
         ))
       ) : (
         <>
-          {job.requirements ? (
+          {job.requirements && !covered.has("requirements") ? (
             <section>
-              <Heading>Requirements</Heading>
+              <Heading>{t("requirements")}</Heading>
               <JobContent content={job.requirements} />
             </section>
           ) : null}
-          {job.benefits ? (
+          {job.benefits && !covered.has("benefits") ? (
             <section>
-              <Heading>Benefits</Heading>
+              <Heading>{t("benefits")}</Heading>
               <JobContent content={job.benefits} />
             </section>
           ) : null}
@@ -104,14 +117,14 @@ export function JobOverviewBody({
 
       {mapSrc || officePhotos.length > 0 ? (
         <section data-preview-section="office">
-          <Heading>Office</Heading>
+          <Heading>{t("office")}</Heading>
           {job.officeAddress ? (
             <p className="mt-2 text-zinc-600 dark:text-zinc-400">{job.officeAddress}</p>
           ) : null}
           {mapSrc ? (
             <ThirdPartyEmbed
               src={mapSrc}
-              title="Office location"
+              title={t("officeLocation")}
               className="mt-3 h-64 w-full rounded-lg border border-zinc-200 dark:border-zinc-800"
             />
           ) : null}
@@ -122,7 +135,7 @@ export function JobOverviewBody({
                 <img
                   key={url}
                   src={url}
-                  alt="Office"
+                  alt={t("officeAlt")}
                   className="aspect-video w-full rounded-lg border border-zinc-200 object-cover dark:border-zinc-800"
                 />
               ))}
@@ -137,26 +150,15 @@ export function JobOverviewBody({
             process={process}
             accent={accent}
             rounded={rounded}
-            title={process.title || "How we hire"}
+            title={process.title || t("howWeHire")}
             headingLevel={2}
             compact
           />
         </section>
       ) : null}
 
-      {keywords.length > 0 ? (
-        <section data-preview-section="keywords">
-          <div className="flex flex-wrap gap-2">
-            {keywords.map((kw) => (
-              <span
-                key={kw}
-                className="rounded-full bg-zinc-100 px-3 py-1 text-xs font-medium text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300"
-              >
-                {kw}
-              </span>
-            ))}
-          </div>
-        </section>
+      {notices.length > 0 ? (
+        <HiringNotices notices={notices} className="border-t border-hairline pt-8" />
       ) : null}
     </article>
   );

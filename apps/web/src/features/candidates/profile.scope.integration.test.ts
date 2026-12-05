@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
 
-import { activityEvents, applications, auditLogs, candidateReferrals, candidates, db, scorecards } from "@harly/db";
+import { activityEvents, applications, auditLogs, candidateReferrals, candidates, db, scorecards, workspaceSettings } from "@harly/db";
 
 import {
   createAuthorizationFixture,
@@ -105,10 +106,26 @@ describe.skipIf(!runPipelineIntegration)("candidate profile: role scope (databas
   });
 
   it("drops scorecards that belong to out-of-scope applications for a scoped caller", async () => {
+    // Blind feedback would hide the others' scorecards too; this test is about scope.
+    await db
+      .insert(workspaceSettings)
+      .values({ organizationId: fx.workspaceId, blindFeedbackEnabled: false })
+      .onConflictDoUpdate({ target: workspaceSettings.organizationId, set: { blindFeedbackEnabled: false } });
     actAs("scoped");
     const profile = await getCandidateProfile(fx.candidateAB);
     const ratings = (profile?.scorecards ?? []).map((card) => card.applicationId);
     expect(ratings).toEqual([fx.applicationAB.onA]);
+  });
+
+  it("hides other people's scorecards from a caller who has not submitted theirs (blind feedback)", async () => {
+    await db
+      .update(workspaceSettings)
+      .set({ blindFeedbackEnabled: true })
+      .where(eq(workspaceSettings.organizationId, fx.workspaceId));
+    actAs("scoped");
+    const profile = await getCandidateProfile(fx.candidateAB);
+    expect(profile?.scorecards).toEqual([]);
+    expect(profile?.hiddenScorecardCount).toBe(1);
   });
 
   it("returns no profile for a candidate with no application inside the caller's scope (fails closed)", async () => {

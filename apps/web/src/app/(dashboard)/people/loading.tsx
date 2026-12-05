@@ -4,7 +4,7 @@ import { DirectoryCardSkeleton, PageTitleRowSkeleton, SkeletonRegion } from "@/c
 export default function PeopleLoading() {
   return (
     <SkeletonRegion className="space-y-6">
-      <PageTitleRowSkeleton titleWidth="w-20" description actionWidths={[]} />
+      <PageTitleRowSkeleton titleWidth="w-20" actionWidths={[]} />
       <DirectoryCardSkeleton
         actions={false}
         chips={["w-28", "w-32"]}

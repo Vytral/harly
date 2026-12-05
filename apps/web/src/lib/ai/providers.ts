@@ -43,8 +43,6 @@ export type AiProviderInfo = {
   id: AiProviderId;
   kind: AiProviderKind;
   label: string;
-  /** One-line description shown in the provider picker. */
-  tagline: string;
   /** models.dev provider id used for the live model list (none = free text). */
   catalogId?: string;
   /** Example model ID shown as the placeholder. */
@@ -65,11 +63,7 @@ export type AiProviderInfo = {
   allowPrivateHosts: boolean;
   /** Embeddings (semantic match) are available with this provider. */
   supportsEmbeddings: boolean;
-  /** Short help for the endpoint field. */
-  baseUrlHelp: string;
   apiKeyUrl: string;
-  /** Where the user gets a key, shown under the input. */
-  apiKeyHint: string;
   /** Default API base URL (overridable via custom endpoint). */
   baseUrl: string;
   /** Curated suggestions; free-text entry is always allowed. */
@@ -84,6 +78,11 @@ export type AiModelConfig = {
   apiKey: string;
   /** Optional custom API base URL. */
   baseUrl?: string;
+  /**
+   * Workspace whose AI integration health records the outcome of each call.
+   * Set by `getWorkspaceAiConfig`; absent for one-off calls such as tests.
+   */
+  healthWorkspaceId?: string;
 };
 
 export type OpenRouterModel = { id: string; name: string; free: boolean };
@@ -133,7 +132,6 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
   {
     id: "openai",
     kind: "openai",
-    tagline: "GPT models, direct from OpenAI.",
     catalogId: "openai",
     modelExample: "gpt-5.4-mini",
     requiresKey: true,
@@ -141,11 +139,8 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     allowedHosts: ["api.openai.com"],
     allowPrivateHosts: false,
     supportsEmbeddings: true,
-    baseUrlHelp:
-      "Only needed for a proxy or gateway; it must be a https host that this provider allows.",
     label: "OpenAI",
     apiKeyUrl: "https://platform.openai.com/api-keys",
-    apiKeyHint: "Create a secret key at platform.openai.com/api-keys.",
     baseUrl: "https://api.openai.com/v1",
     supportsModelSearch: false,
     models: [
@@ -165,22 +160,23 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
   {
     id: "anthropic",
     kind: "anthropic",
-    tagline: "Claude models, direct from Anthropic.",
     catalogId: "anthropic",
-    modelExample: "claude-sonnet-5",
+    modelExample: "claude-sonnet-5-5",
     requiresKey: true,
     requiresBaseUrl: false,
     allowedHosts: ["api.anthropic.com"],
     allowPrivateHosts: false,
     supportsEmbeddings: false,
-    baseUrlHelp:
-      "Only needed for a proxy or gateway; it must be a https host that this provider allows.",
     label: "Anthropic",
     apiKeyUrl: "https://console.anthropic.com/settings/keys",
-    apiKeyHint: "Create a key at console.anthropic.com.",
     baseUrl: "https://api.anthropic.com/v1",
     supportsModelSearch: false,
     models: [
+      { id: "claude-fable-5-2", label: "Claude Fable 5.2" },
+      { id: "claude-fable-5-1", label: "Claude Fable 5.1" },
+      { id: "claude-opus-5-5", label: "Claude Opus 5.5" },
+      { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5" },
+      { id: "claude-haiku-5-5", label: "Claude Haiku 5.5" },
       { id: "claude-fable-5", label: "Claude Fable 5" },
       { id: "claude-opus-5", label: "Claude Opus 5" },
       { id: "claude-sonnet-5", label: "Claude Sonnet 5" },
@@ -198,7 +194,6 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
   {
     id: "google",
     kind: "google",
-    tagline: "Gemini models from Google AI Studio.",
     catalogId: "google",
     modelExample: "gemini-2.5-flash",
     requiresKey: true,
@@ -206,11 +201,8 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     allowedHosts: ["generativelanguage.googleapis.com"],
     allowPrivateHosts: false,
     supportsEmbeddings: false,
-    baseUrlHelp:
-      "Only needed for a proxy or gateway; it must be a https host that this provider allows.",
     label: "Google Gemini",
     apiKeyUrl: "https://aistudio.google.com/app/apikey",
-    apiKeyHint: "Create a key at aistudio.google.com.",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta",
     supportsModelSearch: false,
     models: [
@@ -227,7 +219,6 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
   {
     id: "xai",
     kind: "xai",
-    tagline: "Grok models from xAI.",
     catalogId: "xai",
     modelExample: "grok-4.3",
     requiresKey: true,
@@ -235,11 +226,8 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     allowedHosts: ["api.x.ai"],
     allowPrivateHosts: false,
     supportsEmbeddings: false,
-    baseUrlHelp:
-      "Only needed for a proxy or gateway; it must be a https host that this provider allows.",
     label: "xAI",
     apiKeyUrl: "https://console.x.ai",
-    apiKeyHint: "Create a key at console.x.ai.",
     baseUrl: "https://api.x.ai/v1",
     supportsModelSearch: false,
     models: [
@@ -250,7 +238,6 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
   {
     id: "openrouter",
     kind: "openrouter",
-    tagline: "One key, hundreds of models (including free).",
     catalogId: "openrouter",
     modelExample: "openai/gpt-4o-mini",
     requiresKey: true,
@@ -258,12 +245,8 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     allowedHosts: ["openrouter.ai"],
     allowPrivateHosts: false,
     supportsEmbeddings: false,
-    baseUrlHelp:
-      "Only needed for a proxy or gateway; it must be a https host that this provider allows.",
     label: "OpenRouter",
     apiKeyUrl: "https://openrouter.ai/keys",
-    apiKeyHint:
-      "One key routes to hundreds of models (incl. free). Create it at openrouter.ai/keys.",
     baseUrl: "https://openrouter.ai/api/v1",
     supportsModelSearch: true,
     models: [],
@@ -271,7 +254,6 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
   {
     id: "groq",
     kind: "openai-compatible",
-    tagline: "Very fast open-weight models on Groq.",
     catalogId: "groq",
     modelExample: "llama-3.3-70b-versatile",
     requiresKey: true,
@@ -279,11 +261,8 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     allowedHosts: ["api.groq.com"],
     allowPrivateHosts: false,
     supportsEmbeddings: false,
-    baseUrlHelp:
-      "Only needed for a proxy or gateway; it must be a https host that this provider allows.",
     label: "Groq",
     apiKeyUrl: "https://console.groq.com/keys",
-    apiKeyHint: "Create a key at console.groq.com/keys.",
     baseUrl: "https://api.groq.com/openai/v1",
     supportsModelSearch: false,
     models: [
@@ -294,7 +273,6 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
   {
     id: "deepseek",
     kind: "openai-compatible",
-    tagline: "DeepSeek chat and reasoning models.",
     catalogId: "deepseek",
     modelExample: "deepseek-chat",
     requiresKey: true,
@@ -302,11 +280,8 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     allowedHosts: ["api.deepseek.com"],
     allowPrivateHosts: false,
     supportsEmbeddings: false,
-    baseUrlHelp:
-      "Only needed for a proxy or gateway; it must be a https host that this provider allows.",
     label: "DeepSeek",
     apiKeyUrl: "https://platform.deepseek.com/api_keys",
-    apiKeyHint: "Create a key at platform.deepseek.com.",
     baseUrl: "https://api.deepseek.com/v1",
     supportsModelSearch: false,
     models: [
@@ -317,7 +292,6 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
   {
     id: "mistral",
     kind: "openai-compatible",
-    tagline: "Mistral Large, Medium and Small.",
     catalogId: "mistral",
     modelExample: "mistral-large-latest",
     requiresKey: true,
@@ -325,11 +299,8 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     allowedHosts: ["api.mistral.ai"],
     allowPrivateHosts: false,
     supportsEmbeddings: false,
-    baseUrlHelp:
-      "Only needed for a proxy or gateway; it must be a https host that this provider allows.",
     label: "Mistral",
     apiKeyUrl: "https://console.mistral.ai/api-keys",
-    apiKeyHint: "Create a key at console.mistral.ai.",
     baseUrl: "https://api.mistral.ai/v1",
     supportsModelSearch: false,
     models: [
@@ -341,7 +312,6 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
   {
     id: "togetherai",
     kind: "openai-compatible",
-    tagline: "Open-weight models hosted on Together AI.",
     catalogId: "togetherai",
     modelExample: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
     requiresKey: true,
@@ -349,11 +319,8 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     allowedHosts: ["api.together.xyz","api.together.ai"],
     allowPrivateHosts: false,
     supportsEmbeddings: false,
-    baseUrlHelp:
-      "Only needed for a proxy or gateway; it must be a https host that this provider allows.",
     label: "Together AI",
     apiKeyUrl: "https://api.together.ai/settings/api-keys",
-    apiKeyHint: "Create a key at api.together.ai.",
     baseUrl: "https://api.together.xyz/v1",
     supportsModelSearch: false,
     models: [
@@ -367,7 +334,6 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
   {
     id: "fireworks",
     kind: "openai-compatible",
-    tagline: "Fast open-weight models on Fireworks AI.",
     catalogId: "fireworks-ai",
     modelExample: "accounts/fireworks/models/llama-v3p3-70b-instruct",
     requiresKey: true,
@@ -375,11 +341,8 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     allowedHosts: ["api.fireworks.ai"],
     allowPrivateHosts: false,
     supportsEmbeddings: false,
-    baseUrlHelp:
-      "Only needed for a proxy or gateway; it must be a https host that this provider allows.",
     label: "Fireworks AI",
     apiKeyUrl: "https://fireworks.ai/account/api-keys",
-    apiKeyHint: "Create a key at fireworks.ai.",
     baseUrl: "https://api.fireworks.ai/inference/v1",
     supportsModelSearch: false,
     models: [
@@ -392,7 +355,6 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
   {
     id: "cerebras",
     kind: "openai-compatible",
-    tagline: "Very low-latency inference on Cerebras.",
     catalogId: "cerebras",
     modelExample: "llama-3.3-70b",
     requiresKey: true,
@@ -400,11 +362,8 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     allowedHosts: ["api.cerebras.ai"],
     allowPrivateHosts: false,
     supportsEmbeddings: false,
-    baseUrlHelp:
-      "Only needed for a proxy or gateway; it must be a https host that this provider allows.",
     label: "Cerebras",
     apiKeyUrl: "https://cloud.cerebras.ai",
-    apiKeyHint: "Create a key at cloud.cerebras.ai.",
     baseUrl: "https://api.cerebras.ai/v1",
     supportsModelSearch: false,
     models: [
@@ -415,7 +374,6 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
   {
     id: "azure",
     kind: "azure",
-    tagline: "OpenAI models deployed in your Azure resource.",
     catalogId: "azure",
     modelExample: "my-gpt-deployment",
     requiresKey: true,
@@ -423,11 +381,8 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
     allowedHosts: [".openai.azure.com", ".cognitiveservices.azure.com", ".services.ai.azure.com"],
     allowPrivateHosts: false,
     supportsEmbeddings: false,
-    baseUrlHelp:
-      "Your Azure resource endpoint, e.g. https://my-resource.openai.azure.com/openai/v1. The model field is your deployment name. Append ?api-version=… only if you use a dated API.",
     label: "Azure OpenAI",
     apiKeyUrl: "https://portal.azure.com/#view/Microsoft_Azure_ProjectOxford/CognitiveServicesHub/~/OpenAI",
-    apiKeyHint: "Copy a key from your Azure OpenAI resource (Keys and Endpoint).",
     baseUrl: "https://YOUR-RESOURCE.openai.azure.com/openai/v1",
     supportsModelSearch: false,
     models: [],
@@ -435,18 +390,14 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
   {
     id: "ollama",
     kind: "openai-compatible",
-    tagline: "Models running locally with Ollama. No key needed.",
     modelExample: "llama3.1",
     requiresKey: false,
     requiresBaseUrl: false,
     allowedHosts: ["*"],
     allowPrivateHosts: true,
     supportsEmbeddings: false,
-    baseUrlHelp:
-      "Ollama listens on http://localhost:11434/v1. Local and LAN addresses need HARLY_ALLOW_LOCAL_LLM=1 on the server.",
     label: "Ollama (local)",
     apiKeyUrl: "https://ollama.com/download",
-    apiKeyHint: "No key needed. Install Ollama and pull a model.",
     baseUrl: "http://localhost:11434/v1",
     supportsModelSearch: false,
     models: [
@@ -457,18 +408,14 @@ export const AI_PROVIDERS: AiProviderInfo[] = [
   {
     id: "openai-compatible",
     kind: "openai-compatible",
-    tagline: "Any OpenAI-compatible API: LiteLLM, vLLM, LM Studio, a gateway.",
     modelExample: "your-model-id",
     requiresKey: false,
     requiresBaseUrl: true,
     allowedHosts: ["*"],
     allowPrivateHosts: true,
     supportsEmbeddings: false,
-    baseUrlHelp:
-      "Base URL of the /v1 API. Public hosts must use https. Local and LAN addresses (LM Studio, vLLM) need HARLY_ALLOW_LOCAL_LLM=1 on the server.",
     label: "OpenAI-compatible",
     apiKeyUrl: "https://platform.openai.com/docs/api-reference",
-    apiKeyHint: "Optional. Leave blank if your server needs no key.",
     baseUrl: "",
     supportsModelSearch: false,
     models: [],

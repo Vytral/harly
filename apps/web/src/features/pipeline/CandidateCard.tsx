@@ -6,9 +6,12 @@ import Link from "next/link";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useRouter } from "next/navigation";
-import { Star } from "lucide-react";
+import {
+  GripVerticalIcon,
+  Star,
+} from "lucide-react";
+import { useTranslations } from "next-intl";
 
-import { DotsSixVerticalIcon } from "@/components/ui/icons/phosphor";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { ApplicationStatusBadge } from "@/components/ui/StatusBadge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -18,7 +21,11 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { PipelineApplication } from "@/features/pipeline/data";
-import { candidateHref, pipelineOrigin } from "@/features/candidates/origin";
+import {
+  candidateHref,
+  pipelineOrigin,
+  type PipelineOrigin,
+} from "@/features/candidates/origin";
 import { useDaysSince } from "@/lib/date-hydration";
 import { cn } from "@/lib/utils";
 import { scoreBand, type ScoreBand } from "@/lib/evaluation/score-band";
@@ -29,14 +36,13 @@ type CandidateCardProps = {
   /** A write for this candidate is waiting or in flight. Only this card is busy. */
   pending?: boolean;
   onSelect: (applicationId: string, selected: boolean) => void;
+  /** Where the profile opened from this card walks back to (the board with its filters). */
+  origin?: PipelineOrigin;
 };
 
 type CandidateCardOverlayProps = {
   application: PipelineApplication;
 };
-
-/** Days a candidate can sit in a stage before the card admits it is stuck. */
-const STALE_AFTER_DAYS = 14;
 
 /**
  * AI fit, stated the way a colleague would state it.
@@ -47,14 +53,14 @@ const STALE_AFTER_DAYS = 14;
  * the reasoning. A score is a suggestion; it should not out-shout the person's
  * name (DESIGN.md , "AI is optional guidance inside flows").
  */
-const recommendationLabel: Record<
+const recommendationLabelKey: Record<
   NonNullable<PipelineApplication["aiRecommendation"]>,
-  string
+  "fitStrong" | "fitGood" | "fitPossible" | "fitWeak"
 > = {
-  strong_yes: "Strong fit",
-  yes: "Good fit",
-  maybe: "Possible fit",
-  no: "Weak fit",
+  strong_yes: "fitStrong",
+  yes: "fitGood",
+  maybe: "fitPossible",
+  no: "fitWeak",
 };
 
 /** Dot colour per shared score band (lib/evaluation/score-band.ts). */
@@ -73,7 +79,8 @@ function AiFitNote({
   recommendation: PipelineApplication["aiRecommendation"];
   source: PipelineApplication["evaluationSource"];
 }) {
-  const label = recommendation ? recommendationLabel[recommendation] : "Scored";
+  const t = useTranslations("features.pipeline.CandidateCard");
+  const label = recommendation ? t(recommendationLabelKey[recommendation]) : t("scored");
 
   return (
     <Tooltip>
@@ -90,25 +97,34 @@ function AiFitNote({
         </span>
       </TooltipTrigger>
       <TooltipContent>
-        {source === "rules" ? "Harly Algorithm" : "Harly AI"} rates this a {score}/100 fit. A suggestion, not a decision.
+        {t("fitTooltip", { engine: source === "rules" ? "Harly Algorithm" : "Harly AI", score })}
       </TooltipContent>
     </Tooltip>
   );
 }
 
 /** Only speaks up once someone has been waiting too long. */
-function StageAge({ value }: { value: string }) {
+function StageAge({
+  value,
+  slaDays,
+  active,
+}: {
+  value: string;
+  slaDays: number;
+  active: boolean;
+}) {
+  const t = useTranslations("features.pipeline.CandidateCard");
   const days = useDaysSince(value);
-  const stale = days >= STALE_AFTER_DAYS;
+  const stale = active && days >= slaDays;
 
   return (
     <span
       className={cn(
         "font-chrome tabular shrink-0 whitespace-nowrap text-[11px]",
-        stale ? "text-warning-clay" : "text-quiet-mist",
+        stale ? "text-warning-clay" : "text-faint-ink",
       )}
     >
-      {stale ? `Stuck ${days}d` : `${days}d`}
+      {stale ? t("stuckDays", { days }) : t("days", { days })}
     </span>
   );
 }
@@ -118,8 +134,10 @@ export function CandidateCard({
   selected,
   pending = false,
   onSelect,
+  origin,
 }: CandidateCardProps) {
   const router = useRouter();
+  const t = useTranslations("features.pipeline.CandidateCard");
   const pointerStartRef = useRef<{ x: number; y: number } | null>(null);
   const {
     attributes,
@@ -137,7 +155,7 @@ export function CandidateCard({
   // Opened from the board: the candidate's pager walks the board column by column.
   const href = candidateHref(
     application.candidateId,
-    pipelineOrigin({ jobId: application.jobId, view: "board" }),
+    origin ?? pipelineOrigin({ jobId: application.jobId, view: "board" }),
     application.id,
   ) as Route;
 
@@ -146,7 +164,7 @@ export function CandidateCard({
       ref={setNodeRef}
       role="link"
       tabIndex={0}
-      aria-label={`Open ${fullName} profile`}
+      aria-label={t("openProfile", { name: fullName })}
       aria-busy={pending || undefined}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       onPointerDownCapture={(event) => {
@@ -183,11 +201,13 @@ export function CandidateCard({
         pending && "opacity-70",
       )}
     >
-      <div className="flex items-center gap-2.5">
+      <div className="relative flex items-center gap-2.5">
+        {/* The checkbox sits over the avatar (on hover, focus or once
+            selected), so it reserves no space of its own. */}
         <span
           onClick={(event) => event.stopPropagation()}
           className={cn(
-            "shrink-0 transition-opacity",
+            "absolute left-0 top-1/2 z-10 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-pure-snow transition-opacity",
             selected
               ? "opacity-100"
               : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100",
@@ -198,7 +218,7 @@ export function CandidateCard({
             onCheckedChange={(checked) =>
               onSelect(application.id, checked === true)
             }
-            aria-label={`Select ${fullName}`}
+            aria-label={t("selectCandidate", { name: fullName })}
           />
         </span>
         <Link
@@ -206,12 +226,30 @@ export function CandidateCard({
           onClick={(event) => event.stopPropagation()}
           className="flex min-w-0 flex-1 items-center gap-2.5"
         >
-          <UserAvatar
-            name={fullName}
-            src={application.candidateAvatarUrl}
-            fallbackSrcs={application.candidateAvatarFallbackSrcs}
-            size="sm"
-          />
+          <span className="relative shrink-0">
+            <UserAvatar
+              name={fullName}
+              src={application.candidateAvatarUrl}
+              fallbackSrcs={application.candidateAvatarFallbackSrcs}
+              size="sm"
+            />
+            {application.ownerName ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="absolute -right-1.5 -bottom-1 rounded-full ring-2 ring-card">
+                    <UserAvatar
+                      name={application.ownerName}
+                      src={application.ownerImage}
+                      size="sm"
+                      className="size-4 text-[7px]"
+                    />
+                    <span className="sr-only">{t("ownedBy", { name: application.ownerName })}</span>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>{t("ownedBy", { name: application.ownerName })}</TooltipContent>
+              </Tooltip>
+            ) : null}
+          </span>
           <div className="min-w-0 flex-1">
             <p className="truncate text-[14px] font-medium leading-tight text-near-ink">
               {fullName}
@@ -224,18 +262,22 @@ export function CandidateCard({
                   source={application.evaluationSource}
                 />
               ) : null}
-              <StageAge value={stageStartedAt} />
+              <StageAge
+                value={stageStartedAt}
+                slaDays={application.slaDays}
+                active={application.status === "active"}
+              />
               {application.isFeaturedReferral ? (
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <span
-                      aria-label="Featured referral"
+                      aria-label={t("featuredReferral")}
                       className="inline-flex shrink-0 items-center text-warning-clay"
                     >
                       <Star className="size-3 fill-current" />
                     </span>
                   </TooltipTrigger>
-                  <TooltipContent>Featured referral</TooltipContent>
+                  <TooltipContent>{t("featuredReferral")}</TooltipContent>
                 </Tooltip>
               ) : null}
               {application.status !== "active" ? (
@@ -258,10 +300,10 @@ export function CandidateCard({
           {...listeners}
           data-pipeline-handle={application.id}
           onClick={(event) => event.stopPropagation()}
-          className="shrink-0 touch-none cursor-grab rounded-md p-1 text-quiet-mist opacity-0 transition hover:text-near-ink group-hover:opacity-100 active:cursor-grabbing"
-          aria-label={`Drag ${fullName} to another stage`}
+          className="shrink-0 touch-none cursor-grab rounded-md p-1 text-faint-ink opacity-0 transition hover:text-near-ink group-hover:opacity-100 active:cursor-grabbing"
+          aria-label={t("dragCandidate", { name: fullName })}
         >
-          <DotsSixVerticalIcon className="size-3.5" />
+          <GripVerticalIcon className="size-3.5" />
         </button>
       </div>
     </article>

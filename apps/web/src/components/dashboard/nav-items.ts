@@ -4,6 +4,8 @@ import {
   Bookmark,
   Briefcase,
   CalendarDays,
+  ClipboardCheck,
+  FileSignature,
   FileText,
   Globe,
   Home,
@@ -23,20 +25,24 @@ import type { Permission } from "@/features/workspaces/permissions";
 export type NavBadge = "inbox" | "tasks";
 
 export type NavItem = {
-  label: string;
+  messageKey: string;
   href: Route;
   icon: LucideIcon;
   exact?: boolean;
   badge?: NavBadge;
   /** When set, the item is hidden unless the viewer holds this permission. */
   requiredPermission?: Permission | Permission[];
-  /** One short line for the More grid (tooltip / aria). */
-  hint?: string;
+  hintKey?: string;
   /**
    * The page at exactly this href has no heading of its own, so the shell
    * renders the label as the page title (see ShellPageHeading).
    */
   shellTitle?: boolean;
+  /**
+   * Query parameters that make this item inactive. The review queue is a view
+   * of the Candidates page, so Candidates yields to it.
+   */
+  inactiveWhenQuery?: Record<string, string>;
   /** Sub-navigation. A parent with children is a group pill, not a page. */
   children?: NavItem[];
 };
@@ -59,29 +65,35 @@ export type ResolvedNavGroup = {
  * Home and Reports are single destinations (no children).
  */
 export const primaryNav: NavItem[] = [
-  { label: "Home", href: "/dashboard", icon: Home, exact: true },
+  { messageKey: "home", href: "/dashboard", icon: Home, exact: true },
   {
-    label: "Hiring",
+    messageKey: "hiring",
     href: "/dashboard/jobs",
     icon: Briefcase,
     // Jobs first: it works out of the box. Inbox needs a mailbox connected
     // first, so it sits last.
     children: [
       {
-        label: "Jobs",
+        messageKey: "jobs",
         href: "/dashboard/jobs",
         icon: Briefcase,
         requiredPermission: "jobs:view",
       },
       {
-        label: "Pipeline",
+        messageKey: "pipeline",
         shellTitle: true,
         href: "/dashboard/pipeline",
         icon: KanbanSquare,
         requiredPermission: "candidates:view",
       },
       {
-        label: "Inbox",
+        messageKey: "offers",
+        href: "/dashboard/offers",
+        icon: FileSignature,
+        requiredPermission: ["offers:manage", "offers:decide", "offers:approve"],
+      },
+      {
+        messageKey: "inbox",
         shellTitle: true,
         href: "/dashboard/inbox",
         icon: Inbox,
@@ -91,25 +103,26 @@ export const primaryNav: NavItem[] = [
     ],
   },
   {
-    label: "People",
+    messageKey: "people",
     href: "/dashboard/candidates",
     icon: Users,
     children: [
       {
-        label: "Candidates",
+        messageKey: "candidates",
         href: "/dashboard/candidates",
         icon: Users,
         requiredPermission: "candidates:view",
+        inactiveWhenQuery: { queue: "review" },
       },
       {
-        label: "Talent Pool",
+        messageKey: "talentPool",
         shellTitle: true,
         href: "/dashboard/talent-pool",
         icon: Bookmark,
         requiredPermission: "candidates:view",
       },
       {
-        label: "Team",
+        messageKey: "team",
         href: "/people" as Route,
         icon: UserRound,
         requiredPermission: "members:read",
@@ -117,19 +130,25 @@ export const primaryNav: NavItem[] = [
     ],
   },
   {
-    label: "Work",
+    messageKey: "work",
     href: "/dashboard/tasks",
     icon: ListTodo,
     children: [
       {
-        label: "Tasks",
+        messageKey: "tasks",
         href: "/dashboard/tasks",
         icon: ListTodo,
         badge: "tasks",
         requiredPermission: "tasks:read",
       },
       {
-        label: "Calendar",
+        messageKey: "reviewQueue",
+        href: "/dashboard/candidates?queue=review" as Route,
+        icon: ClipboardCheck,
+        requiredPermission: "candidates:view",
+      },
+      {
+        messageKey: "calendar",
         shellTitle: true,
         href: "/dashboard/calendars",
         icon: CalendarDays,
@@ -138,7 +157,7 @@ export const primaryNav: NavItem[] = [
     ],
   },
   {
-    label: "Reports",
+    messageKey: "reports",
     href: "/dashboard/reports",
     icon: BarChart3,
     requiredPermission: "reports:read",
@@ -148,47 +167,61 @@ export const primaryNav: NavItem[] = [
 /** The "More" pill: a flat grid of occasional, set-up surfaces. */
 export const moreNav: NavItem[] = [
   {
-    label: "Career Page",
+    messageKey: "careerPage",
     href: "/dashboard/career-page",
     icon: Globe,
     requiredPermission: "settings:edit",
-    hint: "Your public job board",
+    hintKey: "careerPageHint",
   },
   {
-    label: "Templates",
+    messageKey: "templates",
     shellTitle: true,
     href: "/dashboard/templates",
     icon: FileText,
     requiredPermission: "templates:manage",
-    hint: "Emails and scorecards",
+    hintKey: "templatesHint",
   },
   {
-    label: "Automations",
+    messageKey: "automations",
     href: "/dashboard/automations" as Route,
     icon: Workflow,
     requiredPermission: "automations:manage",
-    hint: "Run work automatically",
+    hintKey: "automationsHint",
   },
   {
-    label: "Documents",
+    messageKey: "documents",
     href: "/dashboard/documents" as Route,
     icon: NotebookTabs,
     requiredPermission: ["documents:read", "templates:manage"],
-    hint: "Files and signatures",
+    hintKey: "documentsHint",
   },
 ];
 
 /** Settings is rail chrome pinned to the bottom, not a primary destination. */
 export const settingsNav: NavItem = {
-  label: "Settings",
+  messageKey: "settings",
   href: "/settings",
   icon: Settings,
   requiredPermission: ["settings:edit", "dsar:manage"],
 };
 
-export function isNavActive(pathname: string, item: NavItem): boolean {
+function queryMatches(params: URLSearchParams, expected: Record<string, string>) {
+  return Object.entries(expected).every(([key, value]) => params.get(key) === value);
+}
+
+export function isNavActive(
+  pathname: string,
+  item: NavItem,
+  searchParams: URLSearchParams = new URLSearchParams(),
+): boolean {
   if (item.children?.length) {
-    return item.children.some((child) => isNavActive(pathname, child));
+    return item.children.some((child) => isNavActive(pathname, child, searchParams));
+  }
+  if (item.inactiveWhenQuery && queryMatches(searchParams, item.inactiveWhenQuery)) return false;
+  // An href with a query is a view of a page: it is active only on that view.
+  const [path, query] = item.href.split("?");
+  if (query) {
+    return pathname === path && queryMatches(searchParams, Object.fromEntries(new URLSearchParams(query)));
   }
   if (item.exact) return pathname === item.href;
   return pathname === item.href || pathname.startsWith(`${item.href}/`);

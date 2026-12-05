@@ -3,18 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./email-locale": "./src/email-locale.ts"
   },
   "dependencies": {
-    "zod": "^4.6.6"
+    "zod": "^4.6.7"
   },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit --module NodeNext --moduleResolution NodeNext --target ES2022 --types node src/index.ts"
   },
   "devDependencies": {
-    "@types/node": "^22",
+    "@types/node": "^22.20.7",
     "typescript": "^6.0.3",
-    "vitest": "4.1.11"
+    "vitest": "5.1.2"
   }
 }

@@ -1,16 +1,14 @@
 import "server-only";
 
+import { resolveEmailLocale } from "@harly/config/email-locale";
 import { applicationReceivedEmailDedupeKey } from "@/lib/email/dedupe-keys";
 import { enqueueEmailOutbox, processEmailOutbox } from "@/lib/email/outbox-processor";
 import { createLogger } from "@/lib/logger";
-import type { PublicApplicationResult } from "@/features/applications/data";
+import type { ApplicationReceivedEmail } from "@/features/applications/create-application";
 
 const log = createLogger("application-notifications");
 
-type ApplicationEmail = Extract<
-  PublicApplicationResult,
-  { ok: true }
->["email"];
+type ApplicationEmail = ApplicationReceivedEmail;
 
 /**
  * Enqueue the candidate confirmation + recruiter notification emails for a
@@ -50,17 +48,24 @@ async function enqueueAndSend(
     }, applicationReceivedEmailDedupeKey({ applicationId: email.applicationId, recipient: "candidate" })),
   ];
 
-  for (const ownerEmail of email.ownerEmails) {
+  const ownerRecipients =
+    email.ownerRecipients ??
+    email.ownerEmails.map((ownerEmail) => ({
+      email: ownerEmail,
+      preferredEmailLocale: null,
+    }));
+  for (const recipient of ownerRecipients) {
     ids.push(
       await enqueueEmailOutbox(email.workspaceId, "application.received.recruiter", {
-        ownerEmail,
+        ownerEmail: recipient.email,
         candidateName: email.candidateName,
         candidateEmail: email.candidateEmail,
         jobTitle: email.jobTitle,
+        recipientLocale: resolveEmailLocale(recipient.preferredEmailLocale),
       }, applicationReceivedEmailDedupeKey({
         applicationId: email.applicationId,
         recipient: "recruiter",
-        recipientEmail: ownerEmail,
+        recipientEmail: recipient.email,
       })),
     );
   }

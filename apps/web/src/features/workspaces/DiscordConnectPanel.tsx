@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
 import {
@@ -18,12 +19,12 @@ import { StatCell } from "@/features/workspaces/settings-ui";
 import { DiscordLogo } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  GearSixIcon,
-  KeyDuotoneIcon,
-  PaperPlaneDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  CircleAlertIcon,
+  KeyRoundIcon,
+  LoaderCircleIcon,
+  SendIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SecretInput } from "@/components/ui/secret-input";
@@ -43,15 +44,16 @@ export function DiscordConnectPanel({
   status,
   events,
   canEdit,
-  tileClassName,
+  tileSurface,
   description,
 }: {
   status: WorkspaceChatStatus;
   events: EventOption[];
   canEdit: boolean;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
+  const t = useTranslations("features.workspaces.discordConnectPanel");
   const router = useRouter();
   // Only treat the shared chat config as "Discord connected" when the stored
   // provider actually is discord.
@@ -59,12 +61,12 @@ export function DiscordConnectPanel({
   const [open, setOpen] = useState(isConnected);
   const [togglePending, startToggle] = useTransition();
 
-  const statusTone = isConnected ? (status.enabled ? "on" : "off") : "neutral";
+  const statusTone = isConnected ? (status.enabled ? "success" : "neutral") : "neutral";
   const statusLabel = isConnected
     ? status.enabled
-      ? "Connected"
-      : "Disabled"
-    : "Not connected";
+      ? t("connected")
+      : t("disabled")
+    : t("notConnected");
 
   function toggleEnabled(next: boolean) {
     if (!isConnected) return;
@@ -77,10 +79,10 @@ export function DiscordConnectPanel({
           })
         : await disableChatAction();
       if (!result.ok) {
-        toast.error(result.error ?? "Could not update.");
+        toast.error(result.error ?? t("updateFailed"));
         return;
       }
-      toast.success(next ? "Discord notifications on" : "Discord notifications off");
+      toast.success(next ? t("notificationsOn") : t("notificationsOff"));
       router.refresh();
     });
   }
@@ -89,26 +91,29 @@ export function DiscordConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={DiscordLogo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name="Discord"
         description={description}
         statusLabel={statusLabel}
         statusTone={statusTone}
         action={
-          canEdit ? (
+          canEdit && status.encryptionReady ? (
             <>
               <Button
                 variant={isConnected ? "outline" : "default"}
-                disabled={!status.encryptionReady}
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
               >
                 {isConnected ? (
-                  <GearSixIcon className="size-4" />
+                  <SettingsIcon className="size-4" />
                 ) : (
-                  <KeyDuotoneIcon className="size-4" />
+                  <KeyRoundIcon className="size-4" />
                 )}
-                {isConnected ? (open ? "Hide settings" : "Manage") : "Connect"}
+                {isConnected
+                  ? open
+                    ? t("hideSettings")
+                    : t("manage")
+                  : t("connect")}
               </Button>
               {isConnected ? (
                 <label className="flex h-9 items-center gap-2 rounded-[var(--radius-btn)] border border-mist-border bg-pure-snow px-3 text-sm">
@@ -116,10 +121,10 @@ export function DiscordConnectPanel({
                     checked={status.enabled}
                     disabled={togglePending}
                     onCheckedChange={toggleEnabled}
-                    aria-label="Enable Discord notifications"
+                    aria-label={t("enableAria")}
                   />
                   <span className="text-muted-foreground">
-                    {status.enabled ? "On" : "Off"}
+                    {status.enabled ? t("on") : t("off")}
                   </span>
                 </label>
               ) : null}
@@ -129,11 +134,14 @@ export function DiscordConnectPanel({
       />
 
       {!status.encryptionReady ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+        <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>
-            Set <code className="font-mono text-xs">AI_ENCRYPTION_KEY</code> on
-            the server to store the webhook URL.
+            {t.rich("encryptionKeyMissing", {
+              code: (chunks) => (
+                <code className="font-mono text-xs">{chunks}</code>
+              ),
+            })}
           </p>
         </div>
       ) : null}
@@ -141,15 +149,15 @@ export function DiscordConnectPanel({
       {isConnected ? (
         <Card className="overflow-hidden p-0">
           <div className="grid grid-cols-1 divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-            <StatCell label="Destination">
+            <StatCell label={t("destination")}>
               <DiscordLogo className="size-4" />
-              Discord webhook
+              {t("destinationValue")}
             </StatCell>
-            <StatCell label="Events">
+            <StatCell label={t("events")}>
               <span className="text-muted-foreground">
                 {status.events.length === 0
-                  ? "None selected"
-                  : `${status.events.length} subscribed`}
+                  ? t("noneSelected")
+                  : t("subscribedCount", { count: status.events.length })}
               </span>
             </StatCell>
           </div>
@@ -192,6 +200,7 @@ function DiscordConnectForm({
   const [testing, startTest] = useTransition();
   const [saving, startSave] = useTransition();
   const [disconnecting, startDisconnect] = useTransition();
+  const t = useTranslations("features.workspaces.discordConnectPanel");
 
   function toggleEvent(value: string) {
     setSelected((prev) =>
@@ -208,10 +217,10 @@ function DiscordConnectForm({
         webhookUrl: webhookUrl || undefined,
       });
       if (!result.ok) {
-        toast.error(result.error ?? "Test failed.");
+        toast.error(result.error ?? t("testFailed"));
         return;
       }
-      toast.success("Test message sent to Discord");
+      toast.success(t("testSent"));
     });
   }
 
@@ -224,10 +233,10 @@ function DiscordConnectForm({
         events: selected,
       });
       if (!result.ok) {
-        toast.error(result.error ?? "Could not save.");
+        toast.error(result.error ?? t("couldNotSave"));
         return;
       }
-      toast.success("Discord settings saved");
+      toast.success(t("settingsSaved"));
       onSaved();
     });
   }
@@ -236,10 +245,10 @@ function DiscordConnectForm({
     startDisconnect(async () => {
       const result = await disableChatAction();
       if (!result.ok) {
-        toast.error(result.error ?? "Could not disconnect.");
+        toast.error(result.error ?? t("couldNotDisconnect"));
         return;
       }
-      toast.success("Discord notifications disabled");
+      toast.success(t("disconnectedToast"));
       router.refresh();
     });
   }
@@ -249,45 +258,44 @@ function DiscordConnectForm({
       <div className="mb-5 flex items-start justify-between gap-4">
         <div className="space-y-0.5">
           <h2 className="font-display text-base font-semibold tracking-tight">
-            {connected ? "Manage connection" : "Connect Discord"}
+            {connected ? t("manageConnection") : t("connectDiscord")}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Your webhook URL is encrypted at rest and never shown again.
+            {t("webhookNote")}
           </p>
         </div>
         <a
           href="https://support.discord.com/hc/en-us/articles/228383668-Intro-to-Webhooks"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-pine transition-colors hover:text-pine-strong"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-near-ink transition-colors hover:text-near-ink-hover"
         >
-          Webhook docs
+          {t("webhookDocs")}
           <ArrowUpRightIcon className="size-3.5" />
         </a>
       </div>
 
       <div className="space-y-5">
         <div className="space-y-2">
-          <Label htmlFor="discord-webhook">Incoming webhook URL</Label>
+          <Label htmlFor="discord-webhook">{t("webhookUrlLabel")}</Label>
           <SecretInput
             id="discord-webhook"
             value={webhookUrl}
             onChange={(e) => setWebhookUrl(e.target.value)}
             placeholder={
               connected
-                ? "•••••••• (stored, leave blank to keep)"
+                ? t("webhookUrlStoredPlaceholder")
                 : "https://discord.com/api/webhooks/000/xxxx"
             }
             className="font-mono text-xs"
           />
           <p className="text-xs text-muted-foreground">
-            Discord → Server Settings → Integrations → Webhooks → New Webhook,
-            then Copy URL.
+            {t("webhookSetupHelp")}
           </p>
         </div>
 
         <div className="space-y-2">
-          <Label>Notify on</Label>
+          <Label>{t("notifyOn")}</Label>
           <div className="flex flex-wrap gap-1.5">
             {events.map((event) => (
               <button
@@ -297,7 +305,7 @@ function DiscordConnectForm({
                 className={cn(
                   "rounded-lg border px-2.5 py-1.5 text-left text-xs font-medium transition-colors",
                   selected.includes(event.value)
-                    ? "border-pine/40 bg-sage/50 text-sage-ink"
+                    ? "border-near-ink/40 bg-sage-wash/50 text-sage-ink"
                     : "bg-card text-muted-foreground hover:border-foreground/15 hover:text-foreground",
                 )}
               >
@@ -310,8 +318,8 @@ function DiscordConnectForm({
         <SettingRow
           htmlFor="discordconnectpanel-switch-1"
           className="rounded-[var(--radius-inner)] border border-hairline px-4 py-3"
-          title={<>Enable</>}
-          description={<>When off, no messages are posted.</>}
+          title={t("enableTitle")}
+          description={t("enableDescription")}
           control={<Switch id="discordconnectpanel-switch-1" checked={enabled} onCheckedChange={setEnabled} />}
         />
       </div>
@@ -326,8 +334,8 @@ function DiscordConnectForm({
             onClick={disconnect}
             disabled={disconnecting}
           >
-            {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
-            Disconnect
+            {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
+            {t("disconnect")}
           </Button>
         ) : (
           <span />
@@ -340,15 +348,15 @@ function DiscordConnectForm({
             disabled={testing || !canTest}
           >
             {testing ? (
-              <SpinnerIcon className="size-4" />
+              <LoaderCircleIcon className="size-4 animate-spin" />
             ) : (
-              <PaperPlaneDuotoneIcon className="size-4" />
+              <SendIcon className="size-4" />
             )}
-            Send test
+            {t("sendTest")}
           </Button>
           <Button onClick={save} disabled={saving}>
-            {saving ? <SpinnerIcon className="size-4" /> : null}
-            Save
+            {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
+            {t("save")}
           </Button>
         </div>
       </div>

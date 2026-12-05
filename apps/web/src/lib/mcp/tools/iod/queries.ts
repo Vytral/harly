@@ -18,7 +18,8 @@ import {
   user as authUsers,
 } from "@harly/db";
 
-import { jobScopeSql } from "@/features/search/scope";
+import { candidateScopeSql, jobScopeSql } from "@/features/search/scope";
+import { scorecardVisibilitySql } from "@/features/scorecards/visibility";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import type { InterviewRow, OfferRow } from "./format";
 
@@ -34,7 +35,7 @@ export type InterviewListFilters = {
   jobId?: string;
   applicationId?: string;
   interviewerId?: string;
-  status?: "scheduled" | "completed" | "canceled";
+  status?: "scheduled" | "completed" | "canceled" | "no_show";
   limit: number;
   offset: number;
 };
@@ -281,7 +282,10 @@ export async function queryOfferSignature(offerId: string, workspaceId: string) 
   };
 }
 
-/** Scorecards visible to the caller: those on in-scope applications, plus un-anchored ones. */
+/**
+ * Scorecards visible to the caller: those on in-scope applications, plus
+ * un-anchored ones whose candidate is inside the caller's scope.
+ */
 export async function queryScorecards(filters: {
   candidateId?: string;
   applicationId?: string;
@@ -290,11 +294,16 @@ export async function queryScorecards(filters: {
 }) {
   const actor = await resolveSearchActor();
   const scope = jobScopeSql(actor);
+  const candidateScope = candidateScopeSql(actor, scorecards.candidateId);
+  // Blind feedback: others' scorecards stay hidden until the caller has
+  // submitted theirs for the application.
+  const visibility = await scorecardVisibilitySql(actor);
   const rows = await db
     .select({
       id: scorecards.id,
       candidateId: scorecards.candidateId,
       applicationId: scorecards.applicationId,
+      interviewId: scorecards.interviewId,
       stageId: scorecards.stageId,
       stageName: scorecards.stageName,
       rating: scorecards.rating,
@@ -322,7 +331,15 @@ export async function queryScorecards(filters: {
         eq(scorecards.workspaceId, actor.workspaceId),
         filters.candidateId ? eq(scorecards.candidateId, filters.candidateId) : undefined,
         filters.applicationId ? eq(scorecards.applicationId, filters.applicationId) : undefined,
-        scope ? or(isNull(scorecards.applicationId), and(isNotNull(jobs.id), scope)) : undefined,
+        scope
+          ? or(
+              candidateScope
+                ? and(isNull(scorecards.applicationId), candidateScope)
+                : isNull(scorecards.applicationId),
+              and(isNotNull(jobs.id), scope),
+            )
+          : undefined,
+        visibility,
       ),
     )
     .orderBy(desc(scorecards.createdAt), desc(scorecards.id))

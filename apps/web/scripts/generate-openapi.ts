@@ -14,9 +14,16 @@ async function main() {
   }
 
   const document = (await response.json()) as {
+    info?: { version?: string };
     servers?: unknown[];
     [key: string]: unknown;
   };
+  // A dev server has no HARLY_VERSION, so it reports "0.1.0-dev". The snapshot
+  // documents the release it ships with.
+  const { version } = JSON.parse(
+    await fs.readFile(path.resolve("package.json"), "utf8"),
+  ) as { version: string };
+  document.info = { ...document.info, version };
   // The public docs describe every Harly installation, so never publish the
   // local dev URL from the instance that generated the snapshot.
   document.servers = [

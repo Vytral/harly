@@ -1,9 +1,13 @@
+import type { useTranslations } from "next-intl";
+
 import {
   applicationStatusForStage,
   type ApplicationOutcome,
 } from "@harly/db/stage-kind";
 
 import type { PipelineApplication, PipelineStage } from "@/features/pipeline/data";
+import { stageMoveOffersEmail } from "@/features/pipeline/stage-email-offer";
+import { textsMatchQuery } from "@/features/search/query";
 import type { RejectionDecision } from "@/features/rejection-reasons/shared";
 
 /**
@@ -19,6 +23,9 @@ import type { RejectionDecision } from "@/features/rejection-reasons/shared";
  */
 
 export type BoardColumns = Map<string, PipelineApplication[]>;
+
+/** Translator for the `labels.pipeline.board` namespace (toasts and announcements). */
+export type BoardTranslator = ReturnType<typeof useTranslations>;
 
 export type ApplicationStatus = PipelineApplication["status"];
 
@@ -114,22 +121,21 @@ export function getOverTarget(
   return null;
 }
 
+/**
+ * Board and list search: every word of the query appears in the candidate's
+ * name, email or the application's source, in any order. The candidate page's
+ * previous / next (`queue-neighbors`) applies the same rule in SQL.
+ */
 export function matchesSearch(application: PipelineApplication, query: string) {
-  if (!query.trim()) {
-    return true;
-  }
-
-  const haystack = [
-    application.candidateFirstName,
-    application.candidateLastName,
-    application.candidateEmail,
-    application.jobTitle,
-    application.source ?? "",
-  ]
-    .join(" ")
-    .toLowerCase();
-
-  return haystack.includes(query.trim().toLowerCase());
+  return textsMatchQuery(
+    [
+      application.candidateFirstName,
+      application.candidateLastName,
+      application.candidateEmail,
+      application.source,
+    ],
+    query,
+  );
 }
 
 // ── Operations ──────────────────────────────────────────────────────────────
@@ -158,6 +164,11 @@ export type MoveOperation = OperationBase & {
   orderedApplicationIds: string[];
   /** Whether the drag was started from the keyboard (focus is restored). */
   keyboard: boolean;
+  /**
+   * The move went to a stage that suggests emailing the candidate. The move
+   * itself is always quiet; the settled toast offers the email.
+   */
+  offersEmail?: boolean;
 };
 
 export type StatusOperation = OperationBase & {
@@ -174,6 +185,8 @@ export type BulkMoveOperation = OperationBase & {
   toStageId: string;
   toStageName: string;
   outcome: ApplicationOutcome;
+  /** The recruiter chose to email the candidates; quiet when omitted. */
+  notifyCandidate?: boolean;
 };
 
 export type BoardOperation = MoveOperation | StatusOperation | BulkMoveOperation;
@@ -293,6 +306,13 @@ export function planDropOperation(input: {
     index,
     outcome: applicationStatusForStage(toStage),
     keyboard: input.keyboard,
+    offersEmail: stageMoveOffersEmail({
+      fromOrder: stages.find((stage) => stage.id === current.stageId)?.order ?? null,
+      toStage: {
+        order: toStage.order,
+        candidateUpdatesEnabled: toStage.emailConfig.candidateUpdatesEnabled,
+      },
+    }),
   };
 
   const after = applyOperation(columns, { ...operation, orderedApplicationIds: [] });
@@ -403,40 +423,33 @@ export function pendingApplicationIds(entries: readonly QueueEntry[]) {
 
 // ── Failures and messages ───────────────────────────────────────────────────
 
-export const THROWN_FAILURE_MESSAGE =
-  "Something went wrong and the change was not saved. Please try again.";
-
-export const FALLBACK_FAILURE_MESSAGE = "The change was not saved. Please try again.";
-
 /** Prefer the server's message, which is written for people; never raw error text. */
-export function failureMessage(serverError: string | null | undefined) {
+export function failureMessage(serverError: string | null | undefined, t: BoardTranslator) {
   const trimmed = serverError?.trim();
-  return trimmed ? trimmed : FALLBACK_FAILURE_MESSAGE;
+  return trimmed ? trimmed : t("fallbackFailure");
 }
 
-export function cancelledMessage(count: number) {
-  return count === 1
-    ? "1 queued change was not applied because the one before it failed. The board has been refreshed."
-    : `${count} queued changes were not applied because the one before them failed. The board has been refreshed.`;
+export function cancelledMessage(count: number, t: BoardTranslator) {
+  return t("cancelled", { count });
 }
 
-export function successAnnouncement(operation: BoardOperation) {
+export function successAnnouncement(operation: BoardOperation, t: BoardTranslator) {
   if (operation.kind === "move") {
-    return `${operation.subject} moved to ${operation.toStageName}.`;
+    return t("successMoved", { subject: operation.subject, stage: operation.toStageName });
   }
   if (operation.kind === "bulkMove") {
-    const count = operation.applicationIds.length;
-    return `${count} candidate${count === 1 ? "" : "s"} moved to ${operation.toStageName}.`;
+    return t("successBulkMoved", {
+      count: operation.applicationIds.length,
+      stage: operation.toStageName,
+    });
   }
-  return `Status updated for ${operation.applicationIds.length} candidate${
-    operation.applicationIds.length === 1 ? "" : "s"
-  }.`;
+  return t("successStatus", { count: operation.applicationIds.length });
 }
 
-export function warningMessage(operation: BoardOperation, emailWarning: string) {
-  const headline =
-    operation.kind === "status" ? "Status updated." : "Stage updated.";
-  return `${headline} ${emailWarning}`;
+export function warningMessage(operation: BoardOperation, emailWarning: string, t: BoardTranslator) {
+  return operation.kind === "status"
+    ? t("warningStatus", { warning: emailWarning })
+    : t("warningStage", { warning: emailWarning });
 }
 
 // ── Settling a write ────────────────────────────────────────────────────────
@@ -447,7 +460,20 @@ export type WriteOutcome =
   | { ok: false; thrown: boolean; error?: string };
 
 export type SettledToast =
-  | { tone: "success" | "warning" | "error"; message: string };
+  | { tone: "success" | "warning" | "error"; message: string }
+  | {
+      /** A quiet move whose stage suggests emailing the candidate: the toast carries the action. */
+      tone: "moved";
+      message: string;
+      emailAction: {
+        label: string;
+        sentMessage: string;
+        failedMessage: string;
+        workspaceId: string;
+        applicationId: string;
+        stageId: string;
+      };
+    };
 
 export type Settlement = {
   entries: QueueEntry[];
@@ -478,6 +504,7 @@ export function settleWrite(
   entries: readonly QueueEntry[],
   operation: BoardOperation,
   outcome: WriteOutcome,
+  t: BoardTranslator,
 ): Settlement {
   const keyboardMove = operation.kind === "move" && operation.keyboard;
   const deselect = operation.kind === "move" ? [] : operationApplicationIds(operation);
@@ -486,12 +513,25 @@ export function settleWrite(
     const result = settle(entries, operation.id, "saved");
     const toasts: SettledToast[] = [];
     if (outcome.warning) {
-      toasts.push({ tone: "warning", message: warningMessage(operation, outcome.warning) });
+      toasts.push({ tone: "warning", message: warningMessage(operation, outcome.warning, t) });
+    } else if (operation.kind === "move" && operation.offersEmail) {
+      toasts.push({
+        tone: "moved",
+        message: t("movedToast", { stage: operation.toStageName }),
+        emailAction: {
+          label: t("emailCandidateAction"),
+          sentMessage: t("emailCandidateSent", { subject: operation.subject }),
+          failedMessage: t("emailCandidateFailed"),
+          workspaceId: operation.workspaceId,
+          applicationId: operation.applicationId,
+          stageId: operation.toStageId,
+        },
+      });
     }
     const refresh = !hasUnfinished(result.entries);
     return {
       entries: result.entries,
-      announcement: successAnnouncement(operation),
+      announcement: successAnnouncement(operation, t),
       error: null,
       toasts,
       refresh,
@@ -504,12 +544,12 @@ export function settleWrite(
   }
 
   const result = settle(entries, operation.id, "failed");
-  const message = outcome.thrown ? THROWN_FAILURE_MESSAGE : failureMessage(outcome.error);
+  const message = outcome.thrown ? t("thrownFailure") : failureMessage(outcome.error, t);
   const toasts: SettledToast[] = [{ tone: "error", message }];
   let announcement = message;
 
   if (result.cancelled.length > 0) {
-    const cancelled = cancelledMessage(result.cancelled.length);
+    const cancelled = cancelledMessage(result.cancelled.length, t);
     toasts.push({ tone: "warning", message: cancelled });
     announcement = `${message} ${cancelled}`;
   }
@@ -537,7 +577,7 @@ export function visibleApplications(
   return applications.slice(0, limit);
 }
 
-/** How many more cards "Show more" will reveal. */
+/** How many more cards the "Show more" control will reveal. */
 export function nextPageSize(total: number, limit: number) {
   return Math.min(CARD_PAGE_SIZE, Math.max(0, total - limit));
 }

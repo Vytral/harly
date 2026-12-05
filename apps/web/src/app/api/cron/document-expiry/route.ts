@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { expireOverdueDocuments } from "@/features/documents/expiry";
 import {
   expireOverdueDocumentRequestPackages,
+  sendDocumentRequestReminders,
 } from "@/features/documents/requests-service";
 import { resumeWorkflowDocumentWaits } from "@/features/automations/runtime/worker";
 import { authorizeCron } from "@/server/cron-auth";
@@ -20,6 +21,7 @@ export async function POST(request: NextRequest) {
   try {
     const documents = await expireOverdueDocuments();
     const packages = await expireOverdueDocumentRequestPackages();
+    const reminders = await sendDocumentRequestReminders();
     let resumed = 0;
     for (const pkg of packages) {
       resumed += await resumeWorkflowDocumentWaits({
@@ -33,7 +35,14 @@ export async function POST(request: NextRequest) {
         resourceId: document.documentId,
       });
     }
-    const result = { documentsExpired: documents.expired, packagesExpired: packages.length, workflowsResumed: resumed };
+    const result = {
+      documentsExpired: documents.expired,
+      documentsLapsed: documents.lapsed,
+      packagesExpired: packages.length,
+      requestRemindersSent: reminders.reminded,
+      requestsOverdue: reminders.overdue,
+      workflowsResumed: resumed,
+    };
     await run.finish("succeeded", result);
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {

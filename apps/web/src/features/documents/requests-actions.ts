@@ -1,35 +1,76 @@
 "use server";
 
+import { createLocalizedPortalNotification } from "@/features/portal/notify";
 import { revalidatePath } from "next/cache";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
+import { getTranslations } from "@/i18n/server";
 
 import {
   activityEvents,
   applications,
-  candidatePortalNotifications,
   db,
   documentRequests,
 } from "@harly/db";
 
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { createLogger } from "@/lib/logger";
-import { canReviewRequest } from "./requests-shared";
+import {
+  canCancelRequest,
+  canReviewRequest,
+  canWaiveRequest,
+  requestStatusesBefore,
+} from "./requests-shared";
 import { associationTargetsInScope } from "./scope-access";
 import { reconcileDocumentRequestPackage } from "./requests-service";
 import { resumeWorkflowDocumentWaits } from "@/features/automations/runtime/worker";
 
 const log = createLogger("document-requests");
 
+type ServerTranslator = Awaited<ReturnType<typeof getTranslations>>;
+type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+type RequestActivity =
+  | "document.request_accepted"
+  | "document.request_declined"
+  | "document.request_waived"
+  | "document.request_cancelled";
+
+/** Audit trail for a recruiter's decision on one request, on the candidate's timeline. */
+async function logRequestActivity(
+  tx: DatabaseTransaction,
+  input: {
+    workspaceId: string;
+    actorId: string;
+    type: RequestActivity;
+    request: { id: string; candidateId: string; applicationId: string; title: string };
+    note?: string | null;
+  },
+) {
+  await tx.insert(activityEvents).values({
+    workspaceId: input.workspaceId,
+    actorId: input.actorId,
+    entityType: "candidate",
+    entityId: input.request.candidateId,
+    type: input.type,
+    metadata: {
+      requestId: input.request.id,
+      applicationId: input.request.applicationId,
+      title: input.request.title,
+      ...(input.note ? { note: input.note } : {}),
+    },
+  });
+}
+
 export type DocumentRequestActionResult = { ok: boolean; error?: string };
 
-async function manageContext(): Promise<
+async function manageContext(t: ServerTranslator): Promise<
   { ok: true; context: Awaited<ReturnType<typeof requirePermission>> } | { ok: false; error: string }
 > {
   try {
     return { ok: true, context: await requirePermission("documents:manage") };
   } catch {
-    return { ok: false, error: "You do not have permission to manage documents." };
+    return { ok: false, error: t("manageDenied") };
   }
 }
 
@@ -47,19 +88,21 @@ async function applicationInCallerScope(
   );
 }
 
-const requestSchema = z.object({
-  applicationId: z.uuid(),
-  dueAt: z.iso.datetime().nullable().optional(),
-  items: z
-    .array(
-      z.object({
-        title: z.string().trim().min(1, "Title is required.").max(160),
-        instructions: z.string().trim().max(2000).optional(),
-      }),
-    )
-    .min(1, "Add at least one document to request.")
-    .max(20),
-});
+function buildRequestSchema(t: ServerTranslator) {
+  return z.object({
+    applicationId: z.uuid(),
+    dueAt: z.iso.datetime().nullable().optional(),
+    items: z
+      .array(
+        z.object({
+          title: z.string().trim().min(1, t("titleRequired")).max(160),
+          instructions: z.string().trim().max(2000).optional(),
+        }),
+      )
+      .min(1, t("itemsRequired"))
+      .max(20),
+  });
+}
 
 /**
  * Create one or more document requests against an application and notify the
@@ -71,13 +114,14 @@ export async function requestDocuments(input: {
   items: Array<{ title: string; instructions?: string }>;
   dueAt?: string | null;
 }): Promise<DocumentRequestActionResult> {
-  const auth = await manageContext();
+  const t = await getTranslations("server.documents.requestsActions");
+  const auth = await manageContext(t);
   if (!auth.ok) return auth;
   const { context } = auth;
 
-  const parsed = requestSchema.safeParse(input);
+  const parsed = buildRequestSchema(t).safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid request." };
+    return { ok: false, error: parsed.error.issues[0]?.message ?? t("invalidRequest") };
   }
 
   const [application] = await db
@@ -90,8 +134,8 @@ export async function requestDocuments(input: {
       ),
     )
     .limit(1);
-  if (!application) return { ok: false, error: "Application not found." };
-  if (!(await applicationInCallerScope(context, application.id))) return { ok: false, error: "Application not found." };
+  if (!application) return { ok: false, error: t("applicationNotFound") };
+  if (!(await applicationInCallerScope(context, application.id))) return { ok: false, error: t("applicationNotFound") };
 
   const dueAt = parsed.data.dueAt ? new Date(parsed.data.dueAt) : null;
 
@@ -125,15 +169,12 @@ export async function requestDocuments(input: {
     });
 
     const count = parsed.data.items.length;
-    await tx.insert(candidatePortalNotifications).values({
+    await createLocalizedPortalNotification({
+      database: tx,
       workspaceId: context.organization.id,
       candidateId: application.candidateId,
       type: "document_requested",
-      title: count === 1 ? "A document was requested" : `${count} documents were requested`,
-      body:
-        count === 1
-          ? `Please upload: ${parsed.data.items[0]!.title}.`
-          : `You have ${count} documents to upload for your application.`,
+      params: { count, title: parsed.data.items[0]!.title },
       href: `/portal/applications/${application.id}`,
       metadata: { applicationId: application.id, count },
     });
@@ -155,13 +196,14 @@ export async function reviewDocumentRequest(input: {
   decision: "accepted" | "declined";
   note?: string;
 }): Promise<DocumentRequestActionResult> {
-  const auth = await manageContext();
+  const t = await getTranslations("server.documents.requestsActions");
+  const auth = await manageContext(t);
   if (!auth.ok) return auth;
   const { context } = auth;
 
   const parsed = reviewSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid review." };
+    return { ok: false, error: parsed.error.issues[0]?.message ?? t("invalidReview") };
   }
 
   const [request] = await db
@@ -181,12 +223,12 @@ export async function reviewDocumentRequest(input: {
       ),
     )
     .limit(1);
-  if (!request) return { ok: false, error: "Document request not found." };
+  if (!request) return { ok: false, error: t("requestNotFound") };
   if (!(await applicationInCallerScope(context, request.applicationId))) {
-    return { ok: false, error: "Document request not found." };
+    return { ok: false, error: t("requestNotFound") };
   }
   if (!canReviewRequest(request.status)) {
-    return { ok: false, error: "Only a submitted document can be reviewed." };
+    return { ok: false, error: t("reviewOnlySubmitted") };
   }
 
   await db.transaction(async (tx) => {
@@ -210,15 +252,19 @@ export async function reviewDocumentRequest(input: {
     if (!updated) throw new Error("This document request changed while it was being reviewed.");
     if (request.packageId) await reconcileDocumentRequestPackage(tx, { workspaceId: context.organization.id, packageId: request.packageId });
 
-    await tx.insert(candidatePortalNotifications).values({
+    await logRequestActivity(tx, {
+      workspaceId: context.organization.id,
+      actorId: context.user.id,
+      type: parsed.data.decision === "accepted" ? "document.request_accepted" : "document.request_declined",
+      request,
+      note: parsed.data.note?.trim() || null,
+    });
+    await createLocalizedPortalNotification({
+      database: tx,
       workspaceId: context.organization.id,
       candidateId: request.candidateId,
       type: parsed.data.decision === "accepted" ? "document_accepted" : "document_declined",
-      title: parsed.data.decision === "accepted" ? "Document accepted" : "Document needs another upload",
-      body:
-        parsed.data.decision === "accepted"
-          ? `Your upload for "${request.title}" was accepted.`
-          : `Your upload for "${request.title}" was declined. Please upload it again.`,
+      params: { title: request.title },
       href: `/portal/applications/${request.applicationId}`,
       metadata: { requestId: request.id, applicationId: request.applicationId },
     });
@@ -234,18 +280,22 @@ export async function reviewDocumentRequest(input: {
 
 const waiveSchema = z.object({ requestId: z.uuid() });
 
-/** Waive a request the candidate no longer needs to fulfill (terminal). */
+/** Waive a request the candidate no longer needs to fulfill (terminal). Accepted requests stay accepted. */
 export async function waiveDocumentRequest(input: {
   requestId: string;
 }): Promise<DocumentRequestActionResult> {
-  const auth = await manageContext();
+  const t = await getTranslations("server.documents.requestsActions");
+  const auth = await manageContext(t);
   if (!auth.ok) return auth;
   const { context } = auth;
 
   const parsed = waiveSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Invalid request." };
+  if (!parsed.success) return { ok: false, error: t("invalidRequest") };
   const [target] = await db
-    .select({ applicationId: documentRequests.applicationId })
+    .select({
+      status: documentRequests.status,
+      applicationId: documentRequests.applicationId,
+    })
     .from(documentRequests)
     .where(
       and(
@@ -255,8 +305,9 @@ export async function waiveDocumentRequest(input: {
     )
     .limit(1);
   if (!target || !(await applicationInCallerScope(context, target.applicationId))) {
-    return { ok: false, error: "Document request not found." };
+    return { ok: false, error: t("requestNotFound") };
   }
+  if (!canWaiveRequest(target.status)) return { ok: false, error: t("cannotWaive") };
 
   const updated = await db.transaction(async (tx) => {
     const [row] = await tx
@@ -271,17 +322,28 @@ export async function waiveDocumentRequest(input: {
         and(
           eq(documentRequests.workspaceId, context.organization.id),
           eq(documentRequests.id, parsed.data.requestId),
+          inArray(documentRequests.status, requestStatusesBefore("waived")),
         ),
       )
       .returning({
+        id: documentRequests.id,
+        title: documentRequests.title,
         candidateId: documentRequests.candidateId,
         applicationId: documentRequests.applicationId,
         packageId: documentRequests.packageId,
       });
-    if (row?.packageId) await reconcileDocumentRequestPackage(tx, { workspaceId: context.organization.id, packageId: row.packageId });
+    if (!row) return null;
+    if (row.packageId) await reconcileDocumentRequestPackage(tx, { workspaceId: context.organization.id, packageId: row.packageId });
+    await logRequestActivity(tx, {
+      workspaceId: context.organization.id,
+      actorId: context.user.id,
+      type: "document.request_waived",
+      request: row,
+    });
     return row;
   });
-  if (!updated) return { ok: false, error: "Document request not found." };
+  // The request changed state between the read and the guarded update.
+  if (!updated) return { ok: false, error: t("cannotWaive") };
 
   await resumeWorkflowDocumentWaits({
     workspaceId: context.organization.id,
@@ -293,16 +355,20 @@ export async function waiveDocumentRequest(input: {
 
 const cancelSchema = z.object({ requestId: z.uuid() });
 
-/** Delete a request that hasn't been submitted yet. */
+/**
+ * Cancel a request the candidate has not acted on yet. The row is kept as a
+ * `cancelled` record for history (hidden from the candidate), never deleted.
+ */
 export async function cancelDocumentRequest(input: {
   requestId: string;
 }): Promise<DocumentRequestActionResult> {
-  const auth = await manageContext();
+  const t = await getTranslations("server.documents.requestsActions");
+  const auth = await manageContext(t);
   if (!auth.ok) return auth;
   const { context } = auth;
 
   const parsed = cancelSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, error: "Invalid request." };
+  if (!parsed.success) return { ok: false, error: t("invalidRequest") };
 
   const [request] = await db
     .select({
@@ -319,26 +385,49 @@ export async function cancelDocumentRequest(input: {
       ),
     )
     .limit(1);
-  if (!request) return { ok: false, error: "Document request not found." };
+  if (!request) return { ok: false, error: t("requestNotFound") };
   if (!(await applicationInCallerScope(context, request.applicationId))) {
-    return { ok: false, error: "Document request not found." };
+    return { ok: false, error: t("requestNotFound") };
   }
-  if (request.status === "submitted") {
-    return { ok: false, error: "This document was already submitted. Decline or accept it instead." };
-  }
+  if (!canCancelRequest(request.status)) return { ok: false, error: t("cannotCancel") };
 
-  await db.transaction(async (tx) => {
-    await tx
-      .delete(documentRequests)
+  const cancelled = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(documentRequests)
+      .set({
+        status: "cancelled",
+        reviewedById: context.user.id,
+        reviewedAt: new Date(),
+        updatedAt: new Date(),
+      })
       .where(
         and(
           eq(documentRequests.workspaceId, context.organization.id),
           eq(documentRequests.id, parsed.data.requestId),
-          eq(documentRequests.status, request.status),
+          inArray(documentRequests.status, requestStatusesBefore("cancelled")),
         ),
-      );
+      )
+      .returning({ id: documentRequests.id, title: documentRequests.title });
+    if (!row) return false;
     if (request.packageId) await reconcileDocumentRequestPackage(tx, { workspaceId: context.organization.id, packageId: request.packageId });
+    await logRequestActivity(tx, {
+      workspaceId: context.organization.id,
+      actorId: context.user.id,
+      type: "document.request_cancelled",
+      request: { id: row.id, title: row.title, candidateId: request.candidateId, applicationId: request.applicationId },
+    });
+    await createLocalizedPortalNotification({
+      database: tx,
+      workspaceId: context.organization.id,
+      candidateId: request.candidateId,
+      type: "document_cancelled",
+      params: { title: row.title },
+      href: `/portal/applications/${request.applicationId}`,
+      metadata: { requestId: row.id, applicationId: request.applicationId },
+    });
+    return true;
   });
+  if (!cancelled) return { ok: false, error: t("cannotCancel") };
 
   log.info({ requestId: parsed.data.requestId }, "document request cancelled");
   await resumeWorkflowDocumentWaits({

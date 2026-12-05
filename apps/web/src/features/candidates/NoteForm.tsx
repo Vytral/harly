@@ -1,10 +1,22 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { Bold, Italic, Link2, Heading2, AtSign, MessageSquare } from "lucide-react";
+import { Bold, Italic, Link2, Heading2, AtSign, MessageSquare, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
-import { createCandidateNote } from "@/features/candidates/actions";
+import {
+  createCandidateNote,
+  deleteCandidateNote,
+  updateCandidateNote,
+} from "@/features/candidates/actions";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import type { CandidateNoteItem, NoteMention } from "@/features/candidates/data";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { Button } from "@/components/ui/button";
@@ -18,7 +30,16 @@ type NoteFormProps = {
   workspaceId: string;
   initialNotes: CandidateNoteItem[];
   members: NoteMention[];
+  /** Notes can be changed by their author... */
+  currentUserId: string;
+  /** ...and by workspace owners and admins. */
+  canModerateNotes: boolean;
 };
+
+/** A note edited after it was written (a second of slack for the write itself). */
+function wasEdited(note: Pick<CandidateNoteItem, "createdAt" | "updatedAt">) {
+  return new Date(note.updatedAt).getTime() - new Date(note.createdAt).getTime() > 1000;
+}
 
 const maxLength = 5000;
 
@@ -74,7 +95,14 @@ export function NoteForm({
   workspaceId,
   initialNotes,
   members,
+  currentUserId,
+  canModerateNotes,
 }: NoteFormProps) {
+  const t = useTranslations("features.candidates.noteForm");
+  const confirm = useConfirm();
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editBody, setEditBody] = useState("");
+  const [savingEdit, startEdit] = useTransition();
   const [body, setBody] = useState("");
   const [notes, setNotes] = useState<NoteListItem[]>(initialNotes);
   const [mentions, setMentions] = useState<NoteMention[]>([]);
@@ -111,7 +139,9 @@ export function NoteForm({
     const nextBody = `${before}${inserted}${after}`;
     setBody(nextBody);
     setMentions((prev) =>
-      prev.some((m) => m.userId === member.userId) ? prev : [...prev, member],
+      prev.some((m) => m.userId === member.userId)
+        ? prev
+        : [...prev, { userId: member.userId, name: member.name }],
     );
     setMentionQuery(null);
     // Restore caret after the inserted mention.
@@ -168,7 +198,9 @@ export function NoteForm({
         id: optimisticId,
         body: submittedBody,
         createdAt: new Date().toISOString(),
-        authorName: "You",
+        updatedAt: new Date().toISOString(),
+        authorId: currentUserId,
+        authorName: t("you"),
         authorEmail: "Saving…",
         mentions: usedMentions,
         pending: true,
@@ -185,7 +217,7 @@ export function NoteForm({
       });
       if (!result.success) {
         setNotes((current) => current.filter((n) => n.id !== optimisticId));
-        toast.error(result.error ?? "Unable to save note.");
+        toast.error(result.error ?? t("saveError"));
         return;
       }
       if (result.note) {
@@ -194,6 +226,63 @@ export function NoteForm({
         );
       }
     });
+  }
+
+  function startEditing(note: NoteListItem) {
+    setEditingId(note.id);
+    setEditBody(note.body);
+  }
+
+  function saveEdit(note: NoteListItem) {
+    const nextBody = editBody.trim();
+    if (!nextBody || nextBody === note.body) {
+      setEditingId(null);
+      return;
+    }
+    // Keep the mentions whose "@Name" is still in the text.
+    const keptMentions = note.mentions.filter((m) => nextBody.includes(`@${m.name}`));
+    startEdit(async () => {
+      const result = await updateCandidateNote({
+        candidateId,
+        workspaceId,
+        noteId: note.id,
+        body: nextBody,
+        mentions: keptMentions,
+      });
+      if (!result.success || !result.note) {
+        toast.error(result.error ?? t("updateError"));
+        return;
+      }
+      const updated = result.note;
+      setNotes((current) =>
+        current.map((n) =>
+          n.id === note.id
+            ? { ...n, body: updated.body, mentions: updated.mentions, updatedAt: updated.updatedAt }
+            : n,
+        ),
+      );
+      setEditingId(null);
+    });
+  }
+
+  async function removeNote(note: NoteListItem) {
+    if (
+      !(await confirm({
+        tone: "destructive",
+        title: t("confirmDeleteTitle"),
+        description: t("confirmDeleteDescription"),
+        confirmLabel: t("delete"),
+      }))
+    ) {
+      return;
+    }
+    const result = await deleteCandidateNote({ candidateId, workspaceId, noteId: note.id });
+    if (!result.success) {
+      toast.error(result.error ?? t("deleteError"));
+      return;
+    }
+    setNotes((current) => current.filter((n) => n.id !== note.id));
+    toast.success(t("noteDeleted"));
   }
 
   return (
@@ -213,7 +302,7 @@ export function NoteForm({
                 e.currentTarget.selectionStart ?? 0,
               )
             }
-            placeholder="Write a note about this candidate…"
+            placeholder={t("placeholder")}
             className="resize-none border-0 px-0 shadow-none focus-visible:ring-0"
           />
 
@@ -233,7 +322,7 @@ export function NoteForm({
                       i === highlight ? "bg-accent text-accent-foreground" : "hover:bg-muted",
                     )}
                   >
-                    <UserAvatar name={member.name} size="sm" />
+                    <UserAvatar name={member.name} src={member.image} size="sm" />
                     <span className="truncate">{member.name}</span>
                   </button>
                 </li>
@@ -245,16 +334,16 @@ export function NoteForm({
         <div className="flex items-center justify-between border-t px-4 py-2">
           <div className="flex items-center gap-0.5">
             {[
-              { icon: Bold, label: "Bold", wrap: "**" },
-              { icon: Italic, label: "Italic", wrap: "_" },
-              { icon: Heading2, label: "Heading", wrap: "## " },
-              { icon: Link2, label: "Link", wrap: "[](url)" },
-              { icon: AtSign, label: "Mention", wrap: "@" },
-            ].map(({ icon: Icon, label, wrap }) => (
+              { icon: Bold, id: "bold", wrap: "**" },
+              { icon: Italic, id: "italic", wrap: "_" },
+              { icon: Heading2, id: "heading", wrap: "## " },
+              { icon: Link2, id: "link", wrap: "[](url)" },
+              { icon: AtSign, id: "mention", wrap: "@" },
+            ].map(({ icon: Icon, id, wrap }) => (
               <button
-                key={label}
+                key={id}
                 type="button"
-                title={label}
+                title={t(`format.${id}`)}
                 className="flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 onClick={() => {
                   const ta = textareaRef.current;
@@ -266,9 +355,11 @@ export function NoteForm({
                   if (wrap === "## " || wrap === "@") {
                     insert = `${wrap}${selected}`;
                   } else if (wrap === "[](url)") {
-                    insert = selected ? `[${selected}](url)` : "[link text](url)";
+                    insert = selected ? `[${selected}](url)` : `[${t("format.linkText")}](url)`;
                   } else {
-                    insert = selected ? `${wrap}${selected}${wrap}` : `${wrap}text${wrap}`;
+                    insert = selected
+                      ? `${wrap}${selected}${wrap}`
+                      : `${wrap}${t("format.placeholderText")}${wrap}`;
                   }
                   const next = body.slice(0, start) + insert + body.slice(end);
                   setBody(next);
@@ -285,14 +376,14 @@ export function NoteForm({
           </div>
           <div className="flex items-center gap-3">
             <p className="text-xs text-muted-foreground">
-              {remaining.toLocaleString()} characters remaining
+              {t("charactersRemaining", { count: remaining })}
             </p>
             <Button
               size="sm"
               disabled={isPending || body.trim().length === 0}
               onClick={submitNote}
             >
-              {isPending ? "Saving…" : "Add note"}
+              {isPending ? t("saving") : t("addNote")}
             </Button>
           </div>
         </div>
@@ -301,27 +392,94 @@ export function NoteForm({
       {notes.length === 0 ? (
         <EmptyState
           icon={MessageSquare}
-          title="No notes on this candidate"
-          description="Write what you noticed above. Mention a teammate with @ and they get notified."
+          title={t("emptyTitle")}
+          description={t("emptyDescription")}
         />
       ) : (
         <div className="space-y-3">
-          {notes.map((note) => (
-            <article key={note.id} className="rounded-lg border bg-muted/30 p-4">
-              <div className="mb-2 flex items-center gap-2.5">
-                <UserAvatar name={note.authorName} size="sm" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold">{note.authorName}</p>
-                  <p className="truncate text-xs text-muted-foreground">
-                    {note.pending ? "Saving…" : <RelativeTime value={note.createdAt} />}
-                  </p>
+          {notes.map((note) => {
+            const mayChange =
+              !note.pending && (note.authorId === currentUserId || canModerateNotes);
+            const editing = editingId === note.id;
+            return (
+              <article key={note.id} className="rounded-lg border bg-muted/30 p-4">
+                <div className="mb-2 flex items-center gap-2.5">
+                  <UserAvatar name={note.authorName} src={note.authorImage} size="sm" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold">{note.authorName}</p>
+                    <p className="truncate text-xs text-muted-foreground">
+                      {note.pending ? (
+                        t("saving")
+                      ) : (
+                        <>
+                          <RelativeTime value={note.createdAt} />
+                          {wasEdited(note) ? ` · ${t("edited")}` : ""}
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  {mayChange && !editing ? (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-8 text-muted-foreground"
+                          aria-label={t("noteActions")}
+                        >
+                          <MoreHorizontal className="size-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onSelect={() => startEditing(note)}>
+                          <Pencil className="size-4" />
+                          {t("edit")}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem variant="destructive" onSelect={() => void removeNote(note)}>
+                          <Trash2 className="size-4" />
+                          {t("delete")}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  ) : null}
                 </div>
-              </div>
-              <p className="whitespace-pre-line text-sm leading-6 text-foreground/90">
-                {renderBody(note.body, note.mentions)}
-              </p>
-            </article>
-          ))}
+                {editing ? (
+                  <div className="space-y-2">
+                    <Textarea
+                      aria-label={t("editLabel")}
+                      rows={4}
+                      maxLength={maxLength}
+                      value={editBody}
+                      onChange={(event) => setEditBody(event.target.value)}
+                      disabled={savingEdit}
+                      autoFocus
+                    />
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={savingEdit}
+                        onClick={() => setEditingId(null)}
+                      >
+                        {t("cancel")}
+                      </Button>
+                      <Button
+                        size="sm"
+                        disabled={savingEdit || editBody.trim().length === 0}
+                        onClick={() => saveEdit(note)}
+                      >
+                        {savingEdit ? t("saving") : t("save")}
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="whitespace-pre-line text-sm leading-6 text-foreground/90">
+                    {renderBody(note.body, note.mentions)}
+                  </p>
+                )}
+              </article>
+            );
+          })}
         </div>
       )}
     </div>

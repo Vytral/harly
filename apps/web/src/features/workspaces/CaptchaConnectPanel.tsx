@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 import type { ComponentType } from "react";
 
@@ -26,11 +27,11 @@ import {
 } from "@/components/ui/icons/brands";
 import {
   ArrowUpRightIcon,
-  GearSixIcon,
-  KeyDuotoneIcon,
-  SpinnerIcon,
-  WarningCircleIcon,
-} from "@/components/ui/icons/phosphor";
+  CircleAlertIcon,
+  KeyRoundIcon,
+  LoaderCircleIcon,
+  SettingsIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -41,44 +42,33 @@ import { Switch } from "@/components/ui/switch";
 
 type Logo = ComponentType<{ className?: string }>;
 
-/** Presentation copy per provider. Behavior is identical across all three. */
+/** Provider names, logos and example key formats. Behavior is identical across all three. */
 const PROVIDER_META: Record<
   CaptchaProvider,
   {
     name: string;
     logo: Logo;
     docsUrl: string;
-    docsLabel: string;
     sitePlaceholder: string;
-    secretHint: string;
   }
 > = {
   turnstile: {
     name: "Cloudflare Turnstile",
     logo: CloudflareLogo,
     docsUrl: "https://developers.cloudflare.com/turnstile/get-started/",
-    docsLabel: "Turnstile docs",
     sitePlaceholder: "0x4AAAAAAA…",
-    secretHint:
-      "Cloudflare dashboard → Turnstile → your site → Settings. Used server-side to verify each submission.",
   },
   recaptcha: {
     name: "Google reCAPTCHA",
     logo: ReCaptchaLogo,
     docsUrl: "https://developers.google.com/recaptcha/docs/display",
-    docsLabel: "reCAPTCHA docs",
     sitePlaceholder: "6Lc…",
-    secretHint:
-      "reCAPTCHA admin console → your site → Settings → reCAPTCHA keys. Use a v2 checkbox key. Verified server-side on each submission.",
   },
   hcaptcha: {
     name: "hCaptcha",
     logo: HCaptchaLogo,
     docsUrl: "https://docs.hcaptcha.com/",
-    docsLabel: "hCaptcha docs",
     sitePlaceholder: "10000000-ffff-ffff-ffff-000000000001",
-    secretHint:
-      "hCaptcha dashboard → Settings → Secret Key (and Sites for the site key). Verified server-side on each submission.",
   },
 };
 
@@ -91,15 +81,16 @@ export function CaptchaConnectPanel({
   provider,
   status,
   canEdit,
-  tileClassName,
+  tileSurface,
   description,
 }: {
   provider: CaptchaProvider;
   status: WorkspaceCaptchaStatus;
   canEdit: boolean;
-  tileClassName: string;
+  tileSurface?: "light" | "dark";
   description: string;
 }) {
+  const t = useTranslations("features.workspaces.captchaConnectPanel");
   const router = useRouter();
   const meta = PROVIDER_META[provider];
   const keys: ProviderKeyStatus = status.providers[provider];
@@ -108,12 +99,12 @@ export function CaptchaConnectPanel({
   const [open, setOpen] = useState(configured);
   const [togglePending, startToggle] = useTransition();
 
-  const statusTone = configured ? (isActive ? "on" : "off") : "neutral";
+  const statusTone = configured ? (isActive ? "success" : "neutral") : "neutral";
   const statusLabel = configured
     ? isActive
-      ? "Protecting"
-      : "Disabled"
-    : "Not connected";
+      ? t("protecting")
+      : t("disabled")
+    : t("notConnected");
 
   function toggleEnabled(next: boolean) {
     if (!configured) return;
@@ -122,10 +113,14 @@ export function CaptchaConnectPanel({
         ? await saveCaptchaSettingsAction({ provider, enabled: true })
         : await disableCaptchaAction();
       if (!result.ok) {
-        toast.error(result.error ?? "Could not update.");
+        toast.error(result.error ?? t("updateFailed"));
         return;
       }
-      toast.success(next ? `${meta.name} enabled` : `${meta.name} disabled`);
+      toast.success(
+        next
+          ? t("enabledToast", { name: meta.name })
+          : t("disabledToast", { name: meta.name }),
+      );
       router.refresh();
     });
   }
@@ -134,26 +129,29 @@ export function CaptchaConnectPanel({
     <div className="space-y-6">
       <IntegrationHeader
         logo={meta.logo}
-        tileClassName={tileClassName}
+        tileSurface={tileSurface}
         name={meta.name}
         description={description}
         statusLabel={statusLabel}
         statusTone={statusTone}
         action={
-          canEdit ? (
+          canEdit && status.encryptionReady ? (
             <>
               <Button
                 variant={configured ? "outline" : "default"}
-                disabled={!status.encryptionReady}
                 onClick={() => setOpen((v) => !v)}
                 aria-expanded={open}
               >
                 {configured ? (
-                  <GearSixIcon className="size-4" />
+                  <SettingsIcon className="size-4" />
                 ) : (
-                  <KeyDuotoneIcon className="size-4" />
+                  <KeyRoundIcon className="size-4" />
                 )}
-                {configured ? (open ? "Hide settings" : "Manage") : "Connect"}
+                {configured
+                  ? open
+                    ? t("hideSettings")
+                    : t("manage")
+                  : t("connect")}
               </Button>
               {configured ? (
                 <label className="flex h-9 items-center gap-2 rounded-[var(--radius-btn)] border border-mist-border bg-pure-snow px-3 text-sm">
@@ -161,10 +159,10 @@ export function CaptchaConnectPanel({
                     checked={isActive}
                     disabled={togglePending}
                     onCheckedChange={toggleEnabled}
-                    aria-label={`Enable ${meta.name}`}
+                    aria-label={t("enableAria", { name: meta.name })}
                   />
                   <span className="text-muted-foreground">
-                    {isActive ? "On" : "Off"}
+                    {isActive ? t("on") : t("off")}
                   </span>
                 </label>
               ) : null}
@@ -175,20 +173,21 @@ export function CaptchaConnectPanel({
 
       {status.enabled && status.provider !== provider && configured ? (
         <div className="flex items-start gap-2 rounded-xl border border-border/70 bg-muted/20 px-3 py-2 text-sm text-muted-foreground">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
-          <p>
-            Another CAPTCHA is currently active. Turning this one on will switch
-            protection to {meta.name}.
-          </p>
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
+          <p>{t("anotherActive", { name: meta.name })}</p>
         </div>
       ) : null}
 
       {!status.encryptionReady ? (
-        <div className="flex items-start gap-2 rounded-xl border border-clay/30 bg-clay/5 px-3 py-2 text-sm text-clay">
-          <WarningCircleIcon className="mt-0.5 size-4 shrink-0" />
+        <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
+          <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />
           <p>
-            Set <code className="font-mono text-xs">AI_ENCRYPTION_KEY</code> on
-            the server to store the {meta.name} secret.
+            {t.rich("encryptionKeyMissing", {
+              name: meta.name,
+              code: (chunks) => (
+                <code className="font-mono text-xs">{chunks}</code>
+              ),
+            })}
           </p>
         </div>
       ) : null}
@@ -196,13 +195,13 @@ export function CaptchaConnectPanel({
       {configured ? (
         <Card className="overflow-hidden p-0">
           <div className="grid grid-cols-1 divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-            <StatCell label="Site key">
+            <StatCell label={t("siteKeyLabel")}>
               <span className="truncate font-mono text-[13px] text-muted-foreground">
                 {keys.siteKey}
               </span>
             </StatCell>
-            <StatCell label="Secret key">
-              <span className="font-mono text-[13px]">•••••••• stored</span>
+            <StatCell label={t("secretKeyLabel")}>
+              <span className="font-mono text-[13px]">{t("secretStored")}</span>
             </StatCell>
           </div>
         </Card>
@@ -239,6 +238,7 @@ function CaptchaConnectForm({
   connected: boolean;
   onSaved: () => void;
 }) {
+  const t = useTranslations("features.workspaces.captchaConnectPanel");
   const router = useRouter();
   const meta = PROVIDER_META[provider];
   const [siteKey, setSiteKey] = useState(keys.siteKey ?? "");
@@ -256,10 +256,10 @@ function CaptchaConnectForm({
         secretKey: secretKey || undefined,
       });
       if (!result.ok) {
-        toast.error(result.error ?? "Could not save.");
+        toast.error(result.error ?? t("couldNotSave"));
         return;
       }
-      toast.success(`${meta.name} settings saved`);
+      toast.success(t("settingsSaved", { name: meta.name }));
       onSaved();
     });
   }
@@ -268,10 +268,10 @@ function CaptchaConnectForm({
     startDisconnect(async () => {
       const result = await disableCaptchaAction();
       if (!result.ok) {
-        toast.error(result.error ?? "Could not disconnect.");
+        toast.error(result.error ?? t("couldNotDisconnect"));
         return;
       }
-      toast.success(`${meta.name} disabled`);
+      toast.success(t("disabledToast", { name: meta.name }));
       router.refresh();
     });
   }
@@ -281,27 +281,26 @@ function CaptchaConnectForm({
       <div className="mb-5 flex items-start justify-between gap-4">
         <div className="space-y-0.5">
           <h2 className="font-display text-base font-semibold tracking-tight">
-            {connected ? "Manage connection" : `Connect ${meta.name}`}
+            {connected
+              ? t("manageConnection")
+              : t("connectProvider", { name: meta.name })}
           </h2>
-          <p className="text-sm text-muted-foreground">
-            Your secret key is encrypted at rest and never shown again. The site
-            key is public.
-          </p>
+          <p className="text-sm text-muted-foreground">{t("secretNote")}</p>
         </div>
         <a
           href={meta.docsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-pine transition-colors hover:text-pine-strong"
+          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-near-ink transition-colors hover:text-near-ink-hover"
         >
-          {meta.docsLabel}
+          {t("providerDocs", { name: meta.name })}
           <ArrowUpRightIcon className="size-3.5" />
         </a>
       </div>
 
       <div className="space-y-5">
         <div className="space-y-2">
-          <Label htmlFor="captcha-site">Site key</Label>
+          <Label htmlFor="captcha-site">{t("siteKeyLabel")}</Label>
           <Input
             id="captcha-site"
             value={siteKey}
@@ -311,32 +310,33 @@ function CaptchaConnectForm({
             className="font-mono text-xs"
           />
           <p className="text-xs text-muted-foreground">
-            Public key rendered in the form widget.
+            {t("siteKeyHelp")}
           </p>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="captcha-secret">Secret key</Label>
+          <Label htmlFor="captcha-secret">{t("secretKeyLabel")}</Label>
           <SecretInput
             id="captcha-secret"
             value={secretKey}
             onChange={(event) => setSecretKey(event.target.value)}
             placeholder={
               keys.hasSecretKey
-                ? "•••••••• (stored, leave blank to keep)"
+                ? t("secretStoredPlaceholder")
                 : meta.sitePlaceholder
             }
             className="font-mono text-xs"
           />
-          <p className="text-xs text-muted-foreground">{meta.secretHint}</p>
+          <p className="text-xs text-muted-foreground">
+            {t(`providers.${provider}.secretHint`)}
+          </p>
         </div>
 
         <SettingRow
           htmlFor="captchaconnectpanel-switch-1"
           className="rounded-[var(--radius-inner)] border border-hairline px-4 py-3"
-          title={<>Enable {meta.name}</>}
-          description={<>Turns on this CAPTCHA and switches off any other. When off, the
-              application form skips bot verification.</>}
+          title={t("enableTitle", { name: meta.name })}
+          description={t("enableDescription")}
           control={<Switch id="captchaconnectpanel-switch-1" checked={enabled} onCheckedChange={setEnabled} />}
         />
       </div>
@@ -351,15 +351,15 @@ function CaptchaConnectForm({
             onClick={disconnect}
             disabled={disconnecting}
           >
-            {disconnecting ? <SpinnerIcon className="size-3.5" /> : null}
-            Disconnect
+            {disconnecting ? <LoaderCircleIcon className="size-3.5 animate-spin" /> : null}
+            {t("disconnect")}
           </Button>
         ) : (
           <span />
         )}
         <Button onClick={save} disabled={saving}>
-          {saving ? <SpinnerIcon className="size-4" /> : null}
-          Save
+          {saving ? <LoaderCircleIcon className="size-4 animate-spin" /> : null}
+          {t("save")}
         </Button>
       </div>
     </Card>

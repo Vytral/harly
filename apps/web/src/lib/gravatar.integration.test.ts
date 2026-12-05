@@ -15,9 +15,9 @@ describe.skipIf(!runPipelineIntegration)("workspace Gravatar setting (DB)", () =
     await fixture?.cleanup();
   });
 
-  it("is off for an existing workspace that never saved the setting", async () => {
+  it("is on for a workspace that never saved its settings", async () => {
     const { getWorkspaceGravatarEnabled } = await import("./gravatar");
-    await expect(getWorkspaceGravatarEnabled(fixture.workspaceId)).resolves.toBe(false);
+    await expect(getWorkspaceGravatarEnabled(fixture.workspaceId)).resolves.toBe(true);
   });
 
   it("reads the stored value once an admin turns it on", async () => {

@@ -3,6 +3,7 @@
 import { useEffect, useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { toast } from "@/lib/notification-island/toast";
 import { Button } from "@/components/ui/button";
@@ -24,9 +25,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SettingRow } from "@/components/ui/setting-row";
+import { SubjectRow } from "@/components/ui/subject-row";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { rejectApplicationsAction } from "@/features/candidates/actions";
+import { RejectionEmailDelayField } from "@/features/email-outbox/RejectionEmailDelayField";
+import { useAdvanceAfterDecision } from "@/features/candidates/queue-navigation-context";
+import { useUndoRejection } from "@/features/candidates/use-application-decisions";
 import {
   getRejectDialogDataAction,
   previewRejectionEmailAction,
@@ -39,6 +44,7 @@ import {
   type RejectionDecision,
   type RejectionEmailPreview,
 } from "@/features/rejection-reasons/shared";
+import type { RejectionEmailDelayHours } from "@/lib/email/rejection-delay";
 import { cn } from "@/lib/utils";
 
 export type { RejectTarget };
@@ -110,9 +116,13 @@ function RejectDialogBody({
   onConfirm?: (decision: RejectionDecision) => void;
   onDone: () => void;
 }) {
+  const t = useTranslations("features.rejectionReasons.rejectDialog");
+  const tCopy = useTranslations("labels.rejectionReasons.dialogCopy");
   const router = useRouter();
+  const advance = useAdvanceAfterDecision();
+  const undoRejection = useUndoRejection();
   const ids = useId();
-  const copy = rejectDialogCopy(targets);
+  const copy = rejectDialogCopy(tCopy, targets);
   const bulk = targets.length > 1;
   const first = targets[0];
 
@@ -122,11 +132,13 @@ function RejectDialogBody({
   const [note, setNote] = useState("");
   const [sendEmail, setSendEmail] = useState(true);
   const [templateId, setTemplateId] = useState<string | null>(null);
+  const [emailDelayHours, setEmailDelayHours] = useState<RejectionEmailDelayHours>(0);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previews, setPreviews] = useState<
     Record<string, RejectionEmailPreview | { error: string }>
   >({});
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [reasonMissing, setReasonMissing] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -166,9 +178,11 @@ function RejectDialogBody({
 
   function submit() {
     if (!reasonCode) {
-      setSubmitError("Choose a rejection reason.");
+      setReasonMissing(true);
+      setSubmitError(t("chooseReason"));
       return;
     }
+    setReasonMissing(false);
     setSubmitError(null);
     const decision: RejectionDecision = {
       reasonCode,
@@ -180,6 +194,7 @@ function RejectDialogBody({
               selectedTemplate === BUILT_IN_REJECTION_TEMPLATE
                 ? null
                 : selectedTemplate,
+            ...(emailDelayHours > 0 ? { emailDelayHours } : {}),
           }
         : {}),
     };
@@ -194,16 +209,29 @@ function RejectDialogBody({
         ...decision,
       });
       if (!result.success) {
-        setSubmitError(result.error ?? "Could not reject.");
+        setSubmitError(result.error ?? t("rejectFallback"));
         return;
       }
-      const suffix = sendEmail ? "" : " No email sent.";
+      const message = sendEmail
+        ? copy.successMessage
+        : t("successWithoutEmail", { message: copy.successMessage });
+      // In the review queue a rejection is a decision: go on to the next item.
+      // Everywhere else it refreshes in place (what `advance` does when it does
+      // not navigate) and offers an Undo that reactivates without an email.
+      const advanced = bulk
+        ? false
+        : advance(first.applicationId, (name) => t("rejectedName", { name }));
+      if (bulk) (router as { refresh?: () => void }).refresh?.();
       if (result.emailWarning) {
-        toast.warning(`${copy.successMessage} ${result.emailWarning}`);
-      } else {
-        toast.success(`${copy.successMessage}${suffix}`);
+        toast.warning(
+          t("successWithWarning", { message: copy.successMessage, warning: result.emailWarning }),
+        );
+      } else if (!advanced) {
+        undoRejection(
+          targets.map((target) => target.applicationId),
+          message,
+        );
       }
-      (router as { refresh?: () => void }).refresh?.();
       onDone();
     });
   }
@@ -217,21 +245,26 @@ function RejectDialogBody({
         <DialogTitle>{copy.title}</DialogTitle>
         <DialogDescription>
           {copy.jobLine ? `${copy.jobLine} ` : ""}
-          They leave the active pipeline. You can reactivate them later.
+          {t("description")}
         </DialogDescription>
       </DialogHeader>
+
+      {bulk ? null : <SubjectRow name={first.candidateName} avatarUrl={first.avatarUrl} jobTitle={first.jobTitle} />}
 
       {loadError ? <Callout tone="danger">{loadError}</Callout> : null}
 
       <div className="space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor={`${ids}-reason`}>
-            Reason <span className="sr-only">(required)</span>
+            {t.rich("reasonLabel", {
+              srOnly: (chunks) => <span className="sr-only">{chunks}</span>,
+            })}
           </Label>
           <Select
             value={reasonCode}
             onValueChange={(value) => {
               setReasonCode(value);
+              setReasonMissing(false);
               setSubmitError(null);
             }}
             disabled={loading || isPending}
@@ -240,9 +273,9 @@ function RejectDialogBody({
               id={`${ids}-reason`}
               className="w-full"
               aria-required="true"
-              aria-invalid={submitError === "Choose a rejection reason." || undefined}
+              aria-invalid={reasonMissing || undefined}
             >
-              <SelectValue placeholder={loading ? "Loading reasons…" : "Choose a reason"} />
+              <SelectValue placeholder={loading ? t("loadingReasons") : t("chooseReasonPlaceholder")} />
             </SelectTrigger>
             <SelectContent position="popper">
               {(data?.reasons ?? []).map((reason) => (
@@ -256,7 +289,9 @@ function RejectDialogBody({
 
         <div className="space-y-1.5">
           <Label htmlFor={`${ids}-note`}>
-            Internal note <span className="font-normal text-soft-ink">(optional)</span>
+            {t.rich("noteLabel", {
+              muted: (chunks) => <span className="font-normal text-soft-ink">{chunks}</span>,
+            })}
           </Label>
           <Textarea
             id={`${ids}-note`}
@@ -266,10 +301,10 @@ function RejectDialogBody({
             rows={3}
             disabled={isPending}
             aria-describedby={`${ids}-note-help`}
-            placeholder="Context for the hiring team"
+            placeholder={t("notePlaceholder")}
           />
           <p id={`${ids}-note-help`} className="text-[12.5px] text-soft-ink">
-            Only your team sees this.
+            {t("noteHelp")}
           </p>
         </div>
 
@@ -277,13 +312,13 @@ function RejectDialogBody({
           <SettingRow
             htmlFor={`${ids}-send`}
             descriptionId={`${ids}-send-desc`}
-            title="Send rejection email"
+            title={t("sendEmailTitle")}
             description={
               sendEmail
                 ? bulk
-                  ? "Sent individually to each candidate."
-                  : `Sent to ${first.candidateName}.`
-                : "The candidate is not emailed about this decision."
+                  ? t("sentIndividually")
+                  : t("sentTo", { name: first.candidateName })
+                : t("notEmailed")
             }
             control={
               <Switch
@@ -298,7 +333,7 @@ function RejectDialogBody({
             {sendEmail ? (
               <div className="space-y-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor={`${ids}-template`}>Template</Label>
+                  <Label htmlFor={`${ids}-template`}>{t("template")}</Label>
                   <Select
                     value={selectedTemplate}
                     onValueChange={setTemplateId}
@@ -310,17 +345,25 @@ function RejectDialogBody({
                     <SelectContent position="popper">
                       {templates.map((template) => (
                         <SelectItem key={template.id} value={template.id}>
-                          {template.name}
-                          {template.isActive ? " · Default" : ""}
+                          {template.isActive
+                            ? t("templateDefault", { name: template.name })
+                            : template.name}
                         </SelectItem>
                       ))}
                       <SelectItem value={BUILT_IN_REJECTION_TEMPLATE}>
-                        Harly standard rejection
-                        {templates.some((template) => template.isActive) ? "" : " · Default"}
+                        {templates.some((template) => template.isActive)
+                          ? t("builtInTemplate")
+                          : t("builtInTemplateDefault")}
                       </SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
+
+                <RejectionEmailDelayField
+                  value={emailDelayHours}
+                  onChange={setEmailDelayHours}
+                  disabled={isPending}
+                />
 
                 <button
                   type="button"
@@ -337,7 +380,7 @@ function RejectDialogBody({
                     )}
                     aria-hidden
                   />
-                  {previewOpen ? "Hide preview" : "Preview email"}
+                  {previewOpen ? t("hidePreview") : t("previewEmail")}
                 </button>
 
                 {previewOpen ? (
@@ -349,7 +392,7 @@ function RejectDialogBody({
                     {!preview ? (
                       <p className="flex items-center gap-2 text-soft-ink">
                         <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
-                        Loading preview…
+                        {t("loadingPreview")}
                       </p>
                     ) : "error" in preview ? (
                       <p className="text-soft-ink">{preview.error}</p>
@@ -357,11 +400,14 @@ function RejectDialogBody({
                       <>
                         {bulk ? (
                           <p className="text-[12.5px] text-soft-ink">
-                            Preview for {preview.candidateName}. Each candidate gets their own copy.
+                            {t("previewBulk", { name: preview.candidateName })}
                           </p>
                         ) : null}
                         <p className="text-[12.5px] text-soft-ink">
-                          To <span className="text-near-ink">{preview.to}</span>
+                          {t.rich("previewRecipient", {
+                            address: preview.to,
+                            recipient: (chunks) => <span className="text-near-ink">{chunks}</span>,
+                          })}
                         </p>
                         <p className="font-medium text-near-ink">{preview.subject}</p>
                         <p className="max-h-56 overflow-y-auto whitespace-pre-line leading-6 text-soft-ink">
@@ -381,7 +427,7 @@ function RejectDialogBody({
 
       <DialogFooter>
         <Button variant="outline" onClick={onCancel} disabled={isPending}>
-          Cancel
+          {t("cancel")}
         </Button>
         <Button
           variant="destructive"
@@ -391,7 +437,7 @@ function RejectDialogBody({
           {isPending ? (
             <>
               <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
-              Rejecting…
+              {t("rejecting")}
             </>
           ) : (
             copy.confirmLabel

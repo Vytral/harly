@@ -1,11 +1,12 @@
 "use server";
 
-import { createElement } from "react";
 import { randomUUID } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
-import { and, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
+import { MAX_HIRE_WITHOUT_OFFER_REASON_LENGTH } from "@/features/applications/next-steps";
+import { getTranslations } from "@/i18n/server";
 
 import { db } from "@harly/db";
 import {
@@ -19,27 +20,32 @@ import {
   jobs,
   member as authMembers,
   notifications,
-  scorecards,
   mailMessages,
   mailThreads,
+  type CandidateExperienceEntry,
 } from "@harly/db";
-import type { ResumeEducationItem, ResumeExperienceItem } from "@harly/db";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { isAiAnonymizationBlockedError } from "@/lib/ai/candidate-context";
-import { parseResumeStructured } from "@/lib/ai/surfaces/parse-resume";
-import { isSampleEmailAddress } from "@/features/sample-data/constants";
 import {
   composerAttachmentsSchema,
   decodeComposerAttachments,
-  richBodyReact,
 } from "@/features/mailbox/compose-shared";
 import { getWorkspaceContext } from "@/features/workspaces/context";
+import { candidateMentionRecipients } from "@/features/candidates/mention-visibility";
 import { logAuditEvent } from "@/lib/audit-log";
 import { getWorkspaceEmailSender } from "@/lib/email";
-import { getInboundReplyTo } from "@/lib/email/inbound-token";
-import { insertCanonicalMessage } from "@/lib/mail/canonical";
-import { sendCanonicalEmail } from "@/lib/mail/send-canonical-email";
-import { isMailUnificationEnabled } from "@/lib/mail/feature-flag";
+import { withDeliveryBudget } from "@/lib/email/delivery-budget";
+import { enqueueEmailOutbox, processEmailOutbox } from "@/lib/email/outbox-processor";
+import {
+  canonicalSendFailureMessage,
+  deliveryConflictMessage,
+  isMailDeliveryConflictError,
+} from "@/lib/mail/delivery-state";
+import {
+  sendCanonicalEmail,
+  SampleRecipientError,
+  SuppressedRecipientError,
+} from "@/lib/mail/send-canonical-email";
 import {
   requireApplicationPermission,
   requireCandidatePermission,
@@ -51,8 +57,17 @@ import {
   persistDomainEvent,
   publishPersistedDomainEvents,
 } from "@/server/events/emit";
+import { findUnavailableVariables } from "@/features/email-templates/interpolate";
+import { prepareBulkEmail } from "./bulk-email";
 import { serializeCandidate } from "./service";
-import { findActiveJobStage } from "@/features/scorecards/stage";
+import { EMAIL_DRAFT_TYPES, type EmailDraftType } from "./email-draft-types";
+import { createScorecardForApi } from "@/features/scorecards/service";
+import { ApiError } from "@harly/api";
+import {
+  candidateExperienceEntrySchema,
+  isHttpUrl,
+  scorecardCreateSchema,
+} from "@harly/validators";
 import {
   createReferralRecord,
   serializeReferral as serializeCandidateReferral,
@@ -64,7 +79,6 @@ import {
   type RejectApplicationsInput,
   type RejectionDecision,
 } from "@/features/rejection-reasons/shared";
-import { candidateScopeSql, jobScopeSql } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import {
   permanentlyDeleteCandidate,
@@ -81,12 +95,15 @@ import {
   allowedResumeContentTypes,
   maxResumeFileSize,
 } from "@/lib/storage-validation";
-import { extractResumeAutofillFields } from "@/features/applications/resume-autofill";
-import { extractResumeText } from "@/lib/resume/extract-text";
+import {
+  hasParsedResumeDetails,
+  parseCandidateFileDetails,
+} from "./resume-details";
 import { resumeKeyFromUrl } from "@/lib/resume/storage-key";
 import { isCandidateEmailConflict } from "./create-candidate-errors";
+import { createApplicationInTx } from "@/features/applications/create-application";
 import { isWorkspaceStorageKey } from "@/lib/storage-validation";
-import { storage } from "@/lib/storage";
+import { withNotificationCopy } from "@/features/notifications/copy";
 import { createLogger } from "@/lib/logger";
 import {
   enqueueCandidateDeletionJob,
@@ -96,16 +113,32 @@ import {
   requeueCandidateDeletionJob,
   startCandidateDeletionJob,
 } from "./deletion-jobs";
+import { operationPermission } from "@/features/workspaces/operation-permissions";
 
 export type CandidateActionState = {
   success: boolean;
   error?: string;
 };
 
+/** Zod messages are i18n ids; anything else (another area's English message) passes through. */
+async function issueMessage(message: string | undefined, fallbackId: string) {
+  const t = await getTranslations("server.candidates.validation");
+  if (!message) return t(fallbackId);
+  return t.has(message) ? t(message) : message;
+}
+
 const bulkStatusSchema = z.object({
   applicationIds: z.array(z.string().min(1)).min(1).max(200),
   status: z.enum(["active", "hired", "rejected", "withdrawn"]),
   rejection: rejectionDecisionSchema.optional(),
+  /** Only read for "active": whether the candidate is told about the reactivation. */
+  reactivation: z.object({ sendEmail: z.boolean() }).optional(),
+  /** Only read for "hired": the reason to hire without an accepted offer. */
+  hire: z
+    .object({
+      withoutOfferReason: z.string().trim().min(1).max(MAX_HIRE_WITHOUT_OFFER_REASON_LENGTH),
+    })
+    .optional(),
 });
 
 const emailLog = createLogger("candidate-email");
@@ -122,8 +155,9 @@ const directoryExportSchema = z.object({
 });
 
 export async function exportCandidateDirectoryAction(input: CandidateDirectoryFilters) {
+  const t = await getTranslations("server.candidates.actions");
   const parsed = directoryExportSchema.safeParse(input);
-  if (!parsed.success) return { success: false as const, error: "Invalid export filters." };
+  if (!parsed.success) return { success: false as const, error: t("invalidExportFilters") };
 
   const context = await requirePermission("candidates:export");
   const pageSize = 100;
@@ -132,7 +166,7 @@ export async function exportCandidateDirectoryAction(input: CandidateDirectoryFi
   if (first.total > maxRows) {
     return {
       success: false as const,
-      error: `This export contains ${first.total.toLocaleString()} rows. Narrow the filters to ${maxRows.toLocaleString()} or fewer candidates.`,
+      error: t("exportTooLarge", { total: first.total, max: maxRows }),
     };
   }
 
@@ -183,10 +217,15 @@ export async function bulkUpdateCandidateStatusAction(input: {
   applicationIds: string[];
   status: "active" | "hired" | "rejected" | "withdrawn";
   rejection?: RejectionDecision;
-}): Promise<{ success: boolean; error?: string; emailWarning?: string }> {
+  /** `sendEmail: false` reactivates quietly (the undo of a rejection). */
+  reactivation?: { sendEmail: boolean };
+  /** Hire without an accepted offer: the reason recorded in the history. */
+  hire?: { withoutOfferReason: string };
+}): Promise<{ success: boolean; error?: string; emailWarning?: string; code?: string }> {
+  const t = await getTranslations("server.candidates.actions");
   const parsed = bulkStatusSchema.safeParse(input);
   if (!parsed.success) {
-    return { success: false, error: "Invalid selection." };
+    return { success: false, error: t("invalidSelection") };
   }
 
   await requirePermission(
@@ -194,14 +233,22 @@ export async function bulkUpdateCandidateStatusAction(input: {
   );
 
   const { organization: workspace } = await getWorkspaceContext();
-  const result = await updateApplicationStatus({
+  const statusInput = {
     workspaceId: workspace.id,
     applicationIds: parsed.data.applicationIds,
     status: parsed.data.status,
     ...(parsed.data.status === "rejected" && parsed.data.rejection
       ? { rejection: parsed.data.rejection }
       : {}),
-  });
+    // Reactivation emails the candidate only when asked; Undo passes false.
+    ...(parsed.data.status === "active" && parsed.data.reactivation
+      ? { reactivation: parsed.data.reactivation }
+      : {}),
+    ...(parsed.data.status === "hired" && parsed.data.hire
+      ? { hire: parsed.data.hire }
+      : {}),
+  };
+  const result = await updateApplicationStatus(statusInput);
 
   if (result.success) {
     revalidatePath("/dashboard/candidates");
@@ -225,7 +272,7 @@ export async function rejectApplicationsAction(
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid rejection.",
+      error: await issueMessage(parsed.error.issues[0]?.message, "invalidRejection"),
     };
   }
 
@@ -257,8 +304,8 @@ const candidateNoteSchema = z.object({
   body: z
     .string()
     .trim()
-    .min(1, "Note body is required.")
-    .max(5000, "Notes must be 5000 characters or fewer."),
+    .min(1, "noteBodyRequired")
+    .max(5000, "noteTooLong"),
   mentions: z.array(mentionSchema).max(20).default([]),
 });
 
@@ -269,170 +316,41 @@ const optionalText = z
   .trim()
   .transform((value) => (value.length > 0 ? value : null));
 
-const optionalHttpsUrl = z
+const optionalHttpUrl = z
   .string()
   .trim()
   .transform((value) => (value.length > 0 ? value : null))
-  .refine((value) => !value || URL.canParse(value), "Enter a valid URL.")
-  .refine((value) => !value || value.startsWith("https://"), {
-    message: "URL must start with https://",
-  });
+  .refine((value) => !value || isHttpUrl(value), "invalidUrl");
 
 const candidateUpdateSchema = z.object({
-  firstName: z.string().trim().min(1, "First name is required."),
-  lastName: z.string().trim().min(1, "Last name is required."),
-  email: z.string().trim().email("Enter a valid email address."),
+  firstName: z.string().trim().min(1, "firstNameRequired"),
+  lastName: z.string().trim().min(1, "lastNameRequired"),
+  email: z.string().trim().email("invalidEmail"),
   phone: optionalText,
   address: optionalText,
-  linkedinUrl: optionalHttpsUrl,
-  githubUrl: optionalHttpsUrl,
-  websiteUrl: optionalHttpsUrl,
+  linkedinUrl: optionalHttpUrl,
+  githubUrl: optionalHttpUrl,
+  websiteUrl: optionalHttpUrl,
   avatarUrl: optionalText,
   headline: optionalText,
   summary: optionalText,
+  experienceEntries: z.array(candidateExperienceEntrySchema).max(100).optional(),
 });
 
 const candidateFileSchema = z.object({
-  fileName: z.string().trim().min(1, "Filename is required.").max(255),
-  fileUrl: z.string().trim().min(1, "File URL is required."),
+  fileName: z.string().trim().min(1, "filenameRequired").max(255),
+  fileUrl: z.string().trim().min(1, "fileUrlRequired"),
   fileType: z.enum(allowedResumeContentTypes),
   fileSize: z.coerce
     .number()
     .int()
-    .positive("File is required.")
-    .max(maxResumeFileSize, "File must be 10MB or smaller."),
+    .positive("fileRequired")
+    .max(maxResumeFileSize, "fileTooLarge"),
   contentHash: z
     .string()
-    .regex(/^[a-f0-9]{64}$/i, "Invalid file hash.")
+    .regex(/^[a-f0-9]{64}$/i, "invalidFileHash")
     .optional(),
 });
-
-type ParsedResumeDetails = {
-  summary: string | null;
-  skills: string[];
-  education: string | null;
-  experienceYears: number | null;
-  experience: ResumeExperienceItem[];
-  educationItems: ResumeEducationItem[];
-};
-
-/** Compact one-line education label from a structured entry (for back-compat). */
-function educationLabel(item: ResumeEducationItem): string | null {
-  const parts = [item.degree, item.field, item.school].filter(
-    (value): value is string => Boolean(value),
-  );
-  return parts.length > 0 ? parts.join(" · ") : null;
-}
-
-function summarizeResumeText(text: string) {
-  const paragraphs = text
-    .split(/\n{2,}/)
-    .map((paragraph) => paragraph.replace(/\s+/g, " ").trim())
-    .filter((paragraph) => paragraph.length >= 80);
-
-  const summary = paragraphs.find(
-    (paragraph) =>
-      !/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(paragraph) &&
-      !/^\+?\d[\d\s().-]{7,}\d$/.test(paragraph),
-  );
-
-  if (!summary) return null;
-  return summary.length > 420 ? `${summary.slice(0, 417).trim()}…` : summary;
-}
-
-async function parseCandidateFileDetails(input: {
-  workspaceId: string;
-  fileUrl: string;
-  fileName: string;
-  fileType: string;
-  fileSize: number;
-  /** The candidate's name, so the AI profile can strip it when anonymization is on. */
-  identity: { firstName: string | null; lastName: string | null };
-}): Promise<ParsedResumeDetails> {
-  const empty = {
-    summary: null,
-    skills: [],
-    education: null,
-    experienceYears: null,
-    experience: [],
-    educationItems: [],
-  } satisfies ParsedResumeDetails;
-
-  const key = resumeKeyFromUrl(input.fileUrl);
-  if (
-    !key ||
-    !isWorkspaceStorageKey(input.workspaceId, key, "resumes") ||
-    input.fileSize > maxResumeFileSize
-  ) {
-    return empty;
-  }
-
-  try {
-    const buffer = await storage.read(key);
-    if (buffer.byteLength === 0 || buffer.byteLength > maxResumeFileSize) {
-      return empty;
-    }
-
-    const { text, diagnostics } = await extractResumeText({
-      buffer,
-      fileName: input.fileName,
-      mimeType: input.fileType,
-    });
-    if (diagnostics.length > 0) {
-      console.warn("Resume extraction notes", { fileName: input.fileName, diagnostics });
-    }
-    if (!text.trim()) return empty;
-
-    // Prefer the AI structured parse (summary + skills + experience timeline +
-    // education) when the workspace has AI configured; fall back to the heuristic
-    // so uploads never break if AI is off or errors.
-    const aiConfig = await getWorkspaceAiConfig(input.workspaceId);
-    if (aiConfig) {
-      try {
-        const fullName = [input.identity.firstName, input.identity.lastName]
-          .filter(Boolean)
-          .join(" ");
-        const structured = await parseResumeStructured(aiConfig, text, {
-          workspaceId: input.workspaceId,
-          identity: {
-            firstName: input.identity.firstName,
-            lastName: input.identity.lastName,
-            fullName: fullName || null,
-          },
-        });
-        return {
-          summary: structured.summary ?? summarizeResumeText(text),
-          skills: structured.skills,
-          education: structured.education[0]
-            ? educationLabel(structured.education[0])
-            : null,
-          experienceYears: structured.experienceYears,
-          experience: structured.experience,
-          educationItems: structured.education,
-        };
-      } catch (error) {
-        console.error("AI resume parse failed; using heuristic", error);
-      }
-    }
-
-    const fields = extractResumeAutofillFields({
-      fileName: input.fileName,
-      text,
-    });
-
-    return {
-      summary: summarizeResumeText(text),
-      skills: fields.skills ?? [],
-      education: fields.education ?? null,
-      experienceYears: fields.experienceYears ?? null,
-      experience: [],
-      educationItems: [],
-    };
-  } catch (error) {
-    console.error("Failed to parse candidate resume details", error);
-    return empty;
-  }
-}
 
 export async function createCandidateNote(input: {
   candidateId: string;
@@ -446,11 +364,15 @@ export async function createCandidateNote(input: {
     id: string;
     body: string;
     createdAt: string;
+    updatedAt: string;
+    authorId: string;
     authorName: string;
     authorEmail: string;
+    authorImage: string | null;
     mentions: NoteMention[];
   };
 }> {
+  const t = await getTranslations("server.candidates.actions");
   try {
     const parsed = candidateNoteSchema.safeParse({
       body: input.body,
@@ -460,7 +382,7 @@ export async function createCandidateNote(input: {
     if (!parsed.success) {
       return {
         success: false,
-        error: parsed.error.issues[0]?.message ?? "Invalid note.",
+        error: await issueMessage(parsed.error.issues[0]?.message, "invalidNote"),
       };
     }
 
@@ -469,7 +391,7 @@ export async function createCandidateNote(input: {
     if (workspace.id !== input.workspaceId) {
       return {
         success: false,
-        error: "Workspace access denied.",
+        error: t("workspaceAccessDenied"),
       };
     }
 
@@ -505,7 +427,7 @@ export async function createCandidateNote(input: {
         .limit(1);
 
       if (!candidate) {
-        return { success: false, error: "Candidate not found" };
+        return { success: false, error: t("candidateNotFound") };
       }
 
       const [note] = await tx
@@ -521,6 +443,7 @@ export async function createCandidateNote(input: {
           id: candidateNotes.id,
           body: candidateNotes.body,
           createdAt: candidateNotes.createdAt,
+          updatedAt: candidateNotes.updatedAt,
         });
 
       if (!note) {
@@ -538,8 +461,16 @@ export async function createCandidateNote(input: {
         },
       });
 
-      // One "mentioned you" event per teammate , skips self-mentions.
-      const notifiable = mentions.filter((m) => m.userId !== user.id);
+      // One "mentioned you" event per teammate , skips self-mentions and
+      // anyone whose role cannot open this candidate.
+      const visibleToMentioned = await candidateMentionRecipients(tx, {
+        workspaceId: input.workspaceId,
+        candidateId: input.candidateId,
+        userIds: mentions.map((m) => m.userId),
+      });
+      const notifiable = mentions.filter(
+        (m) => m.userId !== user.id && visibleToMentioned.has(m.userId),
+      );
       if (notifiable.length > 0) {
         await tx.insert(activityEvents).values(
           notifiable.map((m) => ({
@@ -567,7 +498,16 @@ export async function createCandidateNote(input: {
             title: `${user.name} mentioned you on ${candidate.firstName} ${candidate.lastName}`,
             body: parsed.data.body.slice(0, 200),
             href: `/dashboard/candidates/${input.candidateId}`,
-            metadata: { noteId: note.id },
+            metadata: withNotificationCopy(
+              { noteId: note.id },
+              {
+                key: "noteMentioned",
+                values: {
+                  actor: user.name,
+                  candidate: `${candidate.firstName} ${candidate.lastName}`,
+                },
+              },
+            ),
           })),
         );
       }
@@ -578,8 +518,11 @@ export async function createCandidateNote(input: {
           id: note.id,
           body: note.body,
           createdAt: note.createdAt.toISOString(),
+          updatedAt: note.updatedAt.toISOString(),
+          authorId: user.id,
           authorName: user.name,
           authorEmail: user.email,
+          authorImage: user.image ?? null,
           mentions,
         },
       };
@@ -591,7 +534,7 @@ export async function createCandidateNote(input: {
 
     return result;
   } catch (error) {
-    const message = "Unable to create note.";
+    const message = t("unableToCreateNote");
 
     console.error("Failed to create candidate note", error);
 
@@ -599,6 +542,205 @@ export async function createCandidateNote(input: {
       success: false,
       error: message,
     };
+  }
+}
+
+type NoteWriteContext = Awaited<ReturnType<typeof getWorkspaceContext>>;
+
+/** The note's author, or a workspace owner or admin, may change or delete it. */
+function mayModifyNote(context: NoteWriteContext, authorId: string) {
+  return (
+    context.user.id === authorId ||
+    context.roleKey === "owner" ||
+    context.roleKey === "admin"
+  );
+}
+
+/**
+ * Edit a note's text. The author or a workspace admin may; the note then shows
+ * as edited (its updated time moves past its created time) and the change is
+ * audited. Teammates newly mentioned by the edit are notified.
+ */
+export async function updateCandidateNote(input: {
+  candidateId: string;
+  workspaceId: string;
+  noteId: string;
+  body: string;
+  mentions?: NoteMention[];
+}): Promise<{
+  success: boolean;
+  error?: string;
+  note?: { id: string; body: string; updatedAt: string; mentions: NoteMention[] };
+}> {
+  const t = await getTranslations("server.candidates.actions");
+  try {
+    const parsed = candidateNoteSchema.safeParse({
+      body: input.body,
+      mentions: input.mentions ?? [],
+    });
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: await issueMessage(parsed.error.issues[0]?.message, "invalidNote"),
+      };
+    }
+
+    const context = await getWorkspaceContext();
+    const { organization: workspace, user } = context;
+    if (workspace.id !== input.workspaceId) {
+      return { success: false, error: t("workspaceAccessDenied") };
+    }
+    await requireCandidatePermission("collab:write", input.candidateId);
+
+    const [existing] = await db
+      .select({
+        id: candidateNotes.id,
+        authorId: candidateNotes.authorId,
+        mentions: candidateNotes.mentions,
+      })
+      .from(candidateNotes)
+      .where(
+        and(
+          eq(candidateNotes.id, input.noteId),
+          eq(candidateNotes.candidateId, input.candidateId),
+          eq(candidateNotes.workspaceId, workspace.id),
+        ),
+      )
+      .limit(1);
+    if (!existing) return { success: false, error: t("noteNotFound") };
+    if (!mayModifyNote(context, existing.authorId)) {
+      return { success: false, error: t("noteNotYours") };
+    }
+
+    const memberRows = await db
+      .select({ userId: authMembers.userId })
+      .from(authMembers)
+      .where(eq(authMembers.organizationId, workspace.id));
+    const memberIds = new Set(memberRows.map((member) => member.userId));
+    const seen = new Set<string>();
+    const mentions = parsed.data.mentions.filter((mention) => {
+      if (!memberIds.has(mention.userId) || seen.has(mention.userId)) return false;
+      seen.add(mention.userId);
+      return true;
+    });
+    const alreadyMentioned = new Set(
+      (Array.isArray(existing.mentions) ? (existing.mentions as NoteMention[]) : []).map(
+        (mention) => mention.userId,
+      ),
+    );
+
+    const updated = await db.transaction(async (tx) => {
+      const [row] = await tx
+        .update(candidateNotes)
+        .set({ body: parsed.data.body, mentions })
+        .where(eq(candidateNotes.id, existing.id))
+        .returning({ id: candidateNotes.id, updatedAt: candidateNotes.updatedAt });
+      if (!row) throw new Error("Note could not be updated.");
+
+      const newlyMentioned = mentions.filter(
+        (mention) => mention.userId !== user.id && !alreadyMentioned.has(mention.userId),
+      );
+      if (newlyMentioned.length > 0) {
+        const [candidate] = await tx
+          .select({ firstName: candidates.firstName, lastName: candidates.lastName })
+          .from(candidates)
+          .where(eq(candidates.id, input.candidateId))
+          .limit(1);
+        const candidateName = candidate ? `${candidate.firstName} ${candidate.lastName}` : "";
+        await tx.insert(notifications).values(
+          newlyMentioned.map((mention) => ({
+            workspaceId: workspace.id,
+            userId: mention.userId,
+            actorId: user.id,
+            type: "note.mentioned",
+            title: `${user.name} mentioned you on ${candidateName}`,
+            body: parsed.data.body.slice(0, 200),
+            href: `/dashboard/candidates/${input.candidateId}`,
+            metadata: withNotificationCopy(
+              { noteId: existing.id },
+              { key: "noteMentioned", values: { actor: user.name, candidate: candidateName } },
+            ),
+          })),
+        );
+      }
+      return row;
+    });
+
+    await logAuditEvent({
+      workspaceId: workspace.id,
+      actorId: user.id,
+      actorEmail: user.email,
+      action: "candidate.note_edited",
+      resourceType: "candidate_note",
+      resourceId: existing.id,
+      metadata: { candidateId: input.candidateId, byAuthor: existing.authorId === user.id },
+    });
+
+    revalidatePath(`/dashboard/candidates/${input.candidateId}`);
+    return {
+      success: true,
+      note: {
+        id: updated.id,
+        body: parsed.data.body,
+        updatedAt: updated.updatedAt.toISOString(),
+        mentions,
+      },
+    };
+  } catch (error) {
+    console.error("Failed to update candidate note", error);
+    return { success: false, error: t("unableToUpdateNote") };
+  }
+}
+
+/** Delete a note. The author or a workspace admin may; the deletion is audited. */
+export async function deleteCandidateNote(input: {
+  candidateId: string;
+  workspaceId: string;
+  noteId: string;
+}): Promise<CandidateActionState> {
+  const t = await getTranslations("server.candidates.actions");
+  try {
+    const context = await getWorkspaceContext();
+    const { organization: workspace, user } = context;
+    if (workspace.id !== input.workspaceId) {
+      return { success: false, error: t("workspaceAccessDenied") };
+    }
+    await requireCandidatePermission("collab:write", input.candidateId);
+
+    const [existing] = await db
+      .select({ id: candidateNotes.id, authorId: candidateNotes.authorId })
+      .from(candidateNotes)
+      .where(
+        and(
+          eq(candidateNotes.id, input.noteId),
+          eq(candidateNotes.candidateId, input.candidateId),
+          eq(candidateNotes.workspaceId, workspace.id),
+        ),
+      )
+      .limit(1);
+    if (!existing) return { success: false, error: t("noteNotFound") };
+    if (!mayModifyNote(context, existing.authorId)) {
+      return { success: false, error: t("noteNotYours") };
+    }
+
+    await db.delete(candidateNotes).where(eq(candidateNotes.id, existing.id));
+
+    await logAuditEvent({
+      workspaceId: workspace.id,
+      actorId: user.id,
+      actorEmail: user.email,
+      action: "candidate.note_deleted",
+      resourceType: "candidate_note",
+      resourceId: existing.id,
+      severity: "warning",
+      metadata: { candidateId: input.candidateId, byAuthor: existing.authorId === user.id },
+    });
+
+    revalidatePath(`/dashboard/candidates/${input.candidateId}`);
+    return { success: true };
+  } catch (error) {
+    console.error("Failed to delete candidate note", error);
+    return { success: false, error: t("unableToDeleteNote") };
   }
 }
 
@@ -612,16 +754,20 @@ const createReferralInputSchema = z
   .optional();
 
 const createCandidateSchema = z.object({
-  firstName: z.string().trim().min(1, "First name is required."),
-  lastName: z.string().trim().min(1, "Last name is required."),
-  email: z.string().trim().email("Enter a valid email address."),
+  firstName: z.string().trim().min(1, "firstNameRequired"),
+  lastName: z.string().trim().min(1, "lastNameRequired"),
+  email: z.string().trim().email("invalidEmail"),
   phone: optionalText,
   address: optionalText,
   headline: optionalText,
-  linkedinUrl: optionalHttpsUrl,
-  githubUrl: optionalHttpsUrl,
-  websiteUrl: optionalHttpsUrl,
+  linkedinUrl: optionalHttpUrl,
+  githubUrl: optionalHttpUrl,
+  websiteUrl: optionalHttpUrl,
   referral: createReferralInputSchema,
+  /** Add the new candidate to this open job, at its first stage. */
+  applyToJobId: z.string().uuid().optional(),
+  /** Bring back a trashed candidate with the same email instead of refusing. */
+  restoreExisting: z.boolean().optional(),
 });
 
 /**
@@ -647,26 +793,43 @@ export async function createCandidate(input: {
     note?: string;
     featured?: boolean;
   };
-}): Promise<{ success: boolean; error?: string; candidateId?: string }> {
+  applyToJobId?: string;
+  restoreExisting?: boolean;
+}): Promise<{
+  success: boolean;
+  error?: string;
+  /** Stable reason for a refusal the form can act on. */
+  code?: "candidateEmailExists" | "candidateInTrash" | "jobNotOpen" | "alreadyApplied";
+  /** The trashed candidate that already has this email, so the form can offer to restore it. */
+  existingCandidateId?: string;
+  candidateId?: string;
+  applicationId?: string;
+  restored?: boolean;
+}> {
+  const t = await getTranslations("server.candidates.actions");
   try {
     const parsed = createCandidateSchema.safeParse(input);
     if (!parsed.success) {
       return {
         success: false,
-        error: parsed.error.issues[0]?.message ?? "Invalid candidate.",
+        error: await issueMessage(parsed.error.issues[0]?.message, "invalidCandidate"),
       };
     }
 
     const { organization: workspace, user } = await getWorkspaceContext();
     if (workspace.id !== input.workspaceId) {
-      return { success: false, error: "Workspace access denied." };
+      return { success: false, error: t("workspaceAccessDenied") };
     }
 
-    await requirePermission("candidates:edit");
+    await requirePermission(operationPermission("candidate.create"));
 
     const referral = parsed.data.referral;
     if (referral?.jobId) {
       await requireJobPermission("candidates:edit", referral.jobId);
+    }
+    const applyToJobId = parsed.data.applyToJobId;
+    if (applyToJobId) {
+      await requireJobPermission("candidates:edit", applyToJobId);
     }
 
     const referredById = referral?.referredById ?? user.id;
@@ -685,7 +848,7 @@ export async function createCandidate(input: {
       if (!member) {
         return {
           success: false,
-          error: "Referrer is not an active member of this workspace.",
+          error: t("referrerNotActive"),
         };
       }
     }
@@ -694,7 +857,7 @@ export async function createCandidate(input: {
 
     const result = await db.transaction(async (tx) => {
       const [existing] = await tx
-        .select({ id: candidates.id })
+        .select({ id: candidates.id, deletedAt: candidates.deletedAt })
         .from(candidates)
         .where(
           and(
@@ -703,29 +866,48 @@ export async function createCandidate(input: {
           ),
         )
         .limit(1);
-      if (existing) {
-        return { error: "A candidate with this email already exists." } as const;
+      // A candidate in the trash is not a duplicate: it can be brought back.
+      if (existing && !existing.deletedAt) {
+        return { error: t("candidateEmailExists"), code: "candidateEmailExists" } as const;
+      }
+      if (existing && !parsed.data.restoreExisting) {
+        return {
+          error: t("candidateInTrash"),
+          code: "candidateInTrash",
+          existingCandidateId: existing.id,
+        } as const;
       }
 
-      const [created] = await tx
-        .insert(candidates)
-        .values({
-          workspaceId: workspace.id,
-          firstName: parsed.data.firstName,
-          lastName: parsed.data.lastName,
-          email,
-          phone: parsed.data.phone,
-          address: parsed.data.address,
-          headline: parsed.data.headline,
-          linkedinUrl: parsed.data.linkedinUrl,
-          githubUrl: parsed.data.githubUrl,
-          websiteUrl: parsed.data.websiteUrl,
-        })
-        .returning();
+      const [created] = existing
+        ? await tx
+            .update(candidates)
+            .set({ deletedAt: null, updatedAt: new Date() })
+            .where(
+              and(
+                eq(candidates.id, existing.id),
+                eq(candidates.workspaceId, workspace.id),
+              ),
+            )
+            .returning()
+        : await tx
+            .insert(candidates)
+            .values({
+              workspaceId: workspace.id,
+              firstName: parsed.data.firstName,
+              lastName: parsed.data.lastName,
+              email,
+              phone: parsed.data.phone,
+              address: parsed.data.address,
+              headline: parsed.data.headline,
+              linkedinUrl: parsed.data.linkedinUrl,
+              githubUrl: parsed.data.githubUrl,
+              websiteUrl: parsed.data.websiteUrl,
+            })
+            .returning();
       if (!created) throw new Error("Candidate could not be created.");
 
       const candidateEvent = await persistDomainEvent(tx, {
-        name: "candidate.created",
+        name: existing ? "candidate.updated" : "candidate.created",
         workspaceId: workspace.id,
         actorId: user.id,
         aggregateType: "candidate",
@@ -748,19 +930,47 @@ export async function createCandidate(input: {
         });
       }
 
-      return { candidate: created, candidateEvent, referralResult } as const;
+      // Adding to a job is part of adding the person: both happen or neither,
+      // so a closed job never leaves a half-added candidate behind.
+      let application: Awaited<ReturnType<typeof createApplicationInTx>> | undefined;
+      if (applyToJobId) {
+        application = await createApplicationInTx(tx, {
+          workspaceId: workspace.id,
+          jobId: applyToJobId,
+          channel: "manual",
+          candidate: { kind: "existing", candidateId: created.id },
+          actorUserId: user.id,
+        });
+        if (!application.ok) throw new ManualApplicationRefused(application.code);
+      }
+
+      return {
+        candidate: created,
+        candidateEvent,
+        referralResult,
+        application,
+        restored: Boolean(existing),
+      } as const;
     });
 
     if ("error" in result) {
-      return { success: false, error: result.error };
+      return {
+        success: false,
+        error: result.error,
+        code: result.code,
+        ...("existingCandidateId" in result
+          ? { existingCandidateId: result.existingCandidateId }
+          : {}),
+      };
     }
 
-    const { candidate, candidateEvent, referralResult } = result;
+    const { candidate, candidateEvent, referralResult, application, restored } = result;
+    if (application?.ok) await application.effects.run();
 
     await publishPersistedDomainEvents([candidateEvent]);
     await emitWebhookEvent(
       workspace.id,
-      "candidate.created",
+      restored ? "candidate.updated" : "candidate.created",
       { candidate: serializeCandidate(candidate), eventId: candidateEvent.eventId },
       { skipDomainEvent: true, actorId: user.id, eventId: candidateEvent.eventId },
     );
@@ -768,11 +978,11 @@ export async function createCandidate(input: {
       workspaceId: workspace.id,
       actorId: user.id,
       actorEmail: user.email,
-      action: "candidate.created",
+      action: restored ? "candidate.restored" : "candidate.created",
       resourceType: "candidate",
       resourceId: candidate.id,
       severity: "info",
-      metadata: { via: "dashboard" },
+      metadata: { via: "dashboard", applyToJobId: applyToJobId ?? null },
     });
 
     if (referralResult && "referral" in referralResult) {
@@ -796,16 +1006,37 @@ export async function createCandidate(input: {
     }
 
     revalidatePath("/dashboard/candidates");
-    return { success: true, candidateId: candidate.id };
+    if (applyToJobId) revalidatePath("/dashboard/pipeline");
+    return {
+      success: true,
+      candidateId: candidate.id,
+      applicationId: application?.ok ? application.application.id : undefined,
+      restored,
+    };
   } catch (error) {
+    if (error instanceof ManualApplicationRefused) {
+      return {
+        success: false,
+        code: error.code === "alreadyApplied" ? "alreadyApplied" : "jobNotOpen",
+        error: error.code === "alreadyApplied" ? t("alreadyApplied") : t("jobNotOpen"),
+      };
+    }
     if (isCandidateEmailConflict(error)) {
       return {
         success: false,
-        error: "A candidate with this email already exists.",
+        error: t("candidateEmailExists"),
+        code: "candidateEmailExists",
       };
     }
     console.error("Failed to create candidate", error);
-    return { success: false, error: "Unable to create candidate." };
+    return { success: false, error: t("unableToCreateCandidate") };
+  }
+}
+
+/** Thrown inside the add-candidate transaction so a refused application rolls it all back. */
+class ManualApplicationRefused extends Error {
+  constructor(readonly code: string) {
+    super(code);
   }
 }
 
@@ -823,21 +1054,23 @@ export async function updateCandidateProfile(input: {
   avatarUrl: string;
   headline: string;
   summary: string;
+  experienceEntries?: CandidateExperienceEntry[];
 }): Promise<{ success: boolean; error?: string }> {
+  const t = await getTranslations("server.candidates.actions");
   try {
     const parsed = candidateUpdateSchema.safeParse(input);
 
     if (!parsed.success) {
       return {
         success: false,
-        error: parsed.error.issues[0]?.message ?? "Invalid candidate profile.",
+        error: await issueMessage(parsed.error.issues[0]?.message, "invalidCandidateProfile"),
       };
     }
 
     const { organization: workspace, user } = await getWorkspaceContext();
 
     if (workspace.id !== input.workspaceId) {
-      return { success: false, error: "Workspace access denied." };
+      return { success: false, error: t("workspaceAccessDenied") };
     }
 
     await requireCandidatePermission("candidates:edit", input.candidateId);
@@ -859,7 +1092,7 @@ export async function updateCandidateProfile(input: {
         .limit(1);
 
       if (existingEmail) {
-        return { error: "A candidate with this email already exists." } as const;
+        return { error: t("candidateEmailExists") } as const;
       }
 
       const [row] = await tx
@@ -876,6 +1109,7 @@ export async function updateCandidateProfile(input: {
           avatarUrl: parsed.data.avatarUrl,
           headline: parsed.data.headline,
           summary: parsed.data.summary,
+          experienceEntries: parsed.data.experienceEntries,
           updatedAt: new Date(),
         })
         .where(
@@ -887,7 +1121,7 @@ export async function updateCandidateProfile(input: {
         .returning({ id: candidates.id });
 
       if (!row) {
-        return { error: "Candidate not found." } as const;
+        return { error: t("candidateNotFound") } as const;
       }
 
       await tx.insert(activityEvents).values({
@@ -914,7 +1148,7 @@ export async function updateCandidateProfile(input: {
     return { success: true };
   } catch (error) {
     emailLog.error(error, "Failed to update candidate profile");
-    return { success: false, error: "Unable to update candidate." };
+    return { success: false, error: t("unableToUpdateCandidate") };
   }
 }
 
@@ -923,10 +1157,11 @@ export async function updateCandidateAvatarAction(input: {
   workspaceId: string;
   avatarUrl: string | null;
 }): Promise<{ success: boolean; error?: string }> {
+  const t = await getTranslations("server.candidates.actions");
   try {
     const { organization: workspace } = await getWorkspaceContext();
     if (workspace.id !== input.workspaceId) {
-      return { success: false, error: "Workspace access denied." };
+      return { success: false, error: t("workspaceAccessDenied") };
     }
 
     await requireCandidatePermission("candidates:edit", input.candidateId);
@@ -946,14 +1181,14 @@ export async function updateCandidateAvatarAction(input: {
       .returning({ id: candidates.id });
 
     if (!candidate) {
-      return { success: false, error: "Candidate not found." };
+      return { success: false, error: t("candidateNotFound") };
     }
 
     revalidatePath(`/dashboard/candidates/${input.candidateId}`);
     return { success: true };
   } catch (error) {
     console.error("Failed to update candidate avatar", error);
-    return { success: false, error: "Unable to update avatar." };
+    return { success: false, error: t("unableToUpdateAvatar") };
   }
 }
 
@@ -1047,27 +1282,28 @@ export async function attachCandidateFile(input: {
     uploadedByName: string;
   };
 }> {
+  const t = await getTranslations("server.candidates.actions");
   try {
     const parsed = candidateFileSchema.safeParse(input);
 
     if (!parsed.success) {
       return {
         success: false,
-        error: parsed.error.issues[0]?.message ?? "Invalid file.",
+        error: await issueMessage(parsed.error.issues[0]?.message, "invalidFile"),
       };
     }
 
     const { organization: workspace, user } = await getWorkspaceContext();
 
     if (workspace.id !== input.workspaceId) {
-      return { success: false, error: "Workspace access denied." };
+      return { success: false, error: t("workspaceAccessDenied") };
     }
 
     await requireCandidatePermission("candidates:edit", input.candidateId);
 
     const key = resumeKeyFromUrl(parsed.data.fileUrl);
     if (!key || !isWorkspaceStorageKey(workspace.id, key, "resumes")) {
-      return { success: false, error: "File upload is invalid." };
+      return { success: false, error: t("fileUploadInvalid") };
     }
 
     const [candidateName] = await db
@@ -1110,15 +1346,7 @@ export async function attachCandidateFile(input: {
         lastName: candidateName?.lastName ?? null,
       },
     });
-    const parsedAt =
-      parsedDetails.summary ||
-      parsedDetails.skills.length > 0 ||
-      parsedDetails.education ||
-      parsedDetails.experienceYears !== null ||
-      parsedDetails.experience.length > 0 ||
-      parsedDetails.educationItems.length > 0
-        ? new Date()
-        : null;
+    const parsedAt = hasParsedResumeDetails(parsedDetails) ? new Date() : null;
 
     const result = await db.transaction(async (tx) => {
       const [candidate] = await tx
@@ -1133,7 +1361,7 @@ export async function attachCandidateFile(input: {
         .limit(1);
 
       if (!candidate) {
-        return { success: false, error: "Candidate not found." };
+        return { success: false, error: t("candidateNotFound") };
       }
 
       if (parsed.data.contentHash) {
@@ -1218,7 +1446,7 @@ export async function attachCandidateFile(input: {
 
     return result;
   } catch (error) {
-    const message = "Unable to upload file.";
+    const message = t("unableToUploadFile");
 
     console.error("Failed to attach candidate file", error);
 
@@ -1246,8 +1474,10 @@ const scorecardSchema = z.object({
   workspaceId: z.string().min(1),
   applicationId: z.string().uuid(),
   stageId: z.string().uuid().nullable().optional(),
+  interviewId: z.string().uuid().nullable().optional(),
   rating: z.enum(["strong", "mixed", "weak"]),
   comment: z.string().max(5000).optional(),
+  criteria: scorecardCreateSchema.shape.criteria,
 });
 
 export async function createScorecard(input: {
@@ -1255,97 +1485,67 @@ export async function createScorecard(input: {
   workspaceId: string;
   applicationId: string;
   stageId?: string | null;
+  /** The interview the feedback is about. Omit for stage-level feedback. */
+  interviewId?: string | null;
   rating: "strong" | "mixed" | "weak";
   comment?: string;
+  criteria?: { label: string; score?: number }[];
 }): Promise<{ success: boolean; error?: string }> {
-  try {
-    const parsed = scorecardSchema.safeParse(input);
-    if (!parsed.success) {
-      return {
-        success: false,
-        error: parsed.error.issues[0]?.message ?? "Invalid evaluation.",
-      };
-    }
-    const { organization: workspace, user } = await getWorkspaceContext();
-    if (workspace.id !== input.workspaceId) {
-      return { success: false, error: "Workspace access denied." };
-    }
-    await requireCandidatePermission("collab:write", input.candidateId);
-    if (!(await assertCandidate(input.candidateId, input.workspaceId))) {
-      return { success: false, error: "Candidate not found." };
-    }
-    const [application] = await db
-      .select({ id: applications.id, jobId: applications.jobId })
-      .from(applications)
-      .where(
-        and(
-          eq(applications.id, parsed.data.applicationId),
-          eq(applications.workspaceId, input.workspaceId),
-          eq(applications.candidateId, input.candidateId),
-        ),
-      )
-      .limit(1);
-    if (!application) {
-      return { success: false, error: "Application not found." };
-    }
-    let stageName: string | null = null;
-    if (parsed.data.stageId) {
-      const stage = await findActiveJobStage(db, {
-        workspaceId: input.workspaceId,
-        jobId: application.jobId,
-        stageId: parsed.data.stageId,
-      });
-      if (!stage) {
-        return {
-          success: false,
-          error: "Stage is archived or does not belong to this application.",
-        };
-      }
-      stageName = stage.name;
-    }
-    const [existingScorecard] = await db
-      .select({ id: scorecards.id })
-      .from(scorecards)
-      .where(
-        and(
-          eq(scorecards.workspaceId, input.workspaceId),
-          eq(scorecards.applicationId, application.id),
-          eq(scorecards.authorId, user.id),
-          parsed.data.stageId
-            ? eq(scorecards.stageId, parsed.data.stageId)
-            : isNull(scorecards.stageId),
-        ),
-      )
-      .limit(1);
-
-    if (existingScorecard) {
-      await db
-        .update(scorecards)
-        .set({
-          rating: parsed.data.rating,
-          comment: parsed.data.comment?.trim() || null,
-          stageName,
-          updatedAt: new Date(),
-        })
-        .where(eq(scorecards.id, existingScorecard.id));
-    } else {
-      await db.insert(scorecards).values({
-        workspaceId: input.workspaceId,
-        candidateId: input.candidateId,
-        applicationId: application.id,
-        stageId: parsed.data.stageId ?? null,
-        authorId: user.id,
-        rating: parsed.data.rating,
-        comment: parsed.data.comment?.trim() || null,
-        stageName,
-      });
-    }
-    revalidatePath(`/dashboard/candidates/${input.candidateId}`);
-    return { success: true };
-  } catch {
+  const t = await getTranslations("server.candidates.actions");
+  const parsed = scorecardSchema.safeParse(input);
+  if (!parsed.success) {
     return {
       success: false,
-      error: "Unable to save evaluation.",
+      error: await issueMessage(parsed.error.issues[0]?.message, "invalidEvaluation"),
+    };
+  }
+  const { organization: workspace, user } = await getWorkspaceContext();
+  if (workspace.id !== input.workspaceId) {
+    return { success: false, error: t("workspaceAccessDenied") };
+  }
+  try {
+    // Permission and scope errors carry their own message; show it instead of
+    // a generic failure.
+    await requireCandidatePermission(operationPermission("scorecard.submit"), input.candidateId);
+    await requireApplicationPermission(operationPermission("scorecard.submit"), parsed.data.applicationId);
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : t("unableToSaveEvaluation"),
+    };
+  }
+  try {
+    // Same writer as the REST API, so stage rules and criteria stay in one place.
+    await createScorecardForApi({
+      workspaceId: workspace.id,
+      actorUserId: user.id,
+      values: {
+        candidateId: parsed.data.candidateId,
+        applicationId: parsed.data.applicationId,
+        stageId: parsed.data.stageId ?? null,
+        interviewId: parsed.data.interviewId ?? null,
+        rating: parsed.data.rating,
+        comment: parsed.data.comment,
+        criteria: parsed.data.criteria,
+      },
+    });
+    revalidatePath(`/dashboard/candidates/${input.candidateId}`);
+    return { success: true };
+  } catch (error) {
+    if (error instanceof ApiError && error.status < 500) {
+      const code = (error.details as { code?: string } | undefined)?.code;
+      if (code === "interview_not_ended") {
+        return { success: false, error: t("interviewFeedbackNotYet") };
+      }
+      if (code === "interview_not_held") {
+        return { success: false, error: t("interviewFeedbackNotHeld") };
+      }
+      return { success: false, error: error.message };
+    }
+    emailLog.error({ err: error }, "Unable to save scorecard");
+    return {
+      success: false,
+      error: t("unableToSaveEvaluation"),
     };
   }
 }
@@ -1362,21 +1562,22 @@ export async function addCandidateTag(input: {
   workspaceId: string;
   label: string;
 }): Promise<{ success: boolean; error?: string }> {
+  const t = await getTranslations("server.candidates.actions");
   try {
     const parsed = tagSchema.safeParse(input);
     if (!parsed.success) {
       return {
         success: false,
-        error: parsed.error.issues[0]?.message ?? "Invalid tag.",
+        error: await issueMessage(parsed.error.issues[0]?.message, "invalidTag"),
       };
     }
     const { organization: workspace, user } = await getWorkspaceContext();
     if (workspace.id !== input.workspaceId) {
-      return { success: false, error: "Workspace access denied." };
+      return { success: false, error: t("workspaceAccessDenied") };
     }
     await requireCandidatePermission("candidates:edit", input.candidateId);
     if (!(await assertCandidate(input.candidateId, input.workspaceId))) {
-      return { success: false, error: "Candidate not found." };
+      return { success: false, error: t("candidateNotFound") };
     }
     await db
       .insert(candidateTags)
@@ -1392,7 +1593,7 @@ export async function addCandidateTag(input: {
   } catch {
     return {
       success: false,
-      error: "Unable to add tag.",
+      error: t("unableToAddTag"),
     };
   }
 }
@@ -1402,10 +1603,11 @@ export async function removeCandidateTag(input: {
   candidateId: string;
   workspaceId: string;
 }): Promise<{ success: boolean; error?: string }> {
+  const t = await getTranslations("server.candidates.actions");
   try {
     const { organization: workspace } = await getWorkspaceContext();
     if (workspace.id !== input.workspaceId) {
-      return { success: false, error: "Workspace access denied." };
+      return { success: false, error: t("workspaceAccessDenied") };
     }
     await requireCandidatePermission("candidates:edit", input.candidateId);
     // Match the tag to the candidate the caller was checked against. Without
@@ -1425,235 +1627,236 @@ export async function removeCandidateTag(input: {
   } catch {
     return {
       success: false,
-      error: "Unable to remove tag.",
+      error: t("unableToRemoveTag"),
     };
   }
 }
 
 // ── Candidate messages (email via Resend) ──
-const messageSchema = z.object({
-  candidateId: z.string().min(1),
-  workspaceId: z.string().min(1),
-  toEmail: z.string().email(),
-  subject: z.string().trim().min(1).max(200),
-  body: z.string().trim().min(1).max(20000),
-  html: z.string().max(500_000).optional(),
-  attachments: composerAttachmentsSchema,
-  idempotencyKey: z.string().trim().min(1).max(200).optional(),
-  threadId: z.string().uuid().nullable().optional(),
-});
+function messageSchema(attachments: ReturnType<typeof composerAttachmentsSchema>) {
+  return z.object({
+    candidateId: z.string().min(1),
+    workspaceId: z.string().min(1),
+    toEmail: z.string().email(),
+    subject: z.string().trim().min(1).max(200),
+    body: z.string().trim().min(1).max(20000),
+    html: z.string().max(500_000).optional(),
+    attachments,
+    idempotencyKey: z.string().trim().min(1).max(200).optional(),
+    threadId: z.string().uuid().nullable().optional(),
+  });
+}
 
 const bulkEmailSchema = z.object({
   candidateIds: z.array(z.uuid()).min(1).max(50),
-  subject: z.string().trim().min(1, "Subject is required.").max(300),
-  body: z.string().trim().min(1, "Message body is required.").max(10_000),
+  subject: z.string().trim().min(1, "subjectRequired").max(300),
+  body: z.string().trim().min(1, "messageBodyRequired").max(10_000),
+  /** One per open composer, so a double click queues the batch once. */
+  batchId: z.uuid().optional(),
+  previewCandidateId: z.uuid().optional(),
 });
 
+export type BulkEmailSkipped = { sample: number; suppressed: number; missingValue: number };
+
+type BulkEmailContext = {
+  workspace: { id: string; name: string };
+  userName: string;
+  prepared: Awaited<ReturnType<typeof prepareBulkEmail>>;
+};
+
+/** Validate a bulk email request and render it per recipient. Shared by preview and send. */
+async function loadBulkEmail(
+  input: z.infer<typeof bulkEmailSchema>,
+): Promise<{ ok: true; context: BulkEmailContext } | { ok: false; error: string }> {
+  const t = await getTranslations("server.candidates.actions");
+  await requirePermission("collab:write");
+  const unavailable = findUnavailableVariables(`${input.subject}\n${input.body}`, "general");
+  if (unavailable.length > 0) {
+    return {
+      ok: false,
+      error: t("bulkEmailVariableUnavailable", {
+        variables: unavailable.map((name) => `{{${name}}}`).join(", "),
+      }),
+    };
+  }
+  const { organization: workspace, user } = await getWorkspaceContext();
+  const prepared = await prepareBulkEmail({
+    workspaceId: workspace.id,
+    actor: await resolveSearchActor(),
+    candidateIds: input.candidateIds,
+    subject: input.subject,
+    body: input.body,
+    companyName: workspace.name,
+    senderName: user.name,
+  });
+  return { ok: true, context: { workspace, userName: user.name, prepared } };
+}
+
+export type BulkEmailPreview =
+  | {
+      ok: true;
+      /** Who will receive the email. */
+      recipients: Array<{ id: string; name: string; email: string }>;
+      /** The email as the chosen recipient will read it. Null when nobody can receive it. */
+      sample: { candidateId: string; name: string; email: string; subject: string; body: string } | null;
+      skipped: BulkEmailSkipped;
+      unavailable: number;
+    }
+  | { ok: false; error: string };
+
 /**
- * Send a (template-interpolated) email to up to 50 candidates. Subject/body
- * may contain {{variables}}; they are filled per candidate server-side.
- * Sequential sends , Resend rate limits , each recorded in candidate_messages.
+ * Show a bulk email exactly as it will be sent to one real recipient, and
+ * count who will be skipped and why. Nothing is queued.
+ */
+export async function previewBulkCandidateEmail(input: {
+  candidateIds: string[];
+  subject: string;
+  body: string;
+  previewCandidateId?: string;
+}): Promise<BulkEmailPreview> {
+  const t = await getTranslations("server.candidates.actions");
+  const parsed = bulkEmailSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: await issueMessage(parsed.error.issues[0]?.message, "invalidBulkEmail") };
+  }
+  const loaded = await loadBulkEmail(parsed.data);
+  if (!loaded.ok) return loaded;
+  const { recipients, skipped, unavailable } = loaded.context.prepared;
+  const chosen =
+    recipients.find((recipient) => recipient.candidateId === parsed.data.previewCandidateId) ??
+    recipients[0] ??
+    null;
+  if (recipients.length === 0 && unavailable === parsed.data.candidateIds.length) {
+    return { ok: false, error: t("noMatchingCandidates") };
+  }
+  return {
+    ok: true,
+    recipients: recipients.map((recipient) => ({
+      id: recipient.candidateId,
+      name: recipient.name,
+      email: recipient.email,
+    })),
+    sample: chosen
+      ? {
+          candidateId: chosen.candidateId,
+          name: chosen.name,
+          email: chosen.email,
+          subject: chosen.subject,
+          body: chosen.bodyText,
+        }
+      : null,
+    skipped,
+    unavailable,
+  };
+}
+
+/**
+ * Queue a (template-interpolated) email for up to 50 candidates through the
+ * outbox: each row is retried with backoff, honors the suppression list, adds
+ * an unsubscribe link and a Reply-To, and is recorded in the candidate's
+ * conversation only once the provider accepted it. Subject and body may
+ * contain the variables of the "general" template type; they are filled per
+ * candidate server-side. The request waits a few seconds for delivery, then
+ * returns while the outbox finishes the rest.
  */
 export async function sendBulkCandidateEmail(input: {
   candidateIds: string[];
   subject: string;
   body: string;
+  batchId?: string;
 }): Promise<{
   success: boolean;
   error?: string;
+  /** Emails queued. */
+  queued: number;
+  /** Of those, how many the provider had accepted when the request returned. */
   sent: number;
+  /** Rows that ended in a terminal failure, or could not be queued. */
   failed: number;
+  skipped: BulkEmailSkipped;
 }> {
+  const t = await getTranslations("server.candidates.actions");
+  const none: BulkEmailSkipped = { sample: 0, suppressed: 0, missingValue: 0 };
   const parsed = bulkEmailSchema.safeParse(input);
   if (!parsed.success) {
     return {
       success: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid bulk email.",
+      error: await issueMessage(parsed.error.issues[0]?.message, "invalidBulkEmail"),
+      queued: 0,
       sent: 0,
       failed: 0,
+      skipped: none,
     };
   }
-
-  await requirePermission("collab:write");
-
-  const { interpolateTemplate } =
-    await import("@/features/email-templates/interpolate");
-  const { organization: workspace, user } = await getWorkspaceContext();
-  const actor = await resolveSearchActor();
-
-  // Workspace-scoped fetch , ids from the client are never trusted directly.
-  // Candidates outside the caller's scope are dropped here, so they are never
-  // emailed and never reveal a name or address in the result.
-  const rows = await db
-    .select({
-      id: candidates.id,
-      firstName: candidates.firstName,
-      lastName: candidates.lastName,
-      email: candidates.email,
-    })
-    .from(candidates)
-    .where(
-      and(
-        eq(candidates.workspaceId, workspace.id),
-        inArray(candidates.id, parsed.data.candidateIds),
-        candidateScopeSql(actor, candidates.id),
-      ),
-    );
-
-  if (rows.length === 0) {
-    return {
-      success: false,
-      error: "No matching candidates.",
-      sent: 0,
-      failed: 0,
-    };
+  const loaded = await loadBulkEmail(parsed.data);
+  if (!loaded.ok) {
+    return { success: false, error: loaded.error, queued: 0, sent: 0, failed: 0, skipped: none };
   }
-
-  // Latest application per candidate , job title for {{job_title}}, and the
-  // application id for inbound reply routing.
-  const jobTitleRows = await db
-    .select({
-      applicationId: applications.id,
-      candidateId: applications.candidateId,
-      jobTitle: jobs.title,
-      appliedAt: applications.appliedAt,
-    })
-    .from(applications)
-    .innerJoin(
-      jobs,
-      and(
-        eq(jobs.workspaceId, workspace.id),
-        eq(jobs.id, applications.jobId),
-        jobScopeSql(actor),
-      ),
-    )
-    .where(
-      and(
-        eq(applications.workspaceId, workspace.id),
-        inArray(
-          applications.candidateId,
-          rows.map((r) => r.id),
-        ),
-      ),
-    )
-    .orderBy(desc(applications.appliedAt));
-  const jobTitleByCandidate = new Map<string, string>();
-  const latestApplicationByCandidate = new Map<string, string>();
-  for (const row of jobTitleRows) {
-    if (!jobTitleByCandidate.has(row.candidateId)) {
-      jobTitleByCandidate.set(row.candidateId, row.jobTitle);
-      latestApplicationByCandidate.set(row.candidateId, row.applicationId);
-    }
-  }
-
-  const canonicalEnabled = await isMailUnificationEnabled(workspace.id);
-  const sender = canonicalEnabled
-    ? null
-    : await getWorkspaceEmailSender(workspace.id);
-  if (!sender && !canonicalEnabled) {
+  const { workspace, prepared } = loaded.context;
+  if (prepared.recipients.length === 0) {
     return {
       success: false,
       error:
-        "Email sending is not configured. Go to Settings → Email to set up your sender.",
+        prepared.unavailable === parsed.data.candidateIds.length
+          ? t("noMatchingCandidates")
+          : t("bulkEmailNoRecipients"),
+      queued: 0,
       sent: 0,
       failed: 0,
+      skipped: prepared.skipped,
     };
   }
-  let sent = 0;
-  let failed = 0;
+  if (!(await getWorkspaceEmailSender(workspace.id))) {
+    return { success: false, error: t("emailNotConfigured"), queued: 0, sent: 0, failed: 0, skipped: prepared.skipped };
+  }
 
-  for (const candidate of rows) {
-    // Sample candidates use a reserved domain that cannot receive mail. They are
-    // skipped here, so they are neither sent nor reported as failures.
-    if (isSampleEmailAddress(candidate.email)) continue;
-    const values = {
-      candidate_first_name: candidate.firstName,
-      candidate_last_name: candidate.lastName,
-      candidate_full_name: `${candidate.firstName} ${candidate.lastName}`,
-      job_title: jobTitleByCandidate.get(candidate.id) ?? "",
-      company_name: workspace.name,
-      sender_name: user.name,
-    };
-    const subject = interpolateTemplate(parsed.data.subject, values);
-    const body = interpolateTemplate(parsed.data.body, values);
-    const applicationId = latestApplicationByCandidate.get(candidate.id);
-    const replyTo = applicationId
-      ? await getInboundReplyTo(workspace.id, applicationId)
-      : undefined;
-    const messageId = `<${randomUUID()}@harly.local>`;
-
-    let status: "sent" | "queued" | "failed" = "sent";
-    if (canonicalEnabled) {
-      try {
-        await sendCanonicalEmail({
-          workspaceId: workspace.id,
-          idempotencyKey: `bulk-candidate:${candidate.id}:${subject}:${body}`,
-          candidateId: candidate.id,
-          applicationId: applicationId ?? null,
-          toEmail: candidate.email,
-          subject,
-          textBody: body,
-          replyTo,
-        });
-      } catch (sendError) {
-        emailLog.error(
+  const { user } = await getWorkspaceContext();
+  const batchId = parsed.data.batchId ?? randomUUID();
+  const ids: string[] = [];
+  let unqueued = 0;
+  for (const recipient of prepared.recipients) {
+    try {
+      ids.push(
+        await enqueueEmailOutbox(
+          workspace.id,
+          "candidate.bulk",
           {
-            err: sendError,
-            workspaceId: workspace.id,
-            candidateId: candidate.id,
+            candidateId: recipient.candidateId,
+            candidateEmail: recipient.email,
+            candidateName: recipient.name,
+            applicationId: recipient.applicationId,
+            subject: recipient.subject,
+            bodyHtml: recipient.bodyHtml,
           },
-          "bulk canonical email failed",
-        );
-        status = "failed";
-      }
-    } else if (sender) {
-      try {
-        await sender.send({
-          to: candidate.email,
-          subject,
-          replyTo,
-          messageId,
-          react: createElement(
-            "div",
-            { style: { whiteSpace: "pre-wrap", fontFamily: "sans-serif" } },
-            body,
-          ),
-        });
-      } catch (sendError) {
-        emailLog.error(
-          {
-            err: sendError,
-            workspaceId: workspace.id,
-            candidateId: candidate.id,
-          },
-          "bulk candidate email provider rejected message",
-        );
-        status = "failed";
-      }
+          `bulk-candidate:${batchId}:${recipient.candidateId}`,
+          user.id,
+        ),
+      );
+    } catch (error) {
+      emailLog.error(
+        { err: error, workspaceId: workspace.id, candidateId: recipient.candidateId },
+        "bulk candidate email could not be queued",
+      );
+      unqueued += 1;
     }
+  }
 
-    if (!canonicalEnabled)
-      await insertCanonicalMessage({
-        workspaceId: workspace.id,
-        source: "provider",
-        candidateId: candidate.id,
-        applicationId: applicationId ?? null,
-        participantEmail: candidate.email,
-        subject,
-        receivedAt: new Date(),
-        messageId,
-        direction: "outbound",
-        fromEmail: process.env.EMAIL_FROM ?? "noreply@harly.local",
-        toEmails: [candidate.email],
-        textBody: body,
-      });
-
-    if (status === "failed") failed += 1;
-    else sent += 1;
+  let sent = 0;
+  let failed = unqueued;
+  try {
+    const outcome = await withDeliveryBudget(processEmailOutbox({ ids, workspaceId: workspace.id }));
+    if (!outcome.timedOut) {
+      sent = outcome.value.sent;
+      failed += outcome.value.failed;
+    }
+  } catch (error) {
+    // The rows exist, so the outbox owns them now and will retry.
+    emailLog.error({ err: error, workspaceId: workspace.id }, "bulk candidate email processing failed after queueing");
   }
 
   revalidatePath("/dashboard/candidates");
-  return { success: true, sent, failed };
+  revalidatePath("/dashboard/inbox");
+  return { success: true, queued: ids.length, sent, failed, skipped: prepared.skipped };
 }
 
 // ── AI email draft ──────────────────────────────────────────────────────────
@@ -1662,13 +1865,7 @@ const draftEmailSchema = z.object({
   candidateId: z.string().min(1),
   threadId: z.string().uuid().nullable().optional(),
   applicationId: z.string().uuid().nullable().optional(),
-  type: z.enum([
-    "screening",
-    "interview_invite",
-    "rejection",
-    "offer",
-    "followup",
-  ]),
+  type: z.enum(EMAIL_DRAFT_TYPES),
   additionalInstructions: z.string().trim().max(2000).nullable().optional(),
 });
 
@@ -1680,12 +1877,13 @@ export async function generateEmailDraftAction(input: {
   candidateId: string;
   threadId?: string | null;
   applicationId?: string | null;
-  type: "screening" | "interview_invite" | "rejection" | "offer" | "followup";
+  type: EmailDraftType;
   additionalInstructions?: string | null;
 }): Promise<GenerateEmailDraftResult> {
+  const t = await getTranslations("server.candidates.actions");
   const parsed = draftEmailSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, error: "Invalid input." };
+    return { ok: false, error: t("invalidInput") };
   }
 
   await requireCandidatePermission("collab:write", parsed.data.candidateId);
@@ -1696,7 +1894,7 @@ export async function generateEmailDraftAction(input: {
   if (!config) {
     return {
       ok: false,
-      error: "Enable AI in Settings to draft with AI.",
+      error: t("aiDraftDisabled"),
       reason: "not_configured",
     };
   }
@@ -1761,7 +1959,7 @@ export async function generateEmailDraftAction(input: {
   }
 
   if (!row) {
-    return { ok: false, error: "Candidate not found." };
+    return { ok: false, error: t("candidateNotFound") };
   }
 
   // Also grab latest AI evaluation for context.
@@ -1810,9 +2008,9 @@ export async function generateEmailDraftAction(input: {
       )
       .limit(1);
     if (!thread || thread.candidateId !== parsed.data.candidateId)
-      return { ok: false, error: "Thread not found." };
+      return { ok: false, error: t("threadNotFound") };
     if (thread.applicationId && thread.applicationId !== row.applicationId) {
-      return { ok: false, error: "Thread not found." };
+      return { ok: false, error: t("threadNotFound") };
     }
     threadSubject = thread.subject;
     const threadMessages = await db
@@ -1874,7 +2072,7 @@ export async function generateEmailDraftAction(input: {
     console.error("Email draft AI failed", error);
     return {
       ok: false,
-      error: "Draft generation failed. Check your AI settings.",
+      error: t("draftGenerationFailed"),
     };
   }
 }
@@ -1892,22 +2090,25 @@ export async function sendCandidateMessage(input: {
     base64: string;
   }>;
   threadId?: string | null;
+  /** One per compose: a retry of the same compose reuses it, a new compose gets a new one. */
+  idempotencyKey?: string;
 }): Promise<{ success: boolean; error?: string; delivered?: boolean }> {
+  const t = await getTranslations("server.candidates.actions");
   try {
-    const parsed = messageSchema.safeParse(input);
+    const parsed = messageSchema(composerAttachmentsSchema(await getTranslations("server.mailbox"))).safeParse(input);
     if (!parsed.success) {
       return {
         success: false,
-        error: parsed.error.issues[0]?.message ?? "Invalid message.",
+        error: await issueMessage(parsed.error.issues[0]?.message, "invalidMessage"),
       };
     }
-    const { organization: workspace } = await getWorkspaceContext();
+    const { organization: workspace, user } = await getWorkspaceContext();
     if (workspace.id !== input.workspaceId) {
-      return { success: false, error: "Workspace access denied." };
+      return { success: false, error: t("workspaceAccessDenied") };
     }
     await requireCandidatePermission("collab:write", input.candidateId);
     if (!(await assertCandidate(input.candidateId, input.workspaceId))) {
-      return { success: false, error: "Candidate not found." };
+      return { success: false, error: t("candidateNotFound") };
     }
 
     // Latest application for this candidate , used to route inbound replies
@@ -1953,106 +2154,58 @@ export async function sendCandidateMessage(input: {
       parsed.data.threadId &&
       (!explicitThread || explicitThread.candidateId !== input.candidateId)
     ) {
-      return { success: false, error: "Thread not found." };
+      return { success: false, error: t("threadNotFound") };
     }
-    const replyTo = latestApplication
-      ? await getInboundReplyTo(workspace.id, latestApplication.id)
-      : undefined;
-    if (await isMailUnificationEnabled(input.workspaceId)) {
-      const canonical = await sendCanonicalEmail({
-        workspaceId: input.workspaceId,
-        idempotencyKey:
-          parsed.data.idempotencyKey ??
-          `candidate-message:${input.candidateId}:${parsed.data.subject}:${parsed.data.body}`,
-        candidateId: input.candidateId,
-        applicationId:
-          explicitThread?.applicationId ?? latestApplication?.id ?? null,
-        threadId: explicitThread?.id ?? null,
-        toEmail: parsed.data.toEmail,
-        subject: parsed.data.subject,
-        textBody: parsed.data.body,
-        htmlBody: parsed.data.html ?? null,
-        replyTo,
-        attachments: (
-          decodeComposerAttachments(parsed.data.attachments) ?? []
-        ).map((attachment) => ({
-          filename: attachment.filename,
-          contentType: attachment.contentType ?? "application/octet-stream",
-          content: attachment.content!,
-        })),
-      });
-      revalidatePath(`/dashboard/candidates/${input.candidateId}`);
-      revalidatePath("/dashboard/candidates");
-      revalidatePath("/dashboard/inbox");
-      return {
-        success: true,
-        delivered: canonical.delivered,
-        ...(canonical.legacyWriteWarning
-          ? { error: canonical.legacyWriteWarning }
-          : {}),
-      };
-    }
-    const messageId = `<${randomUUID()}@harly.local>`;
-
-    // Send via the workspace's configured provider (or platform default);
-    // otherwise persist as queued.
-    const sender = await getWorkspaceEmailSender(workspace.id);
-    let status: "sent" | "queued" | "failed" = sender ? "sent" : "queued";
-    if (sender) {
-      try {
-        await sender.send({
-          to: parsed.data.toEmail,
-          subject: parsed.data.subject,
-          replyTo,
-          messageId,
-          react: richBodyReact(parsed.data.body, parsed.data.html),
-          attachments: decodeComposerAttachments(parsed.data.attachments),
-        });
-      } catch (sendError) {
-        emailLog.error(
-          {
-            err: sendError,
-            workspaceId: workspace.id,
-            candidateId: input.candidateId,
-          },
-          "candidate email provider rejected message",
-        );
-        status = "failed";
-      }
-    }
-
-    await insertCanonicalMessage({
+    // One sending path: every composer email goes through the canonical sender,
+    // which reserves the idempotency key, sends from the real sender identity,
+    // adds the Reply-To and records the message only once the provider accepted it.
+    // The key is per compose (the composer rotates it after each send); without
+    // one, every call is a distinct send, never a replay of an identical earlier one.
+    const canonical = await sendCanonicalEmail({
       workspaceId: input.workspaceId,
-      source: "provider",
+      idempotencyKey: parsed.data.idempotencyKey ?? randomUUID(),
       candidateId: input.candidateId,
-      applicationId: latestApplication?.id ?? null,
-      participantEmail: parsed.data.toEmail,
+      applicationId:
+        explicitThread?.applicationId ?? latestApplication?.id ?? null,
+      threadId: explicitThread?.id ?? null,
+      toEmail: parsed.data.toEmail,
       subject: parsed.data.subject,
-      receivedAt: new Date(),
-      messageId,
-      direction: "outbound",
-      fromEmail: process.env.EMAIL_FROM ?? "noreply@harly.local",
-      toEmails: [parsed.data.toEmail],
       textBody: parsed.data.body,
+      htmlBody: parsed.data.html ?? null,
+      authorId: user.id,
+      attachments: (
+        decodeComposerAttachments(parsed.data.attachments) ?? []
+      ).map((attachment) => ({
+        filename: attachment.filename,
+        contentType: attachment.contentType ?? "application/octet-stream",
+        content: attachment.content!,
+      })),
     });
     revalidatePath(`/dashboard/candidates/${input.candidateId}`);
-
-    if (status === "failed") {
-      return {
-        success: false,
-        error: "Email failed to send.",
-        delivered: false,
-      };
-    }
-    return { success: true, delivered: status === "sent" };
+    revalidatePath("/dashboard/candidates");
+    revalidatePath("/dashboard/inbox");
+    return {
+      success: true,
+      delivered: canonical.delivered,
+      ...(canonical.legacyWriteWarning
+        ? { error: canonical.legacyWriteWarning }
+        : {}),
+    };
   } catch (error) {
+    const tMailbox = await getTranslations("server.mailbox");
+    if (isMailDeliveryConflictError(error)) {
+      return { success: false, error: deliveryConflictMessage(error.code, tMailbox) };
+    }
     emailLog.error(
       error,
       "candidate email action failed before delivery completed",
     );
     return {
       success: false,
-      error: "Unable to send message.",
+      error:
+        error instanceof SampleRecipientError || error instanceof SuppressedRecipientError
+          ? canonicalSendFailureMessage(error, tMailbox)
+          : t("unableToSendMessage"),
     };
   }
 }
@@ -2065,7 +2218,7 @@ const candidateIdsSchema = z.array(z.string().min(1)).min(1).max(200);
 export async function trashCandidateAction(
   candidateId: string,
 ): Promise<CandidateActionState> {
-  await requireCandidatePermission("candidates:delete", candidateId);
+  await requireCandidatePermission(operationPermission("candidate.delete"), candidateId);
   const { user, organization } = await getWorkspaceContext();
   const result = await trashCandidate(candidateId);
 
@@ -2093,19 +2246,38 @@ export async function trashCandidateAction(
 /** Move multiple candidates to trash. Does not enqueue durable purge jobs. */
 export async function bulkTrashCandidatesAction(
   candidateIds: string[],
-): Promise<CandidateActionState & { count?: number }> {
+): Promise<CandidateActionState & { count?: number; skipped?: number }> {
+  const t = await getTranslations("server.candidates.actions");
   const parsed = candidateIdsSchema.safeParse(candidateIds);
   if (!parsed.success) {
-    return { success: false, error: "Invalid selection." };
+    return { success: false, error: t("invalidSelection") };
   }
 
-  await requirePermission("candidates:delete");
+  await requirePermission(operationPermission("candidate.delete"));
+  const { user, organization } = await getWorkspaceContext();
   const result = await trashCandidates(parsed.data);
+
+  // One audit entry per candidate, like the single-candidate path.
+  await Promise.all(
+    result.ids.map((candidateId) =>
+      logAuditEvent({
+        workspaceId: organization.id,
+        actorId: user.id,
+        actorEmail: user.email,
+        action: "candidate.trashed",
+        resourceType: "candidate",
+        resourceId: candidateId,
+        severity: "warning",
+        metadata: { bulk: true },
+      }),
+    ),
+  );
 
   revalidatePath("/dashboard/candidates");
   revalidatePath("/dashboard/pipeline");
   revalidatePath("/dashboard");
-  return { success: true, count: result.count };
+  // Out of scope, already trashed or hired candidates are left alone.
+  return { success: true, count: result.count, skipped: parsed.data.length - result.count };
 }
 
 /** Restore a candidate out of the trash. */
@@ -2113,11 +2285,22 @@ export async function restoreCandidateAction(
   candidateId: string,
 ): Promise<CandidateActionState> {
   await requireCandidatePermission("candidates:delete", candidateId);
+  const { user, organization } = await getWorkspaceContext();
   const result = await restoreCandidate(candidateId);
 
   if (!result.ok) {
     return { success: false, error: result.error };
   }
+
+  await logAuditEvent({
+    workspaceId: organization.id,
+    actorId: user.id,
+    actorEmail: user.email,
+    action: "candidate.restored",
+    resourceType: "candidate",
+    resourceId: candidateId,
+    severity: "info",
+  });
 
   revalidatePath("/dashboard/candidates");
   revalidatePath(`/dashboard/candidates/${candidateId}`);
@@ -2130,6 +2313,7 @@ export async function restoreCandidateAction(
 export async function permanentlyDeleteCandidateAction(
   candidateId: string,
 ): Promise<CandidateActionState> {
+  const t = await getTranslations("server.candidates.actions");
   await requireCandidatePermission("candidates:delete", candidateId);
   const { organization, user } = await getWorkspaceContext();
   const job = await enqueueCandidateDeletionJob({
@@ -2139,24 +2323,24 @@ export async function permanentlyDeleteCandidateAction(
     requeueCompleted: true,
   });
   if (!job)
-    return { success: false, error: "Could not queue candidate deletion." };
+    return { success: false, error: t("deletionQueueFailed") };
   if (["processing", "blocked", "dead_letter"].includes(job.status)) {
     return {
       success: false,
-      error: "Candidate deletion is already being processed or blocked.",
+      error: t("deletionInProgressOrBlocked"),
     };
   }
   const claimed = await startCandidateDeletionJob(job.id, `trash:${user.id}`);
   if (!claimed) {
     return {
       success: false,
-      error: "Candidate deletion is already being processed.",
+      error: t("deletionInProgress"),
     };
   }
   const result = await permanentlyDeleteCandidate(candidateId, user.email);
 
   if (!result.ok) {
-    if (result.error.includes("legal hold"))
+    if ("legalHold" in result && result.legalHold)
       await markCandidateDeletionBlocked(
         job.id,
         result.error,
@@ -2196,6 +2380,7 @@ export async function permanentlyDeleteCandidateAction(
 export async function requeueCandidateDeletionJobAction(
   jobId: string,
 ): Promise<CandidateActionState> {
+  const t = await getTranslations("server.candidates.actions");
   await requirePermission("candidates:delete");
   const { organization, user } = await getWorkspaceContext();
   const job = await requeueCandidateDeletionJob({
@@ -2206,7 +2391,7 @@ export async function requeueCandidateDeletionJobAction(
   if (!job) {
     return {
       success: false,
-      error: "Deletion job is not blocked, failed, or dead-lettered.",
+      error: t("deletionNotRetryable"),
     };
   }
   revalidatePath("/dashboard/candidates");
@@ -2221,7 +2406,7 @@ export type RefineScorecardResult =
   | { ok: false; error: string; reason?: "not_configured" };
 
 const refineScorecardSchema = z.object({
-  comment: z.string().trim().min(1, "Write a comment first.").max(6000),
+  comment: z.string().trim().min(1, "commentRequired").max(6000),
   candidateId: z.string().min(1),
 });
 
@@ -2230,11 +2415,12 @@ export async function refineScorecardTextAction(input: {
   comment: string;
   candidateId: string;
 }): Promise<RefineScorecardResult> {
+  const t = await getTranslations("server.candidates.actions");
   const parsed = refineScorecardSchema.safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid input.",
+      error: await issueMessage(parsed.error.issues[0]?.message, "invalidInput"),
     };
   }
 
@@ -2245,7 +2431,7 @@ export async function refineScorecardTextAction(input: {
   if (!config) {
     return {
       ok: false,
-      error: "Enable AI in Settings to refine with AI.",
+      error: t("refineAiDisabled"),
       reason: "not_configured",
     };
   }
@@ -2254,7 +2440,7 @@ export async function refineScorecardTextAction(input: {
     workspace.id,
     parsed.data.candidateId,
   );
-  if (!job) return { ok: false, error: "No authorized job found for this candidate." };
+  if (!job) return { ok: false, error: t("noAuthorizedJob") };
 
   try {
     const { refineScorecardTextWithAI } =
@@ -2269,7 +2455,7 @@ export async function refineScorecardTextAction(input: {
       return { ok: false, error: error.message };
     }
     console.error("Scorecard refine AI failed", error);
-    return { ok: false, error: "Refinement failed. Check your AI settings." };
+    return { ok: false, error: t("refinementFailed") };
   }
 }
 
@@ -2289,11 +2475,12 @@ export async function suggestScorecardAttributesAction(input: {
   candidateId: string;
   existingAttributes?: string[];
 }): Promise<SuggestScorecardAttributesResult> {
+  const t = await getTranslations("server.candidates.actions");
   const parsed = suggestAttributesSchema.safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
-      error: parsed.error.issues[0]?.message ?? "Invalid input.",
+      error: await issueMessage(parsed.error.issues[0]?.message, "invalidInput"),
     };
   }
 
@@ -2304,7 +2491,7 @@ export async function suggestScorecardAttributesAction(input: {
   if (!config) {
     return {
       ok: false,
-      error: "Enable AI in Settings to suggest attributes.",
+      error: t("suggestAiDisabled"),
       reason: "not_configured",
     };
   }
@@ -2315,7 +2502,7 @@ export async function suggestScorecardAttributesAction(input: {
   );
 
   if (!job) {
-    return { ok: false, error: "No job found for this candidate." };
+    return { ok: false, error: t("noJobForCandidate") };
   }
 
   try {
@@ -2330,7 +2517,7 @@ export async function suggestScorecardAttributesAction(input: {
     return { ok: true, attributes };
   } catch (error) {
     console.error("Scorecard attribute AI failed", error);
-    return { ok: false, error: "Suggestion failed. Check your AI settings." };
+    return { ok: false, error: t("suggestionFailed") };
   }
 }
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeEmailLocale } from "@harly/config/email-locale";
 
 import {
   RESERVED_USERNAMES,
@@ -18,23 +19,16 @@ const WEEKDAYS = [
   "sunday",
 ] as const;
 
+// Messages are stable keys under `server.people.username`; the server action
+// translates them, so the schema stays locale-free.
 export const usernameSchema = z
   .string()
   .trim()
-  .min(
-    USERNAME_MIN_LENGTH,
-    `Username must be at least ${USERNAME_MIN_LENGTH} characters.`,
-  )
-  .max(
-    USERNAME_MAX_LENGTH,
-    `Username must be at most ${USERNAME_MAX_LENGTH} characters.`,
-  )
-  .regex(
-    /^[a-z0-9_-]+$/,
-    "Username can only contain lowercase letters, numbers, hyphens, and underscores.",
-  )
+  .min(USERNAME_MIN_LENGTH, { message: "tooShort" })
+  .max(USERNAME_MAX_LENGTH, { message: "tooLong" })
+  .regex(/^[a-z0-9_-]+$/, { message: "invalidChars" })
   .refine((value) => !RESERVED_USERNAMES.has(value), {
-    message: "This username is reserved.",
+    message: "reserved",
   });
 
 const timeOfDaySchema = z
@@ -99,6 +93,55 @@ export const capacityHoursPerWeekSchema = z
   .optional()
   .nullable();
 
+export const preferredEmailLocaleSchema = z.union([
+  z.string().trim().transform((value, ctx) => {
+    const locale = normalizeEmailLocale(value);
+    if (!locale) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Choose one of the supported email languages.",
+      });
+      return z.NEVER;
+    }
+    return locale;
+  }),
+  z.null(),
+]);
+
+export const updateEmailPreferenceSchema = z.object({
+  preferredEmailLocale: preferredEmailLocaleSchema,
+});
+
+export type UpdateEmailPreferenceInput = z.input<typeof updateEmailPreferenceSchema>;
+
+/**
+ * Public profile link: http(s) only. Anything else (`javascript:`, `data:`,
+ * `file:` ...) would be rendered as an href on the people pages. A value typed
+ * without a scheme (`linkedin.com/in/someone`) gets `https://`; blank clears it.
+ */
+export const profileUrlSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .nullable()
+  .optional()
+  .transform((value, ctx) => {
+    if (value == null || value === "") return null;
+    const candidate = /^[a-z][a-z0-9+.-]*:/i.test(value) && !/^[a-z0-9.-]+:\d+(\/|$)/i.test(value)
+      ? value
+      : `https://${value}`;
+    try {
+      const url = new URL(candidate);
+      if ((url.protocol === "http:" || url.protocol === "https:") && url.hostname) {
+        return candidate;
+      }
+    } catch {
+      // fall through to the issue below
+    }
+    ctx.addIssue({ code: "custom", message: "Enter a valid http or https link." });
+    return z.NEVER;
+  });
+
 export const updateProfileSchema = z.object({
   name: z.string().trim().min(1).max(200),
   image: z.string().nullable().optional(),
@@ -106,9 +149,9 @@ export const updateProfileSchema = z.object({
   phone: z.string().trim().max(50).nullable().optional(),
   location: z.string().trim().max(200).nullable().optional(),
   bio: z.string().trim().max(2000).nullable().optional(),
-  linkedinUrl: z.string().trim().max(500).nullable().optional(),
-  githubUrl: z.string().trim().max(500).nullable().optional(),
-  websiteUrl: z.string().trim().max(500).nullable().optional(),
+  linkedinUrl: profileUrlSchema,
+  githubUrl: profileUrlSchema,
+  websiteUrl: profileUrlSchema,
   timezone: z.string().trim().max(100).nullable().optional(),
   specialties: specialtiesSchema.optional(),
   languages: languagesSchema.optional(),

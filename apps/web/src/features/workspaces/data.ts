@@ -55,6 +55,10 @@ export type WorkspaceBranding = {
   hideHarlyBranding: boolean;
   /** Gravatar pictures for candidates; off unless an admin enabled them. */
   gravatarEnabled: boolean;
+  /** Use the portrait found in a candidate's resume when they have no photo. */
+  useResumePhoto: boolean;
+  /** Interviewers see others' scorecards only after submitting their own. */
+  blindFeedbackEnabled: boolean;
   /** IANA reporting time zone; null means UTC. */
   timezone: string | null;
 };
@@ -161,7 +165,9 @@ async function getWorkspaceBranding(
     sidebarLogoUrl: settings?.sidebarLogoUrl ?? null,
     sidebarLogoDarkUrl: settings?.sidebarLogoDarkUrl ?? null,
     hideHarlyBranding: settings?.hideHarlyBranding ?? false,
-    gravatarEnabled: settings?.gravatarEnabled ?? false,
+    gravatarEnabled: settings?.gravatarEnabled ?? true,
+    useResumePhoto: settings?.useResumePhoto ?? true,
+    blindFeedbackEnabled: settings?.blindFeedbackEnabled ?? true,
     timezone: settings?.timezone ?? null,
   };
 }

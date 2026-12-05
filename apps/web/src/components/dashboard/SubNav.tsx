@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 
 import { spring } from "@/lib/motion";
@@ -27,7 +29,9 @@ export function SubNav({
   pathname: string;
   counts: Record<string, number>;
 }) {
+  const t = useTranslations("shell.nav");
   const reduceMotion = useReducedMotion();
+  const searchParams = useSearchParams();
   return (
     <div className="grid h-12 grid-cols-[minmax(0,1fr)] items-center px-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:gap-4 md:px-5">
       <p className="hidden min-w-0 items-center gap-2 truncate text-[15px] font-semibold tracking-[-0.01em] text-near-ink md:flex">
@@ -37,14 +41,14 @@ export function SubNav({
         {label}
       </p>
     <nav
-      aria-label={`${label} sections`}
+      aria-label={t("sections", { label })}
       className="scrollbar-hide flex min-w-0 items-center gap-1 overflow-x-auto"
     >
       {/* One group per section so the pill never flies between sections. */}
       <LayoutGroup id={`subnav-${label}`}>
       {items.map((item) => {
         const Icon = item.icon;
-        const active = isNavActive(pathname, item);
+        const active = isNavActive(pathname, item, searchParams);
         const count = item.badge ? (counts[item.badge] ?? 0) : 0;
         return (
           <Link
@@ -68,7 +72,7 @@ export function SubNav({
               />
             ) : null}
             <Icon className="relative size-4 shrink-0" strokeWidth={1.8} />
-            <span className="relative">{item.label}</span>
+            <span className="relative">{t(item.messageKey)}</span>
             {count > 0 ? (
               <span className="font-chrome relative rounded-full bg-chartreuse-signal px-1.5 text-[11px] leading-[17px] text-chartreuse-ink">
                 {count > 99 ? "99+" : count}

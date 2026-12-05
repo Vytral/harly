@@ -1,12 +1,19 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { toast } from "@/lib/notification-island/toast";
 
-import { sendBulkCandidateEmail } from "@/features/candidates/actions";
+import {
+  previewBulkCandidateEmail,
+  sendBulkCandidateEmail,
+  type BulkEmailPreview,
+  type BulkEmailSkipped,
+} from "@/features/candidates/actions";
 import type { EmailTemplateOption } from "@/features/candidates/EmailDrawer";
-import { TEMPLATE_VARIABLES } from "@/features/email-templates/interpolate";
+import { variablesForType } from "@/features/email-templates/interpolate";
+import { usableInBulkEmail } from "@/features/mailbox/inbox-templates";
 import { templateHtmlToPlainText } from "@/features/email-templates/plain-text";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,9 +27,20 @@ import {
 import { SidePanel } from "@/components/ui/side-panel";
 import { Textarea } from "@/components/ui/textarea";
 
+const BULK_VARIABLES = variablesForType("general");
+
+function skippedSummary(skipped: BulkEmailSkipped, t: (key: string, values?: Record<string, number>) => string) {
+  return [
+    skipped.sample > 0 ? t("skippedSample", { count: skipped.sample }) : null,
+    skipped.suppressed > 0 ? t("skippedSuppressed", { count: skipped.suppressed }) : null,
+    skipped.missingValue > 0 ? t("skippedMissingValue", { count: skipped.missingValue }) : null,
+  ].filter((part): part is string => part !== null);
+}
+
 /**
- * Bulk email to the selected candidates. Variables stay literal here , the
- * server interpolates them per candidate at send time.
+ * Bulk email to the selected candidates. Variables stay literal while writing;
+ * the server fills them per candidate. The recruiter previews the email for a
+ * real recipient before sending, and the send is queued through the outbox.
  */
 export function BulkEmailDrawer({
   open,
@@ -37,11 +55,21 @@ export function BulkEmailDrawer({
   templates: EmailTemplateOption[];
   onSent: () => void;
 }) {
+  const t = useTranslations("features.candidates.BulkEmailDrawer");
+  const tVariables = useTranslations("labels.emailTemplates.variables");
   const router = useRouter();
   const [subject, setSubject] = useState("");
   const [body, setBody] = useState("");
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
+  const [preview, setPreview] = useState<Extract<BulkEmailPreview, { ok: true }> | null>(null);
+  const [previewedText, setPreviewedText] = useState<string | null>(null);
+  const [previewError, setPreviewError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  // One per open composer, so a double click queues the batch once.
+  const batchId = useRef<string>(crypto.randomUUID());
+  const usableTemplates = templates.filter((template) => usableInBulkEmail({ ...template, type: template.type ?? "general" }));
+  const textKey = `${subject}\u0000${body}`;
+  const previewIsCurrent = preview !== null && previewedText === textKey;
 
   function applyTemplate(templateId: string) {
     const template = templates.find((t) => t.id === templateId);
@@ -51,22 +79,43 @@ export function BulkEmailDrawer({
     setBody(templateHtmlToPlainText(template.body));
   }
 
+  function showPreview(previewCandidateId?: string) {
+    startTransition(async () => {
+      setPreviewError(null);
+      const result = await previewBulkCandidateEmail({ candidateIds, subject, body, previewCandidateId });
+      if (!result.ok) {
+        setPreview(null);
+        setPreviewError(result.error);
+        return;
+      }
+      setPreview(result);
+      setPreviewedText(textKey);
+    });
+  }
+
   function send() {
     startTransition(async () => {
       const result = await sendBulkCandidateEmail({
         candidateIds,
         subject,
         body,
+        batchId: batchId.current,
       });
       if (!result.success) {
-        toast.error(result.error ?? "Could not send the emails.");
+        toast.error(result.error ?? t("sendFailed"));
         return;
       }
-      toast.success(
+      const skipped = skippedSummary(result.skipped, t);
+      const base =
         result.failed > 0
-          ? `${result.sent} sent, ${result.failed} failed.`
-          : `Email queued for ${result.sent} candidate${result.sent === 1 ? "" : "s"}.`,
-      );
+          ? t("partialSend", { sent: result.sent, failed: result.failed })
+          : result.sent === result.queued
+            ? t("sent", { count: result.sent })
+            : t("queued", { count: result.queued });
+      toast.success(skipped.length > 0 ? `${base} ${skipped.join(" ")}` : base);
+      batchId.current = crypto.randomUUID();
+      setPreview(null);
+      setPreviewedText(null);
       onOpenChange(false);
       setSubject("");
       setBody("");
@@ -80,39 +129,46 @@ export function BulkEmailDrawer({
     <SidePanel
         open={open}
         onOpenChange={onOpenChange}
-        title={`Email ${candidateIds.length} candidate${candidateIds.length === 1 ? "" : "s"}`}
-        description="Variables like {{candidate_first_name}} are filled in per candidate when sending."
+        title={t("title", { count: candidateIds.length })}
+        description={t("variablesHint", { example: "{{candidate_first_name}}" })}
         footer={
           <>
             <Button variant="outline" disabled={isPending} onClick={() => onOpenChange(false)}>
-              Cancel
+              {t("cancel")}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => showPreview(preview?.sample?.candidateId)}
+              disabled={isPending || !subject.trim() || !body.trim()}
+            >
+              {t("preview")}
             </Button>
             <Button
               onClick={send}
-              disabled={isPending || !subject.trim() || !body.trim()}
+              disabled={isPending || !previewIsCurrent || (preview?.recipients.length ?? 0) === 0}
             >
-              {isPending ? "Sending…" : "Send to all"}
+              {isPending ? t("sending") : t("sendToCount", { count: preview?.recipients.length ?? 0 })}
             </Button>
           </>
         }
       >
         <div className="space-y-4">
-          {templates.length > 0 ? (
+          {usableTemplates.length > 0 ? (
             <div className="space-y-2">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="text-[13px] font-medium tracking-tight text-foreground/90">
-                  Start from a template
+                  {t("startFromTemplate")}
                 </p>
                 {selectedTemplateId ? (
-                  <span className="text-xs text-muted-foreground">Loaded into this email</span>
+                  <span className="text-xs text-muted-foreground">{t("templateLoaded")}</span>
                 ) : null}
               </div>
               <Select value={selectedTemplateId || undefined} onValueChange={applyTemplate}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Choose a template (optional)" />
+                  <SelectValue placeholder={t("chooseTemplate")} />
                 </SelectTrigger>
                 <SelectContent>
-                  {templates.map((template) => (
+                  {usableTemplates.map((template) => (
                     <SelectItem key={template.id} value={template.id}>
                       {template.name}
                     </SelectItem>
@@ -127,13 +183,13 @@ export function BulkEmailDrawer({
               htmlFor="bulk-subject"
               className="text-[13px] font-medium tracking-tight text-foreground/90"
             >
-              Subject
+              {t("subject")}
             </label>
             <Input
               id="bulk-subject"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              placeholder="An update on {{job_title}}"
+              placeholder={t("subjectPlaceholder", { variable: "{{job_title}}" })}
             />
           </div>
 
@@ -142,17 +198,17 @@ export function BulkEmailDrawer({
               htmlFor="bulk-body"
               className="text-[13px] font-medium tracking-tight text-foreground/90"
             >
-              Message
+              {t("message")}
             </label>
             <Textarea
               id="bulk-body"
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              placeholder={"Hi {{candidate_first_name}},\n\n…"}
+              placeholder={t("messagePlaceholder", { variable: "{{candidate_first_name}}" })}
               className="min-h-44"
             />
             <div className="flex flex-wrap gap-1.5 pt-1">
-              {TEMPLATE_VARIABLES.map((variable) => (
+              {BULK_VARIABLES.map((variable) => (
                 <button
                   key={variable.key}
                   type="button"
@@ -162,13 +218,53 @@ export function BulkEmailDrawer({
                     )
                   }
                   className="cursor-pointer rounded-[6px] bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground transition hover:bg-accent hover:text-accent-foreground"
-                  title={variable.label}
+                  title={tVariables(variable.labelKey)}
                 >
                   {`{{${variable.key}}}`}
                 </button>
               ))}
             </div>
           </div>
+
+          {previewError ? <p role="alert" className="text-sm text-destructive">{previewError}</p> : null}
+          {preview ? (
+            <section aria-label={t("previewTitle")} className="space-y-3 rounded-xl border bg-muted/30 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[13px] font-medium">{t("previewTitle")}</p>
+                {preview.recipients.length > 1 ? (
+                  <Select
+                    value={preview.sample?.candidateId}
+                    onValueChange={(value) => showPreview(value)}
+                  >
+                    <SelectTrigger className="w-56" aria-label={t("previewRecipient")}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {preview.recipients.map((recipient) => (
+                        <SelectItem key={recipient.id} value={recipient.id}>
+                          {recipient.name || recipient.email}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : null}
+              </div>
+              {preview.sample ? (
+                <div className="space-y-2 text-sm">
+                  <p className="text-xs text-muted-foreground">{t("previewTo", { name: preview.sample.name, email: preview.sample.email })}</p>
+                  <p className="font-medium">{preview.sample.subject}</p>
+                  <p className="whitespace-pre-line">{preview.sample.body}</p>
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">{t("previewNobody")}</p>
+              )}
+              <p className="text-xs text-muted-foreground">
+                {t("previewCount", { count: preview.recipients.length })}
+                {skippedSummary(preview.skipped, t).map((line) => ` ${line}`).join("")}
+              </p>
+              {!previewIsCurrent ? <p className="text-xs text-warning-clay">{t("previewStale")}</p> : null}
+            </section>
+          ) : null}
         </div>
       </SidePanel>
   );

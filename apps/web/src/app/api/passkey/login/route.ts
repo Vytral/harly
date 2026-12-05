@@ -4,7 +4,8 @@ import {
   verifyAuthenticationResponse,
 } from "@simplewebauthn/server";
 import { eq } from "drizzle-orm";
-import { db, passkeys, user } from "@harly/db";
+import { db, passkeys } from "@harly/db";
+import { isDemoMode } from "@harly/config";
 import { auth } from "@/lib/auth";
 import { createLogger } from "@/lib/logger";
 import { RP_ID, ORIGIN, storeChallenge, consumeChallenge } from "@/lib/passkey";
@@ -13,27 +14,25 @@ import { clientIp, enforceRateLimit } from "@/server/api/ratelimit";
 
 const log = createLogger("api-passkey-login");
 
-async function createAuthenticationOptions(email?: string) {
-  const legacyPasskeys = email
-    ? await db
-        .select({ credentialId: passkeys.credentialId, transports: passkeys.transports })
-        .from(passkeys)
-        .innerJoin(user, eq(passkeys.userId, user.id))
-        .where(eq(user.email, email))
-    : [];
+// Demo lockdown: the public demo mints sessions only through /api/demo/enter
+// (Turnstile + server-minted session). Better Auth's /sign-in/passkey is already
+// blocked by the demo guard; this hand-rolled route sits outside Better Auth
+// and must refuse sign-in itself, for options (GET) and verify (POST).
+function demoBlockedResponse(): NextResponse {
+  return NextResponse.json(
+    { error: "This action is disabled in the demo." },
+    { status: 403 },
+  );
+}
 
+async function generateOptions() {
   const options = await generateAuthenticationOptions({
     rpID: RP_ID,
     userVerification: "preferred",
-    // No email means username-less/discoverable login. The email-scoped path
-    // exists only to let credentials created before residentKey was required
-    // authenticate; it never enumerates credentials belonging to other users.
-    allowCredentials: legacyPasskeys.map((passkey) => ({
-      id: passkey.credentialId,
-      transports: passkey.transports
-        ? (JSON.parse(passkey.transports) as AuthenticatorTransport[])
-        : undefined,
-    })),
+    // Discoverable (username-less) sign-in only: an empty allow list lets the
+    // authenticator offer its own credentials for this site, so the endpoint
+    // never reveals which passkeys belong to which account.
+    allowCredentials: [],
   });
 
   const storedChallenge = await storeChallenge(null, options.challenge, "login");
@@ -42,6 +41,7 @@ async function createAuthenticationOptions(email?: string) {
 
 // GET , generate authentication options for passkey login (no session required).
 export async function GET(req: NextRequest) {
+  if (isDemoMode()) return demoBlockedResponse();
   try {
     await enforceRateLimit(`public:passkey-login:${clientIp(req)}`, {
       limit: 30,
@@ -51,11 +51,12 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Too many attempts." }, { status: 429 });
   }
 
-  return NextResponse.json(await createAuthenticationOptions());
+  return NextResponse.json(await generateOptions());
 }
 
 // POST , verify authentication response and create session for passkey login.
 export async function POST(req: NextRequest) {
+  if (isDemoMode()) return demoBlockedResponse();
   try {
     await enforceRateLimit(`public:passkey-login:${clientIp(req)}`, {
       limit: 30,
@@ -66,13 +67,6 @@ export async function POST(req: NextRequest) {
   }
 
   const body = await req.json();
-
-  // Explicit compatibility path for pre-discoverable credentials. Keep the
-  // email in the POST body (not the URL) and return only this user's IDs.
-  if (body.mode === "legacy-options") {
-    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
-    return NextResponse.json(await createAuthenticationOptions(email));
-  }
 
   // Atomically consume the anonymous login challenge by its unique ID.
   const expectedChallenge = typeof body.challengeId === "string"
@@ -135,7 +129,14 @@ export async function POST(req: NextRequest) {
 
   // Create a session using better-auth's internal adapter.
   const ctx = await auth.$context;
-  const session = await ctx.internalAdapter.createSession(storedPasskey.userId);
+  const session = await ctx.internalAdapter.createSession(
+    storedPasskey.userId,
+    false,
+    {
+      ipAddress: clientIp(req),
+      userAgent: req.headers.get("user-agent")?.slice(0, 300) ?? undefined,
+    },
+  );
 
   if (!session) {
     return NextResponse.json(

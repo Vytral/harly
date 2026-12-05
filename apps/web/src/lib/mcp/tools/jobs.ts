@@ -8,11 +8,22 @@ import { jobStageKindSchema } from "@harly/validators";
 import {
   generateJobDraftAction,
   generateScreeningQuestionsAction,
-  restoreJobAction,
-  trashJobAction,
-  updateJobStatusAction,
 } from "@/features/jobs/actions";
-import { decideJobApproval, getPendingJobApproval, requestJobApproval } from "@/features/jobs/approval";
+import {
+  decideJobApproval,
+  getPendingJobApproval,
+  requestJobApproval,
+} from "@/features/jobs/approval";
+import { duplicateJob } from "@/features/jobs/duplicate";
+import { MANUAL_JOB_CLOSED_REASONS, type JobClosedReason } from "@/features/jobs/lifecycle-constants";
+import {
+  changeJobStatusForActor,
+  checkJobCreateScope,
+  restoreJobForActor,
+  revalidateJobSurfaces,
+  trashJobForActor,
+} from "@/features/jobs/status";
+import { getTranslations } from "@/i18n/server";
 import { createJob, getDashboardJob, listWorkspaceDepartments, updateJob } from "@/features/jobs/data";
 import {
   addHiringTeamMember,
@@ -31,10 +42,10 @@ import {
   reorderJobStagesAction,
   updateJobStageAction,
 } from "@/features/pipeline/stage-actions";
-import { isUnrestrictedScope } from "@/features/search/scope";
 import { getWorkspaceContext } from "@/features/workspaces/context";
-import { getRolePolicy, requireJobPermission, requirePermission } from "@/features/workspaces/permissions-server";
+import { requireJobPermission, requirePermission } from "@/features/workspaces/permissions-server";
 import { logAuditEvent } from "@/lib/audit-log";
+import { getPublicBoardBase } from "@/lib/public-urls";
 
 import { defineMcpTool, McpToolError, type McpToolAnnotations, type McpToolDefinition } from "../types";
 import {
@@ -53,6 +64,7 @@ import {
   jobFieldsShape,
   jobRisk,
   jobToFormValues,
+  classifyFailureCode,
   mapActionError,
   mergeJobValues,
   newJobBase,
@@ -63,6 +75,7 @@ import {
   serializeJobListRow,
   WORKPLACE_TYPES,
   type JobFieldsPatch,
+  type PublicUrlContext,
 } from "./jobs/helpers";
 import {
   activeCountsByStage,
@@ -72,6 +85,7 @@ import {
   listPendingApprovalsForMe,
   stageAgingForJob,
 } from "./jobs/queries";
+import { operationPermission } from "@/features/workspaces/operation-permissions";
 
 // Jobs tools. Each one calls the same actions and data functions as the
 // dashboard, so role scope (departments, regions, assigned jobs) and the
@@ -110,33 +124,24 @@ async function loadJob(jobId: string): Promise<DashboardJob> {
   return found;
 }
 
-function revalidateJobPaths(workspaceSlug: string, job: { id: string; slug: string }) {
-  const base = `/board/${workspaceSlug}`;
-  revalidatePath("/dashboard/jobs");
-  revalidatePath(`/dashboard/jobs/${job.id}`);
-  revalidatePath(base);
-  revalidatePath(`${base}/jobs/${job.slug}`);
-  revalidatePath("/sitemap.xml");
+/** A refused lifecycle or approval step, as a tool error with the dashboard's wording. */
+async function failWithCode(code: string): Promise<never> {
+  const t = await getTranslations("jobs.errors");
+  const known = t.has(code as never);
+  throw new McpToolError(known ? t(code as never) : code, classifyFailureCode(code));
 }
 
 /** Roles limited to regions/departments could otherwise create a job they cannot see. */
 async function assertCanCreateInScope(department: string | null | undefined) {
-  const context = await getWorkspaceContext();
-  const policy = await getRolePolicy(context.organization.id, context.roleKey);
-  if (isUnrestrictedScope(policy.scope)) return;
-  if (policy.scope.regions.length > 0) {
+  const scope = await checkJobCreateScope(department);
+  if (scope.ok) return;
+  if (scope.code === "createScopeRegions") {
     throw new McpToolError("Your role is limited to specific regions, so you cannot create jobs.", "forbidden");
   }
-  if (policy.scope.departments.length > 0) {
-    const wanted = department?.trim().toLocaleLowerCase() ?? "";
-    const allowed = policy.scope.departments.some((name) => name.trim().toLocaleLowerCase() === wanted);
-    if (!allowed) {
-      throw new McpToolError(
-        `New jobs must be in one of your departments: ${policy.scope.departments.join(", ")}.`,
-        "forbidden",
-      );
-    }
-  }
+  throw new McpToolError(
+    `New jobs must be in one of your departments: ${(scope.departments ?? []).join(", ")}.`,
+    "forbidden",
+  );
 }
 
 async function loadHiringTeam(jobId: string) {
@@ -159,6 +164,7 @@ function serializeStage(stage: {
   archivedAt: Date | null;
   emailConfig: unknown;
   applicationCount: number;
+  slaDays?: number | null;
 }) {
   const config = stage.emailConfig as { candidateUpdatesEnabled?: boolean } | null;
   return {
@@ -168,6 +174,7 @@ function serializeStage(stage: {
     color: stage.color,
     order: stage.order,
     applications: stage.applicationCount,
+    slaDays: stage.slaDays ?? null,
     candidateUpdateEmailsEnabled: config?.candidateUpdatesEnabled !== false,
     archived: stage.archivedAt !== null,
   };
@@ -190,42 +197,40 @@ async function saveJobEdits(
   assertValidJobValues(next);
   const saved = await guard(() => updateJob(jobId, next));
   if (!saved) throw new McpToolError("Job not found.", "not_found");
-  revalidateJobPaths(existing.workspace.slug, saved);
+  revalidateJobSurfaces(existing.workspace.slug, saved);
   return { job: saved, workspaceSlug: existing.workspace.slug };
+}
+
+/** Origin + board base for the public URLs the job tools return. */
+async function publicUrlContext(origin: string, workspaceSlug: string): Promise<PublicUrlContext> {
+  return { origin, boardBase: await getPublicBoardBase(workspaceSlug) };
 }
 
 async function changeStatus(
   jobId: string,
   status: "draft" | "open" | "closed",
   ctx: { appOrigin: string },
+  closedReason?: JobClosedReason,
 ) {
   const current = await loadJob(jobId);
-  const links = (job: DashboardJob["job"]) => publicJobLinks(ctx.appOrigin, current.workspace.slug, job);
-  if (current.job.status === status) {
-    return {
-      changed: false,
-      id: current.job.id,
-      title: current.job.title,
-      status: current.job.status,
-      publishedAt: current.job.publishedAt?.toISOString() ?? null,
-      url: dashboardJobUrl(ctx.appOrigin, current.job.id),
-      ...links(current.job),
-    };
-  }
-  const form = new FormData();
-  form.set("jobId", jobId);
-  form.set("status", status);
-  await guard(() => updateJobStatusAction(form));
-  const after = await loadJob(jobId);
-  return {
-    changed: true,
-    id: after.job.id,
-    title: after.job.title,
-    status: after.job.status,
-    publishedAt: after.job.publishedAt?.toISOString() ?? null,
-    url: dashboardJobUrl(ctx.appOrigin, after.job.id),
-    ...links(after.job),
-  };
+  const urls = await publicUrlContext(ctx.appOrigin, current.workspace.slug);
+  const links = (job: DashboardJob["job"]) => publicJobLinks(urls, job);
+  const summary = (job: DashboardJob["job"], changed: boolean) => ({
+    changed,
+    id: job.id,
+    title: job.title,
+    status: job.status,
+    publishedAt: job.publishedAt?.toISOString() ?? null,
+    closedReason: job.closedReason,
+    url: dashboardJobUrl(ctx.appOrigin, job.id),
+    ...links(job),
+  });
+  if (current.job.status === status) return summary(current.job, false);
+  const result = await guard(() =>
+    changeJobStatusForActor({ jobId, status, closedReason, source: "mcp" }),
+  );
+  if (!result.ok) return failWithCode(result.code);
+  return summary(result.job, result.changed);
 }
 
 // ---------------------------------------------------------------------------
@@ -267,6 +272,7 @@ const jobsList = defineMcpTool({
       }),
     );
     const stageCounts = input.includeStageCounts ? await activeCountsByStage(rows.map((row) => row.id)) : null;
+    const urls = await publicUrlContext(ctx.appOrigin, workspace.slug);
     const now = new Date();
     return {
       total,
@@ -274,7 +280,7 @@ const jobsList = defineMcpTool({
       offset: input.offset,
       nextOffset: input.offset + rows.length < total ? input.offset + rows.length : null,
       jobs: rows.map((row) => ({
-        ...serializeJobListRow(row, { origin: ctx.appOrigin, workspaceSlug: workspace.slug }, now),
+        ...serializeJobListRow(row, urls, now),
         ...(stageCounts
           ? { stages: (stageCounts.get(row.id) ?? []).map((s) => ({ stageId: s.stageId, name: s.name, activeCandidates: s.count })) }
           : {}),
@@ -300,7 +306,7 @@ const jobsGet = defineMcpTool({
       guard(() => loadHiringTeam(jobId)),
       guard(() => getPendingJobApproval(jobId)),
     ]);
-    const base = { origin: ctx.appOrigin, workspaceSlug: detail.workspace.slug };
+    const base = await publicUrlContext(ctx.appOrigin, detail.workspace.slug);
     return {
       job: serializeJobDetail(detail.job, base),
       stages: stages.map(serializeStage),
@@ -334,7 +340,7 @@ const pipelineOverview = defineMcpTool({
     offset: z.number().int().min(0).default(0).describe("Pagination offset when jobId is omitted."),
   }),
   async run(input, ctx) {
-    const workspaceSlug = (await getWorkspaceContext()).organization.slug;
+    const urls = await publicUrlContext(ctx.appOrigin, (await getWorkspaceContext()).organization.slug);
     const now = new Date();
     if (!input.jobId) {
       const { rows, total } = await guard(() =>
@@ -346,7 +352,7 @@ const pipelineOverview = defineMcpTool({
         offset: input.offset,
         nextOffset: input.offset + rows.length < total ? input.offset + rows.length : null,
         jobs: rows.map((row) => ({
-          ...serializeJobListRow(row, { origin: ctx.appOrigin, workspaceSlug }, now),
+          ...serializeJobListRow(row, urls, now),
           stages: (counts.get(row.id) ?? []).map((s) => ({ stageId: s.stageId, name: s.name, activeCandidates: s.count })),
         })),
       };
@@ -413,14 +419,14 @@ const jobsAtRisk = defineMcpTool({
   annotations: READ,
   input: z.object({}),
   async run(_input, ctx) {
-    const workspaceSlug = (await getWorkspaceContext()).organization.slug;
+    const urls = await publicUrlContext(ctx.appOrigin, (await getWorkspaceContext()).organization.slug);
     const now = new Date();
     const found: ReturnType<typeof serializeJobListRow>[] = [];
     // Open jobs are few; read up to 500 of them in pages of 100.
     for (let offset = 0; offset < 500; offset += 100) {
       const { rows, total } = await guard(() => listJobsPage({ status: "open", limit: 100, offset }));
       for (const row of rows) {
-        const serialized = serializeJobListRow(row, { origin: ctx.appOrigin, workspaceSlug }, now);
+        const serialized = serializeJobListRow(row, urls, now);
         if (serialized.risk) found.push(serialized);
       }
       if (offset + rows.length >= total) break;
@@ -473,7 +479,7 @@ const careerPageGet = defineMcpTool({
     const config = normalizeCareerPageConfig(await guard(() => getCareerPageSettings(organization.id)));
     const open = await guard(() => listJobsPage({ status: "open", limit: 1, offset: 0 }));
     return {
-      boardUrl: boardUrl(ctx.appOrigin, organization.slug),
+      boardUrl: boardUrl(await publicUrlContext(ctx.appOrigin, organization.slug)),
       customized: isCareerPageConfigured(config),
       template: config.template || null,
       headline: config.hero.headline,
@@ -506,7 +512,7 @@ const jobsCreate = defineMcpTool({
     "Create a new job as a DRAFT with the default pipeline stages; you become its recruiter. Needs a title plus either a description or at least one content section. employmentType defaults to full_time and workplaceType to onsite. The job is not public until you call jobs_publish (or the approval flow completes). Use jobs_generate_description first if you need AI wording. Returns the new job and its dashboard URL. Not idempotent: calling twice creates two jobs.",
   group: "jobs",
   scope: "jobs:write",
-  permission: "jobs:create",
+  permission: operationPermission("job.create"),
   annotations: WRITE_ONCE,
   input: createInput,
   async run(input, ctx) {
@@ -527,7 +533,7 @@ const jobsCreate = defineMcpTool({
     });
     revalidatePath("/dashboard/jobs");
     return {
-      job: serializeJobDetail(job, { origin: ctx.appOrigin, workspaceSlug: context.organization.slug }),
+      job: serializeJobDetail(job, await publicUrlContext(ctx.appOrigin, context.organization.slug)),
       note: "Created as a draft. Publish it with jobs_publish when it is ready.",
     };
   },
@@ -553,7 +559,7 @@ const jobsUpdate = defineMcpTool({
       throw new McpToolError("Pass at least one field to change.", "invalid_input");
     }
     const { job, workspaceSlug } = await saveJobEdits(jobId, (current) => mergeJobValues(current, patch as JobFieldsPatch));
-    return { job: serializeJobDetail(job, { origin: ctx.appOrigin, workspaceSlug }) };
+    return { job: serializeJobDetail(job, await publicUrlContext(ctx.appOrigin, workspaceSlug)) };
   },
 });
 
@@ -571,28 +577,15 @@ const jobsDuplicate = defineMcpTool({
     title: z.string().trim().min(3).max(200).optional().describe("Title of the copy. Defaults to '<original> (copy)'."),
   }),
   async run(input, ctx) {
-    const context = await guard(() => requirePermission("jobs:create"));
-    const source = await loadJob(input.jobId);
-    const values = {
-      ...jobToFormValues(source.job),
-      title: input.title?.trim() || `${source.job.title} (copy)`.slice(0, 200),
-      slug: undefined,
-      validThrough: undefined,
-    };
-    await assertCanCreateInScope(values.department);
-    const job = await guard(() => createJob(values));
-    await logAuditEvent({
-      workspaceId: context.organization.id,
-      actorId: context.user.id,
-      actorEmail: context.user.email,
-      action: "job.created",
-      resourceType: "job",
-      resourceId: job.id,
-      severity: "info",
-      metadata: { title: job.title, slug: job.slug, source: "mcp", duplicatedFrom: source.job.id },
-    });
-    revalidatePath("/dashboard/jobs");
-    return { job: serializeJobDetail(job, { origin: ctx.appOrigin, workspaceSlug: context.organization.slug }) };
+    const result = await guard(() => duplicateJob({ jobId: input.jobId, title: input.title, source: "mcp" }));
+    if (!result.ok) {
+      if (result.code === "createScopeRegions" || result.code === "createScopeDepartment") {
+        throw new McpToolError("Your role cannot create a job in that department or region.", "forbidden");
+      }
+      return failWithCode(result.code);
+    }
+    const workspaceSlug = (await getWorkspaceContext()).organization.slug;
+    return { job: serializeJobDetail(result.job, await publicUrlContext(ctx.appOrigin, workspaceSlug)) };
   },
 });
 
@@ -665,7 +658,7 @@ const jobsPublish = defineMcpTool({
     "Make a draft or closed job live on the public career page and job board (this is how you reopen a closed job). Needs the jobs:publish permission. Fails if the job has a pending approval request: resolve it with jobs_decide_approval first. Already-open jobs are left untouched (changed:false). Returns the status and the public + apply URLs.",
   group: "jobs",
   scope: "jobs:write",
-  permission: "jobs:publish",
+  permission: operationPermission("job.publish"),
   annotations: { ...WRITE_IDEMPOTENT, openWorldHint: true },
   input: statusInput,
   run: ({ jobId }, ctx) => changeStatus(jobId, "open", ctx),
@@ -686,30 +679,34 @@ const jobsUnpublish = defineMcpTool({
 const jobsClose = defineMcpTool({
   name: "jobs_close",
   title: "Close a job",
-  description: "Close a job: it disappears from the public career page and stops accepting applications, while existing applications stay in the pipeline. Reopen later with jobs_publish.",
+  description: "Close a job: it disappears from the public career page and stops accepting applications, while existing applications stay in the pipeline. Give a reason (filled, cancelled, on_hold or other; default other). Reopen later with jobs_publish. Candidates still in play are not rejected: use the applications tools for that.",
   group: "jobs",
   scope: "jobs:write",
-  permission: "jobs:edit",
+  permission: operationPermission("job.close"),
   annotations: WRITE_IDEMPOTENT,
-  input: statusInput,
-  run: ({ jobId }, ctx) => changeStatus(jobId, "closed", ctx),
+  input: statusInput.extend({
+    reason: z.enum(MANUAL_JOB_CLOSED_REASONS).default("other").describe("Why the job is closed."),
+  }),
+  run: ({ jobId, reason }, ctx) => changeStatus(jobId, "closed", ctx, reason),
 });
 
 const jobsRequestApproval = defineMcpTool({
   name: "jobs_request_approval",
   title: "Request job approval",
   description:
-    "Ask a colleague to approve a DRAFT job before it is published. approverId must be someone else (use jobs_list_assignable_members). The approver and workspace owners/admins are notified. While a request is pending the job cannot be published directly. If one is already pending it is returned unchanged.",
+    "Ask a colleague to approve a DRAFT job before it is published. approverId must be someone else who can approve this job (holds jobs:approve and can see it; use jobs_list_assignable_members). The job must already be publishable (a description and an apply-until date that is not past). The approver and workspace owners/admins are notified. While a request is pending the job cannot be published directly. If one is already pending it is returned unchanged.",
   group: "jobs",
   scope: "jobs:write",
-  permission: "jobs:approve",
+  permission: "jobs:edit",
   annotations: WRITE_IDEMPOTENT,
   input: z.object({
     jobId: jobIdField,
     approverId: z.string().min(1).describe("userId of the approver (not yourself). From jobs_list_assignable_members."),
   }),
   async run(input) {
-    const request = await guard(() => requestJobApproval({ jobId: input.jobId, approverId: input.approverId }));
+    const result = await guard(() => requestJobApproval({ jobId: input.jobId, approverId: input.approverId }));
+    if (!result.ok) return failWithCode(result.code);
+    const request = result.request;
     return {
       requestId: request.id,
       jobId: request.jobId,
@@ -750,7 +747,7 @@ const jobsDecideApproval = defineMcpTool({
   name: "jobs_decide_approval",
   title: "Approve or reject a job",
   description:
-    "Decide a pending job approval request that is assigned to you. Approving PUBLISHES the job immediately (it goes live on the career page); rejecting leaves it a draft. Identify the request by requestId (from jobs_list_my_approvals / jobs_get) or by jobId. Only the assigned approver can decide, and a request can be decided once. The requester and admins are notified.",
+    "Decide a pending job approval request that is assigned to you. Approving PUBLISHES the job immediately (it goes live on the career page) if it is still publishable; rejecting leaves it a draft and needs a comment. Identify the request by requestId (from jobs_list_my_approvals / jobs_get) or by jobId. Only the assigned approver can decide, and a request can be decided once. The requester and admins are notified.",
   group: "jobs",
   scope: "jobs:write",
   permission: "jobs:approve",
@@ -759,7 +756,7 @@ const jobsDecideApproval = defineMcpTool({
     requestId: z.uuid().optional().describe("Approval request id."),
     jobId: z.uuid().optional().describe("Alternative to requestId: the job whose pending request you are deciding."),
     decision: z.enum(["approved", "rejected"]).describe("approved publishes the job; rejected leaves it as a draft."),
-    comment: z.string().trim().max(2000).optional().describe("Optional note shown to the requester."),
+    comment: z.string().trim().max(2000).optional().describe("Note shown to the requester. Required when rejecting."),
   }),
   async run(input) {
     let requestId = input.requestId;
@@ -770,9 +767,11 @@ const jobsDecideApproval = defineMcpTool({
       if (!pending) throw new McpToolError("This job has no pending approval request.", "not_found");
       requestId = pending.id;
     }
-    const decided = await guard(() =>
+    const result = await guard(() =>
       decideJobApproval({ requestId: requestId!, decision: input.decision, comment: input.comment }),
     );
+    if (!result.ok) return failWithCode(result.code);
+    const decided = result.request;
     return {
       requestId: decided.id,
       jobId: decided.jobId,
@@ -886,7 +885,7 @@ const jobsCreateStage = defineMcpTool({
 const jobsUpdateStage = defineMcpTool({
   name: "jobs_update_stage",
   title: "Update a pipeline stage",
-  description: "Rename a stage, change its color or kind, or turn the automatic candidate-update emails for that stage on or off. Only passed fields change. Position is changed with jobs_reorder_stages.",
+  description: "Rename a stage, change its color, kind or SLA, or turn the automatic candidate-update emails for that stage on or off. Only passed fields change. Position is changed with jobs_reorder_stages.",
   group: "jobs",
   scope: "jobs:write",
   permission: "jobs:edit",
@@ -898,6 +897,7 @@ const jobsUpdateStage = defineMcpTool({
     color: z.string().trim().max(32).nullish().describe("New color; null clears it."),
     kind: stageKind,
     candidateUpdateEmailsEnabled: z.boolean().optional().describe("Send candidates an automatic email when they enter this stage."),
+    slaDays: z.number().int().min(1).max(365).nullish().describe("Days an active application may sit in this stage before it counts as over SLA (no movement); null uses the workspace default of 14."),
   }),
   async run(input) {
     const { candidateUpdateEmailsEnabled, ...rest } = input;
@@ -958,33 +958,42 @@ const jobsArchiveStage = defineMcpTool({
 const jobsTrash = defineMcpTool({
   name: "jobs_trash",
   title: "Move a job to the trash",
-  description: "Soft-delete a job: it leaves the job list and the public career page but nothing is erased, and jobs_restore brings it back. Applications and candidates are kept. There is no tool for permanent deletion.",
+  description: "Soft-delete a job: it is closed, leaves the job list and the public career page, but nothing is erased, and jobs_restore brings it back as a draft. Refused while the job still has active applications, scheduled interviews or open offers: resolve those first. There is no tool for permanent deletion.",
   group: "jobs",
   scope: "jobs:write",
-  permission: "jobs:delete",
+  permission: operationPermission("job.delete"),
   annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   input: z.object({ jobId: jobIdField }),
   async run({ jobId }) {
     const found = await loadJob(jobId);
-    const result = await guard(() => trashJobAction(jobId));
-    if (!result.success) failure(result.error, "Could not move the job to the trash.");
-    return { jobId, title: found.job.title, trashed: true };
+    const result = await guard(() => trashJobForActor(jobId, "mcp"));
+    if (!result.ok) {
+      if (result.code === "jobHasActiveWork") {
+        const { activeApplications, scheduledInterviews, openOffers } = result.impact;
+        throw new McpToolError(
+          `The job still has ${activeApplications} active application(s), ${scheduledInterviews} scheduled interview(s) and ${openOffers} open offer(s). Close the job and resolve them first.`,
+          "conflict",
+        );
+      }
+      return failWithCode(result.code);
+    }
+    return { jobId, title: found.job.title, trashed: true, status: result.job.status };
   },
 });
 
 const jobsRestore = defineMcpTool({
   name: "jobs_restore",
   title: "Restore a job from the trash",
-  description: "Bring a trashed job back (find ids with jobs_list trashed:true). It returns with its previous status; a job that was open becomes public again.",
+  description: "Bring a trashed job back (find ids with jobs_list trashed:true). It returns as a DRAFT and is not public until you publish it again with jobs_publish.",
   group: "jobs",
   scope: "jobs:write",
   permission: "jobs:delete",
   annotations: WRITE_IDEMPOTENT,
   input: z.object({ jobId: jobIdField }),
   async run({ jobId }) {
-    const result = await guard(() => restoreJobAction(jobId));
-    if (!result.success) failure(result.error, "Could not restore the job.");
-    return { jobId, restored: true };
+    const result = await guard(() => restoreJobForActor(jobId, "mcp"));
+    if (!result.ok) return failWithCode(result.code);
+    return { jobId, restored: true, status: result.job.status };
   },
 });
 
