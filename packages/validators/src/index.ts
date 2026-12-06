@@ -9,6 +9,8 @@ export const allowedResumeContentTypes = [
   "application/pdf",
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "text/plain",
+  "application/json",
 ] as const;
 
 export const allowedImageContentTypes = [

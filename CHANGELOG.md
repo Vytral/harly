@@ -13,6 +13,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+### Added
+
+- **Plain text and JSON Resume uploads.** Candidates and recruiters can now upload `.txt` (`text/plain`) and [JSON Resume](https://jsonresume.org/) (`.json`) files alongside PDF, DOC, and DOCX. JSON Resume files are validated against the JSON Resume structure and mapped directly into candidate autofill fields and structured profile details (summary, skills, work experience, and education).
+
 ## [0.6.0] - 2026-12-04
 
 This release reworks the hiring flow end to end: every way of moving, rejecting, hiring, scheduling or making an offer now follows the same rules, each action is available only at the step where it makes sense, candidates can reply to every email, and offers have a full lifecycle. It adds voluntary self-identification and hiring notices (with Canadian rules), records where career site applicants come from, and lets ChatGPT connect over MCP again. The interface keeps the look of 0.5.3, with pages that use the full width of the screen and redesigned settings. Three database migrations (`0169` to `0171`) run automatically on start; take a backup first (`harly backup`).

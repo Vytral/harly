@@ -207,7 +207,7 @@ export function AddCandidateDrawer({
             <Input
               id="add-candidate-resume"
               type="file"
-              accept=".pdf,.doc,.docx"
+              accept=".pdf,.doc,.docx,.txt,.json"
               onChange={(event) => {
                 setResume(event.target.files?.[0] ?? null);
                 setResumeError(null);

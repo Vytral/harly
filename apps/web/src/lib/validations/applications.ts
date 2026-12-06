@@ -446,10 +446,7 @@ export type ApplicationFormValues = {
   resumeUrl?: string;
   resumeKey?: string;
   resumeFileName?: string;
-  resumeFileType?:
-    | "application/pdf"
-    | "application/msword"
-    | "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  resumeFileType?: (typeof allowedResumeContentTypes)[number];
   resumeFileSize?: number;
   questionAnswers: Record<string, string>;
   skills?: string[];

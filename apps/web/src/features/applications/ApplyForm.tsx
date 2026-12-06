@@ -1889,7 +1889,7 @@ export function ApplyForm({
       <input
         id="resumeFile"
         type="file"
-        accept=".pdf,.doc,.docx"
+        accept=".pdf,.doc,.docx,.txt,.json"
         className="sr-only"
         onChange={(event) => {
           void handleResumeChange(event.target.files?.[0] ?? null);

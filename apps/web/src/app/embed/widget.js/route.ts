@@ -171,7 +171,9 @@ const WIDGET = String.raw`(function () {
   var ALLOWED_RESUME = {
     "application/pdf": 1,
     "application/msword": 1,
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": 1
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": 1,
+    "text/plain": 1,
+    "application/json": 1
   };
 
   function render(container, jobs, board) {
@@ -500,7 +502,7 @@ const WIDGET = String.raw`(function () {
           if (pr.resume && pr.resume.visibility !== "disabled") {
             resume = el("input", "oh-input");
             resume.type = "file";
-            resume.accept = ".pdf,.doc,.docx";
+            resume.accept = ".pdf,.doc,.docx,.txt,.json";
             if (pr.resume.visibility === "required") resume.required = true;
             form.insertBefore(register("resumeKey", field(T("resume", "Resume"), resume, pr.resume.visibility === "required")), captchaBox);
           }
@@ -512,7 +514,7 @@ const WIDGET = String.raw`(function () {
           // No config → fall back to a resume field so the form is still useful.
           resume = el("input", "oh-input");
           resume.type = "file";
-          resume.accept = ".pdf,.doc,.docx";
+          resume.accept = ".pdf,.doc,.docx,.txt,.json";
           form.insertBefore(register("resumeKey", field(T("resume", "Resume"), resume, false)), captchaBox);
         }
 
@@ -603,7 +605,7 @@ const WIDGET = String.raw`(function () {
         }
       }).catch(function (error) {
         status.textContent = error && error.message === "Unsupported file type"
-          ? T("unsupportedResume", "Upload a PDF, DOC or DOCX resume.")
+          ? T("unsupportedResume", "Upload a PDF, DOC, DOCX, TXT or JSON resume.")
           : T("networkError", "Network error. Try the hosted form.");
         if (captchaApi) resetCaptcha(); else submit.disabled = false;
       });

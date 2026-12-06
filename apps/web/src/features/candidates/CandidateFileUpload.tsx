@@ -348,7 +348,7 @@ export function CandidateFileUpload({
       <input
         ref={inputRef}
         type="file"
-        accept=".pdf,.doc,.docx"
+        accept=".pdf,.doc,.docx,.txt,.json"
         className="sr-only"
         onChange={(event) => handleFile(event.target.files?.[0] ?? null)}
       />

@@ -9,6 +9,10 @@ import { HoneypotField } from "@/components/HoneypotField";
 import { HONEYPOT_FIELD } from "@/lib/honeypot";
 import { cn } from "@/lib/utils";
 import { applyToJobAction } from "@/features/portal/actions";
+import {
+  allowedResumeContentTypes,
+  maxResumeFileSize,
+} from "@/lib/storage-validation";
 
 type Question = {
   id: string;
@@ -103,15 +107,14 @@ export function JobApplyForm({
   }
 
   function validateResumeFile(file: File): string | null {
-    const allowedTypes = [
-      "application/pdf",
-      "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ];
-    if (!allowedTypes.includes(file.type)) {
+    if (
+      !allowedResumeContentTypes.includes(
+        file.type as (typeof allowedResumeContentTypes)[number],
+      )
+    ) {
       return t("invalidResumeType");
     }
-    if (file.size > 10 * 1024 * 1024) {
+    if (file.size > maxResumeFileSize) {
       return t("resumeTooLarge");
     }
     return null;
@@ -164,7 +167,7 @@ export function JobApplyForm({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".pdf,.doc,.docx"
+          accept=".pdf,.doc,.docx,.txt,.json"
           onChange={handleFileChange}
           className="hidden"
         />

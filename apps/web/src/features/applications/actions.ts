@@ -32,6 +32,10 @@ import { getPublicJobApplicationContext } from "@/features/applications/data";
 import { storage } from "@/lib/storage";
 import { extractResumeText } from "@/lib/resume/extract-text";
 import {
+  jsonResumeToAutofillFields,
+  parseJsonResume,
+} from "@/lib/resume/json-resume";
+import {
   isWorkspaceStorageKey,
   maxResumeFileSize,
 } from "@/lib/storage-validation";
@@ -118,6 +122,11 @@ export async function parseResumeAction(input: {
 
     if (buffer.byteLength === 0 || buffer.byteLength > maxResumeFileSize) {
       return { ok: false };
+    }
+
+    const jsonResume = parseJsonResume(buffer);
+    if (jsonResume) {
+      return { ok: true, fields: jsonResumeToAutofillFields(jsonResume) };
     }
 
     const fileName = input.fileName ?? key.split("/").pop() ?? "resume";

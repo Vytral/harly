@@ -192,8 +192,8 @@ describe("imageUploadRequestSchema", () => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe("allowedResumeContentTypes", () => {
-  it("contains exactly three entries", () => {
-    expect(allowedResumeContentTypes).toHaveLength(3);
+  it("contains all supported resume content types", () => {
+    expect(allowedResumeContentTypes).toHaveLength(5);
   });
 
   it("includes application/pdf", () => {
@@ -208,6 +208,11 @@ describe("allowedResumeContentTypes", () => {
     expect(allowedResumeContentTypes).toContain(
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     );
+  });
+
+  it("includes text/plain and application/json", () => {
+    expect(allowedResumeContentTypes).toContain("text/plain");
+    expect(allowedResumeContentTypes).toContain("application/json");
   });
 
   it("does NOT include image types", () => {

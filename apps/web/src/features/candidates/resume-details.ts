@@ -1,10 +1,15 @@
 import "server-only";
 
 import type { ResumeEducationItem, ResumeExperienceItem } from "@harly/db";
+import { redactText } from "@/features/candidates/anonymize";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { parseResumeStructured } from "@/lib/ai/surfaces/parse-resume";
 import { extractResumeAutofillFields } from "@/features/applications/resume-autofill";
 import { extractResumeText } from "@/lib/resume/extract-text";
+import {
+  jsonResumeToParsedDetails,
+  parseJsonResume,
+} from "@/lib/resume/json-resume";
 import { resumeKeyFromUrl } from "@/lib/resume/storage-key";
 import { isWorkspaceStorageKey, maxResumeFileSize } from "@/lib/storage-validation";
 import { storage } from "@/lib/storage";
@@ -73,6 +78,43 @@ export async function parseCandidateFileDetails(input: {
     const buffer = await storage.read(key);
     if (buffer.byteLength === 0 || buffer.byteLength > maxResumeFileSize) {
       return empty;
+    }
+
+    const jsonResume = parseJsonResume(buffer);
+    if (jsonResume) {
+      const details = jsonResumeToParsedDetails(jsonResume);
+      const aiConfig = await getWorkspaceAiConfig(input.workspaceId);
+      if (aiConfig?.resumeAnonymization === true) {
+        const fullName = [input.identity.firstName, input.identity.lastName]
+          .filter(Boolean)
+          .join(" ");
+        const identity = {
+          firstName: input.identity.firstName,
+          lastName: input.identity.lastName,
+          fullName: fullName || null,
+        };
+        const redact = (value: string | null) =>
+          value ? (redactText(value, identity) ?? null) : null;
+        return {
+          summary: redact(details.summary),
+          skills: details.skills.map((skill) => redactText(skill, identity) ?? ""),
+          education: redact(details.education),
+          experienceYears: details.experienceYears,
+          experience: details.experience.map((item) => ({
+            company: redactText(item.company, identity) ?? "",
+            title: redactText(item.title, identity) ?? "",
+            dateRange: item.dateRange,
+            bullets: item.bullets.map((bullet) => redactText(bullet, identity) ?? ""),
+          })),
+          educationItems: details.educationItems.map((item) => ({
+            school: redactText(item.school, identity) ?? "",
+            degree: redact(item.degree),
+            field: redact(item.field),
+            dateRange: item.dateRange,
+          })),
+        };
+      }
+      return details;
     }
 
     const { text, diagnostics } = await extractResumeText({

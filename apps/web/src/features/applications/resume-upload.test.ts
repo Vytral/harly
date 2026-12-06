@@ -101,4 +101,98 @@ describe("verifyResumeUpload", () => {
       await expect(verifyResumeUpload(input)).resolves.toBeNull();
     });
   });
+
+  describe("plain text and JSON Resume", () => {
+    it("accepts a valid plain-text resume", async () => {
+      const bytes = Buffer.from("Ada Lovelace\nada@example.com\nSoftware Engineer", "utf8");
+      mocks.read.mockResolvedValue(bytes);
+
+      await expect(
+        verifyResumeUpload({
+          workspaceId: "workspace_1",
+          key: "workspaces/workspace_1/resumes/upload/cv.txt",
+          fileName: "cv.txt",
+          fileType: "text/plain",
+          fileSize: bytes.byteLength,
+        }),
+      ).resolves.toMatchObject({
+        fileType: "text/plain",
+        fileSize: bytes.byteLength,
+      });
+    });
+
+    it("rejects binary bytes renamed to .txt", async () => {
+      mocks.read.mockResolvedValue(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0x01]));
+
+      await expect(
+        verifyResumeUpload({
+          workspaceId: "workspace_1",
+          key: "workspaces/workspace_1/resumes/upload/cv.txt",
+          fileName: "cv.txt",
+        }),
+      ).resolves.toBeNull();
+    });
+
+    it("accepts a valid JSON Resume", async () => {
+      const bytes = Buffer.from(
+        JSON.stringify({
+          basics: { name: "Ada Lovelace", email: "ada@example.com" },
+          skills: [{ name: "Engineering", keywords: ["TypeScript", "SQL"] }],
+        }),
+        "utf8",
+      );
+      mocks.read.mockResolvedValue(bytes);
+
+      await expect(
+        verifyResumeUpload({
+          workspaceId: "workspace_1",
+          key: "workspaces/workspace_1/resumes/upload/cv.json",
+          fileName: "cv.json",
+          fileType: "application/json",
+          fileSize: bytes.byteLength,
+        }),
+      ).resolves.toMatchObject({
+        fileType: "application/json",
+        fileSize: bytes.byteLength,
+      });
+    });
+
+    it("accepts a .txt file even when its text happens to be valid JSON", async () => {
+      const bytes = Buffer.from(
+        JSON.stringify({
+          basics: { name: "Ada Lovelace", email: "ada@example.com" },
+        }),
+        "utf8",
+      );
+      mocks.read.mockResolvedValue(bytes);
+
+      await expect(
+        verifyResumeUpload({
+          workspaceId: "workspace_1",
+          key: "workspaces/workspace_1/resumes/upload/cv.txt",
+          fileName: "cv.txt",
+          fileType: "text/plain",
+          fileSize: bytes.byteLength,
+        }),
+      ).resolves.toMatchObject({
+        fileType: "text/plain",
+        fileSize: bytes.byteLength,
+      });
+    });
+
+    it("rejects arbitrary JSON that is not a JSON Resume", async () => {
+      const bytes = Buffer.from(JSON.stringify({ hello: "world" }), "utf8");
+      mocks.read.mockResolvedValue(bytes);
+
+      await expect(
+        verifyResumeUpload({
+          workspaceId: "workspace_1",
+          key: "workspaces/workspace_1/resumes/upload/package.json",
+          fileName: "package.json",
+          fileType: "application/json",
+          fileSize: bytes.byteLength,
+        }),
+      ).resolves.toBeNull();
+    });
+  });
 });

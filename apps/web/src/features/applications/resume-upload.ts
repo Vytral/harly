@@ -1,6 +1,7 @@
 import "server-only";
 
 import { privateResumeFileUrl } from "@/lib/resume/storage-key";
+import { parseJsonResume } from "@/lib/resume/json-resume";
 import { storage } from "@/lib/storage";
 import {
   allowedResumeContentTypes,
@@ -54,6 +55,19 @@ function detectResumeContentType(bytes: Uint8Array): ResumeContentType | null {
   ) {
     return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
   }
+  if (bytes.byteLength > 0 && !bytes.includes(0)) {
+    try {
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      if (parseJsonResume(text)) {
+        return "application/json";
+      }
+      if (text.trim().length > 0) {
+        return "text/plain";
+      }
+    } catch {
+      return null;
+    }
+  }
   return null;
 }
 
@@ -68,6 +82,8 @@ function extensionMatches(fileName: string, fileType: ResumeContentType) {
     doc: "application/msword",
     docx:
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    txt: "text/plain",
+    json: "application/json",
   };
   return !expected[extension] || expected[extension] === fileType;
 }
@@ -106,7 +122,14 @@ export async function verifyResumeUpload(input: {
     return null;
   }
 
-  const detectedType = detectResumeContentType(bytes);
+  let detectedType = detectResumeContentType(bytes);
+  if (
+    detectedType === "application/json" &&
+    input.fileName &&
+    extensionFor(input.fileName) === "txt"
+  ) {
+    detectedType = "text/plain";
+  }
   if (!detectedType || !allowedResumeContentTypes.includes(detectedType)) {
     return null;
   }

@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 
 import { extractResumeText } from "@/lib/resume/extract-text";
+import { parseJsonResume } from "@/lib/resume/json-resume";
 import { resumeKeyFromUrl } from "@/lib/resume/storage-key";
 import { safeFetchHttp } from "@/lib/ssrf";
 import { storage } from "@/lib/storage";
@@ -29,6 +30,8 @@ const TYPE_BY_EXTENSION: Record<string, ResumeContentType> = {
   pdf: "application/pdf",
   doc: "application/msword",
   docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  txt: "text/plain",
+  json: "application/json",
 };
 
 const MAX_REDIRECTS = 3;
@@ -64,7 +67,7 @@ export function resumeTypeForFileName(fileName: string): ResumeContentType {
   const extension = fileName.toLowerCase().split(".").pop() ?? "";
   const type = TYPE_BY_EXTENSION[extension];
   if (!type) {
-    throw new McpToolError("Resume must be a .pdf, .doc or .docx file.", "invalid_input");
+    throw new McpToolError("Resume must be a .pdf, .doc, .docx, .txt or .json file.", "invalid_input");
   }
   return type;
 }
@@ -78,6 +81,15 @@ export function sniffResumeType(bytes: Uint8Array): ResumeContentType | null {
   }
   if (prefix.subarray(0, 4).toString("ascii") === "PK\u0003\u0004") {
     return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+  }
+  if (bytes.byteLength > 0 && !bytes.includes(0)) {
+    try {
+      const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+      if (parseJsonResume(text)) return "application/json";
+      if (text.trim().length > 0) return "text/plain";
+    } catch {
+      return null;
+    }
   }
   return null;
 }

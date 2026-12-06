@@ -112,9 +112,13 @@ describe("helpers", () => {
 describe("resume intake", () => {
   it("maps extensions and sniffs content", () => {
     expect(resumeTypeForFileName("cv.PDF")).toBe("application/pdf");
+    expect(resumeTypeForFileName("cv.txt")).toBe("text/plain");
+    expect(resumeTypeForFileName("cv.json")).toBe("application/json");
     expect(() => resumeTypeForFileName("cv.png")).toThrow(McpToolError);
     expect(sniffResumeType(Buffer.from("%PDF-1.7"))).toBe("application/pdf");
-    expect(sniffResumeType(Buffer.from("hello world"))).toBeNull();
+    expect(sniffResumeType(Buffer.from("hello world"))).toBe("text/plain");
+    expect(sniffResumeType(Buffer.from('{"basics":{"name":"Ada"}}'))).toBe("application/json");
+    expect(sniffResumeType(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00]))).toBeNull();
   });
 
   it("decodes base64 including data URLs and rejects garbage", () => {

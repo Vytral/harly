@@ -1,0 +1,355 @@
+import type { ResumeEducationItem, ResumeExperienceItem } from "@harly/db";
+import type { ResumeAutofillFields } from "@/features/applications/resume-autofill";
+import type { ParsedResumeDetails } from "@/features/candidates/resume-details";
+
+const JSON_RESUME_SECTIONS = [
+  "basics",
+  "work",
+  "volunteer",
+  "education",
+  "awards",
+  "certificates",
+  "publications",
+  "skills",
+  "languages",
+  "interests",
+  "references",
+  "projects",
+] as const;
+
+type JsonRecord = Record<string, unknown>;
+
+export type JsonResume = JsonRecord & {
+  basics?: JsonRecord;
+  work?: JsonRecord[];
+  education?: JsonRecord[];
+  skills?: JsonRecord[];
+  projects?: JsonRecord[];
+  certificates?: JsonRecord[];
+  languages?: JsonRecord[];
+};
+
+function isPlainObject(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function asString(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function asStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item) => asString(item))
+    .filter((item): item is string => Boolean(item));
+}
+
+function asHttpUrl(value: unknown): string | undefined {
+  const str = asString(value);
+  if (!str) return undefined;
+  try {
+    const parsed = new URL(str);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.toString();
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+/**
+ * Validates and parses a UTF-8 JSON Resume buffer or string.
+ *
+ * Accepts a JSON object only when it contains at least one recognized JSON
+ * Resume section (`basics`, `work`, `education`, `skills`, `projects`, etc.)
+ * with valid top-level shapes so arbitrary JSON files are rejected.
+ */
+export function parseJsonResume(input: Uint8Array | string): JsonResume | null {
+  let text: string;
+  if (typeof input === "string") {
+    text = input;
+  } else {
+    if (input.byteLength === 0) return null;
+    for (let i = 0; i < input.byteLength; i++) {
+      if (input[i] === 0) return null;
+    }
+    try {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(input);
+    } catch {
+      return null;
+    }
+  }
+
+  const trimmed = text.trim();
+  if (!trimmed.startsWith("{")) return null;
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return null;
+  }
+
+  if (!isPlainObject(parsed)) return null;
+
+  let hasSection = false;
+  for (const key of JSON_RESUME_SECTIONS) {
+    if (!(key in parsed) || parsed[key] === undefined) continue;
+    if (key === "basics") {
+      if (!isPlainObject(parsed.basics)) return null;
+      hasSection = true;
+    } else {
+      const section = parsed[key];
+      if (!Array.isArray(section) || !section.every(isPlainObject)) return null;
+      if (section.length > 0) hasSection = true;
+    }
+  }
+
+  return hasSection ? (parsed as JsonResume) : null;
+}
+
+function formatDateRange(start?: string, end?: string): string | null {
+  if (start && end) return `${start} – ${end}`;
+  if (start) return `${start} – Present`;
+  if (end) return end;
+  return null;
+}
+
+function extractYear(value?: string): number | undefined {
+  if (!value) return undefined;
+  const match = value.match(/\b((?:19|20)\d{2})\b/);
+  return match ? Number(match[1]) : undefined;
+}
+
+function computeExperienceYears(
+  work: JsonRecord[] | undefined,
+  referenceYear = new Date().getFullYear(),
+): number | undefined {
+  if (!work || work.length === 0) return undefined;
+  const starts = work
+    .map((entry) => extractYear(asString(entry.startDate)))
+    .filter((year): year is number => year !== undefined && year >= 1960 && year <= referenceYear);
+  if (starts.length === 0) return undefined;
+
+  const hasCurrent = work.some((entry) => !asString(entry.endDate));
+  const ends = work
+    .map((entry) => extractYear(asString(entry.endDate)))
+    .filter((year): year is number => year !== undefined && year >= 1960 && year <= referenceYear + 1);
+
+  const earliest = Math.min(...starts);
+  const latest = hasCurrent || ends.length === 0 ? referenceYear : Math.max(...ends);
+  const span = latest - earliest;
+  return span >= 1 && span <= 50 ? span : undefined;
+}
+
+function collectSkills(resume: JsonResume): string[] {
+  if (!Array.isArray(resume.skills)) return [];
+  const result: string[] = [];
+  const seen = new Set<string>();
+
+  const add = (label: string | undefined) => {
+    if (!label) return;
+    const key = label.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    result.push(label);
+  };
+
+  for (const entry of resume.skills) {
+    const keywords = asStringArray(entry.keywords);
+    if (keywords.length > 0) {
+      for (const kw of keywords) add(kw);
+    } else {
+      add(asString(entry.name));
+    }
+  }
+
+  return result.slice(0, 30);
+}
+
+/**
+ * Maps a validated JSON Resume into pre-submit application form autofill fields.
+ */
+export function jsonResumeToAutofillFields(
+  resume: JsonResume,
+  referenceYear?: number,
+): ResumeAutofillFields {
+  const basics = isPlainObject(resume.basics) ? resume.basics : undefined;
+  const fullName = asString(basics?.name);
+  const nameParts = fullName ? fullName.split(/\s+/).filter(Boolean) : [];
+  const firstName = nameParts[0];
+  const lastName = nameParts.length > 1 ? nameParts.slice(1).join(" ") : undefined;
+
+  let location: string | undefined;
+  if (basics && isPlainObject(basics.location)) {
+    const loc = basics.location;
+    const parts = [
+      asString(loc.city),
+      asString(loc.region),
+      asString(loc.countryCode),
+    ].filter((part): part is string => Boolean(part));
+    location = parts.length > 0 ? parts.join(", ") : asString(loc.address);
+  }
+
+  const profiles =
+    basics && Array.isArray(basics.profiles)
+      ? basics.profiles.filter(isPlainObject)
+      : [];
+
+  let linkedinUrl: string | undefined;
+  let githubUrl: string | undefined;
+  let otherProfileUrl: string | undefined;
+
+  for (const profile of profiles) {
+    const network = asString(profile.network)?.toLowerCase() ?? "";
+    const url = asHttpUrl(profile.url);
+    if (!url) continue;
+    if (!linkedinUrl && (network.includes("linkedin") || url.includes("linkedin.com"))) {
+      linkedinUrl = url;
+    } else if (!githubUrl && (network.includes("github") || url.includes("github.com"))) {
+      githubUrl = url;
+    } else if (!otherProfileUrl) {
+      otherProfileUrl = url;
+    }
+  }
+
+  const websiteUrl = asHttpUrl(basics?.url) ?? otherProfileUrl;
+  const skills = collectSkills(resume);
+  const firstEdu = Array.isArray(resume.education) ? resume.education[0] : undefined;
+  const education = firstEdu
+    ? asString(firstEdu.studyType) ?? asString(firstEdu.area)
+    : undefined;
+
+  return {
+    firstName,
+    lastName,
+    email: asString(basics?.email),
+    phone: asString(basics?.phone),
+    location,
+    linkedinUrl,
+    githubUrl,
+    websiteUrl,
+    skills: skills.length > 0 ? skills : undefined,
+    experienceYears: computeExperienceYears(resume.work, referenceYear),
+    education,
+  };
+}
+
+/**
+ * Maps a validated JSON Resume directly into structured candidate file details
+ * (summary, skills, work timeline, education timeline) without AI/heuristics.
+ */
+export function jsonResumeToParsedDetails(resume: JsonResume): ParsedResumeDetails {
+  const basics = isPlainObject(resume.basics) ? resume.basics : undefined;
+  const summary = asString(basics?.summary) ?? null;
+  const skills = collectSkills(resume);
+
+  const experience: ResumeExperienceItem[] = (Array.isArray(resume.work) ? resume.work : [])
+    .map((entry): ResumeExperienceItem | null => {
+      const company = asString(entry.name) ?? asString(entry.company) ?? "";
+      const title = asString(entry.position) ?? "";
+      if (!company && !title) return null;
+      const highlights = asStringArray(entry.highlights);
+      const entrySummary = asString(entry.summary);
+      const bullets = highlights.length > 0 ? highlights : entrySummary ? [entrySummary] : [];
+      return {
+        company,
+        title,
+        dateRange: formatDateRange(asString(entry.startDate), asString(entry.endDate)),
+        bullets,
+      };
+    })
+    .filter((item): item is ResumeExperienceItem => item !== null);
+
+  const educationItems: ResumeEducationItem[] = (
+    Array.isArray(resume.education) ? resume.education : []
+  )
+    .map((entry): ResumeEducationItem | null => {
+      const school = asString(entry.institution) ?? "";
+      const degree = asString(entry.studyType) ?? null;
+      const field = asString(entry.area) ?? null;
+      if (!school && !degree && !field) return null;
+      return {
+        school,
+        degree,
+        field,
+        dateRange: formatDateRange(asString(entry.startDate), asString(entry.endDate)),
+      };
+    })
+    .filter((item): item is ResumeEducationItem => item !== null);
+
+  const firstEdu = educationItems[0];
+  const educationParts = firstEdu
+    ? [firstEdu.degree, firstEdu.field, firstEdu.school].filter((v): v is string => Boolean(v))
+    : [];
+
+  return {
+    summary,
+    skills,
+    education: educationParts.length > 0 ? educationParts.join(" · ") : null,
+    experienceYears: computeExperienceYears(resume.work) ?? null,
+    experience,
+    educationItems,
+  };
+}
+
+/**
+ * Renders a validated JSON Resume as clean plain text for search indexing and
+ * text extraction pipelines.
+ */
+export function formatJsonResumeText(resume: JsonResume): string {
+  const lines: string[] = [];
+  const basics = isPlainObject(resume.basics) ? resume.basics : undefined;
+
+  if (basics) {
+    const header = [asString(basics.name), asString(basics.label)].filter(Boolean).join(" — ");
+    if (header) lines.push(header);
+    const contact = [asString(basics.email), asString(basics.phone), asHttpUrl(basics.url)]
+      .filter(Boolean)
+      .join(" | ");
+    if (contact) lines.push(contact);
+    const summary = asString(basics.summary);
+    if (summary) lines.push("", summary);
+  }
+
+  if (Array.isArray(resume.work) && resume.work.length > 0) {
+    lines.push("", "Experience");
+    for (const entry of resume.work) {
+      const title = [asString(entry.position), asString(entry.name) ?? asString(entry.company)]
+        .filter(Boolean)
+        .join(" at ");
+      const dates = formatDateRange(asString(entry.startDate), asString(entry.endDate));
+      if (title || dates) lines.push([title, dates].filter(Boolean).join(" — "));
+      const entrySummary = asString(entry.summary);
+      if (entrySummary) lines.push(entrySummary);
+      for (const h of asStringArray(entry.highlights)) {
+        lines.push(`- ${h}`);
+      }
+    }
+  }
+
+  if (Array.isArray(resume.education) && resume.education.length > 0) {
+    lines.push("", "Education");
+    for (const entry of resume.education) {
+      const desc = [
+        asString(entry.studyType),
+        asString(entry.area),
+        asString(entry.institution),
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      const dates = formatDateRange(asString(entry.startDate), asString(entry.endDate));
+      if (desc || dates) lines.push([desc, dates].filter(Boolean).join(" — "));
+    }
+  }
+
+  const skills = collectSkills(resume);
+  if (skills.length > 0) {
+    lines.push("", `Skills: ${skills.join(", ")}`);
+  }
+
+  return lines.join("\n").trim();
+}
