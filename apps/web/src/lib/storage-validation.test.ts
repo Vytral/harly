@@ -4,6 +4,7 @@ import { translatorFor } from "@/i18n/translator";
 
 import {
   getResumeFileValidationError,
+  resolveResumeContentType,
   sanitizeFilename,
   createResumeStorageKey,
   maxResumeFileSize,
@@ -40,6 +41,15 @@ describe("getResumeFileValidationError", () => {
       type: "application/json",
     });
     expect(getResumeFileValidationError(file, t)).toBeNull();
+  });
+
+  it("resolves MIME type from extension when File.type is empty", () => {
+    const txt = new File(["Plain text resume"], "resume.txt", { type: "" });
+    const json = new File(['{"basics":{"name":"Ada"}}'], "resume.json", { type: "" });
+    expect(resolveResumeContentType(txt)).toBe("text/plain");
+    expect(resolveResumeContentType(json)).toBe("application/json");
+    expect(getResumeFileValidationError(txt, t)).toBeNull();
+    expect(getResumeFileValidationError(json, t)).toBeNull();
   });
 
   it("rejects unsupported file type", () => {

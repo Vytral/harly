@@ -15,7 +15,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Added
 
-- **Plain text and JSON Resume uploads.** Candidates and recruiters can now upload `.txt` (`text/plain`) and [JSON Resume](https://jsonresume.org/) (`.json`) files alongside PDF, DOC, and DOCX. Job applications and MCP resume intake validate `.json` uploads against the JSON Resume structure, and JSON Resume files are mapped directly into candidate autofill fields and structured profile details (summary, skills, work experience, and education).
+- **Plain text and JSON Resume uploads.** Candidates and recruiters can now upload `.txt` (`text/plain`) and [JSON Resume](https://jsonresume.org/) (`.json`) files alongside PDF, DOC, and DOCX. Uploaded `.json` files are validated against the JSON Resume structure, and JSON Resume files are mapped directly into candidate autofill fields and structured profile details (summary, skills, work experience, and education).
 
 ## [0.6.0] - 2026-12-04
 

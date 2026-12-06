@@ -46,12 +46,12 @@ function asStringArray(value: unknown): string[] {
     .filter((item): item is string => Boolean(item));
 }
 
-function asHttpUrl(value: unknown): string | undefined {
+function asHttpsUrl(value: unknown): string | undefined {
   const str = asString(value);
   if (!str) return undefined;
   try {
     const parsed = new URL(str);
-    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+    if (parsed.protocol === "https:") {
       return parsed.toString();
     }
   } catch {
@@ -118,10 +118,22 @@ function formatDateRange(start?: string, end?: string): string | null {
   return null;
 }
 
-function extractYear(value?: string): number | undefined {
+function parseYearMonth(value: string | undefined, isEnd: boolean): number | undefined {
   if (!value) return undefined;
-  const match = value.match(/\b((?:19|20)\d{2})\b/);
-  return match ? Number(match[1]) : undefined;
+  const fullMatch = value.match(/\b((?:19|20)\d{2})-(\d{1,2})\b/);
+  if (fullMatch) {
+    const year = Number(fullMatch[1]);
+    const month = Number(fullMatch[2]);
+    if (month >= 1 && month <= 12) {
+      return year * 12 + (month - 1) + (isEnd ? 1 : 0);
+    }
+  }
+  const yearMatch = value.match(/\b((?:19|20)\d{2})\b/);
+  if (yearMatch) {
+    const year = Number(yearMatch[1]);
+    return year * 12 + (isEnd ? 12 : 0);
+  }
+  return undefined;
 }
 
 function computeExperienceYears(
@@ -129,20 +141,40 @@ function computeExperienceYears(
   referenceYear = new Date().getFullYear(),
 ): number | undefined {
   if (!work || work.length === 0) return undefined;
-  const starts = work
-    .map((entry) => extractYear(asString(entry.startDate)))
-    .filter((year): year is number => year !== undefined && year >= 1960 && year <= referenceYear);
-  if (starts.length === 0) return undefined;
+  const maxMonth = (referenceYear + 1) * 12;
+  const minMonth = 1960 * 12;
+  const intervals: Array<[number, number]> = [];
 
-  const hasCurrent = work.some((entry) => !asString(entry.endDate));
-  const ends = work
-    .map((entry) => extractYear(asString(entry.endDate)))
-    .filter((year): year is number => year !== undefined && year >= 1960 && year <= referenceYear + 1);
+  for (const entry of work) {
+    const start = parseYearMonth(asString(entry.startDate), false);
+    if (start === undefined || start < minMonth || start > maxMonth) continue;
+    const rawEnd = asString(entry.endDate);
+    const end = rawEnd
+      ? parseYearMonth(rawEnd, true)
+      : referenceYear * 12 + new Date().getMonth() + 1;
+    if (end === undefined || end <= start) continue;
+    intervals.push([start, Math.min(end, maxMonth)]);
+  }
 
-  const earliest = Math.min(...starts);
-  const latest = hasCurrent || ends.length === 0 ? referenceYear : Math.max(...ends);
-  const span = latest - earliest;
-  return span >= 1 && span <= 50 ? span : undefined;
+  if (intervals.length === 0) return undefined;
+  intervals.sort((a, b) => a[0] - b[0]);
+
+  let totalMonths = 0;
+  let [curStart, curEnd] = intervals[0]!;
+  for (let i = 1; i < intervals.length; i++) {
+    const [nextStart, nextEnd] = intervals[i]!;
+    if (nextStart <= curEnd) {
+      curEnd = Math.max(curEnd, nextEnd);
+    } else {
+      totalMonths += curEnd - curStart;
+      curStart = nextStart;
+      curEnd = nextEnd;
+    }
+  }
+  totalMonths += curEnd - curStart;
+
+  const years = Math.round(totalMonths / 12);
+  return years >= 1 && years <= 50 ? years : undefined;
 }
 
 function capString(value: string | undefined, maxLen: number): string | undefined {
@@ -219,7 +251,7 @@ export function jsonResumeToAutofillFields(
 
   for (const profile of profiles) {
     const network = asString(profile.network)?.toLowerCase() ?? "";
-    const url = asHttpUrl(profile.url);
+    const url = asHttpsUrl(profile.url);
     if (!url) continue;
     if (!linkedinUrl && (network.includes("linkedin") || url.includes("linkedin.com"))) {
       linkedinUrl = url;
@@ -230,7 +262,7 @@ export function jsonResumeToAutofillFields(
     }
   }
 
-  const websiteUrl = asHttpUrl(basics?.url) ?? otherProfileUrl;
+  const websiteUrl = asHttpsUrl(basics?.url) ?? otherProfileUrl;
   const skills = collectSkills(resume);
   const firstEdu = Array.isArray(resume.education) ? resume.education[0] : undefined;
   const education = firstEdu
@@ -313,7 +345,7 @@ export function jsonResumeToParsedDetails(resume: JsonResume): ParsedResumeDetai
     ? [firstEdu.degree, firstEdu.field, firstEdu.school].filter((v): v is string => Boolean(v))
     : [];
 
-  return {
+  const details: ParsedResumeDetails = {
     summary,
     skills,
     education: educationParts.length > 0 ? educationParts.join(" · ") : null,
@@ -321,6 +353,24 @@ export function jsonResumeToParsedDetails(resume: JsonResume): ParsedResumeDetai
     experience,
     educationItems,
   };
+
+  const MAX_PARSED_DETAILS_BYTES = 32_768;
+  while (
+    Buffer.byteLength(JSON.stringify(details), "utf8") > MAX_PARSED_DETAILS_BYTES
+  ) {
+    if (details.experience.length > 0) {
+      details.experience.pop();
+    } else if (details.educationItems.length > 0) {
+      details.educationItems.pop();
+    } else if (details.skills.length > 0) {
+      details.skills.pop();
+    } else {
+      details.summary = details.summary ? details.summary.slice(0, 420) : null;
+      break;
+    }
+  }
+
+  return details;
 }
 
 /**
@@ -334,7 +384,7 @@ export function formatJsonResumeText(resume: JsonResume): string {
   if (basics) {
     const header = [asString(basics.name), asString(basics.label)].filter(Boolean).join(" — ");
     if (header) lines.push(header);
-    const contact = [asString(basics.email), asString(basics.phone), asHttpUrl(basics.url)]
+    const contact = [asString(basics.email), asString(basics.phone), asHttpsUrl(basics.url)]
       .filter(Boolean)
       .join(" | ");
     if (contact) lines.push(contact);
@@ -416,6 +466,70 @@ export function formatJsonResumeText(resume: JsonResume): string {
       .filter((item): item is string => Boolean(item));
     if (langs.length > 0) {
       lines.push("", `Languages: ${langs.join(", ")}`);
+    }
+  }
+
+  if (Array.isArray(resume.volunteer) && resume.volunteer.length > 0) {
+    lines.push("", "Volunteer");
+    for (const entry of resume.volunteer) {
+      const title = [asString(entry.position), asString(entry.organization)]
+        .filter(Boolean)
+        .join(" at ");
+      const dates = formatDateRange(asString(entry.startDate), asString(entry.endDate));
+      if (title || dates) lines.push([title, dates].filter(Boolean).join(" — "));
+      const entrySummary = asString(entry.summary);
+      if (entrySummary) lines.push(entrySummary);
+      for (const h of asStringArray(entry.highlights)) {
+        lines.push(`- ${h}`);
+      }
+    }
+  }
+
+  if (Array.isArray(resume.awards) && resume.awards.length > 0) {
+    lines.push("", "Awards");
+    for (const entry of resume.awards) {
+      const award = [asString(entry.title), asString(entry.awarder), asString(entry.date)]
+        .filter(Boolean)
+        .join(" · ");
+      if (award) lines.push(award);
+      const entrySummary = asString(entry.summary);
+      if (entrySummary) lines.push(entrySummary);
+    }
+  }
+
+  if (Array.isArray(resume.publications) && resume.publications.length > 0) {
+    lines.push("", "Publications");
+    for (const entry of resume.publications) {
+      const pub = [asString(entry.name), asString(entry.publisher), asString(entry.releaseDate)]
+        .filter(Boolean)
+        .join(" · ");
+      if (pub) lines.push(pub);
+      const entrySummary = asString(entry.summary);
+      if (entrySummary) lines.push(entrySummary);
+    }
+  }
+
+  if (Array.isArray(resume.interests) && resume.interests.length > 0) {
+    const items = resume.interests
+      .map((entry) => {
+        const name = asString(entry.name);
+        const keywords = asStringArray(entry.keywords);
+        if (name && keywords.length > 0) return `${name} (${keywords.join(", ")})`;
+        return name ?? (keywords.length > 0 ? keywords.join(", ") : undefined);
+      })
+      .filter((item): item is string => Boolean(item));
+    if (items.length > 0) {
+      lines.push("", `Interests: ${items.join(", ")}`);
+    }
+  }
+
+  if (Array.isArray(resume.references) && resume.references.length > 0) {
+    lines.push("", "References");
+    for (const entry of resume.references) {
+      const ref = [asString(entry.name), asString(entry.reference)]
+        .filter(Boolean)
+        .join(": ");
+      if (ref) lines.push(ref);
     }
   }
 

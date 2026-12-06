@@ -175,6 +175,21 @@ const WIDGET = String.raw`(function () {
     "text/plain": 1,
     "application/json": 1
   };
+  var RESUME_EXT = {
+    pdf: "application/pdf",
+    doc: "application/msword",
+    docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    txt: "text/plain",
+    json: "application/json"
+  };
+  function resolveResumeType(file) {
+    if (file.type && ALLOWED_RESUME[file.type]) return file.type;
+    if (!file.type && file.name) {
+      var ext = String(file.name).toLowerCase().split(".").pop();
+      return RESUME_EXT[ext] || "";
+    }
+    return "";
+  }
 
   function render(container, jobs, board) {
     container.innerHTML = "";
@@ -613,21 +628,22 @@ const WIDGET = String.raw`(function () {
 
     function uploadResume(file) {
       if (!file) return Promise.resolve(null);
-      if (!ALLOWED_RESUME[file.type]) {
+      var contentType = resolveResumeType(file);
+      if (!contentType) {
         return Promise.reject(new Error("Unsupported file type"));
       }
       return fetch(api("/api/public/v1/resume/presign"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ filename: file.name, contentType: file.type, contentLength: file.size })
+        body: JSON.stringify({ filename: file.name, contentType: contentType, contentLength: file.size })
       }).then(function (r) { return r.json(); }).then(function (b) {
         var d = b && b.data;
         if (!d || !d.uploadUrl) throw new Error("presign failed");
-        return fetch(d.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type }, body: file })
+        return fetch(d.uploadUrl, { method: "PUT", headers: { "Content-Type": contentType }, body: file })
           .then(function () {
             return {
               resumeUrl: d.fileUrl, resumeKey: d.key, resumeFileName: file.name,
-              resumeFileType: file.type, resumeFileSize: file.size
+              resumeFileType: contentType, resumeFileSize: file.size
             };
           });
       });

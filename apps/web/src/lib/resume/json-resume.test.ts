@@ -139,7 +139,73 @@ describe("json-resume", () => {
     expect(text).toContain("Languages: English (Native)");
   });
 
-  it("caps oversized parsed resume fields before persistence", () => {
+  it("excludes employment gaps and overlapping periods from experienceYears", () => {
+    const gapped = parseJsonResume(
+      JSON.stringify({
+        work: [
+          { name: "First", position: "Dev", startDate: "2011-01", endDate: "2011-12" },
+          { name: "Second", position: "Dev", startDate: "2024-01", endDate: "2024-12" },
+        ],
+      }),
+    );
+    expect(jsonResumeToAutofillFields(gapped!, 2026).experienceYears).toBe(2);
+
+    const overlapping = parseJsonResume(
+      JSON.stringify({
+        work: [
+          { name: "A", position: "Dev", startDate: "2020-01", endDate: "2021-12" },
+          { name: "B", position: "Dev", startDate: "2021-01", endDate: "2022-12" },
+        ],
+      }),
+    );
+    expect(jsonResumeToAutofillFields(overlapping!, 2026).experienceYears).toBe(3);
+  });
+
+  it("drops non-HTTPS links from autofill fields", () => {
+    const parsed = parseJsonResume(
+      JSON.stringify({
+        basics: {
+          name: "Ada Lovelace",
+          url: "http://ada.example.com",
+          profiles: [
+            { network: "LinkedIn", url: "http://linkedin.com/in/ada" },
+            { network: "GitHub", url: "https://github.com/ada" },
+          ],
+        },
+      }),
+    );
+    const autofill = jsonResumeToAutofillFields(parsed!);
+    expect(autofill.linkedinUrl).toBeUndefined();
+    expect(autofill.websiteUrl).toBeUndefined();
+    expect(autofill.githubUrl).toBe("https://github.com/ada");
+  });
+
+  it("preserves publications and other accepted sections in extracted text", () => {
+    const pubOnly = parseJsonResume(
+      JSON.stringify({
+        publications: [
+          {
+            name: "Notes on the Analytical Engine",
+            publisher: "Scientific Memoirs",
+            releaseDate: "1843",
+            summary: "First published computer algorithm.",
+          },
+        ],
+        volunteer: [{ organization: "STEM Guild", position: "Mentor", startDate: "2020" }],
+        awards: [{ title: "Distinguished Paper", awarder: "ACM", date: "2024" }],
+        interests: [{ name: "Compilers", keywords: ["WASM"] }],
+        references: [{ name: "Charles Babbage", reference: "Exceptional engineer." }],
+      }),
+    );
+    const text = formatJsonResumeText(pubOnly!);
+    expect(text).toContain("Notes on the Analytical Engine");
+    expect(text).toContain("Mentor at STEM Guild");
+    expect(text).toContain("Distinguished Paper");
+    expect(text).toContain("Interests: Compilers (WASM)");
+    expect(text).toContain("Charles Babbage: Exceptional engineer.");
+  });
+
+  it("caps oversized parsed resume fields and total payload size before persistence", () => {
     const oversized = {
       basics: { summary: "x".repeat(5000) },
       work: Array.from({ length: 40 }, (_, i) => ({
@@ -151,9 +217,8 @@ describe("json-resume", () => {
     const parsed = parseJsonResume(JSON.stringify(oversized));
     const details = jsonResumeToParsedDetails(parsed!);
     expect(details.summary!.length).toBeLessThanOrEqual(1000);
-    expect(details.experience).toHaveLength(25);
-    expect(details.experience[0]!.bullets).toHaveLength(15);
-    expect(details.experience[0]!.bullets[0]!.length).toBeLessThanOrEqual(300);
+    expect(details.experience.length).toBeLessThanOrEqual(25);
+    expect(Buffer.byteLength(JSON.stringify(details), "utf8")).toBeLessThanOrEqual(32_768);
   });
 
   it("rejects non-resume JSON, arrays, malformed JSON, and binary buffers", () => {

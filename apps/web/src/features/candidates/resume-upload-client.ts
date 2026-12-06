@@ -5,6 +5,8 @@
  * with `attachCandidateFile`.
  */
 
+import { resolveResumeContentType } from "@/lib/storage-validation";
+
 export type UploadedResume = {
   fileName: string;
   fileUrl: string;
@@ -39,12 +41,13 @@ async function sha256(file: File) {
 }
 
 export async function uploadCandidateResume(file: File): Promise<UploadedResume> {
+  const contentType = resolveResumeContentType(file) ?? file.type;
   const presign = await fetch("/api/applications/resume/presign", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       filename: file.name,
-      contentType: file.type,
+      contentType,
       contentLength: file.size,
     }),
   });
@@ -53,7 +56,7 @@ export async function uploadCandidateResume(file: File): Promise<UploadedResume>
 
   const upload = await fetch(payload.uploadUrl, {
     method: "PUT",
-    headers: { "Content-Type": file.type },
+    headers: { "Content-Type": contentType },
     body: file,
   });
   if (!upload.ok) throw new ResumeUploadError("upload");
@@ -61,7 +64,7 @@ export async function uploadCandidateResume(file: File): Promise<UploadedResume>
   return {
     fileName: file.name,
     fileUrl: payload.fileUrl,
-    fileType: file.type,
+    fileType: contentType,
     fileSize: file.size,
     contentHash: await sha256(file),
   };

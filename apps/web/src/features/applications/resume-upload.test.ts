@@ -119,6 +119,19 @@ describe("verifyResumeUpload", () => {
         fileType: "text/plain",
         fileSize: bytes.byteLength,
       });
+
+      // Portal submissions pass only the storage key without fileName.
+      await expect(
+        verifyResumeUpload({
+          workspaceId: "workspace_1",
+          key: "workspaces/workspace_1/resumes/upload/cv.txt",
+          fileType: "text/plain",
+          fileSize: bytes.byteLength,
+        }),
+      ).resolves.toMatchObject({
+        fileType: "text/plain",
+        fileName: "cv.txt",
+      });
     });
 
     it("rejects binary bytes renamed to .txt", async () => {
@@ -177,6 +190,19 @@ describe("verifyResumeUpload", () => {
       ).resolves.toMatchObject({
         fileType: "text/plain",
         fileSize: bytes.byteLength,
+      });
+
+      // Portal submissions pass only the storage key without fileName.
+      await expect(
+        verifyResumeUpload({
+          workspaceId: "workspace_1",
+          key: "workspaces/workspace_1/resumes/upload/cv.txt",
+          fileType: "text/plain",
+          fileSize: bytes.byteLength,
+        }),
+      ).resolves.toMatchObject({
+        fileType: "text/plain",
+        fileName: "cv.txt",
       });
     });
 

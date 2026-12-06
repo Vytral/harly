@@ -25,6 +25,7 @@ import {
   type CandidateExperienceEntry,
 } from "@harly/db";
 import { getWorkspaceAiConfig } from "@/lib/ai/config";
+import { verifyResumeUpload } from "@/features/applications/resume-upload";
 import { isAiAnonymizationBlockedError } from "@/lib/ai/candidate-context";
 import {
   composerAttachmentsSchema,
@@ -1303,6 +1304,17 @@ export async function attachCandidateFile(input: {
 
     const key = resumeKeyFromUrl(parsed.data.fileUrl);
     if (!key || !isWorkspaceStorageKey(workspace.id, key, "resumes")) {
+      return { success: false, error: t("fileUploadInvalid") };
+    }
+
+    const verified = await verifyResumeUpload({
+      workspaceId: workspace.id,
+      key,
+      fileName: parsed.data.fileName,
+      fileType: parsed.data.fileType,
+      fileSize: parsed.data.fileSize,
+    });
+    if (!verified) {
       return { success: false, error: t("fileUploadInvalid") };
     }
 

@@ -10,8 +10,8 @@ import { HONEYPOT_FIELD } from "@/lib/honeypot";
 import { cn } from "@/lib/utils";
 import { applyToJobAction } from "@/features/portal/actions";
 import {
-  allowedResumeContentTypes,
   maxResumeFileSize,
+  resolveResumeContentType,
 } from "@/lib/storage-validation";
 
 type Question = {
@@ -64,6 +64,12 @@ export function JobApplyForm({
       return null;
     }
 
+    const contentType = resolveResumeContentType(file);
+    if (!contentType) {
+      toast.error(t("invalidResumeType"));
+      return null;
+    }
+
     setUploading(true);
     try {
       // Get presigned URL
@@ -72,7 +78,7 @@ export function JobApplyForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           filename: file.name,
-          contentType: file.type,
+          contentType,
           contentLength: file.size,
         }),
       });
@@ -87,7 +93,7 @@ export function JobApplyForm({
       // Upload file
       const uploadRes = await fetch(uploadUrl, {
         method: "PUT",
-        headers: { "Content-Type": file.type },
+        headers: { "Content-Type": contentType },
         body: file,
       });
 
@@ -107,11 +113,7 @@ export function JobApplyForm({
   }
 
   function validateResumeFile(file: File): string | null {
-    if (
-      !allowedResumeContentTypes.includes(
-        file.type as (typeof allowedResumeContentTypes)[number],
-      )
-    ) {
+    if (!resolveResumeContentType(file)) {
       return t("invalidResumeType");
     }
     if (file.size > maxResumeFileSize) {
