@@ -351,5 +351,46 @@ export function formatJsonResumeText(resume: JsonResume): string {
     lines.push("", `Skills: ${skills.join(", ")}`);
   }
 
+  if (Array.isArray(resume.projects) && resume.projects.length > 0) {
+    lines.push("", "Projects");
+    for (const entry of resume.projects) {
+      const roles = asStringArray(entry.roles).join(", ");
+      const title = [asString(entry.name), roles ? `(${roles})` : undefined]
+        .filter(Boolean)
+        .join(" ");
+      const dates = formatDateRange(asString(entry.startDate), asString(entry.endDate));
+      if (title || dates) lines.push([title, dates].filter(Boolean).join(" — "));
+      const desc = asString(entry.description);
+      if (desc) lines.push(desc);
+      for (const h of asStringArray(entry.highlights)) {
+        lines.push(`- ${h}`);
+      }
+    }
+  }
+
+  if (Array.isArray(resume.certificates) && resume.certificates.length > 0) {
+    lines.push("", "Certificates");
+    for (const entry of resume.certificates) {
+      const cert = [asString(entry.name), asString(entry.issuer), asString(entry.date)]
+        .filter(Boolean)
+        .join(" · ");
+      if (cert) lines.push(cert);
+    }
+  }
+
+  if (Array.isArray(resume.languages) && resume.languages.length > 0) {
+    const langs = resume.languages
+      .map((entry) => {
+        const lang = asString(entry.language);
+        const fluency = asString(entry.fluency);
+        if (!lang) return undefined;
+        return fluency ? `${lang} (${fluency})` : lang;
+      })
+      .filter((item): item is string => Boolean(item));
+    if (langs.length > 0) {
+      lines.push("", `Languages: ${langs.join(", ")}`);
+    }
+  }
+
   return lines.join("\n").trim();
 }

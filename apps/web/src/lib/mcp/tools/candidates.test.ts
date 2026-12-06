@@ -18,7 +18,7 @@ import {
   resolveStageRef,
   summarizeConsent,
 } from "./candidates/helpers";
-import { decodeBase64Resume, resumeTypeForFileName, sniffResumeType, resumeInputSchema } from "./candidates/resume-input";
+import { decodeBase64Resume, prepareResume, resumeTypeForFileName, sniffResumeType, resumeInputSchema } from "./candidates/resume-input";
 
 const byName = (name: string) => candidatesTools.find((tool) => tool.name === name)!;
 
@@ -119,6 +119,12 @@ describe("resume intake", () => {
     expect(sniffResumeType(Buffer.from("hello world"))).toBe("text/plain");
     expect(sniffResumeType(Buffer.from('{"basics":{"name":"Ada"}}'))).toBe("application/json");
     expect(sniffResumeType(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00]))).toBeNull();
+  });
+
+  it("keeps JSON-formatted .txt uploads as text/plain in prepareResume", async () => {
+    const base64 = Buffer.from('{"basics":{"name":"Ada Lovelace"}}', "utf8").toString("base64");
+    const prepared = await prepareResume({ fileName: "cv.txt", base64 });
+    expect(prepared.fileType).toBe("text/plain");
   });
 
   it("decodes base64 including data URLs and rejects garbage", () => {

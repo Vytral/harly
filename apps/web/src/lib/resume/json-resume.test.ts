@@ -55,6 +55,22 @@ const SAMPLE_JSON_RESUME = {
     { name: "Languages", keywords: ["TypeScript", "Rust", "SQL"] },
     { name: "Infrastructure", keywords: ["PostgreSQL", "Docker"] },
   ],
+  projects: [
+    {
+      name: "Query Engine",
+      roles: ["Lead"],
+      startDate: "2023-01",
+      endDate: "2024-06",
+      description: "Open-source SQL planner.",
+      highlights: ["Added cost-based join reordering"],
+    },
+  ],
+  certificates: [
+    { name: "Systems Architecture", issuer: "BCS", date: "2022-05" },
+  ],
+  languages: [
+    { language: "English", fluency: "Native" },
+  ],
 };
 
 describe("json-resume", () => {
@@ -118,6 +134,9 @@ describe("json-resume", () => {
     expect(text).toContain("Ada Lovelace — Principal Systems Engineer");
     expect(text).toContain("Staff Engineer at Analytical Engines Ltd");
     expect(text).toContain("Skills: TypeScript, Rust, SQL, PostgreSQL, Docker");
+    expect(text).toContain("Query Engine (Lead)");
+    expect(text).toContain("Systems Architecture · BCS · 2022-05");
+    expect(text).toContain("Languages: English (Native)");
   });
 
   it("rejects non-resume JSON, arrays, malformed JSON, and binary buffers", () => {

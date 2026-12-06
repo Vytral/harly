@@ -44,7 +44,7 @@ export const resumeInputSchema = z
       .trim()
       .min(1)
       .max(255)
-      .describe("File name with extension (.pdf, .doc or .docx), e.g. 'Ana-Lopez-CV.pdf'. The extension decides the expected format."),
+      .describe("File name with extension (.pdf, .doc, .docx, .txt or .json), e.g. 'Ana-Lopez-CV.pdf'. The extension decides the expected format."),
     url: z
       .string()
       .trim()
@@ -184,9 +184,12 @@ export type PreparedResume = {
 export async function prepareResume(input: ResumeInput): Promise<PreparedResume> {
   const expected = resumeTypeForFileName(input.fileName);
   const buffer = input.base64 ? decodeBase64Resume(input.base64) : await downloadResume(input.url!);
-  const detected = sniffResumeType(buffer);
+  let detected = sniffResumeType(buffer);
+  if (expected === "text/plain" && detected === "application/json") {
+    detected = "text/plain";
+  }
   if (!detected) {
-    throw new McpToolError("The file is not a valid PDF, DOC or DOCX document.", "invalid_input");
+    throw new McpToolError("The file is not a valid PDF, DOC, DOCX, TXT or JSON Resume document.", "invalid_input");
   }
   if (detected !== expected) {
     throw new McpToolError(
