@@ -123,11 +123,8 @@ export async function verifyResumeUpload(input: {
   }
 
   let detectedType = detectResumeContentType(bytes);
-  if (
-    detectedType === "application/json" &&
-    input.fileName &&
-    extensionFor(input.fileName) === "txt"
-  ) {
+  const fileName = input.fileName?.trim() || input.key.split("/").pop() || "resume";
+  if (detectedType === "application/json" && extensionFor(fileName) === "txt") {
     detectedType = "text/plain";
   }
   if (!detectedType || !allowedResumeContentTypes.includes(detectedType)) {
@@ -137,7 +134,6 @@ export async function verifyResumeUpload(input: {
     return null;
   }
 
-  const fileName = input.fileName?.trim() || input.key.split("/").pop() || "resume";
   if (!extensionMatches(fileName, detectedType)) {
     return null;
   }

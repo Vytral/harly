@@ -139,6 +139,23 @@ describe("json-resume", () => {
     expect(text).toContain("Languages: English (Native)");
   });
 
+  it("caps oversized parsed resume fields before persistence", () => {
+    const oversized = {
+      basics: { summary: "x".repeat(5000) },
+      work: Array.from({ length: 40 }, (_, i) => ({
+        name: `Company ${i}`,
+        position: "Engineer",
+        highlights: Array.from({ length: 30 }, () => "b".repeat(1000)),
+      })),
+    };
+    const parsed = parseJsonResume(JSON.stringify(oversized));
+    const details = jsonResumeToParsedDetails(parsed!);
+    expect(details.summary!.length).toBeLessThanOrEqual(1000);
+    expect(details.experience).toHaveLength(25);
+    expect(details.experience[0]!.bullets).toHaveLength(15);
+    expect(details.experience[0]!.bullets[0]!.length).toBeLessThanOrEqual(300);
+  });
+
   it("rejects non-resume JSON, arrays, malformed JSON, and binary buffers", () => {
     expect(parseJsonResume(JSON.stringify({ name: "not-a-resume" }))).toBeNull();
     expect(parseJsonResume(JSON.stringify([{ basics: { name: "Ada" } }]))).toBeNull();

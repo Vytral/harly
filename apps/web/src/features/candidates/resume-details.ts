@@ -2,7 +2,7 @@ import "server-only";
 
 import type { ResumeEducationItem, ResumeExperienceItem } from "@harly/db";
 import { redactText } from "@/features/candidates/anonymize";
-import { getWorkspaceAiConfig } from "@/lib/ai/config";
+import { getWorkspaceAiConfig, loadResumeAnonymization } from "@/lib/ai/config";
 import { parseResumeStructured } from "@/lib/ai/surfaces/parse-resume";
 import { extractResumeAutofillFields } from "@/features/applications/resume-autofill";
 import { extractResumeText } from "@/lib/resume/extract-text";
@@ -83,8 +83,7 @@ export async function parseCandidateFileDetails(input: {
     const jsonResume = parseJsonResume(buffer);
     if (jsonResume) {
       const details = jsonResumeToParsedDetails(jsonResume);
-      const aiConfig = await getWorkspaceAiConfig(input.workspaceId);
-      if (aiConfig?.resumeAnonymization === true) {
+      if (await loadResumeAnonymization(input.workspaceId)) {
         const fullName = [input.identity.firstName, input.identity.lastName]
           .filter(Boolean)
           .join(" ");
@@ -103,14 +102,14 @@ export async function parseCandidateFileDetails(input: {
           experience: details.experience.map((item) => ({
             company: redactText(item.company, identity) ?? "",
             title: redactText(item.title, identity) ?? "",
-            dateRange: item.dateRange,
+            dateRange: redact(item.dateRange),
             bullets: item.bullets.map((bullet) => redactText(bullet, identity) ?? ""),
           })),
           educationItems: details.educationItems.map((item) => ({
             school: redactText(item.school, identity) ?? "",
             degree: redact(item.degree),
             field: redact(item.field),
-            dateRange: item.dateRange,
+            dateRange: redact(item.dateRange),
           })),
         };
       }

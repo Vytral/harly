@@ -145,17 +145,31 @@ function computeExperienceYears(
   return span >= 1 && span <= 50 ? span : undefined;
 }
 
+function capString(value: string | undefined, maxLen: number): string | undefined {
+  if (!value) return undefined;
+  return value.length > maxLen ? `${value.slice(0, maxLen - 1).trimEnd()}…` : value;
+}
+
+const MAX_SUMMARY_CHARS = 1000;
+const MAX_FIELD_CHARS = 200;
+const MAX_BULLET_CHARS = 300;
+const MAX_SKILL_CHARS = 80;
+const MAX_EXPERIENCE_ITEMS = 25;
+const MAX_EDUCATION_ITEMS = 15;
+const MAX_BULLETS_PER_ITEM = 15;
+
 function collectSkills(resume: JsonResume): string[] {
   if (!Array.isArray(resume.skills)) return [];
   const result: string[] = [];
   const seen = new Set<string>();
 
   const add = (label: string | undefined) => {
-    if (!label) return;
-    const key = label.toLowerCase();
+    const capped = capString(label, MAX_SKILL_CHARS);
+    if (!capped) return;
+    const key = capped.toLowerCase();
     if (seen.has(key)) return;
     seen.add(key);
-    result.push(label);
+    result.push(capped);
   };
 
   for (const entry of resume.skills) {
@@ -244,21 +258,29 @@ export function jsonResumeToAutofillFields(
  */
 export function jsonResumeToParsedDetails(resume: JsonResume): ParsedResumeDetails {
   const basics = isPlainObject(resume.basics) ? resume.basics : undefined;
-  const summary = asString(basics?.summary) ?? null;
+  const summary = capString(asString(basics?.summary), MAX_SUMMARY_CHARS) ?? null;
   const skills = collectSkills(resume);
 
   const experience: ResumeExperienceItem[] = (Array.isArray(resume.work) ? resume.work : [])
+    .slice(0, MAX_EXPERIENCE_ITEMS)
     .map((entry): ResumeExperienceItem | null => {
-      const company = asString(entry.name) ?? asString(entry.company) ?? "";
-      const title = asString(entry.position) ?? "";
+      const company = capString(asString(entry.name) ?? asString(entry.company), MAX_FIELD_CHARS) ?? "";
+      const title = capString(asString(entry.position), MAX_FIELD_CHARS) ?? "";
       if (!company && !title) return null;
-      const highlights = asStringArray(entry.highlights);
-      const entrySummary = asString(entry.summary);
+      const highlights = asStringArray(entry.highlights)
+        .slice(0, MAX_BULLETS_PER_ITEM)
+        .map((b) => capString(b, MAX_BULLET_CHARS)!)
+        .filter(Boolean);
+      const entrySummary = capString(asString(entry.summary), MAX_BULLET_CHARS);
       const bullets = highlights.length > 0 ? highlights : entrySummary ? [entrySummary] : [];
       return {
         company,
         title,
-        dateRange: formatDateRange(asString(entry.startDate), asString(entry.endDate)),
+        dateRange:
+          capString(
+            formatDateRange(asString(entry.startDate), asString(entry.endDate)) ?? undefined,
+            MAX_FIELD_CHARS,
+          ) ?? null,
         bullets,
       };
     })
@@ -267,16 +289,21 @@ export function jsonResumeToParsedDetails(resume: JsonResume): ParsedResumeDetai
   const educationItems: ResumeEducationItem[] = (
     Array.isArray(resume.education) ? resume.education : []
   )
+    .slice(0, MAX_EDUCATION_ITEMS)
     .map((entry): ResumeEducationItem | null => {
-      const school = asString(entry.institution) ?? "";
-      const degree = asString(entry.studyType) ?? null;
-      const field = asString(entry.area) ?? null;
+      const school = capString(asString(entry.institution), MAX_FIELD_CHARS) ?? "";
+      const degree = capString(asString(entry.studyType), MAX_FIELD_CHARS) ?? null;
+      const field = capString(asString(entry.area), MAX_FIELD_CHARS) ?? null;
       if (!school && !degree && !field) return null;
       return {
         school,
         degree,
         field,
-        dateRange: formatDateRange(asString(entry.startDate), asString(entry.endDate)),
+        dateRange:
+          capString(
+            formatDateRange(asString(entry.startDate), asString(entry.endDate)) ?? undefined,
+            MAX_FIELD_CHARS,
+          ) ?? null,
       };
     })
     .filter((item): item is ResumeEducationItem => item !== null);
