@@ -345,32 +345,48 @@ export function jsonResumeToParsedDetails(resume: JsonResume): ParsedResumeDetai
     ? [firstEdu.degree, firstEdu.field, firstEdu.school].filter((v): v is string => Boolean(v))
     : [];
 
-  const details: ParsedResumeDetails = {
+  return capParsedResumeDetails({
     summary,
     skills,
     education: educationParts.length > 0 ? educationParts.join(" · ") : null,
     experienceYears: computeExperienceYears(resume.work) ?? null,
     experience,
     educationItems,
+  });
+}
+
+export const MAX_PARSED_DETAILS_BYTES = 32_768;
+
+/**
+ * Bounds the serialized size of parsed candidate details so Postgres text/jsonb
+ * columns cannot be bloated by large inputs or post-redaction expansion.
+ */
+export function capParsedResumeDetails(
+  details: ParsedResumeDetails,
+): ParsedResumeDetails {
+  const result: ParsedResumeDetails = {
+    ...details,
+    skills: [...details.skills],
+    experience: [...details.experience],
+    educationItems: [...details.educationItems],
   };
 
-  const MAX_PARSED_DETAILS_BYTES = 32_768;
   while (
-    Buffer.byteLength(JSON.stringify(details), "utf8") > MAX_PARSED_DETAILS_BYTES
+    Buffer.byteLength(JSON.stringify(result), "utf8") > MAX_PARSED_DETAILS_BYTES
   ) {
-    if (details.experience.length > 0) {
-      details.experience.pop();
-    } else if (details.educationItems.length > 0) {
-      details.educationItems.pop();
-    } else if (details.skills.length > 0) {
-      details.skills.pop();
+    if (result.experience.length > 0) {
+      result.experience.pop();
+    } else if (result.educationItems.length > 0) {
+      result.educationItems.pop();
+    } else if (result.skills.length > 0) {
+      result.skills.pop();
     } else {
-      details.summary = details.summary ? details.summary.slice(0, 420) : null;
+      result.summary = result.summary ? result.summary.slice(0, 420) : null;
       break;
     }
   }
 
-  return details;
+  return result;
 }
 
 /**

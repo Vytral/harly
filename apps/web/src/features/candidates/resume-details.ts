@@ -7,6 +7,7 @@ import { parseResumeStructured } from "@/lib/ai/surfaces/parse-resume";
 import { extractResumeAutofillFields } from "@/features/applications/resume-autofill";
 import { extractResumeText } from "@/lib/resume/extract-text";
 import {
+  capParsedResumeDetails,
   jsonResumeToParsedDetails,
   parseJsonResume,
 } from "@/lib/resume/json-resume";
@@ -94,7 +95,7 @@ export async function parseCandidateFileDetails(input: {
         };
         const redact = (value: string | null) =>
           value ? (redactText(value, identity) ?? null) : null;
-        return {
+        return capParsedResumeDetails({
           summary: redact(details.summary),
           skills: details.skills.map((skill) => redactText(skill, identity) ?? ""),
           education: redact(details.education),
@@ -111,7 +112,7 @@ export async function parseCandidateFileDetails(input: {
             field: redact(item.field),
             dateRange: redact(item.dateRange),
           })),
-        };
+        });
       }
       return details;
     }
