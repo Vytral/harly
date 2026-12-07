@@ -1,8 +1,8 @@
 # Build context: the repository root.
-FROM ghcr.io/vytral/harly:0.6.0@sha256:83005a1d1d3d73078892579a3c239c1e5792605155308fd37adcb67475e22bd2
+FROM ghcr.io/vytral/harly:0.6.1@sha256:93154723d9061f680920cdcf2d53e6ea5e2927bdec628eb9e6a52566220a7c59
 
 COPY --chown=node:node deploy/cloudflare-managed/supervisor.mjs /app/supervisor.mjs
 
-ENV STORAGE_PROVIDER=s3 HARLY_VERSION=0.6.0
+ENV STORAGE_PROVIDER=s3 HARLY_VERSION=0.6.1
 ENTRYPOINT ["node", "/app/supervisor.mjs"]
 CMD []
