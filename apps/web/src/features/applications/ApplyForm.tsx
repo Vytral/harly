@@ -43,6 +43,7 @@ import { cn, formatFileSize, randomId } from "@/lib/utils";
 import {
   getImageFileValidationError,
   getResumeFileValidationError,
+  resolveResumeContentType,
 } from "@/lib/storage-validation";
 import {
   parseStoragePresignResponse,
@@ -1167,6 +1168,7 @@ export function ApplyForm({
   }
 
   async function uploadResume(file: File) {
+    const contentType = resolveResumeContentType(file) ?? file.type;
     const presignResponse = await fetch(
       presignUrl("/api/public/v1/resume/presign"),
       {
@@ -1174,7 +1176,7 @@ export function ApplyForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           filename: file.name,
-          contentType: file.type,
+          contentType,
           contentLength: file.size,
         }),
       },
@@ -1190,7 +1192,7 @@ export function ApplyForm({
 
     const uploadResponse = await fetch(presignPayload.uploadUrl, {
       method: "PUT",
-      headers: { "Content-Type": file.type },
+      headers: { "Content-Type": contentType },
       body: file,
     });
 
@@ -1201,7 +1203,7 @@ export function ApplyForm({
     return {
       ...presignPayload,
       fileName: file.name,
-      fileType: file.type,
+      fileType: contentType,
       fileSize: file.size,
     };
   }
@@ -1889,7 +1891,7 @@ export function ApplyForm({
       <input
         id="resumeFile"
         type="file"
-        accept=".pdf,.doc,.docx"
+        accept=".pdf,.doc,.docx,.txt,.json"
         className="sr-only"
         onChange={(event) => {
           void handleResumeChange(event.target.files?.[0] ?? null);

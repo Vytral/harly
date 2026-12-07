@@ -90,7 +90,7 @@ export type WorkspaceAiConfig = AiModelConfig & {
   resumeAnonymization: boolean;
 };
 
-async function loadResumeAnonymization(workspaceId: string): Promise<boolean> {
+export async function loadResumeAnonymization(workspaceId: string): Promise<boolean> {
   const [row] = await db
     .select({ aiResumeAnonymization: workspaceSettings.aiResumeAnonymization })
     .from(workspaceSettings)

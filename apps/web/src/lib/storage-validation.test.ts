@@ -4,6 +4,7 @@ import { translatorFor } from "@/i18n/translator";
 
 import {
   getResumeFileValidationError,
+  resolveResumeContentType,
   sanitizeFilename,
   createResumeStorageKey,
   maxResumeFileSize,
@@ -30,10 +31,31 @@ describe("getResumeFileValidationError", () => {
     expect(getResumeFileValidationError(file, t)).toBeNull();
   });
 
+  it("returns null for valid TXT", () => {
+    const file = new File(["Plain text resume"], "resume.txt", { type: "text/plain" });
+    expect(getResumeFileValidationError(file, t)).toBeNull();
+  });
+
+  it("returns null for valid JSON", () => {
+    const file = new File(['{"basics":{"name":"Ada"}}'], "resume.json", {
+      type: "application/json",
+    });
+    expect(getResumeFileValidationError(file, t)).toBeNull();
+  });
+
+  it("resolves MIME type from extension when File.type is empty", () => {
+    const txt = new File(["Plain text resume"], "resume.txt", { type: "" });
+    const json = new File(['{"basics":{"name":"Ada"}}'], "resume.json", { type: "" });
+    expect(resolveResumeContentType(txt)).toBe("text/plain");
+    expect(resolveResumeContentType(json)).toBe("application/json");
+    expect(getResumeFileValidationError(txt, t)).toBeNull();
+    expect(getResumeFileValidationError(json, t)).toBeNull();
+  });
+
   it("rejects unsupported file type", () => {
     const file = new File(["test"], "resume.png", { type: "image/png" });
     const error = getResumeFileValidationError(file, t);
-    expect(error).toContain("PDF, DOC, or DOCX");
+    expect(error).toContain("PDF, DOC, DOCX, TXT, or JSON");
   });
 
   it("rejects empty file", () => {

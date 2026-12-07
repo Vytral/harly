@@ -821,7 +821,7 @@ const candidatesCreate = defineMcpTool({
   name: "candidates_create",
   title: "Create candidate",
   description:
-    "Add a candidate by hand. Requires first name, last name and a unique email (a candidate with that email must not exist yet; otherwise the error names the existing id). Optionally: phone, address, headline, profile links, tags, a resume (base64 or https URL; PDF/DOC/DOCX up to 10 MB, parsed automatically), and a jobId to apply them to that open job at its first stage. Returns the new candidate id, the application id when requested and what happened to the resume and tags. Use candidates_apply_to_job later to add them to a job, or candidates_pool_add to keep them for the future.",
+    "Add a candidate by hand. Requires first name, last name and a unique email (a candidate with that email must not exist yet; otherwise the error names the existing id). Optionally: phone, address, headline, profile links, tags, a resume (base64 or https URL; PDF/DOC/DOCX/TXT/JSON Resume up to 10 MB, parsed automatically), and a jobId to apply them to that open job at its first stage. Returns the new candidate id, the application id when requested and what happened to the resume and tags. Use candidates_apply_to_job later to add them to a job, or candidates_pool_add to keep them for the future.",
   group: "candidates",
   scope: "candidates:write",
   permission: operationPermission("candidate.create"),
@@ -980,7 +980,7 @@ const candidatesAttachResume = defineMcpTool({
   name: "candidates_attach_resume",
   title: "Attach resume to candidate",
   description:
-    "Upload a resume or CV to an existing candidate from base64 bytes or a public https URL. Accepts PDF, DOC and DOCX up to 10 MB; the content is checked against the file name, stored in the workspace, and parsed (summary, skills, experience) like a browser upload. Uploading the exact same file twice returns the existing one. Read it back with candidates_get_resume.",
+    "Upload a resume or CV to an existing candidate from base64 bytes or a public https URL. Accepts PDF, DOC, DOCX, TXT and JSON Resume up to 10 MB; the content is checked against the file name, stored in the workspace, and parsed (summary, skills, experience) like a browser upload. Uploading the exact same file twice returns the existing one. Read it back with candidates_get_resume.",
   group: "candidates",
   scope: "candidates:write",
   permission: "candidates:edit",

@@ -11,7 +11,10 @@ import type {
 } from "@harly/db";
 
 import { attachCandidateFile } from "@/features/candidates/actions";
-import { getResumeFileValidationError } from "@/lib/storage-validation";
+import {
+  getResumeFileValidationError,
+  resolveResumeContentType,
+} from "@/lib/storage-validation";
 import { formatFileSize } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -94,12 +97,13 @@ async function sha256(file: File) {
 }
 
 async function uploadFile(file: File, t: ReturnType<typeof useTranslations>) {
+  const contentType = resolveResumeContentType(file) ?? file.type;
   const presignResponse = await fetch("/api/applications/resume/presign", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       filename: file.name,
-      contentType: file.type,
+      contentType,
       contentLength: file.size,
     }),
   });
@@ -111,7 +115,7 @@ async function uploadFile(file: File, t: ReturnType<typeof useTranslations>) {
 
   const uploadResponse = await fetch(payload.uploadUrl, {
     method: "PUT",
-    headers: { "Content-Type": file.type },
+    headers: { "Content-Type": contentType },
     body: file,
   });
 
@@ -296,7 +300,7 @@ export function CandidateFileUpload({
           workspaceId,
           fileName: file.name,
           fileUrl: uploaded.fileUrl,
-          fileType: file.type,
+          fileType: resolveResumeContentType(file) ?? file.type,
           fileSize: file.size,
           contentHash,
         });
@@ -348,7 +352,7 @@ export function CandidateFileUpload({
       <input
         ref={inputRef}
         type="file"
-        accept=".pdf,.doc,.docx"
+        accept=".pdf,.doc,.docx,.txt,.json"
         className="sr-only"
         onChange={(event) => handleFile(event.target.files?.[0] ?? null)}
       />

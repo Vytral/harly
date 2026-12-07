@@ -1,6 +1,7 @@
 import "server-only";
 
 import { assessTextLegibility } from "@/lib/evaluation/parsing/document";
+import { formatJsonResumeText, parseJsonResume } from "@/lib/resume/json-resume";
 import { assertSafeZip, ZipLimitError } from "@/lib/resume/zip-guard";
 import { truncateAtLine, truncationDiagnostic } from "@/lib/resume/truncate";
 
@@ -21,7 +22,7 @@ export const MAX_PDF_PAGES = 40;
 /** Extracted text above this is cut at a line boundary (and reported). */
 export const MAX_EXTRACTED_CHARS = 200_000;
 
-export type ResumeFileKind = "pdf" | "docx" | "doc" | "rtf" | "txt" | "unknown";
+export type ResumeFileKind = "pdf" | "docx" | "doc" | "rtf" | "txt" | "json" | "unknown";
 
 type ExtractTextInput = {
   buffer: Buffer;
@@ -37,6 +38,7 @@ const MIME_KIND: Record<string, ResumeFileKind> = {
   "application/rtf": "rtf",
   "text/rtf": "rtf",
   "text/plain": "txt",
+  "application/json": "json",
 };
 
 const EXT_KIND: Record<string, ResumeFileKind> = {
@@ -46,6 +48,7 @@ const EXT_KIND: Record<string, ResumeFileKind> = {
   rtf: "rtf",
   txt: "txt",
   md: "txt",
+  json: "json",
 };
 
 export function detectResumeFileKind(input: {
@@ -122,9 +125,12 @@ export function sniffResumeFileKind(buffer: Buffer): ResumeFileKind {
   if (buffer.subarray(0, 8).toString("latin1").startsWith("{\\rtf")) {
     return "rtf";
   }
-  // Text: no NUL bytes in the first 8 KB.
+  // Text / JSON Resume: no NUL bytes in the first 8 KB.
   const sample = buffer.subarray(0, 8192);
   if (sample.length > 0 && !sample.includes(0)) {
+    if (parseJsonResume(buffer)) {
+      return "json";
+    }
     return "txt";
   }
   return "unknown";
@@ -242,6 +248,15 @@ export async function extractResumeText(input: ExtractTextInput): Promise<Extrac
       case "rtf":
         raw = rtfToPlainText(capRaw(input.buffer.toString("utf8")));
         break;
+      case "json": {
+        const parsed = parseJsonResume(input.buffer);
+        raw = normalizeWhitespace(
+          stripControlChars(
+            capRaw(parsed ? formatJsonResumeText(parsed) : input.buffer.toString("utf8")),
+          ),
+        );
+        break;
+      }
       default:
         raw = normalizeWhitespace(stripControlChars(capRaw(input.buffer.toString("utf8"))));
     }

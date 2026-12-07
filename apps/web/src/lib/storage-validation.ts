@@ -9,6 +9,8 @@ export const allowedResumeContentTypes = [
   "application/pdf",
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "text/plain",
+  "application/json",
 ] as const;
 
 export const resumeUploadRequestSchema = z.object({
@@ -31,12 +33,41 @@ export function sanitizeFilename(filename: string) {
   return sanitized || "resume";
 }
 
-export function getResumeFileValidationError(file: File, t: StorageValidationTranslate) {
+const RESUME_TYPE_BY_EXTENSION: Record<
+  string,
+  (typeof allowedResumeContentTypes)[number]
+> = {
+  pdf: "application/pdf",
+  doc: "application/msword",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  txt: "text/plain",
+  json: "application/json",
+};
+
+/**
+ * Resolves a resume File's MIME type, falling back to its filename extension
+ * when the browser leaves `File.type` empty (common for `.txt` and `.json`).
+ */
+export function resolveResumeContentType(
+  file: Pick<File, "name" | "type">,
+): (typeof allowedResumeContentTypes)[number] | null {
+  const normalized = file.type.split(";")[0]?.trim().toLowerCase() ?? "";
   if (
-    !allowedResumeContentTypes.includes(
-      file.type as (typeof allowedResumeContentTypes)[number],
+    allowedResumeContentTypes.includes(
+      normalized as (typeof allowedResumeContentTypes)[number],
     )
   ) {
+    return normalized as (typeof allowedResumeContentTypes)[number];
+  }
+  if (!normalized) {
+    const ext = file.name.toLowerCase().split(".").pop() ?? "";
+    return RESUME_TYPE_BY_EXTENSION[ext] ?? null;
+  }
+  return null;
+}
+
+export function getResumeFileValidationError(file: File, t: StorageValidationTranslate) {
+  if (!resolveResumeContentType(file)) {
     return t("resumeType");
   }
 

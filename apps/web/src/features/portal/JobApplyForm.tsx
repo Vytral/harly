@@ -9,6 +9,10 @@ import { HoneypotField } from "@/components/HoneypotField";
 import { HONEYPOT_FIELD } from "@/lib/honeypot";
 import { cn } from "@/lib/utils";
 import { applyToJobAction } from "@/features/portal/actions";
+import {
+  maxResumeFileSize,
+  resolveResumeContentType,
+} from "@/lib/storage-validation";
 
 type Question = {
   id: string;
@@ -60,6 +64,12 @@ export function JobApplyForm({
       return null;
     }
 
+    const contentType = resolveResumeContentType(file);
+    if (!contentType) {
+      toast.error(t("invalidResumeType"));
+      return null;
+    }
+
     setUploading(true);
     try {
       // Get presigned URL
@@ -68,7 +78,7 @@ export function JobApplyForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           filename: file.name,
-          contentType: file.type,
+          contentType,
           contentLength: file.size,
         }),
       });
@@ -83,7 +93,7 @@ export function JobApplyForm({
       // Upload file
       const uploadRes = await fetch(uploadUrl, {
         method: "PUT",
-        headers: { "Content-Type": file.type },
+        headers: { "Content-Type": contentType },
         body: file,
       });
 
@@ -103,15 +113,10 @@ export function JobApplyForm({
   }
 
   function validateResumeFile(file: File): string | null {
-    const allowedTypes = [
-      "application/pdf",
-      "application/msword",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-    ];
-    if (!allowedTypes.includes(file.type)) {
+    if (!resolveResumeContentType(file)) {
       return t("invalidResumeType");
     }
-    if (file.size > 10 * 1024 * 1024) {
+    if (file.size > maxResumeFileSize) {
       return t("resumeTooLarge");
     }
     return null;
@@ -164,7 +169,7 @@ export function JobApplyForm({
         <input
           ref={fileInputRef}
           type="file"
-          accept=".pdf,.doc,.docx"
+          accept=".pdf,.doc,.docx,.txt,.json"
           onChange={handleFileChange}
           className="hidden"
         />
