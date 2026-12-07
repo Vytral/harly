@@ -13,11 +13,11 @@
   "dependencies": {
     "@harly/config": "workspace:*",
     "@react-email/render": "^2.3.1",
-    "next-intl": "4.16.2",
-    "nodemailer": "^10.6.2",
+    "next-intl": "4.16.3",
+    "nodemailer": "^10.6.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "react-email": "6.11.17",
+    "react-email": "6.11.18",
     "resend": "^6.41.0"
   },
   "devDependencies": {
