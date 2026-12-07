@@ -13,6 +13,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-07
+
+This release adds plain text and JSON Resume uploads for candidates and recruiters. Upgrading from 0.6.0 requires no new database migrations.
+
 ### Added
 
 - **Plain text and JSON Resume uploads.** Candidates and recruiters can now upload `.txt` (`text/plain`) and [JSON Resume](https://jsonresume.org/) (`.json`) files alongside PDF, DOC, and DOCX. Uploaded `.json` files are validated against the JSON Resume structure, and JSON Resume files are mapped directly into candidate autofill fields and structured profile details (summary, skills, work experience, and education).
@@ -1147,7 +1151,8 @@ upgrade holds locks until it commits. On managed Postgres, check that
 `statement_timeout` and `idle_in_transaction_session_timeout` are high enough to
 let it finish.
 
-[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/Vytral/harly/releases/tag/v0.6.1
 [0.6.0]: https://github.com/Vytral/harly/releases/tag/v0.6.0
 [0.5.3]: https://github.com/Vytral/harly/releases/tag/v0.5.3
 [0.5.2]: https://github.com/Vytral/harly/releases/tag/v0.5.2
