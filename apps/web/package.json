@@ -108,8 +108,8 @@
   "devDependencies": {
     "@apidevtools/swagger-parser": "^13.1.0",
     "@formatjs/icu-messageformat-parser": "3.5.23",
-    "@opennextjs/cloudflare": "1.20.15",
-    "@playwright/test": "^1.65.1",
+    "@opennextjs/cloudflare": "1.20.19",
+    "@playwright/test": "^1.65.2",
     "@resvg/resvg-wasm": "2.6.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/dompurify": "^3.2.0",
