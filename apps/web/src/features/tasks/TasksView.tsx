@@ -251,7 +251,7 @@ export function TasksView({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("searchPlaceholder")}
-            className="w-full rounded-full pl-9"
+            className="w-full rounded-full border-transparent bg-card-inset pl-9 md:text-small"
           />
         </div>
 

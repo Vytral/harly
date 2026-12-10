@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Route } from "next";
 import type { LucideIcon } from "lucide-react";
 
+import { IconTile } from "@/components/ui/icon-tile";
 import { cn } from "@/lib/utils";
 
 /**
@@ -48,9 +49,7 @@ export function TileHeader({
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-5 pt-5">
       <h2 className="flex min-w-0 items-center gap-2.5 text-[15px] font-semibold tracking-[-0.01em] text-near-ink">
-        <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow">
-          <Icon className="size-4 text-near-ink" strokeWidth={1.8} />
-        </span>
+        <IconTile icon={Icon} />
         {title}
         {typeof count === "number" && count > 0 ? (
           <span className="font-chrome rounded-full bg-soft-kraft px-1.5 text-[11px] leading-[18px] text-soft-ink tabular">
@@ -96,8 +95,8 @@ export function EmptyHint({
 }) {
   return (
     <div className="m-4 flex flex-1 flex-col items-center justify-center gap-2 rounded-[var(--radius-md)] bg-warm-paper px-6 py-10 text-center">
-      <span className="grid size-10 place-items-center rounded-full bg-pure-snow shadow-[var(--shadow-card)]">
-        <Icon className="size-[18px] text-soft-ink" strokeWidth={1.6} />
+      <span className="grid size-10 place-items-center">
+        <Icon aria-hidden className="size-5 text-quiet-mist" strokeWidth={1.6} />
       </span>
       {title ? (
         <p className="text-[14px] font-medium text-near-ink">{title}</p>

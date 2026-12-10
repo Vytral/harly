@@ -70,7 +70,7 @@ export default async function OffersPage({ searchParams }: OffersPageProps) {
 
   return (
     <div className="space-y-5">
-      <h1 className="font-display text-[28px] leading-9 tracking-tight text-near-ink">{t("title")}</h1>
+      <h1 className="font-display text-page text-near-ink">{t("title")}</h1>
 
       <nav aria-label={t("views.label")} className="scrollbar-hide flex items-center gap-1.5 overflow-x-auto pb-1">
         {tabs.map((tab) => (

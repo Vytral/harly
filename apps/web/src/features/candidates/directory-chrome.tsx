@@ -39,7 +39,7 @@ export function PageTitleRow({
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
       <div className="min-w-0">
-        <h1 className="font-display text-[28px] leading-9 tracking-tight text-near-ink">
+        <h1 className="font-display text-page text-near-ink">
           {title}
         </h1>
         {description ? (
@@ -169,7 +169,7 @@ export function TotalLine({
 /* ── Filter chips ────────────────────────────────────────────────────────── */
 
 const chipBase =
-  "h-9 gap-1.5 rounded-full border border-mist-border bg-card px-3.5 text-[13px] font-medium text-near-ink shadow-none hover:border-soft-ink/50 hover:bg-card-inset focus-visible:ring-near-ink/30 dark:bg-card dark:hover:bg-card-inset";
+  "h-9 gap-1.5 rounded-full border border-mist-border bg-card px-3.5 text-small font-medium text-near-ink shadow-none md:text-small hover:border-soft-ink/50 hover:bg-card-inset focus-visible:ring-near-ink/30 dark:bg-card dark:hover:bg-card-inset";
 
 /** Round search field in the filter bar. */
 export function SearchPill({
@@ -202,7 +202,7 @@ export function SearchPill({
         }}
         placeholder={placeholder}
         aria-label={label}
-        className="h-9 rounded-full border-mist-border bg-card pl-10 text-base shadow-none sm:text-[13px]"
+        className="h-9 rounded-full border-transparent bg-card-inset pl-10 text-base shadow-none sm:text-small md:text-small"
       />
     </div>
   );

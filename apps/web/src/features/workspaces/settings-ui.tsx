@@ -67,7 +67,7 @@ export function SectionHeader({
         {icon ? <IconTile icon={icon} /> : null}
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-title font-semibold tracking-[-0.01em] text-near-ink">
+            <h2 className="text-base leading-5 font-semibold tracking-[-0.01em] text-near-ink">
               {title}
             </h2>
             {badge}

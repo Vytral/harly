@@ -44,7 +44,7 @@ function CardHeader({
 }) {
   if (title !== undefined) {
     const heading = (
-      <h2 className="flex min-w-0 items-center gap-2 text-title font-semibold text-near-ink">
+      <h2 className="flex min-w-0 items-center gap-2 text-title font-semibold tracking-[-0.01em] text-near-ink">
         <span className="min-w-0 truncate">{title}</span>
         {typeof count === "number" && count > 0 ? (
           <span className="rounded-full bg-soft-kraft px-1.5 text-micro leading-[18px] font-medium tabular-nums text-soft-ink">
@@ -93,7 +93,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-title"
-      className={cn("text-title font-semibold", className)}
+      className={cn("text-title font-semibold tracking-[-0.01em]", className)}
       {...props}
     />
   )
