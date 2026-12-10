@@ -6,8 +6,8 @@ type IconComponent = ComponentType<{ className?: string; strokeWidth?: number }>
 
 /**
  * The soft rounded tile that carries a card's or section's one icon
- * (DESIGN.md, Icons): white, hairline border, a whisper of depth, the icon in
- * ink. It names what the card is about; it is never repeated per row. Pass the
+ * (DESIGN.md, Icons): white, a hairline border, and an ink icon.
+ * It names what the card is about and appears once per section. Pass the
  * icon as `icon` (a component) or as children (a brand mark, a custom glyph).
  *
  * Sizes: `sm` 28 px for dense lists and sub-sections, `md` 32 px for card
@@ -36,7 +36,7 @@ export function IconTile({
         "grid shrink-0 place-items-center",
         tone === "sage"
           ? "bg-sage-wash text-sage-ink ring-1 ring-sage-ink/10"
-          : "border border-hairline bg-pure-snow text-near-ink shadow-[var(--shadow-soft)]",
+          : "border border-hairline bg-pure-snow text-near-ink",
         size === "sm" && "size-7 rounded-[var(--radius-sm)] [&_svg]:size-3.5",
         size === "md" && "size-8 rounded-[var(--radius-btn)] [&_svg]:size-4",
         size === "lg" && "size-9 rounded-[var(--radius-btn)] [&_svg]:size-[18px]",

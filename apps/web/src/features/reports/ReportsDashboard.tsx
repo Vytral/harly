@@ -24,6 +24,7 @@ import { useEnumLabels, type EnumLabels } from "@/lib/enum-labels";
 
 import { Tile } from "@/components/dashboard/widgets/primitives";
 import { FilterPill } from "@/components/ui/FilterPill";
+import { IconTile } from "@/components/ui/icon-tile";
 import { ValueSwap } from "@/components/ui/value-swap";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -178,9 +179,7 @@ function CardHead({
   const t = useTranslations("features.reports.reportsDashboard");
   return (
     <div className="flex items-center gap-2.5">
-      <span className="grid size-8 shrink-0 place-items-center rounded-[var(--radius-btn)] border border-hairline bg-pure-snow">
-        <Icon className="size-4 text-near-ink" strokeWidth={1.8} />
-      </span>
+      <IconTile icon={Icon} />
       <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-near-ink">{title}</h2>
       <Tooltip>
         <TooltipTrigger asChild>

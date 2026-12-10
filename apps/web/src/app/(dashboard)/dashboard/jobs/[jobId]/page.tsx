@@ -130,7 +130,7 @@ export default async function JobOverviewPage({ params, searchParams }: JobOverv
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="min-w-0 break-words font-display text-[28px] leading-9 tracking-tight text-near-ink">
+              <h1 className="min-w-0 break-words font-display text-page text-near-ink">
                 {job.title}
               </h1>
               <JobStatusBadge status={job.status} />

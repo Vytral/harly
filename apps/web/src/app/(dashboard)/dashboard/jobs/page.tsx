@@ -54,7 +54,7 @@ export default async function DashboardJobsPage({ searchParams }: JobsPageProps)
       {/* Title row. Rendered here (not by the shell) because it carries the
           page action; the Jobs nav item's shellTitle flag must be off. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display text-[28px] leading-9 tracking-tight text-near-ink">
+        <h1 className="font-display text-page text-near-ink">
           {t("title")}
         </h1>
         {canCreate ? (

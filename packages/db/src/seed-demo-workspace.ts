@@ -1240,9 +1240,14 @@ export async function seedDemoWorkspace(options: SeedDemoOptions): Promise<SeedD
 
     // ── Candidates ──
     const candidateIds: string[] = [];
-    const portraits = [1, 2, 11, 12, 6, 4, 18, 17, 3, 7, 14, 15, 20, 10, 8, 5, 9, 16, 3, 19];
     for (let c = 0; c < CANDIDATES.length; c++) {
       const cand = CANDIDATES[c];
+      const avatarSlug = `${cand.firstName}-${cand.lastName}`
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "")
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
       const [created] = await db
         .insert(schema.candidates)
         .values({
@@ -1255,7 +1260,7 @@ export async function seedDemoWorkspace(options: SeedDemoOptions): Promise<SeedD
           linkedinUrl: null,
           githubUrl: null,
           websiteUrl: null,
-          avatarUrl: `/demo/candidates/portrait-${String(portraits[c]).padStart(2, "0")}.jpg`,
+          avatarUrl: `${DEMO_CDN}/demo/candidates/${avatarSlug}.jpg`,
           headline: cand.headline,
           createdAt: daysAgo(60 - c),
         })

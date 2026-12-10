@@ -136,9 +136,9 @@ export function JobsTable({
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-    placeholder={t("search")}
+            placeholder={t("search")}
             aria-label={t("search")}
-            className="h-9 rounded-full border-transparent bg-card-inset pl-9 shadow-none"
+            className="h-9 rounded-full border-transparent bg-card-inset pl-9 shadow-none md:text-small"
           />
         </div>
         <FilterPill
@@ -193,9 +193,8 @@ export function JobsTable({
       </div>
 
       <p className="border-t border-hairline px-4 py-3 text-[13px] text-soft-ink sm:px-5" aria-live="polite">
-        {t("total")} {" "}
-        <span className="font-semibold tabular-nums text-near-ink">{filtered.length}</span>{" "}
-        {t("items", { count: filtered.length })}
+        {t("total")}{" "}
+        <span className="tabular-nums text-near-ink">{t("items", { count: filtered.length })}</span>
       </p>
 
       {filtered.length > 0 ? (

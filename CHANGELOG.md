@@ -13,6 +13,16 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-10
+
+This patch restores visual consistency across the recruiting dashboard and makes demo verification recoverable when it fails or stalls. Upgrading from 0.6.1 requires no new database migrations.
+
+### Fixed
+
+- The public demo shows an error and a retry action when browser verification fails or stalls.
+- Restored consistent display-title tracking, hairline icon tiles, and quieter search fields across the dashboard. The Jobs list shows its result count once.
+- Restored single-chevron selects and the original card title tracking. The candidate directory uses the softer search field and the same label sizing across desktop filters. Fresh and reseeded demo workspaces use Harly’s original illustrated portraits.
+
 ## [0.6.1] - 2026-12-07
 
 This release adds plain text and JSON Resume uploads for candidates and recruiters. Upgrading from 0.6.0 requires no new database migrations.
@@ -1151,7 +1161,8 @@ upgrade holds locks until it commits. On managed Postgres, check that
 `statement_timeout` and `idle_in_transaction_session_timeout` are high enough to
 let it finish.
 
-[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.2...HEAD
+[0.6.2]: https://github.com/Vytral/harly/releases/tag/v0.6.2
 [0.6.1]: https://github.com/Vytral/harly/releases/tag/v0.6.1
 [0.6.0]: https://github.com/Vytral/harly/releases/tag/v0.6.0
 [0.5.3]: https://github.com/Vytral/harly/releases/tag/v0.5.3
