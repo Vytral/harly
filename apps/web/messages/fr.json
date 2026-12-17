@@ -5191,6 +5191,7 @@
         }
       },
       "importCandidatesDrawer": {
+        "partialImportProgress": "Ce récapitulatif indique la progression confirmée des lots terminés. Le lot interrompu peut ne pas y figurer entièrement.",
         "importCandidates": "Importer des candidats",
         "description": "Ajoutez des candidats à un poste depuis un fichier CSV ou depuis un autre ATS.",
         "noJobs": "Créez un poste avant d’importer des candidats. Chaque ligne importée est ajoutée au processus de sélection d’un poste.",
@@ -5427,6 +5428,7 @@
         "remove": "Retirer l’intervieweur"
       },
       "ownership": {
+        "chooseOwner": "Choisir un responsable",
         "title": "Définir le responsable",
         "description": "Choisissez qui est responsable de {subject}.",
         "ownerLabel": "Responsable",

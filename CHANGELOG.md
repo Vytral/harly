@@ -13,6 +13,12 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+### Fixed
+
+- Bulk applicant assignment now requires an explicit owner choice before saving, so opening the dialog can no longer accidentally remove owners.
+- Greenhouse imports preserve completed batch counts and row errors when a later batch fails.
+- Resume uploads now track the selected file, the candidate portal honors job-level resume settings, and hosted application confirmations link to the portal when available.
+
 ## [0.6.2] - 2026-12-10
 
 This patch restores visual consistency across the recruiting dashboard and makes demo verification recoverable when it fails or stalls. Upgrading from 0.6.1 requires no new database migrations.

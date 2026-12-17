@@ -14,29 +14,36 @@ test.describe("candidate-to-hire native signing flow", () => {
 
     // Candidate application is a public browser flow. The candidate portal
     // uses a separate context so recruiter and candidate cookies cannot leak.
-    await page.goto(`/apply/${FIXTURE.jobSlug}`);
-    await page
-      .locator('input[name="firstName"]')
-      .fill(FIXTURE.candidateFirstName);
-    await page
-      .locator('input[name="lastName"]')
-      .fill(FIXTURE.candidateLastName);
-    await page.locator('input[name="email"]').fill(FIXTURE.candidateEmail);
+    async function submitPublicApplication() {
+      await page.goto(`/apply/${FIXTURE.jobSlug}`);
+      await page
+        .locator('input[name="firstName"]')
+        .fill(FIXTURE.candidateFirstName);
+      await page
+        .locator('input[name="lastName"]')
+        .fill(FIXTURE.candidateLastName);
+      await page.locator('input[name="email"]').fill(FIXTURE.candidateEmail);
 
-    const consent = page.locator('input[type="checkbox"]');
-    if (await consent.count()) {
-      await consent.first().check();
+      const consent = page.locator('input[type="checkbox"]');
+      if (await consent.count()) {
+        await consent.first().check();
+      }
+
+      await page
+        .getByRole("button", { name: /submit application/i })
+        .last()
+        .click();
+      await expect(
+        page.getByText(/application (submitted|received|thank)/i).last(),
+      ).toBeVisible({
+        timeout: 30_000,
+      });
+      const portal = page.getByRole("link", { name: "Open the candidate portal" });
+      await expect(portal).toHaveAttribute("href", "/portal/login");
+      await expect(page.getByText(/application received\. the hiring team/i)).toBeVisible();
     }
 
-    await page
-      .getByRole("button", { name: /submit application/i })
-      .last()
-      .click();
-    await expect(
-      page.getByText(/application (submitted|received|thank)/i).last(),
-    ).toBeVisible({
-      timeout: 30_000,
-    });
+    await submitPublicApplication();
     await expect
       .poll(async () => Boolean((await readHiringState()).application), {
         timeout: 30_000,
@@ -51,6 +58,11 @@ test.describe("candidate-to-hire native signing flow", () => {
     expect(candidateId).toBeTruthy();
     expect(state.consent?.granted).toBe(true);
     expect(state.application?.currentStageId).toBe(STAGE_IDS[0]);
+
+    // A duplicate offers the same authenticated handoff and does not expose
+    // whether this email already had an application.
+    await submitPublicApplication();
+    expect((await readHiringState()).application?.id).toBe(applicationId);
 
     // The recruiter authenticates through the real credential login form.
     await page.goto("/login");

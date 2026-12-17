@@ -5191,6 +5191,7 @@
         }
       },
       "importCandidatesDrawer": {
+        "partialImportProgress": "This shows confirmed progress from completed batches. The interrupted batch may not be fully reflected.",
         "importCandidates": "Import candidates",
         "description": "Bring candidates into a job from a CSV file or another ATS.",
         "noJobs": "Create a job before importing candidates. Every imported row is added to a job's pipeline.",
@@ -5427,6 +5428,7 @@
         "remove": "Remove interviewer"
       },
       "ownership": {
+        "chooseOwner": "Choose an owner",
         "title": "Set owner",
         "description": "Choose who is accountable for {subject}.",
         "ownerLabel": "Owner",
