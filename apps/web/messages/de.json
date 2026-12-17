@@ -5191,6 +5191,7 @@
         }
       },
       "importCandidatesDrawer": {
+        "partialImportProgress": "Diese Übersicht zeigt den bestätigten Fortschritt der abgeschlossenen Stapel. Der unterbrochene Stapel ist möglicherweise nicht vollständig erfasst.",
         "importCandidates": "Kandidaten importieren",
         "description": "Übernimm Kandidaten aus einer CSV-Datei oder einem anderen ATS in eine Stelle.",
         "noJobs": "Lege eine Stelle an, bevor du Kandidaten importierst. Jede importierte Zeile wird der Pipeline einer Stelle hinzugefügt.",
@@ -5427,6 +5428,7 @@
         "remove": "Interviewer entfernen"
       },
       "ownership": {
+        "chooseOwner": "Verantwortliche Person auswählen",
         "title": "Verantwortliche Person festlegen",
         "description": "Wähle, wer für {subject} verantwortlich ist.",
         "ownerLabel": "Verantwortlich",
