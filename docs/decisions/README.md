@@ -8,5 +8,6 @@
 | [ADR-005](ADR-005-governed-candidate-evaluation.md) | Governed candidate evaluation |
 | [ADR-006](ADR-006-automations-v2-durable-graph.md) | Automations v2: PostgreSQL durable graph runtime |
 | [ADR-007](ADR-007-mcp-server-architecture.md) | MCP server architecture |
+| [ADR-008](ADR-008-job-visibility.md) | Public and internal job visibility |
 
 ADR-001 was never written; numbering starts at ADR-002.

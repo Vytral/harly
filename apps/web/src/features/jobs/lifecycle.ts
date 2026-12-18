@@ -73,6 +73,7 @@ export type JobLifecycleEffects = {
   workspaceId: string;
   job: Job;
   previousStatus: JobStatus;
+  visibilityChange?: { from: Job["visibility"]; to: Job["visibility"] };
   event: PersistedDomainEvent;
   actor: JobLifecycleActor;
   source: JobLifecycleSource;
@@ -138,6 +139,7 @@ async function persistJobEvent(
 function buildEffects(input: {
   job: Job;
   previousStatus: JobStatus;
+  visibilityChange?: { from: Job["visibility"]; to: Job["visibility"] };
   event: PersistedDomainEvent;
   actor: JobLifecycleActor;
   source: JobLifecycleSource;
@@ -149,6 +151,7 @@ function buildEffects(input: {
     workspaceId: input.job.workspaceId,
     job: input.job,
     previousStatus: input.previousStatus,
+    visibilityChange: input.visibilityChange,
     event: input.event,
     actor: input.actor,
     source: input.source,
@@ -197,6 +200,9 @@ export async function publishJobLifecycleEffects(
         title: job.title,
         from: effects.previousStatus,
         status: job.status,
+        ...(effects.visibilityChange
+          ? { visibilityChange: effects.visibilityChange }
+          : {}),
         reason: effects.reason,
         source: effects.source,
       },
@@ -342,17 +348,30 @@ export async function changeJobStatus(
  */
 export async function recordJobUpdated(
   tx: Tx,
-  input: { job: Job; actor: JobLifecycleActor; source: JobLifecycleSource },
+  input: {
+    job: Job;
+    actor: JobLifecycleActor;
+    source: JobLifecycleSource;
+    previousVisibility?: Job["visibility"];
+  },
 ): Promise<JobLifecycleEffects> {
+  const visibilityChange = input.previousVisibility !== undefined &&
+      input.previousVisibility !== input.job.visibility
+    ? { from: input.previousVisibility, to: input.job.visibility }
+    : undefined;
   const event = await persistJobEvent(tx, {
     name: "job.updated",
     job: input.job,
     actor: input.actor,
-    extra: { change: "edited" },
+    extra: {
+      change: "edited",
+      ...(visibilityChange ? { visibilityChange } : {}),
+    },
   });
   return buildEffects({
     job: input.job,
     previousStatus: input.job.status,
+    visibilityChange,
     event,
     actor: input.actor,
     source: input.source,

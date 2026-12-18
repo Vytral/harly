@@ -31,6 +31,7 @@ export function legacyAwareSections(job: Pick<Job, "contentSections" | "requirem
 export function jobToFormValues(job: Job): JobFormValues {
   return {
     title: job.title,
+    visibility: job.visibility,
     slug: job.slug,
     department: job.department ?? undefined,
     sector: job.sector ?? undefined,

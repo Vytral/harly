@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 
 import { db, jobs, organization, workspaceSettings } from "@harly/db";
 import { normalizeCareerPageConfig } from "@/features/career-page/config";
-import { publicJobVisibilityConditions } from "@/features/jobs/data";
+import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import { boardBasePath, publicBoardLinks } from "@/lib/public-board-urls";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { getPublicWorkspaceSlug } from "@/lib/public-workspace";

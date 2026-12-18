@@ -60,7 +60,7 @@ vi.mock("@/features/workspaces/context", () => ({
 vi.mock("@/lib/audit-log", () => ({ logAuditEvent: vi.fn(async () => undefined) }));
 
 import { changeJobStatusAction, createJobAction, updateJobAction } from "./actions";
-import { getPublicJobDetail } from "./data";
+import { getPublicJobDetail, getWorkspaceDefaultJobVisibility } from "./data";
 
 const getPublicJob = async (slug: string) =>
   (await getPublicJobDetail({ jobSlug: slug }))?.job ?? null;
@@ -185,6 +185,37 @@ describe.skipIf(!runJobCreateIntegration)("job creation on a fresh instance (dat
     expect((await getPublicJob(job.slug))?.id).toBe(jobId);
   });
 
+  it("workspace default initializes the form, while omitted callers retain public visibility", async () => {
+    await db.insert(workspaceSettings).values({
+      organizationId: workspaceId,
+      defaultJobVisibility: "internal",
+    }).onConflictDoUpdate({
+      target: workspaceSettings.organizationId,
+      set: { defaultJobVisibility: "internal" },
+    });
+    try {
+      expect(await getWorkspaceDefaultJobVisibility(workspaceId)).toBe("internal");
+      const created = await createJobAction(form({
+        title: `Omitted visibility ${tag}`,
+        intent: "draft",
+      }));
+      expect(created).toMatchObject({ success: true, published: false });
+      const [job] = await db.select().from(jobs).where(eq(jobs.id, created.jobId!));
+      expect(job.visibility).toBe("public");
+      expect(await getPublicJob(job.slug)).toBeNull();
+
+      const explicitlyInternal = await createJobAction(form({
+        title: `Internal from form ${tag}`,
+        visibility: "internal",
+        intent: "draft",
+      }));
+      const [internal] = await db.select().from(jobs).where(eq(jobs.id, explicitlyInternal.jobId!));
+      expect(internal.visibility).toBe("internal");
+    } finally {
+      await db.delete(workspaceSettings).where(eq(workspaceSettings.organizationId, workspaceId));
+    }
+  });
+
   it("API v1: schema accepts a title-only body and defaults the rest", () => {
     const parsed = jobCreateSchema.parse({ title: "API only title" });
     expect(parsed.description).toBe("");
@@ -252,6 +283,25 @@ describe.skipIf(!runJobCreateIntegration)("job creation on a fresh instance (dat
       const [job] = await db.select().from(jobs).where(eq(jobs.id, jobId));
       expect(job?.status).toBe("open");
       expect(job?.publishedAt).toBeInstanceOf(Date);
+    });
+
+    it("changes visibility on edit and leaves it unchanged when older callers omit it", async () => {
+      const jobId = await publishedJob();
+      const [before] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+      expect(before?.visibility).toBe("public");
+
+      const internalForm = body(jobId, { visibility: "internal" });
+      await expect(updateJobAction(internalForm)).resolves.toMatchObject({ success: true });
+      const [internal] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+      expect(internal?.status).toBe("open");
+      expect(internal?.visibility).toBe("internal");
+      expect(await getPublicJob(internal!.slug)).toBeNull();
+
+      const legacyForm = body(jobId);
+      legacyForm.delete("visibility");
+      await expect(updateJobAction(legacyForm)).resolves.toMatchObject({ success: true });
+      const [stillInternal] = await db.select().from(jobs).where(eq(jobs.id, jobId));
+      expect(stillInternal?.visibility).toBe("internal");
     });
 
     it("refuses to blank the content of a live job", async () => {
@@ -333,4 +383,3 @@ describe.skipIf(!runJobCreateIntegration)("job creation on a fresh instance (dat
     });
   });
 });
-

@@ -34,6 +34,7 @@ export const FIELD_VISIBILITY = ["required", "optional", "disabled"] as const;
 
 /** Fields a recruiter edits on the job form. `null` clears the optional ones. */
 export const jobFieldsShape = {
+  visibility: z.enum(["public", "internal"]).optional().describe("Who can access this job: public jobs can appear on the careers page when published; internal jobs stay in the workspace. Defaults to public for MCP-created jobs."),
   slug: z
     .string()
     .trim()
@@ -165,6 +166,7 @@ export { jobToFormValues };
 export function newJobBase(title: string): JobFormValues {
   return {
     title,
+    visibility: "public",
     slug: undefined,
     department: undefined,
     sector: undefined,
@@ -210,6 +212,7 @@ export function mergeJobValues(base: JobFormValues, patch: JobFieldsPatch): JobF
   const next: Record<string, unknown> = { ...base };
 
   if (patch.title !== undefined) next.title = patch.title.trim();
+  if (patch.visibility !== undefined) next.visibility = patch.visibility;
   if (patch.openings !== undefined) next.openings = patch.openings;
   if (patch.slug !== undefined) next.slug = patch.slug.trim() || undefined;
   if (patch.employmentType !== undefined) next.employmentType = patch.employmentType;
@@ -431,11 +434,12 @@ export function boardUrl(ctx: PublicUrlContext): string {
 
 /** Mirrors `publicJobVisibilityConditions`. */
 export function isPubliclyVisible(
-  job: Pick<Job, "status" | "deletedAt" | "publishedAt" | "validThrough">,
+  job: Pick<Job, "status" | "visibility" | "deletedAt" | "publishedAt" | "validThrough">,
   now = new Date(),
 ): boolean {
   return (
     job.status === "open" &&
+    job.visibility === "public" &&
     !job.deletedAt &&
     (!job.publishedAt || job.publishedAt <= now) &&
     (!job.validThrough || job.validThrough >= now)
@@ -444,7 +448,7 @@ export function isPubliclyVisible(
 
 export function publicJobLinks(
   ctx: PublicUrlContext,
-  job: Pick<Job, "slug" | "status" | "deletedAt" | "publishedAt" | "validThrough">,
+  job: Pick<Job, "slug" | "status" | "visibility" | "deletedAt" | "publishedAt" | "validThrough">,
   now = new Date(),
 ) {
   const visible = isPubliclyVisible(job, now);
@@ -467,6 +471,7 @@ export type JobListRow = {
   employmentType: string;
   workplaceType: string;
   status: "draft" | "open" | "closed";
+  visibility: "public" | "internal";
   publishedAt: Date | null;
   createdAt: Date;
   deletedAt?: Date | null;
@@ -522,6 +527,7 @@ export function serializeJobListRow(
     publicUrl: publicJobLinks(ctx, {
       slug: row.slug,
       status: row.status,
+      visibility: row.visibility,
       deletedAt: row.deletedAt ?? null,
       publishedAt: row.publishedAt,
       validThrough: null,
@@ -542,6 +548,7 @@ export function serializeJobDetail(
     title: job.title,
     slug: job.slug,
     status: job.status,
+    visibility: job.visibility,
     department: job.department,
     sector: job.sector,
     location: job.location,

@@ -4,8 +4,8 @@ description: "Create a job in Harly — define the role and location, build the 
 ---
 
 A job holds everything about one open role: its description, hiring team,
-pipeline, application questions, and public posting. You manage jobs from
-**Hiring → Jobs** in the top navigation.
+pipeline, application questions, and whether its posting is public or internal.
+You manage jobs from **Hiring → Jobs** in the top navigation.
 
 ## The job overview
 
@@ -32,7 +32,7 @@ outside your role's scope is not found.
   <Step title="Start the job">
     Open **Jobs** and select **New job**. Enter the title, department,
     location, and employment type. Save early — a job starts as a draft and is
-    not public until you publish it.
+    not public until it is published with **Public** visibility.
   </Step>
   <Step title="Write the description">
     Add the role summary, responsibilities, and requirements. This is the text
@@ -61,13 +61,44 @@ outside your role's scope is not found.
     sees the requisitions they are on.
   </Step>
   <Step title="Publish">
-    Review the public preview, then publish. The job appears on your career page
-    and accepts applications immediately. Publishing needs a readable
+    Choose **Public** or **Internal** visibility in the job form, review the
+    preview, then publish. A public job appears on your career page and accepts
+    applications immediately. An internal job opens for the hiring team but
+    stays out of candidate job discovery; candidates who applied before it
+    became internal keep their own application and linked offer/signing access.
+    Publishing needs a readable
     description (or at least one filled section) and an **Apply until** date
     that is not in the past. If you can create jobs but not publish them, the
     job is saved as a draft and Harly says so.
   </Step>
 </Steps>
+
+## Public and internal visibility
+
+Visibility is separate from a job's **Draft**, **Open**, or **Closed** status.
+Set the workspace's **Default visibility for new jobs** under **Settings →
+Hiring**. This setting only selects the starting value of the visibility toggle
+on the dashboard's new-job form; changing it does not change any existing job.
+It does not set the value for REST or MCP requests that omit `visibility`;
+those requests continue to default to **Public**. The job form lets you choose
+**Public** or **Internal** when creating or editing a job, including one that
+is already published.
+
+- **Public** jobs are eligible for the career page and public application
+  links when their status and dates allow it. Draft and closed public jobs are
+  still unavailable to candidates.
+- **Internal** jobs are for the hiring team. They are excluded from the career
+  page, direct public job and application links, public APIs, embeds, sitemap
+  and search metadata, and job discovery and details in the candidate portal.
+  They do not appear in candidate-facing job discovery even when their status
+  is **Open**. Candidates who applied before a job became internal keep access
+  to their own application and its linked offer and signing flow.
+
+Changing a published job from public to internal takes it off public surfaces
+immediately without changing its status or applications. Changing it back to
+public makes it eligible for public surfaces again if it is open and within its
+publication dates. Internal visibility does not grant ATS access: members still
+need the usual job permissions and must be within the job's workspace and scope.
 
 You can also **Duplicate** a job from the jobs list or its menu. The copy is a
 new draft with the content, salary, location, keywords, and application form of
@@ -183,10 +214,15 @@ edit jobs.
 
 ## Job states
 
+Status and visibility answer different questions: status controls the hiring
+workflow, while visibility controls whether candidates can find the job. See
+[Public and internal visibility](#public-and-internal-visibility) for the
+workspace default and public exposure rules.
+
 | State | Meaning |
 | --- | --- |
 | Draft | Editable and private. Not listed publicly and not accepting applications on any channel. |
-| Open | Listed on the career page and accepting applications. |
+| Open | Published and accepting public applications if the job is public. An internal job stays out of candidate job discovery. |
 | Closed | No longer accepting applications; existing applications stay editable. |
 
 A draft never accepts applications, whether they come from the career page, the
@@ -260,7 +296,10 @@ A job can show its pay per year, per month, or **per hour**.
 
 ## Editing a published job
 
-You can edit a published job's description and team without unpublishing it.
+You can edit a published job's description, team, and visibility without
+unpublishing it. Changing a published job to **Internal** immediately removes
+it from public surfaces; changing it to **Public** exposes it again only if its
+status and publication dates allow it.
 Changing the pipeline of a job that already has applications moves those
 applications onto the new stages — review the mapping before you save so no
 application lands in an unexpected place.

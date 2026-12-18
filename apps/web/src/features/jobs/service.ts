@@ -42,6 +42,7 @@ export type JobApiInput = {
   workplaceType: Job["workplaceType"];
   experienceLevel?: string | null;
   status?: JobStatus;
+  visibility?: Job["visibility"];
   requirements?: string | null;
   benefits?: string | null;
   keywords?: string[];
@@ -133,6 +134,7 @@ export async function createJobForApi(input: {
   values: JobApiInput;
 }): Promise<Job> {
   const { workspaceId, actorUserId, values } = input;
+  const visibility = values.visibility ?? "public";
   const slug = await generateUniqueJobSlug(
     workspaceId,
     values.slug ?? values.title,
@@ -165,6 +167,7 @@ export async function createJobForApi(input: {
         salaryPeriod: values.salaryPeriod ?? null,
         openings: values.openings ?? 1,
         status: "draft",
+        visibility,
         createdById: actorUserId,
       })
       .returning();
@@ -245,6 +248,7 @@ export async function updateJobForApi(input: {
         .update(jobs)
         .set({
           title: fields.title ?? existing.title,
+          ...(fields.visibility === undefined ? {} : { visibility: fields.visibility }),
           description: nextDescription,
           department: fields.department === undefined ? existing.department : fields.department,
           location: fields.location === undefined ? existing.location : fields.location,
@@ -270,7 +274,12 @@ export async function updateJobForApi(input: {
         .returning();
       if (!next) throw ApiError.notFound("Job not found.");
       current = next;
-      pending.push(await recordJobUpdated(tx, { job: next, actor: { userId: null }, source: "api" }));
+      pending.push(await recordJobUpdated(tx, {
+        job: next,
+        actor: { userId: null },
+        source: "api",
+        previousVisibility: existing.visibility,
+      }));
     }
 
     if (nextStatus !== existing.status) {

@@ -16,6 +16,7 @@ import {
 
 import { jobScopeSql } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
+import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import type { JobListRow } from "./helpers";
 
 // Read queries that exist only for the MCP surface (filtering, pagination,
@@ -28,6 +29,7 @@ export type JobListFilters = {
   location?: string;
   search?: string;
   trashed?: boolean;
+  publicOnly?: boolean;
   limit: number;
   offset: number;
 };
@@ -42,6 +44,7 @@ export async function listJobsPage(filters: JobListFilters): Promise<{ rows: Job
   const where = and(
     eq(jobs.workspaceId, actor.workspaceId),
     filters.trashed ? isNotNull(jobs.deletedAt) : isNull(jobs.deletedAt),
+    filters.publicOnly ? publicJobVisibilityConditions() : undefined,
     jobScopeSql(actor),
     filters.status ? eq(jobs.status, filters.status) : undefined,
     filters.department?.trim()
@@ -72,6 +75,7 @@ export async function listJobsPage(filters: JobListFilters): Promise<{ rows: Job
         employmentType: jobs.employmentType,
         workplaceType: jobs.workplaceType,
         status: jobs.status,
+        visibility: jobs.visibility,
         publishedAt: jobs.publishedAt,
         createdAt: jobs.createdAt,
         deletedAt: jobs.deletedAt,

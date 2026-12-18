@@ -1461,6 +1461,11 @@
       "jobs": "Vagas",
       "newJob": "Nova vaga",
       "saveAsDraft": "Salvar como rascunho",
+      "visibilityLabel": "Visibilidade da vaga",
+      "visibilityPublic": "Pública",
+      "visibilityInternal": "Interna",
+      "visibilityPublicDescription": "Candidatos podem encontrar esta vaga na página de carreiras e abrir o link público.",
+      "visibilityInternalDescription": "Somente usuários autorizados do workspace podem ver esta vaga. Ela não aparece em páginas públicas nem na página de carreiras.",
       "back": "Voltar",
       "preview": "Pré-visualizar",
       "continue": "Continuar",
@@ -10544,6 +10549,13 @@
         "disabled": "O feedback às cegas está desativado. Todos com acesso veem todas as fichas de avaliação.",
         "updateFailed": "Não foi possível atualizar a configuração."
       },
+      "defaultJobVisibilityCard": {
+        "title": "Visibilidade padrão para novas vagas",
+        "publicDescription": "Novas vagas serão públicas e poderão aparecer na página de carreiras quando publicadas. Ative para definir novas vagas como internas.",
+        "internalDescription": "Novas vagas serão internas e ficarão disponíveis somente no workspace, a menos que você altere a visibilidade. Desative para definir novas vagas como públicas.",
+        "saved": "Visibilidade padrão das vagas salva.",
+        "updateFailed": "Não foi possível atualizar a configuração."
+      },
       "integrationSetupGuide": {
         "title": "Como ativar",
         "description": "Esta integração é configurada no servidor, não no navegador. Quem administra esta instalação do Harly pode ativá-la.",
@@ -13222,6 +13234,9 @@
       },
       "blindFeedbackSettingsActions": {
         "invalidSetting": "Esta configuração não é válida."
+      },
+      "jobVisibilitySettingsActions": {
+        "invalidSetting": "Esta configuração é inválida."
       }
     },
     "documents": {

@@ -345,6 +345,7 @@ export async function createApplicationInTx(
       id: jobs.id,
       title: jobs.title,
       status: jobs.status,
+      visibility: jobs.visibility,
       publishedAt: jobs.publishedAt,
       validThrough: jobs.validThrough,
       applicationConfig: jobs.applicationConfig,
@@ -361,7 +362,7 @@ export async function createApplicationInTx(
     .limit(1);
   if (!job) return { ok: false, code: "jobNotFound" };
   // Drafts, closed and expired jobs accept no applications on any path.
-  if (!isJobOpenForApplications(job, now)) return { ok: false, code: "jobNotOpen" };
+  if (!isJobOpenForApplications(job, now, policy.selfServe)) return { ok: false, code: "jobNotOpen" };
 
   const config = normalizeJobApplicationConfig(job.applicationConfig);
   const submission = input.submission;

@@ -1461,6 +1461,11 @@
       "jobs": "Jobs",
       "newJob": "Neuer Job",
       "saveAsDraft": "Als Entwurf speichern",
+      "visibilityLabel": "Sichtbarkeit der Stelle",
+      "visibilityPublic": "Öffentlich",
+      "visibilityInternal": "Intern",
+      "visibilityPublicDescription": "Bewerbende finden diese Stelle auf der Karriereseite und können den öffentlichen Link öffnen.",
+      "visibilityInternalDescription": "Nur berechtigte Personen im Workspace können diese Stelle sehen. Sie erscheint nicht auf öffentlichen Seiten oder der Karriereseite.",
       "back": "Zurück",
       "preview": "Vorschau",
       "continue": "Weiter",
@@ -10544,6 +10549,13 @@
         "disabled": "Blindes Feedback ist deaktiviert. Alle mit Zugriff sehen alle Bewertungsbögen.",
         "updateFailed": "Die Einstellung konnte nicht aktualisiert werden."
       },
+      "defaultJobVisibilityCard": {
+        "title": "Standardsichtbarkeit für neue Stellen",
+        "publicDescription": "Neue Stellen sind standardmäßig öffentlich und können nach der Veröffentlichung auf der Karriereseite erscheinen. Aktivieren, um neue Stellen standardmäßig intern zu halten.",
+        "internalDescription": "Neue Stellen sind standardmäßig intern und nur im Workspace verfügbar, bis die Sichtbarkeit geändert wird. Deaktivieren, um neue Stellen standardmäßig öffentlich zu machen.",
+        "saved": "Standardsichtbarkeit für Stellen gespeichert.",
+        "updateFailed": "Einstellung konnte nicht aktualisiert werden."
+      },
       "integrationSetupGuide": {
         "title": "So aktivierst du sie",
         "description": "Diese Integration wird auf dem Server konfiguriert, nicht im Browser. Wer diese Harly-Installation betreibt, kann sie einschalten.",
@@ -13221,6 +13233,9 @@
         "notInstalled": "Zoom ist nicht installiert."
       },
       "blindFeedbackSettingsActions": {
+        "invalidSetting": "Diese Einstellung ist ungültig."
+      },
+      "jobVisibilitySettingsActions": {
         "invalidSetting": "Diese Einstellung ist ungültig."
       }
     },

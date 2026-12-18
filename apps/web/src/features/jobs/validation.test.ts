@@ -27,6 +27,16 @@ describe("jobFormSchema", () => {
     }
   });
 
+  it("accepts public/internal visibility and leaves omitted visibility to the caller", () => {
+    expect(jobFormSchema.parse({ title: "Public role", visibility: "public" }).visibility)
+      .toBe("public");
+    expect(jobFormSchema.parse({ title: "Internal role", visibility: "internal" }).visibility)
+      .toBe("internal");
+    expect(jobFormSchema.parse({ title: "Legacy caller" }).visibility).toBeUndefined();
+    expect(jobFormSchema.safeParse({ title: "Invalid role", visibility: "private" }).success)
+      .toBe(false);
+  });
+
   it("creates a job with only a title (empty-instance minimum)", () => {
     // Mirrors what FormData yields for an untouched form: absent keys are null.
     const result = jobFormSchema.safeParse({
@@ -332,4 +342,3 @@ describe("getPublishBlockers: apply-until date", () => {
     ).toEqual(["descriptionRequired", "validThroughPast"]);
   });
 });
-

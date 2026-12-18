@@ -1461,6 +1461,11 @@
       "jobs": "Jobs",
       "newJob": "New job",
       "saveAsDraft": "Save as draft",
+      "visibilityLabel": "Job visibility",
+      "visibilityPublic": "Public",
+      "visibilityInternal": "Internal",
+      "visibilityPublicDescription": "Candidates can find this job on your career page and open its public link.",
+      "visibilityInternalDescription": "Only authorized workspace users can see this job. It is hidden from candidates and public job pages.",
       "back": "Back",
       "preview": "Preview",
       "continue": "Continue",
@@ -10675,6 +10680,13 @@
         "disabled": "Blind feedback is off. Everyone with access sees all scorecards.",
         "updateFailed": "Could not update the setting."
       },
+      "defaultJobVisibilityCard": {
+        "title": "Default visibility for new jobs",
+        "publicDescription": "New jobs default to public and can appear on your careers page when published. Turn on to default new jobs to internal.",
+        "internalDescription": "New jobs default to internal and stay available only inside your workspace unless changed. Turn off to default new jobs to public.",
+        "saved": "Default job visibility saved.",
+        "updateFailed": "Could not update the setting."
+      },
       "integrationSetupGuide": {
         "title": "How to enable",
         "description": "This integration is configured on the server, not in the browser. Whoever runs this Harly installation can switch it on.",
@@ -13221,6 +13233,9 @@
         "notInstalled": "Zoom is not installed."
       },
       "blindFeedbackSettingsActions": {
+        "invalidSetting": "This setting isn't valid."
+      },
+      "jobVisibilitySettingsActions": {
         "invalidSetting": "This setting isn't valid."
       }
     },

@@ -1,6 +1,7 @@
 import { BlindFeedbackSettingsCard } from "@/features/workspaces/BlindFeedbackSettingsCard";
 import { GravatarSettingsCard } from "@/features/workspaces/GravatarSettingsCard";
 import { ResumePhotoSettingsCard } from "@/features/workspaces/ResumePhotoSettingsCard";
+import { DefaultJobVisibilityCard } from "@/features/workspaces/DefaultJobVisibilityCard";
 import { RejectionReasonsCard } from "@/features/rejection-reasons/RejectionReasonsCard";
 import { listRejectionReasons } from "@/features/rejection-reasons/data";
 import { getWorkspaceHiringCompliance } from "@/features/compliance/data";
@@ -26,6 +27,7 @@ export default async function HiringSettingsPage() {
   return (
     <div className="space-y-6">
       <BlindFeedbackSettingsCard enabled={branding.blindFeedbackEnabled} />
+      <DefaultJobVisibilityCard visibility={branding.defaultJobVisibility} />
       <RejectionReasonsCard reasons={rejectionReasons} />
       <GravatarSettingsCard enabled={branding.gravatarEnabled} />
       <ResumePhotoSettingsCard enabled={branding.useResumePhoto} />

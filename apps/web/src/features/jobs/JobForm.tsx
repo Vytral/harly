@@ -62,6 +62,7 @@ import { useUnsavedChangesGuard } from "@/components/focus-mode/useUnsavedChange
 import { UnsavedChangesDialog } from "@/components/focus-mode/UnsavedChangesDialog";
 import { ArrowLeft, ArrowRight, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { CareerPageConfig } from "@/features/career-page/config";
@@ -78,6 +79,8 @@ type JobFormProps = {
   workspaceTimeZone: string;
   /** Without publish permission a new job is saved as a draft. */
   canPublish?: boolean;
+  /** Workspace default for new jobs; edits always use the saved job value. */
+  defaultJobVisibility?: "public" | "internal";
   departments: string[];
   hiringTeam?: HiringTeamMember[];
   workspaceMembers?: WorkspaceMemberOption[];
@@ -222,6 +225,7 @@ export function JobForm({
   submitLabel,
   workspaceTimeZone,
   canPublish = true,
+  defaultJobVisibility = "public",
   departments,
   hiringTeam,
   workspaceMembers,
@@ -262,6 +266,9 @@ export function JobForm({
   const [titleError, setTitleError] = useState(false);
   const [workplace, setWorkplace] = useState<string>(
     job?.workplaceType ?? "remote",
+  );
+  const [jobVisibility, setJobVisibility] = useState<"public" | "internal">(
+    job?.visibility ?? defaultJobVisibility,
   );
 
   // Empty for new jobs: the editor shows its own placeholder, and nothing fake
@@ -520,6 +527,7 @@ export function JobForm({
     const fd = new FormData(formRef.current);
     const result = jobFormSchema.safeParse({
       title: fd.get("title"),
+      visibility: fd.get("visibility"),
       slug: fd.get("slug"),
       department: fd.get("department"),
       location: fd.get("location"),
@@ -700,6 +708,7 @@ export function JobForm({
       onFocusCapture={handleFocusCapture}
     >
       {job ? <input type="hidden" name="jobId" value={job.id} /> : null}
+      <input type="hidden" name="visibility" value={jobVisibility} />
       <input
         type="hidden"
         name="contentSectionsJson"
@@ -849,6 +858,33 @@ export function JobForm({
 
                   {s.key === "review" ? (
                     <div ref={reviewSectionRef}>
+                      <Card className="mb-5 flex items-center justify-between gap-5 p-5">
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-near-ink">
+                            {t("visibilityLabel")}
+                          </p>
+                          <p className="mt-1 text-sm text-soft-ink">
+                            {jobVisibility === "public"
+                              ? t("visibilityPublicDescription")
+                              : t("visibilityInternalDescription")}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-3">
+                          <span className="text-sm text-soft-ink">
+                            {jobVisibility === "public"
+                              ? t("visibilityPublic")
+                              : t("visibilityInternal")}
+                          </span>
+                          <Switch
+                            checked={jobVisibility === "internal"}
+                            onCheckedChange={(checked) => {
+                              setJobVisibility(checked ? "internal" : "public");
+                              setDirty(true);
+                            }}
+                            aria-label={t("visibilityLabel")}
+                          />
+                        </div>
+                      </Card>
                       <ReviewSection
                         job={job}
                         title={title}

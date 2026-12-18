@@ -91,6 +91,13 @@ export type JobSalaryPeriod = (typeof JOB_SALARY_PERIODS)[number];
 export const jobFormSchema = z
   .object({
     title: z.string().trim().min(1, "Add a job title to continue."),
+    // The form initializes new jobs from the workspace UI default. Older
+    // callers that omit visibility retain the legacy public create behavior;
+    // updateJob leaves an omitted persisted value unchanged.
+    visibility: z.preprocess(
+      (value) => (value == null || value === "" ? undefined : value),
+      z.enum(["public", "internal"]).optional(),
+    ),
     slug: optionalSlug,
     department: optionalText,
     sector: optionalText,
@@ -262,6 +269,7 @@ export const jobFormSchema = z
 
     return {
       title: values.title,
+      visibility: values.visibility,
       slug: values.slug,
       department: values.department,
       sector: values.sector,

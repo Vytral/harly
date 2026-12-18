@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Harly API",
-    "version": "0.5.3"
+    "version": "0.6.2"
   },
   "servers": [
     {
@@ -87,6 +87,13 @@
                               "draft",
                               "open",
                               "closed"
+                            ]
+                          },
+                          "visibility": {
+                            "type": "string",
+                            "enum": [
+                              "public",
+                              "internal"
                             ]
                           },
                           "department": {
@@ -216,6 +223,7 @@
                           "title",
                           "slug",
                           "status",
+                          "visibility",
                           "department",
                           "location",
                           "employmentType",
@@ -452,6 +460,13 @@
                             "closed"
                           ]
                         },
+                        "visibility": {
+                          "type": "string",
+                          "enum": [
+                            "public",
+                            "internal"
+                          ]
+                        },
                         "department": {
                           "type": [
                             "string",
@@ -579,6 +594,7 @@
                         "title",
                         "slug",
                         "status",
+                        "visibility",
                         "department",
                         "location",
                         "employmentType",
@@ -903,6 +919,13 @@
                       "closed"
                     ]
                   },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "internal"
+                    ]
+                  },
                   "requirements": {
                     "anyOf": [
                       {
@@ -1061,6 +1084,13 @@
                             "closed"
                           ]
                         },
+                        "visibility": {
+                          "type": "string",
+                          "enum": [
+                            "public",
+                            "internal"
+                          ]
+                        },
                         "department": {
                           "type": [
                             "string",
@@ -1188,6 +1218,7 @@
                         "title",
                         "slug",
                         "status",
+                        "visibility",
                         "department",
                         "location",
                         "employmentType",
@@ -1434,6 +1465,13 @@
                             "closed"
                           ]
                         },
+                        "visibility": {
+                          "type": "string",
+                          "enum": [
+                            "public",
+                            "internal"
+                          ]
+                        },
                         "department": {
                           "type": [
                             "string",
@@ -1561,6 +1599,7 @@
                         "title",
                         "slug",
                         "status",
+                        "visibility",
                         "department",
                         "location",
                         "employmentType",
@@ -1880,6 +1919,13 @@
                       "draft",
                       "open",
                       "closed"
+                    ]
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "internal"
                     ]
                   },
                   "requirements": {
@@ -2286,6 +2332,13 @@
                             "closed"
                           ]
                         },
+                        "visibility": {
+                          "type": "string",
+                          "enum": [
+                            "public",
+                            "internal"
+                          ]
+                        },
                         "department": {
                           "type": [
                             "string",
@@ -2413,6 +2466,7 @@
                         "title",
                         "slug",
                         "status",
+                        "visibility",
                         "department",
                         "location",
                         "employmentType",
@@ -2661,6 +2715,13 @@
                             "closed"
                           ]
                         },
+                        "visibility": {
+                          "type": "string",
+                          "enum": [
+                            "public",
+                            "internal"
+                          ]
+                        },
                         "department": {
                           "type": [
                             "string",
@@ -2788,6 +2849,7 @@
                         "title",
                         "slug",
                         "status",
+                        "visibility",
                         "department",
                         "location",
                         "employmentType",

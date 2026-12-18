@@ -8,9 +8,13 @@ const m = vi.hoisted(() => ({
 vi.mock("drizzle-orm", () => ({
   and: (...args: unknown[]) => ({ and: args }),
   eq: (...args: unknown[]) => ({ eq: args }),
+  gte: (...args: unknown[]) => ({ gte: args }),
+  isNull: (...args: unknown[]) => ({ isNull: args }),
+  lte: (...args: unknown[]) => ({ lte: args }),
+  or: (...args: unknown[]) => ({ or: args }),
 }));
 vi.mock("@harly/db", () => ({
-  jobs: { slug: "slug", updatedAt: "updatedAt", workspaceId: "workspaceId" },
+  jobs: { slug: "slug", updatedAt: "updatedAt", workspaceId: "workspaceId", status: "status", visibility: "visibility", deletedAt: "deletedAt", publishedAt: "publishedAt", validThrough: "validThrough" },
   organization: { id: "id", slug: "slug" },
   workspaceSettings: { updatedAt: "u", careerPageConfig: "c", organizationId: "o" },
   db: {
@@ -44,7 +48,7 @@ vi.mock("@/features/career-page/config", () => ({
 vi.mock("@/lib/public-workspace", () => ({
   getPublicWorkspaceSlug: async () => "acme",
 }));
-vi.mock("@/features/jobs/data", () => ({
+vi.mock("@/features/jobs/visibility", () => ({
   publicJobVisibilityConditions: m.visibility,
 }));
 vi.mock("@/lib/public-origin", () => ({

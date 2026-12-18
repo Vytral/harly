@@ -124,6 +124,14 @@ describe("jobs tool registry", () => {
     expect(by.jobs_list.input.safeParse({ limit: 500 }).success).toBe(false);
     expect((by.jobs_list.input.parse({}) as { limit: number }).limit).toBe(25);
   });
+
+  it("defaults MCP-created jobs to public, independently of workspace defaults", () => {
+    const by = Object.fromEntries(jobsTools.map((t) => [t.name, t]));
+    const values = by.jobs_create.input.parse({ title: "Engineer" }) as { title: string; visibility?: "public" | "internal" };
+    expect(mergeJobValues(newJobBase(values.title), values).visibility).toBe("public");
+    const internal = by.jobs_create.input.parse({ title: "Engineer", visibility: "internal" }) as { title: string; visibility?: "public" | "internal" };
+    expect(mergeJobValues(newJobBase(internal.title), internal).visibility).toBe("internal");
+  });
 });
 
 describe("helpers", () => {
@@ -176,7 +184,7 @@ describe("helpers", () => {
 
   it("computes public links and risk", () => {
     const now = new Date("2026-10-31T00:00:00Z");
-    const open = { slug: "eng", status: "open" as const, deletedAt: null, publishedAt: new Date("2026-10-01T00:00:00Z"), validThrough: null };
+    const open = { slug: "eng", status: "open" as const, visibility: "public" as const, deletedAt: null, publishedAt: new Date("2026-10-01T00:00:00Z"), validThrough: null };
     // The workspace served at the site root has root-level job URLs.
     expect(publicJobLinks({ origin: "https://h.test", boardBase: "" }, open, now)).toEqual({
       publiclyVisible: true,
@@ -185,6 +193,7 @@ describe("helpers", () => {
     });
     expect(publicJobLinks({ origin: "https://h.test", boardBase: "/board/acme" }, open, now).publicUrl).toBe("https://h.test/board/acme/jobs/eng");
     expect(publicJobLinks({ origin: "https://h.test", boardBase: "" }, { ...open, status: "draft" }, now).publicUrl).toBeNull();
+    expect(publicJobLinks({ origin: "https://h.test", boardBase: "" }, { ...open, visibility: "internal" }, now).publicUrl).toBeNull();
     const row = { status: "open" as const, applicants: 0, lastAppliedAt: null, publishedAt: open.publishedAt, createdAt: open.publishedAt };
     expect(jobRisk(row, now)?.severity).toBe("critical");
     expect(jobRisk({ ...row, publishedAt: new Date("2026-10-29T00:00:00Z") }, now)).toBeNull();

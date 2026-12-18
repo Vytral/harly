@@ -1461,6 +1461,11 @@
       "jobs": "Vacatures",
       "newJob": "Nieuwe vacature",
       "saveAsDraft": "Opslaan als concept",
+      "visibilityLabel": "Zichtbaarheid van vacature",
+      "visibilityPublic": "Openbaar",
+      "visibilityInternal": "Intern",
+      "visibilityPublicDescription": "Kandidaten kunnen deze vacature vinden op je vacaturepagina en de openbare link openen.",
+      "visibilityInternalDescription": "Alleen bevoegde gebruikers in de workspace kunnen deze vacature zien. De vacature is verborgen op openbare pagina’s en de vacaturepagina.",
       "back": "Terug",
       "preview": "Voorbeeld",
       "continue": "Doorgaan",
@@ -10544,6 +10549,13 @@
         "disabled": "Blinde feedback staat uit. Iedereen met toegang ziet alle beoordelingsformulieren.",
         "updateFailed": "De instelling kon niet worden bijgewerkt."
       },
+      "defaultJobVisibilityCard": {
+        "title": "Standaardzichtbaarheid voor nieuwe vacatures",
+        "publicDescription": "Nieuwe vacatures zijn standaard openbaar en kunnen na publicatie op je vacaturepagina verschijnen. Schakel dit in om nieuwe vacatures standaard intern te maken.",
+        "internalDescription": "Nieuwe vacatures zijn standaard intern en blijven alleen beschikbaar binnen de workspace, tenzij je de zichtbaarheid wijzigt. Schakel dit uit om nieuwe vacatures standaard openbaar te maken.",
+        "saved": "Standaardzichtbaarheid voor vacatures opgeslagen.",
+        "updateFailed": "Instelling kan niet worden bijgewerkt."
+      },
       "integrationSetupGuide": {
         "title": "Zo schakel je het in",
         "description": "Deze integratie wordt op de server geconfigureerd, niet in de browser. Wie deze Harly-installatie beheert, kan haar inschakelen.",
@@ -13222,6 +13234,9 @@
       },
       "blindFeedbackSettingsActions": {
         "invalidSetting": "Deze instelling is niet geldig."
+      },
+      "jobVisibilitySettingsActions": {
+        "invalidSetting": "Deze instelling is ongeldig."
       }
     },
     "documents": {

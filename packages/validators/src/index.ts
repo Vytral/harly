@@ -81,6 +81,7 @@ export const invitationSchema = z.object({
 const employmentType = z.enum(["full_time", "part_time", "contract", "internship"]);
 const workplaceType = z.enum(["remote", "hybrid", "onsite"]);
 const jobStatus = z.enum(["draft", "open", "closed"]);
+const jobVisibility = z.enum(["public", "internal"]);
 const nullableString = z.string().trim().max(20_000).nullish();
 const nullableUuid = z.uuid().nullish();
 const nullableIsoDateTime = z.iso.datetime().nullish();
@@ -164,6 +165,7 @@ const jobFields = z.object({
   employmentType,
   workplaceType,
   status: jobStatus.optional(),
+  visibility: jobVisibility.optional(),
   requirements: nullableString,
   benefits: nullableString,
   keywords: z.array(z.string().trim().min(1).max(120)).max(50).optional(),
@@ -196,6 +198,7 @@ export const jobCreateSchema = jobFields
     description: z.string().trim().max(50_000).default(""),
     employmentType: employmentType.default("full_time"),
     workplaceType: workplaceType.default("remote"),
+    visibility: jobVisibility.default("public"),
   })
   .superRefine(refineJobSalary)
   .superRefine((values, ctx) => {

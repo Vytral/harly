@@ -51,6 +51,7 @@ import { operationPermission } from "@/features/workspaces/operation-permissions
 function parseJobFormData(formData: FormData) {
   return jobFormSchema.safeParse({
     title: formData.get("title"),
+    visibility: formData.get("visibility"),
     slug: formData.get("slug"),
     department: formData.get("department"),
     location: formData.get("location"),

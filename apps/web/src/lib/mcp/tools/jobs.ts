@@ -468,7 +468,7 @@ const jobsListMembers = defineMcpTool({
 const careerPageGet = defineMcpTool({
   name: "jobs_get_career_page",
   title: "Get career page settings",
-  description: "Read-only summary of the public career page / job board: board URL, whether a custom template is chosen (and which), headline and subhead, optional sections, SEO indexing, and how many open jobs you can see. Job-level public links come from jobs_get / jobs_list. Editing the career page is a settings tool, not a jobs tool.",
+  description: "Read-only summary of the public career page / job board: board URL, whether a custom template is chosen (and which), headline and subhead, optional sections, SEO indexing, and how many public open jobs the board can show. Job-level public links come from jobs_get / jobs_list. Editing the career page is a settings tool, not a jobs tool.",
   group: "jobs",
   scope: "jobs:read",
   permission: "jobs:view",
@@ -477,7 +477,7 @@ const careerPageGet = defineMcpTool({
   async run(_input, ctx) {
     const { organization } = await getWorkspaceContext();
     const config = normalizeCareerPageConfig(await guard(() => getCareerPageSettings(organization.id)));
-    const open = await guard(() => listJobsPage({ status: "open", limit: 1, offset: 0 }));
+    const open = await guard(() => listJobsPage({ status: "open", publicOnly: true, limit: 1, offset: 0 }));
     return {
       boardUrl: boardUrl(await publicUrlContext(ctx.appOrigin, organization.slug)),
       customized: isCareerPageConfigured(config),
@@ -509,7 +509,7 @@ const jobsCreate = defineMcpTool({
   name: "jobs_create",
   title: "Create a job (draft)",
   description:
-    "Create a new job as a DRAFT with the default pipeline stages; you become its recruiter. Needs a title plus either a description or at least one content section. employmentType defaults to full_time and workplaceType to onsite. The job is not public until you call jobs_publish (or the approval flow completes). Use jobs_generate_description first if you need AI wording. Returns the new job and its dashboard URL. Not idempotent: calling twice creates two jobs.",
+    "Create a new job as a DRAFT with the default pipeline stages; you become its recruiter. Needs a title plus either a description or at least one content section. employmentType defaults to full_time, workplaceType to onsite, and visibility to public when omitted. The workspace default affects the dashboard create form only. The job is not public until you call jobs_publish (or the approval flow completes). Use jobs_generate_description first if you need AI wording. Returns the new job and its dashboard URL. Not idempotent: calling twice creates two jobs.",
   group: "jobs",
   scope: "jobs:write",
   permission: operationPermission("job.create"),
@@ -543,7 +543,7 @@ const jobsUpdate = defineMcpTool({
   name: "jobs_update",
   title: "Update a job",
   description:
-    "Edit fields of an existing job; only the fields you pass change. Pass null to clear an optional field (department, location, salary, ...). description and contentSections replace the existing text, so read jobs_get first when editing wording. The slug (public URL) stays the same unless you pass a new one. Does not change status (use jobs_publish / jobs_unpublish / jobs_close), the pipeline (jobs_*_stage) or the application form (jobs_update_application_form).",
+    "Edit fields of an existing job; only the fields you pass change. Pass visibility public or internal to switch who can access it; an internal job is removed from all public surfaces immediately. Pass null to clear an optional field (department, location, salary, ...). description and contentSections replace the existing text, so read jobs_get first when editing wording. The slug (public URL) stays the same unless you pass a new one. Does not change status (use jobs_publish / jobs_unpublish / jobs_close), the pipeline (jobs_*_stage) or the application form (jobs_update_application_form).",
   group: "jobs",
   scope: "jobs:write",
   permission: "jobs:edit",

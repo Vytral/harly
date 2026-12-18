@@ -62,6 +62,7 @@ const base = {
   title: "T",
   description: "desc",
   status: "draft",
+  visibility: "public",
   department: "Eng",
   location: "Remote",
   employmentType: "full_time",
@@ -104,6 +105,16 @@ describe("updateJobForApi", () => {
       location: "Remote",
       currency: "USD",
     });
+  });
+
+  it("changes visibility when provided and preserves it when omitted", async () => {
+    await updateJobForApi({ workspaceId: "w1", jobId: "j1", values: { visibility: "internal" } });
+    expect(state.setArg).toMatchObject({ visibility: "internal" });
+
+    state.existing = { ...base, visibility: "internal" };
+    state.setArg = null;
+    await updateJobForApi({ workspaceId: "w1", jobId: "j1", values: { title: "Updated" } });
+    expect(state.setArg).not.toHaveProperty("visibility");
   });
 
   it("maps a refused publish to 422, and a pending approval to 409", async () => {

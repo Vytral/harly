@@ -59,6 +59,8 @@ export type WorkspaceBranding = {
   useResumePhoto: boolean;
   /** Interviewers see others' scorecards only after submitting their own. */
   blindFeedbackEnabled: boolean;
+  /** Default visibility applied to newly created jobs. */
+  defaultJobVisibility: "public" | "internal";
   /** IANA reporting time zone; null means UTC. */
   timezone: string | null;
 };
@@ -168,6 +170,7 @@ async function getWorkspaceBranding(
     gravatarEnabled: settings?.gravatarEnabled ?? true,
     useResumePhoto: settings?.useResumePhoto ?? true,
     blindFeedbackEnabled: settings?.blindFeedbackEnabled ?? true,
+    defaultJobVisibility: settings?.defaultJobVisibility ?? "public",
     timezone: settings?.timezone ?? null,
   };
 }

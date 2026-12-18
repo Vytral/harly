@@ -16,9 +16,15 @@ requires a separate service or third-party hosting.
 
 ## What appears
 
-Only [published jobs](/product/jobs) show on the career page. Drafts, closed,
-and archived jobs stay off it. Each listing shows the title, department,
-location, and the description you wrote on the job.
+Only [published jobs](/product/jobs) with **Public** visibility show on the
+career page. Drafts, closed, internal, and archived jobs stay off it. Each
+listing shows the title, department, location, and the description you wrote on
+the job. Internal jobs also stay unavailable at their public job and apply
+links, in public API and embed results, in the sitemap and search metadata, and
+in candidate job discovery and job details in the portal. A candidate who
+applied before a job became internal retains access to their own application
+and its linked offer and signing flow. Internal jobs remain available to
+authorized ATS users under their normal workspace and job-scope permissions.
 
 ## Public addresses
 
@@ -51,15 +57,18 @@ page at the root. The query string is kept, so tracking parameters such as
 Harly publishes what search engines need to list your jobs:
 
 - `https://careers.example.com/sitemap.xml` lists the career page and every
-  open job at the addresses above.
+  open, public job at the addresses above. Internal jobs never appear there.
 - `https://careers.example.com/robots.txt` allows the career site, blocks the
   private areas (the app, the API and signed-in portal pages) and points to the
   sitemap.
-- Each job page declares its canonical address and includes `JobPosting`
-  structured data, so it can appear in Google for Jobs.
+- Each public job page declares its canonical address and includes `JobPosting`
+  structured data, so it can appear in Google for Jobs. Internal jobs have no
+  public page, canonical metadata, or structured data.
 - Search titles and descriptions come from the **SEO** section of the builder,
   then your workspace description. Turn off **Let search engines index this site** to keep the
-  career page and its jobs out of search results and the sitemap.
+  career page and its public jobs out of search results and the sitemap.
+  This indexing setting is separate from job visibility: internal jobs are
+  excluded regardless of the setting.
 
 Sign-in, sign-up, password reset, invitation and candidate portal sign-in pages
 tell search engines not to index them, so candidates who search for your

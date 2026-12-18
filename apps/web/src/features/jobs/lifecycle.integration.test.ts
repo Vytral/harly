@@ -35,6 +35,7 @@ import {
   closeExpiredJobs,
   getJobTrashImpact,
   onApplicationHired,
+  recordJobUpdated,
   restoreTrashedJob,
   trashJobSafely,
 } from "./lifecycle";
@@ -161,6 +162,35 @@ describe.skipIf(!runPipelineIntegration)("job lifecycle (database)", () => {
     expect(job.publishedAt?.getTime()).toBe(publishedAt?.getTime());
     const [event] = await eventsFor(jobId, "job.updated");
     expect(event?.payload).toMatchObject({ change: "unpublished", previousStatus: "open" });
+  });
+
+  it("records public to internal edits in the job event and audit metadata", async () => {
+    const jobId = await draftJob({ visibility: "public" });
+    const [job] = await db.update(jobs)
+      .set({ visibility: "internal" })
+      .where(eq(jobs.id, jobId))
+      .returning();
+    const effects = await db.transaction((tx) => recordJobUpdated(tx, {
+      job: job!,
+      previousVisibility: "public",
+      actor,
+      source: "dashboard",
+    }));
+
+    await effects.publish();
+
+    const [event] = await eventsFor(jobId, "job.updated");
+    expect(event?.payload).toMatchObject({
+      change: "edited",
+      visibilityChange: { from: "public", to: "internal" },
+    });
+    expect(audit.logAuditEvent).toHaveBeenCalledWith(expect.objectContaining({
+      action: "job.updated",
+      resourceId: jobId,
+      metadata: expect.objectContaining({
+        visibilityChange: { from: "public", to: "internal" },
+      }),
+    }));
   });
 
   it("holds publishing while an approval request is pending, but not for that request", async () => {

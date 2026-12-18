@@ -14,6 +14,7 @@ import { jobs } from "@harly/db";
 export function publicJobVisibilityConditions(now = new Date()) {
   return and(
     eq(jobs.status, "open"),
+    eq(jobs.visibility, "public"),
     isNull(jobs.deletedAt),
     or(isNull(jobs.publishedAt), lte(jobs.publishedAt, now)),
     or(isNull(jobs.validThrough), gte(jobs.validThrough, now)),
@@ -27,13 +28,16 @@ export function publicJobVisibilityConditions(now = new Date()) {
 export function isJobOpenForApplications(
   job: {
     status: string;
+    visibility?: string;
     publishedAt: Date | null;
     validThrough: Date | null;
   },
   now = new Date(),
+  requirePublic = false,
 ): boolean {
   return (
     job.status === "open" &&
+    (!requirePublic || job.visibility === "public") &&
     (!job.publishedAt || job.publishedAt.getTime() <= now.getTime()) &&
     (!job.validThrough || job.validThrough.getTime() >= now.getTime())
   );

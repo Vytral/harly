@@ -1205,6 +1205,13 @@
       "when": 1796420239441,
       "tag": "0171_nifty_ben_grimm",
       "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1797595427561,
+      "tag": "0172_unusual_weapon_omega",
+      "breakpoints": true
     }
   ]
 }

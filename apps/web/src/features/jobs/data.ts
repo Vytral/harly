@@ -432,6 +432,18 @@ export async function getWorkspaceTimeZoneForJobs(workspaceId: string): Promise<
   return normalizeTimeZone(row?.timezone);
 }
 
+/** Workspace default used only to initialize the visibility control on new jobs. */
+export async function getWorkspaceDefaultJobVisibility(
+  workspaceId: string,
+): Promise<"public" | "internal"> {
+  const [row] = await db
+    .select({ visibility: workspaceSettings.defaultJobVisibility })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, workspaceId))
+    .limit(1);
+  return row?.visibility === "internal" ? "internal" : "public";
+}
+
 /** Existing department spellings, so a save reuses one instead of adding a twin. */
 async function listLiveDepartments(workspaceId: string): Promise<string[]> {
   const rows = await db
@@ -486,6 +498,9 @@ export async function createJob(
       .insert(jobs)
       .values({
         workspaceId: workspace.id,
+        // The workspace default initializes the dashboard control only. Keep
+        // omitted non-form callers compatible with the database's public default.
+        visibility: values.visibility ?? "public",
         title: values.title,
         slug,
         department: resolveCanonicalDepartment(values.department, departments),
@@ -612,6 +627,19 @@ export async function updateJob(
   );
 
   const { job, effects } = await db.transaction(async (tx) => {
+    const [existing] = await tx
+      .select({ visibility: jobs.visibility })
+      .from(jobs)
+      .where(
+        and(
+          eq(jobs.id, jobId),
+          eq(jobs.workspaceId, workspace.id),
+          isNull(jobs.deletedAt),
+        ),
+      )
+      .for("update");
+    if (!existing) return { job: null, effects: null };
+
     const [updatedJob] = await tx
       .update(jobs)
       .set({
@@ -644,6 +672,7 @@ export async function updateJob(
         officePhotos: values.officePhotos,
         applicationConfig: values.applicationConfig,
         boardConfig: values.boardConfig,
+        ...(values.visibility !== undefined ? { visibility: values.visibility } : {}),
         updatedAt: new Date(),
       })
       .where(
@@ -667,6 +696,7 @@ export async function updateJob(
       job: updatedJob,
       effects: await recordJobUpdated(tx, {
         job: updatedJob,
+        previousVisibility: existing.visibility,
         actor: { userId: user.id, email: user.email },
         source: options.source ?? "dashboard",
       }),

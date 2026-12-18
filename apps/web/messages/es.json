@@ -1461,6 +1461,11 @@
       "jobs": "Puestos",
       "newJob": "Nuevo puesto",
       "saveAsDraft": "Guardar como borrador",
+      "visibilityLabel": "Visibilidad del puesto",
+      "visibilityPublic": "Público",
+      "visibilityInternal": "Interno",
+      "visibilityPublicDescription": "Los candidatos pueden encontrar este puesto en tu página de empleo y abrir su enlace público.",
+      "visibilityInternalDescription": "Solo los usuarios autorizados del espacio pueden ver este puesto. No aparecerá en las páginas públicas ni en las páginas de empleo.",
       "back": "Atrás",
       "preview": "Vista previa",
       "continue": "Continuar",
@@ -10544,6 +10549,13 @@
         "disabled": "El feedback ciego está desactivado. Todos los que tienen acceso ven todas las evaluaciones.",
         "updateFailed": "No se pudo actualizar el ajuste."
       },
+      "defaultJobVisibilityCard": {
+        "title": "Visibilidad predeterminada de los puestos nuevos",
+        "publicDescription": "Los puestos nuevos serán públicos y podrán aparecer en tu página de empleo al publicarse. Actívalo para que sean internos de forma predeterminada.",
+        "internalDescription": "Los puestos nuevos serán internos y solo estarán disponibles dentro del espacio, salvo que cambies su visibilidad. Desactívalo para que sean públicos de forma predeterminada.",
+        "saved": "Se guardó la visibilidad predeterminada de los puestos.",
+        "updateFailed": "No se pudo actualizar el ajuste."
+      },
       "integrationSetupGuide": {
         "title": "Cómo activarla",
         "description": "Esta integración se configura en el servidor, no en el navegador. Quien administra esta instalación de Harly puede activarla.",
@@ -13221,6 +13233,9 @@
         "notInstalled": "Zoom no está instalado."
       },
       "blindFeedbackSettingsActions": {
+        "invalidSetting": "Este ajuste no es válido."
+      },
+      "jobVisibilitySettingsActions": {
         "invalidSetting": "Este ajuste no es válido."
       }
     },

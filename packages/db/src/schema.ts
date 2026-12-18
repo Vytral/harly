@@ -45,6 +45,7 @@ export const workplaceTypeEnum = pgEnum("workplace_type", [
 ]);
 
 export const jobStatusEnum = pgEnum("job_status", ["draft", "open", "closed"]);
+export const jobVisibilityEnum = pgEnum("job_visibility", ["public", "internal"]);
 
 export const jobApprovalStatusEnum = pgEnum("job_approval_status", [
   "pending",
@@ -665,6 +666,9 @@ export const workspaceSettings = pgTable("workspace_settings", {
   primaryColor: text("primary_color"),
   heroImageUrl: text("hero_image_url"),
   boardStyle: boardStyleEnum("board_style").default("hero").notNull(),
+  defaultJobVisibility: jobVisibilityEnum("default_job_visibility")
+    .default("public")
+    .notNull(),
   logoStyle: logoStyleEnum("logo_style").default("bordered").notNull(),
   sidebarLogoStyle: logoStyleEnum("sidebar_logo_style")
     .default("bordered")
@@ -1458,6 +1462,7 @@ export const jobs = pgTable(
       .default(sql`'{}'::jsonb`)
       .notNull(),
     status: jobStatusEnum("status").default("draft").notNull(),
+    visibility: jobVisibilityEnum("visibility").default("public").notNull(),
     publishedAt: timestamp("published_at", { withTimezone: true }),
     // Soft-delete: non-null = in trash, restorable.
     deletedAt: timestamp("deleted_at", { withTimezone: true }),

@@ -30,9 +30,21 @@ Publishable keys (`pk`) are limited to `jobs:read` and `applications:write` —
 the subset safe to expose in a browser. Even with `applications:write`, a
 publishable key can only create applications; moving, rejecting, hiring, and
 bulk-creating require a secret key. A publishable key only sees jobs that are
-public on the career page (open and published), with public fields only, and
-can only apply to such jobs. Use secret keys for all server-side
-integrations.
+public on the career page (open, published, and set to public), with public
+fields only, and can only apply to such jobs. Use secret keys for all
+server-side integrations.
+
+Jobs have a `visibility` value of `public` or `internal`, independent of their
+`status`. Authenticated secret-key job create, list and detail responses
+include `visibility`; REST create and update requests may set it. If REST or
+MCP creation omits `visibility`, the job keeps the legacy `public` default,
+regardless of the workspace setting. If an update omits it, the stored value
+is unchanged. The workspace's `defaultJobVisibility` initializes only the
+visibility toggle on the dashboard's new-job form; changing it does not update
+existing jobs or set API/MCP request defaults. Publishable keys and the public
+jobs API return public jobs only, and cannot read or apply to internal jobs.
+Public URLs for an internal job are unavailable. The dashboard continues to
+apply the caller's existing permissions and job scope to internal jobs.
 
 An API key acts for the member who created it: it stops working when that
 member is removed or deactivated. Create keys from an account that stays in the
@@ -92,6 +104,7 @@ curl --fail-with-body \
       "id": "job_01j1abc",
       "title": "Product Designer",
       "status": "open",
+      "visibility": "public",
       "department": "Design",
       "location": "Remote"
     }

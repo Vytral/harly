@@ -29,6 +29,7 @@ vi.mock("@/features/jobs/service", () => ({
     title: string;
     slug: string;
     status: string;
+    visibility: "public" | "internal";
     department?: string | null;
     location?: string | null;
     employmentType: string;
@@ -49,6 +50,7 @@ vi.mock("@/features/jobs/service", () => ({
     title: job.title,
     slug: job.slug,
     status: job.status,
+    visibility: job.visibility,
     department: job.department ?? null,
     location: job.location ?? null,
     employmentType: job.employmentType,
@@ -112,6 +114,7 @@ describe("Jobs Domain Contract & Route Tests", () => {
         title: "Senior Developer",
         slug: "senior-developer",
         status: "open",
+        visibility: "public",
         department: "Engineering",
         location: "Remote",
         employmentType: "full_time",
@@ -164,6 +167,7 @@ describe("Jobs Domain Contract & Route Tests", () => {
         {
           id: "123e4567-e89b-12d3-a456-426614174000",
           title: "Designer",
+          visibility: "public",
           keywords: ["internal"],
           createdAt: new Date("2026-01-10T14:00:00.000Z"),
           updatedAt: new Date("2026-01-10T14:00:00.000Z"),
@@ -218,6 +222,7 @@ describe("Jobs Domain Contract & Route Tests", () => {
         title: "Staff Engineer",
         slug: "staff-engineer",
         status: "draft",
+        visibility: "public",
         department: "Engineering",
         location: "Santiago",
         employmentType: "full_time",
@@ -257,6 +262,7 @@ describe("Jobs Domain Contract & Route Tests", () => {
         201,
       );
       expect(body.data.id).toBe("123e4567-e89b-12d3-a456-426614174000");
+      expect(body.data.visibility).toBe("public");
       expect(mocks.authenticate).toHaveBeenCalledWith(
         expect.anything(),
         createJobContract.auth?.scopes?.[0],

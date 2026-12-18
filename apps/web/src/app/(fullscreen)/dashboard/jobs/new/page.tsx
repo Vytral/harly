@@ -1,6 +1,7 @@
 import { createJobAction } from "@/features/jobs/actions";
 import {
   getWorkspaceTimeZoneForJobs,
+  getWorkspaceDefaultJobVisibility,
   listWorkspaceDepartments,
 } from "@/features/jobs/data";
 import { getCareerPageData } from "@/features/career-page/data";
@@ -21,13 +22,14 @@ export default async function NewJobPage() {
   await requirePagePermission("jobs:create");
   const t = await getTranslations("jobs.form");
   const { organization: workspace, user } = await getWorkspaceContext();
-  const [departments, careerPageData, aiStatus, canPublish, workspaceTimeZone, canManageTeam, hiringCompliance] =
+  const [departments, careerPageData, aiStatus, canPublish, workspaceTimeZone, defaultJobVisibility, canManageTeam, hiringCompliance] =
     await Promise.all([
       listWorkspaceDepartments(),
       getCareerPageData(workspace.slug),
       getWorkspaceAiStatus(workspace.id),
       can("jobs:publish"),
       getWorkspaceTimeZoneForJobs(workspace.id),
+      getWorkspaceDefaultJobVisibility(workspace.id),
       can("hiring_team:manage"),
       getWorkspaceHiringCompliance(workspace.id),
     ]);
@@ -38,6 +40,7 @@ export default async function NewJobPage() {
       action={createJobAction}
       submitLabel={canPublish ? t("publish") : t("saveAsDraft")}
       canPublish={canPublish}
+      defaultJobVisibility={defaultJobVisibility}
       workspaceTimeZone={workspaceTimeZone}
       departments={departments}
       aiConfigured={isAiUsable(aiStatus)}

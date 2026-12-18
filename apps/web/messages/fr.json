@@ -1461,6 +1461,11 @@
       "jobs": "Emplois",
       "newJob": "Nouvel emploi",
       "saveAsDraft": "Enregistrer le brouillon",
+      "visibilityLabel": "Visibilité de l’offre",
+      "visibilityPublic": "Publique",
+      "visibilityInternal": "Interne",
+      "visibilityPublicDescription": "Les candidats peuvent trouver cette offre sur votre page carrière et ouvrir son lien public.",
+      "visibilityInternalDescription": "Seuls les utilisateurs autorisés de l’espace de travail peuvent voir cette offre. Elle est masquée des pages publiques et de la page carrière.",
       "back": "Retour",
       "preview": "Aperçu",
       "continue": "Continuer",
@@ -10544,6 +10549,13 @@
         "disabled": "Les avis à l’aveugle sont désactivés. Toutes les personnes ayant accès voient toutes les grilles d’évaluation.",
         "updateFailed": "Impossible de mettre à jour le paramètre."
       },
+      "defaultJobVisibilityCard": {
+        "title": "Visibilité par défaut des nouvelles offres",
+        "publicDescription": "Les nouvelles offres sont publiques par défaut et peuvent apparaître sur votre page carrière une fois publiées. Activez cette option pour les rendre internes par défaut.",
+        "internalDescription": "Les nouvelles offres sont internes par défaut et restent accessibles uniquement dans l’espace de travail, sauf changement de visibilité. Désactivez cette option pour les rendre publiques par défaut.",
+        "saved": "Visibilité par défaut des offres enregistrée.",
+        "updateFailed": "Impossible de mettre à jour ce paramètre."
+      },
       "integrationSetupGuide": {
         "title": "Comment l’activer",
         "description": "Cette intégration se configure sur le serveur, pas dans le navigateur. La personne qui administre cette installation de Harly peut l’activer.",
@@ -13221,6 +13233,9 @@
         "notInstalled": "Zoom n’est pas installé."
       },
       "blindFeedbackSettingsActions": {
+        "invalidSetting": "Ce paramètre n’est pas valide."
+      },
+      "jobVisibilitySettingsActions": {
         "invalidSetting": "Ce paramètre n’est pas valide."
       }
     },

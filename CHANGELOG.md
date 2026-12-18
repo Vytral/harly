@@ -13,6 +13,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+### Added
+
+- **Public and internal job visibility.** Choose a workspace default for the visibility toggle on new dashboard jobs and set each job's visibility independently of its draft/open/closed status. Internal jobs stay available in the ATS under existing permissions and job scope, but are excluded from public job pages, links, APIs, embeds, search results and candidate job discovery in the portal. Candidates who applied before a job became internal retain access to their own application and its linked offer and signing flow. Changing a published job to internal removes it from public surfaces immediately; changing the workspace default affects only the initial value on the dashboard's new-job form. Existing jobs retain public visibility; drafts remain private until published.
+
 ## [0.6.2] - 2026-12-10
 
 This patch restores visual consistency across the recruiting dashboard and makes demo verification recoverable when it fails or stalls. Upgrading from 0.6.1 requires no new database migrations.

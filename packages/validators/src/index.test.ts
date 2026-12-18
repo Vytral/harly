@@ -512,6 +512,11 @@ describe("jobCreateSchema minimum", () => {
     expect(parsed.description).toBe("");
     expect(parsed.employmentType).toBe("full_time");
     expect(parsed.workplaceType).toBe("remote");
+    expect(parsed.visibility).toBe("public");
+  });
+
+  it.each(["public", "internal"] as const)("accepts %s job visibility", (visibility) => {
+    expect(jobCreateSchema.parse({ title: "Support Engineer", visibility }).visibility).toBe(visibility);
   });
 
   it("still requires content to publish", () => {
