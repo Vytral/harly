@@ -57,12 +57,19 @@ export default async function SignupPage({
         footer={
           <div className="space-y-2">
             <p>
-              {t.rich("already", { link: (chunks) => (
-                <Link href="/login" className="font-semibold text-foreground hover:underline">{chunks}</Link>
-              ) })}
+              {t.rich("already", {
+                link: (chunks) => (
+                  <Link
+                    href="/login"
+                    className="font-semibold text-foreground hover:underline"
+                  >
+                    {chunks}
+                  </Link>
+                ),
+              })}
             </p>
             {/* Invite-only: candidates who land here want the jobs, not an account. */}
-            {closed && boardPublished ? <OpenPositionsLink /> : null}
+            {inviteOnly && boardPublished ? <OpenPositionsLink /> : null}
           </div>
         }
       >
