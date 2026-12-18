@@ -5,8 +5,7 @@ import { describe, expect, it } from "vitest";
 import SwaggerParser from "@apidevtools/swagger-parser";
 import { GET } from "./route";
 import { apiContracts } from "@/server/api/contracts/registry";
-import { createJobContract } from "@/server/api/contracts/jobs";
-import { jobCreateSchema } from "@harly/validators";
+import { jobCreateSchema, jobCreateRequestSchema } from "@harly/validators";
 
 describe("GET /api/v1/openapi.json", () => {
   it("generates a valid OpenAPI 3.1 specification with unique operationIds and resolvable refs", async () => {
@@ -102,9 +101,8 @@ describe("GET /api/v1/openapi.json", () => {
   });
 
   it("documents create visibility as optional while defaulting omitted input to public", async () => {
-    const requestBody = createJobContract.requestBody;
-    const requestSchema = requestBody && "schema" in requestBody ? requestBody.schema : requestBody;
-    expect(requestSchema?.safeParse({ title: "Engineer" }).success).toBe(true);
+    expect(jobCreateRequestSchema.safeParse({ title: "Engineer" }).success).toBe(true);
+    expect(jobCreateRequestSchema.parse({ title: "Engineer" })).not.toHaveProperty("visibility");
     expect(jobCreateSchema.parse({ title: "Engineer" }).visibility).toBe("public");
 
     const spec = await (await GET(new Request("https://harly.example/api/v1/openapi.json"))).json();

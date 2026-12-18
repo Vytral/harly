@@ -1,6 +1,6 @@
 import { z } from "zod";
 import {
-  jobCreateSchema,
+  jobCreateRequestSchema,
   jobStageArchiveSchema,
   jobStageCreateSchema,
   jobStageKindSchema,
@@ -52,10 +52,6 @@ const jobSchema = z.object({
 // The API create handler parses this input with jobCreateSchema after contract
 // validation, applying the legacy `public` default. Keep the contract's input
 // shape optional so generated OpenAPI describes omission correctly.
-const jobCreateRequestSchema = jobCreateSchema.safeExtend({
-  visibility: z.enum(["public", "internal"]).optional(),
-});
-
 const jobStageSchema = z.object({
   id: z.string().uuid(),
   jobId: z.string().uuid(),
