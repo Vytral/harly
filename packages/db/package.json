@@ -24,7 +24,7 @@
   "devDependencies": {
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.16"
   },
   "exports": {
     ".": "./src/index.ts",
