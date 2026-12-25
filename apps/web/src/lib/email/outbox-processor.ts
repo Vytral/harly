@@ -519,6 +519,8 @@ async function sendRecorded(
       },
       database,
     );
+    // Nothing will retry this one, so a person has to check it.
+    await alertPermanentFailure({ ...row, lastError: UNKNOWN_OUTCOME_NOTE });
     return false;
   }
   if (delivered) {
@@ -2167,6 +2169,13 @@ type InterviewEmailPayload = {
   revision?: number;
 };
 
+const APPLICATION_CLOSED_NOTE = "The application is no longer active.";
+
+/** Nobody is reminded of an interview for an application that was closed. */
+function applicationClosed(current: { applicationStatus?: string } | null): boolean {
+  return Boolean(current?.applicationStatus && current.applicationStatus !== "active");
+}
+
 /**
  * Re-read the interview at delivery. A queued email can wait behind a retry or
  * an outage while the interview is canceled or moved; sending the stale invite
@@ -2176,12 +2185,19 @@ type InterviewEmailPayload = {
 export function staleInterviewEmailReason(
   kind: string,
   payload: Pick<InterviewEmailPayload, "scheduledAt" | "revision">,
-  current: { status: string; scheduledAt: Date; updatedAt: Date } | null,
+  current: {
+    status: string;
+    scheduledAt: Date;
+    updatedAt: Date;
+    applicationStatus?: string;
+  } | null,
 ): string | null {
   if (!current) return null;
   if (kind === "interview.canceled") return null;
   if (current.status !== "scheduled") return "The interview is no longer scheduled.";
-  if (kind === "interview.reminder") return null;
+  if (kind === "interview.reminder") {
+    return applicationClosed(current) ? APPLICATION_CLOSED_NOTE : null;
+  }
   // A newer change superseded this email: it will send (or has sent) its own.
   if (
     typeof payload.revision === "number" &&
@@ -2205,8 +2221,10 @@ async function currentInterviewState(
       status: interviews.status,
       scheduledAt: interviews.scheduledAt,
       updatedAt: interviews.updatedAt,
+      applicationStatus: applications.status,
     })
     .from(interviews)
+    .innerJoin(applications, eq(applications.id, interviews.applicationId))
     .where(and(eq(interviews.id, interviewId), eq(interviews.workspaceId, workspaceId)))
     .limit(1);
   return state ?? null;
@@ -2556,6 +2574,9 @@ async function deliverInterviewerEmail(row: OutboxRow, database: typeof db = db)
   if (payload.action === "scheduled" || payload.action === "rescheduled" || payload.action === "reminder") {
     if (current && current.status !== "scheduled") {
       return cancelStaleInterviewEmail(row, "The interview is no longer scheduled.", database);
+    }
+    if (payload.action === "reminder" && applicationClosed(current)) {
+      return cancelStaleInterviewEmail(row, APPLICATION_CLOSED_NOTE, database);
     }
   }
 
