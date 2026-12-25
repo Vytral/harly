@@ -13,6 +13,27 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+### Changed
+
+- Rejecting, withdrawing or hiring now cancels that application's upcoming interviews. The candidate and the interviewers get the usual cancellation email, even when you chose not to send a rejection email, and calendar events and video meetings are removed. Interviews whose time has passed still wait for you to mark them as completed or no-show.
+- The candidates search covers the whole directory as you type, without pressing Enter.
+
+### Fixed
+
+- **New installations and invite links work again.** The sign-up page failed with an error on every visit since 0.6.0, so the first owner could not create an account after entering the setup token, and people with a shareable invite link could not join.
+- **Next** and **Previous** in the candidates directory change the page. They used to reload the first page, so only the first 50 candidates could be reached.
+- A candidates search or filter without results keeps the search box and filters and says that nobody matches, instead of "No candidates yet".
+- **Load more** in the Inbox shows older conversations. The list always stopped at 40.
+- Interview reminders are no longer sent for applications that were rejected, withdrawn or hired, including those closed before this upgrade.
+- Emails are retried when the SMTP server is down or drops the connection before the message is handed over. They used to be marked as failed for good, without telling anyone. When the connection is lost during the handover, Harly still does not send the message again, because it could arrive twice, but now alerts the sender and admins.
+- Automations run for every candidate when several people apply to, or are moved in, the same job within 30 seconds. All but the first could be skipped.
+- One malformed email no longer stops the connected mailbox from importing the messages after it.
+- The candidates CSV export respects "My candidates" and "No movement". It used to include everyone else as well.
+
+### Security
+
+- The automation editor's candidate, interview and job pickers, and its preview and test run, only show records inside the member's role scope. Members limited to certain jobs could see the names and email addresses of other candidates.
+
 ## [0.6.2] - 2026-12-10
 
 This patch restores visual consistency across the recruiting dashboard and makes demo verification recoverable when it fails or stalls. Upgrading from 0.6.1 requires no new database migrations.
