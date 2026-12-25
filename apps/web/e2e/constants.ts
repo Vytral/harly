@@ -15,6 +15,14 @@ export function resolveE2EDatabaseUrl(
 }
 
 export const E2E_DATABASE_URL = resolveE2EDatabaseUrl();
+
+/** Empty database for the first-install suite, next to the shared one. */
+function installDatabaseUrl(shared: string) {
+  const url = new URL(shared);
+  url.pathname = `${url.pathname}_install`;
+  return url.toString();
+}
+export const E2E_INSTALL_DATABASE_URL = installDatabaseUrl(E2E_DATABASE_URL);
 export const E2E_BASE_URL = "http://127.0.0.1:3000";
 // Production-mode E2E uses a narrowly allowed loopback origin so generated
 // sign-in and document links stay inside the local test server. All secrets

@@ -21,6 +21,8 @@ const webRoot = path.resolve(__dirname);
 export default defineConfig({
   testDir: path.join(webRoot, "e2e"),
   testMatch: /.*\.spec\.ts/,
+  // A new installation needs an empty database: playwright.install.config.ts.
+  testIgnore: /e2e\/install\//,
   globalSetup: path.join(webRoot, "e2e/global-setup.ts"),
   outputDir: path.join(webRoot, "test-results/e2e"),
   fullyParallel: false,
