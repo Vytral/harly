@@ -1,7 +1,14 @@
 "use client";
 
 import { useConfirm } from "@/components/ui/confirm-dialog";
-import { useMemo, useState, useTransition } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -30,9 +37,9 @@ import {
   trashCandidateAction,
 } from "@/features/candidates/actions";
 import { addToPoolAction, removeFromPoolAction } from "@/features/pool/actions";
+import { directorySearchParams } from "@/features/candidates/directory-url";
 import { decisionConfirmCopy } from "@/features/pipeline/confirmation";
 import { useApplicationStatusLabel, useStageLabel } from "@/features/pipeline/use-labels";
-import { textsMatchQuery } from "@/features/search/query";
 import {
   ApplicationChoiceDialog,
   type ApplicationChoiceRow,
@@ -134,6 +141,8 @@ export type CandidateRow = {
   isReferred: boolean;
   isFeaturedReferral: boolean;
 };
+
+const SEARCH_DEBOUNCE_MS = 350;
 
 type SortKey = "recent" | "oldest" | "modified" | "name";
 
@@ -294,14 +303,44 @@ export function CandidatesTable({
     [initialFilters],
   );
 
+  // Text queries already sent to the server, so their results coming back are
+  // told apart from a query that changed elsewhere (Back, a saved view).
+  const sentQueries = useRef(new Set<string>());
+  const currentQuery = useRef(initialFilters?.query.trim() ?? "");
+
   function navigateWithFilter(key: string, value: string) {
-    const params = new URLSearchParams(window.location.search);
-    if (!value || value === FILTER_ALL || (key === "sort" && value === "recent")) params.delete(key);
-    else params.set(key, value);
-    params.delete("page");
-    const queryString = params.toString();
-    router.push(`/dashboard/candidates${queryString ? `?${queryString}` : ""}` as Route);
+    const search = directorySearchParams(window.location.search, {
+      key,
+      value,
+      query,
+    });
+    const nextQuery = query.trim();
+    if (nextQuery !== currentQuery.current) {
+      currentQuery.current = nextQuery;
+      sentQueries.current.add(nextQuery);
+    }
+    const href = `/dashboard/candidates${search ? `?${search}` : ""}` as Route;
+    // Typing refines one search; it should not add a history entry per pause.
+    if (key === "q") router.replace(href, { scroll: false });
+    else router.push(href);
   }
+
+  // Search the whole directory shortly after typing stops: only one page of
+  // candidates is loaded here, so matching it alone would hide the rest.
+  const submitQuery = useEffectEvent(() => navigateWithFilter("q", query.trim()));
+  useEffect(() => {
+    if (query.trim() === currentQuery.current) return;
+    const timer = setTimeout(() => submitQuery(), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  const serverQuery = initialFilters?.query ?? "";
+  const adoptServerQuery = useEffectEvent((next: string) => {
+    if (sentQueries.current.delete(next.trim())) return;
+    currentQuery.current = next.trim();
+    setQuery(next);
+  });
+  useEffect(() => adoptServerQuery(serverQuery), [serverQuery]);
 
   const departments = useMemo(
     () => filterOptions?.departments ?? uniqueSorted(rows.map((r) => r.department)),
@@ -319,12 +358,9 @@ export function CandidatesTable({
   );
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    // The text query is matched by the server only: it also covers fields and
+    // applications a row does not carry.
     const base = rows.filter((r) => {
-      // The same word-by-word match the server applies to the submitted query.
-      if (q && !textsMatchQuery([r.fullName, r.email, r.phone, r.role, r.department, r.location], q)) {
-        return false;
-      }
       if (dept !== FILTER_ALL && r.department !== dept) return false;
       if (role !== FILTER_ALL && r.role !== role) return false;
       if (stage !== FILTER_ALL && r.stage !== stage) return false;
@@ -343,7 +379,7 @@ export function CandidatesTable({
       const bRecent = Math.max(b.appliedAt ?? 0, b.updatedAt);
       return bRecent - aRecent;
     });
-  }, [rows, query, dept, role, stage, status, source, tag, sortKey]);
+  }, [rows, dept, role, stage, status, source, tag, sortKey]);
 
   // With a job, stage, status or source filter a row stands for the matching
   // application, so its profile opens on that one.
@@ -364,6 +400,8 @@ export function CandidatesTable({
     query.trim() !== "";
 
   function clearFilters() {
+    if (currentQuery.current !== "") sentQueries.current.add("");
+    currentQuery.current = "";
     setQuery("");
     setDept(FILTER_ALL);
     setRole(FILTER_ALL);
@@ -646,6 +684,8 @@ export function CandidatesTable({
         status: exportStatus,
         source: source === FILTER_ALL ? undefined : source,
         tag: tag === FILTER_ALL ? undefined : tag,
+        mine: mineOn || undefined,
+        overSla: stalledOn || undefined,
         sort: sortKey,
       });
       if (!result.success) {

@@ -152,6 +152,8 @@ const directoryExportSchema = z.object({
   status: z.enum(["active", "hired", "rejected", "withdrawn"]).optional(),
   source: z.string().trim().max(120).optional(),
   tag: z.string().trim().max(120).optional(),
+  mine: z.boolean().optional(),
+  overSla: z.boolean().optional(),
   sort: z.enum(["recent", "oldest", "modified", "name"]).optional(),
 });
 

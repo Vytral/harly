@@ -43,6 +43,8 @@ vi.mock("@/features/candidates/AddCandidateDrawer", () => ({ AddCandidateDrawer:
 vi.mock("@/features/saved-views/data", () => ({ listMySavedViews: vi.fn(async () => []) }));
 vi.mock("@/features/saved-views/SavedViewsMenu", () => ({ SavedViewsMenu: () => null }));
 
+import { CandidatesTable } from "@/features/candidates/CandidatesTable";
+
 import CandidatesPage from "./page";
 
 const UNRESTRICTED = { jobAccess: "all", departments: [], regions: [] };
@@ -77,5 +79,32 @@ describe("candidates directory page: trash for job-limited roles", () => {
     await CandidatesPage({ searchParams: Promise.resolve({}) });
 
     expect(mocks.listTrashedCandidates).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("candidates directory page: empty results", () => {
+  type Node = { type?: unknown; props?: { children?: unknown } };
+  function contains(node: unknown, type: unknown): boolean {
+    if (Array.isArray(node)) return node.some((child) => contains(child, type));
+    if (!node || typeof node !== "object") return false;
+    const element = node as Node;
+    return element.type === type || contains(element.props?.children, type);
+  }
+  const showsTable = async (searchParams: Record<string, string>) =>
+    contains(await CandidatesPage({ searchParams: Promise.resolve(searchParams) }), CandidatesTable);
+
+  beforeEach(() => {
+    mocks.getRolePolicy.mockResolvedValue({ permissions: ["candidates:view"], scope: UNRESTRICTED });
+  });
+
+  it("keeps the search and filters when nothing matches them", async () => {
+    for (const params of [{ q: "nobody" }, { dept: "Sales" }, { mine: "1" }, { stalled: "1" }, { page: "9" }]) {
+      expect(await showsTable(params as unknown as Record<string, string>), JSON.stringify(params)).toBe(true);
+    }
+  });
+
+  it("shows the first-run state only for a directory with nobody in it", async () => {
+    expect(await showsTable({})).toBe(false);
+    expect(await showsTable({ sort: "name" })).toBe(false);
   });
 });
