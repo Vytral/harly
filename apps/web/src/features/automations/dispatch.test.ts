@@ -276,6 +276,39 @@ describe("workflow dispatcher — FASE 2.4 anti-loop", () => {
     expect(dbState.runsInserted).toHaveLength(1);
   });
 
+  it("runs for each person when several apply to one job at once", async () => {
+    dbState.workflows = [{ id: "wf-apply", trigger: null }];
+    dbState.runningRuns = [
+      {
+        workflowId: "wf-apply",
+        triggerEvent: "application.created",
+        triggerPayload: { application: { id: "app-1", jobId: "job-1" }, candidate: { id: "cand-1" }, job: { id: "job-1" } },
+      },
+    ];
+
+    await dispatchWorkflowEvent("ws-1", "application.created", {
+      application: { id: "app-2", jobId: "job-1" },
+      candidate: { id: "cand-2" },
+      job: { id: "job-1" },
+    });
+
+    expect(dbState.runsInserted).toHaveLength(1);
+  });
+
+  it("still stops a loop on the same application, whichever way the payload names it", async () => {
+    dbState.workflows = [{ id: "wf-loop", trigger: null }];
+    dbState.runningRuns = [
+      { workflowId: "wf-loop", triggerEvent: "application.stage_changed", triggerPayload: { applicationId: "app-1", jobId: "job-1" } },
+    ];
+
+    await dispatchWorkflowEvent("ws-1", "application.stage_changed", {
+      application: { id: "app-1" },
+      job: { id: "job-1" },
+    });
+
+    expect(dbState.runsInserted).toHaveLength(0);
+  });
+
   it("fail-closes when the anti-loop check errors (no run, returns false)", async () => {
     dbState.workflows = [{ id: "wf-a", trigger: null }];
     dbState.runningRuns = [];

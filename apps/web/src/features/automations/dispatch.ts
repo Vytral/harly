@@ -60,6 +60,8 @@ const log = createLogger("automations");
  */
 
 const ANTI_LOOP_WINDOW_MS = 30_000;
+/** Recent runs compared by the anti-loop check, enough for a bulk action. */
+const ANTI_LOOP_MAX_RUNS = 200;
 const WORKFLOW_RETRY_DELAY_MS = 60_000;
 const MAX_LINEAGE_DEPTH = 12;
 
@@ -550,7 +552,8 @@ export async function dispatchWorkflowEventsFromOutbox(
 /**
  * Anti-loop detector: true when the same workflow has a 'running' run for this
  * event started within the anti-loop window. The window is tight (30s) so it
- * only catches direct re-entrance, not independent runs minutes apart.
+ * only catches direct re-entrance, not independent runs minutes apart. Events
+ * about different records never count, even when they share a job or candidate.
  *
  * Errors propagate to the caller. Swallowing them would fail open (create a
  * run while blind to loops); the dispatcher fail-closes by deferring outbox
@@ -580,32 +583,32 @@ async function hasRecentRunningRun(
       ),
     )
     .orderBy(desc(workflowRuns.startedAt))
-    .limit(5);
+    .limit(ANTI_LOOP_MAX_RUNS);
   if (recent.length === 0) return false;
-  const identity = (value: Record<string, unknown>) =>
-    ["application", "candidate", "job", "interview"]
-      .map((key) => {
-        const nested = value[key];
-        return typeof nested === "object" && nested && "id" in nested
-          ? `${key}:${String((nested as { id: unknown }).id)}`
-          : null;
-      })
-      .concat(
-        ["applicationId", "candidateId", "jobId", "interviewId"].map((key) =>
-          typeof value[key] === "string" ? `${key}:${value[key]}` : null,
-        ),
-      )
-      .filter((value): value is string => Boolean(value));
-  const currentIdentity = identity(payload);
-  if (currentIdentity.length === 0) return false;
-  // A running action that emits the same event for the same aggregate is a
-  // loop; an event for another candidate/application remains independent.
-  return recent.some((run) => {
-    const previousIdentity = identity(
-      (run.triggerPayload ?? {}) as Record<string, unknown>,
-    );
-    return previousIdentity.some((value) => currentIdentity.includes(value));
-  });
+  const currentIdentity = eventIdentity(payload);
+  if (!currentIdentity) return false;
+  return recent.some(
+    (run) =>
+      eventIdentity((run.triggerPayload ?? {}) as Record<string, unknown>) ===
+      currentIdentity,
+  );
+}
+
+/**
+ * The record an event is about: the most specific one it names. Every
+ * application event also names its job and candidate, so comparing those would
+ * treat two people applying to one job as the same event.
+ */
+function eventIdentity(value: Record<string, unknown>): string | null {
+  for (const key of ["interview", "application", "candidate", "job"]) {
+    const nested = value[key];
+    const id =
+      typeof nested === "object" && nested && "id" in nested
+        ? (nested as { id: unknown }).id
+        : value[`${key}Id`];
+    if (typeof id === "string" && id) return `${key}:${id}`;
+  }
+  return null;
 }
 
 /**

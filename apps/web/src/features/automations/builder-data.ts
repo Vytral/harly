@@ -20,6 +20,13 @@ import {
 } from "@harly/db";
 
 import { getWorkspaceContext } from "@/features/workspaces/context";
+import {
+  actorHasPermission,
+  candidateScopeSql,
+  jobScopeSql,
+  type WorkspaceSearchActor,
+} from "@/features/search/scope";
+import { resolveSearchActor } from "@/features/search/workspace-search";
 import { createLogger } from "@/lib/logger";
 import type { WorkflowDocumentTemplateSnapshot } from "@/features/document-templates/shared";
 
@@ -136,6 +143,7 @@ function validTimeZone(value: string | null | undefined): value is string {
 export async function getBuilderData(workflowId?: string) {
   const context = await getWorkspaceContext();
   const workspaceId = context.organization.id;
+  const actor = await resolveSearchActor();
 
   const [
     members,
@@ -180,7 +188,7 @@ export async function getBuilderData(workflowId?: string) {
     db
       .select({ id: jobs.id, title: jobs.title })
       .from(jobs)
-      .where(and(eq(jobs.workspaceId, workspaceId), isNull(jobs.deletedAt)))
+      .where(and(eq(jobs.workspaceId, workspaceId), isNull(jobs.deletedAt), jobScopeSql(actor)))
       .orderBy(asc(jobs.title))
       .limit(40),
     db
@@ -262,6 +270,7 @@ export async function getBuilderData(workflowId?: string) {
         and(
           eq(interviews.workspaceId, workspaceId),
           eq(interviews.status, "scheduled"),
+          actorHasPermission(actor, "candidates:view") ? jobScopeSql(actor) : sql`false`,
         ),
       )
       .orderBy(asc(interviews.scheduledAt))
@@ -400,7 +409,8 @@ function paged<T>(
 
 /**
  * Paginated, workspace-scoped lookups for inspector selectors.
- * Workspace comes from the session, never from the client payload.
+ * Workspace comes from the session, never from the client payload, and jobs,
+ * candidates and interviews are limited to the viewer's role scope.
  */
 export async function searchBuilderOptions(input: {
   kind: BuilderSearchKind;
@@ -409,8 +419,8 @@ export async function searchBuilderOptions(input: {
   jobId?: string;
   cursor?: string;
 }): Promise<{ items: BuilderSearchItem[]; nextCursor: string | null }> {
-  const context = await getWorkspaceContext();
-  const workspaceId = context.organization.id;
+  const actor = await resolveSearchActor();
+  const workspaceId = actor.workspaceId;
   const needle = sanitizeSearchQuery(input.query ?? "");
   const exactId = input.id?.trim() || undefined;
   const offset = pageOffset(input.cursor);
@@ -424,6 +434,7 @@ export async function searchBuilderOptions(input: {
         and(
           eq(jobs.workspaceId, workspaceId),
           isNull(jobs.deletedAt),
+          jobScopeSql(actor),
           exactId
             ? eq(jobs.id, exactId)
             : needle
@@ -533,6 +544,7 @@ export async function searchBuilderOptions(input: {
   }
 
   if (input.kind === "interviews") {
+    if (!actorHasPermission(actor, "candidates:view")) return paged([], offset);
     const rows = await db
       .select({
         id: interviews.id,
@@ -550,6 +562,7 @@ export async function searchBuilderOptions(input: {
         and(
           eq(interviews.workspaceId, workspaceId),
           eq(interviews.status, "scheduled"),
+          jobScopeSql(actor),
           exactId
             ? eq(interviews.id, exactId)
             : needle
@@ -601,6 +614,7 @@ export async function searchBuilderOptions(input: {
   }
 
   if (input.kind === "candidates") {
+    if (!actorHasPermission(actor, "candidates:view")) return paged([], offset);
     const rows = await db
       .select({
         id: candidates.id,
@@ -613,6 +627,7 @@ export async function searchBuilderOptions(input: {
         and(
           eq(candidates.workspaceId, workspaceId),
           isNull(candidates.deletedAt),
+          candidateScopeSql(actor, candidates.id),
           exactId
             ? eq(candidates.id, exactId)
             : needle
@@ -677,7 +692,7 @@ export async function previewWorkflowPayload(input: {
   const t = await getTranslations("server.automations.builderData");
   const context = await getWorkspaceContext();
   const sample = await resolveSample(
-    context.organization.id,
+    await resolveSearchActor(),
     input.candidateId,
   );
   if (!sample) throw new Error(t("noCandidateToPreview"));
@@ -765,25 +780,27 @@ export async function previewWorkflowPayload(input: {
 
 /**
  * Pick a realistic sample to dry-run against: the workspace's most recently
- * updated candidate, resolved to their latest application.
+ * updated candidate, resolved to their latest application. A chosen candidate,
+ * and the application, must be inside the viewer's role scope.
  */
-async function resolveSample(workspaceId: string, candidateId?: string) {
-  let candId = candidateId;
-  if (!candId) {
-    const [latest] = await db
-      .select({ id: candidates.id })
-      .from(candidates)
-      .where(
-        and(
-          eq(candidates.workspaceId, workspaceId),
-          isNull(candidates.deletedAt),
-        ),
-      )
-      .orderBy(desc(candidates.updatedAt))
-      .limit(1);
-    if (!latest) return null;
-    candId = latest.id;
-  }
+async function resolveSample(actor: WorkspaceSearchActor, candidateId?: string) {
+  if (!actorHasPermission(actor, "candidates:view")) return null;
+  const { workspaceId } = actor;
+  const [chosen] = await db
+    .select({ id: candidates.id })
+    .from(candidates)
+    .where(
+      and(
+        eq(candidates.workspaceId, workspaceId),
+        isNull(candidates.deletedAt),
+        candidateScopeSql(actor, candidates.id),
+        candidateId ? eq(candidates.id, candidateId) : undefined,
+      ),
+    )
+    .orderBy(desc(candidates.updatedAt))
+    .limit(1);
+  if (!chosen) return null;
+  const candId = chosen.id;
 
   // Latest application for this candidate, to load full context.
   const [app] = await db
@@ -809,6 +826,7 @@ async function resolveSample(workspaceId: string, candidateId?: string) {
       and(
         eq(applications.workspaceId, workspaceId),
         eq(applications.candidateId, candId),
+        jobScopeSql(actor),
       ),
     )
     .orderBy(desc(applications.updatedAt))
@@ -1077,7 +1095,7 @@ export async function dryRunWorkflow(input: {
     // needs domain context.
     const sample = triggerNode.event === "webhook.received"
       ? null
-      : await resolveSample(context.organization.id, input.candidateId);
+      : await resolveSample(await resolveSearchActor(), input.candidateId);
     if (!sample && triggerNode.event !== "webhook.received") {
       return {
         matched: false,
