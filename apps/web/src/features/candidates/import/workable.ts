@@ -1,5 +1,7 @@
 import "server-only";
 
+import { htmlToPlainText } from "@/lib/mail/html-text";
+
 import type { GreenhouseCandidateImportRow } from "./greenhouse";
 import {
   capExceededMessage,
@@ -16,6 +18,7 @@ const DETAIL_CONCURRENCY = 4;
 export class WorkableImportError extends Error {}
 
 type WorkableCandidateListItem = { id?: string | null };
+// https://workable.readme.io/reference/job-candidates-show
 type WorkableCandidate = {
   id?: string | null;
   firstname?: string | null;
@@ -26,7 +29,8 @@ type WorkableCandidate = {
   address?: string | null;
   headline?: string | null;
   summary?: string | null;
-  skills?: string[] | string | null;
+  skills?: Array<string | { name?: string | null }> | null;
+  location?: { location_str?: string | null } | null;
   social_profiles?: Array<{ type?: string | null; url?: string | null }>;
   education_entries?: Array<{ id?: string | null; school?: string | null; degree?: string | null; field_of_study?: string | null; start_date?: string | null; end_date?: string | null }>;
   experience_entries?: Array<{ id?: string | null; company?: string | null; title?: string | null; summary?: string | null; start_date?: string | null; end_date?: string | null; current?: boolean | null }>;
@@ -63,14 +67,14 @@ export function workableCandidateToImportRow(candidate: WorkableCandidate, rowNu
   const [firstName, lastName] = splitName(candidate);
   const email = text(candidate.email);
   if (!firstName || !lastName || !email) return null;
-  const skills = Array.isArray(candidate.skills)
-    ? candidate.skills.map(text).filter(Boolean)
-    : text(candidate.skills).split(",").map((skill) => skill.trim()).filter(Boolean);
-  const tags = (candidate.tags ?? []).map((tag) => typeof tag === "string" ? text(tag) : text(tag.name)).filter(Boolean);
+  const names = (items: WorkableCandidate["skills"]) =>
+    (items ?? []).map((item) => typeof item === "string" ? text(item) : text(item.name)).filter(Boolean);
+  const skills = names(candidate.skills);
+  const tags = names(candidate.tags);
   return {
     rowNumber,
     values: {
-      firstName, lastName, email, phone: text(candidate.phone), location: text(candidate.address),
+      firstName, lastName, email, phone: text(candidate.phone), location: text(candidate.address) || text(candidate.location?.location_str),
       linkedinUrl: profileUrl(candidate, "linkedin"), githubUrl: profileUrl(candidate, "github"),
       websiteUrl: websiteUrl(candidate), headline: text(candidate.headline), summary: text(candidate.summary),
       skills: JSON.stringify([...new Set([...skills, ...tags])].slice(0, 100)),
@@ -85,7 +89,7 @@ export function workableCandidateToImportRow(candidate: WorkableCandidate, rowNu
         company: text(experience.company), title: text(experience.title),
         startDate: text(experience.start_date) || null, endDate: text(experience.end_date) || null,
         current: typeof experience.current === "boolean" ? experience.current : !text(experience.end_date),
-        location: null, description: text(experience.summary) || null,
+        location: null, description: htmlToPlainText(text(experience.summary)) || null,
       })).filter((experience) => experience.company || experience.title)),
     },
   };
@@ -118,10 +122,15 @@ async function request(
   throw new WorkableImportError("Workable request failed.");
 }
 
-function safeNext(next: unknown, origin: string): string | null {
+// The documented `paging.next` points at the account path on www.workable.com:
+// https://workable.readme.io/reference/job-candidates-index
+function safeNext(next: unknown, subdomain: string): string | null {
   if (typeof next !== "string" || !next) return null;
+  const origin = `https://${subdomain}.workable.com`.toLowerCase();
   const url = new URL(next, origin);
-  if (url.origin !== origin) throw new WorkableImportError("Workable returned an unsafe pagination URL.");
+  const accountPage = url.origin === "https://www.workable.com" &&
+    url.pathname.toLowerCase().startsWith(`/spi/v3/accounts/${subdomain.toLowerCase()}/`);
+  if (url.origin !== origin && !accountPage) throw new WorkableImportError("Workable returned an unsafe pagination URL.");
   return url.toString();
 }
 
@@ -133,19 +142,23 @@ export async function fetchWorkableCandidateImportRows(
 ): Promise<{ rows: GreenhouseCandidateImportRow[]; skipped: number }> {
   const token = input.apiToken.trim();
   if (token.length < 16 || token.length > 1_024) throw new WorkableImportError("Enter a valid Workable API token.");
-  const root = baseUrl(input.subdomain.trim());
-  const origin = new URL(root).origin;
+  const subdomain = input.subdomain.trim();
+  const root = baseUrl(subdomain);
   const acquire = createRequestLimiter(sleepImpl);
   const requestWorkable = (url: string) =>
     request(url, token, fetchImpl, acquire, sleepImpl);
   let url: string | null = `${root}/candidates?limit=100`;
   const candidateIds: string[] = [];
+  let unreadable = 0;
   while (url && candidateIds.length < IMPORT_MAX_CANDIDATES) {
     const response = await requestWorkable(url);
     const body: unknown = await response.json();
     if (typeof body !== "object" || body === null || !Array.isArray((body as { candidates?: unknown }).candidates)) throw new WorkableImportError("Workable returned an invalid candidate response.");
-    candidateIds.push(...((body as { candidates: WorkableCandidateListItem[] }).candidates).map((candidate) => text(candidate.id)).filter(Boolean));
-    url = safeNext((body as { paging?: { next?: unknown } }).paging?.next, origin);
+    const page = (body as { candidates: WorkableCandidateListItem[] }).candidates;
+    const pageIds = page.map((candidate) => text(candidate.id)).filter(Boolean);
+    unreadable += page.length - pageIds.length;
+    candidateIds.push(...pageIds);
+    url = safeNext((body as { paging?: { next?: unknown } }).paging?.next, subdomain);
   }
   if (url || candidateIds.length > IMPORT_MAX_CANDIDATES) throw new WorkableImportError(capExceededMessage());
   const details: WorkableCandidate[] = [];
@@ -153,11 +166,13 @@ export async function fetchWorkableCandidateImportRows(
     const group = candidateIds.slice(start, start + DETAIL_CONCURRENCY);
     const records = await Promise.all(group.map(async (id) => {
       const response = await requestWorkable(`${root}/candidates/${encodeURIComponent(id)}`);
-      return await response.json() as WorkableCandidate;
+      const body = await response.json() as { candidate?: WorkableCandidate } | null;
+      if (typeof body?.candidate !== "object" || body.candidate === null) throw new WorkableImportError("Workable returned an invalid candidate response.");
+      return body.candidate;
     }));
     details.push(...records);
   }
-  let skipped = 0;
+  let skipped = unreadable;
   const rows = details.flatMap((candidate, index) => {
     const row = workableCandidateToImportRow(candidate, index + 2);
     if (!row) skipped += 1;
