@@ -7041,8 +7041,6 @@
         "removeLanguage": "Deze taal verwijderen",
         "languageHelpDefault": "De standaardtekst wordt verstuurd naar kandidaten van wie de taal geen eigen versie heeft.",
         "languageHelpVariant": "Kandidaten die e-mail in het {language} lezen, ontvangen deze versie.",
-        "saveLanguage": "Versie in het {language} opslaan",
-        "languageSaved": "Versie in het {language} opgeslagen.",
         "languageRemoved": "Versie in het {language} verwijderd."
       },
       "templatesManager": {

@@ -7172,9 +7172,11 @@
         "removeLanguage": "Remove this language",
         "languageHelpDefault": "The default text is sent to candidates whose language has no version of its own.",
         "languageHelpVariant": "Candidates who read email in {language} receive this version.",
-        "saveLanguage": "Save {language} version",
-        "languageSaved": "{language} version saved.",
-        "languageRemoved": "{language} version removed."
+        "languageRemoved": "{language} version removed.",
+        "saveIncomplete": "Not everything was saved. Your text is still here: fix the problem and save again.",
+        "saveIncompleteFailed": "{language}: {error}",
+        "saveIncompleteSkipped": "{language}: not saved, because the default text has to be saved first.",
+        "saveIncompleteSaved": "Saved: {languages}."
       },
       "templatesManager": {
         "typeLabels": {

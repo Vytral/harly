@@ -109,7 +109,7 @@ describe("email template actions", () => {
   it("requires template-management permission and audits creation", async () => {
     const result = await createEmailTemplate(base);
 
-    expect(result).toEqual({ success: true });
+    expect(result).toEqual({ success: true, templateId: "template-1" });
     expect(mocks.requirePermission).toHaveBeenCalledWith("templates:manage");
     expect(mocks.audit).toHaveBeenCalledWith(
       expect.objectContaining({

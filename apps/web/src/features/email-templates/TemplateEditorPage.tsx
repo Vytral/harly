@@ -32,6 +32,12 @@ import {
 } from "@/features/email-templates/interpolate";
 import { buildSampleValues } from "@/features/email-templates/sample-values";
 import {
+  changedLanguages,
+  saveTemplate,
+  type TemplateSaveOutcome,
+  type TemplateText,
+} from "@/features/email-templates/save-template";
+import {
   SYSTEM_TEMPLATE_TYPES,
   type EmailTemplateItem,
   type EmailTemplateVersionItem,
@@ -77,11 +83,26 @@ export function TemplateEditorPage({ template, workspaceName }: { template: Emai
   // the text of every language not on screen is kept in `stash`.
   const [locale, setLocale] = useState<string | null>(null);
   const [variantLocales, setVariantLocales] = useState<string[]>(() => (template?.variants ?? []).map((variant) => variant.locale));
-  const stash = useRef<Record<string, { subject: string; body: string }>>(
+  const stash = useRef<Record<string, TemplateText>>(
     Object.fromEntries((template?.variants ?? []).map((variant) => [variant.locale, { subject: variant.subject, body: normalizeTemplateBody(variant.body) }])),
   );
+  // What the server holds, so Save writes only what changed. Null until a new template is created.
+  const stored = useRef<{ id: string; name: string; type: TemplateType; base: TemplateText; variants: Record<string, TemplateText> } | null>(
+    template
+      ? {
+          id: template.id,
+          name: template.name,
+          type: template.type,
+          base: { subject: template.subject, body: template.body },
+          variants: Object.fromEntries(template.variants.map((variant) => [variant.locale, { subject: variant.subject, body: variant.body }])),
+        }
+      : null,
+  );
+  // Set when a save left something unsaved; the page stays open with every language's text.
+  const [incomplete, setIncomplete] = useState<TemplateSaveOutcome | null>(null);
   const [editorVersion, setEditorVersion] = useState(0);
   const languageName = (code: string) => new Intl.DisplayNames([uiLocale], { type: "language" }).of(code) ?? code;
+  const versionName = (code: string | null) => (code === null ? t("defaultLanguage") : languageName(code));
 
   function switchLanguage(next: string | null) {
     if (next === locale) return;
@@ -99,23 +120,49 @@ export function TemplateEditorPage({ template, workspaceName }: { template: Emai
     switchLanguage(code);
   }
 
+  /** One save for the template and every language that changed, whichever one is on screen. */
   function save() {
+    stash.current[locale ?? "default"] = { subject, body };
+    const texts = { ...stash.current };
+    const base = texts.default ?? { subject, body };
+    const before = stored.current;
+    const baseChanged =
+      !before ||
+      before.name !== name ||
+      before.type !== type ||
+      before.base.subject !== base.subject ||
+      before.base.body !== base.body;
+    // Another type fills other variables, so every language is checked against it again.
+    const unchangedVariants = before && before.type === type ? before.variants : {};
     startTransition(async () => {
-      if (template && locale) {
-        const saved = await saveEmailTemplateVariant({ templateId: template.id, locale, subject, body });
-        if (!saved.success) {
-          toast.error(saved.error ?? t("saveFailed"));
-          return;
-        }
-        toast.success(t("languageSaved", { language: languageName(locale) }));
-        router.refresh();
+      const outcome = await saveTemplate(
+        {
+          templateId: before?.id ?? null,
+          name,
+          type,
+          base: baseChanged ? base : null,
+          variants: changedLanguages(variantLocales, texts, unchangedVariants),
+        },
+        { create: createEmailTemplate, update: updateEmailTemplate, saveVariant: saveEmailTemplateVariant },
+        t("saveFailed"),
+      );
+
+      // Remember what did save, so the next attempt does not create or write it twice.
+      if (outcome.templateId) {
+        const variants = { ...before?.variants };
+        for (const code of outcome.saved) if (code !== null) variants[code] = texts[code]!;
+        stored.current =
+          before && !outcome.saved.includes(null)
+            ? { ...before, variants }
+            : { id: outcome.templateId, name, type, base, variants };
+      }
+
+      if (outcome.failed.length > 0 || outcome.skipped.length > 0) {
+        setIncomplete(outcome);
+        toast.error(t("saveIncomplete"));
         return;
       }
-      const result = template ? await updateEmailTemplate({ templateId: template.id, name, type, subject, body }) : await createEmailTemplate({ name, type, subject, body });
-      if (!result.success) {
-        toast.error(result.error ?? t("saveFailed"));
-        return;
-      }
+      setIncomplete(null);
       toast.success(template ? t("templateUpdated") : t("templateCreated"));
       router.push("/dashboard/templates");
       router.refresh();
@@ -123,20 +170,24 @@ export function TemplateEditorPage({ template, workspaceName }: { template: Emai
   }
 
   function removeLanguage() {
-    if (!template || !locale) return;
+    if (!locale) return;
     const removed = locale;
     startTransition(async () => {
-      const result = await deleteEmailTemplateVariant({ templateId: template.id, locale: removed });
       // A language that was never saved has nothing to delete on the server.
-      if (!result.success && template.variants.some((variant) => variant.locale === removed)) {
-        toast.error(result.error ?? t("saveFailed"));
-        return;
+      if (stored.current?.variants[removed]) {
+        const result = await deleteEmailTemplateVariant({ templateId: stored.current.id, locale: removed });
+        if (!result.success) {
+          toast.error(result.error ?? t("saveFailed"));
+          return;
+        }
+        delete stored.current.variants[removed];
       }
       delete stash.current[removed];
+      setIncomplete(null);
       setVariantLocales((current) => current.filter((code) => code !== removed));
       setLocale(null);
-      setSubject(stash.current.default?.subject ?? template.subject);
-      setBody(stash.current.default?.body ?? normalizeTemplateBody(template.body));
+      setSubject(stash.current.default?.subject ?? "");
+      setBody(stash.current.default?.body ?? "");
       setEditorVersion((version) => version + 1);
       toast.success(t("languageRemoved", { language: languageName(removed) }));
       router.refresh();
@@ -194,7 +245,7 @@ export function TemplateEditorPage({ template, workspaceName }: { template: Emai
             <Link href="/dashboard/templates" className="inline-flex h-9 items-center rounded-[var(--radius-btn)] px-3 text-sm font-medium text-soft-ink transition hover:bg-soft-kraft hover:text-near-ink">{t("discard")}</Link>
             {template ? <Button variant="outline" onClick={toggleHistory} disabled={pending}>{t("history")}</Button> : null}
             <Button variant="outline" onClick={sendTest} disabled={pending || !subject.trim() || !body.trim()}>{t("sendTest")}</Button>
-            <Button onClick={save} disabled={pending || !name.trim() || !subject.trim() || !body.trim()}>{pending ? t("saving") : locale ? t("saveLanguage", { language: languageName(locale) }) : t("save")}</Button>
+            <Button onClick={save} disabled={pending || !name.trim() || !subject.trim() || !body.trim()}>{pending ? t("saving") : t("save")}</Button>
           </div>
         </div>
       </header>
@@ -205,23 +256,31 @@ export function TemplateEditorPage({ template, workspaceName }: { template: Emai
             <div className="space-y-2"><Label htmlFor="template-name">{t("nameLabel")}</Label><Input id="template-name" value={name} onChange={(event) => setName(event.target.value)} placeholder={t("namePlaceholder")} /></div>
             <div className="space-y-2"><Label>{t("typeLabel")}</Label><Select value={type} onValueChange={(value) => setType(value as TemplateType)}><SelectTrigger className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectGroup><SelectLabel>{t("automaticGroup")}</SelectLabel>{SYSTEM_TEMPLATE_TYPES.map((value) => <SelectItem key={value} value={value}>{t(`typeLabels.${value}`)}</SelectItem>)}</SelectGroup><SelectSeparator /><SelectGroup><SelectLabel>{t("manualGroup")}</SelectLabel>{MANUAL.map((value) => <SelectItem key={value} value={value}>{t(`typeLabels.${value}`)}</SelectItem>)}</SelectGroup></SelectContent></Select></div>
           </div>
-          {template ? (
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <Label>{t("languageLabel")}</Label>
-                <button type="button" onClick={() => switchLanguage(null)} className={locale === null ? "rounded-full bg-near-ink px-3 py-1 text-xs font-medium text-pure-snow" : "rounded-full bg-soft-kraft px-3 py-1 text-xs font-medium text-soft-ink hover:text-near-ink"}>{t("defaultLanguage")}</button>
-                {variantLocales.map((code) => <button key={code} type="button" onClick={() => switchLanguage(code)} className={locale === code ? "rounded-full bg-near-ink px-3 py-1 text-xs font-medium text-pure-snow" : "rounded-full bg-soft-kraft px-3 py-1 text-xs font-medium text-soft-ink hover:text-near-ink"}>{languageName(code)}</button>)}
-                {addableLocales.length > 0 ? (
-                  <Select value="" onValueChange={addLanguage}>
-                    <SelectTrigger size="sm" className="w-44" aria-label={t("addLanguage")}><SelectValue placeholder={t("addLanguage")} /></SelectTrigger>
-                    <SelectContent>{addableLocales.map((code) => <SelectItem key={code} value={code}>{languageName(code)}</SelectItem>)}</SelectContent>
-                  </Select>
-                ) : null}
-                {locale ? <Button variant="ghost" size="sm" onClick={removeLanguage} disabled={pending}>{t("removeLanguage")}</Button> : null}
-              </div>
-              <p className="text-xs text-soft-ink">{locale ? t("languageHelpVariant", { language: languageName(locale) }) : t("languageHelpDefault")}</p>
+          {incomplete ? (
+            <div role="alert" className="space-y-1.5 rounded-[var(--radius-card)] bg-pure-snow p-4 text-sm shadow-[var(--shadow-card)]">
+              <p className="font-medium text-warning-clay">{t("saveIncomplete")}</p>
+              <ul className="space-y-1 text-soft-ink">
+                {incomplete.failed.map(({ locale: code, error }) => <li key={code ?? "default"}>{t("saveIncompleteFailed", { language: versionName(code), error })}</li>)}
+                {incomplete.skipped.map((code) => <li key={code}>{t("saveIncompleteSkipped", { language: versionName(code) })}</li>)}
+                {incomplete.saved.length > 0 ? <li>{t("saveIncompleteSaved", { languages: new Intl.ListFormat(uiLocale, { type: "conjunction" }).format(incomplete.saved.map(versionName)) })}</li> : null}
+              </ul>
             </div>
           ) : null}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Label>{t("languageLabel")}</Label>
+              <button type="button" onClick={() => switchLanguage(null)} className={locale === null ? "rounded-full bg-near-ink px-3 py-1 text-xs font-medium text-pure-snow" : "rounded-full bg-soft-kraft px-3 py-1 text-xs font-medium text-soft-ink hover:text-near-ink"}>{t("defaultLanguage")}</button>
+              {variantLocales.map((code) => <button key={code} type="button" onClick={() => switchLanguage(code)} className={locale === code ? "rounded-full bg-near-ink px-3 py-1 text-xs font-medium text-pure-snow" : "rounded-full bg-soft-kraft px-3 py-1 text-xs font-medium text-soft-ink hover:text-near-ink"}>{languageName(code)}</button>)}
+              {addableLocales.length > 0 ? (
+                <Select value="" onValueChange={addLanguage}>
+                  <SelectTrigger size="sm" className="w-44" aria-label={t("addLanguage")}><SelectValue placeholder={t("addLanguage")} /></SelectTrigger>
+                  <SelectContent>{addableLocales.map((code) => <SelectItem key={code} value={code}>{languageName(code)}</SelectItem>)}</SelectContent>
+                </Select>
+              ) : null}
+              {locale ? <Button variant="ghost" size="sm" onClick={removeLanguage} disabled={pending}>{t("removeLanguage")}</Button> : null}
+            </div>
+            <p className="text-xs text-soft-ink">{locale ? t("languageHelpVariant", { language: languageName(locale) }) : t("languageHelpDefault")}</p>
+          </div>
           <div className="space-y-2"><Label htmlFor="template-subject">{t("subjectLabel")}</Label><Input id="template-subject" value={subject} onChange={(event) => setSubject(event.target.value)} placeholder={t("subjectPlaceholder")} /></div>
           <div className="space-y-2"><div className="flex items-start justify-between gap-4"><div><Label>{t("messageLabel")}</Label><p className="mt-1 text-xs text-soft-ink">{t("messageHelp")}</p></div><div className="flex shrink-0 rounded-full bg-soft-kraft p-0.5"><button type="button" onClick={() => setMode("edit")} className={mode === "edit" ? "rounded-full bg-pure-snow px-3 py-1.5 text-xs font-medium text-near-ink" : "rounded-full px-3 py-1.5 text-xs font-medium text-soft-ink hover:text-near-ink"}>{t("edit")}</button><button type="button" onClick={() => setMode("preview")} className={mode === "preview" ? "rounded-full bg-pure-snow px-3 py-1.5 text-xs font-medium text-near-ink" : "rounded-full px-3 py-1.5 text-xs font-medium text-soft-ink hover:text-near-ink"}>{t("preview")}</button></div></div>{mode === "edit" ? <RichTextEditor key={`${template?.id ?? "new"}-${editorVersion}`} defaultValue={body} onChange={setBody} editorRef={editorRef} placeholder={t("bodyPlaceholder")} minHeight="34rem" /> : <div className="min-h-[34rem] rounded-[var(--radius-card)] bg-pure-snow p-8 shadow-[var(--shadow-card)] sm:p-10"><p className="border-b border-hairline pb-5 text-lg font-semibold">{interpolateTemplate(subject || t("previewSubjectFallback"), previewValues)}</p><div className="prose prose-sm mt-6 max-w-none text-sm leading-relaxed dark:prose-invert" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(interpolateTemplate(body || `<p>${t("startWriting")}</p>`, previewValues), { ALLOWED_TAGS: ["p", "br", "strong", "em", "s", "ul", "ol", "li", "h1", "h2", "h3", "blockquote", "a"], ALLOWED_ATTR: ["href"] }) }} /></div>}</div>
           {unknown.length > 0 ? <p className="text-xs text-warning-clay">{t("unknownVariables", { count: unknown.length, variables: unknown.map((value) => `{{${value}}}`).join(", ") })}</p> : null}

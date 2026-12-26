@@ -7041,8 +7041,6 @@
         "removeLanguage": "Remover este idioma",
         "languageHelpDefault": "O texto padrão é enviado aos candidatos cujo idioma não tem versão própria.",
         "languageHelpVariant": "Os candidatos que leem e-mails em {language} recebem esta versão.",
-        "saveLanguage": "Salvar versão em {language}",
-        "languageSaved": "Versão em {language} salva.",
         "languageRemoved": "Versão em {language} removida."
       },
       "templatesManager": {
