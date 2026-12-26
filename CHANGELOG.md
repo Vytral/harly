@@ -13,6 +13,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-26
+
+This patch repairs new installations and invite links, which could not create accounts since 0.6.0, and fixes the candidates directory, Inbox, automations, interview reminders and email delivery. Upgrading from 0.6.2 requires no new database migrations.
+
 ### Changed
 
 - Rejecting, withdrawing or hiring now cancels that application's upcoming interviews. The candidate and the interviewers get the usual cancellation email, even when you chose not to send a rejection email, and calendar events and video meetings are removed. Interviews whose time has passed still wait for you to mark them as completed or no-show.
@@ -1184,7 +1188,8 @@ upgrade holds locks until it commits. On managed Postgres, check that
 `statement_timeout` and `idle_in_transaction_session_timeout` are high enough to
 let it finish.
 
-[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.3...HEAD
+[0.6.3]: https://github.com/Vytral/harly/releases/tag/v0.6.3
 [0.6.2]: https://github.com/Vytral/harly/releases/tag/v0.6.2
 [0.6.1]: https://github.com/Vytral/harly/releases/tag/v0.6.1
 [0.6.0]: https://github.com/Vytral/harly/releases/tag/v0.6.0
