@@ -52,10 +52,10 @@ export function CandidatePortalAccessCard({ candidateId }: { candidateId: string
         {t("description")}
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button size="sm" variant="outline" disabled={pending} onClick={() => issue("access")}>
+        <Button size="sm" variant="outline" className="h-auto min-h-8 max-w-full shrink whitespace-normal" disabled={pending} onClick={() => issue("access")}>
           {t("createAccessLink")}
         </Button>
-        <Button size="sm" variant="outline" disabled={pending} onClick={() => issue("reset")}>
+        <Button size="sm" variant="outline" className="h-auto min-h-8 max-w-full shrink whitespace-normal" disabled={pending} onClick={() => issue("reset")}>
           {t("createResetLink")}
         </Button>
       </div>
