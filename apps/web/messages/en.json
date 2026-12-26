@@ -3583,6 +3583,8 @@
     "applications": {
       "applyForm": {
         "errors": {
+          "summary": "{count, plural, one {Fix this before submitting:} other {Fix these # things before submitting:}}",
+          "emailInvalid": "Enter a valid email address.",
           "invalidUrl": "Enter a valid URL.",
           "required": "This field is required.",
           "addEducation": "Add at least one education entry.",

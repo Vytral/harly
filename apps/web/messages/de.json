@@ -3583,6 +3583,8 @@
     "applications": {
       "applyForm": {
         "errors": {
+          "summary": "{count, plural, one {Behebe das vor dem Absenden:} other {Behebe diese # Punkte vor dem Absenden:}}",
+          "emailInvalid": "Gib eine gültige E-Mail-Adresse ein.",
           "invalidUrl": "Gib eine gültige URL ein.",
           "required": "Dieses Feld ist erforderlich.",
           "addEducation": "Füge mindestens einen Eintrag zur Bildung hinzu.",

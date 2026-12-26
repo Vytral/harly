@@ -7,6 +7,7 @@ import {
   createDatabaseClient,
   documents,
   interviews,
+  jobs,
   offers,
   scorecards,
   signatureEnvelopes,
@@ -192,5 +193,28 @@ export async function readNativeSigningState(documentName: string) {
     return { document, envelope: envelope ?? null, recipients };
   } finally {
     await sql.end({ timeout: 1 });
+  }
+}
+
+/** Changes which application sections the fixture job asks for; returns the previous configuration. */
+export async function setFixtureApplicationConfig(
+  change: (current: Record<string, unknown>) => Record<string, unknown>,
+) {
+  const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
+  try {
+    const [job] = await db
+      .select({ applicationConfig: jobs.applicationConfig })
+      .from(jobs)
+      .where(eq(jobs.id, FIXTURE.jobId))
+      .limit(1);
+    if (!job) throw new Error("The E2E fixture job is missing.");
+    const previous = job.applicationConfig as Record<string, unknown>;
+    await db
+      .update(jobs)
+      .set({ applicationConfig: change(structuredClone(previous)) as typeof jobs.$inferInsert.applicationConfig })
+      .where(eq(jobs.id, FIXTURE.jobId));
+    return previous;
+  } finally {
+    await sql.end();
   }
 }

@@ -3583,6 +3583,8 @@
     "applications": {
       "applyForm": {
         "errors": {
+          "summary": "{count, plural, one {Corrija isto antes de enviar:} other {Corrija estes # pontos antes de enviar:}}",
+          "emailInvalid": "Informe um e-mail válido.",
           "invalidUrl": "Informe um URL válido.",
           "required": "Este campo é obrigatório.",
           "addEducation": "Adicione pelo menos uma formação.",

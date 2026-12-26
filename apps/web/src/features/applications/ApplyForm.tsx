@@ -19,6 +19,12 @@ import {
   Upload,
 } from "lucide-react";
 import Link from "next/link";
+import {
+  collectApplyFormIssues,
+  CONSENT_INPUT_ID,
+  PHOTO_INPUT_ID,
+  RESUME_INPUT_ID,
+} from "@/features/applications/apply-form-issues";
 import { startResumeSelection } from "@/features/applications/resume-selection";
 import { useTranslations } from "next-intl";
 
@@ -439,8 +445,11 @@ function ConsentCheckbox({
     <div className="-mt-2 space-y-2">
       <label className="flex cursor-pointer items-start gap-3">
         <input
+          id={CONSENT_INPUT_ID}
           type="checkbox"
           checked={checked}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${CONSENT_INPUT_ID}-error` : undefined}
           onChange={(e) => {
             onCheckedChange(e.target.checked);
             onErrorClear();
@@ -463,7 +472,7 @@ function ConsentCheckbox({
           )}
         </span>
       </label>
-      {error ? <p className="text-sm text-red-500">{error}</p> : null}
+      {error ? <p id={`${CONSENT_INPUT_ID}-error`} className="text-sm text-red-500">{error}</p> : null}
     </div>
   );
 }
@@ -535,6 +544,16 @@ const initialFormState: FormState = {
   experienceErrors: {},
 };
 
+function withoutFieldError(
+  errors: FormState["fieldErrors"],
+  field: keyof ApplicationFormValues,
+) {
+  if (!(field in errors)) return errors;
+  const next = { ...errors };
+  delete next[field];
+  return next;
+}
+
 function formReducer(state: FormState, action: FormAction): FormState {
   switch (action.type) {
     case "SET_FIELD":
@@ -562,6 +581,7 @@ function formReducer(state: FormState, action: FormAction): FormState {
     case "ADD_EDUCATION_ENTRY":
       return {
         ...state,
+        fieldErrors: withoutFieldError(state.fieldErrors, "educationEntries"),
         educationEntries: [...state.educationEntries, createEducationEntry()],
       };
     case "UPDATE_EDUCATION_ENTRY":
@@ -605,6 +625,7 @@ function formReducer(state: FormState, action: FormAction): FormState {
     case "ADD_EXPERIENCE_ENTRY":
       return {
         ...state,
+        fieldErrors: withoutFieldError(state.fieldErrors, "experienceEntries"),
         experienceEntries: [
           ...state.experienceEntries,
           createExperienceEntry(),
@@ -689,9 +710,14 @@ function formReducer(state: FormState, action: FormAction): FormState {
         const key = k as TextField;
         if (!next[key] && v) next[key] = v as string;
       }
+      const fieldErrors = { ...state.fieldErrors };
+      for (const key of Object.keys(action.extracted) as TextField[]) {
+        if (next[key]) delete fieldErrors[key];
+      }
       return {
         ...state,
         fields: next,
+        fieldErrors,
         educationEntries:
           action.educationEntries && action.educationEntries.length > 0
             ? action.educationEntries
@@ -815,6 +841,89 @@ export function ApplyForm({
     applicationConfig.sections.details.coverLetter,
   );
 
+  const questionIds = applicationConfig.questions.map((question) => question.id);
+  // Recomputed on every render, so an item leaves the list once it is fixed.
+  const issues = collectApplyFormIssues({
+    linksAfterProfile: flatVariant,
+    questionIds,
+    resumeError,
+    fieldErrors: clientFieldErrors,
+    educationErrors: clientEducationErrors,
+    experienceErrors: clientExperienceErrors,
+    questionErrors: clientQuestionErrors,
+    selfIdErrors,
+    consentError,
+  });
+
+  function issueLabel(field: string): string {
+    switch (field) {
+      case "resume":
+        return t("resume.heading");
+      case "photoUrl":
+        return t("photo.label");
+      case "firstName":
+      case "lastName":
+      case "email":
+      case "phone":
+      case "address":
+      case "headline":
+        return t(`common.${field}`);
+      case "linkedinUrl":
+        return "LinkedIn";
+      case "githubUrl":
+        return "GitHub";
+      case "websiteUrl":
+        return t("links.website");
+      case "educationEntries":
+        return t("profile.education");
+      case "experienceEntries":
+        return t("profile.experience");
+      case "coverLetter":
+        return t("coverLetter.label");
+      default:
+        return (
+          applicationConfig.questions.find((question) => question.id === field)
+            ?.label ?? ""
+        );
+    }
+  }
+
+  // Next to the button: an error at the top of a long form is out of sight.
+  const submitErrors =
+    issues.length > 0 ? (
+      <div
+        role="alert"
+        className="rounded-md border border-danger-rust/30 bg-danger-rust/10 px-4 py-3 text-sm text-danger-rust"
+      >
+        <p className="font-medium">
+          {t("errors.summary", { count: issues.length })}
+        </p>
+        <ul className="mt-2 list-disc space-y-1 pl-5">
+          {issues.map((issue) => {
+            const label = issueLabel(issue.field);
+            return (
+              <li key={issue.target}>
+                <button
+                  type="button"
+                  onClick={() => focusField(issue.target)}
+                  className="text-left underline underline-offset-2"
+                >
+                  {label ? `${label}: ${issue.message}` : issue.message}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    ) : state.status === "error" && state.message && !isPending ? (
+      <div
+        role="alert"
+        className="rounded-md border border-danger-rust/30 bg-danger-rust/10 px-4 py-3 text-sm font-medium text-danger-rust"
+      >
+        {state.message}
+      </div>
+    ) : null;
+
   function focusTargetForField(field: string | undefined) {
     if (!field) {
       return undefined;
@@ -824,6 +933,12 @@ export function ApplyForm({
     }
     if (field === "experienceEntries") {
       return "experience-add-button";
+    }
+    if (field === "photoUrl") {
+      return PHOTO_INPUT_ID;
+    }
+    if (field === "resumeUrl") {
+      return RESUME_INPUT_ID;
     }
     return field;
   }
@@ -876,12 +991,27 @@ export function ApplyForm({
     const form = formRef.current;
     const named = form?.elements.namedItem(field);
     // Radio groups come back as a list; focus their first option.
-    const element = named instanceof RadioNodeList ? named[0] : named;
+    let element = named instanceof RadioNodeList ? named[0] : named;
+    // A Yes/No question keeps its value in a hidden input next to its buttons.
+    if (element instanceof HTMLInputElement && element.type === "hidden") {
+      element = element.parentElement?.querySelector("button") ?? null;
+    }
 
     if (element instanceof HTMLElement) {
+      // The file inputs are visually hidden: scroll to the picker they belong to.
+      const visible =
+        field === RESUME_INPUT_ID || field === PHOTO_INPUT_ID
+          ? (form?.querySelector(`label[for="${field}"]`) ?? element)
+          : element;
+      const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
       // Smooth-scroll the offending field into view before focusing, so the
       // jump to a validation error feels guided rather than abrupt.
-      element.scrollIntoView({ behavior: "smooth", block: "center" });
+      visible.scrollIntoView({
+        behavior: reducedMotion ? "auto" : "smooth",
+        block: "center",
+      });
       element.focus({ preventScroll: true });
     }
   }
@@ -894,6 +1024,20 @@ export function ApplyForm({
     const nextExperienceErrors: EntryFieldErrors = {};
     const personalFields = applicationConfig.sections.personal;
     const profileFields = applicationConfig.sections.profile;
+
+    if (!fields.firstName.trim()) {
+      nextErrors.firstName = [t("errors.required")];
+    }
+
+    if (!fields.lastName.trim()) {
+      nextErrors.lastName = [t("errors.required")];
+    }
+
+    if (!fields.email.trim()) {
+      nextErrors.email = [t("errors.required")];
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fields.email.trim())) {
+      nextErrors.email = [t("errors.emailInvalid")];
+    }
 
     if (isFieldRequired(personalFields.phone) && !fields.phone.trim()) {
       nextErrors.phone = [t("errors.required")];
@@ -971,6 +1115,13 @@ export function ApplyForm({
       }
     }
 
+    if (
+      isFieldRequired(applicationConfig.sections.details.coverLetter) &&
+      !answers.coverLetter?.trim()
+    ) {
+      nextErrors.coverLetter = [t("errors.required")];
+    }
+
     for (const question of applicationConfig.questions) {
       if (question.type === "info") {
         continue;
@@ -1015,32 +1166,31 @@ export function ApplyForm({
       }
     }
     setSelfIdErrors(nextSelfIdErrors);
-    const firstSelfIdError = Object.keys(nextSelfIdErrors)[0];
 
-    const firstError = Object.keys(nextErrors)[0];
-    const firstQuestionError = Object.keys(nextQuestionErrors)[0];
-    const firstEducationError = Object.keys(nextEducationErrors)[0];
-    const firstExperienceError = Object.keys(nextExperienceErrors)[0];
+    const nextResumeError = resumeFile
+      ? getResumeFileValidationError(resumeFile, tStorage)
+      : showResume && applicationConfig.resumeRequired
+        ? t("errors.resumeRequired")
+        : null;
+    setResumeError(nextResumeError);
 
-    if (
-      firstError ||
-      firstQuestionError ||
-      firstEducationError ||
-      firstExperienceError ||
-      firstSelfIdError
-    ) {
-      focusField(
-        focusTargetForField(firstError) ??
-          firstQuestionError ??
-          (firstEducationError
-            ? `education-school-${firstEducationError}`
-            : undefined) ??
-          (firstExperienceError
-            ? `experience-company-${firstExperienceError}`
-            : undefined) ??
-          firstSelfIdError ??
-          "",
-      );
+    const nextConsentError =
+      showConsentCheckbox && !consentGiven ? t("errors.consentRequired") : null;
+    setConsentError(nextConsentError);
+
+    const [firstIssue] = collectApplyFormIssues({
+      linksAfterProfile: flatVariant,
+      questionIds,
+      resumeError: nextResumeError,
+      fieldErrors: nextErrors,
+      educationErrors: nextEducationErrors,
+      experienceErrors: nextExperienceErrors,
+      questionErrors: nextQuestionErrors,
+      selfIdErrors: nextSelfIdErrors,
+      consentError: nextConsentError,
+    });
+    if (firstIssue) {
+      focusField(firstIssue.target);
       return false;
     }
 
@@ -1307,31 +1457,9 @@ export function ApplyForm({
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (resumeBusy.current || isPending || isSubmittingForm) return;
-    setResumeError(null);
     setPhotoError(null);
 
     if (!validateClientFields()) {
-      return;
-    }
-
-    if (applicationConfig.resumeRequired && !resumeFile) {
-      setResumeError(t("errors.resumeRequired"));
-      return;
-    }
-
-    const validationError = resumeFile
-      ? getResumeFileValidationError(resumeFile, tStorage)
-      : null;
-
-    if (validationError) {
-      setResumeError(validationError);
-      return;
-    }
-
-    if (showConsentCheckbox && !consentGiven) {
-      setConsentError(
-        t("errors.consentRequired"),
-      );
       return;
     }
 
@@ -1519,7 +1647,7 @@ export function ApplyForm({
       {photoError ? (
         <p className="mt-2 text-xs font-medium text-red-600">{photoError}</p>
       ) : null}
-      <FieldError errors={fieldErrorsFor(state, "photoUrl")} />
+      <FieldError errors={mergeErrors(fieldErrorsFor(state, "photoUrl"), clientFieldErrors.photoUrl)} />
     </>
   );
 
@@ -1911,6 +2039,9 @@ export function ApplyForm({
       ref={formRef}
       action={formAction}
       onSubmit={handleSubmit}
+      // Harly shows every problem at once, in the candidate's language; the
+      // browser's own bubbles stop at the first one.
+      noValidate
       className={flatVariant ? "space-y-8" : "space-y-6"}
     >
       <HoneypotField />
@@ -1948,12 +2079,6 @@ export function ApplyForm({
         value={detected?.experienceYears ?? ""}
       />
 
-      {state.status === "error" && state.message ? (
-        <div role="alert" className="rounded-md border border-danger-rust/30 bg-danger-rust/10 px-4 py-3 text-sm font-medium text-danger-rust">
-          {state.message}
-        </div>
-      ) : null}
-
       {isAshby || isJoin ? (
         /* ─────────────────────── Ashby / Join flat layout ─────────────────────── */
         <>
@@ -1964,6 +2089,7 @@ export function ApplyForm({
                 <div className="border-b border-zinc-200 pb-2.5 dark:border-zinc-800">
                   <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
                     {t("resume.heading")}
+                    {applicationConfig.resumeRequired ? <span className={requiredMarkClass}>*</span> : null}
                   </h2>
                 </div>
                 {resumeFile ? (
@@ -2047,6 +2173,7 @@ export function ApplyForm({
                     <div>
                       <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                         {t("resume.autofillTitle")}
+                        {applicationConfig.resumeRequired ? <span className={requiredMarkClass}>*</span> : null}
                       </p>
                       <p className="mt-1 max-w-sm text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                         {t("resume.autofillHint")}
@@ -2158,7 +2285,7 @@ export function ApplyForm({
                   placeholder={t("common.typeHere")}
                   className={`${input} mt-1.5`}
                 />
-                <FieldError errors={fieldErrorsFor(state, "firstName")} />
+                <FieldError errors={mergeErrors(fieldErrorsFor(state, "firstName"), clientFieldErrors.firstName)} />
               </label>
 
               <label className="block">
@@ -2176,7 +2303,7 @@ export function ApplyForm({
                   placeholder={t("common.typeHere")}
                   className={`${input} mt-1.5`}
                 />
-                <FieldError errors={fieldErrorsFor(state, "lastName")} />
+                <FieldError errors={mergeErrors(fieldErrorsFor(state, "lastName"), clientFieldErrors.lastName)} />
               </label>
             </div>
 
@@ -2193,7 +2320,7 @@ export function ApplyForm({
                 placeholder={t("common.emailPlaceholder")}
                 className={`${input} mt-1.5`}
               />
-              <FieldError errors={fieldErrorsFor(state, "email")} />
+              <FieldError errors={mergeErrors(fieldErrorsFor(state, "email"), clientFieldErrors.email)} />
             </label>
 
             {showPhoto ? (
@@ -2221,7 +2348,7 @@ export function ApplyForm({
 
             {showPhone ? (
               <label className="block">
-                <FieldLabel ashby>{t("common.phone")}</FieldLabel>
+                <FieldLabel ashby required={isFieldRequired(applicationConfig.sections.personal.phone)}>{t("common.phone")}</FieldLabel>
                 <PhoneInput
                   name="phone"
                   autoComplete="tel"
@@ -2233,7 +2360,7 @@ export function ApplyForm({
                 <p className={hintClass}>
                   {t("common.phoneHint")}
                 </p>
-                <FieldError errors={fieldErrorsFor(state, "phone")} />
+                <FieldError errors={mergeErrors(fieldErrorsFor(state, "phone"), clientFieldErrors.phone)} />
               </label>
             ) : null}
 
@@ -2266,7 +2393,7 @@ export function ApplyForm({
                 <p className={hintClass}>
                   {t("common.addressHint")}
                 </p>
-                <FieldError errors={fieldErrorsFor(state, "address")} />
+                <FieldError errors={mergeErrors(fieldErrorsFor(state, "address"), clientFieldErrors.address)} />
               </label>
             ) : null}
 
@@ -2290,7 +2417,7 @@ export function ApplyForm({
                   placeholder={t("common.headlinePlaceholder")}
                   className={`${input} mt-1.5`}
                 />
-                <FieldError errors={fieldErrorsFor(state, "headline")} />
+                <FieldError errors={mergeErrors(fieldErrorsFor(state, "headline"), clientFieldErrors.headline)} />
               </label>
             ) : null}
           </section>
@@ -2550,7 +2677,7 @@ export function ApplyForm({
                       placeholder={t("coverLetter.placeholder")}
                       className={`${textarea} mt-1.5`}
                     />
-                    <FieldError errors={fieldErrorsFor(state, "coverLetter")} />
+                    <FieldError errors={mergeErrors(fieldErrorsFor(state, "coverLetter"), clientFieldErrors.coverLetter)} />
                   </label>
                 ) : null}
                 {applicationConfig.questions.map((question) => {
@@ -2742,6 +2869,8 @@ export function ApplyForm({
             </p>
           )}
 
+          {submitErrors}
+
           <button
             type="submit"
             disabled={isSubmitting}
@@ -2789,6 +2918,7 @@ export function ApplyForm({
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.08em] text-zinc-900 dark:text-zinc-100">
                     {t("resume.heading")}
+                    {applicationConfig.resumeRequired ? <span className={requiredMarkClass}>*</span> : null}
                   </p>
                   <p className="mt-1.5 max-w-md text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
                     {t("resume.defaultHint")}
@@ -2899,7 +3029,7 @@ export function ApplyForm({
                   }
                   className={`${input} mt-1.5`}
                 />
-                <FieldError errors={fieldErrorsFor(state, "firstName")} />
+                <FieldError errors={mergeErrors(fieldErrorsFor(state, "firstName"), clientFieldErrors.firstName)} />
               </label>
 
               <label className="block">
@@ -2914,7 +3044,7 @@ export function ApplyForm({
                   }
                   className={`${input} mt-1.5`}
                 />
-                <FieldError errors={fieldErrorsFor(state, "lastName")} />
+                <FieldError errors={mergeErrors(fieldErrorsFor(state, "lastName"), clientFieldErrors.lastName)} />
               </label>
             </div>
 
@@ -2928,7 +3058,7 @@ export function ApplyForm({
                 onChange={(event) => updateField("email", event.target.value)}
                 className={`${input} mt-1.5`}
               />
-              <FieldError errors={fieldErrorsFor(state, "email")} />
+              <FieldError errors={mergeErrors(fieldErrorsFor(state, "email"), clientFieldErrors.email)} />
             </label>
 
             {showPhoto ? (
@@ -2955,7 +3085,7 @@ export function ApplyForm({
 
             {showPhone ? (
               <label className="mt-4 block">
-                <FieldLabel>{t("common.phone")}</FieldLabel>
+                <FieldLabel required={isFieldRequired(applicationConfig.sections.personal.phone)}>{t("common.phone")}</FieldLabel>
                 <PhoneInput
                   name="phone"
                   autoComplete="tel"
@@ -2967,7 +3097,7 @@ export function ApplyForm({
                 <p className={hintClass}>
                   {t("common.phoneHint")}
                 </p>
-                <FieldError errors={fieldErrorsFor(state, "phone")} />
+                <FieldError errors={mergeErrors(fieldErrorsFor(state, "phone"), clientFieldErrors.phone)} />
               </label>
             ) : null}
 
@@ -2994,7 +3124,7 @@ export function ApplyForm({
                 <p className={hintClass}>
                   {t("common.addressHint")}
                 </p>
-                <FieldError errors={fieldErrorsFor(state, "address")} />
+                <FieldError errors={mergeErrors(fieldErrorsFor(state, "address"), clientFieldErrors.address)} />
               </label>
             ) : null}
 
@@ -3017,7 +3147,7 @@ export function ApplyForm({
                   placeholder={t("common.headlinePlaceholder")}
                   className={`${input} mt-1.5`}
                 />
-                <FieldError errors={fieldErrorsFor(state, "headline")} />
+                <FieldError errors={mergeErrors(fieldErrorsFor(state, "headline"), clientFieldErrors.headline)} />
               </label>
             ) : null}
 
@@ -3250,7 +3380,7 @@ export function ApplyForm({
                       placeholder={t("coverLetter.placeholder")}
                       className={`${textarea} mt-1.5`}
                     />
-                    <FieldError errors={fieldErrorsFor(state, "coverLetter")} />
+                    <FieldError errors={mergeErrors(fieldErrorsFor(state, "coverLetter"), clientFieldErrors.coverLetter)} />
                   </label>
                 ) : null}
                 {applicationConfig.questions.map((question) => question.type === "info" ? (
@@ -3415,6 +3545,8 @@ export function ApplyForm({
               {t("consent.notice")}
             </p>
           )}
+
+          {submitErrors}
 
           <Button
             type="submit"

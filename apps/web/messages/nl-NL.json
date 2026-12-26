@@ -3583,6 +3583,8 @@
     "applications": {
       "applyForm": {
         "errors": {
+          "summary": "{count, plural, one {Los dit op voordat je verstuurt:} other {Los deze # punten op voordat je verstuurt:}}",
+          "emailInvalid": "Vul een geldig e-mailadres in.",
           "invalidUrl": "Vul een geldige URL in.",
           "required": "Dit veld is verplicht.",
           "addEducation": "Voeg minstens één opleiding toe.",
