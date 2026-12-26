@@ -21,6 +21,18 @@ export type EsignConfigLike = EsignConfig;
 
 const AUTH_HEADER = "X-Auth-Token";
 
+/**
+ * The instance is reachable and the token works, but its edition lacks the
+ * endpoint: DocuSeal's open-source image answers `/submissions/html` and
+ * `/submissions/pdf` with a 404 that says they need Pro.
+ */
+export class DocusealEditionError extends Error {
+  constructor() {
+    super("This DocuSeal edition cannot create submissions from HTML or PDF (Pro Edition required).");
+    this.name = "DocusealEditionError";
+  }
+}
+
 /** JSON fetch wrapper. Throws on non-2xx with the body for diagnosis. */
 async function docusealFetch<T>(
   ctx: EsignConfig,
@@ -44,7 +56,10 @@ async function docusealFetch<T>(
   }
   if (!res.ok) {
     const body = await res.text();
-    const error = new Error(`DocuSeal API ${res.status}: ${body.slice(0, 500)}`);
+    const error =
+      res.status === 404 && body.includes("available in Pro Edition")
+        ? new DocusealEditionError()
+        : new Error(`DocuSeal API ${res.status}: ${body.slice(0, 500)}`);
     await recordIntegrationFailure(ctx.workspaceId, "docuseal", error);
     throw error;
   }

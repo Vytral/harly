@@ -9839,6 +9839,7 @@
         "status": "Status",
         "testing": "Testing…",
         "testConnection": "Test connection",
+        "editionNote": "Sending from Harly needs DocuSeal Pro. With the open-source edition the connection test passes, but sending offers and documents fails.",
         "webhook": "Webhook",
         "webhookInstructions": "In your DocuSeal instance → Settings → Webhooks, add this endpoint for the <code>form.completed</code>, <code>form.declined</code>, and <code>submission.*</code> events. The URL contains only the workspace selector.",
         "authHeader": "Authentication header",
@@ -9949,6 +9950,7 @@
         "native": "Native (built-in)",
         "docusealNotConnected": "DocuSeal (not connected)",
         "connectDocuSealFirst": "Connect DocuSeal first",
+        "docusealEditionNote": "DocuSeal delivery needs DocuSeal Pro. The open-source edition can't create signature requests from Harly.",
         "approvalTitle": "Offer approval",
         "approvalDescription": "When on, an offer must be approved by someone who can approve offers before it can be sent. Any change to the terms needs a new approval.",
         "approvalOff": "Not required",
@@ -13478,7 +13480,8 @@
         "unreadable": "The document file could not be read from storage.",
         "tooLarge": "Documents over {limitMb} MB cannot be sent (this file is {sizeMb} MB).",
         "providerRejected": "DocuSeal rejected the request: {message}",
-        "submissionFailed": "DocuSeal could not create the submission. Check the connection and try again."
+        "submissionFailed": "DocuSeal could not create the submission. Check the connection and try again.",
+        "editionUnsupported": "This DocuSeal edition doesn't include what Harly needs to create signature requests. Use DocuSeal Pro, or Harly's native signing."
       },
       "remote": {
         "recipientCount": "Add between one and ten signing recipients.",
@@ -14072,6 +14075,7 @@
           "applicationNotFound": "We couldn't find that application.",
           "candidateNoEmail": "The candidate doesn't have an email address.",
           "signingSetupFailed": "Couldn't create the signature request. Check the DocuSeal connection and try again.",
+          "signingEditionUnsupported": "This DocuSeal edition doesn't include what Harly needs to create signature requests. Use DocuSeal Pro, or switch offer delivery to Harly's native signing. The offer was not sent.",
           "letterFailed": "Couldn't prepare the offer letter for signing.",
           "signatureFieldRequired": "Place at least one required signature field before sending the offer.",
           "approvalRequired": "This workspace needs an approval for the current terms before the offer can be sent.",

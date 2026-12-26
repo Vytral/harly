@@ -13,6 +13,7 @@ import {
 
 import {
   createSubmissionFromPdf,
+  DocusealEditionError,
   freshEsignContext,
   getDocusealSubmissionUrl,
   type CreateSubmissionFromPdfInput,
@@ -191,7 +192,9 @@ export async function sendDocumentForEnvelope(
     return {
       ok: false,
       error:
-        error instanceof Error
+        error instanceof DocusealEditionError
+          ? t("editionUnsupported")
+          : error instanceof Error
           ? t("providerRejected", { message: error.message })
           : t("submissionFailed"),
     };

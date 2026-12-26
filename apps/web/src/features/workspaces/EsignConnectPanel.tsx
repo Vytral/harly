@@ -98,6 +98,8 @@ export function EsignConnectPanel({
       />
       {health ? <IntegrationHealthNotice health={health} onReconnect={() => setOpen(true)} /> : null}
 
+      <p className="text-sm text-muted-foreground">{t("editionNote")}</p>
+
       {!status.encryptionReady && !connected ? (
         <div className="flex items-start gap-2 rounded-xl border border-warning-clay/30 bg-warning-clay/5 px-3 py-2 text-sm text-warning-clay">
           <CircleAlertIcon className="mt-0.5 size-4 shrink-0" />

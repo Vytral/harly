@@ -41,6 +41,7 @@ import {
   ensureNativeOfferEnvelope,
   getOrCreateNativeOfferDocument,
 } from "@/lib/esign/native/offer-signing";
+import { DocusealEditionError } from "@/lib/esign/client";
 import { createOfferEnvelope } from "@/lib/esign/offer-signing";
 import { revokeProviderSubmission } from "@/lib/esign/offer-cycle";
 import { createLogger } from "@/lib/logger";
@@ -80,6 +81,7 @@ export type OfferLifecycleErrorCode =
   | "applicationNotFound"
   | "candidateNoEmail"
   | "signingSetupFailed"
+  | "signingEditionUnsupported"
   | "letterFailed"
   | "signatureFieldRequired"
   | "approvalRequired"
@@ -321,6 +323,13 @@ async function reload(workspaceId: string, offerId: string, database: Database) 
   return row;
 }
 
+/** Why DocuSeal could not create a signature request, as a lifecycle code. */
+export function signingFailureCode(error: unknown): OfferLifecycleErrorCode {
+  return error instanceof DocusealEditionError
+    ? "signingEditionUnsupported"
+    : "signingSetupFailed";
+}
+
 /**
  * Make sure the signature request for the workspace's channel exists and is
  * built from the offer's current terms. Throws a typed error the caller maps.
@@ -332,7 +341,7 @@ async function prepareOfferSigning(workspaceId: string, offer: Offer) {
       await createOfferEnvelope({ workspaceId, offer });
     } catch (error) {
       log.error({ error, offerId: offer.id }, "send: DocuSeal submission creation failed");
-      throw new OfferLifecycleError("signingSetupFailed");
+      throw new OfferLifecycleError(signingFailureCode(error));
     }
     return;
   }
