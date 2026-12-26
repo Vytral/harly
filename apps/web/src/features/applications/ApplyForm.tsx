@@ -18,6 +18,8 @@ import {
   UploadCloud,
   Upload,
 } from "lucide-react";
+import Link from "next/link";
+import { startResumeSelection } from "@/features/applications/resume-selection";
 import { useTranslations } from "next-intl";
 
 import {
@@ -77,6 +79,7 @@ type ApplyFormVariant = "ashby" | "join" | "playful" | "default";
 type ApplyFormProps = {
   jobSlug: string;
   workspaceSlug?: string;
+  showPortalOnSuccess?: boolean;
   applicationConfig: JobApplicationConfig;
   variant?: ApplyFormVariant;
   /** Resolved server-side (workspace key → env fallback). Null hides the widget. */
@@ -705,6 +708,7 @@ function formReducer(state: FormState, action: FormAction): FormState {
 export function ApplyForm({
   jobSlug,
   workspaceSlug,
+  showPortalOnSuccess = false,
   applicationConfig,
   variant = "default",
   captchaProvider = null,
@@ -719,6 +723,7 @@ export function ApplyForm({
   notices = [],
 }: ApplyFormProps) {
   const t = useTranslations("features.applications.applyForm");
+  const tPortal = useTranslations("features.careerPage.careerEmpty");
   const tStorage = useTranslations("labels.storageValidation");
   const isAshby = variant === "ashby";
   const isJoin = variant === "join";
@@ -760,6 +765,8 @@ export function ApplyForm({
     experienceErrors: clientExperienceErrors,
   } = form;
   const [showLinks, setShowLinks] = useState(false);
+  const resumeSelection = useRef(0);
+  const resumeBusy = useRef(false);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [uploadedResume, setUploadedResume] = useState<UploadedResume | null>(
     null,
@@ -780,7 +787,7 @@ export function ApplyForm({
   const [isDragging, setIsDragging] = useState(false);
   const [isSubmittingForm, setIsSubmittingForm] = useState(false);
   const [, startTransition] = useTransition();
-  const isSubmitting = isPending || isSubmittingForm;
+  const isSubmitting = isPending || isSubmittingForm || isUploadingResume;
 
   const showConsentCheckbox = legalConfigured;
   const privacyPolicyUrl = legalPages?.privacyPolicy
@@ -1081,6 +1088,10 @@ export function ApplyForm({
   }
 
   async function handleResumeChange(file: File | null) {
+    if (!showResume || isPending || isSubmittingForm) return;
+    const isCurrent = startResumeSelection(resumeSelection);
+    resumeBusy.current = false;
+    setIsUploadingResume(false);
     setResumeError(null);
     setAutofillMessage(null);
     setDetected(null);
@@ -1100,6 +1111,7 @@ export function ApplyForm({
     }
 
     setResumeFile(file);
+    resumeBusy.current = true;
     setIsUploadingResume(true);
 
     try {
@@ -1108,6 +1120,7 @@ export function ApplyForm({
       // file.text() returns binary garbage for PDF/DOCX, so parsing must be
       // server-side where the real extractors live.
       const uploaded = await uploadResume(file);
+      if (!isCurrent()) return;
       setUploadedResume(uploaded);
 
       const parseResult = await parseResumeAction({
@@ -1117,6 +1130,7 @@ export function ApplyForm({
         workspaceSlug,
       });
 
+      if (!isCurrent()) return;
       if (!parseResult.ok) {
         setAutofillMessage(
           t("resume.notAutofilled"),
@@ -1126,6 +1140,7 @@ export function ApplyForm({
 
       applyAutofill(parseResult.fields);
     } catch (error) {
+      if (!isCurrent()) return;
       setResumeFile(null);
       setUploadedResume(null);
       setResumeError(
@@ -1134,7 +1149,10 @@ export function ApplyForm({
           : t("errors.resumeRead"),
       );
     } finally {
-      setIsUploadingResume(false);
+      if (isCurrent()) {
+        resumeBusy.current = false;
+        setIsUploadingResume(false);
+      }
     }
   }
 
@@ -1288,6 +1306,7 @@ export function ApplyForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (resumeBusy.current || isPending || isSubmittingForm) return;
     setResumeError(null);
     setPhotoError(null);
 
@@ -1429,6 +1448,14 @@ export function ApplyForm({
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
           {state.message}
         </p>
+        {showPortalOnSuccess ? (
+          <Link
+            href="/portal/login"
+            className="mt-4 inline-block text-sm font-medium text-zinc-900 underline underline-offset-2 dark:text-zinc-100"
+          >
+            {tPortal("openPortal")}
+          </Link>
+        ) : null}
       </div>
     );
   }
@@ -1894,7 +1921,9 @@ export function ApplyForm({
         accept=".pdf,.doc,.docx,.txt,.json"
         className="sr-only"
         onChange={(event) => {
-          void handleResumeChange(event.target.files?.[0] ?? null);
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) void handleResumeChange(file);
         }}
       />
       <input
@@ -3389,7 +3418,7 @@ export function ApplyForm({
 
           <Button
             type="submit"
-            disabled={isPending || isSubmittingForm}
+            disabled={isSubmitting}
             className={cn("w-full", isPlayful && rBtn)}
             size="lg"
             style={{

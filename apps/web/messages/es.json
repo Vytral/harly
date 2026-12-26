@@ -5191,6 +5191,7 @@
         }
       },
       "importCandidatesDrawer": {
+        "partialImportProgress": "Este resumen muestra el progreso confirmado de los lotes completos. Es posible que no incluya todo lo procesado en el lote interrumpido.",
         "importCandidates": "Importar candidatos",
         "description": "Trae candidatos a un puesto desde un archivo CSV o desde otro ATS.",
         "noJobs": "Crea un puesto antes de importar candidatos. Cada fila importada se añade al proceso de selección de un puesto.",
@@ -5427,6 +5428,7 @@
         "remove": "Quitar entrevistador"
       },
       "ownership": {
+        "chooseOwner": "Elige un responsable",
         "title": "Asignar responsable",
         "description": "Elige quién es responsable de {subject}.",
         "ownerLabel": "Responsable",

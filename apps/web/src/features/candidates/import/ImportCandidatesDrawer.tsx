@@ -121,6 +121,7 @@ type ImportSummary = {
   imported: number;
   alreadyInPipeline: number;
   skipped?: number;
+  partialError?: string;
   errors: { row: number; email: string; reason: string }[];
 };
 
@@ -260,12 +261,17 @@ export function ImportCandidatesDrawer({
 
   function importGreenhouse() {
     if (!jobId || !greenhouseApiKey.trim()) return;
+    setSummary(null);
     startTransition(async () => {
       const result = await importGreenhouseCandidatesAction({
         jobId,
         apiKey: greenhouseApiKey,
       });
       if (!result.success) {
+        if (result.partial) {
+          setSummary({ ...result.partial, partialError: result.error });
+          router.refresh();
+        }
         toast.error(result.error);
         return;
       }
@@ -809,6 +815,11 @@ export function ImportCandidatesDrawer({
 
             {summary ? (
               <div className="space-y-3 rounded-lg border bg-muted/30 p-4 text-sm">
+                {summary.partialError ? (
+                  <p role="alert" className="text-destructive">
+                    {t("partialImportProgress")} {summary.partialError}
+                  </p>
+                ) : null}
                 <p>
                   {t.rich("importedSummary", {
                     count: summary.imported,

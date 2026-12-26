@@ -245,11 +245,14 @@ export async function applyToJobAction(
     // The job's current form decides what is asked; a question removed from the
     // form is never required again.
     const applicationConfig = normalizeJobApplicationConfig(job.applicationConfig);
+    const resumeKey = applicationConfig.sections.profile.resume.visibility === "disabled"
+      ? undefined
+      : input.resumeKey;
     const validation = validatePortalApplication({
       workspaceId: session.workspaceId,
       resumeRequired:
         applicationConfig.sections.profile.resume.visibility === "required",
-      resumeKey: input.resumeKey,
+      resumeKey,
       answers: input.answers,
       questions: applicationConfig.questions.map((question) => ({
         id: question.id,
@@ -281,9 +284,9 @@ export async function applyToJobAction(
       candidate: { kind: "existing", candidateId: session.candidateId },
       submission: {
         questionAnswers: validation.answers,
-        resume: input.resumeKey
+        resume: resumeKey
           ? {
-              key: input.resumeKey,
+              key: resumeKey,
               fileName: input.resumeFileName,
               fileType: input.resumeFileType,
               fileSize: input.resumeFileSize,

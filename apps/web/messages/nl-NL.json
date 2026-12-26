@@ -5191,6 +5191,7 @@
         }
       },
       "importCandidatesDrawer": {
+        "partialImportProgress": "Dit overzicht toont de bevestigde voortgang van voltooide batches. De onderbroken batch is mogelijk niet volledig opgenomen.",
         "importCandidates": "Kandidaten importeren",
         "description": "Breng kandidaten via een CSV-bestand of een ander ATS-systeem in een vacature.",
         "noJobs": "Maak eerst een vacature aan voordat je kandidaten importeert. Elke geïmporteerde rij wordt aan de pipeline van een vacature toegevoegd.",
@@ -5427,6 +5428,7 @@
         "remove": "Interviewer verwijderen"
       },
       "ownership": {
+        "chooseOwner": "Kies een verantwoordelijke",
         "title": "Eigenaar instellen",
         "description": "Kies wie verantwoordelijk is voor {subject}.",
         "ownerLabel": "Eigenaar",

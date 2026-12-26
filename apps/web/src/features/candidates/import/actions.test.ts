@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => {
     insertResults: [] as unknown[][],
     createApplicationInTx: vi.fn(),
     runEffects: vi.fn(async () => undefined),
+    fetchGreenhouseCandidateImportRows: vi.fn(),
   };
 });
 
@@ -77,7 +78,12 @@ vi.mock("@/features/applications/create-application", () => ({
   createApplicationInTx: mocks.createApplicationInTx,
 }));
 
-import { importCandidatesAction } from "./actions";
+vi.mock("./greenhouse", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./greenhouse")>()),
+  fetchGreenhouseCandidateImportRows: mocks.fetchGreenhouseCandidateImportRows,
+}));
+
+import { importCandidatesAction, importGreenhouseCandidatesAction } from "./actions";
 
 vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
 
@@ -127,6 +133,7 @@ describe("importCandidatesAction", () => {
     mocks.transactionImpl.mockReset();
     mocks.createApplicationInTx.mockReset();
     mocks.runEffects.mockClear();
+    mocks.fetchGreenhouseCandidateImportRows.mockReset();
     mocks.requirePermission.mockResolvedValue({
       user: { id: "user-1" },
       organization: { id: WORKSPACE_ID },
@@ -165,6 +172,41 @@ describe("importCandidatesAction", () => {
         return fn(tx);
       },
     );
+  });
+
+  it("reports confirmed Greenhouse progress when a later batch fails", async () => {
+    const rows = Array.from({ length: 501 }, (_, index) =>
+      row({ email: index === 0 ? "not-an-email" : `candidate-${index}@example.com` }, index + 2),
+    );
+    mocks.fetchGreenhouseCandidateImportRows.mockResolvedValueOnce({ rows, skipped: 2 });
+    mocks.selectQueue.push(
+      ...Array.from({ length: 499 }, (_, index) => [{ id: `cand-${index}`, deletedAt: null }]),
+      [],
+    );
+
+    const result = await importGreenhouseCandidatesAction({ jobId: JOB_ID, apiKey: "test-key" });
+
+    expect(result).toMatchObject({
+      success: false,
+      partial: {
+        imported: 499,
+        alreadyInPipeline: 0,
+        skipped: 2,
+        errors: [expect.objectContaining({ row: 2 })],
+      },
+    });
+    expect(mocks.createApplicationInTx).toHaveBeenCalledTimes(499);
+  });
+
+  it("does not report Greenhouse progress when the first batch fails", async () => {
+    mocks.selectQueue.length = 0;
+    mocks.fetchGreenhouseCandidateImportRows.mockResolvedValueOnce({ rows: [row()], skipped: 2 });
+
+    const result = await importGreenhouseCandidatesAction({ jobId: JOB_ID, apiKey: "test-key" });
+
+    expect(result.success).toBe(false);
+    expect(result).not.toHaveProperty("partial");
+    expect(mocks.createApplicationInTx).not.toHaveBeenCalled();
   });
 
   it("imports a new candidate through the shared service and delivers its effects", async () => {

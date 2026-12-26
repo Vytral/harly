@@ -127,7 +127,8 @@ export default async function JobDetailPage({ params }: PageProps) {
     )
     .limit(1);
 
-  const questions = normalizeJobApplicationConfig(job.applicationConfig).questions.map(
+  const applicationConfig = normalizeJobApplicationConfig(job.applicationConfig);
+  const questions = applicationConfig.questions.map(
     (question) => ({
       id: question.id,
       key: question.id,
@@ -209,6 +210,7 @@ export default async function JobDetailPage({ params }: PageProps) {
           <JobApplyForm
             jobId={job.id}
             questions={questions}
+            resumeVisibility={applicationConfig.sections.profile.resume.visibility}
             legalConfigured={legal?.legalConfigured === true}
             consentText={resolveApplicationConsentText({
               legalConfigured: legal?.legalConfigured,

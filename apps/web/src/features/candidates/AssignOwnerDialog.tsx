@@ -28,7 +28,7 @@ import {
 } from "@/features/applications/ownership-actions";
 import { toast } from "@/lib/notification-island/toast";
 
-const NOBODY = "__nobody__";
+import { canSaveOwnerChoice, initialOwnerChoice, NO_OWNER } from "./owner-selection";
 
 type Option = { userId: string; name: string };
 
@@ -42,7 +42,7 @@ export function AssignOwnerDialog({
   onOpenChange,
   applicationIds,
   subject,
-  currentOwnerId = null,
+  currentOwnerId,
   onDone,
 }: {
   open: boolean;
@@ -59,6 +59,7 @@ export function AssignOwnerDialog({
         {/* Unmounts when closed, so every open loads fresh options. */}
         {open ? (
           <OwnerForm
+            key={applicationIds.join(",")}
             applicationIds={applicationIds}
             subject={subject}
             currentOwnerId={currentOwnerId}
@@ -80,7 +81,7 @@ function OwnerForm({
 }: {
   applicationIds: readonly string[];
   subject: string;
-  currentOwnerId: string | null;
+  currentOwnerId?: string | null;
   onClose: () => void;
   onDone?: () => void;
 }) {
@@ -88,7 +89,7 @@ function OwnerForm({
   const router = useRouter();
   const id = useId();
   const [options, setOptions] = useState<Option[] | null>(null);
-  const [value, setValue] = useState(currentOwnerId ?? NOBODY);
+  const [value, setValue] = useState(() => initialOwnerChoice(applicationIds.length, currentOwnerId));
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -106,20 +107,23 @@ function OwnerForm({
     };
   }, [idsKey]);
 
+  const canSave = !pending && canSaveOwnerChoice(value, options);
+
   function submit(event: React.FormEvent) {
     event.preventDefault();
+    if (!canSave) return;
     setError(null);
     startTransition(async () => {
       const result = await setApplicationOwnerAction({
         applicationIds: [...applicationIds],
-        ownerId: value === NOBODY ? null : value,
+        ownerId: value === NO_OWNER ? null : value,
       });
       if (!result.success) {
         setError(result.error);
         return;
       }
       toast.success(
-        value === NOBODY
+        value === NO_OWNER
           ? t("cleared", { count: result.changed })
           : t("assigned", { count: result.changed }),
       );
@@ -140,10 +144,10 @@ function OwnerForm({
         <Label htmlFor={`${id}-owner`}>{t("ownerLabel")}</Label>
         <Select value={value} onValueChange={setValue} disabled={options === null}>
           <SelectTrigger id={`${id}-owner`} className="w-full">
-            <SelectValue />
+            <SelectValue placeholder={t("chooseOwner")} />
           </SelectTrigger>
           <SelectContent position="popper">
-            <SelectItem value={NOBODY}>{t("unassigned")}</SelectItem>
+            <SelectItem value={NO_OWNER}>{t("unassigned")}</SelectItem>
             {(options ?? []).map((option) => (
               <SelectItem key={option.userId} value={option.userId}>
                 {option.name}
@@ -160,7 +164,7 @@ function OwnerForm({
         <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
           {t("cancel")}
         </Button>
-        <Button type="submit" disabled={pending || options === null}>
+        <Button type="submit" disabled={!canSave}>
           {pending ? t("saving") : t("save")}
         </Button>
       </DialogFooter>

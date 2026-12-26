@@ -181,6 +181,15 @@ export type ImportCandidatesResult =
     }
   | { success: false; error: string };
 
+type GreenhouseImportProgress = Omit<
+  Extract<ImportCandidatesResult, { success: true }>,
+  "success"
+> & { skipped?: number };
+
+type GreenhouseImportResult =
+  | (GreenhouseImportProgress & { success: true })
+  | { success: false; error: string; partial?: GreenhouseImportProgress };
+
 /** External ATS importers call third-party APIs with visitor-supplied keys;
  * the public demo has no reason to make those outbound requests. */
 
@@ -189,7 +198,7 @@ export type ImportCandidatesResult =
 export async function importGreenhouseCandidatesAction(input: {
   jobId: string;
   apiKey: string;
-}): Promise<ImportCandidatesResult & { skipped?: number }> {
+}): Promise<GreenhouseImportResult> {
   const t = await getTranslations("server.candidates.import");
   if (isDemoMode()) return { success: false as const, error: t("importDisabledInDemo") };
   if (
@@ -207,41 +216,37 @@ export async function importGreenhouseCandidatesAction(input: {
       error: t("noPermissionToAddCandidates"),
     };
   }
+  const totals: GreenhouseImportProgress = {
+    imported: 0,
+    alreadyInPipeline: 0,
+    errors: [],
+  };
+  let completedBatches = 0;
   const apiKey = input.apiKey.trim();
   try {
     const exportRows = await fetchGreenhouseCandidateImportRows(apiKey);
-    if (exportRows.rows.length === 0)
-      return {
-        success: true,
-        imported: 0,
-        alreadyInPipeline: 0,
-        errors: [],
-        skipped: exportRows.skipped,
-      };
-    const totals = {
-      imported: 0,
-      alreadyInPipeline: 0,
-      errors: [] as { row: number; email: string; reason: string }[],
-    };
+    totals.skipped = exportRows.skipped;
     for (let start = 0; start < exportRows.rows.length; start += 500) {
       const result = await importCandidatesAction({
         jobId: input.jobId,
         rows: exportRows.rows.slice(start, start + 500),
       });
-      if (!result.success) return result;
+      if (!result.success) {
+        return completedBatches > 0 ? { ...result, partial: totals } : result;
+      }
       totals.imported += result.imported;
       totals.alreadyInPipeline += result.alreadyInPipeline;
       totals.errors.push(...result.errors);
+      completedBatches += 1;
     }
-    return { success: true, ...totals, skipped: exportRows.skipped };
+    return { success: true, ...totals };
   } catch (error) {
-    if (error instanceof GreenhouseImportError)
-      return { success: false, error: await providerErrorMessage(error.message) };
+    const progress = completedBatches > 0 ? { partial: totals } : {};
+    if (error instanceof GreenhouseImportError) {
+      return { success: false, error: await providerErrorMessage(error.message), ...progress };
+    }
     log.error(error, "Greenhouse candidate import failed");
-    return {
-      success: false,
-      error: t("importFailedGreenhouse"),
-    };
+    return { success: false, error: t("importFailedGreenhouse"), ...progress };
   }
 }
 
