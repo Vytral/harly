@@ -41,8 +41,8 @@ export const runtime = "nodejs";
  *
  * DocuSeal posts submission/form status here (configured in the DocuSeal admin
  * webhook settings, one URL per workspace with its own secret). Authorization
- * is a body HMAC when available, otherwise the per-workspace shared secret in a
- * header. We:
+ * is the per-workspace secret in a header, or a body HMAC keyed with it (see
+ * verifyDocusealWebhookAuth). We:
  *  1. Verify header/body authentication against the workspace's stored value.
  *  2. Parse the JSON payload; resolve the submission id.
  *  3. Dedupe by (submissionId, eventType, timestamp) via signature_events.
