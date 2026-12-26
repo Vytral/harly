@@ -59,6 +59,7 @@ import {
 import { createLogger } from "@/lib/logger";
 import { cancelPendingApplicationEmails } from "@/lib/email/deferred";
 import { rejectionEmailSendAt } from "@/lib/email/rejection-delay";
+import { cancelInterviewsOfClosedApplications } from "@/features/interviews/closed-applications";
 import { onApplicationHired, type JobLifecycleEffects } from "@/features/jobs/lifecycle";
 import { createLocalizedPortalNotification } from "@/features/portal/notify";
 import {
@@ -285,6 +286,8 @@ export type TransitionEffects = {
   events: PendingEvent[];
   emails: PipelineEmail[];
   closedOffers: ClosedOffer[];
+  /** Applications that left `active`: their upcoming interviews are cancelled. */
+  closedApplicationIds: string[];
   /** Job auto-close caused by a hire (openings filled); publish after commit. */
   jobEffects: JobLifecycleEffects[];
 };
@@ -493,6 +496,7 @@ async function applyToApplication(
     events: [],
     emails: [],
     closedOffers: [],
+    closedApplicationIds: [],
     jobEffects: [],
   };
 
@@ -758,6 +762,7 @@ async function applyToApplication(
       reason,
       signingRevocation: sibling ? "deferred" : "immediate",
     });
+    effects.closedApplicationIds.push(application.id);
   }
 
   // A rejection that is still waiting to be emailed (deferred) is no longer
@@ -800,6 +805,7 @@ async function applyToApplication(
     for (const withdrawn of siblings) {
       effects.events.push(...withdrawn.events);
       effects.closedOffers.push(...withdrawn.closedOffers);
+      effects.closedApplicationIds.push(...withdrawn.closedApplicationIds);
     }
   }
 
@@ -1092,7 +1098,7 @@ async function loadContextRows(
 /**
  * Everything that must not run inside the transaction: realtime publish,
  * awaited webhooks (stable event ids, so a retry never duplicates), DocuSeal
- * revocation of deferred offers and candidate emails.
+ * revocation of deferred offers, interview cancellations and candidate emails.
  */
 export async function finishTransitionEffects(input: {
   workspaceId: string;
@@ -1131,6 +1137,14 @@ export async function finishTransitionEffects(input: {
   if (closedOffers.length > 0) {
     await revokeClosedOfferSigning({ workspaceId: input.workspaceId, closedOffers });
   }
+
+  // Never throws: the application is already closed.
+  await cancelInterviewsOfClosedApplications({
+    workspaceId: input.workspaceId,
+    actorUserId: input.actorUserId,
+    applicationIds: input.effects.flatMap((effect) => effect.closedApplicationIds),
+    database,
+  });
 
   const emails = input.effects.flatMap((effect) => effect.emails);
   const summary = await sendPipelineEmails(

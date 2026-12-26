@@ -992,6 +992,17 @@ describe("staleInterviewEmailReason", () => {
     ).toBeNull();
   });
 
+  it("drops a reminder once the application was closed", () => {
+    for (const applicationStatus of ["rejected", "withdrawn", "hired"]) {
+      expect(
+        staleInterviewEmailReason("interview.reminder", queued, { ...current(), applicationStatus }),
+      ).toMatch(/no longer active/);
+    }
+    expect(
+      staleInterviewEmailReason("interview.reminder", queued, { ...current(), applicationStatus: "active" }),
+    ).toBeNull();
+  });
+
   it("sends when the interview cannot be read", () => {
     expect(staleInterviewEmailReason("interview.scheduled", queued, null)).toBeNull();
   });

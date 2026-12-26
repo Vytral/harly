@@ -6,6 +6,8 @@ import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
 
+import { activeSectionAt } from "./active-section";
+
 export type EditorRailSection = { key: string; label: string };
 
 /**
@@ -16,6 +18,7 @@ export type EditorRailSection = { key: string; label: string };
 export function JobEditorRail({
   sections,
   scrollRootRef,
+  pinnedRef,
   active,
   onActiveChange,
   onSelect,
@@ -23,6 +26,8 @@ export function JobEditorRail({
 }: {
   sections: EditorRailSection[];
   scrollRootRef: React.RefObject<HTMLElement | null>;
+  /** True while the current step was picked explicitly, not by scrolling. */
+  pinnedRef: React.RefObject<boolean>;
   active: string;
   onActiveChange: (key: string) => void;
   onSelect: (key: string) => void;
@@ -34,23 +39,39 @@ export function JobEditorRail({
   useEffect(() => {
     const root = scrollRootRef.current;
     if (!root) return;
-    const els = sections
-      .map((s) => document.getElementById(s.key))
-      .filter((el): el is HTMLElement => Boolean(el));
-    if (els.length === 0) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible[0]) onActiveChange(visible[0].target.id);
-      },
-      { root, rootMargin: "-10% 0px -70% 0px", threshold: 0 },
-    );
-    els.forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [sections, scrollRootRef, onActiveChange]);
+    let frame = 0;
+    // A step picked with a button stays current until the person scrolls: near
+    // the end of the column several steps share one scroll position.
+    const release = () => {
+      pinnedRef.current = false;
+    };
+    const update = () => {
+      frame = 0;
+      if (pinnedRef.current) return;
+      const rootTop = root.getBoundingClientRect().top;
+      const next = activeSectionAt({
+        sections: sections.flatMap(({ key }) => {
+          const el = document.getElementById(key);
+          return el ? [{ key, top: el.getBoundingClientRect().top - rootTop }] : [];
+        }),
+        scrollTop: root.scrollTop,
+        clientHeight: root.clientHeight,
+        scrollHeight: root.scrollHeight,
+      });
+      if (next) onActiveChange(next);
+    };
+    const onScroll = () => {
+      frame ||= requestAnimationFrame(update);
+    };
+    const releaseOn = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
+    root.addEventListener("scroll", onScroll, { passive: true });
+    for (const type of releaseOn) window.addEventListener(type, release, { passive: true, capture: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      root.removeEventListener("scroll", onScroll);
+      for (const type of releaseOn) window.removeEventListener(type, release, { capture: true });
+    };
+  }, [sections, scrollRootRef, pinnedRef, onActiveChange]);
 
   const activeIndex = Math.max(
     0,

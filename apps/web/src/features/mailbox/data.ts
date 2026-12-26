@@ -95,6 +95,8 @@ export type InboxMailboxStatus = {
 };
 
 const PAGE_SIZE = 40;
+/** Last page "Load more" can ask for (zero-based). */
+const MAX_PAGE = 100;
 
 export function normalizeInboxFilter(value: string | undefined): InboxFilter {
   return [
@@ -182,11 +184,12 @@ export async function getInboxData(input: {
   const threadScope = mailThreadScopeSql(actor);
   const filter = normalizeInboxFilter(input.filter);
   const requestedPage = Number.isFinite(input.page) ? Math.floor(input.page as number) : 0;
-  const page = Math.min(100, Math.max(0, requestedPage));
+  const page = Math.min(MAX_PAGE, Math.max(0, requestedPage));
   // `page` is the number of the last loaded page in the client. Return all
   // pages up to it so "Load more" appends from the user's perspective instead
   // of replacing the current list with only the next slice.
-  const limit = (page + 1) * PAGE_SIZE + 1;
+  const visible = (page + 1) * PAGE_SIZE;
+  const limit = visible + 1;
   const activeCandidateLink = or(
     isNull(mailThreads.candidateId),
     isNotNull(candidates.id),
@@ -287,8 +290,8 @@ export async function getInboxData(input: {
     getWorkspaceEmailSender(organization.id),
   ]);
 
-  const hasMore = threadRows.length > PAGE_SIZE;
-  const threads: InboxThread[] = threadRows.slice(0, PAGE_SIZE).map((row) => ({
+  const hasMore = page < MAX_PAGE && threadRows.length > visible;
+  const threads: InboxThread[] = threadRows.slice(0, visible).map((row) => ({
     id: row.id,
     source: "mailbox",
     transport: row.transport,

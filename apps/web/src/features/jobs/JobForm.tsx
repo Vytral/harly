@@ -289,6 +289,7 @@ export function JobForm({
   const [flashSection, setFlashSection] = useState<SectionKey | null>(null);
   const [activeSection, setActiveSection] = useState<SectionKey>(SECTIONS[0].key);
   const activeSectionRef = useRef<string>(SECTIONS[0].key);
+  const activePinnedRef = useRef(false);
   const [reviewInView, setReviewInView] = useState(job?.status === "open");
   const reviewSectionRef = useRef<HTMLDivElement>(null);
 
@@ -499,19 +500,35 @@ export function JobForm({
     router.push(job ? `/dashboard/jobs/${job.id}` : "/dashboard/jobs");
   }
 
-  function jumpToSection(key: SectionKey) {
+  const handleActiveChange = useCallback(
+    (key: string) => {
+      setActiveSection((prev) => {
+        if (prev === key) return prev;
+        return key as SectionKey;
+      });
+      if (key !== activeSectionRef.current) {
+        activeSectionRef.current = key;
+        pointPreviewAt(SECTION_PREVIEW_TARGET[key as SectionKey] ?? null);
+      }
+    },
+    [pointPreviewAt, setActiveSection],
+  );
+
+  const jumpToSection = useCallback((key: SectionKey) => {
     const el = document.getElementById(key);
     if (!el) return;
     // Scroll only the editor column: native scrollIntoView also scrolls the
     // clipped shell ancestors and leaves the page blank.
     scrollWithinEditor(el, { align: "start", topInset: 16 });
+    activePinnedRef.current = true;
+    handleActiveChange(key);
     setFlashSection(key);
     window.setTimeout(
       () => setFlashSection((current) => (current === key ? null : current)),
       700,
     );
     if (key === "review") setReviewInView(true);
-  }
+  }, [handleActiveChange, setFlashSection, setReviewInView]);
 
   // Validation
   const validateBeforeSubmit = useCallback((event: React.MouseEvent) => {
@@ -606,21 +623,7 @@ export function JobForm({
     if (fieldName === "title") {
       setTitleError(true);
     }
-  }, [job, tValidation, canPublish, workspaceTimeZone]);
-
-  const handleActiveChange = useCallback(
-    (key: string) => {
-      setActiveSection((prev) => {
-        if (prev === key) return prev;
-        return key as SectionKey;
-      });
-      if (key !== activeSectionRef.current) {
-        activeSectionRef.current = key;
-        pointPreviewAt(SECTION_PREVIEW_TARGET[key as SectionKey] ?? null);
-      }
-    },
-    [pointPreviewAt, setActiveSection],
-  );
+  }, [job, tValidation, canPublish, workspaceTimeZone, jumpToSection, setTitleError]);
 
   const activeIndex = localizedSections.findIndex((s) => s.key === activeSection);
   const previousSection = activeIndex > 0 ? localizedSections[activeIndex - 1].key : null;
@@ -733,6 +736,7 @@ export function JobForm({
         <JobEditorRail
           sections={railSections}
           scrollRootRef={scrollRef}
+          pinnedRef={activePinnedRef}
           active={activeSection}
           onActiveChange={handleActiveChange}
           onSelect={(key) => jumpToSection(key as SectionKey)}

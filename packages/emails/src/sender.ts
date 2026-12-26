@@ -49,9 +49,11 @@ export class DeliveryOutcomeUnknownError extends Error {
 const AMBIGUOUS_SMTP_CODES = new Set(["ETIMEDOUT", "ECONNRESET", "ESOCKET", "EPIPE", "ECONNECTION"]);
 
 /**
- * True when an SMTP failure may have happened after the message was handed
- * over. A server reply with a response code is definitive (the message was
- * rejected), and so is a connection that was refused before anything was sent.
+ * True when an SMTP connection failed without an answer from the server. That
+ * leaves the outcome unknown only once the message was being handed over: the
+ * sender also checks that `DATA` was sent, because nodemailer labels a refused
+ * connection and one lost after the message with the same codes. A server reply
+ * with a response code is definitive (the message was rejected).
  */
 export function isAmbiguousSmtpError(error: unknown): boolean {
   if (!(error instanceof Error)) return false;
@@ -150,8 +152,41 @@ const SMTP_TIMEOUTS = {
   socketTimeout: 20_000,
 } as const;
 
+/**
+ * Watches the SMTP conversation for the server's go-ahead to `DATA`: no message
+ * byte is sent before it, so a failure up to then is safe to retry. The reply is
+ * matched by position, not by code: some servers answer `DATA` with 250 instead
+ * of 354, and with PIPELINING the 250s for the sender and recipients arrive
+ * after `DATA` was sent. Nothing is written anywhere: the entries hold addresses.
+ */
+function handoverLogger(onHandover: () => void) {
+  const ignore = () => undefined;
+  let awaitingReply = 0;
+  let dataSent = false;
+  return {
+    level: ignore,
+    trace: ignore,
+    debug: (entry: unknown, message?: unknown) => {
+      const { tnx } = (entry ?? {}) as { tnx?: unknown };
+      const line = String(message ?? "");
+      if (tnx === "client") {
+        // The envelope starts a new count, whatever the login exchange looked like.
+        awaitingReply = line.startsWith("MAIL FROM:") ? 1 : awaitingReply + 1;
+        if (line === "DATA") dataSent = true;
+      } else if (tnx === "server") {
+        awaitingReply = Math.max(0, awaitingReply - 1);
+        if (dataSent && (line.startsWith("3") || (awaitingReply === 0 && line.startsWith("2")))) onHandover();
+      }
+    },
+    info: ignore,
+    warn: ignore,
+    error: ignore,
+    fatal: ignore,
+  };
+}
+
 function createSmtpSender(config: SmtpProviderConfig): EmailSender {
-  async function transporter() {
+  async function transporter(onHandover?: () => void) {
     const { default: nodemailer } = await import("nodemailer");
 
     const target = config.resolveHost
@@ -165,15 +200,21 @@ function createSmtpSender(config: SmtpProviderConfig): EmailSender {
       secure: config.secure,
       auth: config.user ? { user: config.user, pass: config.pass } : undefined,
       ...SMTP_TIMEOUTS,
+      ...(onHandover
+        ? { transactionLog: true, logger: handoverLogger(onHandover) }
+        : {}),
     });
   }
 
   return {
     from: config.from,
     async send({ to, subject, react, text: providedText, replyTo, messageId, headers, attachments }) {
+      let handedOver = false;
       const [{ render }, transport] = await Promise.all([
         import("@react-email/render"),
-        transporter(),
+        transporter(() => {
+          handedOver = true;
+        }),
       ]);
       const html = await render(react);
       const text = providedText ?? (await renderEmailText(react));
@@ -196,7 +237,7 @@ function createSmtpSender(config: SmtpProviderConfig): EmailSender {
           })),
         });
       } catch (error) {
-        if (isAmbiguousSmtpError(error)) {
+        if (handedOver && isAmbiguousSmtpError(error)) {
           throw new DeliveryOutcomeUnknownError(
             `SMTP delivery was interrupted after the message was handed over (${(error as Error).message}).`,
             { cause: error },

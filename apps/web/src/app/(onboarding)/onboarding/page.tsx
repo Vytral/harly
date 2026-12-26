@@ -52,7 +52,8 @@ async function resolveRoleLabel(
 }
 
 export default async function OnboardingPage() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const requestHeaders = await headers();
+  const session = await auth.api.getSession({ headers: requestHeaders });
   if (!session) redirect("/login");
 
   const [userRow] = await db
@@ -66,8 +67,9 @@ export default async function OnboardingPage() {
     .limit(1);
   const onboardingCompletedAt = userRow?.onboardingCompletedAt ?? null;
 
-  // Already onboarded → into the app.
-  if (onboardingCompletedAt) redirect("/dashboard");
+  // Already onboarded → into the app. The action that finishes onboarding also
+  // re-renders this page; redirecting then would skip the closing screen.
+  if (onboardingCompletedAt && !requestHeaders.has("next-action")) redirect("/dashboard");
 
   const context = await getWorkspaceContextOrNull({
     fallbackToFirstOrganization: true,

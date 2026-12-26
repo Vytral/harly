@@ -13,6 +13,35 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+## [0.6.3] - 2026-12-26
+
+This patch repairs new installations and invite links, which could not create accounts since 0.6.0, and fixes the candidates directory, Inbox, automations, interview reminders and email delivery. Upgrading from 0.6.2 requires no new database migrations.
+
+### Changed
+
+- Rejecting, withdrawing or hiring now cancels that application's upcoming interviews. The candidate and the interviewers get the usual cancellation email, even when you chose not to send a rejection email, and calendar events and video meetings are removed. Interviews whose time has passed still wait for you to mark them as completed or no-show.
+- The candidates search covers the whole directory as you type, without pressing Enter.
+
+### Fixed
+
+- **New installations and invite links work again.** The sign-up page failed with an error on every visit since 0.6.0, so the first owner could not create an account after entering the setup token, and people with a shareable invite link could not join.
+- Finishing onboarding shows the "ready" screen with the suggested next steps, for owners and invited members. It used to jump straight to the dashboard.
+- In the job editor, **Publish** always appears on the last step. After jumping or scrolling there quickly, or in a tall window, the editor could stay on the step before.
+- **Next** and **Previous** in the candidates directory change the page. They used to reload the first page, so only the first 50 candidates could be reached.
+- A candidates search or filter without results keeps the search box and filters and says that nobody matches, instead of "No candidates yet".
+- **Load more** in the Inbox shows older conversations. The list always stopped at 40.
+- Interview reminders are no longer sent for applications that were rejected, withdrawn or hired, including those closed before this upgrade.
+- Emails are retried when the SMTP server is down or drops the connection before the message is handed over. They used to be marked as failed for good, without telling anyone. When the connection is lost during the handover, Harly still does not send the message again, because it could arrive twice, but now alerts the sender and admins.
+- Automations run for every candidate when several people apply to, or are moved in, the same job within 30 seconds. All but the first could be skipped.
+- One malformed email no longer stops the connected mailbox from importing the messages after it.
+- The candidates CSV export respects "My candidates" and "No movement". It used to include everyone else as well.
+
+### Security
+
+- The automation editor's candidate, interview, job and stage pickers, and its preview and test run, only show records inside the member's role scope. Members limited to certain jobs could see the names and email addresses of other candidates.
+- Updated the HTML parsing library `domutils` to 4.1.2, which fixes published denial-of-service advisories for deeply nested HTML.
+- The container image includes Alpine's fix for a high-severity `busybox` vulnerability (CVE-2026-124747).
+
 ## [0.6.2] - 2026-12-10
 
 This patch restores visual consistency across the recruiting dashboard and makes demo verification recoverable when it fails or stalls. Upgrading from 0.6.1 requires no new database migrations.
@@ -1161,7 +1190,8 @@ upgrade holds locks until it commits. On managed Postgres, check that
 `statement_timeout` and `idle_in_transaction_session_timeout` are high enough to
 let it finish.
 
-[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.2...HEAD
+[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.3...HEAD
+[0.6.3]: https://github.com/Vytral/harly/releases/tag/v0.6.3
 [0.6.2]: https://github.com/Vytral/harly/releases/tag/v0.6.2
 [0.6.1]: https://github.com/Vytral/harly/releases/tag/v0.6.1
 [0.6.0]: https://github.com/Vytral/harly/releases/tag/v0.6.0

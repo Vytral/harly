@@ -34,6 +34,7 @@ export default async function SignupPage({
     isRootBoardPublished(),
   ]);
   const googleEnabled = methods.social.includes("google");
+  const signupClosed = inviteOnly && !inviteWorkspace;
 
   return (
     <AuthShell
@@ -62,11 +63,11 @@ export default async function SignupPage({
               ) })}
             </p>
             {/* Invite-only: candidates who land here want the jobs, not an account. */}
-            {closed && boardPublished ? <OpenPositionsLink /> : null}
+            {signupClosed && boardPublished ? <OpenPositionsLink /> : null}
           </div>
         }
       >
-        {inviteOnly && !inviteWorkspace ? (
+        {signupClosed ? (
           <div className="rounded-lg bg-muted px-4 py-3">
             <p className="text-sm font-medium text-foreground">
               {t("inviteOnly")}

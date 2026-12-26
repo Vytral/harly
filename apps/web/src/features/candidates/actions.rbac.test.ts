@@ -101,6 +101,7 @@ import {
   refineScorecardTextAction,
   suggestScorecardAttributesAction,
 } from "./actions";
+import { listCandidateDirectory } from "./data";
 
 vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
 
@@ -184,5 +185,14 @@ describe("candidate reject, delete and export permissions", () => {
     await expect(exportCandidateDirectoryAction({})).rejects.toThrow("denied");
     expect(mocks.requirePermission).toHaveBeenCalledWith("candidates:export");
     expect(mocks.requirePermission).not.toHaveBeenCalledWith("candidates:view");
+  });
+
+  it("exports with every filter the directory shows, including mine and no movement", async () => {
+    mocks.requirePermission.mockResolvedValueOnce({ organization: { id: "ws" }, user: { id: "u", email: "u@example.test" } });
+    vi.mocked(listCandidateDirectory).mockResolvedValue({ rows: [], total: 0, page: 1, pageSize: 100, hasNextPage: false });
+
+    await expect(exportCandidateDirectoryAction({ mine: true, overSla: true, tag: "vip" })).resolves.toMatchObject({ success: true });
+
+    expect(listCandidateDirectory).toHaveBeenCalledWith(expect.objectContaining({ mine: true, overSla: true, tag: "vip" }));
   });
 });

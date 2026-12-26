@@ -15,6 +15,7 @@ import { applications, candidates, db, mailAttachments, mailMessages, mailThread
 import { getMailboxConfig } from "@/lib/mailbox/config";
 import { createLogger } from "@/lib/logger";
 import { storage } from "@/lib/storage";
+import { isUnstorableMessageError, withoutNulCharacters } from "@/lib/mailbox/message-text";
 import { validateMailboxAttachment } from "@/lib/mailbox/attachments";
 import { notifyInboundEmail } from "@/server/notify/inbox";
 
@@ -191,10 +192,8 @@ async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number;
       // never to the mailbox's current UIDNEXT: mail that arrives while this loop
       // runs has a higher UID, was not fetched yet, and must be picked up next time.
       let highestUid = config.uidValidity === uidValidity ? config.lastUid : 0;
-      for await (const message of client.fetch(`${since}:*`, { uid: true, source: true, flags: true })) {
-        if (!message.uid || !message.source) continue;
-        highestUid = Math.max(highestUid, message.uid);
-        const parsed = await simpleParser(message.source);
+      const importMessage = async ({ uid, source, flags }: { uid: number; source: Buffer; flags?: Set<string> }) => {
+        const parsed = withoutNulCharacters(await simpleParser(source));
         const messageId = parsed.messageId?.trim() || null;
         const [duplicate] = await db
           .select({ id: mailMessages.id })
@@ -210,20 +209,20 @@ async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number;
             and(
               eq(mailMessages.workspaceId, workspaceId),
               or(
-                and(eq(mailThreads.mailboxId, config.id), eq(mailMessages.imapUid, message.uid)),
+                and(eq(mailThreads.mailboxId, config.id), eq(mailMessages.imapUid, uid)),
                 ...(messageId ? [eq(mailMessages.messageId, messageId)] : []),
               ),
             ),
           )
           .limit(1);
-        if (duplicate) { skipped++; continue; }
+        if (duplicate) { skipped++; return; }
         const receivedAt = parsed.date ?? new Date();
         const fromEmail = address(parsed.from) || "unknown@unknown";
         // A message the mailbox itself sent (a synced folder that holds Sent mail) is ours: it reads as
         // written by the team, is never unread, and never raises an alert.
         const sentByMailbox = fromEmail === config.address.toLowerCase();
         const participant = sentByMailbox ? address(parsed.to) : fromEmail;
-        const seen = sentByMailbox || Boolean(message.flags?.has("\\Seen"));
+        const seen = sentByMailbox || Boolean(flags?.has("\\Seen"));
         const references = Array.isArray(parsed.references) ? parsed.references.join(" ") : parsed.references ?? null;
         const threadId = await findOrCreateThread({ workspaceId, mailboxId: config.id, subject: parsed.subject ?? "", participantEmail: participant, inReplyTo: parsed.inReplyTo, references, receivedAt });
         const [owningThread] = await db
@@ -231,7 +230,7 @@ async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number;
           .from(mailThreads)
           .where(and(eq(mailThreads.id, threadId), eq(mailThreads.workspaceId, workspaceId)))
           .limit(1);
-        const [saved] = await db.insert(mailMessages).values({ workspaceId, threadId, candidateId: owningThread?.candidateId ?? null, applicationId: owningThread?.applicationId ?? null, imapUid: message.uid, messageId, inReplyTo: parsed.inReplyTo ?? null, references, direction: sentByMailbox ? "outbound" : "inbound", fromEmail, toEmails: addresses(parsed.to), subject: parsed.subject ?? "(No subject)", textBody: parsed.text ?? "", htmlBody: parsed.html || null, receivedAt, readAt: seen ? receivedAt : null }).returning({ id: mailMessages.id });
+        const [saved] = await db.insert(mailMessages).values({ workspaceId, threadId, candidateId: owningThread?.candidateId ?? null, applicationId: owningThread?.applicationId ?? null, imapUid: uid, messageId, inReplyTo: parsed.inReplyTo ?? null, references, direction: sentByMailbox ? "outbound" : "inbound", fromEmail, toEmails: addresses(parsed.to), subject: parsed.subject ?? "(No subject)", textBody: parsed.text ?? "", htmlBody: parsed.html || null, receivedAt, readAt: seen ? receivedAt : null }).returning({ id: mailMessages.id });
         const storedAttachments: Array<Awaited<ReturnType<typeof uploadAttachment>>> = [];
         try {
           for (const attachment of parsed.attachments) {
@@ -258,6 +257,28 @@ async function syncMailboxOnce(workspaceId: string): Promise<{ imported: number;
           );
         await notifyTeamOfSyncedMessage({ workspaceId, threadId, messageId: messageId ?? saved.id, fromEmail, mailboxAddress: config.address, subject: parsed.subject ?? "", receivedAt, seen });
         imported++;
+      };
+      try {
+        for await (const message of client.fetch(`${since}:*`, { uid: true, source: true, flags: true })) {
+          if (!message.uid || !message.source) continue;
+          try {
+            await importMessage({ uid: message.uid, source: message.source, flags: message.flags });
+          } catch (error) {
+            // One message the database cannot store must not stop every later
+            // one. Anything else (an outage, a lost connection) ends the run
+            // before the cursor passes this message, so it is tried again.
+            if (!isUnstorableMessageError(error)) throw error;
+            skipped++;
+            nonFatalError = `Message ${message.uid} could not be imported and was skipped.`;
+            // The error is left out: it quotes the query, which holds the email.
+            log.error({ mailboxId: config.id, imapUid: message.uid }, "synced message could not be stored; skipped");
+          }
+          highestUid = Math.max(highestUid, message.uid);
+        }
+      } catch (error) {
+        // Keep the messages already handled; the outer handler records the error.
+        await db.update(mailboxes).set({ uidValidity, lastUid: highestUid }).where(eq(mailboxes.id, config.id)).catch(() => undefined);
+        throw error;
       }
       await db.update(mailboxes).set({ uidValidity, lastUid: highestUid, lastSyncedAt: new Date(), lastHealthyAt: new Date(), lastError: nonFatalError }).where(eq(mailboxes.id, config.id));
     } finally { lock.release(); }

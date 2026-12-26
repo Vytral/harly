@@ -3,6 +3,7 @@ import "server-only";
 import { and, asc, eq, gt, isNull, lte, sql } from "drizzle-orm";
 
 import {
+  applications,
   candidates,
   db,
   interviews,
@@ -59,6 +60,11 @@ export async function sendInterviewReminders(
       workspaceId: interviews.workspaceId,
     })
     .from(interviews)
+    // A rejected, withdrawn or hired application has no interview to remind of.
+    .innerJoin(
+      applications,
+      and(eq(applications.id, interviews.applicationId), eq(applications.status, "active")),
+    )
     .innerJoin(
       candidates,
       and(eq(candidates.id, interviews.candidateId), isNull(candidates.deletedAt)),

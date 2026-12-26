@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { inArray } from "drizzle-orm";
+
 import { db, mailThreads } from "@harly/db";
 
 import {
@@ -116,6 +118,33 @@ describe.skipIf(!runPipelineIntegration)("mailbox: role scope (database)", () =>
   it("counts only unread threads the scoped caller can see", async () => {
     actAs("scoped");
     expect(await getUnreadInboxThreadCount()).toBe(3);
+  });
+
+  it("loads every earlier page along with the one asked for", async () => {
+    const ids = Array.from({ length: 90 }, () => crypto.randomUUID());
+    await db.insert(mailThreads).values(
+      ids.map((id, index) => ({
+        id,
+        workspaceId: fx.workspaceId,
+        subject: `Page ${index}`,
+        normalizedSubject: `page ${index}`,
+        participantEmail: `page-${index}@example.test`,
+        source: "provider" as const,
+        lastMessageAt: new Date(Date.now() + (90 - index) * 60_000),
+      })),
+    );
+    try {
+      actAs("full");
+      const first = await getInboxData({ filter: "all" });
+      expect([first.threads.length, first.hasMore]).toEqual([40, true]);
+      const second = await getInboxData({ filter: "all", page: 1 });
+      expect([second.threads.length, second.hasMore]).toEqual([80, true]);
+      const third = await getInboxData({ filter: "all", page: 2 });
+      expect(third.threads.length).toBeGreaterThan(90);
+      expect(third.hasMore).toBe(false);
+    } finally {
+      await db.delete(mailThreads).where(inArray(mailThreads.id, ids));
+    }
   });
 
   it("never lists threads from another workspace", async () => {

@@ -116,6 +116,20 @@ const initialImportSource: ImportSource | undefined =
     page: Number.isFinite(Number(pageRaw)) ? Number(pageRaw) : 1,
     pageSize: 50,
   };
+  // An empty page of a filtered (or paged) list still needs its search box and
+  // filters; only a directory with nothing in it gets the first-run state.
+  const directoryNarrowed = Boolean(
+    q?.trim() ||
+      dept ||
+      role ||
+      stage ||
+      candidateStatus ||
+      source ||
+      tag ||
+      directoryFilters.mine ||
+      directoryFilters.overSla ||
+      directoryFilters.page > 1,
+  );
   const workspaceContext = await getWorkspaceContext();
   const policy = await getRolePolicy(workspaceContext.organization.id, workspaceContext.roleKey);
   const [
@@ -320,7 +334,7 @@ const initialImportSource: ImportSource | undefined =
             description={t("trashEmptyDescription")}
           />
         )
-      ) : rows.length === 0 ? (
+      ) : rows.length === 0 && !directoryNarrowed ? (
         <EmptyState
           icon={Users}
           title={t("emptyTitle")}
@@ -341,7 +355,9 @@ const initialImportSource: ImportSource | undefined =
         />
       ) : (
         <CandidatesTable
-          key={JSON.stringify(directoryFilters)}
+          // Not keyed by the text query or the page, which a search resets:
+          // searching while typing must keep focus.
+          key={JSON.stringify({ ...directoryFilters, query: undefined, page: undefined })}
           rows={rows}
           pageInfo={{ page: directory.page, pageSize: directory.pageSize, total: directory.total, hasNextPage: directory.hasNextPage }}
           filterOptions={facets}
