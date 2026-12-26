@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
 import {
   applications,
@@ -94,6 +94,23 @@ export async function loadActorName(
     .where(eq(user.id, actorId))
     .limit(1);
   return row?.name?.trim() || null;
+}
+
+/**
+ * The email language a teammate saved under Account, or null when they never
+ * chose one (or the address is not a teammate's). Read at delivery, not queued:
+ * a teammate's email always follows their current choice.
+ */
+export async function loadTeamMemberEmailLocale(
+  email: string,
+  database: typeof db = db,
+): Promise<string | null> {
+  const [row] = await database
+    .select({ preferredEmailLocale: user.preferredEmailLocale })
+    .from(user)
+    .where(sql`lower(${user.email}) = ${email.trim().toLowerCase()}`)
+    .limit(1);
+  return row?.preferredEmailLocale ?? null;
 }
 
 export type PipelineEmailVerdict = { send: true } | { send: false; note: string };
