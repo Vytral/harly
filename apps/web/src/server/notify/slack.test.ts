@@ -101,7 +101,7 @@ describe("Slack notification payload", () => {
     mocks.updates.length = 0;
     mocks.postMessage.mockRejectedValueOnce(
       Object.assign(new Error("rate limited"), {
-        retryAfter: 42,
+        retryAfter: 90,
         data: { error: "ratelimited" },
       }),
     );
@@ -121,7 +121,7 @@ describe("Slack notification payload", () => {
     expect(result).toBe("failed");
     expect(mocks.updates[0]).toMatchObject({
       status: "failed",
-      nextRetryAt: new Date("2026-01-01T00:00:42.000Z"),
+      nextRetryAt: new Date("2026-01-01T00:01:30.000Z"),
     });
     vi.useRealTimers();
   });

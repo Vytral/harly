@@ -151,7 +151,12 @@ const AUTH_ERRORS = new Set([
 
 function nextRetryAt(attempt: number, error: unknown): Date | null {
   if (attempt >= MAX_ATTEMPTS) return null;
-  const delay = retryAfterMs(error) ?? RETRY_BACKOFF_MS[attempt - 1] ?? RETRY_BACKOFF_MS.at(-1)!;
+  // Never sooner than the backoff: a run of short Retry-After answers would
+  // otherwise use up every attempt within minutes.
+  const delay = Math.max(
+    retryAfterMs(error) ?? 0,
+    RETRY_BACKOFF_MS[attempt - 1] ?? RETRY_BACKOFF_MS.at(-1)!,
+  );
   return new Date(Date.now() + delay);
 }
 

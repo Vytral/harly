@@ -170,8 +170,10 @@ describe.skipIf(!runPipelineIntegration)("Slack delivery queue (database)", () =
 
     const [first, ...others] = await rows(limited.ids);
     expect(first).toMatchObject({ status: "failed", attempts: 1, lastError: "ratelimited" });
-    expect(retryInSeconds(first!)).toBeGreaterThan(35);
-    expect(retryInSeconds(first!)).toBeLessThan(41);
+    // Slack asked for less than the first backoff step, which stays the minimum:
+    // short waits must not use up every attempt within minutes.
+    expect(retryInSeconds(first!)).toBeGreaterThan(55);
+    expect(retryInSeconds(first!)).toBeLessThan(61);
     expect(others).toHaveLength(2);
     for (const row of others) {
       expect(row).toMatchObject({ status: "pending", attempts: 0, lockedBy: null, lockedAt: null });
