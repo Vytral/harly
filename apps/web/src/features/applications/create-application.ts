@@ -164,6 +164,7 @@ export type CreateApplicationInput = {
 
 /** Who and what the "application received" emails are about. */
 export type ApplicationReceivedEmail = {
+  candidateId: string;
   candidateEmail: string;
   candidateFirstName: string;
   candidateName: string;
@@ -588,6 +589,7 @@ export async function createApplicationInTx(
   });
 
   const email: ApplicationReceivedEmail = {
+    candidateId: candidate.id,
     candidateEmail: candidate.email,
     candidateFirstName: candidate.firstName,
     candidateName,

@@ -1856,6 +1856,8 @@ async function deliverApplicationReceived(
 
   if (variant === "candidate") {
     if (!p?.candidateEmail) {
+    /** Recruiter email only. Rows queued before it existed link to the list. */
+    candidateId?: string;
       await markFailed(row.id, "Missing candidateEmail in payload.", database);
       return false;
     }
@@ -1917,7 +1919,10 @@ async function deliverApplicationReceived(
       return false;
     }
     const recipientLocale = resolveEmailLocale(p.recipientLocale);
-    const dashboardUrl = `${appBaseUrl()}/dashboard/candidates`;
+    const dashboardUrl =
+      p.candidateId && p.applicationId
+        ? `${appBaseUrl()}/dashboard/candidates/${encodeURIComponent(p.candidateId)}?application=${encodeURIComponent(p.applicationId)}`
+        : `${appBaseUrl()}/dashboard/candidates`;
     delivered = await sendRecorded(row, database, {
       to: p.ownerEmail,
       subject: applicationReceivedRecruiterSubject({
