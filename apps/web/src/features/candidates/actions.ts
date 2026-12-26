@@ -74,6 +74,7 @@ import {
   serializeReferral as serializeCandidateReferral,
 } from "./referrals/service";
 import { updateApplicationStatus } from "@/features/pipeline/actions";
+import { MAX_BULK_APPLICATIONS } from "@/features/pipeline/bulk-limits";
 import {
   rejectApplicationsSchema,
   rejectionDecisionSchema,
@@ -271,6 +272,10 @@ export async function bulkUpdateCandidateStatusAction(input: {
 export async function rejectApplicationsAction(
   input: RejectApplicationsInput,
 ): Promise<{ success: boolean; error?: string; emailWarning?: string }> {
+  if (Array.isArray(input?.applicationIds) && input.applicationIds.length > MAX_BULK_APPLICATIONS) {
+    const t = await getTranslations("server.pipeline.actions");
+    return { success: false, error: t("tooManyApplications", { max: MAX_BULK_APPLICATIONS }) };
+  }
   const parsed = rejectApplicationsSchema.safeParse(input);
   if (!parsed.success) {
     return {

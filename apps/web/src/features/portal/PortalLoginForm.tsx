@@ -25,6 +25,7 @@ import {
   type AuthMethodDescriptor,
 } from "@/app/(auth)/_components/auth-methods";
 import { cn } from "@/lib/utils";
+import { safePortalDestination } from "@/lib/portal-destination";
 
 type ErrorKey =
   | "errorOauthDenied"
@@ -116,7 +117,7 @@ export function PortalLoginForm({ methods }: { methods: PortalLoginMethods }) {
   const router = useRouter();
   const t = useTranslations("features.portal.PortalLoginForm");
   const urlError = params.get("error");
-  const next = params.get("next") ?? "/portal/dashboard";
+  const next = safePortalDestination(params.get("next"));
   const layout = portalSignInLayout(methods);
 
   const [view, setView] = useState<View>("signin");
@@ -175,7 +176,7 @@ export function PortalLoginForm({ methods }: { methods: PortalLoginMethods }) {
     const address = get("email").trim();
     if (mode === "magic") {
       run("magic", async () => {
-        const r = await sendPortalMagicLinkAction(address);
+        const r = await sendPortalMagicLinkAction(address, next);
         if (!r.ok) return setError(r.error);
         setSentTo(address);
         setView("magic-sent");
@@ -196,6 +197,7 @@ export function PortalLoginForm({ methods }: { methods: PortalLoginMethods }) {
         email: get("email"),
         recoveryCode: get("recoveryCode"),
         newPassword: get("newPassword"),
+        next,
       });
       if (!r.ok) return setError(r.error);
       goto(r.redirectTo ?? "/portal/dashboard");
@@ -205,7 +207,7 @@ export function PortalLoginForm({ methods }: { methods: PortalLoginMethods }) {
   function onForgot(e: React.SyntheticEvent<HTMLFormElement>) {
     const get = formValues(e);
     run("other", async () => {
-      const r = await requestPortalPasswordResetEmailAction({ email: get("email") });
+      const r = await requestPortalPasswordResetEmailAction({ email: get("email"), next });
       if (!r.ok) return setError(r.error);
       setNotice(r.message ?? t("checkInboxNotice"));
     });
@@ -214,7 +216,7 @@ export function PortalLoginForm({ methods }: { methods: PortalLoginMethods }) {
   function onAccess(e: React.SyntheticEvent<HTMLFormElement>) {
     const get = formValues(e);
     run("other", async () => {
-      const r = await redeemPortalAccessCodeAction({ code: extractCode(get("code")) });
+      const r = await redeemPortalAccessCodeAction({ code: extractCode(get("code")), next });
       if (!r.ok) return setError(r.error);
       goto(r.redirectTo ?? "/portal/dashboard");
     });

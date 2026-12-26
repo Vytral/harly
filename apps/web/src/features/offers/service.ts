@@ -149,6 +149,10 @@ function lifecycleApiError(error: OfferLifecycleError): ApiError {
       return ApiError.conflict(
         "Could not create the signature request. Check the DocuSeal connection and try again.",
       );
+    case "signingEditionUnsupported":
+      return ApiError.conflict(
+        "This DocuSeal edition does not include what Harly needs to create signature requests. Use DocuSeal Pro or Harly's native signing.",
+      );
     case "letterFailed":
       return ApiError.conflict("Could not prepare the offer letter for signing.");
     case "signatureFieldRequired":

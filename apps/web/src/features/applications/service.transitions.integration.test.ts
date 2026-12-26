@@ -1,6 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { eq } from "drizzle-orm";
+
 import { ApiError } from "@harly/api";
+import { db, jobStages, offers } from "@harly/db";
 
 import {
   createPipelineFixture,
@@ -93,6 +96,58 @@ describe.skipIf(!runPipelineIntegration)("application service transitions (datab
     });
     expect(updated.status).toBe("rejected");
     expect(sentEmails()).toEqual([]);
+  });
+
+  describe("a move into an offer stage nobody chose to announce", () => {
+    /** A second job whose offer stage and a decoy have misleading names: only `kind` may decide. */
+    async function jobWithMisleadingNames() {
+      const job = await fx.addJob();
+      await db.update(jobStages).set({ name: "Final chat" }).where(eq(jobStages.id, job.stages.offer!.id));
+      await db.update(jobStages).set({ name: "Offer" }).where(eq(jobStages.id, job.stages.interview!.id));
+      return job;
+    }
+    async function moveInto(kind: "offer" | "interview", withOffer?: "draft" | "sent") {
+      const job = await jobWithMisleadingNames();
+      const { applicationId, candidateId } = await fx.addApplication({
+        stageId: job.stages.applied!.id,
+        jobId: job.jobId,
+      });
+      if (withOffer) {
+        await db.insert(offers).values({
+          workspaceId: fx.workspaceId,
+          applicationId,
+          candidateId,
+          jobId: job.jobId,
+          status: withOffer,
+          title: "Fixture offer",
+          createdById: fx.userId,
+        });
+      }
+      const updated = await moveApplicationStageForApi({
+        workspaceId: fx.workspaceId,
+        applicationId,
+        toStageId: job.stages[kind]!.id,
+        actor: actor(),
+      });
+      expect(updated.currentStageId).toBe(job.stages[kind]!.id);
+    }
+
+    it("does not tell the candidate about an offer that has not been sent", async () => {
+      await moveInto("offer");
+      expect(sentEmails()).toEqual([]);
+      await moveInto("offer", "draft");
+      expect(sentEmails()).toEqual([]);
+    });
+
+    it("keeps the stage setting once the offer has been sent", async () => {
+      await moveInto("offer", "sent");
+      expect(sentEmails()).toEqual([expect.objectContaining({ type: "stage" })]);
+    });
+
+    it("still announces a stage that is only named Offer", async () => {
+      await moveInto("interview");
+      expect(sentEmails()).toEqual([expect.objectContaining({ type: "stage", stageName: "Offer" })]);
+    });
   });
 
   it("answers a permission refusal with a 403 and writes nothing", async () => {

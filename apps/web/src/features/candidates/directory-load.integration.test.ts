@@ -9,7 +9,7 @@ const userId = "40000000-0000-4000-8000-000000000011";
 const jobId = "40000000-0000-4000-8000-000000000001";
 
 vi.mock("@/features/workspaces/context", () => ({
-  getWorkspaceContext: vi.fn(async () => ({ organization: { id: workspaceId } })),
+  getWorkspaceContext: vi.fn(async () => ({ organization: { id: workspaceId }, role: "owner", roleKey: "owner", user: { id: "directory-load-owner" } })),
 }));
 
 import { listCandidateDirectory } from "./data";

@@ -1,69 +1,38 @@
 ---
 title: "Greenhouse candidate import"
-description: "Import Greenhouse candidates and application data into a Harly job using a read-only Harvest API key, with stage mapping and re-import controls."
+description: "The Greenhouse API importer no longer works since Greenhouse removed Harvest v1. Move candidates into a Harly job with a CSV export instead."
 ---
 
-Harly imports Greenhouse candidates through the [Harvest API](https://developers.greenhouse.io/harvest.html). This is a one-time migration into a selected Harly job, not a live sync.
+<Warning>
+  Greenhouse removed the Harvest v1 and v2 APIs on August 31, 2026. Harly's
+  Greenhouse importer uses Harvest v1, so it no longer works, and Harly does not
+  support Harvest v3 yet. Harvest v3 uses OAuth client credentials instead of
+  an API key. Use the CSV import described below.
+</Warning>
 
-## Before you begin
-
-You need a Greenhouse user who can manage the organization's API credentials.
-The Harvest key can expose all data available to the endpoints it is granted,
-so create a dedicated key and grant only the **Candidates** endpoint access.
-
-## Create the Harvest API key
+## Import from a CSV export
 
 <Steps>
-  <Step title="Open the Dev Center">
-    In Greenhouse, go to **Configure → Dev Center → API Credential Management**.
+  <Step title="Export your candidates">
+    Export the candidates you want to move from Greenhouse as a CSV file. It
+    needs a header row with an email column and either a full name column or
+    first name and last name columns.
   </Step>
-  <Step title="Create a Harvest key">
-    Select **Create API Key**, choose **Harvest**, give it a name such as
-    `harly-candidate-import`, and save the key securely.
+  <Step title="Import the file">
+    In Harly, open **Candidates → Import candidates**, choose **CSV file**,
+    select the destination job, and upload the file.
   </Step>
-  <Step title="Limit endpoint access">
-    Open **Manage Permissions** for the key and enable the **Candidates**
-    endpoint. Greenhouse permissions are endpoint-based and data access is
-    all-or-nothing within an enabled endpoint.
-  </Step>
-  <Step title="Run the Harly import">
-    In Harly, open **Candidates → Import candidates**, choose **Greenhouse**,
-    select the destination job, paste the Harvest API key, and select
-    **Import Greenhouse candidates**.
+  <Step title="Check the column mapping">
+    Confirm which column holds each field, review the preview, and import.
   </Step>
 </Steps>
 
-Harly sends the key using Greenhouse's required Basic Auth format: the key as
-the username and an empty password. It is used once and never persisted by
-Harly.
+A CSV import reads up to **500 candidates** per file and 5 MB. Split a larger
+export into several files. Re-importing a candidate who is already in the job's
+pipeline does not add them twice.
 
-## What Harly imports
+If the **Greenhouse** option in the import dialog answers that Greenhouse did
+not accept the request, this is why: a new or regenerated v1 key does not help.
 
-Harly reads `GET https://harvest.greenhouse.io/v1/candidates` with pagination
-and maps:
-
-- Name, email, phone, and address
-- Company and current title as the headline
-- LinkedIn, GitHub, and other website URLs
-- Tags
-- Education and employment history
-
-The importer reads at most **5,000 candidates** per run. Records without a
-first name, last name, or email are skipped and included in the summary.
-
-<Warning>
-  Harly currently imports profile data only from Greenhouse. Resumes,
-  attachments, application answers, and Greenhouse files are not downloaded by
-  this importer.
-</Warning>
-
-## Troubleshooting
-
-| Symptom | Fix |
-| --- | --- |
-| `Greenhouse rejected the API key` | Regenerate the key if needed and verify the Candidates endpoint is enabled. |
-| `403 Forbidden` | Ask a Greenhouse admin to confirm API credential and endpoint permissions. |
-| Candidates are skipped | Add first name, last name, and email to the Greenhouse candidate record. |
-| The import stops at 5,000 | Run a smaller migration using Greenhouse's filters or import the remaining records separately. |
-
-See Greenhouse's [Harvest API authentication and permissions](https://developers.greenhouse.io/harvest.html#authentication) for provider-specific details.
+See Greenhouse's [Harvest v3 authentication](https://harvestdocs.greenhouse.io/docs/authentication)
+for how the replacement API works.

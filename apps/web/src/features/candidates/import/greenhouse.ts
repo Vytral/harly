@@ -109,7 +109,13 @@ async function request(url: string, token: string, fetchImpl: typeof fetch): Pro
       await new Promise((resolve) => setTimeout(resolve, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1_000 : 250 * 2 ** attempt));
       continue;
     }
-    if (response.status === 401 || response.status === 403) throw new GreenhouseImportError("Greenhouse rejected the API key or its Candidates permission is missing.");
+    // Harvest v1, which this importer calls, was removed on August 31, 2026
+    // (https://developers.greenhouse.io/harvest.html). v3 needs OAuth client
+    // credentials. No status is documented for the removed version, so every
+    // refusal says so.
+    if ([401, 403, 404, 410].includes(response.status)) {
+      throw new GreenhouseImportError(`Greenhouse did not accept the request (HTTP ${response.status}). Greenhouse removed Harvest v1, which this import uses, on August 31, 2026, and Harly cannot use its replacement yet. Export your candidates from Greenhouse as a CSV file and import that file instead.`);
+    }
     throw new GreenhouseImportError(`Greenhouse could not list candidates (HTTP ${response.status}).`);
   }
   throw new GreenhouseImportError("Greenhouse request failed.");

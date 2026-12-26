@@ -1,5 +1,6 @@
 import { translatorFor } from "@/i18n/translator";
 import { interviewModeTitle, interviewTypeTitle } from "@/features/interviews/shared";
+import { stageLabel } from "@/features/pipeline/stage-label";
 import { and, eq, exists, inArray, isNull, sql } from "drizzle-orm";
 import { createElement } from "react";
 import { createHash, randomUUID } from "node:crypto";
@@ -33,6 +34,7 @@ import {
   privacyRequestReceivedSubject,
   buildIcsAttachment,
   interviewIcsUid,
+  meetingUrl,
   interviewCanceledSubject,
   InterviewRescheduled,
   interviewRescheduledSubject,
@@ -62,7 +64,13 @@ import { sanitizeTemplateHtml } from "@/features/email-templates/template-html.s
 import { templateHtmlToPlainText } from "@/features/email-templates/plain-text";
 import { sendWorkspaceEmail, type SendEmailOptions } from "@/lib/email";
 import { getWorkspaceEmailBranding } from "@/lib/email/branding";
-import { greetingName, judgePipelineEmail, loadActorName, loadApplicationEmailState } from "@/lib/email/application-email";
+import {
+  greetingName,
+  judgePipelineEmail,
+  loadActorName,
+  loadApplicationEmailState,
+  loadTeamMemberEmailLocale,
+} from "@/lib/email/application-email";
 import { MAX_DELIVERY_ATTEMPTS, RETRY_DELAYS_MINUTES } from "@/lib/email/backoff";
 import { sanitizeDeliveryError } from "@/lib/email/delivery-warning";
 import { outboxMessageId } from "@/lib/email/message-id";
@@ -1170,7 +1178,8 @@ async function snapshotRecipientLocale(
     kind === "offer.reminder" ||
     kind === "offer.withdrawn" ||
     kind.startsWith("pipeline.") ||
-    kind.startsWith("interview.") ||
+    // Interviewer notices go to a teammate; their language is read at delivery.
+    (kind.startsWith("interview.") && kind !== "interview.interviewer") ||
     kind === "automation.email" ||
     kind === "candidate.bulk" ||
     kind === "privacy.request.received";
@@ -1544,7 +1553,7 @@ async function deliverOffer(row: OutboxRow, database: typeof db = db): Promise<b
       offer_expiry: expiresAt ?? undefined,
       offer_start_date: startDate ?? undefined,
       offer_url: offerUrl,
-    });
+    }, recipientLocale);
 
     const offerSubjectValue = custom
       ? custom.subject
@@ -1564,6 +1573,7 @@ async function deliverOffer(row: OutboxRow, database: typeof db = db): Promise<b
             subject: offerSubject,
             react: createElement(CustomTemplateEmail, {
               bodyHtml: custom.bodyHtml,
+              locale: recipientLocale,
               companyName: recipient.companyName,
               companyLogoUrl: branding.logoUrl ?? undefined,
               hideBranding: branding.hideBranding,
@@ -1846,6 +1856,8 @@ async function deliverApplicationReceived(
     workspaceName?: string;
     workspaceSlug?: string;
     applicationId?: string;
+    /** Recruiter email only. Rows queued before it existed link to the list. */
+    candidateId?: string;
     portalEnabled?: boolean;
     recipientLocale?: string | null;
   } | null;
@@ -1917,7 +1929,10 @@ async function deliverApplicationReceived(
       return false;
     }
     const recipientLocale = resolveEmailLocale(p.recipientLocale);
-    const dashboardUrl = `${appBaseUrl()}/dashboard/candidates`;
+    const dashboardUrl =
+      p.candidateId && p.applicationId
+        ? `${appBaseUrl()}/dashboard/candidates/${encodeURIComponent(p.candidateId)}?application=${encodeURIComponent(p.applicationId)}`
+        : `${appBaseUrl()}/dashboard/candidates`;
     delivered = await sendRecorded(row, database, {
       to: p.ownerEmail,
       subject: applicationReceivedRecruiterSubject({
@@ -2010,10 +2025,14 @@ async function deliverPipelineEmail(
       database,
     );
   }
-  const stageLabel = application?.candidateStageName ?? p.stageName ?? "";
+  const recipientLocale = resolveEmailLocale(p.recipientLocale);
+  // Default stage names read in the candidate's language, as on the dashboard; custom names stay as written.
+  const stageName = stageLabel(
+    application?.candidateStageName ?? p.stageName ?? "",
+    translatorFor(recipientLocale, "labels.pipeline.stages"),
+  );
 
   const branding = await getWorkspaceEmailBranding(row.workspaceId);
-  const recipientLocale = resolveEmailLocale(p.recipientLocale);
   const { first, last } = splitName(p.candidateName ?? "");
   const portalUrl = `${appBaseUrl()}/portal/applications/${p.applicationId}`;
   const workspaceName = p.workspaceName ?? application?.companyName ?? "";
@@ -2023,7 +2042,7 @@ async function deliverPipelineEmail(
     candidate_last_name: last,
     candidate_full_name: p.candidateName ?? "",
     job_title: p.jobTitle ?? "",
-    stage_name: isStage ? stageLabel : undefined,
+    stage_name: isStage ? stageName : undefined,
     company_name: workspaceName,
     portal_link: portalUrl,
     sender_name: (await loadActorName(row.actorId)) ?? workspaceName,
@@ -2057,7 +2076,7 @@ async function deliverPipelineEmail(
     : isStage
       ? candidateStageUpdateSubject({
           jobTitle: p.jobTitle ?? "",
-          stageName: stageLabel,
+          stageName,
           locale: recipientLocale,
         })
       : candidateRejectedSubject({
@@ -2100,7 +2119,7 @@ async function deliverPipelineEmail(
                 ...brand,
                 candidateName: greetingName(p.candidateName),
                 jobTitle: p.jobTitle ?? "",
-                stageName: stageLabel,
+                stageName,
                 portalUrl,
                 locale: recipientLocale,
               })
@@ -2266,11 +2285,8 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
     return false;
   }
 
-  const stale = staleInterviewEmailReason(
-    row.kind,
-    payload,
-    await currentInterviewState(row.workspaceId, payload.interviewId, database),
-  );
+  const current = await currentInterviewState(row.workspaceId, payload.interviewId, database);
+  const stale = staleInterviewEmailReason(row.kind, payload, current);
   if (stale) return cancelStaleInterviewEmail(row, stale, database);
 
   const timeZone = resolveInterviewTimeZone(payload.timeZone);
@@ -2355,10 +2371,11 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
           interview_date: dateLabel,
           interview_time: timeLabel,
           interview_location: payload.location,
-          meeting_link: payload.location && /^https?:\/\//i.test(payload.location) ? payload.location : undefined,
+          meeting_link: meetingUrl(payload.location) ?? undefined,
           interview_duration: duration,
           interviewer_name: payload.interviewerName,
         },
+        recipientLocale,
       );
       interviewSubject = custom
         ? custom.subject
@@ -2376,6 +2393,12 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
               subject: interviewSubject,
               react: createElement(CustomTemplateEmail, {
                 bodyHtml: custom.bodyHtml,
+                locale: recipientLocale,
+                interview: {
+                  when: whenLabel,
+                  location: payload.location,
+                  candidateMessage: payload.candidateMessage,
+                },
                 companyName: payload.companyName,
                 companyLogoUrl: branding.logoUrl ?? undefined,
                 hideBranding: branding.hideBranding,
@@ -2398,8 +2421,6 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
                 duration,
                 startIso: when.toISOString(),
                 durationMins: payload.durationMins,
-                interviewId: calendarUid,
-                sequence: calendarSequence,
                 candidateMessage: payload.candidateMessage,
                 locale: recipientLocale,
               }),
@@ -2429,8 +2450,6 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
             duration,
             startIso: when.toISOString(),
             durationMins: payload.durationMins,
-            interviewId: calendarUid,
-            sequence: calendarSequence,
             candidateMessage: payload.candidateMessage,
           }),
           ...(await candidateDeliveryOptions(row, { email: payload.candidateEmail, replyTo: payload.replyTo })),
@@ -2479,6 +2498,7 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
             ...common,
             interviewType: interviewTypeLabel,
             when: whenLabel,
+            offerNewTime: !current || current.applicationStatus === "active",
           }),
           ...(await candidateDeliveryOptions(row, { email: payload.candidateEmail, replyTo: payload.replyTo })),
         },
@@ -2581,7 +2601,7 @@ async function deliverInterviewerEmail(row: OutboxRow, database: typeof db = db)
   }
 
   const timeZone = resolveInterviewTimeZone(payload.timeZone);
-  const locale = resolveEmailLocale(null);
+  const locale = resolveEmailLocale(await loadTeamMemberEmailLocale(payload.recipientEmail, database));
   const whenLabel = formatInterviewWhen(when, timeZone, locale);
   const branding = await getWorkspaceEmailBranding(row.workspaceId);
   const labels = translatorFor(locale, "labels.interviews");

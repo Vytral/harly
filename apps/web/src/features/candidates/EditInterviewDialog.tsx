@@ -9,7 +9,8 @@ import { toast } from "@/lib/notification-island/toast";
 import { updateInterview } from "@/features/interviews/actions";
 import { unshownEmailWarning } from "@/lib/email/delivery-warning";
 
-import { checkAvailability } from "@/lib/gcal/availability";
+import { availabilityQuery } from "@/features/interviews/availability-check";
+import { useInterviewAvailability } from "@/features/interviews/use-interview-availability";
 import { InterviewerSelect, type InterviewerOption } from "./InterviewerSelect";
 import { PanelSelect } from "./PanelSelect";
 import { DurationInput } from "./DurationInput";
@@ -31,8 +32,6 @@ import type { CandidateInterviewItem } from "@/features/interviews/shared";
 import {
   getBrowserTimeZone,
   INTERVIEW_TYPE_OPTIONS,
-  NonexistentLocalTimeError,
-  parseScheduledAt,
 } from "@/features/interviews/shared";
 
 const TYPES = INTERVIEW_TYPE_OPTIONS;
@@ -48,6 +47,7 @@ type ModeKey = (typeof MODES)[number]["key"];
 
 export function EditInterviewDialog({
   interview,
+  candidateId,
   members,
   currentUserId,
   trigger,
@@ -82,58 +82,64 @@ export function EditInterviewDialog({
   const [notifyCandidate, setNotifyCandidate] = useState(true);
   const [title, setTitle] = useState(interview.title ?? "");
   const [isPending, startTransition] = useTransition();
-  const [availabilityWarning, setAvailabilityWarning] = useState<string | null>(null);
-  const [checkingAvailability, setCheckingAvailability] = useState(false);
 
   const locationLabel = mode === "onsite" ? t("address") : t("meetingLink");
 
-  async function checkTimeAvailability(
-    newDate: string,
-    newTime: string,
-    duration: number,
-    interviewer?: string,
-  ) {
-    if (!newDate || !newTime) {
-      setAvailabilityWarning(null);
-      return;
+  const nextPanel = panelIds.filter(Boolean);
+  const panelChanged =
+    nextPanel.length !== initialPanel.length ||
+    nextPanel.some((id) => !initialPanel.includes(id));
+  const timeChanged = date !== prevDate || time !== prevTime;
+  // Nothing is checked until something that moves the interview changes.
+  const slotChanged =
+    timeChanged ||
+    panelChanged ||
+    durationMins !== interview.durationMins ||
+    (interviewerId || null) !== interview.interviewerId;
+
+  const availability = useInterviewAvailability(
+    open && slotChanged
+      ? availabilityQuery({
+          date,
+          time,
+          durationMins,
+          interviewerId,
+          panelIds,
+          candidateId,
+          excludeInterviewId: interview.id,
+        })
+      : null,
+  );
+
+  function availabilityWarning(): string | null {
+    if (availability.status === "invalidTime") return availability.message;
+    if (availability.status === "unavailable") return t("availabilityNotChecked");
+    if (availability.status !== "checked") return null;
+    const { result } = availability;
+    const warnings: string[] = [];
+    const calendarUnchecked = result.gcalAvailability === "unknown";
+    if (result.gcalBusy.length > 0) {
+      warnings.push(t("calendarConflicts", { count: result.gcalBusy.length }));
     }
-    setCheckingAvailability(true);
-    try {
-      const timeZone = getBrowserTimeZone();
-      const start = parseScheduledAt(`${newDate}T${newTime}`, timeZone);
-      const end = new Date(start.getTime() + duration * 60_000);
-      const result = await checkAvailability({
-        timeMin: start,
-        timeMax: end,
-        interviewerId: interviewer ?? (interviewerId || undefined),
-        interviewerIds: panelIds.filter(Boolean),
-        excludeInterviewId: interview.id,
+    if (result.internalConflicts.length > 0) {
+      warnings.push(t("interviewConflicts", { count: result.internalConflicts.length }));
+    }
+    let warning =
+      warnings.length > 0
+        ? t("availabilityConflicts", { conflicts: warnings.join(", "), calendarNote: calendarUnchecked ? ` ${t("calendarUnavailable")}` : "" })
+        : calendarUnchecked
+          ? t("calendarCouldNotCheck")
+          : null;
+    // The candidate already has another interview then: a double booking.
+    if (result.candidateConflicts.length > 0) {
+      const candidateWarning = t("candidateConflicts", {
+        count: result.candidateConflicts.length,
       });
-      const warnings: string[] = [];
-      const calendarUnchecked = result.gcalAvailability === "unknown";
-      if (result.gcalBusy.length > 0) {
-        warnings.push(t("calendarConflicts", { count: result.gcalBusy.length }));
-      }
-      if (result.internalConflicts.length > 0) {
-        warnings.push(t("interviewConflicts", { count: result.internalConflicts.length }));
-      }
-      setAvailabilityWarning(
-        warnings.length > 0
-          ? t("availabilityConflicts", { conflicts: warnings.join(", "), calendarNote: calendarUnchecked ? ` ${t("calendarUnavailable")}` : "" })
-          : calendarUnchecked
-            ? t("calendarCouldNotCheck")
-            : null,
-      );
-    } catch (error) {
-      if (error instanceof NonexistentLocalTimeError) {
-        setAvailabilityWarning(error.message);
-        return;
-      }
-      // Silently fail
-    } finally {
-      setCheckingAvailability(false);
+      warning = warning ? `${warning} ${candidateWarning}` : candidateWarning;
     }
+    return warning;
   }
+  const warning = availabilityWarning();
 
   function submit() {
     if (!date || !time) {
@@ -149,11 +155,6 @@ export function EditInterviewDialog({
       const nextNotes = notes.trim() || null;
       const nextTitle = title.trim() || null;
       const nextMessage = candidateMessage.trim() || null;
-      const nextPanel = panelIds.filter(Boolean);
-      const panelChanged =
-        nextPanel.length !== initialPanel.length ||
-        nextPanel.some((id) => !initialPanel.includes(id));
-      const timeChanged = date !== prevDate || time !== prevTime;
       const result = await updateInterview({
         interviewId: interview.id,
         ...(type !== interview.type ? { type } : {}),
@@ -233,10 +234,7 @@ export function EditInterviewDialog({
                     id="edit-date"
                     type="date"
                     value={date}
-                    onChange={(e) => {
-                      setDate(e.target.value);
-                      checkTimeAvailability(e.target.value, time, durationMins);
-                    }}
+                    onChange={(e) => setDate(e.target.value)}
                   />
                 </Field>
                 <Field label={t("time")} htmlFor="edit-time">
@@ -244,10 +242,7 @@ export function EditInterviewDialog({
                     id="edit-time"
                     type="time"
                     value={time}
-                    onChange={(e) => {
-                      setTime(e.target.value);
-                      checkTimeAvailability(date, e.target.value, durationMins);
-                    }}
+                    onChange={(e) => setTime(e.target.value)}
                   />
                 </Field>
               </div>
@@ -257,20 +252,12 @@ export function EditInterviewDialog({
             <div className="space-y-5">
               <DurationInput
                 value={durationMins}
-                onChange={(v) => {
-                  setDurationMins(v);
-                  checkTimeAvailability(date, time, v);
-                }}
+                onChange={setDurationMins}
               />
 
               <InterviewerSelect
                 value={interviewerId}
-                onChange={(v) => {
-                  setInterviewerId(v);
-                  if (date && time) {
-                    checkTimeAvailability(date, time, durationMins, v);
-                  }
-                }}
+                onChange={setInterviewerId}
                 members={members}
                 currentUserId={currentUserId}
               />
@@ -320,15 +307,17 @@ export function EditInterviewDialog({
             </div>
           </div>
 
-          {availabilityWarning ? (
-            <div className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2.5 text-sm text-amber-600 dark:text-amber-400">
+          {warning ? (
+            <div role="alert" className="flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2.5 text-sm text-amber-600 dark:text-amber-400">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-              <span>{availabilityWarning}</span>
+              <span>{warning}</span>
             </div>
           ) : null}
-          {checkingAvailability ? (
-            <p className="text-xs text-muted-foreground">{t("checkingAvailability")}</p>
-          ) : null}
+          <div role="status">
+            {availability.status === "checking" ? (
+              <p className="text-xs text-muted-foreground">{t("checkingAvailability")}</p>
+            ) : null}
+          </div>
 
           <label className="flex items-start gap-3 rounded-lg border bg-muted/20 px-3.5 py-3">
             <input

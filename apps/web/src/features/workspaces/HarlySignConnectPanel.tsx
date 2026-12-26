@@ -108,6 +108,7 @@ export function HarlySignConnectPanel({
               {docusealConnected ? "DocuSeal" : t("docusealNotConnected")}
             </Button>
           </div>
+          <p className="text-xs text-muted-foreground">{t("docusealEditionNote")}</p>
           <div className="space-y-2 border-t border-border/60 pt-4">
             <h3 className="text-sm font-semibold">{t("approvalTitle")}</h3>
             <p className="text-sm text-muted-foreground">{t("approvalDescription")}</p>

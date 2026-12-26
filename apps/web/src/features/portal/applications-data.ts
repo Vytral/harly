@@ -12,6 +12,7 @@ import {
   offers,
 } from "@harly/db";
 import type { PortalApplicationStatus, PortalStage } from "./application-progress";
+import { asCandidateSees } from "./rejection-visibility";
 
 export type PortalApplicationSummary = {
   id: string;
@@ -77,7 +78,7 @@ export async function listPortalApplications(input: {
     ? await listPortalJobStages([...new Set(rows.map((row) => row.jobId))])
     : new Map<string, PortalStage[]>();
 
-  return rows.map((row) => ({
+  return (await asCandidateSees(input.workspaceId, rows)).map((row) => ({
     ...row,
     status: row.status as PortalApplicationStatus,
     stages: stagesByJob.get(row.jobId) ?? [],

@@ -130,12 +130,13 @@ function isTransactionConflict(error: unknown) {
   );
 }
 
+/** On success, `templateId` is the new template, so its other languages can be saved next. */
 export async function createEmailTemplate(input: {
   name: string;
   type?: string;
   subject: string;
   body: string;
-}): Promise<ActionResult> {
+}): Promise<ActionResult & { templateId?: string }> {
   const t = await getTranslations("server.emailTemplates");
   const parsed = templateFieldsSchema(t).safeParse(input);
   if (!parsed.success) {
@@ -164,6 +165,7 @@ export async function createEmailTemplate(input: {
   );
   if (variableProblem) return { success: false, error: variableProblem };
 
+  let templateId: string;
   try {
     const [template] = await db
       .insert(emailTemplates)
@@ -176,6 +178,7 @@ export async function createEmailTemplate(input: {
         createdById: context.user.id,
       })
       .returning({ id: emailTemplates.id });
+    templateId = template.id;
     await logAuditEvent({
       workspaceId: context.organization.id,
       actorId: context.user.id,
@@ -197,7 +200,7 @@ export async function createEmailTemplate(input: {
   }
 
   revalidatePath("/dashboard/templates");
-  return { success: true };
+  return { success: true, templateId };
 }
 
 export async function updateEmailTemplate(input: {
@@ -832,6 +835,14 @@ export async function sendTestEmailTemplate(input: {
       react: createElement(CustomTemplateEmail, {
         bodyHtml: sanitizeTemplateHtml(interpolateTemplateHtml(parsed.data.body, values)),
         locale: parsed.data.locale,
+        // Real invitations carry this block under the template, so the test does too.
+        interview:
+          parsed.data.type === "interview_invite"
+            ? {
+                when: `${values.interview_date}, ${values.interview_time}`,
+                location: values.interview_location,
+              }
+            : undefined,
         companyName: branding.name,
         companyLogoUrl: branding.logoUrl ?? undefined,
         hideBranding: branding.hideBranding,

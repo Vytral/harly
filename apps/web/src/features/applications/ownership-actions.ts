@@ -14,6 +14,7 @@ import {
   type EligibleMember,
 } from "@/features/jobs/member-access";
 import { requireApplicationPermission, requirePermission } from "@/features/workspaces/permissions-server";
+import { getTranslations } from "@/i18n/server";
 import { createLogger } from "@/lib/logger";
 
 import { assignApplicationOwners, MAX_OWNER_BULK } from "./ownership";
@@ -29,11 +30,19 @@ export type OwnerActionResult =
   | { success: true; changed: number }
   | { success: false; error: string };
 
+async function tooManyOwners(): Promise<{ success: false; error: string }> {
+  const t = await getTranslations("server.pipeline.actions");
+  return { success: false, error: t("tooManyOwnerApplications", { max: MAX_OWNER_BULK }) };
+}
+
 /** Set, change or clear the owner of one or many applications. */
 export async function setApplicationOwnerAction(input: {
   applicationIds: string[];
   ownerId: string | null;
 }): Promise<OwnerActionResult> {
+  if (Array.isArray(input?.applicationIds) && input.applicationIds.length > MAX_OWNER_BULK) {
+    return tooManyOwners();
+  }
   const parsed = assignSchema.safeParse(input);
   if (!parsed.success) return { success: false, error: "Invalid request." };
   try {
@@ -65,6 +74,7 @@ export async function setApplicationOwnerAction(input: {
 export async function listOwnerOptionsAction(
   applicationIds: string[],
 ): Promise<{ success: true; members: EligibleMember[] } | { success: false; error: string }> {
+  if (Array.isArray(applicationIds) && applicationIds.length > MAX_OWNER_BULK) return tooManyOwners();
   const parsed = z.array(z.uuid()).min(1).max(MAX_OWNER_BULK).safeParse(applicationIds);
   if (!parsed.success) return { success: false, error: "Invalid request." };
   try {

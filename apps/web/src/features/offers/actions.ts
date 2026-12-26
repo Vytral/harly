@@ -682,6 +682,8 @@ export async function decideOffer(input: {
       const key = {
         offerChanged: "offerChanged",
         offerExpired: "expiredDecide",
+        // Only a decline from the portal is refused for this.
+        offerSigned: "offerChanged",
         applicationNotFound: "applicationNotFound",
         applicationNotActive: "applicationNoLongerActive",
         applicationChanged: "applicationNoLongerActive",

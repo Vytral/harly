@@ -27,6 +27,11 @@ import { fetchAshbyCandidateImportRows, AshbyImportError } from "./ashby";
 import { fetchLeverCandidateImportRows, LeverImportError } from "./lever";
 import { fetchJoinCandidateImportRows, JoinImportError } from "./join";
 import { providerErrorMessage } from "./provider-messages";
+import {
+  importInBatches,
+  type AtsImportResult,
+  type ImportCandidatesResult,
+} from "./batches";
 
 const log = createLogger("candidate-import");
 
@@ -172,14 +177,29 @@ const importSchema = z.object({
     .max(500, "maxRowsPerImport"),
 });
 
-export type ImportCandidatesResult =
-  | {
-      success: true;
-      imported: number;
-      alreadyInPipeline: number;
-      errors: { row: number; email: string; reason: string }[];
-    }
-  | { success: false; error: string };
+async function importAtsRows(
+  jobId: string,
+  exportRows: Parameters<typeof importInBatches>[0],
+  provider: string,
+  failureMessage: string,
+): Promise<AtsImportResult> {
+  // The provider has candidates and none could be read: not a success.
+  if (exportRows.rows.length === 0 && exportRows.skipped) {
+    const t = await getTranslations("server.candidates.import");
+    return {
+      success: false,
+      error: t("noRecordsRead", { count: exportRows.skipped, provider }),
+    };
+  }
+  return importInBatches(
+    exportRows,
+    (rows) => importCandidatesAction({ jobId, rows }),
+    (error) => {
+      log.error(error, `${provider} import batch failed`);
+      return failureMessage;
+    },
+  );
+}
 
 /** External ATS importers call third-party APIs with visitor-supplied keys;
  * the public demo has no reason to make those outbound requests. */
@@ -189,7 +209,7 @@ export type ImportCandidatesResult =
 export async function importGreenhouseCandidatesAction(input: {
   jobId: string;
   apiKey: string;
-}): Promise<ImportCandidatesResult & { skipped?: number }> {
+}): Promise<AtsImportResult> {
   const t = await getTranslations("server.candidates.import");
   if (isDemoMode()) return { success: false as const, error: t("importDisabledInDemo") };
   if (
@@ -207,41 +227,15 @@ export async function importGreenhouseCandidatesAction(input: {
       error: t("noPermissionToAddCandidates"),
     };
   }
-  const apiKey = input.apiKey.trim();
   try {
-    const exportRows = await fetchGreenhouseCandidateImportRows(apiKey);
-    if (exportRows.rows.length === 0)
-      return {
-        success: true,
-        imported: 0,
-        alreadyInPipeline: 0,
-        errors: [],
-        skipped: exportRows.skipped,
-      };
-    const totals = {
-      imported: 0,
-      alreadyInPipeline: 0,
-      errors: [] as { row: number; email: string; reason: string }[],
-    };
-    for (let start = 0; start < exportRows.rows.length; start += 500) {
-      const result = await importCandidatesAction({
-        jobId: input.jobId,
-        rows: exportRows.rows.slice(start, start + 500),
-      });
-      if (!result.success) return result;
-      totals.imported += result.imported;
-      totals.alreadyInPipeline += result.alreadyInPipeline;
-      totals.errors.push(...result.errors);
-    }
-    return { success: true, ...totals, skipped: exportRows.skipped };
+    const exportRows = await fetchGreenhouseCandidateImportRows(input.apiKey.trim());
+    return await importAtsRows(input.jobId, exportRows, "Greenhouse", t("importFailedGreenhouse"));
   } catch (error) {
-    if (error instanceof GreenhouseImportError)
+    if (error instanceof GreenhouseImportError) {
       return { success: false, error: await providerErrorMessage(error.message) };
+    }
     log.error(error, "Greenhouse candidate import failed");
-    return {
-      success: false,
-      error: t("importFailedGreenhouse"),
-    };
+    return { success: false, error: t("importFailedGreenhouse") };
   }
 }
 
@@ -249,7 +243,7 @@ export async function importWorkableCandidatesAction(input: {
   jobId: string;
   subdomain: string;
   apiToken: string;
-}): Promise<ImportCandidatesResult & { skipped?: number }> {
+}): Promise<AtsImportResult> {
   const t = await getTranslations("server.candidates.import");
   if (isDemoMode()) return { success: false as const, error: t("importDisabledInDemo") };
   if (
@@ -261,30 +255,7 @@ export async function importWorkableCandidatesAction(input: {
   try {
     await requireJobPermission("candidates:edit", input.jobId);
     const exportRows = await fetchWorkableCandidateImportRows(input);
-    if (exportRows.rows.length === 0)
-      return {
-        success: true,
-        imported: 0,
-        alreadyInPipeline: 0,
-        errors: [],
-        skipped: exportRows.skipped,
-      };
-    const totals = {
-      imported: 0,
-      alreadyInPipeline: 0,
-      errors: [] as { row: number; email: string; reason: string }[],
-    };
-    for (let start = 0; start < exportRows.rows.length; start += 500) {
-      const result = await importCandidatesAction({
-        jobId: input.jobId,
-        rows: exportRows.rows.slice(start, start + 500),
-      });
-      if (!result.success) return result;
-      totals.imported += result.imported;
-      totals.alreadyInPipeline += result.alreadyInPipeline;
-      totals.errors.push(...result.errors);
-    }
-    return { success: true, ...totals, skipped: exportRows.skipped };
+    return await importAtsRows(input.jobId, exportRows, "Workable", t("importFailedWorkable"));
   } catch (error) {
     if (error instanceof WorkableImportError)
       return { success: false, error: await providerErrorMessage(error.message) };
@@ -299,7 +270,7 @@ export async function importWorkableCandidatesAction(input: {
 export async function importAshbyCandidatesAction(input: {
   jobId: string;
   apiKey: string;
-}): Promise<ImportCandidatesResult & { skipped?: number }> {
+}): Promise<AtsImportResult> {
   const t = await getTranslations("server.candidates.import");
   if (isDemoMode()) return { success: false as const, error: t("importDisabledInDemo") };
   if (
@@ -310,30 +281,7 @@ export async function importAshbyCandidatesAction(input: {
   try {
     await requireJobPermission("candidates:edit", input.jobId);
     const exportRows = await fetchAshbyCandidateImportRows(input.apiKey);
-    if (exportRows.rows.length === 0)
-      return {
-        success: true,
-        imported: 0,
-        alreadyInPipeline: 0,
-        errors: [],
-        skipped: exportRows.skipped,
-      };
-    const totals = {
-      imported: 0,
-      alreadyInPipeline: 0,
-      errors: [] as { row: number; email: string; reason: string }[],
-    };
-    for (let start = 0; start < exportRows.rows.length; start += 500) {
-      const result = await importCandidatesAction({
-        jobId: input.jobId,
-        rows: exportRows.rows.slice(start, start + 500),
-      });
-      if (!result.success) return result;
-      totals.imported += result.imported;
-      totals.alreadyInPipeline += result.alreadyInPipeline;
-      totals.errors.push(...result.errors);
-    }
-    return { success: true, ...totals, skipped: exportRows.skipped };
+    return await importAtsRows(input.jobId, exportRows, "Ashby", t("importFailedAshby"));
   } catch (error) {
     if (error instanceof AshbyImportError)
       return { success: false, error: await providerErrorMessage(error.message) };
@@ -345,7 +293,7 @@ export async function importAshbyCandidatesAction(input: {
 export async function importLeverCandidatesAction(input: {
   jobId: string;
   apiKey: string;
-}): Promise<ImportCandidatesResult & { skipped?: number }> {
+}): Promise<AtsImportResult> {
   const t = await getTranslations("server.candidates.import");
   if (isDemoMode()) return { success: false as const, error: t("importDisabledInDemo") };
   if (
@@ -356,30 +304,7 @@ export async function importLeverCandidatesAction(input: {
   try {
     await requireJobPermission("candidates:edit", input.jobId);
     const exportRows = await fetchLeverCandidateImportRows(input.apiKey);
-    if (exportRows.rows.length === 0)
-      return {
-        success: true,
-        imported: 0,
-        alreadyInPipeline: 0,
-        errors: [],
-        skipped: exportRows.skipped,
-      };
-    const totals = {
-      imported: 0,
-      alreadyInPipeline: 0,
-      errors: [] as { row: number; email: string; reason: string }[],
-    };
-    for (let start = 0; start < exportRows.rows.length; start += 500) {
-      const result = await importCandidatesAction({
-        jobId: input.jobId,
-        rows: exportRows.rows.slice(start, start + 500),
-      });
-      if (!result.success) return result;
-      totals.imported += result.imported;
-      totals.alreadyInPipeline += result.alreadyInPipeline;
-      totals.errors.push(...result.errors);
-    }
-    return { success: true, ...totals, skipped: exportRows.skipped };
+    return await importAtsRows(input.jobId, exportRows, "Lever", t("importFailedLever"));
   } catch (error) {
     if (error instanceof LeverImportError)
       return { success: false, error: await providerErrorMessage(error.message) };
@@ -393,7 +318,7 @@ export async function importLeverCandidatesAction(input: {
 export async function importJoinCandidatesAction(input: {
   jobId: string;
   apiToken: string;
-}): Promise<ImportCandidatesResult & { skipped?: number }> {
+}): Promise<AtsImportResult> {
   const t = await getTranslations("server.candidates.import");
   if (isDemoMode()) return { success: false as const, error: t("importDisabledInDemo") };
   if (
@@ -405,31 +330,7 @@ export async function importJoinCandidatesAction(input: {
   try {
     await requireJobPermission("candidates:edit", input.jobId);
     const exportRows = await fetchJoinCandidateImportRows(input.apiToken);
-    if (exportRows.rows.length === 0) {
-      return {
-        success: true,
-        imported: 0,
-        alreadyInPipeline: 0,
-        errors: [],
-        skipped: exportRows.skipped,
-      };
-    }
-    const totals = {
-      imported: 0,
-      alreadyInPipeline: 0,
-      errors: [] as { row: number; email: string; reason: string }[],
-    };
-    for (let start = 0; start < exportRows.rows.length; start += 500) {
-      const result = await importCandidatesAction({
-        jobId: input.jobId,
-        rows: exportRows.rows.slice(start, start + 500),
-      });
-      if (!result.success) return result;
-      totals.imported += result.imported;
-      totals.alreadyInPipeline += result.alreadyInPipeline;
-      totals.errors.push(...result.errors);
-    }
-    return { success: true, ...totals, skipped: exportRows.skipped };
+    return await importAtsRows(input.jobId, exportRows, "JOIN", t("importFailedJoin"));
   } catch (error) {
     if (error instanceof JoinImportError)
       return { success: false, error: await providerErrorMessage(error.message) };
@@ -590,7 +491,14 @@ export async function importCandidatesAction(input: {
   revalidatePath("/dashboard/candidates");
   revalidatePath("/dashboard/pipeline");
   // Events, webhooks and the usual follow-up work, now that the rows are stored.
-  for (const delivery of deliveries) await delivery.run();
+  // A failure here must not lose the count of what was saved.
+  for (const delivery of deliveries) {
+    try {
+      await delivery.run();
+    } catch (error) {
+      log.error(error, "importCandidatesAction follow-up delivery failed");
+    }
+  }
 
   return { success: true, imported, alreadyInPipeline, errors };
 }

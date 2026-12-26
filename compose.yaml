@@ -91,7 +91,7 @@ x-harly-env: &harly-env
   MCP_ALLOWED_ORIGINS: ${MCP_ALLOWED_ORIGINS:-}
   # DocuSeal (self-hosted e-signature). Optional global fallback for single-tenant
   # installs; per-workspace URL + token entered in Settings → Integrations override
-  # these. When the bundled `docuseal` service is used, DOCUSEAL_URL is http://docuseal:3000.
+  # these. The URL must be public HTTPS: http://docuseal:3000 is refused.
   DOCUSEAL_URL: ${DOCUSEAL_URL:-}
   DOCUSEAL_API_TOKEN: ${DOCUSEAL_API_TOKEN:-}
 
@@ -207,8 +207,11 @@ services:
   # bundled Postgres (separate database `docuseal`, which you must create once:
   #   docker compose exec postgres createdb -U "$POSTGRES_USER" docuseal
   # ). After first boot, create an API token in the DocuSeal UI and paste it, plus
-  # the instance URL (http://docuseal:3000 from the app network, or your public
-  # URL), into Harly → Settings → Integrations → DocuSeal.
+  # the instance's public HTTPS URL, into Harly → Settings → Integrations →
+  # DocuSeal. Harly refuses the internal http://docuseal:3000 address.
+  #
+  # This open-source image cannot create signature requests from a file, which
+  # Harly needs to send offers and documents: that requires DocuSeal Pro.
   docuseal:
     image: docuseal/docuseal:${HARLY_DOCUSEAL_VERSION:-3.3.4}
     profiles: ["esign"]

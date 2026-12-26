@@ -2,9 +2,16 @@ import "server-only";
 
 import { and, eq } from "drizzle-orm";
 
-import { activityEvents, applications, offers, type Offer } from "@harly/db";
+import {
+  activityEvents,
+  applications,
+  offers,
+  signatureEnvelopes,
+  type Offer,
+} from "@harly/db";
 
 import { getTranslations } from "@/i18n/server";
+import { hasRecordedSignature } from "@/lib/esign/offer-signature-state";
 import {
   applyTransitionInTx,
   finishTransitionEffects,
@@ -66,6 +73,7 @@ export type OfferDecision = "accepted" | "declined";
 export type OfferDecisionErrorCode =
   | "offerChanged"
   | "offerExpired"
+  | "offerSigned"
   | "applicationNotFound"
   | "applicationNotActive"
   | "applicationChanged";
@@ -148,7 +156,11 @@ export async function applyOfferDecision(
   }
 
   const [current] = await tx
-    .select({ status: offers.status, expiresAt: offers.expiresAt })
+    .select({
+      status: offers.status,
+      expiresAt: offers.expiresAt,
+      envelopeId: offers.signatureEnvelopeRefId,
+    })
     .from(offers)
     .where(and(eq(offers.workspaceId, workspaceId), eq(offers.id, offer.id)))
     .for("update")
@@ -164,6 +176,19 @@ export async function applyOfferDecision(
     offerHasExpired(current.expiresAt, decidedAt)
   ) {
     throw new OfferDecisionError("offerExpired");
+  }
+
+  // The webhook may be recording the signature right now. Holding the envelope
+  // makes the two take turns, so a signed offer is never also declined.
+  if (decision === "declined" && source === "portal" && current.envelopeId) {
+    await tx
+      .select({ id: signatureEnvelopes.id })
+      .from(signatureEnvelopes)
+      .where(eq(signatureEnvelopes.id, current.envelopeId))
+      .for("update");
+    if (await hasRecordedSignature(workspaceId, current.envelopeId, tx)) {
+      throw new OfferDecisionError("offerSigned");
+    }
   }
 
   const [updated] = await tx

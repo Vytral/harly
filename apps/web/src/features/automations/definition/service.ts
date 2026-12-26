@@ -96,7 +96,12 @@ async function publishIssues(
 ) {
   const t = await getTranslations("server.automations.definitionService");
   const { getAutomationTool } = await import("../registry");
-  const issues = validateGraphForPublish({ name, graph }, getAutomationTool);
+  const { rejectingMoveNodeIds } = await import("../score-rejection-guard");
+  const issues = validateGraphForPublish(
+    { name, graph },
+    getAutomationTool,
+    await rejectingMoveNodeIds(graph, workspaceId, database),
+  );
   const automaticEraseIds = listAutomaticEraseNodeIds(graph);
   if (automaticEraseIds.length === 0) return issues;
 

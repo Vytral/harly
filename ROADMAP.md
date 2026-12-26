@@ -41,6 +41,11 @@ end to end, through the interface and the API.
 - **Email and message settings.** One place to manage email defaults, default
   messages and templates, instead of spreading them across several settings
   screens.
+- **Control over hiring emails.** One policy per workspace for whether a stage
+  change emails the candidate, the same from the dashboard, the API and
+  automations; per-person preferences and a daily digest for the team; and
+  internal follow-up the candidate never sees.
+  ([proposal](docs/decisions/ADR-008-hiring-email-policy.md))
 - **Profile photo from the resume.** Extract the candidate's photo from the
   CV when it has one, and let the recruiter keep or remove it.
 - **Wider API for automations.** More REST endpoints for tools like n8n and

@@ -1,22 +1,32 @@
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { Route } from "next";
-import { FileSignature, Upload, Coffee } from "lucide-react";
+import { CalendarDays, FileSignature, Upload, Coffee } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { PortalInterviewItem, type PortalInterviewItemData } from "./PortalInterviewItem";
+import { PortalInterviewItem } from "./PortalInterviewItem";
+import type { PortalTask } from "./tasks";
 
-export type PortalNextStepData =
-  | { kind: "offer"; applicationId: string; jobTitle: string; offerTitle: string | null; requiresSignature: boolean }
-  | { kind: "documents"; applicationId: string; jobTitle: string; count: number }
-  | { kind: "interview"; applicationId: string; jobTitle: string; interview: PortalInterviewItemData }
-  | { kind: "waiting"; headline: string; body: string };
+export type PortalNextStepData = PortalTask | { kind: "waiting"; headline: string; body: string };
+
+function taskTitle(t: ReturnType<typeof useTranslations<"portal.nextStep">>, task: PortalTask): string {
+  if (task.kind === "interview") return task.interview.title;
+  if (task.kind === "documents") {
+    return t(task.action === "sign" ? "signDocumentsTitle" : "documentsTitle", { count: task.count });
+  }
+  if (!task.offerTitle) return t("offerTitle");
+  return t(task.requiresSignature ? "reviewAndSign" : "reviewOfferTitle", { title: task.offerTitle });
+}
+
+function taskHref(task: PortalTask): Route {
+  return `/portal/applications/${task.applicationId}${task.kind === "documents" ? "#documents" : ""}` as Route;
+}
 
 /**
- * The one thing that needs the candidate now, picked in priority order by the
- * page: an offer to sign, documents to upload, the next interview, or a calm
- * "nothing to do" with where things stand.
+ * The one thing that needs the candidate first (`candidateTasks` orders them by
+ * deadline): an offer to answer, documents to upload or sign, the next
+ * interview, or a calm "nothing to do" with where things stand.
  */
 export function PortalNextStep({ step, orgName }: { step: PortalNextStepData; orgName: string }) {
   const t = useTranslations("portal.nextStep");
@@ -28,7 +38,7 @@ export function PortalNextStep({ step, orgName }: { step: PortalNextStepData; or
             {t("upNext")}
           </h2>
           <Link
-            href={`/portal/applications/${step.applicationId}` as Route}
+            href={taskHref(step)}
             className="truncate text-[13px] text-soft-ink underline-offset-2 hover:text-near-ink hover:underline"
           >
             {step.jobTitle}
@@ -44,21 +54,19 @@ export function PortalNextStep({ step, orgName }: { step: PortalNextStepData; or
       ? {
           icon: FileSignature,
           eyebrow: t("actionNeeded"),
-          title: step.offerTitle
-            ? t(step.requiresSignature ? "reviewAndSign" : "reviewOfferTitle", { title: step.offerTitle })
-            : t("offerTitle"),
+          title: taskTitle(t, step),
           body: t(step.requiresSignature ? "offerBody" : "offerReviewBody", { orgName, jobTitle: step.jobTitle }),
           cta: t("reviewOffer"),
-          href: `/portal/applications/${step.applicationId}`,
+          href: taskHref(step),
         }
       : step.kind === "documents"
         ? {
-            icon: Upload,
+            icon: step.action === "sign" ? FileSignature : Upload,
             eyebrow: t("actionNeeded"),
-            title: t("documentsTitle", { count: step.count }),
-            body: t("documentsBody", { orgName, jobTitle: step.jobTitle }),
-            cta: t("uploadDocuments"),
-            href: `/portal/applications/${step.applicationId}#documents`,
+            title: taskTitle(t, step),
+            body: t(step.action === "sign" ? "signDocumentsBody" : "documentsBody", { orgName, jobTitle: step.jobTitle }),
+            cta: t(step.action === "sign" ? "signDocuments" : "uploadDocuments"),
+            href: taskHref(step),
           }
         : null;
 
@@ -95,8 +103,48 @@ export function PortalNextStep({ step, orgName }: { step: PortalNextStepData; or
         <p className="mt-1 text-[13.5px] leading-5 text-pure-snow/70">{action.body}</p>
       </div>
       <Button asChild className="relative shrink-0 bg-lime text-lime-ink hover:bg-lime/90">
-        <Link href={action.href as Route}>{action.cta}</Link>
+        <Link href={action.href}>{action.cta}</Link>
       </Button>
+    </section>
+  );
+}
+
+const TASK_ICON = { offer: FileSignature, upload: Upload, sign: FileSignature, interview: CalendarDays };
+
+/** Whatever else is waiting on the candidate, in the same order. */
+export function PortalMoreTasks({ tasks, timeZone }: { tasks: PortalTask[]; timeZone?: string }) {
+  const t = useTranslations("portal.nextStep");
+  const locale = useLocale();
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone });
+  return (
+    <section aria-labelledby="more-tasks-title" className="space-y-3">
+      <h2 id="more-tasks-title" className="text-[13px] font-semibold uppercase tracking-wider text-soft-ink">
+        {t("alsoWaiting")}
+      </h2>
+      <ul className="divide-y divide-hairline rounded-2xl border border-hairline bg-card">
+        {tasks.map((task) => {
+          const Icon = TASK_ICON[task.kind === "documents" ? task.action : task.kind];
+          return (
+            <li key={`${task.applicationId}:${task.kind === "interview" ? task.interview.id : task.kind === "documents" ? task.action : task.kind}`}>
+              <Link
+                href={taskHref(task)}
+                className="flex items-center gap-3 rounded-2xl px-4 py-3 transition-colors hover:bg-card-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+              >
+                <Icon className="size-4 shrink-0 text-soft-ink" strokeWidth={1.8} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[14px] font-medium text-near-ink">{taskTitle(t, task)}</span>
+                  <span className="block truncate text-[12.5px] text-soft-ink">{task.jobTitle}</span>
+                </span>
+                {task.deadline ? (
+                  <span className="shrink-0 text-[12.5px] text-soft-ink tabular-nums">
+                    {task.kind === "interview" ? date.format(task.deadline) : t("dueBy", { date: date.format(task.deadline) })}
+                  </span>
+                ) : null}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

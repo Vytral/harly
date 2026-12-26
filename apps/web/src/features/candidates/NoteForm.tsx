@@ -331,7 +331,7 @@ export function NoteForm({
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between border-t px-4 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2">
           <div className="flex items-center gap-0.5">
             {[
               { icon: Bold, id: "bold", wrap: "**" },
@@ -374,7 +374,7 @@ export function NoteForm({
               </button>
             ))}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <p className="text-xs text-muted-foreground">
               {t("charactersRemaining", { count: remaining })}
             </p>

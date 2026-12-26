@@ -14,6 +14,11 @@ import {
   type NodeOutcome,
 } from "./advance";
 import { nextLocalDeadline } from "./local-time";
+import {
+  isStaticRejection,
+  literalInput,
+  SCORE_REJECTION_BLOCKED,
+} from "../score-rejection-policy";
 
 const nodeIdKeySchema = z
   .string()
@@ -160,6 +165,16 @@ export function simulate(input: {
     if (decision.type === "action" && input.validateResolvedActionInput) {
       const issues = input.validateResolvedActionInput(decision.node, decision.input);
       if (issues.length > 0) return { type: "invalid", issues };
+    }
+    if (
+      decision.type === "action" &&
+      decision.scoreGate === "required" &&
+      (isStaticRejection(decision.node.actionType, decision.input) ||
+        decision.followedBy.some((node) => isStaticRejection(node.actionType, literalInput(node))))
+    ) {
+      // The runtime refuses this step, so the simulation must not report it done.
+      snapshot.outcomes[snapshot.nodeId] = { status: "failed", code: SCORE_REJECTION_BLOCKED };
+      continue;
     }
     const fixture = Object.hasOwn(input.fixtures, snapshot.nodeId)
       ? input.fixtures[snapshot.nodeId]

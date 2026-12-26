@@ -34,6 +34,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { toast } from "@/lib/notification-island/toast";
 import { cn } from "@/lib/utils";
 import { buildInterviewIcs, googleCalendarUrl, icsFileName, type CalendarInterview } from "./interview-calendar";
 import { portalInterviewStatusLabel } from "./portal-interview-status";
@@ -178,13 +179,25 @@ function CandidateReplyActions({ interview }: { interview: PortalInterviewItemDa
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
+  // What the candidate is answering: the server refuses if it has changed since.
+  const seen = { interviewId: interview.id, scheduledAt: interview.scheduledAt.toISOString() };
 
-  function run(action: () => Promise<{ ok: true } | { ok: false; error: string }>, done?: () => void) {
+  function run(action: () => ReturnType<typeof confirmInterviewAttendanceAction>, done?: () => void) {
     setError(null);
     startTransition(async () => {
       const result = await action();
       if (!result.ok) {
-        setError(result.error || t("actionFailed"));
+        const message = result.error || t("actionFailed");
+        if (result.stale) {
+          // The page is out of date: say so and show the interview as it is now.
+          setOpen(false);
+          toast.error(message);
+          router.refresh();
+        } else if (open) {
+          setError(message);
+        } else {
+          toast.error(message);
+        }
         return;
       }
       done?.();
@@ -207,7 +220,7 @@ function CandidateReplyActions({ interview }: { interview: PortalInterviewItemDa
           size="sm"
           variant="outline"
           disabled={pending}
-          onClick={() => run(() => confirmInterviewAttendanceAction({ interviewId: interview.id }))}
+          onClick={() => run(() => confirmInterviewAttendanceAction(seen))}
         >
           {t("confirm")}
         </Button>
@@ -238,7 +251,7 @@ function CandidateReplyActions({ interview }: { interview: PortalInterviewItemDa
               disabled={pending}
               onClick={() =>
                 run(
-                  () => requestInterviewRescheduleAction({ interviewId: interview.id, note }),
+                  () => requestInterviewRescheduleAction({ ...seen, note }),
                   () => {
                     setOpen(false);
                     setNote("");

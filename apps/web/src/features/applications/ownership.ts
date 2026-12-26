@@ -18,6 +18,7 @@ import {
   loadJobAccessTargets,
 } from "@/features/jobs/member-access";
 import { withNotificationCopy } from "@/features/notifications/copy";
+import { MAX_OWNER_BULK } from "@/features/pipeline/bulk-limits";
 import { logAuditEvent } from "@/lib/audit-log";
 
 import { getApplicationForApi } from "./service";
@@ -28,7 +29,7 @@ import { getApplicationForApi } from "./service";
  * role scope, activity, audit and the notification never drift apart.
  */
 
-export const MAX_OWNER_BULK = 200;
+export { MAX_OWNER_BULK };
 
 export type AssignOwnerInput = {
   workspaceId: string;

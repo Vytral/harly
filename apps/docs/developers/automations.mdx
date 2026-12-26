@@ -147,8 +147,11 @@ retries successfully once you correct it.
   Harly AI does not make a hiring decision from a chat response or silently
   apply a workflow. A workspace owner may explicitly authorize a workflow to
   reject an application, send a defined message, or queue candidate-data
-  erasure. Use an approval or delay for consequential decisions when your
-  policy requires it. Candidate erasure is durable work performed by the
+  erasure. A workflow that uses an evaluation score or recommendation needs an
+  approval step after it before it can reject the applicant or erase their data;
+  without one it cannot be published, and an older workflow stops with
+  `SCORE_REJECTION_NEEDS_APPROVAL`. Use an approval or delay for other
+  consequential decisions when your policy requires it. Candidate erasure is durable work performed by the
   worker: legal holds, retention rules, retries, and provider limitations can
   affect its final status, so do not claim permanent deletion until the run
   reports it.
@@ -205,9 +208,10 @@ and `candidates:reject` for a rejection) and access to the job.
 
 **Move stage** emails the candidate the stage update when the move is forward
 and the destination stage has candidate updates on, the same rule as the REST
-API. It has no per-step switch; turn the stage's setting off to keep a workflow
-quiet. Moves made by people in the dashboard are quiet unless they choose to
-email the candidate.
+API. A move into an offer stage stays quiet until an offer has been sent. It has
+no per-step switch; turn the stage's setting off to keep a workflow quiet. Moves
+made by people in the dashboard are quiet unless they choose to email the
+candidate.
 
 **Move stage** targets a stage in this order of preference:
 

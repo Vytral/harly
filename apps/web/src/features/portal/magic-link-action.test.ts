@@ -159,6 +159,27 @@ describe("sendPortalMagicLinkAction server-side gating", () => {
   });
 });
 
+describe("sendPortalMagicLinkAction destination", () => {
+  async function emailedUrl(next?: string) {
+    m.magicLink = true;
+    m.createElement.mockClear();
+    m.findActiveCandidateByEmail.mockResolvedValue({ firstName: "Casey", preferredEmailLocale: null });
+    await sendPortalMagicLinkAction("a@example.com", next);
+    await Promise.all(m.pending);
+    return (m.createElement.mock.calls[0]?.[1] as { loginUrl: string }).loginUrl;
+  }
+
+  it("carries the page the candidate asked for in the emailed link", async () => {
+    expect(await emailedUrl("/portal/applications/app1")).toBe(
+      "http://localhost:3000/portal/magic?token=tok&next=%2Fportal%2Fapplications%2Fapp1",
+    );
+  });
+
+  it("never puts a hostile destination in an email", async () => {
+    expect(await emailedUrl("//evil.example")).toBe("http://localhost:3000/portal/magic?token=tok");
+  });
+});
+
 describe("sendPortalMagicLinkAction per-recipient throttle", () => {
   it("uses a persistent bucket keyed by the hashed email and sends nothing once exhausted", async () => {
     m.magicLink = true;

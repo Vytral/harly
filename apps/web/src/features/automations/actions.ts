@@ -1,5 +1,6 @@
 "use server";
 
+import { translateIssueMessage } from "./definition/issues";
 import { getTranslations } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
 
@@ -571,7 +572,9 @@ export async function requestWorkflowApprovalAction(
     if (issues.length > 0) {
       return {
         ok: false,
-        error: issues[0]?.message ?? t("notReadyToPublish"),
+        error: issues[0]
+          ? translateIssueMessage(issues[0], await getTranslations("labels.automations"))
+          : t("notReadyToPublish"),
         issues,
       };
     }
@@ -648,7 +651,9 @@ export async function publishWorkflowAction(
     if (issues.length > 0) {
       return {
         ok: false,
-        error: issues[0]?.message ?? t("notReadyToPublish"),
+        error: issues[0]
+          ? translateIssueMessage(issues[0], await getTranslations("labels.automations"))
+          : t("notReadyToPublish"),
         issues,
       };
     }

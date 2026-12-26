@@ -247,7 +247,10 @@ export async function stageForApplicationStatus(
   // terminal. Terminal stages in between (e.g. withdrawn, then rejected) are
   // skipped, so reactivation returns to where the candidate actually was.
   const history = await tx
-    .select({ toStageId: applicationStageHistory.toStageId })
+    .select({
+      toStageId: applicationStageHistory.toStageId,
+      fromStageId: applicationStageHistory.fromStageId,
+    })
     .from(applicationStageHistory)
     .where(
       and(
@@ -260,7 +263,11 @@ export async function stageForApplicationStatus(
       desc(applicationStageHistory.id),
     );
   for (const row of history) {
-    const previous = openStages.get(row.toStageId);
+    // Where it left from counts too: an imported application may have no entry
+    // for the stage it started in.
+    const previous =
+      openStages.get(row.toStageId) ??
+      (row.fromStageId ? openStages.get(row.fromStageId) : undefined);
     if (previous) return previous;
   }
 

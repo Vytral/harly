@@ -21,4 +21,12 @@ describe("portal OAuth state", () => {
 
     expect(verifyPortalOAuthState(expected, actual)).toBeNull();
   });
+
+  it.each(["/portal/../settings", "/portal/%2e%2e/settings", "/portal/login", "//evil.example"])(
+    "falls back to the portal home for %s",
+    (next) => {
+      const state = createPortalOAuthState(next, "workspace-a");
+      expect(verifyPortalOAuthState(state, state)?.next).toBe("/portal/dashboard");
+    },
+  );
 });

@@ -19,6 +19,7 @@ export * from "./templates/EmailLogo";
 export * from "./templates/HarlyLayout";
 export * from "./templates/InterviewCanceled";
 export * from "./templates/InterviewRescheduled";
+export * from "./templates/InterviewMeeting";
 export * from "./templates/InterviewReminder";
 export * from "./templates/InterviewScheduled";
 export * from "./templates/InterviewTeamNotice";

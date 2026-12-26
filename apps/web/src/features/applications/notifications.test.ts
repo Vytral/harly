@@ -25,6 +25,7 @@ const EMAIL = {
   workspaceName: "Acme",
   workspaceSlug: "acme",
   applicationId: "application-1",
+  candidateId: "candidate-1",
   candidateEmail: "candi@example.com",
   candidateFirstName: "Candi",
   candidateName: "Candi Date",
@@ -69,6 +70,8 @@ describe("F1-14 application-received emails use the durable outbox", () => {
     expect(recruiterPayload).toMatchObject({
       ownerEmail: "owner-a@example.com",
       candidateName: "Candi Date",
+      candidateId: "candidate-1",
+      applicationId: "application-1",
       recipientLocale: "de",
     });
     expect(mocks.enqueueEmailOutbox.mock.calls[2]?.[2]).toMatchObject({
@@ -83,14 +86,13 @@ describe("F1-14 application-received emails use the durable outbox", () => {
     });
   });
 
-  it("gives a second application with an identical recruiter payload its own recruiter email", async () => {
+  it("gives a second application by the same candidate its own recruiter email", async () => {
     mocks.enqueueEmailOutbox.mockReset();
     mocks.processEmailOutbox.mockReset();
     mocks.enqueueEmailOutbox.mockResolvedValue("out");
     mocks.processEmailOutbox.mockResolvedValue({ processed: 1, sent: 1, failed: 0 });
 
-    // The recruiter payload carries no application id, so only the durable key
-    // tells the two applications apart. Otherwise the second email is dropped.
+    // The durable key names the application, so the second email is not dropped.
     await sendApplicationReceivedEmails({ ...EMAIL, ownerEmails: ["owner-a@example.com"] } as never);
     await sendApplicationReceivedEmails({
       ...EMAIL,
@@ -100,7 +102,6 @@ describe("F1-14 application-received emails use the durable outbox", () => {
 
     const recruiterCalls = mocks.enqueueEmailOutbox.mock.calls.filter((c) => c[1] === "application.received.recruiter");
     expect(recruiterCalls).toHaveLength(2);
-    expect(recruiterCalls[0]?.[2]).toEqual(recruiterCalls[1]?.[2]);
     expect(recruiterCalls[0]?.[3]).toBe("application-received:application-1:recruiter:owner-a@example.com");
     expect(recruiterCalls[1]?.[3]).toBe("application-received:application-2:recruiter:owner-a@example.com");
   });

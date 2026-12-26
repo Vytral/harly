@@ -146,3 +146,7 @@ export function isNoindexPath(pathname: string): boolean {
  * rendering. Always overwritten: a client cannot supply its own value.
  */
 export const REQUEST_PATHNAME_HEADER = "x-harly-pathname";
+
+/** Request header with the requested path and query, so a portal page can
+ * return the candidate there after sign-in. Set by the proxy. */
+export const PORTAL_DESTINATION_HEADER = "x-harly-portal-destination";

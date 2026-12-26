@@ -103,6 +103,11 @@ it is saved:
   to save a template that uses another one, because it would arrive blank.
 - Write other-language versions under **Language**. A candidate who reads email
   in that language receives it; everyone else receives the default text.
+- **Save template** saves the default text and every language you changed. If one
+  cannot be saved, the editor stays open, names it, and keeps your text.
+- An interview template is always followed by the date, time and time zone, the
+  place or a **Join the meeting** button, and your message to the candidate, in
+  the candidate's language. You don't need to repeat them in the template.
 - **Send me a test** emails the current, unsaved text to you with example values.
 - **History** keeps what each save replaced; restore any earlier version.
 
@@ -110,7 +115,9 @@ it is saved:
 
 Each pipeline stage has an optional **Shown to candidates as** name in the stage
 editor. The portal and every candidate email use it, and fall back to the stage
-name when it is empty. Give internal working names a public name. If the
+name when it is empty. Give internal working names a public name. Emails show
+Harly's default stage names in the candidate's language; names you wrote are
+shown as written. If the
 workspace hides application status from candidates (**Settings → Candidate
 portal**), stage-update emails are not sent either.
 

@@ -54,6 +54,12 @@ import { graphRunLeases, type RunLease } from "./leases";
 import { graphRunStore } from "./run-store";
 import { actorCanActOnRecords, actorHasPermission } from "./workflow-permissions";
 import { effectiveApprovalPolicy } from "./approval-policy";
+import { actionRejects, startedByScore } from "../score-rejection-guard";
+import {
+  literalInput,
+  SCORE_REJECTION_BLOCKED,
+  SCORE_REJECTION_MESSAGE,
+} from "../score-rejection-policy";
 import { nextLocalDeadline } from "./local-time";
 import {
   releaseUnstartedExternalActionReservation,
@@ -532,6 +538,43 @@ function reservationLease(lease: RunLease): RunLease {
 }
 
 /**
+ * Enforces that a score never rejects without a person's approval, whatever the
+ * definition says: graphs published before the rule, imported ones and stage
+ * kinds changed since publishing all pass through here.
+ */
+async function scoreRejectionBlocked(
+  database: typeof db,
+  run: {
+    workspaceId: string;
+    parentRunId: string | null;
+    triggerPayload: Record<string, unknown>;
+  },
+  decision: Extract<AdvanceDecision, { type: "action" }>,
+): Promise<boolean> {
+  if (decision.scoreGate === "approved") return false;
+  if (decision.scoreGate === "clear" && !run.parentRunId) return false;
+  const steps = [
+    { actionType: decision.node.actionType, input: decision.input },
+    ...decision.followedBy.map((node) => ({
+      actionType: node.actionType,
+      input: literalInput(node),
+    })),
+  ];
+  for (const step of steps) {
+    const rejects = await actionRejects(
+      { workspaceId: run.workspaceId, triggerPayload: run.triggerPayload, ...step },
+      database,
+    );
+    if (!rejects) continue;
+    return (
+      decision.scoreGate === "required" ||
+      (await startedByScore(run.parentRunId, run.workspaceId, database))
+    );
+  }
+  return false;
+}
+
+/**
  * Productive v2 driver. Claim -> reconcile stale attempts -> advance one
  * decision at a time. DB transactions contain only state transitions; action
  * adapters run outside them and every write is fenced.
@@ -682,7 +725,26 @@ export async function runWorkflowV2(
         decision.node.toolVersion,
       );
       const isExternal = tool?.effect === "external_write";
-      if (isExternal) {
+      const blocked = await scoreRejectionBlocked(
+        database,
+        {
+          workspaceId: lease.workspaceId,
+          parentRunId: context.run.parentRunId,
+          triggerPayload: context.run.triggerPayload as Record<string, unknown>,
+        },
+        decision,
+      );
+      if (blocked) {
+        outcome = {
+          status: "failed",
+          code: SCORE_REJECTION_BLOCKED,
+          details: {
+            message: SCORE_REJECTION_MESSAGE,
+            category: "policy",
+            retryAdvice: "fix_configuration",
+          },
+        };
+      } else if (isExternal) {
         const policy = await reserveExternalActionPolicy({
           workspaceId: lease.workspaceId,
           workflowId: context.run.workflowId,

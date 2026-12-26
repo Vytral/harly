@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, not, sql } from "drizzle-orm";
 
 import {
   activityEvents,
@@ -10,6 +10,7 @@ import {
   applicationStatusForStage,
   applications,
   candidateFacingStageName,
+  candidatePortalNotifications,
   candidates,
   db,
   effectiveStageKind,
@@ -24,6 +25,7 @@ import {
   type JobStage,
 } from "@harly/db";
 
+import { MAX_BULK_APPLICATIONS } from "@/features/pipeline/bulk-limits";
 import { lockApplicationPipelineOrder } from "@/features/applications/pipeline-order";
 import { normalizeHireWithoutOfferReason } from "@/features/applications/next-steps";
 import { buildApplicationEventPayload } from "@/features/applications/application-events";
@@ -62,6 +64,7 @@ import { rejectionEmailSendAt } from "@/lib/email/rejection-delay";
 import { cancelInterviewsOfClosedApplications } from "@/features/interviews/closed-applications";
 import { onApplicationHired, type JobLifecycleEffects } from "@/features/jobs/lifecycle";
 import { createLocalizedPortalNotification } from "@/features/portal/notify";
+import { portalNotificationIsVisible } from "@/features/portal/rejection-visibility";
 import {
   persistDomainEvent,
   publishPersistedDomainEvents,
@@ -189,7 +192,8 @@ export type TransitionErrorCode =
   | "chooseRejectionReason"
   | "offerRequired"
   | "emailTemplateUnavailable"
-  | "offerSigningRevocationFailed";
+  | "offerSigningRevocationFailed"
+  | "delayWithSentOffer";
 
 /**
  * A rule refused the transition. `decisionRequired` carries which decision the
@@ -222,6 +226,10 @@ export function permissionForTransition(kind: TransitionKind): TransitionPermiss
 /** Message of the `offerRequired` refusal, for API and automation callers. */
 export const OFFER_REQUIRED_MESSAGE =
   "Hiring needs an accepted offer on this application. To hire without an offer, give a reason (withoutOfferReason).";
+
+/** Message of the `delayWithSentOffer` refusal, for API and automation callers. */
+export const DELAY_WITH_SENT_OFFER_MESSAGE =
+  "This candidate has a sent offer, which a rejection withdraws at once: they would notice before a delayed email. Reject without a delay, or withdraw the offer first.";
 
 /** Default decision for callers that cannot ask for a reason (legacy API). */
 export const DEFAULT_REJECTION_REASON_CODE = "other";
@@ -482,6 +490,25 @@ async function placementStage(
   });
 }
 
+/**
+ * The rejection cannot wait to be told while its offer disappears: an offer has
+ * to be withdrawn with the decision, or the candidate could still sign it.
+ */
+async function assertNoSentOffer(tx: Tx, workspaceId: string, applicationId: string) {
+  const [sent] = await tx
+    .select({ id: offers.id })
+    .from(offers)
+    .where(
+      and(
+        eq(offers.workspaceId, workspaceId),
+        eq(offers.applicationId, applicationId),
+        eq(offers.status, "sent"),
+      ),
+    )
+    .limit(1);
+  if (sent) throw new TransitionError("delayWithSentOffer", DELAY_WITH_SENT_OFFER_MESSAGE);
+}
+
 async function applyToApplication(
   tx: Tx,
   ctx: ApplyContext,
@@ -556,6 +583,18 @@ async function applyToApplication(
   }
 
   const now = new Date();
+  // The candidate hears of a rejection from its email. When that email is held
+  // back, the portal waits for it too.
+  const heldRejectionUntil =
+    nextStatus === "rejected" &&
+    statusChanged &&
+    !sibling &&
+    rejection?.sendEmail &&
+    row.candidateEmail &&
+    toStage
+      ? rejectionEmailSendAt(rejection.emailDelayHours, now)
+      : undefined;
+  if (heldRejectionUntil) await assertNoSentOffer(tx, ctx.workspaceId, application.id);
   const [updated] = await tx
     .update(applications)
     .set({
@@ -618,6 +657,17 @@ async function applyToApplication(
     });
   }
 
+  /** Identifies the candidate email this change sends (its outbox dedupe key). */
+  const emailEventId = historyId ?? randomUUID();
+  const candidateNotice = heldRejectionUntil
+    ? {
+        candidateNoticeAt: heldRejectionUntil.toISOString(),
+        emailEventId,
+        // The "last update" the portal keeps showing until then.
+        previousUpdatedAt: application.updatedAt.toISOString(),
+      }
+    : {};
+
   if (statusChanged) {
     await tx.insert(activityEvents).values({
       workspaceId: ctx.workspaceId,
@@ -628,6 +678,7 @@ async function applyToApplication(
       metadata: {
         ...activityMetadata(nextStatus, rejection, sibling),
         ...(hiredWithoutOffer ? { withoutOffer: hiredWithoutOffer } : {}),
+        ...candidateNotice,
         ...extras.activity,
       },
     });
@@ -689,7 +740,8 @@ async function applyToApplication(
         type: nextStatus === "hired" ? "application_hired" : "application_rejected",
         params: { jobTitle: row.jobTitle },
         href: `/portal/applications/${application.id}`,
-        metadata: { applicationId: application.id, status: nextStatus },
+        metadata: { applicationId: application.id, status: nextStatus, ...candidateNotice },
+        visibleAt: heldRejectionUntil,
       });
     }
   }
@@ -716,21 +768,20 @@ async function applyToApplication(
     const base = {
       applicationId: application.id,
       stageId: toStage.id,
-      eventId: historyId ?? randomUUID(),
+      eventId: emailEventId,
       candidateEmail: row.candidateEmail,
       candidateName: `${row.candidateFirstName} ${row.candidateLastName}`,
       jobTitle: row.jobTitle,
       workspaceName: row.workspaceName,
     };
     if (emailKind === "rejected") {
-      const sendAt = rejectionEmailSendAt(rejection?.emailDelayHours);
       effects.emails.push({
         ...base,
         type: "rejected",
         ...(rejection?.templateId !== undefined
           ? { templateId: rejection.templateId }
           : {}),
-        ...(sendAt ? { sendAt } : {}),
+        ...(heldRejectionUntil ? { sendAt: heldRejectionUntil } : {}),
       });
     } else if (emailKind === "stage") {
       effects.emails.push({
@@ -777,6 +828,18 @@ async function applyToApplication(
       },
       tx,
     );
+    // Nor is the portal notification the candidate has not been shown yet.
+    await tx
+      .delete(candidatePortalNotifications)
+      .where(
+        and(
+          eq(candidatePortalNotifications.workspaceId, ctx.workspaceId),
+          eq(candidatePortalNotifications.candidateId, application.candidateId),
+          eq(candidatePortalNotifications.type, "application_rejected"),
+          sql`${candidatePortalNotifications.metadata}->>'applicationId' = ${application.id}`,
+          not(portalNotificationIsVisible()),
+        ),
+      );
   }
 
   if (transition.kind === "move") await applyReorder(tx, ctx, toStageId);
@@ -1224,7 +1287,7 @@ async function resolveTransition(
 }
 
 /**
- * Run one transition on one or many applications (up to 100) atomically: any
+ * Run one transition on one or many applications (up to MAX_BULK_APPLICATIONS) atomically: any
  * refusal rolls everything back and nothing is emitted. Throws
  * `TransitionError` for rule refusals and `ConcurrencyConflictError` when
  * another writer won; surfaces translate both.
@@ -1244,7 +1307,7 @@ export async function transitionApplications(input: {
   const applicationIds = [...new Set(input.applicationIds)];
   if (
     applicationIds.length === 0 ||
-    applicationIds.length > 100 ||
+    applicationIds.length > MAX_BULK_APPLICATIONS ||
     applicationIds.length !== input.applicationIds.length
   ) {
     throw new TransitionError("invalidTransition");

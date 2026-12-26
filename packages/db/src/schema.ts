@@ -1044,8 +1044,10 @@ export const workspaceSettings = pgTable("workspace_settings", {
   signatureMaxReminders: integer("signature_max_reminders")
     .default(3)
     .notNull(),
-  // Offer delivery channel: "email" (default) or "esign" (collect signature via
-  // embedded signing inside the candidate portal, email notifies instead).
+  // Offer delivery channel: "native" (the candidate signs in the portal), "esign"
+  // (DocuSeal) or "email" (read or decline in the portal). New workspaces are
+  // created with "native". The "email" column default is deliberate: it is what
+  // older workspaces without a settings row keep when one is created lazily.
   offerSignatureChannel: text("offer_signature_channel")
     .default("email")
     .notNull(),

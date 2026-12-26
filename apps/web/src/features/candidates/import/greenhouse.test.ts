@@ -15,4 +15,14 @@ describe("Greenhouse import", () => {
     await expect(fetchGreenhouseCandidateImportRows("a".repeat(32), fetcher)).resolves.toMatchObject({ skipped: 1, rows: [{ rowNumber: 2 }, { rowNumber: 4 }] });
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
+
+  // Removal date: https://developers.greenhouse.io/harvest.html (v1/v2 removed
+  // August 31, 2026). No status code is documented for a removed version.
+  it.each([401, 403, 404, 410])("says Harvest v1 was removed when it answers %i", async (status) => {
+    const fetcher = vi.fn().mockResolvedValueOnce(new Response(null, { status }));
+    await expect(fetchGreenhouseCandidateImportRows("a".repeat(32), fetcher)).rejects.toThrow(
+      `Greenhouse did not accept the request (HTTP ${status}). Greenhouse removed Harvest v1`,
+    );
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
 });

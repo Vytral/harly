@@ -135,7 +135,8 @@ export function CandidateProfileTabs({
         tabs keep each module reachable in one click and scoped to its own
         content.
       */}
-      <TabsList>
+      {/* The strip scrolls by itself: a wider page pushes dialogs off a phone's screen. */}
+      <TabsList className="scrollbar-hide max-w-full justify-start overflow-x-auto">
         <TabsTrigger value="profile">{t("profile")}</TabsTrigger>
         <TabsTrigger value="interviews">
           {t("interviews")}

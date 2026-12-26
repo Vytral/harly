@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { candidatePortalNotifications, db } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
+import { portalNotificationIsVisible } from "./rejection-visibility";
 
 const idSchema = z.object({ notificationId: z.uuid() });
 
@@ -77,6 +78,7 @@ export async function markAllCandidatePortalNotificationsRead(): Promise<{
       and(
         eq(candidatePortalNotifications.workspaceId, session.workspaceId),
         eq(candidatePortalNotifications.candidateId, session.candidateId),
+        portalNotificationIsVisible(),
         isNull(candidatePortalNotifications.readAt),
       ),
     );
@@ -99,6 +101,7 @@ export async function deleteCandidatePortalNotification(input: {
         eq(candidatePortalNotifications.id, parsed.data.notificationId),
         eq(candidatePortalNotifications.workspaceId, session.workspaceId),
         eq(candidatePortalNotifications.candidateId, session.candidateId),
+        portalNotificationIsVisible(),
       ),
     );
 
@@ -118,6 +121,7 @@ export async function deleteAllCandidatePortalNotifications(): Promise<{
       and(
         eq(candidatePortalNotifications.workspaceId, session.workspaceId),
         eq(candidatePortalNotifications.candidateId, session.candidateId),
+        portalNotificationIsVisible(),
       ),
     );
 

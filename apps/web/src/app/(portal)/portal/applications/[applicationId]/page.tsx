@@ -1,27 +1,32 @@
 import { cookies } from "next/headers";
-import { redirect, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 import { eq, and, isNull } from "drizzle-orm";
 import type { Route } from "next";
 import { getLocale, getTranslations } from "next-intl/server";
 import { enumLabels } from "@/lib/enum-labels";
 
+import { redirectToPortalLogin } from "@/lib/portal-login-redirect";
 import { applications, candidates, db, jobs, workspaceSettings } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import {
-  getPortalApplicationInterviews,
   getPortalApplicationOffer,
   getPortalOrganizationName,
+  listPortalInterviews,
+  type PortalInterview,
 } from "@/server/portal-applications";
+import { hasRecordedSignature } from "@/lib/esign/offer-signature-state";
 import { PortalShell } from "@/features/portal/PortalShellServer";
 import { PortalStageProgress } from "@/features/portal/PortalStageProgress";
 import { PortalInterviewItem } from "@/features/portal/PortalInterviewItem";
 import { listPortalJobStages } from "@/features/portal/applications-data";
+import { asCandidateSees } from "@/features/portal/rejection-visibility";
 import {
   candidateVisibleStageId,
   portalApplicationProgress,
   type PortalApplicationStatus,
 } from "@/features/portal/application-progress";
+import { interviewIsUpcoming } from "@/features/portal/tasks";
 import { PROGRESS_PILL_TONE } from "@/features/portal/PortalApplicationRow";
 import { StatusPill } from "@/components/ui/status-pill";
 import { PortalOfferSignCard } from "@/features/portal/PortalOfferSignCard";
@@ -45,7 +50,7 @@ function synthesizeActivities(
   t: PortalT,
   typeTitle: (type: string) => string,
   app: { id: string; status: string; appliedAt: Date; updatedAt: Date },
-  interviews: Awaited<ReturnType<typeof getPortalApplicationInterviews>>,
+  interviews: PortalInterview[],
 ): ActivityItem[] {
   const items: ActivityItem[] = [];
   items.push({
@@ -55,19 +60,27 @@ function synthesizeActivities(
     timestamp: app.appliedAt,
   });
   for (const iv of interviews) {
-    if (iv.status === "completed") {
+    const title = iv.title ?? typeTitle(iv.type);
+    items.push({
+      id: `${iv.id}-sched`,
+      type: "interview_scheduled",
+      label: t("activityInterviewScheduled", { title }),
+      timestamp: iv.bookedAt,
+    });
+    if (iv.completedAt) {
       items.push({
         id: `${iv.id}-done`,
         type: "interview_completed",
-        label: t("activityInterviewCompleted", { title: iv.title ?? typeTitle(iv.type) }),
-        timestamp: new Date(iv.scheduledAt.getTime() + iv.durationMins * 60_000),
+        label: t("activityInterviewCompleted", { title }),
+        timestamp: iv.completedAt,
       });
-    } else if (iv.status === "scheduled") {
+    }
+    if (iv.canceledAt) {
       items.push({
-        id: `${iv.id}-sched`,
-        type: "interview_scheduled",
-        label: t("activityInterviewScheduled", { title: iv.title ?? typeTitle(iv.type) }),
-        timestamp: iv.scheduledAt,
+        id: `${iv.id}-canceled`,
+        type: "interview_canceled",
+        label: t("activityInterviewCanceled", { title }),
+        timestamp: iv.canceledAt,
       });
     }
   }
@@ -102,12 +115,12 @@ export default async function ApplicationDetailPage({
   const searchParamsMap = await searchParams;
   const cookieStore = await cookies();
   const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
-  if (!token) redirect("/portal/login" as Route);
+  if (!token) return redirectToPortalLogin();
 
   const session = await resolvePortalSession(token);
-  if (!session) redirect("/portal/login" as Route);
+  if (!session) return redirectToPortalLogin();
 
-  const [appRow] = await db
+  const [storedApplication] = await db
     .select({
       id: applications.id,
       status: applications.status,
@@ -142,6 +155,8 @@ export default async function ApplicationDetailPage({
     )
     .limit(1);
 
+  if (!storedApplication) notFound();
+  const [appRow] = await asCandidateSees(session.workspaceId, [storedApplication]);
   if (!appRow) notFound();
 
   const [settingsRow] = await db
@@ -156,7 +171,10 @@ export default async function ApplicationDetailPage({
 
   const [stagesByJob, interviewsList, orgName] = await Promise.all([
     showStatus ? listPortalJobStages([appRow.jobId]) : Promise.resolve(new Map()),
-    getPortalApplicationInterviews(appRow.id, {
+    listPortalInterviews({
+      workspaceId: session.workspaceId,
+      candidateId: session.candidateId,
+      applicationIds: [appRow.id],
       showHiringTeam: settingsRow?.showHiringTeam === true,
     }),
     getPortalOrganizationName(session.workspaceId),
@@ -189,27 +207,24 @@ export default async function ApplicationDetailPage({
   const activities = synthesizeActivities(t, (type) => interviewTypeTitle(tInterviews, type), appRow, interviewsList);
 
   const signedParam = searchParamsMap["signed"];
+  // Our own records cover a candidate who comes back without the parameter.
   const signedPending =
-    (Array.isArray(signedParam) ? signedParam[0] : signedParam) === "pending" &&
-    esignOffer?.status === "sent";
+    esignOffer?.status === "sent" &&
+    esignOffer.signing === "docuseal" &&
+    ((Array.isArray(signedParam) ? signedParam[0] : signedParam) === "pending" ||
+      (esignOffer.signatureEnvelopeRefId !== null &&
+        (await hasRecordedSignature(session.workspaceId, esignOffer.signatureEnvelopeRefId))));
 
   // Documents the recruiter asked this candidate to upload for this application.
   const documentRequests = await listDocumentRequestsForPortal({
     workspaceId: session.workspaceId,
     candidateId: session.candidateId,
-    applicationId: appRow.id,
+    applicationIds: [appRow.id],
   });
 
   const now = new Date();
-  const upcomingInterviews = interviewsList.filter(
-    (i) => i.status === "scheduled" && i.scheduledAt > now,
-  );
-  const pastInterviews = interviewsList.filter(
-    (i) =>
-      i.status === "completed" ||
-      i.status === "no_show" ||
-      (i.status === "scheduled" && i.scheduledAt <= now),
-  );
+  const upcomingInterviews = interviewsList.filter((i) => interviewIsUpcoming(i, now));
+  const pastInterviews = interviewsList.filter((i) => !interviewIsUpcoming(i, now));
 
   const details = [
     { label: t("team"), value: appRow.jobDepartment },
@@ -311,7 +326,9 @@ export default async function ApplicationDetailPage({
                   {pastInterviews.length > 0 ? (
                     <>
                       {upcomingInterviews.length > 0 ? (
-                        <p className="pt-2 text-[12px] font-semibold uppercase tracking-wider text-soft-ink">{t("earlier")}</p>
+                        <p className="pt-2 text-[12px] font-semibold uppercase tracking-wider text-soft-ink">
+                          {pastInterviews.some((iv) => iv.status === "canceled") ? t("earlierAndCanceled") : t("earlier")}
+                        </p>
                       ) : null}
                       {pastInterviews.map((iv) => (
                         <PortalInterviewItem key={iv.id} interview={toItem(iv)} orgName={company} variant="past" />

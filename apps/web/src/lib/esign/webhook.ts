@@ -3,10 +3,10 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 /**
- * DocuSeal webhook payload helpers. Prefer a body HMAC when the provider or a
- * proxy supplies one, with a per-workspace secret header as the self-hosted
- * fallback. Secrets never belong in the callback URL because URLs are commonly
- * logged by proxies, browsers, and observability tools.
+ * DocuSeal webhook payload helpers. The per-workspace secret header is the
+ * credential DocuSeal can be configured with; a proxy may instead sign the body
+ * with that secret. Secrets never belong in the callback URL because URLs are
+ * commonly logged by proxies, browsers, and observability tools.
  */
 
 export type DocusealWebhookSubmitter = {
@@ -61,9 +61,19 @@ export function verifyDocusealSecret(
   return timingSafeEqual(a, b);
 }
 
+/** DocuSeal's own signature header: `<unix time>.<hex HMAC of "time.body">`. */
+const DOCUSEAL_NATIVE_SIGNATURE = /^\d{1,12}\.[a-f0-9]{64}$/;
+
 /**
- * Authenticate a webhook using a body signature or the header-only fallback.
- * The HMAC accepts the conventional `sha256=<hex>` form as well as bare hex.
+ * Authenticate a webhook by a body HMAC or by the secret header.
+ *
+ * A body HMAC keyed with the workspace secret (`sha256=<hex>` or bare hex) must
+ * match, and nothing else can rescue a request where it does not.
+ *
+ * DocuSeal itself always adds its `<time>.<hex>` signature, keyed with a signing
+ * secret of its own that Harly does not hold, so it cannot be checked here and
+ * the secret header decides. That grants nothing extra: whoever knows the secret
+ * could send the request with no signature at all.
  */
 export function verifyDocusealWebhookAuth(input: {
   rawBody: string;
@@ -74,8 +84,9 @@ export function verifyDocusealWebhookAuth(input: {
   const expectedSecret = input.expectedSecret?.trim() ?? "";
   if (!expectedSecret) return false;
 
-  if (input.signature) {
-    const provided = input.signature.trim().replace(/^sha256=/i, "");
+  const signature = input.signature?.trim();
+  if (signature && !DOCUSEAL_NATIVE_SIGNATURE.test(signature)) {
+    const provided = signature.replace(/^sha256=/i, "");
     const expected = createHmac("sha256", expectedSecret)
       .update(input.rawBody)
       .digest("hex");

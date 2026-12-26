@@ -20,6 +20,9 @@ vi.mock("@/features/pipeline/stage-notify", () => ({
   sendStageUpdateForLastMove: mocks.sendStageUpdateForLastMove,
   previewStageUpdateEmail: vi.fn(),
 }));
+vi.mock("@/features/pipeline/offer-stage-email", () => ({
+  automaticMoveNotification: vi.fn(async () => undefined),
+}));
 vi.mock("@/features/pipeline/session-actor", () => ({
   sessionTransitionActor: mocks.sessionTransitionActor,
 }));
@@ -137,6 +140,15 @@ describe("bulkMoveApplications", () => {
         await bulkMoveApplications({ workspaceId: WORKSPACE_ID, applicationIds, toStageId: "s" }),
       ).toMatchObject({ success: false, code: "invalid" });
     }
+    expect(mocks.transitionApplications).not.toHaveBeenCalled();
+  });
+
+  it("says what the limit is when the selection is too large", async () => {
+    const applicationIds = Array.from({ length: 101 }, (_, i) => `a${i}`);
+    const move = await bulkMoveApplications({ workspaceId: WORKSPACE_ID, applicationIds, toStageId: "s" });
+    expect(move.error).toMatch(/at most 100 applications/i);
+    const status = await updateApplicationStatus({ workspaceId: WORKSPACE_ID, applicationIds, status: "withdrawn" });
+    expect(status.error).toMatch(/at most 100 applications/i);
     expect(mocks.transitionApplications).not.toHaveBeenCalled();
   });
 

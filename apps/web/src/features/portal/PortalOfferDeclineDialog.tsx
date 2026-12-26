@@ -35,11 +35,14 @@ export function PortalOfferDeclineDialog({
   offerTitle,
   open,
   onOpenChange,
+  onSigned,
 }: {
   offerId: string;
   offerTitle: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The server refused because the offer has already been signed. */
+  onSigned: () => void;
 }) {
   const t = useTranslations("portal.offer");
   const router = useRouter();
@@ -56,6 +59,10 @@ export function PortalOfferDeclineDialog({
       });
       if (!result.ok) {
         toast.error(result.error);
+        if (result.signed) {
+          onOpenChange(false);
+          onSigned();
+        }
         return;
       }
       toast.success(t("declineDone"));

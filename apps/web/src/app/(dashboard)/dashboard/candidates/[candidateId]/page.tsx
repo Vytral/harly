@@ -464,7 +464,7 @@ export default async function CandidateDetailPage({
   return (
     <CandidateQueueNavigationProvider value={queueNavigation}>
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <Button asChild variant="ghost" size="sm" className="-ml-2 w-fit">
           <Link href={navigation.backHref as Route}>
             <ArrowLeft className="size-4" />

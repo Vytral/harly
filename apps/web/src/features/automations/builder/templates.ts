@@ -46,11 +46,12 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
     }),
   },
   {
-    id: "auto-reject-juniors",
+    // A score never rejects by itself, so this asks a person to decide.
+    id: "review-low-match-juniors",
     category: "Triage",
     build: () => ({
-      name: "Auto-reject under-qualified applicants",
-      description: "Rejects junior-role applicants with a low AI match score.",
+      name: "Flag low-match applicants for review",
+      description: "Tags junior-role applicants with a low AI match score and creates a review task.",
       enabled: false,
       trigger: { event: "application.created" },
       conditions: [
@@ -64,13 +65,13 @@ export const WORKFLOW_TEMPLATES: WorkflowTemplate[] = [
       ],
       actions: [
         {
-          type: "set_status",
-          config: { status: "rejected" },
+          type: "create_task",
+          config: { title: "Review low-match applicant", priority: "medium" },
           continueOnError: false,
         },
         {
           type: "add_tag",
-          config: { label: "auto-rejected" },
+          config: { label: "needs review" },
           continueOnError: true,
         },
       ],

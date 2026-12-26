@@ -42,6 +42,7 @@ import {
   setActiveEmailTemplate,
   updateEmailTemplate,
 } from "./actions";
+import { saveTemplate } from "./save-template";
 
 // Real SQL for variants, history, restore and per-language resolution.
 
@@ -181,6 +182,52 @@ describe.skipIf(!runPipelineIntegration)("email template locale variants, histor
     expect(options.subject).toBe("[Test] Hello Ava");
     expect(options.react.props.bodyHtml).toContain("Now in Technical Interview");
     expect(options.react.props.locale).toBe("es");
+  });
+
+  it("shows the interview details in a test invitation, as a real one has them", async () => {
+    state.send.mockResolvedValue({ messageId: "m-2" });
+    const send = (type: string) =>
+      sendTestEmailTemplate({ type, subject: "S", body: "<p>Hi {{candidate_first_name}}</p>" });
+    expect((await send("interview_invite")).success).toBe(true);
+    expect(state.send.mock.calls[0]![1].react.props.interview).toEqual({
+      when: expect.stringMatching(/.+, .+/),
+      location: expect.any(String),
+    });
+    expect((await send("rejection")).success).toBe(true);
+    expect(state.send.mock.calls[1]![1].react.props.interview).toBeUndefined();
+  });
+
+  it("saves a new template and its languages in one go, and finishes the job on a second attempt", async () => {
+    const draft = {
+      templateId: null,
+      name: "All languages",
+      type: "stage_change" as const,
+      base: { subject: "Update", body: "<p>Hi</p>" },
+      variants: [
+        { locale: "es", subject: "Novedades", body: "<p>Hola {{offer_url}}</p>" },
+        { locale: "de", subject: "Neuigkeiten", body: "<p>Hallo</p>" },
+      ],
+    };
+    const actions = { create: createEmailTemplate, update: updateEmailTemplate, saveVariant: saveEmailTemplateVariant };
+
+    const first = await saveTemplate(draft, actions, "generic");
+    expect(first.templateId).toBe(await templateId("All languages"));
+    expect(first.saved).toEqual([null, "de"]);
+    // Each language is still validated by the server against the template's type.
+    expect(first.failed).toEqual([{ locale: "es", error: expect.stringContaining("{{offer_url}}") }]);
+
+    const second = await saveTemplate(
+      { ...draft, templateId: first.templateId, base: null, variants: [{ locale: "es", subject: "Novedades", body: "<p>Hola</p>" }] },
+      actions,
+      "generic",
+    );
+    expect(second).toEqual({ templateId: first.templateId, saved: ["es"], failed: [], skipped: [] });
+
+    await setActiveEmailTemplate({ templateId: first.templateId!, active: true });
+    for (const [locale, subject] of [["es", "Novedades"], ["de", "Neuigkeiten"], ["fr", "Update"]] as const) {
+      expect((await getActiveEmailTemplate(fx.workspaceId, "stage_change", locale))?.subject).toBe(subject);
+    }
+    await setActiveEmailTemplate({ templateId: first.templateId!, active: false });
   });
 
   it("says why a test email could not be sent", async () => {

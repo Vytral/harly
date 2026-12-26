@@ -132,3 +132,10 @@ export type DocumentRequestItem = {
   reviewNote: string | null;
   createdAt: string;
 };
+
+/** A request as the candidate sees it in the portal. */
+export type PortalDocumentRequestItem = DocumentRequestItem & {
+  /** The document has an open signature request and it is the candidate's turn. */
+  awaitingCandidateSignature: boolean;
+  signatureExpiresAt: string | null;
+};

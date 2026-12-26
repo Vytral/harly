@@ -2,6 +2,8 @@ import "server-only";
 
 import { randomBytes, timingSafeEqual } from "node:crypto";
 
+import { safePortalDestination } from "@/lib/portal-destination";
+
 export const PORTAL_OAUTH_STATE_COOKIE = "portal_oauth_state";
 
 export type PortalOAuthState = {
@@ -10,9 +12,8 @@ export type PortalOAuthState = {
 };
 
 export function createPortalOAuthState(next: string, workspaceId: string) {
-  const safeNext = next.startsWith("/portal/") ? next : "/portal/dashboard";
   return `${randomBytes(32).toString("base64url")}.${Buffer.from(
-    JSON.stringify({ next: safeNext, workspaceId }),
+    JSON.stringify({ next: safePortalDestination(next), workspaceId }),
   ).toString("base64url")}`;
 }
 
@@ -31,12 +32,14 @@ export function verifyPortalOAuthState(
     if (
       typeof payload.workspaceId !== "string" ||
       !payload.workspaceId ||
-      typeof payload.next !== "string" ||
-      !payload.next.startsWith("/portal/")
+      typeof payload.next !== "string"
     ) {
       return null;
     }
-    return { next: payload.next, workspaceId: payload.workspaceId };
+    return {
+      next: safePortalDestination(payload.next),
+      workspaceId: payload.workspaceId,
+    };
   } catch {
     return null;
   }

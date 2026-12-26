@@ -145,7 +145,14 @@ code, and `harly_slack_deliveries_total` plus recent cron runs in Prometheus.
 | `dead_letter` | Fix the channel or installation problem first, then use **Replay**. Replay creates a new delivery and keeps the original attempt history. |
 
 Replay is always an explicit operator action, and a delivery can appear more
-than once because delivery is at-least-once. Never paste resumes, contact
+than once because delivery is at-least-once.
+
+Harly waits 10 seconds for Slack to answer each request. A failed or unanswered
+message is retried after 1 minute, 5 minutes, 30 minutes, 2 hours and 6 hours,
+and becomes `dead_letter` on the sixth failure. Slack may have posted a message
+whose answer never arrived, so its retry can post it again. When Slack
+rate-limits a workspace, Harly waits for its `Retry-After` before sending that
+workspace's queued messages. Never paste resumes, contact
 details, candidate notes, tokens, or Client Secrets into an incident ticket or
 channel. Before enabling Slack for new workspaces, apply database migrations and
 confirm `CRON_SECRET` and the webhooks-dispatch scheduler job are healthy.

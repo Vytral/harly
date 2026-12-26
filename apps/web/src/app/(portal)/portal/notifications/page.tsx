@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import type { Route } from "next";
+import { redirectToPortalLogin } from "@/lib/portal-login-redirect";
 import { getTranslations } from "next-intl/server";
 
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
@@ -13,10 +12,10 @@ export const dynamic = "force-dynamic";
 export default async function PortalNotificationsPage() {
   const t = await getTranslations("pages.portalNotifications.page");
   const token = (await cookies()).get(PORTAL_SESSION_COOKIE)?.value;
-  if (!token) redirect("/portal/login" as Route);
+  if (!token) return redirectToPortalLogin();
 
   const session = await resolvePortalSession(token);
-  if (!session) redirect("/portal/login" as Route);
+  if (!session) return redirectToPortalLogin();
 
   const notifications = await listCandidatePortalNotifications({
     workspaceId: session.workspaceId,

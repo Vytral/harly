@@ -26,7 +26,7 @@ import { createOfferEnvelope } from "@/lib/esign/offer-signing";
 import { getWorkspaceEsignStatus } from "@/lib/esign/config";
 import { createLogger } from "@/lib/logger";
 import { assertOfferTerms, getWorkspaceTimeZone } from "./core";
-import { getOfferRecord, OfferLifecycleError, type OfferRecord } from "./lifecycle";
+import { getOfferRecord, OfferLifecycleError, type OfferRecord, signingFailureCode } from "./lifecycle";
 import {
   isCandidateReminderDue,
   OFFER_EXPIRY_WARNING_MS,
@@ -388,7 +388,7 @@ async function refreshSigningForNewDeadline(
       await createOfferEnvelope({ workspaceId, offer: prospective });
     } catch (error) {
       log.error({ error, offerId: current.id }, "extend: DocuSeal submission creation failed");
-      throw new OfferLifecycleError("signingSetupFailed");
+      throw new OfferLifecycleError(signingFailureCode(error));
     }
     return;
   }

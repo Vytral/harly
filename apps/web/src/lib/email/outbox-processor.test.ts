@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => {
     updateReturning: [] as unknown[][],
     executeCalls: { n: 0 },
     loadApplicationEmailState: vi.fn(),
+    loadTeamMemberEmailLocale: vi.fn(),
     findBlockingSuppression: vi.fn(),
     notifyEmailDeliveryProblem: vi.fn(),
     resolveCandidateReplyTo: vi.fn(),
@@ -89,6 +90,7 @@ vi.mock("@/lib/email/application-email", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/email/application-email")>()),
   loadApplicationEmailState: mocks.loadApplicationEmailState,
   loadActorName: async () => "Rae Recruiter",
+  loadTeamMemberEmailLocale: mocks.loadTeamMemberEmailLocale,
 }));
 vi.mock("@/server/notify/inbox", () => ({ notifyEmailDeliveryProblem: mocks.notifyEmailDeliveryProblem }));
 vi.mock("@/lib/mail/canonical", () => ({ insertCanonicalMessage: mocks.insertCanonicalMessage }));
@@ -106,9 +108,14 @@ import {
   applicationReceivedRecruiterSubject,
   candidateStageUpdateSubject,
   interviewScheduledSubject,
+  interviewTeamNoticeSubject,
   offerExtendedSubject,
   offerWithdrawnSubject,
+  renderEmailText,
 } from "@harly/emails";
+
+import { interviewTypeTitle } from "@/features/interviews/shared";
+import { translatorFor } from "@/i18n/translator";
 
 import { processEmailOutbox, staleInterviewEmailReason } from "./outbox-processor";
 
@@ -149,7 +156,7 @@ function reset() {
   mocks.updateCalls.length = 0;
   mocks.transactionImpl.mockReset();
   mocks.sendWorkspaceEmail.mockReset();
-  mocks.renderActiveEmailTemplate.mockResolvedValue(null);
+  mocks.renderActiveEmailTemplate.mockReset().mockResolvedValue(null);
   mocks.getWorkspaceEmailBranding.mockResolvedValue({});
   mocks.insertCanonicalMessage.mockReset();
   mocks.insertCanonicalMessage.mockResolvedValue({ messageId: "mm-1", threadId: "mt-1", duplicate: false });
@@ -160,6 +167,7 @@ function reset() {
   mocks.findBlockingSuppression.mockReset().mockResolvedValue(null);
   mocks.notifyEmailDeliveryProblem.mockReset().mockResolvedValue(undefined);
   mocks.resolveCandidateReplyTo.mockReset().mockResolvedValue("reply+tok@replies.example.com");
+  mocks.loadTeamMemberEmailLocale.mockReset().mockResolvedValue(null);
   mocks.loadApplicationEmailState.mockReset().mockResolvedValue({
     applicationId: "app-1",
     candidateId: "cand-1",
@@ -325,7 +333,7 @@ describe("candidate locale snapshots on outbox delivery", () => {
 
     expect(result.sent).toBe(1);
     expect(sentOptions.subject).toBe(
-      candidateStageUpdateSubject({ jobTitle: "Engineer", stageName: "Interview", locale: "de" }),
+      candidateStageUpdateSubject({ jobTitle: "Engineer", stageName: "Gespräch", locale: "de" }),
     );
     expect(sentOptions.react.props.locale).toBe("de");
   });
@@ -950,6 +958,200 @@ describe("candidate email delivery guarantees", () => {
         applicationId: "app-1",
       }),
     );
+  });
+});
+
+describe("recipient language and links", () => {
+  beforeEach(reset);
+
+  type Sent = {
+    subject: string;
+    react: Parameters<typeof renderEmailText>[0] & { props: Record<string, unknown> };
+    attachments?: Array<{ contentType: string }>;
+  };
+  const sent = () => mocks.sendWorkspaceEmail.mock.calls[0]![1] as Sent;
+
+  const invite = (payload: Record<string, unknown> = {}) => ({
+    ...PENDING,
+    kind: "interview.scheduled",
+    payload: {
+      candidateEmail: "c@example.com",
+      candidateName: "Casey Doe",
+      companyName: "Acme",
+      jobTitle: "Engineer",
+      interviewTypeId: "technical",
+      modeId: "video",
+      scheduledAt: "2099-01-12T12:30:00.000Z",
+      timeZone: "America/Santiago",
+      durationMins: 45,
+      recipientLocale: "es",
+      ...payload,
+    },
+  });
+
+  it("asks for a custom interview invitation in the candidate's language", async () => {
+    mocks.selectQueue.push([invite()], [LOCKED], [{ id: "cand-1" }]);
+    mocks.renderActiveEmailTemplate.mockResolvedValue({ subject: "Entrevista", bodyHtml: "<p>Hola</p>" });
+    mocks.sendWorkspaceEmail.mockResolvedValue(true);
+
+    await processEmailOutbox({ workerId: WORKER });
+
+    expect(mocks.renderActiveEmailTemplate).toHaveBeenCalledWith(
+      "ws-1",
+      "interview_invite",
+      expect.anything(),
+      "es",
+    );
+    expect(sent().react.props.locale).toBe("es");
+  });
+
+  it("adds time, zone, meeting link and the recruiter's message to a custom invitation that omits them", async () => {
+    mocks.selectQueue.push(
+      [invite({ location: "https://meet.example.com/abc", candidateMessage: "Trae <b>tu</b> portafolio", notes: "INTERNAL" })],
+      [LOCKED],
+      [{ id: "cand-1" }],
+    );
+    mocks.renderActiveEmailTemplate.mockResolvedValue({ subject: "Entrevista", bodyHtml: "<p>Hola Casey</p>" });
+    mocks.sendWorkspaceEmail.mockResolvedValue(true);
+
+    await processEmailOutbox({ workerId: WORKER });
+
+    const text = await renderEmailText(sent().react);
+    expect(text).toContain("Hola Casey");
+    expect(text).toMatch(/12 ene 2099, 0?9:30 \(America\/Santiago\)/);
+    expect(text).toContain("https://meet.example.com/abc");
+    expect(text).toContain("Trae <b>tu</b> portafolio");
+    expect(text).not.toContain("INTERNAL");
+    expect(sent().attachments?.[0]?.contentType).toContain("text/calendar");
+  });
+
+  it("asks for a custom offer email in the candidate's language", async () => {
+    const row = { ...PENDING, payload: { ...PENDING.payload, recipientLocale: "fr" } };
+    mocks.selectQueue.push([row], [LOCKED], [OFFER_DRAFT], [APPLICATION_ACTIVE], [RECIPIENT]);
+    mocks.renderActiveEmailTemplate.mockResolvedValue({ subject: "Offre", bodyHtml: "<p>Bonjour</p>" });
+    mocks.sendWorkspaceEmail.mockResolvedValue(true);
+
+    await processEmailOutbox({ workerId: WORKER });
+
+    expect(mocks.renderActiveEmailTemplate).toHaveBeenCalledWith("ws-1", "offer", expect.anything(), "fr");
+    expect(sent().react.props.locale).toBe("fr");
+  });
+
+  const teamNotice = (payload: Record<string, unknown> = {}) => ({
+    ...PENDING,
+    kind: "interview.interviewer",
+    payload: {
+      recipientEmail: "sam@example.com",
+      recipientName: "Sam",
+      action: "scheduled",
+      candidateName: "Casey Doe",
+      companyName: "Acme",
+      jobTitle: "Engineer",
+      interviewTypeId: "technical",
+      modeId: "video",
+      scheduledAt: "2099-01-12T12:30:00.000Z",
+      timeZone: "America/Santiago",
+      interviewId: "int-1",
+      ...payload,
+    },
+  });
+
+  it.each(["scheduled", "rescheduled", "canceled", "reminder", "feedback_due"] as const)(
+    "writes the %s notice in the teammate's saved language, also for rows queued as English",
+    async (action) => {
+      mocks.loadTeamMemberEmailLocale.mockResolvedValue("de");
+      mocks.selectQueue.push([teamNotice({ action, recipientLocale: "en" })], [LOCKED], []);
+      mocks.sendWorkspaceEmail.mockResolvedValue(true);
+
+      const result = await processEmailOutbox({ workerId: WORKER });
+
+      expect(result.sent).toBe(1);
+      expect(mocks.loadTeamMemberEmailLocale).toHaveBeenCalledWith("sam@example.com", expect.anything());
+      expect(sent().subject).toBe(
+        interviewTeamNoticeSubject({ action, candidateName: "Casey Doe", jobTitle: "Engineer", locale: "de" }),
+      );
+      expect(sent().react.props.locale).toBe("de");
+      expect(sent().react.props.when).toMatch(/Jan/);
+      expect(sent().react.props.interviewType).toBe(interviewTypeTitle(translatorFor("de", "labels.interviews"), "technical"));
+    },
+  );
+
+  it("falls back to English for a teammate without a saved language", async () => {
+    mocks.selectQueue.push([teamNotice()], [LOCKED], []);
+    mocks.sendWorkspaceEmail.mockResolvedValue(true);
+    await processEmailOutbox({ workerId: WORKER });
+    expect(sent().react.props.locale).toBe("en");
+  });
+
+  const recruiterRow = (payload: Record<string, unknown>) => ({
+    ...PENDING,
+    kind: "application.received.recruiter",
+    payload: {
+      ownerEmail: "owner@example.com",
+      candidateName: "Casey Doe",
+      candidateEmail: "c@example.com",
+      jobTitle: "Engineer",
+      ...payload,
+    },
+  });
+
+  it("links the new-application email to that candidate with the application open", async () => {
+    mocks.selectQueue.push([recruiterRow({ candidateId: "cand-1", applicationId: "app-1" })], [LOCKED], [{ id: "cand-1" }]);
+    mocks.sendWorkspaceEmail.mockResolvedValue(true);
+    await processEmailOutbox({ workerId: WORKER });
+    expect(sent().react.props.dashboardUrl).toMatch(/\/dashboard\/candidates\/cand-1\?application=app-1$/);
+  });
+
+  it.each([{}, { applicationId: "app-1" }, { candidateId: "cand-1" }])(
+    "still sends a new-application email queued without both ids (%o)",
+    async (ids) => {
+      mocks.selectQueue.push([recruiterRow(ids)], [LOCKED], [{ id: "cand-1" }]);
+      mocks.sendWorkspaceEmail.mockResolvedValue(true);
+      const result = await processEmailOutbox({ workerId: WORKER });
+      expect(result.sent).toBe(1);
+      expect(sent().react.props.dashboardUrl).toMatch(/\/dashboard\/candidates$/);
+    },
+  );
+
+  const stageRow = {
+    ...PENDING,
+    kind: "pipeline.stage",
+    payload: {
+      candidateEmail: "c@example.com",
+      candidateName: "Casey Doe",
+      applicationId: "app-1",
+      jobTitle: "Engineer",
+      stageId: "stage-1",
+      stageName: "Interview",
+      workspaceName: "Acme",
+      type: "stage",
+      recipientLocale: "es",
+    },
+  };
+  const inStage = (candidateStageName: string) =>
+    mocks.loadApplicationEmailState.mockResolvedValue({
+      applicationId: "app-1",
+      candidateId: "cand-1",
+      status: "active",
+      stageId: "stage-1",
+      stageName: "Interview",
+      candidateStageName,
+      jobTitle: "Engineer",
+      companyName: "Acme",
+      showApplicationStatus: true,
+    });
+
+  it.each([
+    ["Interview", "Entrevista"],
+    ["Interview with the founders", "Interview with the founders"],
+  ])("names stage %s as %s to a Spanish-speaking candidate", async (stored, shown) => {
+    inStage(stored);
+    mocks.selectQueue.push([stageRow], [LOCKED], [{ id: "cand-1" }]);
+    mocks.sendWorkspaceEmail.mockResolvedValue(true);
+    await processEmailOutbox({ workerId: WORKER });
+    expect(sent().react.props.stageName).toBe(shown);
+    expect(sent().subject).toBe(candidateStageUpdateSubject({ jobTitle: "Engineer", stageName: shown, locale: "es" }));
+    expect(mocks.renderActiveEmailTemplate.mock.calls[0]![2]).toMatchObject({ stage_name: shown });
   });
 });
 

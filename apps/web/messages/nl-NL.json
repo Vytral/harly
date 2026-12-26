@@ -931,7 +931,12 @@
       "documentsBody": "{orgName} heeft enkele bestanden nodig voor {jobTitle}. Upload ze om verder te gaan.",
       "uploadDocuments": "Documenten uploaden",
       "reviewOfferTitle": "Bekijk je aanbod: {title}",
-      "offerReviewBody": "{orgName} heeft je een aanbod gestuurd voor {jobTitle}. Lees de voorwaarden en laat het team weten wat je besluit."
+      "offerReviewBody": "{orgName} heeft je een aanbod gestuurd voor {jobTitle}. Lees de voorwaarden en laat het team weten wat je besluit.",
+      "signDocumentsTitle": "{count, plural, one {# document om te ondertekenen} other {# documenten om te ondertekenen}}",
+      "signDocumentsBody": "{orgName} heeft je handtekening nodig voor {jobTitle}. Lees de documenten en onderteken ze.",
+      "signDocuments": "Bekijken en ondertekenen",
+      "alsoWaiting": "Ook nog te doen",
+      "dueBy": "Uiterlijk {date}"
     },
     "nav": {
       "home": "Home",
@@ -1024,6 +1029,9 @@
       "preparing": "Voorbereiden…",
       "reviewSign": "Bekijken en ondertekenen",
       "verifying": "Handtekening verzonden. We controleren deze bij DocuSeal. Deze pagina wordt binnenkort bijgewerkt.",
+      "stillVerifying": "Handtekening verzonden. We wachten nog op bevestiging van DocuSeal.",
+      "checkAgain": "Opnieuw controleren",
+      "checking": "Controleren…",
       "reviewTitle": "Je hebt een aanbod om te bekijken",
       "reviewBody": "Bekijk de voorwaarden van je aanbod voor <strong>{title}</strong>.",
       "acceptByContact": "Om te accepteren, stuur je een reactie aan het wervingsteam. Zij bevestigen je aanbod aan hun kant.",
@@ -2568,6 +2576,8 @@
       "availabilityConflicts": "Dit tijdstip botst met {conflicts}.{calendarNote}",
       "calendarUnavailable": "Google Agenda kon niet worden gecontroleerd.",
       "calendarCouldNotCheck": "De beschikbaarheid in Google Agenda kon voor dit tijdstip niet worden gecontroleerd.",
+      "availabilityNotChecked": "De beschikbaarheid kon niet worden gecontroleerd. Je kunt toch opslaan, maar dit tijdstip kan al bezet zijn.",
+      "candidateConflicts": "De kandidaat heeft op dit tijdstip al {count, plural, one {# gesprek} other {# gesprekken}}.",
       "pickDateTime": "Kies een datum en tijd.",
       "updateError": "Kon niet worden bijgewerkt.",
       "updated": "Gesprek bijgewerkt",
@@ -2944,6 +2954,7 @@
         "activityApplied": "Sollicitatie verstuurd",
         "activityInterviewCompleted": "{title} afgerond",
         "activityInterviewScheduled": "{title} ingepland",
+        "activityInterviewCanceled": "{title} geannuleerd",
         "activityOffer": "Aanbod ontvangen!",
         "activityRejected": "Sollicitatie niet doorgegaan",
         "stepOf": "Stap {step} van {total}",
@@ -2951,6 +2962,7 @@
         "noUpcoming": "Er is nog niets ingepland. Zodra {company} een gesprek inplant, verschijnt het hier, met een link om mee te doen en een agenda-uitnodiging met één klik.",
         "noInterviews": "Geen gesprekken voor deze sollicitatie.",
         "earlier": "Eerder",
+        "earlierAndCanceled": "Eerder en geannuleerd",
         "detailsHeading": "Details",
         "applied": "Gesolliciteerd",
         "lastUpdate": "Laatste update",
@@ -3583,6 +3595,9 @@
     "applications": {
       "applyForm": {
         "errors": {
+          "summary": "{count, plural, one {Los dit op voordat je verstuurt:} other {Los deze # punten op voordat je verstuurt:}}",
+          "emailInvalid": "Vul een geldig e-mailadres in.",
+          "urlNotHttps": "De URL moet beginnen met https://",
           "invalidUrl": "Vul een geldige URL in.",
           "required": "Dit veld is verplicht.",
           "addEducation": "Voeg minstens één opleiding toe.",
@@ -4949,6 +4964,7 @@
         "candidateMessagePlaceholder": "Waar moet de kandidaat zich op voorbereiden, wie ontmoet die…",
         "candidateMessageHint": "Wordt getoond in de uitnodiging en de agenda-afspraak.",
         "notesHint": "Alleen je team ziet deze. Ze worden nooit naar de kandidaat gestuurd.",
+        "availabilityNotChecked": "De beschikbaarheid kon niet worden gecontroleerd. Je kunt toch inplannen, maar dit tijdstip kan al bezet zijn.",
         "conflictCandidate": "De kandidaat heeft op dit tijdstip al {count, plural, one {# gesprek} other {# gesprekken}}.",
         "sectionWhen": "Wanneer",
         "sectionPeople": "Interviewers",
@@ -5191,6 +5207,10 @@
         }
       },
       "importCandidatesDrawer": {
+        "partialImportProgress": "Dit overzicht toont de bevestigde voortgang van voltooide batches. De onderbroken batch is mogelijk niet volledig opgenomen.",
+        "importIncomplete": "Import onvolledig.",
+        "notProcessed": "{count, plural, one {# kandidaat is} other {# kandidaten zijn}} niet verwerkt. Voer dezelfde import opnieuw uit om af te ronden; al opgeslagen kandidaten worden niet dubbel toegevoegd.",
+        "importInterrupted": "De import is onderbroken en het resultaat is onbekend. Controleer de pipeline en voer de import opnieuw uit.",
         "importCandidates": "Kandidaten importeren",
         "description": "Breng kandidaten via een CSV-bestand of een ander ATS-systeem in een vacature.",
         "noJobs": "Maak eerst een vacature aan voordat je kandidaten importeert. Elke geïmporteerde rij wordt aan de pipeline van een vacature toegevoegd.",
@@ -5427,6 +5447,7 @@
         "remove": "Interviewer verwijderen"
       },
       "ownership": {
+        "chooseOwner": "Kies een verantwoordelijke",
         "title": "Eigenaar instellen",
         "description": "Kies wie verantwoordelijk is voor {subject}.",
         "ownerLabel": "Eigenaar",
@@ -7000,6 +7021,10 @@
         "discard": "Verwerpen",
         "saving": "Opslaan…",
         "save": "Sjabloon opslaan",
+        "saveIncomplete": "Niet alles is opgeslagen. Je tekst staat er nog: los het probleem op en sla opnieuw op.",
+        "saveIncompleteFailed": "{language}: {error}",
+        "saveIncompleteSkipped": "{language}: niet opgeslagen, omdat de standaardtekst eerst moet worden opgeslagen.",
+        "saveIncompleteSaved": "Opgeslagen: {languages}.",
         "saveFailed": "Het sjabloon kon niet worden opgeslagen.",
         "templateUpdated": "Sjabloon bijgewerkt",
         "templateCreated": "Sjabloon aangemaakt",
@@ -7037,8 +7062,6 @@
         "removeLanguage": "Deze taal verwijderen",
         "languageHelpDefault": "De standaardtekst wordt verstuurd naar kandidaten van wie de taal geen eigen versie heeft.",
         "languageHelpVariant": "Kandidaten die e-mail in het {language} lezen, ontvangen deze versie.",
-        "saveLanguage": "Versie in het {language} opslaan",
-        "languageSaved": "Versie in het {language} opgeslagen.",
         "languageRemoved": "Versie in het {language} verwijderd."
       },
       "templatesManager": {
@@ -7867,6 +7890,14 @@
       }
     },
     "pipeline": {
+      "bulkSelection": {
+        "overLimit": "Maximaal {max} sollicitaties tegelijk; er zijn er {count} geselecteerd.",
+        "limitNotice": "Er zijn {count} sollicitaties geselecteerd. Verplaatsen, aannemen, afwijzen en heractiveren kan met maximaal {max} tegelijk.",
+        "ownerLimitNotice": "Een eigenaar toewijzen kan bij maximaal {max}.",
+        "keepFirst": "Alleen de eerste {max} houden",
+        "notShown": "{count, plural, one {# niet zichtbaar} other {# niet zichtbaar}}",
+        "notReopenable": "Alleen afgewezen of ingetrokken sollicitaties kunnen worden geheractiveerd."
+      },
       "CandidateCard": {
         "fitStrong": "Sterke match",
         "fitGood": "Goede match",
@@ -8361,6 +8392,7 @@
         "saveProfile": "Profiel opslaan"
       },
       "portalSecurityCard": {
+        "continueToPage": "Verder naar de pagina die je wilde openen",
         "title": "Inloggen en beveiliging",
         "setPasswordNudge": "Stel een wachtwoord in, zodat je later terug kunt komen zonder toegangscode.",
         "passwordsMismatch": "De wachtwoorden komen niet overeen.",
@@ -9620,7 +9652,7 @@
         "emailEnabled": "E-mail ingeschakeld",
         "emailDisabled": "E-mail uitgeschakeld",
         "title": "E-mailbezorging",
-        "description": "Verstuur e-mails aan kandidaten en recruiters vanaf je eigen domein via Resend of SMTP. Zonder dit verstuurt Harly vanaf een gedeeld adres.",
+        "description": "Verstuur e-mails aan kandidaten en recruiters vanaf je eigen domein via Resend of SMTP. Zonder dit gebruikt Harly de afzender die op de server is ingesteld (RESEND_API_KEY). Is die er niet, dan worden er geen e-mails verstuurd.",
         "statusConnected": "Verbonden",
         "statusDisabled": "Uitgeschakeld",
         "statusHarlyDefault": "Harly-standaard",
@@ -9659,7 +9691,7 @@
         "useTls": "TLS gebruiken",
         "useTlsDescription": "Inschakelen voor poort 465. Laat uit voor 587 of 25 (STARTTLS).",
         "enable": "Inschakelen",
-        "enableDescription": "Als dit uit staat, verstuurt Harly vanaf het gedeelde adres.",
+        "enableDescription": "Als dit uit staat, gebruikt Harly de afzender die op de server is ingesteld. Is die er niet, dan worden er geen e-mails verstuurd.",
         "testConnection": "Verbinding testen",
         "sendTestEmail": "Testmail versturen"
       },
@@ -9676,6 +9708,7 @@
         "status": "Status",
         "testing": "Testen…",
         "testConnection": "Verbinding testen",
+        "editionNote": "Voor verzenden vanuit Harly heb je DocuSeal Pro nodig. Met de open-source-editie slaagt de verbindingstest, maar mislukt het verzenden van aanbiedingen en documenten.",
         "webhook": "Webhook",
         "webhookInstructions": "Voeg in je DocuSeal-instantie onder Instellingen → Webhooks dit eindpunt toe voor de gebeurtenissen <code>form.completed</code>, <code>form.declined</code> en <code>submission.*</code>. De URL bevat alleen de werkruimteselector.",
         "authHeader": "Authenticatieheader",
@@ -9786,6 +9819,7 @@
         "native": "Ingebouwd",
         "docusealNotConnected": "DocuSeal (niet verbonden)",
         "connectDocuSealFirst": "Verbind eerst DocuSeal",
+        "docusealEditionNote": "Versturen via DocuSeal vereist DocuSeal Pro. Met de open-source-editie kun je vanuit Harly geen ondertekenverzoeken aanmaken.",
         "approvalTitle": "Goedkeuring van aanbiedingen",
         "approvalDescription": "Als dit aan staat, moet een aanbod worden goedgekeurd door iemand die aanbiedingen mag goedkeuren voordat het kan worden verstuurd. Elke wijziging in de voorwaarden vraagt om een nieuwe goedkeuring.",
         "approvalOff": "Niet vereist",
@@ -10155,7 +10189,7 @@
           "howTo": "Zo haal je de inloggegevens op:",
           "step1": "Ga naar <link>Azure App Registrations</link> en registreer een nieuwe app",
           "step2": "Voeg onder Verificatie een redirect-URI toe: <code>{redirectUrl}</code>",
-          "step3": "Voeg onder API-machtigingen toe: Cal.ReadWrite, Mail.Send, offline_access, User.Read",
+          "step3": "Voeg onder API-machtigingen toe: Calendars.ReadWrite, OnlineMeetings.ReadWrite, Mail.Send, offline_access, User.Read",
           "step4": "Kopieer de Application (client) ID en maak een clientgeheim aan",
           "clientIdLabel": "Toepassings-ID (client-ID)",
           "clientIdPlaceholder": "bijv. 12345678-1234-1234-1234-123456789012",
@@ -11443,9 +11477,9 @@
             "name": "Chat melden bij nieuwe sollicitatie",
             "description": "Plaats elke keer dat een kandidaat solliciteert een bericht in je Slack- of Discord-kanaal."
           },
-          "autoRejectJuniors": {
-            "name": "Ongekwalificeerde sollicitanten automatisch afwijzen",
-            "description": "Wijs een kandidaat af die solliciteert op een juniorvacature met een lage AI-score."
+          "reviewLowMatchJuniors": {
+            "name": "Sollicitanten met een lage match markeren voor beoordeling",
+            "description": "Als iemand met een lage AI-score op een juniorfunctie solliciteert, krijgt die persoon een tag en wordt er een beoordelingstaak aangemaakt."
           },
           "screeningTaskOnStage": {
             "name": "Screeningstaak maken bij faseverandering",
@@ -11510,6 +11544,7 @@
         "toolUnavailable": "De tool {action} versie {version} kan niet worden uitgevoerd.",
         "eraseApprovalRequired": "Het wissen van kandidaatgegevens vereist een goedkeuringsstap op elk pad naar deze actie, of executionMode op automatic zetten wanneer gegevensbewaring in de werkruimte aanstaat.",
         "eraseAutomaticLiteral": "Automatisch wissen vereist dat executionMode op automatic staat.",
+        "scoreRejectionApprovalRequired": "Een automatisering mag een sollicitant niet afwijzen of diens gegevens wissen op basis van een evaluatiescore of aanbeveling zonder goedkeuring van een persoon. Voeg een goedkeuringsstap toe tussen de score en deze actie.",
         "actionUnavailable": "{action} is niet beschikbaar om uit te voeren.",
         "actionIssue": "Actie {index}: {message}",
         "graphInvalid": "De workflowgraaf is ongeldig: {detail}"
@@ -13445,7 +13480,8 @@
         "unreadable": "Het documentbestand kon niet uit de opslag worden gelezen.",
         "tooLarge": "Documenten groter dan {limitMb} MB kunnen niet worden verstuurd (dit bestand is {sizeMb} MB).",
         "providerRejected": "DocuSeal heeft het verzoek geweigerd: {message}",
-        "submissionFailed": "DocuSeal kon de aanvraag niet aanmaken. Controleer de verbinding en probeer het opnieuw."
+        "submissionFailed": "DocuSeal kon de aanvraag niet aanmaken. Controleer de verbinding en probeer het opnieuw.",
+        "editionUnsupported": "Deze DocuSeal-editie bevat niet wat Harly nodig heeft om ondertekenverzoeken aan te maken. Gebruik DocuSeal Pro of de ingebouwde ondertekening van Harly."
       },
       "remote": {
         "recipientCount": "Voeg tussen de één en tien ondertekenaars toe.",
@@ -13603,7 +13639,8 @@
         "importRowFailed": "Deze rij kon niet worden geïmporteerd.",
         "invalidRow": "Ongeldige rij.",
         "jobNotOpen": "Deze vacature staat niet open voor sollicitaties. Publiceer haar voordat je kandidaten importeert.",
-        "candidateInTrash": "Deze kandidaat zit in de prullenbak. Herstel die eerst."
+        "candidateInTrash": "Deze kandidaat zit in de prullenbak. Herstel die eerst.",
+        "noRecordsRead": "Er is niets geïmporteerd: {count, plural, one {het enige record van {provider} kon niet worden gelezen. Er ontbreekt} other {geen van de # records van {provider} kon worden gelezen. Bij elk record ontbreekt}} een voornaam, achternaam of e-mailadres."
       },
       "referrals": {
         "workspaceAccessDenied": "Geen toegang tot de werkruimte.",
@@ -13619,11 +13656,11 @@
       "importProviders": {
         "greenhouse": {
           "unsafePagination": "Greenhouse gaf een onveilige paginatielink terug.",
-          "unauthorized": "Greenhouse heeft de API-sleutel geweigerd, of de Candidates-rechten ontbreken.",
           "requestFailed": "Het verzoek aan Greenhouse is mislukt.",
           "invalidKey": "Vul een geldige Greenhouse Harvest API-sleutel in.",
           "invalidResponse": "Greenhouse gaf een ongeldig kandidatenantwoord terug.",
-          "listFailed": "Greenhouse kon de kandidaten niet ophalen (HTTP {status})."
+          "listFailed": "Greenhouse kon de kandidaten niet ophalen (HTTP {status}).",
+          "v1Removed": "Greenhouse heeft het verzoek niet geaccepteerd (HTTP {status}). Greenhouse heeft Harvest v1, dat deze import gebruikt, op 31 augustus 2026 verwijderd, en Harly kan de opvolger nog niet gebruiken. Exporteer je kandidaten uit Greenhouse als CSV-bestand en importeer dat bestand."
         },
         "lever": {
           "unauthorized": "Lever heeft de API-sleutel geweigerd, of er ontbreken leesrechten voor opportunities.",
@@ -13639,7 +13676,8 @@
           "invalidKey": "Vul een geldige Ashby API-sleutel in.",
           "invalidResponse": "Ashby gaf een ongeldig kandidatenantwoord terug.",
           "missingCursor": "Ashby gaf een pagina terug zonder volgende cursor.",
-          "httpFailed": "Het verzoek aan Ashby is mislukt (HTTP {status})."
+          "httpFailed": "Het verzoek aan Ashby is mislukt (HTTP {status}).",
+          "rejected": "Ashby heeft het verzoek geweigerd: {reason}."
         },
         "workable": {
           "invalidSubdomain": "Vul het Workable-subdomein in uit de URL van je account.",
@@ -13654,6 +13692,7 @@
           "unauthorized": "JOIN heeft het API-token geweigerd, of er ontbreken leesrechten voor sollicitaties.",
           "requestFailed": "Het verzoek aan JOIN is mislukt.",
           "invalidToken": "Vul een geldig JOIN API-token in.",
+          "invalidResponse": "JOIN gaf een ongeldig kandidatenantwoord terug.",
           "httpFailed": "Het verzoek aan JOIN is mislukt (HTTP {status})."
         },
         "capCandidates": "Deze import overschrijdt {limit, number} kandidaten. Neem contact op met support om een migratie in fases uit te voeren.",
@@ -13721,6 +13760,7 @@
         "offerExpired": "Dit aanbod is verlopen en kan niet meer worden gebruikt.",
         "esignUnavailable": "Elektronisch ondertekenen is niet beschikbaar voor dit aanbod.",
         "esignTemporarilyUnavailable": "Elektronisch ondertekenen is tijdelijk niet beschikbaar.",
+        "offerAlreadySigned": "Je hebt dit aanbod al ondertekend. We bevestigen je handtekening.",
         "offerNoLongerWaiting": "Dit aanbod wacht niet langer op je handtekening."
       },
       "applicationValidation": {
@@ -13816,13 +13856,16 @@
         "invalidDecline": "Kies een reden om dit aanbod af te wijzen.",
         "offerNotFound": "Aanbod niet gevonden.",
         "offerNotWaiting": "Dit aanbod wacht niet meer op je antwoord.",
+        "offerAlreadySigned": "Je hebt dit aanbod al ondertekend, dus je kunt het hier niet meer afwijzen. Neem contact op met het team.",
+        "signingStatusUnavailable": "We konden dit aanbod niet bij DocuSeal controleren. Probeer het over een paar minuten opnieuw.",
         "offerExpired": "De reactiedatum van deze aanbieding is verstreken. Neem contact op met het team als je alsnog wilt reageren.",
         "declineFailed": "Het aanbod kon niet worden afgewezen. Probeer het opnieuw."
       },
       "interviewActions": {
         "invalid": "Dit verzoek is niet geldig.",
         "sessionExpired": "Je sessie is verlopen. Log opnieuw in.",
-        "notAvailable": "Dit gesprek kan niet meer worden gewijzigd."
+        "notAvailable": "Dit gesprek kan niet meer worden gewijzigd.",
+        "changed": "Dit gesprek is gewijzigd sinds je de pagina opende. Bekijk de huidige gegevens en reageer zo nodig opnieuw."
       }
     },
     "applications": {
@@ -14032,6 +14075,7 @@
           "applicationNotFound": "We konden die sollicitatie niet vinden.",
           "candidateNoEmail": "De kandidaat heeft geen e-mailadres.",
           "signingSetupFailed": "Het ondertekenverzoek kon niet worden aangemaakt. Controleer de koppeling met DocuSeal en probeer het opnieuw.",
+          "signingEditionUnsupported": "Deze DocuSeal-editie bevat niet wat Harly nodig heeft om ondertekenverzoeken aan te maken. Gebruik DocuSeal Pro of kies de ingebouwde ondertekening van Harly voor het versturen van aanbiedingen. Het aanbod is niet verstuurd.",
           "letterFailed": "De aanbiedingsbrief kon niet worden voorbereid voor ondertekening.",
           "signatureFieldRequired": "Plaats minstens één verplicht handtekeningveld voordat je het aanbod verstuurt.",
           "approvalRequired": "Deze werkruimte vereist goedkeuring voor de huidige voorwaarden voordat het aanbod kan worden verstuurd.",
@@ -14139,6 +14183,8 @@
         "invalidApplicationMove": "Dit verplaatsingsverzoek is niet geldig.",
         "unableToMoveApplications": "De sollicitaties konden niet worden verplaatst. Probeer het opnieuw.",
         "invalidApplicationStatus": "Deze statuswijziging is niet geldig.",
+        "tooManyApplications": "Selecteer maximaal {max} sollicitaties tegelijk.",
+        "tooManyOwnerApplications": "Wijs een eigenaar toe aan maximaal {max} sollicitaties tegelijk.",
         "applicationsNotFound": "Een of meer sollicitaties konden niet worden gevonden.",
         "invalidRejectionDetails": "De details van de afwijzing zijn niet geldig.",
         "chooseRejectionReason": "Kies een afwijsreden.",
@@ -14150,6 +14196,7 @@
         "permissionDenied": "Je hebt geen toestemming om deze wijziging door te voeren.",
         "decisionRequiredRejected": "Die fase wijst kandidaten af. Wijs de sollicitatie af en kies een reden in plaats van haar te verplaatsen.",
         "decisionRequiredHired": "Die fase neemt kandidaten aan. Bevestig de aanname in plaats van de sollicitatie te verplaatsen.",
+        "delayWithSentOffer": "Deze kandidaat heeft een verstuurd aanbod en een afwijzing trekt dat meteen in: de kandidaat zou het merken vóór een uitgestelde e-mail. Wijs af zonder uitstel of trek eerst het aanbod in.",
         "offerSigningRevocationFailed": "Het ondertekenverzoek van een openstaand aanbod kon niet worden ingetrokken, dus er is niets gewijzigd. Probeer het opnieuw of trek eerst het aanbod in.",
         "hireNeedsAcceptedOffer": "Aannemen vereist een geaccepteerde aanbieding. Leg eerst de acceptatie van de kandidaat vast, of gebruik Aannemen zonder aanbieding en geef een reden.",
         "stageEmailNotSent": "De kandidaat is niet gemaild. Hij of zij is mogelijk al verder verplaatst, of deze fase stuurt geen updates."

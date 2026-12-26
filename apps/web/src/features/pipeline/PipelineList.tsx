@@ -65,6 +65,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { ShortDate } from "@/lib/date-hydration";
 import { bulkHireBlock } from "@/features/applications/next-steps";
+import { bulkActionPolicy, bulkDestinationState } from "@/features/pipeline/bulk-actions";
+import { BulkLimitNotice, useBulkBlockText } from "@/features/pipeline/BulkSelectionNotice";
 import { WithGateReason } from "@/features/applications/gate-ui";
 import {
   HireWithoutOfferDialog,
@@ -333,13 +335,8 @@ export function PipelineList({
   }
 
   const selectedRows = selectedIds.flatMap((id) => applicationsById.get(id) ?? []);
-  const selectedAllActive =
-    selectedRows.length > 0 && selectedRows.every((row) => row.status === "active");
-  const selectedAllReopenable =
-    selectedRows.length > 0 &&
-    selectedRows.every((row) => row.status === "rejected" || row.status === "withdrawn");
-  // Bulk actions follow the step gates of every selected application.
-  const bulkHire = selectedRows.length > 0 ? bulkHireBlock(selectedRows) : null;
+  const policy = bulkActionPolicy(selectedRows, { canAssignOwner });
+  const blocked = useBulkBlockText(selectedIds.length);
 
   return (
     <Card className="gap-0 py-0">
@@ -404,61 +401,82 @@ export function PipelineList({
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuLabel>{t("moveTo")}</DropdownMenuLabel>
-                {orderedStages.map((stage) => (
-                    <DropdownMenuItem key={stage.id} onSelect={() => moveToStage(selectedIds, stage)}>
-                      {stageLabel(stage.name, tStages)}
+                {orderedStages.map((stage) => {
+                  const state = bulkDestinationState(policy, terminalOutcomeOfStage(stage), selectedIds.length);
+                  return (
+                    <DropdownMenuItem
+                      key={stage.id}
+                      disabled={state.state !== "allowed"}
+                      onSelect={() => moveToStage(selectedIds, stage)}
+                    >
+                      <span>
+                        {stageLabel(stage.name, tStages)}
+                        {state.state === "disabled" ? (
+                          <span className="block max-w-56 text-xs font-normal text-soft-ink">{blocked.message(state)}</span>
+                        ) : null}
+                      </span>
                     </DropdownMenuItem>
-                  ))}
+                  );
+                })}
               </DropdownMenuContent>
             </DropdownMenu>
-            <WithGateReason
-              reason={bulkHire}
-              message={
-                bulkHire === "needsAcceptedOffer"
-                  ? tGate("bulkHireNeedsOffers")
-                  : tGate("bulkSomeClosed")
-              }
-            >
+            <WithGateReason {...blocked.gate(policy.hire)}>
               <Button
                 size="sm"
                 variant="outline"
-                disabled={isPending || bulkHire !== null}
+                disabled={isPending || policy.hire.state !== "allowed"}
                 onClick={() => void applyStatus(selectedIds, "hired")}
               >
                 <CheckCircle2 className="size-4 text-success-olive" />
                 {t("hire")}
               </Button>
             </WithGateReason>
-            <WithGateReason
-              reason={selectedAllActive ? null : "applicationClosed"}
-              message={tGate("bulkSomeClosed")}
-            >
+            <WithGateReason {...blocked.gate(policy.reject)}>
               <Button
                 size="sm"
                 variant="outline"
-                disabled={isPending || !selectedAllActive}
+                disabled={isPending || policy.reject.state !== "allowed"}
                 onClick={() => void applyStatus(selectedIds, "rejected")}
               >
                 <XCircle className="size-4 text-destructive" />
                 {t("reject")}
               </Button>
             </WithGateReason>
-            {selectedAllReopenable ? (
-              <Button size="sm" variant="outline" disabled={isPending} onClick={() => void applyStatus(selectedIds, "active")}>
-                <RotateCcw className="size-4" />
-                {t("reactivate")}
-              </Button>
+            {policy.reactivate.state !== "hidden" ? (
+              <WithGateReason {...blocked.gate(policy.reactivate)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={isPending || policy.reactivate.state !== "allowed"}
+                  onClick={() => void applyStatus(selectedIds, "active")}
+                >
+                  <RotateCcw className="size-4" />
+                  {t("reactivate")}
+                </Button>
+              </WithGateReason>
             ) : null}
-            {canAssignOwner ? (
-              <Button size="sm" variant="outline" disabled={isPending} onClick={() => setOwnerOpen(true)}>
-                <UserPlus className="size-4" />
-                {tOwner("bulkAction")}
-              </Button>
+            {policy.assignOwner.state !== "hidden" ? (
+              <WithGateReason {...blocked.gate(policy.assignOwner)}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={isPending || policy.assignOwner.state !== "allowed"}
+                  onClick={() => setOwnerOpen(true)}
+                >
+                  <UserPlus className="size-4" />
+                  {tOwner("bulkAction")}
+                </Button>
+              </WithGateReason>
             ) : null}
             <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
               {t("clear")}
             </Button>
           </div>
+          <BulkLimitNotice
+            count={selectedIds.length}
+            canAssignOwner={canAssignOwner}
+            onKeepFirst={(max) => setSelected(new Set(selectedIds.slice(0, max)))}
+          />
         </div>
       ) : null}
 

@@ -160,7 +160,9 @@
     "format": "Vorm",
     "where": "Waar",
     "duration": "Duur",
-    "download": ".ics downloaden"
+    "join": "Deelnemen aan het gesprek",
+    "details": "Gespreksgegevens",
+    "message": "Bericht van {company}"
   },
   "signatureInvitation": {
     "subject": "{company} vraagt je {document} te ondertekenen",

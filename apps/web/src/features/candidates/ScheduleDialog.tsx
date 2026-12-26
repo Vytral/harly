@@ -10,7 +10,8 @@ import { copyText } from "@/lib/utils";
 import { scheduleInterview } from "@/features/interviews/actions";
 import { unshownEmailWarning } from "@/lib/email/delivery-warning";
 
-import { checkAvailability } from "@/lib/gcal/availability";
+import { availabilityQuery } from "@/features/interviews/availability-check";
+import { useInterviewAvailability } from "@/features/interviews/use-interview-availability";
 import { buildCalBookingLink } from "@/lib/cal/link";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
@@ -48,8 +49,6 @@ import { TimeSelect } from "@/components/ui/time-select";
 import {
   getBrowserTimeZone,
   INTERVIEW_TYPE_OPTIONS,
-  NonexistentLocalTimeError,
-  parseScheduledAt,
 } from "@/features/interviews/shared";
 
 export type {
@@ -121,8 +120,6 @@ export function ScheduleDialog({
   const [candidateMessage, setCandidateMessage] = useState("");
   const [sendEmail, setSendEmail] = useState(Boolean(candidateEmail.trim()));
   const [isPending, startTransition] = useTransition();
-  const [availabilityWarning, setAvailabilityWarning] = useState<string | null>(null);
-  const [checkingAvailability, setCheckingAvailability] = useState(false);
 
   const hasApplication = applications.length > 0;
   const selectedApplication = applications.find(
@@ -140,61 +137,48 @@ export function ScheduleDialog({
 
   const calLinkAvailable = cal.enabled && Boolean(cal.bookingUrl);
 
-  async function checkTimeAvailability(
-    newDate: string,
-    newTime: string,
-    duration: string,
-    interviewer?: string,
-    panel: string[] = panelIds,
-  ) {
-    if (!newDate || !newTime) {
-      setAvailabilityWarning(null);
-      return;
+  const availability = useInterviewAvailability(
+    open
+      ? availabilityQuery({
+          date,
+          time,
+          durationMins: Number(durationMins),
+          interviewerId,
+          panelIds,
+          candidateId,
+        })
+      : null,
+  );
+
+  function availabilityWarning(): string | null {
+    if (availability.status === "invalidTime") return availability.message;
+    if (availability.status === "unavailable") return t("availabilityNotChecked");
+    if (availability.status !== "checked") return null;
+    const { result } = availability;
+    const calendarUnchecked = result.gcalAvailability === "unknown";
+    const calendarCount = result.gcalBusy.length;
+    const interviewCount = result.internalConflicts.length;
+    const unchecked = String(calendarUnchecked);
+    let warning: string | null = null;
+    if (calendarCount > 0 && interviewCount > 0) {
+      warning = t("conflictBoth", { calendarCount, interviewCount, unchecked });
+    } else if (calendarCount > 0) {
+      warning = t("conflictCalendar", { calendarCount, unchecked });
+    } else if (interviewCount > 0) {
+      warning = t("conflictInterviews", { interviewCount, unchecked });
+    } else if (calendarUnchecked) {
+      warning = t("calendarUnchecked");
     }
-    setCheckingAvailability(true);
-    try {
-      const timeZone = getBrowserTimeZone();
-      const start = parseScheduledAt(`${newDate}T${newTime}`, timeZone);
-      const end = new Date(start.getTime() + Number(duration) * 60_000);
-      const result = await checkAvailability({
-        timeMin: start,
-        timeMax: end,
-        interviewerId: interviewer ?? (interviewerId || undefined),
-        interviewerIds: panel.filter(Boolean),
-        candidateId,
+    // The candidate already has an interview then: a double booking.
+    if (result.candidateConflicts.length > 0) {
+      const candidateWarning = t("conflictCandidate", {
+        count: result.candidateConflicts.length,
       });
-      const calendarUnchecked = result.gcalAvailability === "unknown";
-      const calendarCount = result.gcalBusy.length;
-      const interviewCount = result.internalConflicts.length;
-      const unchecked = String(calendarUnchecked);
-      let warning: string | null = null;
-      if (calendarCount > 0 && interviewCount > 0) {
-        warning = t("conflictBoth", { calendarCount, interviewCount, unchecked });
-      } else if (calendarCount > 0) {
-        warning = t("conflictCalendar", { calendarCount, unchecked });
-      } else if (interviewCount > 0) {
-        warning = t("conflictInterviews", { interviewCount, unchecked });
-      } else if (calendarUnchecked) {
-        warning = t("calendarUnchecked");
-      }
-      // The candidate already has an interview then: a double booking.
-      if (result.candidateConflicts.length > 0) {
-        const candidateWarning = t("conflictCandidate", {
-          count: result.candidateConflicts.length,
-        });
-        warning = warning ? `${warning} ${candidateWarning}` : candidateWarning;
-      }
-      setAvailabilityWarning(warning);
-    } catch (error) {
-      if (error instanceof NonexistentLocalTimeError) {
-        setAvailabilityWarning(error.message);
-        return;
-      }
-      // Silently fail , don't block scheduling on availability check.
-    } finally {
-      setCheckingAvailability(false);
+      warning = warning ? `${warning} ${candidateWarning}` : candidateWarning;
     }
+    return warning;
   }
+  const warning = availabilityWarning();
 
   function copyBookingLink() {
     if (!cal.bookingUrl) return;
@@ -226,7 +210,6 @@ export function ScheduleDialog({
     setNotes("");
     setCandidateMessage("");
     setSendEmail(hasCandidateEmail);
-    setAvailabilityWarning(null);
   }
 
   function submit() {
@@ -358,29 +341,20 @@ export function ScheduleDialog({
                   <DatePicker
                     id="schedule-date"
                     value={date}
-                    onChange={(value) => {
-                      setDate(value);
-                      checkTimeAvailability(value, time, durationMins);
-                    }}
+                    onChange={setDate}
                   />
                 </Field>
                 <Field label={t("time")} htmlFor="schedule-time">
                   <TimeSelect
                     id="schedule-time"
                     value={time}
-                    onChange={(value) => {
-                      setTime(value);
-                      checkTimeAvailability(date, value, durationMins);
-                    }}
+                    onChange={setTime}
                   />
                 </Field>
                 <Field label={t("duration")} htmlFor="schedule-duration">
                   <Select
                     value={durationMins}
-                    onValueChange={(value) => {
-                      setDurationMins(value);
-                      checkTimeAvailability(date, time, value);
-                    }}
+                    onValueChange={setDurationMins}
                   >
                     <SelectTrigger id="schedule-duration" className="w-full">
                       <SelectValue />
@@ -395,36 +369,26 @@ export function ScheduleDialog({
                   </Select>
                 </Field>
               </div>
-              {availabilityWarning ? (
-                <Callout tone="warning">{availabilityWarning}</Callout>
-              ) : null}
-              {checkingAvailability ? (
-                <p className="text-caption text-soft-ink">{t("checkingAvailability")}</p>
-              ) : null}
+              {warning ? <Callout tone="warning">{warning}</Callout> : null}
+              <div role="status">
+                {availability.status === "checking" ? (
+                  <p className="text-caption text-soft-ink">{t("checkingAvailability")}</p>
+                ) : null}
+              </div>
             </FormSection>
 
             <FormSection title={t("sectionPeople")}>
               <InterviewerSelect
                 label={t("interviewer")}
                 value={interviewerId}
-                onChange={(value) => {
-                  setInterviewerId(value);
-                  if (date && time) {
-                    checkTimeAvailability(date, time, durationMins, value);
-                  }
-                }}
+                onChange={setInterviewerId}
                 members={memberOptions}
               />
               <PanelSelect
                 members={memberOptions}
                 leadId={interviewerId}
                 value={panelIds}
-                onChange={(next) => {
-                  setPanelIds(next);
-                  if (date && time) {
-                    checkTimeAvailability(date, time, durationMins, undefined, next);
-                  }
-                }}
+                onChange={setPanelIds}
               />
             </FormSection>
 

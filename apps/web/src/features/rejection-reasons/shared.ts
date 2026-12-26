@@ -1,3 +1,4 @@
+import { MAX_BULK_APPLICATIONS } from "@/features/pipeline/bulk-limits";
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
 
@@ -117,7 +118,7 @@ export type RejectionDecision = z.infer<typeof rejectionDecisionSchema>;
 
 export const rejectApplicationsSchema = rejectionDecisionSchema
   .extend({
-    applicationIds: z.array(z.string().min(1)).min(1).max(100),
+    applicationIds: z.array(z.string().min(1)).min(1).max(MAX_BULK_APPLICATIONS),
   })
   .strict()
   .refine((value) => new Set(value.applicationIds).size === value.applicationIds.length, {

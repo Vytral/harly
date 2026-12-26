@@ -1,9 +1,8 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { and, eq, isNull } from "drizzle-orm";
-import type { Route } from "next";
 
+import { redirectToPortalLogin } from "@/lib/portal-login-redirect";
 import { db, organization, candidates, workspaceSettings } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShellClient } from "@/features/portal/PortalShell";
@@ -18,10 +17,10 @@ function getInitials(first: string, last: string): string {
 export async function PortalShell({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
   const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
-  if (!token) redirect("/portal/login" as Route);
+  if (!token) return redirectToPortalLogin();
 
   const session = await resolvePortalSession(token);
-  if (!session) redirect("/portal/login" as Route);
+  if (!session) return redirectToPortalLogin();
 
   const [org] = await db
     .select({

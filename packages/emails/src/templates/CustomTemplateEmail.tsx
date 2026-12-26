@@ -1,3 +1,8 @@
+import { Fragment } from "react";
+import { Hr, Text } from "react-email";
+
+import { DetailTable } from "./DetailTable";
+import { JoinMeetingButton, meetingUrl } from "./InterviewMeeting";
 import { WorkspaceLayout } from "./WorkspaceLayout";
 import type { SocialLink } from "./HarlyLayout";
 import { emailTranslator } from "../i18n";
@@ -15,7 +20,67 @@ export type CustomTemplateEmailProps = {
   accentColor?: string;
   socialLinks?: SocialLink[];
   hideBranding?: boolean;
+  /**
+   * Interview invitations only. The facts a candidate cannot do without are
+   * added under the template, whatever variables its author used.
+   */
+  interview?: CustomTemplateInterview;
 };
+
+export type CustomTemplateInterview = {
+  /** Date, time and time zone, already formatted for the recipient. */
+  when: string;
+  /** A place, or the http(s) address of the meeting. */
+  location?: string;
+  /** What the team chose to tell the candidate. Plain text; never the internal notes. */
+  candidateMessage?: string;
+};
+
+function InterviewDetails({
+  interview,
+  bodyHtml,
+  companyName,
+  locale,
+}: { interview: CustomTemplateInterview } & Pick<CustomTemplateEmailProps, "bodyHtml" | "companyName" | "locale">) {
+  const t = emailTranslator(locale);
+  const joinUrl = meetingUrl(interview.location);
+  const rows = [
+    { label: t("interviewScheduled.time"), value: interview.when },
+    ...(interview.location && !joinUrl ? [{ label: t("interviewShared.where"), value: interview.location }] : []),
+  ];
+  return (
+    <>
+      <Hr className="border-stroke border-t my-7" />
+      <Text className="text-[14px] leading-[1.5] font-inter text-fg m-0 mb-2.5 font-semibold">
+        {t("interviewShared.details")}
+      </Text>
+      <DetailTable rows={rows} />
+      {joinUrl ? (
+        <JoinMeetingButton
+          url={joinUrl}
+          locale={locale}
+          // The template may already spell the address out; attributes and text both carry & as &amp;.
+          showAddress={!bodyHtml.replace(/&amp;/g, "&").includes(joinUrl)}
+        />
+      ) : null}
+      {interview.candidateMessage ? (
+        <>
+          <Text className="text-[13px] leading-[1.5] font-inter text-fg-3 m-0 mb-1">
+            {t("interviewShared.message", { company: companyName })}
+          </Text>
+          <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">
+            {interview.candidateMessage.split(/\r?\n/).map((line, index) => (
+              <Fragment key={index}>
+                {index > 0 ? <br /> : null}
+                {line}
+              </Fragment>
+            ))}
+          </Text>
+        </>
+      ) : null}
+    </>
+  );
+}
 
 /**
  * Renders a workspace-authored template (from features/email-templates) in
@@ -32,6 +97,7 @@ export function CustomTemplateEmail({
   accentColor,
   socialLinks,
   hideBranding,
+  interview,
 }: CustomTemplateEmailProps) {
   const t = emailTranslator(locale);
   return (
@@ -46,6 +112,9 @@ export function CustomTemplateEmail({
     >
       {/* eslint-disable-next-line react/no-danger -- bodyHtml must be sanitized by the caller (see sanitizeTemplateHtml in apps/web) */}
       <div dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+      {interview ? (
+        <InterviewDetails interview={interview} bodyHtml={bodyHtml} companyName={companyName} locale={locale} />
+      ) : null}
     </WorkspaceLayout>
   );
 }

@@ -13,6 +13,65 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+### Changed
+
+- Automations can no longer reject an applicant, or erase their data, from an evaluation score or recommendation without a person's approval. **Check your workflows before upgrading:** the ones that do this now stop with `SCORE_REJECTION_NEEDS_APPROVAL` until you add an approval step after the score. The starter template that rejected low-scoring juniors now tags them and creates a review task.
+- Data retention also clears an anonymized candidate's cover letter, answers, application snapshot, rejection note, messages, synced mail, portal access and queued copies. Candidates that earlier versions already anonymized are cleaned automatically in the background after the upgrade, also where retention has since been turned off. This cannot be undone.
+- New installations deliver offers through native signing, so candidates can sign in the portal. Existing workspaces keep their current setting. With native signing, offers sent through the API need a signature field placed first.
+- Bulk moves on the pipeline need every selected application to be active. Reactivate rejected or withdrawn ones first; dragging a single card is unchanged.
+- API, MCP and automation moves into an offer stage no longer email the candidate until an offer has been sent.
+- Interview emails have a "Join the meeting" button. The "Download .ics" link is gone; the calendar file is still attached.
+
+### Fixed
+
+- Links in the application form can be typed without `https://`, as the examples show. A link the server would refuse is now listed with the other problems.
+- Bulk applicant assignment now requires an explicit owner choice before saving, so opening the dialog can no longer accidentally remove owners.
+- An import from Workable, Ashby, Lever or JOIN that stops part way reports what was saved, what was already there and how many candidates were not processed. Running it again adds only the missing ones.
+- Imports from Ashby read candidates again and show the reason when Ashby refuses a request.
+- Imports from Workable read full profiles, including skills, and continue past the first page.
+- An import in which no candidate could be read now fails and says why. It used to end as a success with nothing imported.
+- Imports from JOIN keep LinkedIn, GitHub and website links.
+- The Greenhouse import says why it no longer works: Greenhouse removed the API it uses, Harvest v1, on August 31, 2026. Export your candidates from Greenhouse as a CSV file and import that instead.
+- The import drawer locks its fields while an import runs and ignores responses from an import you closed.
+- Resume uploads now track the selected file, the candidate portal honors job-level resume settings, and hosted application confirmations link to the portal when available.
+- Submitting an incomplete application lists everything that is missing next to the button, in the candidate's language, and moves to the first problem. The form used to look as if the button did nothing. A required resume and phone number are now marked with an asterisk.
+- The Google Calendar link in interview emails saves the correct hour in every time zone.
+- Custom interview and offer templates use the candidate's language. Every custom interview invitation now includes the date, time and time zone, the place or meeting link, and your message to the candidate.
+- Interview emails to interviewers use the email language each teammate saved in their account.
+- "Review application" in the new-application email opens that application instead of the candidates list.
+- Default stage names in candidate emails are translated.
+- Saving an email template saves every language you changed, and names any that could not be saved.
+- Save, Discard and "Send me a test" in the email template editor can be reached on a phone. They used to be cut off.
+- Candidate profiles fit a phone screen, so the edge and close button of their dialogs are no longer cut off.
+- The Outlook setup steps list the permissions Harly requests: `Calendars.ReadWrite` and `OnlineMeetings.ReadWrite`.
+- Email settings no longer say that Harly sends from a shared address when no provider is configured.
+- When a rejection email is delayed, the candidate portal waits for it too. It used to show the rejection at once. Undoing the rejection in time puts the application back in its stage. If you cancel the email instead, the portal keeps showing the application as in progress.
+- Rejecting with a delayed email is refused while the candidate has a sent offer: the offer has to be withdrawn at once, which would give the decision away. Reject without a delay, or withdraw the offer first.
+- Applying again to the same job while a delayed rejection waits no longer creates a second application.
+- The cancellation email no longer offers a new interview time when the application is closed.
+- Offer letters and other documents Harly generates or fills in are readable again. Most letters were invisible. Documents generated before this update keep their original file, so withdraw and send again any pending offer whose letter cannot be read. New files are about 1.2 MB larger, because the whole font is included.
+- A delayed rejection no longer cancels the candidate's interviews ahead of its email, which gave the decision away. They are canceled once the candidate has been told, and undoing the rejection before that keeps them. They cannot be edited meanwhile. Interviews that start before the email is due, or within an hour after it, are still canceled at once.
+- Automations start right away when the database server's clock is slightly ahead of the app's. They used to be refused and left for the next scheduler run.
+- Automatic evaluations interrupted by a restart or crash resume instead of staying in progress forever.
+- The candidate portal finds pending offers, documents, signatures and interviews in every open application, nearest deadline first. It only looked at the five newest and could say there was nothing to do.
+- Confirming or asking to move an interview from the portal no longer reports success when the interview was cancelled or moved in the meantime.
+- The portal keeps cancelled interviews in the history and dates each event by when it happened.
+- While a DocuSeal signature is being confirmed, the portal no longer lets the candidate sign again or decline.
+- DocuSeal webhooks are no longer refused with "Invalid signature". The `X-DocuSeal-Secret` header has to be set in DocuSeal's webhook settings.
+- Several copies of the same DocuSeal completion arriving at once no longer return errors.
+- Harly says when a DocuSeal edition cannot create signature requests, and leaves the offer as a draft. Sending offers and documents needs DocuSeal Pro; the open-source image that Harly bundles cannot do it. Native signing does not need DocuSeal.
+- The documentation no longer suggests `http://docuseal:3000` as the DocuSeal address, which Harly refuses. It has to be a public HTTPS address.
+- Candidates who open a portal link while signed out, such as "Review offer" in an email, return to that page after signing in.
+- Pipeline bulk actions say how many applications they accept (100, or 200 for owner changes) before you submit, and let you keep only that many selected. The board and the list offer the same actions for the same selection and explain why one is unavailable.
+- Interview availability is checked again when the panel changes, warns about candidate double bookings when editing, ignores outdated responses, and says when it could not be checked.
+- Slow webhook endpoints no longer hold up the others or push a dispatch run past the scheduler's timeout.
+- A slow, failing or rate-limiting Slack no longer delays or stops outgoing webhooks. Slack requests time out after 10 seconds, and failed messages are retried from the queue.
+- A webhook endpoint that answers with a NUL byte no longer receives the same delivery over and over.
+
+### Security
+
+- Portal sign-in accepts only portal pages as a return address. Passkey sign-in could redirect to another site.
+
 ## [0.6.3] - 2026-12-26
 
 This patch repairs new installations and invite links, which could not create accounts since 0.6.0, and fixes the candidates directory, Inbox, automations, interview reminders and email delivery. Upgrading from 0.6.2 requires no new database migrations.

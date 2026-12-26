@@ -7,7 +7,7 @@ import { JobChrome } from "@/features/career-page/job/JobChrome";
 import { normalizeJobApplicationConfig } from "@/features/jobs/config";
 import { getPublicJobDetail } from "@/features/jobs/data";
 import { resolveCaptchaSiteKey } from "@/lib/captcha";
-import { isPortalEnabled } from "@/lib/portal-auth";
+import { getSinglePortalWorkspace, isPortalEnabled } from "@/lib/portal-auth";
 import { getLocale } from "@/i18n/server";
 
 /**
@@ -31,10 +31,11 @@ export async function PublicApplyPage({
   if (!detail) notFound();
   const { job, workspace, config, compliance } = detail;
   const applicationConfig = normalizeJobApplicationConfig(job.applicationConfig);
-  const [captcha, portalEnabled, locale] = await Promise.all([
+  const [captcha, portalEnabled, locale, portalWorkspace] = await Promise.all([
     resolveCaptchaSiteKey(workspace.id),
     isPortalEnabled(),
     getLocale(),
+    getSinglePortalWorkspace(),
   ]);
 
   return (
@@ -49,6 +50,7 @@ export async function PublicApplyPage({
       <ApplyForm
         jobSlug={job.slug}
         workspaceSlug={workspace.slug}
+        showPortalOnSuccess={portalWorkspace?.id === workspace.id}
         applicationConfig={applicationConfig}
         companyName={workspace.name}
         selfIdForm={

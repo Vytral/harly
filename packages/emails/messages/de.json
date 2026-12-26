@@ -160,7 +160,9 @@
     "format": "Format",
     "where": "Wo",
     "duration": "Dauer",
-    "download": ".ics herunterladen"
+    "join": "Am Meeting teilnehmen",
+    "details": "Details zum Interview",
+    "message": "Nachricht von {company}"
   },
   "signatureInvitation": {
     "subject": "{company} bittet dich, {document} zu unterschreiben",

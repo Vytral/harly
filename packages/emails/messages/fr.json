@@ -160,7 +160,9 @@
     "format": "Format",
     "where": "Lieu",
     "duration": "Durée",
-    "download": "Télécharger le fichier .ics"
+    "join": "Rejoindre la réunion",
+    "details": "Détails de l’entretien",
+    "message": "Message de {company}"
   },
   "signatureInvitation": {
     "subject": "{company} vous demande de signer {document}",

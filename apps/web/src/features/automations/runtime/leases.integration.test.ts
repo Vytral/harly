@@ -1801,8 +1801,8 @@ describe.skipIf(!url)("Postgres graph leases", () => {
       resolvedPort: "true",
     });
   });
-  it("executes the low-score rejection, email, and durable-erasure branch end to end", async () => {
-    const lowScoreGraph: WorkflowGraphV2 = {
+  it("runs the low-score rejection, email, and durable-erasure branch only after a person approves", async () => {
+    const unapprovedGraph: WorkflowGraphV2 = {
       schemaVersion: 2,
       entryNodeId: "trigger",
       nodes: [
@@ -1882,7 +1882,7 @@ describe.skipIf(!url)("Postgres graph leases", () => {
         { id: "e8", source: "manual_review", port: "success", target: "manual_end" },
       ],
     };
-    const runId = await runGraph(lowScoreGraph, {
+    const trigger = {
       application: {
         id: fixtureApplicationId,
         candidateId: fixtureCandidateId,
@@ -1891,7 +1891,7 @@ describe.skipIf(!url)("Postgres graph leases", () => {
       candidate: { id: fixtureCandidateId },
       candidateId: fixtureCandidateId,
       jobId: fixtureJobId,
-    });
+    };
     const actionCalls: string[] = [];
     const adapter: ActionAdapter = {
       async execute(request): Promise<NodeOutcome> {
@@ -1910,7 +1910,7 @@ describe.skipIf(!url)("Postgres graph leases", () => {
               recommendation: "no",
               summary: "Fixture low-score evaluation",
               generatedById: fixtureUserId,
-            });
+            }).onConflictDoNothing();
             return {
               status: "succeeded",
               output: {
@@ -1951,11 +1951,66 @@ describe.skipIf(!url)("Postgres graph leases", () => {
       },
     };
 
-    const result = await runWorkflowV2(runId, {
-      database: client!.db,
-      workerId: "low-score-branch-worker",
-      actionAdapter: adapter,
+    const run = (runId: string) =>
+      runWorkflowV2(runId, {
+        database: client!.db,
+        workerId: "low-score-branch-worker",
+        actionAdapter: adapter,
+      });
+
+    // A definition published before the rule: the rejection is refused, and
+    // neither the email nor the erasure after it runs.
+    const unapprovedRunId = await runGraph(unapprovedGraph, trigger);
+    expect(await run(unapprovedRunId)).toEqual({
+      status: "failed",
+      code: "SCORE_REJECTION_NEEDS_APPROVAL",
     });
+    expect(actionCalls).toEqual(["ai_score"]);
+    actionCalls.length = 0;
+
+    const approvedGraph: WorkflowGraphV2 = {
+      ...unapprovedGraph,
+      nodes: [
+        ...unapprovedGraph.nodes,
+        { id: "approve", type: "approval", eligibleActorIds: [fixtureUserId], rule: "any" },
+      ],
+      edges: [
+        ...unapprovedGraph.edges.map((edge) =>
+          edge.id === "e3" ? { ...edge, target: "approve" } : edge,
+        ),
+        { id: "e9", source: "approve", port: "approved", target: "reject" },
+        { id: "e10", source: "approve", port: "rejected", target: "manual_review" },
+        { id: "e11", source: "approve", port: "expired", target: "manual_review" },
+      ],
+    };
+    const runId = await runGraph(approvedGraph, trigger);
+    expect((await run(runId)).status).toBe("waiting");
+    expect(actionCalls).toEqual(["ai_score"]);
+
+    // Resolve the wait directly, so the run continues with this test's adapter.
+    const [waiting] = await client!.db
+      .select({ id: workflowNodeExecutions.id })
+      .from(workflowNodeExecutions)
+      .where(
+        and(
+          eq(workflowNodeExecutions.runId, runId),
+          eq(workflowNodeExecutions.nodeId, "approve"),
+        ),
+      );
+    const leases = graphRunLeases(client!.db);
+    const lease = await leases.claim(
+      { workspaceId, runId, workerId: "low-score-approver" },
+      { allowWaiting: true },
+    );
+    expect(
+      await graphNodeStore(client!.db).resolveWaiting(lease!, waiting!.id, {
+        status: "succeeded",
+        output: { decision: "approved", actorId: fixtureUserId },
+        port: "approved",
+      }),
+    ).toBeTruthy();
+    await leases.release(lease!, "queued");
+    const result = await run(runId);
 
     // A stopped end node is a terminal business outcome, distinct from a
     // failed worker execution.
@@ -2480,16 +2535,15 @@ describe.skipIf(!url)("Postgres graph leases", () => {
         and(
           eq(activityEvents.workspaceId, workspaceId),
           eq(activityEvents.entityId, fixtureApplicationId),
+          // The stage change to "withdrawn" is recorded in the same transaction.
+          eq(activityEvents.type, "application.withdrawn"),
         ),
       )
       .orderBy(desc(activityEvents.createdAt))
       .limit(1);
-    expect(activity).toMatchObject({ type: "application.status_changed" });
-    expect(activity?.metadata).toMatchObject({
-      fromStatus: "active",
-      toStatus: "withdrawn",
-      source: "workflow",
-    });
+    // The timeline names the outcome; the domain event below carries from/to.
+    expect(activity).toMatchObject({ type: "application.withdrawn" });
+    expect(activity?.metadata).toMatchObject({ status: "withdrawn" });
 
     const [event] = await client!.db
       .select({
@@ -3614,7 +3668,7 @@ describe.skipIf(!url)("Postgres graph leases", () => {
       .from(signatureEvents)
       .where(eq(signatureEvents.eventKey, `native:${envelopeId}:expired`));
     expect(persistedDocument?.signatureStatus).toBe("expired");
-    expect(persistedEnvelope?.status).toBe("voided");
+    expect(persistedEnvelope?.status).toBe("expired");
     expect(persistedRecipient?.status).toBe("expired");
     expect(expiryEvent?.eventType).toBe("envelope_expired");
     // The native expiry transaction may commit before its wake callback runs.

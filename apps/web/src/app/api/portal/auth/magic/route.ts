@@ -5,6 +5,7 @@ import { auditPortalEvent, findActiveCandidateByEmail } from "@/lib/portal-crede
 import { establishPortalSession } from "@/lib/portal-session";
 import { getPortalAuthMethods } from "@/lib/portal-auth-methods";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import { safePortalDestination, withPortalDestination } from "@/lib/portal-destination";
 
 export const runtime = "nodejs";
 
@@ -18,9 +19,16 @@ function redirectTo(path: string, status = 303): NextResponse {
  * confirmation page; the token is consumed by the POST below.
  */
 export async function GET(request: NextRequest) {
-  const token = new URL(request.url).searchParams.get("token");
+  const { searchParams } = new URL(request.url);
+  const token = searchParams.get("token");
   if (!token) return redirectTo("/portal/login?error=missing_token", 302);
-  return redirectTo(`/portal/magic?token=${encodeURIComponent(token)}`, 302);
+  return redirectTo(
+    withPortalDestination(
+      `/portal/magic?token=${encodeURIComponent(token)}`,
+      searchParams.get("next"),
+    ),
+    302,
+  );
 }
 
 export async function POST(request: NextRequest) {
@@ -48,25 +56,30 @@ export async function POST(request: NextRequest) {
   }
 
   let token: string | null = null;
+  let next: unknown = null;
   try {
     const form = await request.formData();
     const value = form.get("token");
     token = typeof value === "string" ? value : null;
+    next = form.get("next");
   } catch {
     token = null;
   }
-  if (!token) return redirectTo("/portal/login?error=missing_token");
+  // Failures keep the destination so a fresh link still leads there.
+  const fail = (error: string) =>
+    redirectTo(withPortalDestination(`/portal/login?error=${error}`, next));
+  if (!token) return fail("missing_token");
 
   const result = await consumeMagicLinkToken(token);
-  if (!result) return redirectTo("/portal/login?error=invalid_token");
+  if (!result) return fail("invalid_token");
 
   const workspaceId = result.workspaceId;
   if (!(await isPortalEnabled(workspaceId))) {
-    return redirectTo("/portal/login?error=no_workspace");
+    return fail("no_workspace");
   }
 
   if (!(await getPortalAuthMethods(workspaceId)).magicLink) {
-    return redirectTo("/portal/login?error=method_disabled");
+    return fail("method_disabled");
   }
 
   // A link is only ever issued to an existing candidate. If the candidate has
@@ -74,10 +87,10 @@ export async function POST(request: NextRequest) {
   let candidateId: string;
   try {
     const candidate = await findActiveCandidateByEmail(workspaceId, result.email);
-    if (!candidate) return redirectTo("/portal/login?error=invalid_token");
+    if (!candidate) return fail("invalid_token");
     candidateId = candidate.id;
   } catch {
-    return redirectTo("/portal/login?error=unavailable");
+    return fail("unavailable");
   }
 
   const ua = request.headers.get("user-agent") ?? undefined;
@@ -90,5 +103,5 @@ export async function POST(request: NextRequest) {
     metadata: { method: "magic_link" },
   });
 
-  return redirectTo("/portal/dashboard");
+  return redirectTo(safePortalDestination(next));
 }

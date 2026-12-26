@@ -28,6 +28,7 @@ export function PortalSecurityCard({
   passkeys,
   recoveryRemaining,
   highlightSetup,
+  continueTo,
 }: {
   hasPassword: boolean;
   passwordEnabled: boolean;
@@ -35,6 +36,8 @@ export function PortalSecurityCard({
   passkeys: PasskeyRow[];
   recoveryRemaining: number;
   highlightSetup: boolean;
+  /** The page a first-time candidate was heading to before this setup step. */
+  continueTo?: string | null;
 }) {
   const t = useTranslations("features.portal.portalSecurityCard");
   const locale = useLocale();
@@ -121,6 +124,14 @@ export function PortalSecurityCard({
       <h2 id="portal-security-heading" className="text-sm font-semibold text-foreground">
         {t("title")}
       </h2>
+
+      {continueTo ? (
+        <p className="text-sm">
+          <a href={continueTo} className="font-medium underline underline-offset-4">
+            {t("continueToPage")}
+          </a>
+        </p>
+      ) : null}
 
       {codes ? (
         <RecoveryCodesPanel codes={codes} onDone={() => setCodes(null)} />

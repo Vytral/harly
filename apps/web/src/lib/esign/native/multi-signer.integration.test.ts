@@ -367,7 +367,7 @@ describe.skipIf(!databaseUrl)("native multi-signer document continuation", () =>
     expect(signedAfterWakeFailure?.signatureStatus).toBe("signed");
     expect(await storage.read(signedAfterWakeFailure!.storageKey)).toBeInstanceOf(Buffer);
     expect(await findDueWorkflowRuns(client!.db)).toEqual(expect.arrayContaining([
-      { id: runId, engineVersion: 2 },
+      expect.objectContaining({ id: runId, engineVersion: 2 }),
     ]));
     resumeSpy.mockRestore();
     expect((await worker.runWorkflowV2(runId, {

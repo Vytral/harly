@@ -90,6 +90,50 @@ describe("docuseal webhook authentication", () => {
   });
 });
 
+describe("webhook as DocuSeal sends it", () => {
+  // DocuSeal 3.3.4 signs "<unix time>.<raw body>" with its own `whsec_` secret,
+  // which Harly never receives, and sends the configured secret header too.
+  const body = JSON.stringify({ event_type: "submission.completed" });
+  const sign = (timestamp: number, key = "whsec_held_by_docuseal_only") =>
+    `${timestamp}.${createHmac("sha256", key).update(`${timestamp}.${body}`).digest("hex")}`;
+  const now = Math.floor(Date.now() / 1000);
+  const check = (signature: string | null, sharedSecret: string | null) =>
+    verifyDocusealWebhookAuth({ rawBody: body, signature, sharedSecret, expectedSecret: "secret" });
+
+  it("is accepted on the secret header", () => {
+    expect(check(sign(now), "secret")).toBe(true);
+  });
+
+  it("is refused without the secret header or with the wrong one", () => {
+    expect(check(sign(now), null)).toBe(false);
+    expect(check(sign(now), "wrong")).toBe(false);
+    expect(check(sign(now, "secret"), null)).toBe(false);
+  });
+
+  // The signature cannot be checked, so it neither proves nor disproves anything.
+  it("does not judge a timestamp it cannot authenticate", () => {
+    expect(check(sign(now - 86_400), "secret")).toBe(true);
+  });
+
+  it("refuses a signature in neither known shape, secret header or not", () => {
+    for (const signature of [
+      "nonsense",
+      "abc.def",
+      `${now}.`,
+      `${now}.${"a".repeat(63)}`,
+      `${now}.${"a".repeat(64)}.extra`,
+      `t=${now},v1=${"a".repeat(64)}`,
+    ]) {
+      expect(check(signature, "secret"), signature).toBe(false);
+    }
+  });
+
+  it("still refuses a wrong body HMAC even with the right secret header", () => {
+    expect(check("0".repeat(64), "secret")).toBe(false);
+    expect(check(`sha256=${"0".repeat(64)}`, "secret")).toBe(false);
+  });
+});
+
 describe("verified DocuSeal terminal events", () => {
   it("only accepts completion after an active provider status check", () => {
     expect(isVerifiedDocusealTerminalEvent("submission.completed", "completed")).toBe(true);

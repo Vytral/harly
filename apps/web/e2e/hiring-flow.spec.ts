@@ -14,29 +14,36 @@ test.describe("candidate-to-hire native signing flow", () => {
 
     // Candidate application is a public browser flow. The candidate portal
     // uses a separate context so recruiter and candidate cookies cannot leak.
-    await page.goto(`/apply/${FIXTURE.jobSlug}`);
-    await page
-      .locator('input[name="firstName"]')
-      .fill(FIXTURE.candidateFirstName);
-    await page
-      .locator('input[name="lastName"]')
-      .fill(FIXTURE.candidateLastName);
-    await page.locator('input[name="email"]').fill(FIXTURE.candidateEmail);
+    async function submitPublicApplication() {
+      await page.goto(`/apply/${FIXTURE.jobSlug}`);
+      await page
+        .locator('input[name="firstName"]')
+        .fill(FIXTURE.candidateFirstName);
+      await page
+        .locator('input[name="lastName"]')
+        .fill(FIXTURE.candidateLastName);
+      await page.locator('input[name="email"]').fill(FIXTURE.candidateEmail);
 
-    const consent = page.locator('input[type="checkbox"]');
-    if (await consent.count()) {
-      await consent.first().check();
+      const consent = page.locator('input[type="checkbox"]');
+      if (await consent.count()) {
+        await consent.first().check();
+      }
+
+      await page
+        .getByRole("button", { name: /submit application/i })
+        .last()
+        .click();
+      await expect(
+        page.getByText(/application (submitted|received|thank)/i).last(),
+      ).toBeVisible({
+        timeout: 30_000,
+      });
+      const portal = page.getByRole("link", { name: "Open the candidate portal" });
+      await expect(portal).toHaveAttribute("href", "/portal/login");
+      await expect(page.getByText(/application received\. the hiring team/i)).toBeVisible();
     }
 
-    await page
-      .getByRole("button", { name: /submit application/i })
-      .last()
-      .click();
-    await expect(
-      page.getByText(/application (submitted|received|thank)/i).last(),
-    ).toBeVisible({
-      timeout: 30_000,
-    });
+    await submitPublicApplication();
     await expect
       .poll(async () => Boolean((await readHiringState()).application), {
         timeout: 30_000,
@@ -51,6 +58,11 @@ test.describe("candidate-to-hire native signing flow", () => {
     expect(candidateId).toBeTruthy();
     expect(state.consent?.granted).toBe(true);
     expect(state.application?.currentStageId).toBe(STAGE_IDS[0]);
+
+    // A duplicate offers the same authenticated handoff and does not expose
+    // whether this email already had an application.
+    await submitPublicApplication();
+    expect((await readHiringState()).application?.id).toBe(applicationId);
 
     // The recruiter authenticates through the real credential login form.
     await page.goto("/login");
@@ -261,9 +273,11 @@ test.describe("candidate-to-hire native signing flow", () => {
     // that one-time link in the browser instead of querying a token directly.
     const candidatePage = await browser.newPage();
     const captureOffset = captureSize();
-    await candidatePage.goto("/portal/login", {
+    // Signed out, following the offer link: sign-in must lead back to the offer.
+    await candidatePage.goto(`/portal/applications/${applicationId}`, {
       waitUntil: "domcontentloaded",
     });
+    await expect(candidatePage).toHaveURL(/\/portal\/login\?next=/);
     const acceptCandidateCookies = candidatePage.getByRole("button", {
       name: "Accept all",
       exact: true,
@@ -291,13 +305,10 @@ test.describe("candidate-to-hire native signing flow", () => {
     await candidatePage
       .getByRole("button", { name: "Sign in", exact: true })
       .click();
-    await expect(candidatePage).toHaveURL(/\/portal\/(?!magic|login)/, {
-      timeout: 30_000,
-    });
-
-    await candidatePage.goto(`/portal/applications/${applicationId}`, {
-      waitUntil: "domcontentloaded",
-    });
+    await expect(candidatePage).toHaveURL(
+      new RegExp(`/portal/applications/${applicationId}$`),
+      { timeout: 30_000 },
+    );
     await expect(
       candidatePage.getByText("You have an offer to sign", { exact: true }),
     ).toBeVisible({
@@ -396,7 +407,7 @@ async function waitForMagicLink(offset: number) {
   // Emails link to the confirmation page; links sent before it existed point at
   // the API route, which redirects to the same page.
   const pattern =
-    /https?:\/\/[^\s"'<>]+\/(?:portal\/magic|api\/portal\/auth\/magic)\?token=([A-Za-z0-9_-]+)/;
+    /https?:\/\/[^\s"'<>]+\/(?:portal\/magic|api\/portal\/auth\/magic)\?token=[A-Za-z0-9_-]+(?:&(?:amp;)?next=[A-Za-z0-9%._-]+)?/;
 
   while (Date.now() < deadline) {
     try {

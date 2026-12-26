@@ -50,7 +50,10 @@ test("the directory reaches every candidate by page and by search", async ({ pag
     await checkbox("Person59").click();
     await expect(checkbox("Person59")).toBeChecked();
     const search = page.getByRole("searchbox", { name: "Search candidates" });
-    await search.press("End");
+    // Not the End key: on macOS, Playwright sends it as a page scroll, which does
+    // not reliably move the caret.
+    await search.focus();
+    await search.evaluate((input: HTMLInputElement) => input.setSelectionRange(input.value.length, input.value.length));
     await search.pressSequentially(" Person59", { delay: 60 });
     await expect(rows).toHaveCount(1);
     await expect(page).not.toHaveURL(/page=/);
@@ -81,5 +84,24 @@ test("the directory reaches every candidate by page and by search", async ({ pag
   } finally {
     await db.delete(candidates).where(inArray(candidates.id, people.map((person) => person.id)));
     await sql.end({ timeout: 1 });
+  }
+});
+
+test("a candidate profile is no wider than a phone", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill(FIXTURE.recruiterEmail);
+  await page.locator("input#password").fill(FIXTURE.recruiterPassword);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(page).toHaveURL(/\/dashboard(?:\/|$)/);
+
+  // Anything wider than the screen pushes dialogs, and their close button, off it.
+  for (const [width, tab] of [[390, "profile"], [320, "activity"]] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`/dashboard/candidates/${FIXTURE.builderCandidateId}?tab=${tab}`);
+    await expect(page.getByRole("tab", { selected: true })).toBeVisible();
+    await expect
+      .poll(() => page.locator("main").first().evaluate((main) => main.scrollWidth - main.clientWidth), { message: `${width}px ${tab}` })
+      .toBeLessThanOrEqual(0);
   }
 });

@@ -8,6 +8,8 @@ import { toast } from "@/lib/notification-island/toast";
 import { HoneypotField } from "@/components/HoneypotField";
 import { HONEYPOT_FIELD } from "@/lib/honeypot";
 import { cn } from "@/lib/utils";
+import { startResumeSelection } from "@/features/applications/resume-selection";
+import type { ApplicationFieldVisibility } from "@/features/jobs/config";
 import { applyToJobAction } from "@/features/portal/actions";
 import {
   maxResumeFileSize,
@@ -32,11 +34,13 @@ type Question = {
 export function JobApplyForm({
   jobId,
   questions,
+  resumeVisibility,
   legalConfigured,
   consentText,
 }: {
   jobId: string;
   questions: Question[];
+  resumeVisibility: ApplicationFieldVisibility;
   /** With legal pages configured the candidate ticks a box; otherwise they see a notice. */
   legalConfigured: boolean;
   /** The workspace's consent text (or the default notice), same as the hosted form. */
@@ -44,10 +48,12 @@ export function JobApplyForm({
 }) {
   const router = useRouter();
   const t = useTranslations("features.portal.JobApplyForm");
+  const tApply = useTranslations("features.applications.applyForm.errors");
   const [isPending, start] = useTransition();
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const resumeSelection = useRef(0);
+  const resumeBusy = useRef(false);
   const [resumeFile, setResumeFile] = useState<File | null>(null);
-  const [resumeUrl, setResumeUrl] = useState<string | null>(null);
   const [resumeKey, setResumeKey] = useState<string | null>(null);
   const [consentGiven, setConsentGiven] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -57,94 +63,88 @@ export function JobApplyForm({
     setAnswers((prev) => ({ ...prev, [key]: value }));
   }
 
-  async function uploadResume(file: File): Promise<{ url: string; key: string } | null> {
-    const validationError = validateResumeFile(file);
-    if (validationError) {
-      toast.error(validationError);
-      return null;
+  async function uploadResume(file: File, contentType: string): Promise<string> {
+    // Get presigned URL
+    const res = await fetch("/api/portal/storage/resume", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        filename: file.name,
+        contentType,
+        contentLength: file.size,
+      }),
+    });
+
+    if (!res.ok) {
+      const data = await res.json();
+      throw new Error(data.error || "Upload failed");
     }
 
-    const contentType = resolveResumeContentType(file);
-    if (!contentType) {
-      toast.error(t("invalidResumeType"));
-      return null;
+    const { uploadUrl, key } = await res.json();
+
+    // Upload file
+    const uploadRes = await fetch(uploadUrl, {
+      method: "PUT",
+      headers: { "Content-Type": contentType },
+      body: file,
+    });
+
+    if (!uploadRes.ok) {
+      throw new Error("Failed to upload file");
     }
 
-    setUploading(true);
-    try {
-      // Get presigned URL
-      const res = await fetch("/api/portal/storage/resume", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          filename: file.name,
-          contentType,
-          contentLength: file.size,
-        }),
-      });
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Upload failed");
-      }
-
-      const { uploadUrl, key } = await res.json();
-
-      // Upload file
-      const uploadRes = await fetch(uploadUrl, {
-        method: "PUT",
-        headers: { "Content-Type": contentType },
-        body: file,
-      });
-
-      if (!uploadRes.ok) {
-        throw new Error("Failed to upload file");
-      }
-
-      // Return the public URL
-      return { url: `/uploads/${key}`, key };
-    } catch (err) {
-      console.error("Resume upload error:", err);
-      toast.error(t("uploadFailed"));
-      return null;
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  function validateResumeFile(file: File): string | null {
-    if (!resolveResumeContentType(file)) {
-      return t("invalidResumeType");
-    }
-    if (file.size > maxResumeFileSize) {
-      return t("resumeTooLarge");
-    }
-    return null;
+    return key;
   }
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    if (!file) return;
+    e.target.value = "";
+    if (!file || isPending || resumeVisibility === "disabled") return;
 
+    const contentType = resolveResumeContentType(file);
+    if (!contentType || file.size > maxResumeFileSize) {
+      toast.error(t(contentType ? "resumeTooLarge" : "invalidResumeType"));
+      return;
+    }
+
+    const isCurrent = startResumeSelection(resumeSelection);
     setResumeFile(file);
-    const uploaded = await uploadResume(file);
-    if (uploaded) {
-      setResumeUrl(uploaded.url);
-      setResumeKey(uploaded.key);
-    } else {
+    setResumeKey(null);
+    resumeBusy.current = true;
+    setUploading(true);
+    try {
+      const key = await uploadResume(file, contentType);
+      if (isCurrent()) setResumeKey(key);
+    } catch (err) {
+      if (!isCurrent()) return;
+      console.error("Resume upload error:", err);
+      toast.error(t("uploadFailed"));
       setResumeFile(null);
+    } finally {
+      if (isCurrent()) {
+        resumeBusy.current = false;
+        setUploading(false);
+      }
     }
   }
 
   function submit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (isPending || resumeBusy.current) return;
+    if (resumeVisibility === "required" && !resumeKey) {
+      toast.error(tApply("resumeRequired"));
+      return;
+    }
     const honeypot = new FormData(e.currentTarget).get(HONEYPOT_FIELD);
     start(async () => {
       const result = await applyToJobAction({
         jobId,
         honeypot: typeof honeypot === "string" ? honeypot : undefined,
         answers,
-        resumeKey: resumeKey ?? undefined,
+        resumeKey: resumeVisibility === "disabled" ? undefined : resumeKey ?? undefined,
+        resumeFileName: resumeKey ? resumeFile?.name : undefined,
+        resumeFileType: resumeKey && resumeFile ? resolveResumeContentType(resumeFile) ?? undefined : undefined,
+        resumeFileSize: resumeKey ? resumeFile?.size : undefined,
         consentGiven,
       });
       if (!result.ok) {
@@ -159,9 +159,9 @@ export function JobApplyForm({
   return (
     <form onSubmit={submit} className="space-y-6">
       <HoneypotField />
-      {/* Resume upload */}
+      {resumeVisibility !== "disabled" ? (
       <div className="rounded-xl border border-border bg-card p-5">
-        <h2 className="mb-2 text-sm font-semibold text-foreground">{t("resumeHeading")}</h2>
+        <h2 className="mb-2 text-sm font-semibold text-foreground">{t("resumeHeading")}{resumeVisibility === "required" ? <span className="ml-1 text-destructive">*</span> : null}</h2>
         <p className="mb-4 text-xs text-muted-foreground">
           {t("resumeHint")}
         </p>
@@ -188,16 +188,19 @@ export function JobApplyForm({
             {uploading && (
               <div className="size-4 animate-spin rounded-full border-2 border-muted-foreground border-t-transparent" />
             )}
-            {resumeUrl && !uploading && (
+            {resumeKey && !uploading && (
               <svg className="size-5 text-success-olive" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
               </svg>
             )}
             <button
               type="button"
+              disabled={isPending}
               onClick={() => {
+                startResumeSelection(resumeSelection);
+                resumeBusy.current = false;
+                setUploading(false);
                 setResumeFile(null);
-                setResumeUrl(null);
                 setResumeKey(null);
                 if (fileInputRef.current) fileInputRef.current.value = "";
               }}
@@ -209,6 +212,7 @@ export function JobApplyForm({
         ) : (
           <button
             type="button"
+            disabled={isPending}
             onClick={() => fileInputRef.current?.click()}
             className={cn(
               "flex w-full items-center justify-center gap-2 rounded-lg border border-dashed border-border",
@@ -223,6 +227,7 @@ export function JobApplyForm({
           </button>
         )}
       </div>
+      ) : null}
 
       {/* Questions */}
       {questions.length > 0 && (

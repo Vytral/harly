@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 
 import { ResetPasswordForm } from "@/features/portal/PortalCodeForms";
 import { getSinglePortalWorkspace } from "@/lib/portal-auth";
+import { portalDestination } from "@/lib/portal-destination";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,7 +19,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PortalCodePage({
   searchParams,
 }: {
-  searchParams: Promise<{ code?: string | string[] }>;
+  searchParams: Promise<{ code?: string | string[]; next?: string | string[] }>;
 }) {
   const t = await getTranslations("pages.portalReset.page");
   const params = await searchParams;
@@ -33,7 +34,7 @@ export default async function PortalCodePage({
           <p className="mt-1.5 text-sm text-muted-foreground">{t("linkWorksOnce")}</p>
         </div>
         {workspace ? (
-          <ResetPasswordForm code={code} />
+          <ResetPasswordForm code={code} next={portalDestination(params.next) ?? undefined} />
         ) : (
           <p role="alert" className="text-sm text-muted-foreground">
             {t("unavailable")}

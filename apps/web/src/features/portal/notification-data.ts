@@ -7,6 +7,7 @@ import { candidatePortalNotifications, candidates, db } from "@harly/db";
 import { getLocale, getTranslations } from "@/i18n/server";
 
 import { localizePortalNotification } from "./notification-copy";
+import { portalNotificationIsVisible } from "./rejection-visibility";
 
 export type CandidatePortalNotificationItem = {
   id: string;
@@ -47,6 +48,7 @@ export async function listCandidatePortalNotifications(input: {
       and(
         eq(candidatePortalNotifications.workspaceId, input.workspaceId),
         eq(candidatePortalNotifications.candidateId, input.candidateId),
+        portalNotificationIsVisible(),
       ),
     )
     .orderBy(desc(candidatePortalNotifications.createdAt))
@@ -84,6 +86,7 @@ export async function getCandidatePortalUnreadNotificationCount(input: {
       and(
         eq(candidatePortalNotifications.workspaceId, input.workspaceId),
         eq(candidatePortalNotifications.candidateId, input.candidateId),
+        portalNotificationIsVisible(),
         isNull(candidatePortalNotifications.readAt),
       ),
     )

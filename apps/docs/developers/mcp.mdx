@@ -74,10 +74,12 @@ an application (`active`): it emails the stage update, and defaults to false.
 
 `applications_move_stage` and `applications_bulk_move` email the candidate the
 stage update when the move is forward and the destination stage has candidate
-updates on, the same rule as the REST API. They have no option to turn it off,
-so tell the user before moving someone into such a stage. Moves made in the
-Harly dashboard (and by Harly's built-in assistant) are quiet unless the person
-chooses to email the candidate.
+updates on, the same rule as the REST API. A move into an offer stage emails
+nobody until an offer has been sent for that application (for a bulk move, for
+every one of them). They have no option to turn it off, so tell the user before
+moving someone into such a stage. Moves made in the Harly dashboard (and by
+Harly's built-in assistant) are quiet unless the person chooses to email the
+candidate.
 
 Hiring follows the pipeline. `applications_set_status` with `hired` needs an
 accepted offer on each application; without one it fails unless you pass

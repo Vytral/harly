@@ -42,6 +42,7 @@ import {
 } from "@/lib/portal-password";
 import { currentOriginHash, passesPortalRateLimit } from "@/lib/portal-rate-limit";
 import { establishPortalSession } from "@/lib/portal-session";
+import { safePortalDestination, withPortalDestination } from "@/lib/portal-destination";
 import { getWorkspaceEmailSender } from "@/lib/email";
 import { createLogger } from "@/lib/logger";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
@@ -200,12 +201,7 @@ export async function loginPortalPasswordAction(
     action: "portal.login",
     metadata: { method: "password" },
   });
-  return { ok: true, redirectTo: safeNext(parsed.data.next) };
-}
-
-function safeNext(next: string | undefined): string {
-  if (next && next.startsWith("/portal") && !next.startsWith("//")) return next;
-  return "/portal/dashboard";
+  return { ok: true, redirectTo: safePortalDestination(parsed.data.next) };
 }
 
 // ---------------------------------------------------------------------------
@@ -216,6 +212,7 @@ const recoverSchema = z.object({
   email: emailSchema,
   recoveryCode: z.string().trim().min(8).max(64),
   newPassword: z.string().max(256),
+  next: z.string().optional(),
 });
 
 export async function recoverPortalPasswordAction(
@@ -268,7 +265,7 @@ export async function recoverPortalPasswordAction(
   const remaining = await countRecoveryCodes(candidate.id);
   return {
     ok: true,
-    redirectTo: "/portal/dashboard",
+    redirectTo: safePortalDestination(parsed.data.next),
     message: remaining <= 2 ? t("passwordUpdatedLowCodes") : t("passwordUpdated"),
   };
 }
@@ -279,6 +276,7 @@ export async function recoverPortalPasswordAction(
 
 export async function redeemPortalAccessCodeAction(input: {
   code: string;
+  next?: string;
 }): Promise<PortalAuthResult> {
   const t = await getTranslations("server.portal.auth");
   const invalid = t("accessCodeInvalid");
@@ -311,13 +309,17 @@ export async function redeemPortalAccessCodeAction(input: {
     : true;
   return {
     ok: true,
-    redirectTo: hasPassword ? "/portal/dashboard" : "/portal/profile?setup=password",
+    // First-time password setup happens on the profile, which then links on.
+    redirectTo: hasPassword
+      ? safePortalDestination(input.next)
+      : withPortalDestination("/portal/profile?setup=password", input.next),
   };
 }
 
 export async function resetPortalPasswordAction(input: {
   code: string;
   newPassword: string;
+  next?: string;
 }): Promise<PortalAuthResult> {
   const t = await getTranslations("server.portal.auth");
   const invalid = t("resetLinkInvalid");
@@ -355,12 +357,13 @@ export async function resetPortalPasswordAction(input: {
     metadata: { via: "reset_link" },
     severity: "warning",
   });
-  return { ok: true, redirectTo: "/portal/dashboard" };
+  return { ok: true, redirectTo: safePortalDestination(input.next) };
 }
 
 /** Email reset link. Always answers the same way so it cannot probe accounts. */
 export async function requestPortalPasswordResetEmailAction(input: {
   email: string;
+  next?: string;
 }): Promise<PortalAuthResult> {
   const t = await getTranslations("server.portal.auth");
   const done: PortalAuthResult = {
@@ -400,7 +403,10 @@ export async function requestPortalPasswordResetEmailAction(input: {
       workspaceId: workspace.id,
       kind: "reset",
     });
-    const url = `${getHarlyPublicOrigin()}/portal/reset?code=${encodeURIComponent(code)}`;
+    const url = withPortalDestination(
+      `${getHarlyPublicOrigin()}/portal/reset?code=${encodeURIComponent(code)}`,
+      input.next,
+    );
     await sender.send({
       to: candidate.email,
       subject: portalPasswordResetSubject(candidate.preferredEmailLocale),

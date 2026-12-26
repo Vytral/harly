@@ -50,11 +50,10 @@ suggestion a human reviews and owns.
 
 <Warning>
   AI output is advisory and the chat assistant never silently applies a
-  workflow. A workspace owner can explicitly authorize a reviewed automation
-  with a rule such as `ai.score < 50`, including a rejection email or a
-  candidate-data erasure step. A person owns the rule and its policy; the
-  workflow runtime enforces permissions, durable effects, retries, and legal
-  holds.
+  workflow. An automation can branch on a rule such as `ai.score < 50`, but it
+  can only reject the applicant or erase their data after a person approves it
+  in an approval step. The workflow runtime enforces this, along with
+  permissions, durable effects, retries, and legal holds.
 </Warning>
 
 ## What AI can do
@@ -237,9 +236,9 @@ templates, and other workspace resources, preserve branches, delays, waits,
 and approval outcomes, then simulate the proposal before anything is applied.
 The proposal shows a graph diff and branch-coverage report and uses a
 revision/content-hash check when the owner applies it. For example, an owner
-can ask for `application.created` → `ai_score` → `ai.score < 50` → reject,
-send a specific email, and queue durable candidate-data erasure, with an
-alternative manual-review branch for scores of 50 or more.
+can ask for `application.created` → `ai_score` → `ai.score < 50` → approval by a
+recruiter → reject, send a specific email, and queue durable candidate-data
+erasure, with an alternative branch for scores of 50 or more.
 
 The complete tool, permission, integration, and simulation contract is
 published in the generated [automation capability matrix](/product/automation-capability-matrix.generated).

@@ -12,6 +12,11 @@ browser redirect alone.
 
 Use Harly Sign when candidates should sign inside Harly's candidate portal.
 
+New installations start with **Native (built-in)** selected. A workspace
+created before this default keeps the channel it already uses, which is
+**Email** unless someone changed it. With **Email**, candidates can read and
+decline an offer in the portal, but cannot sign it there.
+
 <Steps>
   <Step title="Choose the offer delivery channel">
     Open **Settings → Integrations → Harly Sign**. Under **Offer signature
@@ -80,11 +85,21 @@ Use DocuSeal when you want a separate hosted or self-hosted signing service.
 Configure the Harly workspace connection in **Settings → Integrations →
 DocuSeal**.
 
+<Warning>
+  Sending an offer or a document from Harly needs **DocuSeal Pro**. Harly creates
+  each signature request from a PDF or HTML file, and the open-source DocuSeal
+  image (including the `docuseal` service in `compose.yaml`) does not offer
+  that. With it the connection test still passes, but sending fails, and the
+  offer or document stays unsent. Without Pro, use Harly Sign.
+</Warning>
+
 <Steps>
   <Step title="Connect the instance">
     Enter the DocuSeal base URL and API token in the integration card. The URL
     must use HTTPS and must not include `/api`, credentials, a query string, or
-    a fragment. Harly encrypts the API token at rest.
+    a fragment. Its host name must resolve to a public address: Harly refuses
+    `localhost`, private network addresses and Docker service names such as
+    `http://docuseal:3000`. Harly encrypts the API token at rest.
   </Step>
   <Step title="Enable the provider">
     Enable DocuSeal and save. Harly generates a per-workspace webhook secret.
@@ -99,8 +114,10 @@ DocuSeal**.
     https://harly.example.com/api/integrations/docuseal/webhook?ws=<workspace-id>
     ```
 
-    Send the per-workspace secret in `X-DocuSeal-Secret` or the supported HMAC
-    signature header.
+    In the DocuSeal webhook settings, add the per-workspace secret as a header:
+    name `X-DocuSeal-Secret`, value the secret shown in Harly. This header is
+    required. DocuSeal also signs each request with its own signing secret,
+    which Harly does not store or check.
   </Step>
   <Step title="Test a signing request">
     Send a test offer and confirm the submission appears in DocuSeal. Harly

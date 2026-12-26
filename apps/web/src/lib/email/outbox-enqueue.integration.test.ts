@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 
-import { candidates, db, emailOutbox, offers } from "@harly/db";
+import { candidates, db, emailOutbox, offers, user } from "@harly/db";
 
 import {
   createPipelineFixture,
@@ -9,6 +9,7 @@ import {
   type PipelineFixture,
 } from "@/test-support/pipeline-fixture";
 
+import { loadTeamMemberEmailLocale } from "./application-email";
 import { enqueueEmailOutbox } from "./outbox-processor";
 
 async function readRow(id: string) {
@@ -116,6 +117,22 @@ describe.skipIf(!runPipelineIntegration)("email outbox enqueue keys", () => {
     expect((await readRow(interviewId))?.payload).toMatchObject({ recipientLocale: "es" });
     expect((await readRow(withdrawnOfferId))?.payload).toMatchObject({ recipientLocale: "es" });
     expect((await readRow(offerEmailId))?.payload).toMatchObject({ recipientLocale: "es" });
+  });
+
+  it("reads a teammate's own saved language and never snapshots a candidate default for them", async () => {
+    const [member] = await db.select({ email: user.email }).from(user).where(eq(user.id, fx.userId)).limit(1);
+    expect(await loadTeamMemberEmailLocale(member!.email)).toBeNull();
+    await db.update(user).set({ preferredEmailLocale: "pt-BR" }).where(eq(user.id, fx.userId));
+    expect(await loadTeamMemberEmailLocale(` ${member!.email.toUpperCase()} `)).toBe("pt-BR");
+    expect(await loadTeamMemberEmailLocale("nobody@example.test")).toBeNull();
+
+    const id = await enqueueEmailOutbox(
+      fx.workspaceId,
+      "interview.interviewer",
+      { recipientEmail: member!.email },
+      "locale-interviewer-1",
+    );
+    expect((await readRow(id))?.payload).not.toHaveProperty("recipientLocale");
   });
 
   it("resets a terminally failed row when an explicit user send conflicts with it", async () => {

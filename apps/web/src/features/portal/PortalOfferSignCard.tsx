@@ -1,11 +1,16 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
 import { cn } from "@/lib/utils";
-import { createOfferSigningViewAction } from "@/features/portal/actions";
+import {
+  checkOfferSignatureAction,
+  createOfferSigningViewAction,
+} from "@/features/portal/actions";
+import { pollOfferSignature, type SignatureCheck } from "@/features/portal/offer-signature-poll";
 import { PortalOfferDeclineDialog } from "@/features/portal/PortalOfferDeclineDialog";
 import { PortalOfferSignDialog } from "@/features/portal/PortalOfferSignDialog";
 import { formatOfferComp } from "@/features/offers/shared";
@@ -36,12 +41,17 @@ type Props = {
   offer: PortalOffer;
   isExpired: boolean;
   /**
-   * True when the URL carries ?signed=pending — DocuSeal redirected the
-   * candidate back here after the signing ceremony, but the webhook may not
-   * have flipped the offer status yet. Surface a "verifying" state.
+   * True when DocuSeal redirected the candidate back here (?signed=pending) or
+   * we already hold their signature, but the offer is still "sent". Neither
+   * signing nor declining is offered until that is settled.
    */
   signedPending: boolean;
 };
+
+async function checkSignature(applicationId: string): Promise<SignatureCheck> {
+  const result = await checkOfferSignatureAction({ applicationId });
+  return result.ok ? result.state : "unknown";
+}
 
 export function PortalOfferSignCard({
   applicationId,
@@ -54,7 +64,12 @@ export function PortalOfferSignCard({
   const [isPending, start] = useTransition();
   const [nativeSignOpen, setNativeSignOpen] = useState(false);
   const [declineOpen, setDeclineOpen] = useState(false);
+  const router = useRouter();
   const isNative = offer.signing === "native";
+  const [verification, setVerification] = useState<"idle" | "checking" | "stalled">(
+    signedPending && offer.signing === "docuseal" ? "checking" : "idle",
+  );
+  const awaitingProvider = offer.status === "sent" && verification !== "idle";
   const canSign = offer.signing !== "none";
   const comp = formatOfferComp(offer, locale);
   const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: "long" });
@@ -97,6 +112,7 @@ export function PortalOfferSignCard({
       const result = await createOfferSigningViewAction({ applicationId });
       if (!result.ok) {
         toast.error(result.error);
+        if (result.signed) setVerification("checking");
         return;
       }
       // Single-use hosted signing URL — redirect, never persist.
@@ -104,8 +120,35 @@ export function PortalOfferSignCard({
     });
   }
 
+  useEffect(() => {
+    if (verification !== "checking" || offer.status !== "sent") return;
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    void pollOfferSignature({
+      check: () => checkSignature(applicationId),
+      wait: (ms) => new Promise((resolve) => (timer = setTimeout(resolve, ms))),
+      stopped: () => stopped,
+    }).then((outcome) => {
+      if (outcome === "resolved") router.refresh();
+      else if (outcome === "unsigned") setVerification("idle");
+      else if (outcome === "stalled") setVerification("stalled");
+    });
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
+  }, [verification, offer.status, applicationId, router]);
+
+  function checkAgain() {
+    start(async () => {
+      const state = await checkSignature(applicationId).catch(() => "unknown" as const);
+      if (state === "resolved") router.refresh();
+      else if (state === "unsigned") setVerification("idle");
+    });
+  }
+
   // Terminal states: the webhook already flipped the offer. Show confirmation,
-  // no CTA. signedPending is stale here (refresh will clear it).
+  // no CTA.
   if (offer.status === "accepted") {
     return (
       <div className="rounded-2xl border border-pine/30 bg-pine/5 p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
@@ -147,7 +190,8 @@ export function PortalOfferSignCard({
     );
   }
 
-  if (offer.status === "expired" || isExpired) {
+  // A signature made in time still counts when its webhook arrives late.
+  if (offer.status === "expired" || (isExpired && !awaitingProvider)) {
     return (
       <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="flex items-start gap-3">
@@ -182,39 +226,60 @@ export function PortalOfferSignCard({
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setDeclineOpen(true)}
-            disabled={isPending}
-            className="inline-flex items-center justify-center rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {t("declineOffer")}
-          </button>
-          {canSign ? (
+        {!awaitingProvider && (
+          <div className="flex shrink-0 flex-wrap gap-2">
             <button
               type="button"
-              onClick={startSigning}
+              onClick={() => setDeclineOpen(true)}
               disabled={isPending}
-              className={cn(
-                "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5",
-                "text-sm font-semibold text-primary-foreground shadow-sm transition-all",
-                "hover:bg-primary/90 active:scale-[0.98]",
-                "disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
-              )}
+              className="inline-flex items-center justify-center rounded-lg border border-border px-4 py-2.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted/50 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {isPending ? t("preparing") : t("reviewSign")}
+              {t("declineOffer")}
             </button>
-          ) : null}
-        </div>
+            {canSign ? (
+              <button
+                type="button"
+                onClick={startSigning}
+                disabled={isPending}
+                className={cn(
+                  "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5",
+                  "text-sm font-semibold text-primary-foreground shadow-sm transition-all",
+                  "hover:bg-primary/90 active:scale-[0.98]",
+                  "disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
+                )}
+              >
+                {isPending ? t("preparing") : t("reviewSign")}
+              </button>
+            ) : null}
+          </div>
+        )}
       </div>
 
       {termsBlock}
 
-      {signedPending && !isNative && (
-        <div className="mt-4 flex items-center gap-2 rounded-lg border border-pine/20 bg-pine/5 px-3.5 py-2.5 text-sm text-pine-strong">
-          <span className="size-2 shrink-0 animate-pulse rounded-full bg-pine" />
-          {t("verifying")}
+      {awaitingProvider && (
+        <div
+          role="status"
+          className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-pine/20 bg-pine/5 px-3.5 py-2.5 text-sm text-pine-strong"
+        >
+          {verification === "checking" ? (
+            <>
+              <span className="size-2 shrink-0 animate-pulse rounded-full bg-pine" />
+              {t("verifying")}
+            </>
+          ) : (
+            <>
+              <span className="flex-1">{t("stillVerifying")}</span>
+              <button
+                type="button"
+                onClick={checkAgain}
+                disabled={isPending}
+                className="font-semibold underline underline-offset-4 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isPending ? t("checking") : t("checkAgain")}
+              </button>
+            </>
+          )}
         </div>
       )}
 
@@ -229,8 +294,9 @@ export function PortalOfferSignCard({
       <PortalOfferDeclineDialog
         offerId={offer.id}
         offerTitle={offer.title}
-        open={declineOpen}
+        open={declineOpen && !awaitingProvider}
         onOpenChange={setDeclineOpen}
+        onSigned={() => setVerification("checking")}
       />
     </div>
   );

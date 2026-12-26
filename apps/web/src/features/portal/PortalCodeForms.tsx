@@ -59,7 +59,7 @@ export function AccessCodeForm({ initialCode }: { initialCode: string }) {
   );
 }
 
-export function ResetPasswordForm({ code }: { code: string }) {
+export function ResetPasswordForm({ code, next }: { code: string; next?: string }) {
   const router = useRouter();
   const t = useTranslations("features.portal.PortalCodeForms");
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +74,7 @@ export function ResetPasswordForm({ code }: { code: string }) {
     }
     setError(null);
     start(async () => {
-      const r = await resetPortalPasswordAction({ code, newPassword: password });
+      const r = await resetPortalPasswordAction({ code, newPassword: password, next });
       if (!r.ok) return setError(r.error);
       router.push((r.redirectTo ?? "/portal/dashboard") as Route);
     });

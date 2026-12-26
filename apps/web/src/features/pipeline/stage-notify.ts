@@ -21,6 +21,8 @@ import { renderActiveEmailTemplate } from "@/features/email-templates/data";
 import { candidateEmailKind } from "@/features/applications/transitions";
 import { parseStageEmailConfig } from "@/features/pipeline/stage-lifecycle";
 import { sendPipelineEmails } from "@/features/pipeline/emails";
+import { stageLabel } from "@/features/pipeline/stage-label";
+import { translatorFor } from "@/i18n/translator";
 
 /**
  * Why a stage update could not be sent afterwards:
@@ -237,7 +239,10 @@ export async function previewStageUpdateEmail(input: {
   if (!row || !stage) return null;
 
   const locale = resolveEmailLocale(row.preferredEmailLocale);
-  const stageName = candidateFacingStageName(stage);
+  const stageName = stageLabel(
+    candidateFacingStageName(stage),
+    translatorFor(locale, "labels.pipeline.stages"),
+  );
   const custom = await renderActiveEmailTemplate(
     input.workspaceId,
     "stage_change",

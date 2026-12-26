@@ -1,5 +1,4 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import { desc, eq, and, inArray } from "drizzle-orm";
 import type { Route } from "next";
@@ -7,9 +6,11 @@ import { getTranslations } from "next-intl/server";
 import { enumLabels } from "@/lib/enum-labels";
 
 import { applications, db, jobs } from "@harly/db";
+import { redirectToPortalLogin } from "@/lib/portal-login-redirect";
 import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShell } from "@/features/portal/PortalShellServer";
+import { asCandidateSees } from "@/features/portal/rejection-visibility";
 import {
   MapPinIcon,
   CurrencyDollarIcon,
@@ -55,10 +56,10 @@ export default async function PortalJobsPage() {
   const labels = enumLabels(await getTranslations("labels.enums"));
   const cookieStore = await cookies();
   const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
-  if (!token) redirect("/portal/login" as Route);
+  if (!token) return redirectToPortalLogin();
 
   const session = await resolvePortalSession(token);
-  if (!session) redirect("/portal/login" as Route);
+  if (!session) return redirectToPortalLogin();
 
   const openJobs = await db
     .select({
@@ -87,13 +88,20 @@ export default async function PortalJobsPage() {
   const appliedRows =
     openJobs.length > 0
       ? await db
-          .select({ jobId: applications.jobId, id: applications.id })
+          .select({
+            id: applications.id,
+            jobId: applications.jobId,
+            status: applications.status,
+            currentStageId: applications.currentStageId,
+            appliedAt: applications.appliedAt,
+            updatedAt: applications.updatedAt,
+          })
           .from(applications)
           .where(
             and(
               eq(applications.workspaceId, session.workspaceId),
               eq(applications.candidateId, session.candidateId),
-              inArray(applications.status, ["active", "hired"]),
+              inArray(applications.status, ["active", "hired", "rejected"]),
               inArray(
                 applications.jobId,
                 openJobs.map((job) => job.id),
@@ -101,7 +109,11 @@ export default async function PortalJobsPage() {
             ),
           )
       : [];
-  const appliedByJob = new Map(appliedRows.map((row) => [row.jobId, row.id]));
+  const appliedByJob = new Map(
+    (await asCandidateSees(session.workspaceId, appliedRows))
+      .filter((row) => row.status !== "rejected")
+      .map((row) => [row.jobId, row.id]),
+  );
 
   const byDept = openJobs.reduce<Record<string, typeof openJobs>>((acc, job) => {
     const key = job.department ?? OTHER_DEPARTMENT;

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { NextResponse, type NextRequest } from "next/server";
 
+import { cancelInterviewsAfterRejectionNotice } from "@/features/interviews/closed-applications";
 import { retryInterviewSyncForWorkspace } from "@/features/interviews/sync-retry";
 import { claimDueInterviewSyncs } from "@/lib/interviews/sync-ledger";
 import { authorizeCron } from "@/server/cron-auth";
@@ -14,7 +15,8 @@ const CRON_KEY = "interview-sync";
 const BATCH_SIZE = 25;
 
 /**
- * Retry due interview provider mutations. The ledger claims rows before any
+ * Cancel the interviews of delayed rejections the candidate has now heard about,
+ * and retry due interview provider mutations. The ledger claims rows before any
  * external call, so overlapping cron requests cannot send duplicate retries.
  */
 export async function POST(request: NextRequest) {
@@ -23,6 +25,7 @@ export async function POST(request: NextRequest) {
   const run = startCronRun(CRON_KEY);
 
   try {
+    const afterRejection = await cancelInterviewsAfterRejectionNotice();
     const workerId = `interview-sync:${randomUUID()}`;
     const claimed = await claimDueInterviewSyncs({
       workerId,
@@ -46,6 +49,7 @@ export async function POST(request: NextRequest) {
     const failed = results.length - succeeded;
 
     const counters = {
+      afterRejection,
       claimed: claimed.length,
       succeeded,
       failed,

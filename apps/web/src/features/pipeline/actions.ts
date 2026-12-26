@@ -16,6 +16,7 @@ import {
   sendStageUpdateForLastMove,
   type StageUpdatePreview,
 } from "@/features/pipeline/stage-notify";
+import { automaticMoveNotification } from "@/features/pipeline/offer-stage-email";
 import { sessionTransitionActor } from "@/features/pipeline/session-actor";
 import {
   TransitionError,
@@ -25,6 +26,7 @@ import {
   type TransitionResult,
 } from "@/features/applications/transitions";
 import { createLogger } from "@/lib/logger";
+import { MAX_BULK_APPLICATIONS } from "@/features/pipeline/bulk-limits";
 import { ConcurrencyConflictError } from "@/lib/concurrent";
 import type { PipelineApplicationStatus } from "@/features/pipeline/state";
 
@@ -129,15 +131,23 @@ type PipelineActionFailureKey =
   | "decisionRequiredRejected"
   | "decisionRequiredHired"
   | "offerSigningRevocationFailed"
-  | "hireNeedsAcceptedOffer";
+  | "hireNeedsAcceptedOffer"
+  | "delayWithSentOffer"
+  | "tooManyApplications";
 
 /** Failed result with its message translated for the recruiter's locale. */
 async function failure(
   key: PipelineActionFailureKey,
   extra: Pick<PipelineActionResult, "code" | "decision"> = {},
+  values?: { max: number },
 ): Promise<PipelineActionResult> {
   const t = await getTranslations("server.pipeline.actions");
-  return { success: false, error: t(key), ...extra };
+  return { success: false, error: t(key, values), ...extra };
+}
+
+/** The selection is larger than one atomic bulk action takes. */
+function tooManyApplications(): Promise<PipelineActionResult> {
+  return failure("tooManyApplications", { code: "invalid" }, { max: MAX_BULK_APPLICATIONS });
 }
 
 /** Map a refusal of the transition core to a translated, typed result. */
@@ -169,6 +179,7 @@ async function transitionFailure(
       case "invalidRejectionDetails":
       case "chooseRejectionReason":
       case "emailTemplateUnavailable":
+      case "delayWithSentOffer":
         return failure(error.code, { code: "invalid" });
       case "offerRequired":
         return failure("hireNeedsAcceptedOffer", { code: "offerRequired" });
@@ -196,11 +207,21 @@ async function runTransition(
     if (workspace.id !== input.workspaceId) {
       return failure("workspaceAccessDenied", { code: "permissionDenied" });
     }
+    // The dashboard always states the recruiter's choice; MCP reaches here without one.
+    let transition = input.transition;
+    if (transition.kind === "move" && transition.notifyCandidate === undefined) {
+      const notifyCandidate = await automaticMoveNotification({
+        workspaceId: input.workspaceId,
+        toStageId: transition.toStageId,
+        applicationIds: input.applicationIds,
+      });
+      if (notifyCandidate !== undefined) transition = { ...transition, notifyCandidate };
+    }
     const result: TransitionResult = await transitionApplications({
       workspaceId: input.workspaceId,
       actor: await sessionTransitionActor(),
       applicationIds: input.applicationIds,
-      transition: input.transition,
+      transition,
     });
     revalidatePath("/dashboard/pipeline");
     return { success: true, emailWarning: result.emailWarning };
@@ -249,14 +270,16 @@ export async function moveApplicationStage(
   });
 }
 
-/** Move up to 100 applications of one job to a non-terminal stage, atomically. */
+/** Move up to MAX_BULK_APPLICATIONS applications of one job to a non-terminal stage, atomically. */
 export async function bulkMoveApplications(
   input: BulkMoveApplicationsInput,
 ): Promise<PipelineActionResult> {
+  if (Array.isArray(input.applicationIds) && input.applicationIds.length > MAX_BULK_APPLICATIONS) {
+    return tooManyApplications();
+  }
   if (
     !Array.isArray(input.applicationIds) ||
     input.applicationIds.length === 0 ||
-    input.applicationIds.length > 100 ||
     new Set(input.applicationIds).size !== input.applicationIds.length
   ) {
     return failure("invalidApplicationMove", { code: "invalid" });
@@ -339,18 +362,20 @@ export async function getStageUpdateEmailPreview(input: {
 }
 
 /**
- * Hire, reject, withdraw or reactivate up to 100 applications. Permission is
+ * Hire, reject, withdraw or reactivate up to MAX_BULK_APPLICATIONS applications. Permission is
  * per transition (reject needs candidates:reject, the rest candidates:edit)
  * and per application's job scope; the side effects are the core's.
  */
 export async function updateApplicationStatus(
   input: UpdateApplicationStatusInput,
 ): Promise<PipelineActionResult> {
+  if (Array.isArray(input?.applicationIds) && input.applicationIds.length > MAX_BULK_APPLICATIONS) {
+    return tooManyApplications();
+  }
   if (
     !input ||
     !Array.isArray(input.applicationIds) ||
     input.applicationIds.length === 0 ||
-    input.applicationIds.length > 100 ||
     new Set(input.applicationIds).size !== input.applicationIds.length
   ) {
     return failure("invalidApplicationStatus", { code: "invalid" });
