@@ -11449,9 +11449,9 @@
             "name": "Chat melden bij nieuwe sollicitatie",
             "description": "Plaats elke keer dat een kandidaat solliciteert een bericht in je Slack- of Discord-kanaal."
           },
-          "autoRejectJuniors": {
-            "name": "Ongekwalificeerde sollicitanten automatisch afwijzen",
-            "description": "Wijs een kandidaat af die solliciteert op een juniorvacature met een lage AI-score."
+          "reviewLowMatchJuniors": {
+            "name": "Sollicitanten met een lage match markeren voor beoordeling",
+            "description": "Als iemand met een lage AI-score op een juniorfunctie solliciteert, krijgt die persoon een tag en wordt er een beoordelingstaak aangemaakt."
           },
           "screeningTaskOnStage": {
             "name": "Screeningstaak maken bij faseverandering",
@@ -11516,6 +11516,7 @@
         "toolUnavailable": "De tool {action} versie {version} kan niet worden uitgevoerd.",
         "eraseApprovalRequired": "Het wissen van kandidaatgegevens vereist een goedkeuringsstap op elk pad naar deze actie, of executionMode op automatic zetten wanneer gegevensbewaring in de werkruimte aanstaat.",
         "eraseAutomaticLiteral": "Automatisch wissen vereist dat executionMode op automatic staat.",
+        "scoreRejectionApprovalRequired": "Een automatisering mag een sollicitant niet afwijzen of diens gegevens wissen op basis van een evaluatiescore of aanbeveling zonder goedkeuring van een persoon. Voeg een goedkeuringsstap toe tussen de score en deze actie.",
         "actionUnavailable": "{action} is niet beschikbaar om uit te voeren.",
         "actionIssue": "Actie {index}: {message}",
         "graphInvalid": "De workflowgraaf is ongeldig: {detail}"

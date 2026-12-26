@@ -11449,9 +11449,9 @@
             "name": "Notificar o chat sobre nova candidatura",
             "description": "Publicar no canal do Slack ou do Discord sempre que um candidato se candidatar."
           },
-          "autoRejectJuniors": {
-            "name": "Recusar automaticamente candidatos sem qualificação",
-            "description": "Quando um candidato se candidata a uma vaga júnior com uma pontuação de IA baixa, rejeite-o."
+          "reviewLowMatchJuniors": {
+            "name": "Sinalizar candidaturas de baixa compatibilidade para revisão",
+            "description": "Quando alguém se candidata a uma vaga júnior com pontuação de IA baixa, uma tag é adicionada e uma tarefa de revisão é criada."
           },
           "screeningTaskOnStage": {
             "name": "Criar tarefa de triagem ao mudar de etapa",
@@ -11516,6 +11516,7 @@
         "toolUnavailable": "A ferramenta {action}, versão {version}, não está disponível para execução.",
         "eraseApprovalRequired": "Apagar dados do candidato exige uma etapa de aprovação em todos os caminhos até esta ação, ou executionMode definido como automatic quando a retenção de dados do espaço de trabalho estiver ativa.",
         "eraseAutomaticLiteral": "A exclusão automática exige executionMode definido como automatic.",
+        "scoreRejectionApprovalRequired": "Uma automação não pode reprovar um candidato nem apagar os dados dele com base em uma pontuação ou recomendação de avaliação sem a aprovação de uma pessoa. Adicione uma etapa de aprovação entre a pontuação e esta ação.",
         "actionUnavailable": "{action} não está disponível para execução.",
         "actionIssue": "Ação {index}: {message}",
         "graphInvalid": "O grafo do fluxo não é válido: {detail}"

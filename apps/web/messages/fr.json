@@ -11449,9 +11449,9 @@
             "name": "Notifier le chat à chaque nouvelle candidature",
             "description": "Publier dans votre canal Slack ou Discord à chaque candidature."
           },
-          "autoRejectJuniors": {
-            "name": "Refuser automatiquement les candidatures peu qualifiées",
-            "description": "Quand un candidat postule à un poste junior avec un faible score IA, le refuser."
+          "reviewLowMatchJuniors": {
+            "name": "Signaler les candidatures peu adaptées pour examen",
+            "description": "Quand une personne postule à un poste junior avec un score IA faible, un tag est ajouté et une tâche d’examen est créée."
           },
           "screeningTaskOnStage": {
             "name": "Créer une tâche de présélection au changement d’étape",
@@ -11516,6 +11516,7 @@
         "toolUnavailable": "L’outil {action}, version {version}, n’est pas disponible pour l’exécution.",
         "eraseApprovalRequired": "L’effacement des données du candidat exige une étape d’approbation sur chaque chemin menant à cette action, ou un executionMode automatique lorsque la conservation des données de l’espace de travail est activée.",
         "eraseAutomaticLiteral": "L’effacement automatique exige un executionMode défini sur automatic.",
+        "scoreRejectionApprovalRequired": "Une automatisation ne peut pas refuser un candidat ni effacer ses données sur la base d’un score ou d’une recommandation d’évaluation sans l’approbation d’une personne. Ajoutez une étape d’approbation entre le score et cette action.",
         "actionUnavailable": "{action} n’est pas disponible pour l’exécution.",
         "actionIssue": "Action {index} : {message}",
         "graphInvalid": "Le graphe du workflow n'est pas valide : {detail}"

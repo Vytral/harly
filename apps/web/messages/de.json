@@ -11449,9 +11449,9 @@
             "name": "Chat bei neuer Bewerbung benachrichtigen",
             "description": "Poste in deinem Slack- oder Discord-Kanal, sobald sich ein Kandidat bewirbt."
           },
-          "autoRejectJuniors": {
-            "name": "Unterqualifizierte Bewerber automatisch ablehnen",
-            "description": "Wenn sich ein Kandidat auf eine Junior-Stelle bewirbt und einen niedrigen KI-Score hat, lehne ihn ab."
+          "reviewLowMatchJuniors": {
+            "name": "Bewerbungen mit geringer Übereinstimmung zur Prüfung markieren",
+            "description": "Wenn sich jemand mit niedriger KI-Bewertung auf eine Junior-Stelle bewirbt, wird ein Tag gesetzt und eine Prüfaufgabe erstellt."
           },
           "screeningTaskOnStage": {
             "name": "Screening-Aufgabe bei Phasenwechsel erstellen",
@@ -11516,6 +11516,7 @@
         "toolUnavailable": "Das Tool {action} in Version {version} kann nicht ausgeführt werden.",
         "eraseApprovalRequired": "Das Löschen von Kandidatendaten braucht auf jedem Pfad zu dieser Aktion einen Genehmigungsschritt, oder executionMode muss auf automatic stehen, wenn die Datenaufbewahrung des Arbeitsbereichs aktiv ist.",
         "eraseAutomaticLiteral": "Die automatische Löschung braucht executionMode mit dem Wert automatic.",
+        "scoreRejectionApprovalRequired": "Eine Automatisierung darf Bewerbende nicht ohne Freigabe durch eine Person aufgrund einer Bewertung oder Empfehlung ablehnen oder ihre Daten löschen. Füge zwischen der Bewertung und dieser Aktion einen Freigabeschritt hinzu.",
         "actionUnavailable": "{action} ist zum Ausführen nicht verfügbar.",
         "actionIssue": "Aktion {index}: {message}",
         "graphInvalid": "Der Workflow-Graph ist ungültig: {detail}"

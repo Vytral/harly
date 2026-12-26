@@ -15,6 +15,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- Automations can no longer reject an applicant, or erase their data, from an evaluation score or recommendation without a person's approval. **Check your workflows before upgrading:** the ones that do this now stop with `SCORE_REJECTION_NEEDS_APPROVAL` until you add an approval step after the score. The starter template that rejected low-scoring juniors now tags them and creates a review task.
+- Data retention also clears an anonymized candidate's cover letter, answers, application snapshot, rejection note, messages, synced mail, portal access and queued copies. Candidates that earlier versions already anonymized are cleaned automatically in the background after the upgrade, also where retention has since been turned off. This cannot be undone.
 - API, MCP and automation moves into an offer stage no longer email the candidate until an offer has been sent.
 - Interview emails have a "Join the meeting" button. The "Download .ics" link is gone; the calendar file is still attached.
 
@@ -32,6 +34,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Saving an email template saves every language you changed, and names any that could not be saved.
 - The Outlook setup steps list the permissions Harly requests: `Calendars.ReadWrite` and `OnlineMeetings.ReadWrite`.
 - Email settings no longer say that Harly sends from a shared address when no provider is configured.
+- When a rejection email is delayed, the candidate portal waits for it too. It used to show the rejection at once. Undoing the rejection or cancelling the email in time leaves no trace.
+- Automatic evaluations interrupted by a restart or crash resume instead of staying in progress forever.
 
 ## [0.6.3] - 2026-12-26
 

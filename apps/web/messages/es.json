@@ -11449,9 +11449,9 @@
             "name": "Notificar en Slack al recibir una postulación",
             "description": "Publica en tu canal de Slack o Discord cada vez que un candidato se postule."
           },
-          "autoRejectJuniors": {
-            "name": "Rechazar automáticamente a candidatos poco cualificados",
-            "description": "Cuando un candidato se postula a un puesto junior con una puntuación de IA baja, rechazarlo."
+          "reviewLowMatchJuniors": {
+            "name": "Marcar postulaciones de baja coincidencia para revisión",
+            "description": "Cuando alguien postula a un puesto junior con una puntuación de IA baja, se le añade una etiqueta y se crea una tarea de revisión."
           },
           "screeningTaskOnStage": {
             "name": "Crear tarea de preselección al cambiar de etapa",
@@ -11516,6 +11516,7 @@
         "toolUnavailable": "La herramienta {action} versión {version} no está disponible para ejecutarse.",
         "eraseApprovalRequired": "Borrar los datos del candidato requiere un paso de aprobación en todos los caminos hasta esta acción, o poner executionMode en automatic cuando la retención de datos del espacio de trabajo esté activa.",
         "eraseAutomaticLiteral": "El borrado automático requiere executionMode en automatic.",
+        "scoreRejectionApprovalRequired": "Una automatización no puede rechazar a un candidato ni borrar sus datos por una puntuación o recomendación de evaluación sin la aprobación de una persona. Añade un paso de aprobación entre la puntuación y esta acción.",
         "actionUnavailable": "{action} no está disponible para ejecutarse.",
         "actionIssue": "Acción {index}: {message}",
         "graphInvalid": "El grafo del flujo no es válido: {detail}"
