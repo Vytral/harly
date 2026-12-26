@@ -85,3 +85,31 @@ test.describe("email template languages", () => {
     await expect(body(page)).toHaveText("Hallo zusammen");
   });
 });
+
+test.describe("email template editor on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test("the header actions are on screen and Save template saves", async ({ page }) => {
+    test.setTimeout(120_000);
+    const name = `Phone ${randomUUID().slice(0, 8)}`;
+    await signIn(page);
+
+    await page.goto("/dashboard/templates/new");
+    await page.locator("#template-name").fill(name);
+    await subject(page).fill("Hello");
+    await body(page).fill("Hello there");
+
+    // A click would scroll a clipped header by itself, which a finger cannot.
+    for (const action of [
+      page.getByRole("link", { name: "← Templates" }),
+      page.getByRole("link", { name: "Discard", exact: true }),
+      page.getByRole("button", { name: "Send me a test", exact: true }),
+      saveButton(page),
+    ]) {
+      await expect(action).toBeInViewport({ ratio: 1 });
+    }
+    await saveButton(page).click();
+    await expect(page).toHaveURL(/\/dashboard\/templates$/, { timeout: 30_000 });
+    await expect(page.getByText(name, { exact: true }).first()).toBeVisible();
+  });
+});

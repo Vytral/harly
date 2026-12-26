@@ -15,12 +15,14 @@ export default async function TemplateEditorLoading() {
       <span className="sr-only">{t("label")}</span>
 
       <header className="shrink-0 bg-pure-snow shadow-[var(--shadow-card)]">
-        <div className="grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-5 w-32" />
-          <div className="flex justify-self-end gap-2">
-            <Skeleton className="h-9 w-16 rounded-[var(--radius-btn)]" />
-            <Skeleton className="h-9 w-36 rounded-[var(--radius-btn)]" />
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1 px-4 py-2 sm:px-6 lg:h-16 lg:grid-cols-[1fr_auto_1fr] lg:gap-4 lg:py-0">
+          <div className="flex h-11 items-center lg:h-auto">
+            <Skeleton className="h-4 w-24" />
+          </div>
+          <Skeleton className="h-5 w-32 justify-self-end lg:justify-self-auto" />
+          <div className="col-span-2 grid grid-cols-2 gap-2 sm:flex sm:justify-end lg:col-span-1 lg:justify-self-end">
+            <Skeleton className="h-11 rounded-[var(--radius-btn)] sm:w-16 lg:h-9" />
+            <Skeleton className="h-11 rounded-[var(--radius-btn)] sm:w-36 lg:h-9" />
           </div>
         </div>
       </header>

@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectSeparator, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supportedEmailLocales } from "@harly/config/email-locale";
+import { cn } from "@/lib/utils";
 import {
   createEmailTemplate,
   deleteEmailTemplateVariant,
@@ -46,6 +47,8 @@ import {
 
 const MANUAL: TemplateType[] = ["general", "screening"];
 type TemplateVariable = ReturnType<typeof variablesForType>[number];
+/** Header actions: a 44px touch target that wraps its label on a phone, the regular button from lg. */
+const actionSize = "h-auto min-h-11 text-center whitespace-normal lg:h-9 lg:min-h-0 lg:whitespace-nowrap";
 
 /** The variables a type fills, grouped for the reference panel. */
 function groupVariables(type: TemplateType) {
@@ -238,14 +241,15 @@ export function TemplateEditorPage({ template, workspaceName }: { template: Emai
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-warm-paper">
       <header className="shrink-0 bg-pure-snow shadow-[var(--shadow-card)]">
-        <div className="grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6">
-          <Link href="/dashboard/templates" className="w-fit text-sm font-medium text-soft-ink transition-colors hover:text-near-ink">{t("backToTemplates")}</Link>
-          <h1 className="font-display text-base">{template ? t("editTitle") : t("newTitle")}</h1>
-          <div className="flex justify-self-end gap-2">
-            <Link href="/dashboard/templates" className="inline-flex h-9 items-center rounded-[var(--radius-btn)] px-3 text-sm font-medium text-soft-ink transition hover:bg-soft-kraft hover:text-near-ink">{t("discard")}</Link>
-            {template ? <Button variant="outline" onClick={toggleHistory} disabled={pending}>{t("history")}</Button> : null}
-            <Button variant="outline" onClick={sendTest} disabled={pending || !subject.trim() || !body.trim()}>{t("sendTest")}</Button>
-            <Button onClick={save} disabled={pending || !name.trim() || !subject.trim() || !body.trim()}>{pending ? t("saving") : t("save")}</Button>
+        {/* Below lg the actions take their own rows: translated labels do not fit beside the title. */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-1 px-4 py-2 sm:px-6 lg:h-16 lg:grid-cols-[1fr_auto_1fr] lg:gap-4 lg:py-0">
+          <Link href="/dashboard/templates" className="inline-flex min-h-11 w-fit items-center text-sm font-medium text-soft-ink transition-colors hover:text-near-ink lg:block lg:min-h-0">{t("backToTemplates")}</Link>
+          <h1 className="justify-self-end text-right font-display text-base lg:justify-self-auto lg:text-left">{template ? t("editTitle") : t("newTitle")}</h1>
+          <div className="col-span-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:justify-end lg:col-span-1 lg:flex-nowrap lg:justify-self-end [&>*:last-child:nth-child(odd)]:col-span-2">
+            <Link href="/dashboard/templates" className={cn("inline-flex items-center justify-center rounded-[var(--radius-btn)] px-3 text-sm font-medium text-soft-ink transition hover:bg-soft-kraft hover:text-near-ink", actionSize)}>{t("discard")}</Link>
+            {template ? <Button variant="outline" className={actionSize} onClick={toggleHistory} disabled={pending}>{t("history")}</Button> : null}
+            <Button variant="outline" className={actionSize} onClick={sendTest} disabled={pending || !subject.trim() || !body.trim()}>{t("sendTest")}</Button>
+            <Button className={actionSize} onClick={save} disabled={pending || !name.trim() || !subject.trim() || !body.trim()}>{pending ? t("saving") : t("save")}</Button>
           </div>
         </div>
       </header>
