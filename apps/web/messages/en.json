@@ -5204,6 +5204,9 @@
       },
       "importCandidatesDrawer": {
         "partialImportProgress": "This shows confirmed progress from completed batches. The interrupted batch may not be fully reflected.",
+        "importIncomplete": "Import incomplete.",
+        "notProcessed": "{count, plural, one {# candidate was} other {# candidates were}} not processed. Run the same import again to finish; candidates already saved are not added twice.",
+        "importInterrupted": "The import was interrupted and its result is unknown. Check the pipeline, then run it again.",
         "importCandidates": "Import candidates",
         "description": "Bring candidates into a job from a CSV file or another ATS.",
         "noJobs": "Create a job before importing candidates. Every imported row is added to a job's pipeline.",

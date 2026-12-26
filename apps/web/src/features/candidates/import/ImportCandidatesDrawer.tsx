@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentType } from "react";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Download, FileSpreadsheet, Upload } from "lucide-react";
@@ -27,6 +27,8 @@ import {
   prepareCandidateImport,
   validateCandidateImportMapping,
 } from "@/features/candidates/import/candidate-import";
+import { createImportRuns } from "@/features/candidates/import/import-runs";
+import type { AtsImportResult } from "@/features/candidates/import/batches";
 import {
   AshbyLogo,
   GreenhouseLogo,
@@ -122,6 +124,7 @@ type ImportSummary = {
   alreadyInPipeline: number;
   skipped?: number;
   partialError?: string;
+  notProcessed?: number;
   errors: { row: number; email: string; reason: string }[];
 };
 
@@ -146,9 +149,11 @@ export function ImportCandidatesDrawer({
   const [ashbyApiKey, setAshbyApiKey] = useState("");
   const [leverApiKey, setLeverApiKey] = useState("");
   const [joinApiToken, setJoinApiToken] = useState("");
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setIsPending] = useState(false);
+  const [runs] = useState(() => createImportRuns(setIsPending));
 
   function reset() {
+    runs.cancel();
     setSource(initialSource ?? "csv");
     setFile(null);
     setSummary(null);
@@ -238,126 +243,91 @@ export function ImportCandidatesDrawer({
     return option.label ?? t("sources.csv");
   }
 
+  function startRun<T>(request: () => Promise<T>, onResult: (result: T) => void) {
+    setSummary(null);
+    void runs.start(request, {
+      onResult,
+      onError: () => toast.error(t("importInterrupted")),
+    });
+  }
+
   function importRows() {
     if (!file || !jobId) return;
-    startTransition(async () => {
-      const result = await importCandidatesAction({
-        jobId,
-        rows: rowsToImport,
-      });
+    startRun(
+      () => importCandidatesAction({ jobId, rows: rowsToImport }),
+      (result) => {
+        if (!result.success) {
+          toast.error(result.error);
+          return;
+        }
+        setSummary(result);
+        if (result.imported > 0) {
+          toast.success(t("importedCsv", { count: result.imported }));
+          router.refresh();
+        } else {
+          toast.error(t("noneImported"));
+        }
+      },
+    );
+  }
+
+  function importFromAts(provider: string, request: () => Promise<AtsImportResult>) {
+    startRun(request, (result) => {
       if (!result.success) {
-        toast.error(result.error);
+        if (result.partial) {
+          setSummary({ ...result.partial, partialError: result.error });
+          toast.warning(t("importIncomplete"));
+          router.refresh();
+        } else {
+          toast.error(result.error);
+        }
         return;
       }
       setSummary(result);
-      if (result.imported > 0) {
-        toast.success(t("importedCsv", { count: result.imported }));
-        router.refresh();
-      } else {
-        toast.error(t("noneImported"));
-      }
+      toast.success(
+        t("importedFromSource", { count: result.imported, source: provider }),
+      );
+      router.refresh();
     });
   }
 
   function importGreenhouse() {
     if (!jobId || !greenhouseApiKey.trim()) return;
-    setSummary(null);
-    startTransition(async () => {
-      const result = await importGreenhouseCandidatesAction({
-        jobId,
-        apiKey: greenhouseApiKey,
-      });
-      if (!result.success) {
-        if (result.partial) {
-          setSummary({ ...result.partial, partialError: result.error });
-          router.refresh();
-        }
-        toast.error(result.error);
-        return;
-      }
-      setSummary(result);
-      toast.success(
-        t("importedFromSource", { count: result.imported, source: "Greenhouse" }),
-      );
-      router.refresh();
-    });
+    importFromAts("Greenhouse", () =>
+      importGreenhouseCandidatesAction({ jobId, apiKey: greenhouseApiKey }),
+    );
   }
 
   function importWorkable() {
     if (!jobId || !workableSubdomain.trim() || !workableApiToken.trim()) return;
-    startTransition(async () => {
-      const result = await importWorkableCandidatesAction({
+    importFromAts("Workable", () =>
+      importWorkableCandidatesAction({
         jobId,
         subdomain: workableSubdomain,
         apiToken: workableApiToken,
-      });
-      if (!result.success) {
-        toast.error(result.error);
-        return;
-      }
-      setSummary(result);
-      toast.success(
-        t("importedFromSource", { count: result.imported, source: "Workable" }),
-      );
-      router.refresh();
-    });
+      }),
+    );
   }
 
   function importAshby() {
     if (!jobId || !ashbyApiKey.trim()) return;
-    startTransition(async () => {
-      const result = await importAshbyCandidatesAction({
-        jobId,
-        apiKey: ashbyApiKey,
-      });
-      if (!result.success) {
-        toast.error(result.error);
-        return;
-      }
-      setSummary(result);
-      toast.success(
-        t("importedFromSource", { count: result.imported, source: "Ashby" }),
-      );
-      router.refresh();
-    });
+    importFromAts("Ashby", () =>
+      importAshbyCandidatesAction({ jobId, apiKey: ashbyApiKey }),
+    );
   }
 
   function importLever() {
     if (!jobId || !leverApiKey.trim()) return;
-    startTransition(async () => {
-      const result = await importLeverCandidatesAction({
-        jobId,
-        apiKey: leverApiKey,
-      });
-      if (!result.success) {
-        toast.error(result.error);
-        return;
-      }
-      setSummary(result);
-      toast.success(
-        t("importedFromSource", { count: result.imported, source: "Lever" }),
-      );
-      router.refresh();
-    });
+    importFromAts("Lever", () =>
+      importLeverCandidatesAction({ jobId, apiKey: leverApiKey }),
+    );
   }
 
   function importJoin() {
     if (!jobId || !joinApiToken.trim()) return;
-    startTransition(async () => {
-      const result = await importJoinCandidatesAction({
-        jobId,
-        apiToken: joinApiToken,
-      });
-      if (!result.success) {
-        toast.error(result.error);
-        return;
-      }
-      setSummary(result);
-      toast.success(
-        t("importedFromSource", { count: result.imported, source: "JOIN" }),
-      );
-      router.refresh();
-    });
+    importFromAts("JOIN", () =>
+      importJoinCandidatesAction({ jobId, apiToken: joinApiToken }),
+    );
   }
 
   function downloadTemplate() {
@@ -430,10 +400,10 @@ export function ImportCandidatesDrawer({
             {t("noJobs")}
           </p>
         ) : (
-          <div className="space-y-5">
+          <fieldset disabled={isPending} className="min-w-0 space-y-5">
             <div className="space-y-2">
               <Label htmlFor="import-job">{t("jobLabel")}</Label>
-              <Select value={jobId} onValueChange={setJobId}>
+              <Select value={jobId} onValueChange={setJobId} disabled={isPending}>
                 <SelectTrigger id="import-job" className="w-full">
                   <SelectValue placeholder={t("selectJob")} />
                 </SelectTrigger>
@@ -729,6 +699,7 @@ export function ImportCandidatesDrawer({
                           {field.key === "email" ? " *" : ""}
                         </Label>
                         <Select
+                          disabled={isPending}
                           value={
                             file.mapping[field.key]?.toString() ?? UNMAPPED
                           }
@@ -814,11 +785,20 @@ export function ImportCandidatesDrawer({
             ) : null}
 
             {summary ? (
-              <div className="space-y-3 rounded-lg border bg-muted/30 p-4 text-sm">
+              <div
+                className={cn(
+                  "space-y-3 rounded-lg border bg-muted/30 p-4 text-sm",
+                  summary.partialError && "border-amber-500/50",
+                )}
+              >
                 {summary.partialError ? (
-                  <p role="alert" className="text-destructive">
-                    {t("partialImportProgress")} {summary.partialError}
-                  </p>
+                  <div role="alert" className="space-y-1 text-amber-700 dark:text-amber-400">
+                    <p className="font-medium">
+                      {t("importIncomplete")} {summary.partialError}
+                    </p>
+                    <p>{t("partialImportProgress")}</p>
+                    <p>{t("notProcessed", { count: summary.notProcessed ?? 0 })}</p>
+                  </div>
                 ) : null}
                 <p>
                   {t.rich("importedSummary", {
@@ -861,7 +841,7 @@ export function ImportCandidatesDrawer({
                 ) : null}
               </div>
             ) : null}
-          </div>
+          </fieldset>
         )}
       </DrawerLayout>
     </Sheet>
