@@ -50,7 +50,10 @@ test("the directory reaches every candidate by page and by search", async ({ pag
     await checkbox("Person59").click();
     await expect(checkbox("Person59")).toBeChecked();
     const search = page.getByRole("searchbox", { name: "Search candidates" });
-    await search.press("End");
+    // Not the End key: on macOS, Playwright sends it as a page scroll, which does
+    // not reliably move the caret.
+    await search.focus();
+    await search.evaluate((input: HTMLInputElement) => input.setSelectionRange(input.value.length, input.value.length));
     await search.pressSequentially(" Person59", { delay: 60 });
     await expect(rows).toHaveCount(1);
     await expect(page).not.toHaveURL(/page=/);
