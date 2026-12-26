@@ -10,7 +10,6 @@ import { capExceededMessage, IMPORT_MAX_CANDIDATES } from "./shared";
  */
 const EXACT_MESSAGE_KEYS = new Map<string, string>([
   ["Greenhouse returned an unsafe pagination URL.", "greenhouse.unsafePagination"],
-  ["Greenhouse rejected the API key or its Candidates permission is missing.", "greenhouse.unauthorized"],
   ["Greenhouse request failed.", "greenhouse.requestFailed"],
   ["Enter a valid Greenhouse Harvest API key.", "greenhouse.invalidKey"],
   ["Greenhouse returned an invalid candidate response.", "greenhouse.invalidResponse"],
@@ -33,6 +32,7 @@ const EXACT_MESSAGE_KEYS = new Map<string, string>([
   ["JOIN rejected the API token or it lacks application read access.", "join.unauthorized"],
   ["JOIN request failed.", "join.requestFailed"],
   ["Enter a valid JOIN API token.", "join.invalidToken"],
+  ["JOIN returned an invalid candidate response.", "join.invalidResponse"],
 ]);
 
 type Translate = (key: string, values?: Record<string, string | number>) => string;
@@ -50,6 +50,14 @@ export function translateProviderMessage(message: string, t: Translate): string 
   const greenhouseList = /^Greenhouse could not list candidates \(HTTP (\d+)\)\.$/.exec(message);
   if (greenhouseList) {
     return t("importProviders.greenhouse.listFailed", { status: greenhouseList[1] ?? "" });
+  }
+  const greenhouseRemoved = /^Greenhouse did not accept the request \(HTTP (\d+)\)\. Greenhouse removed Harvest v1,/.exec(message);
+  if (greenhouseRemoved) {
+    return t("importProviders.greenhouse.v1Removed", { status: greenhouseRemoved[1] ?? "" });
+  }
+  const ashbyRejected = /^Ashby rejected the request: (.+)\.$/.exec(message);
+  if (ashbyRejected) {
+    return t("importProviders.ashby.rejected", { reason: ashbyRejected[1] ?? "" });
   }
   const httpFailure = /^(Lever|Ashby|Workable|JOIN) request failed \(HTTP (\d+)\)\.$/.exec(message);
   if (httpFailure) {

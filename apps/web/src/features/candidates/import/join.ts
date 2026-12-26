@@ -47,6 +47,8 @@ type JoinCandidate = {
   github_url?: string | null;
   websiteUrl?: string | null;
   website_url?: string | null;
+  // https://docs.join.com/changelog/v11590-updates
+  professionalLinks?: Array<{ type?: string | null; url?: string | null }> | null;
   tags?: Array<string | { name?: string | null }> | null;
   skills?: string[] | string | null;
   education?: Array<Record<string, unknown>> | null;
@@ -92,11 +94,21 @@ function location(value: JoinCandidate["location"]): string {
   );
 }
 
+function professionalLink(candidate: JoinCandidate, ...types: string[]): string {
+  return firstText(
+    ...types.map(
+      (type) =>
+        candidate.professionalLinks?.find((link) => link.type === type)?.url,
+    ),
+  );
+}
+
 function profileUrl(
   candidate: JoinCandidate,
   kind: "linkedin" | "github",
 ): string {
   return firstText(
+    professionalLink(candidate, kind.toUpperCase()),
     kind === "linkedin" ? candidate.linkedinUrl : candidate.githubUrl,
     kind === "linkedin" ? candidate.linkedin_url : candidate.github_url,
     kind === "linkedin" ? candidate.linkedInUrl : undefined,
@@ -104,7 +116,11 @@ function profileUrl(
 }
 
 function websiteUrl(candidate: JoinCandidate): string {
-  const value = firstText(candidate.websiteUrl, candidate.website_url);
+  const value = firstText(
+    professionalLink(candidate, "PERSONAL_WEBSITE", "PORTFOLIO"),
+    candidate.websiteUrl,
+    candidate.website_url,
+  );
   return value &&
     !value.toLowerCase().includes("linkedin.com") &&
     !value.toLowerCase().includes("github.com")
@@ -227,14 +243,14 @@ export function joinApplicationToImportRow(
   };
 }
 
-function applicationPage(body: unknown): JoinApplication[] {
+function applicationPage(body: unknown): JoinApplication[] | null {
   if (Array.isArray(body)) return body as JoinApplication[];
-  if (typeof body !== "object" || body === null) return [];
+  if (typeof body !== "object" || body === null) return null;
   const record = body as Record<string, unknown>;
   for (const key of ["data", "applications", "items", "results"]) {
     if (Array.isArray(record[key])) return record[key] as JoinApplication[];
   }
-  return [];
+  return null;
 }
 
 async function request(
@@ -283,6 +299,8 @@ export async function fetchJoinCandidateImportRows(
     const url = `${API_ORIGIN}/v2/applications?page=${page}&pageSize=${PAGE_SIZE}`;
     const response = await request(url, token, fetchImpl, acquire, sleepImpl);
     const currentPage = applicationPage(await response.json());
+    if (!currentPage)
+      throw new JoinImportError("JOIN returned an invalid candidate response.");
     if (currentPage.length === 0) break;
     applications.push(...currentPage);
     if (applications.length > IMPORT_MAX_CANDIDATES)

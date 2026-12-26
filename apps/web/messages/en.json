@@ -13636,7 +13636,8 @@
         "importRowFailed": "Could not import this row.",
         "invalidRow": "Invalid row.",
         "jobNotOpen": "This job is not open for applications. Publish it before importing candidates.",
-        "candidateInTrash": "This candidate is in the trash. Restore them first."
+        "candidateInTrash": "This candidate is in the trash. Restore them first.",
+        "noRecordsRead": "Nothing was imported: {count, plural, one {the only {provider} record could not be read. It was} other {none of the # {provider} records could be read. Each was}} missing a first name, last name or email."
       },
       "referrals": {
         "workspaceAccessDenied": "Workspace access denied.",
@@ -13652,11 +13653,11 @@
       "importProviders": {
         "greenhouse": {
           "unsafePagination": "Greenhouse returned an unsafe pagination link.",
-          "unauthorized": "Greenhouse rejected the API key, or its Candidates permission is missing.",
           "requestFailed": "Greenhouse request failed.",
           "invalidKey": "Enter a valid Greenhouse Harvest API key.",
           "invalidResponse": "Greenhouse returned an invalid candidate response.",
-          "listFailed": "Greenhouse could not list candidates (HTTP {status})."
+          "listFailed": "Greenhouse could not list candidates (HTTP {status}).",
+          "v1Removed": "Greenhouse did not accept the request (HTTP {status}). Greenhouse removed Harvest v1, which this import uses, on August 31, 2026, and Harly cannot use its replacement yet. Export your candidates from Greenhouse as a CSV file and import that file instead."
         },
         "lever": {
           "unauthorized": "Lever rejected the API key, or it lacks access to opportunities.",
@@ -13672,7 +13673,8 @@
           "invalidKey": "Enter a valid Ashby API key.",
           "invalidResponse": "Ashby returned an invalid candidate response.",
           "missingCursor": "Ashby returned a page without its next cursor.",
-          "httpFailed": "Ashby request failed (HTTP {status})."
+          "httpFailed": "Ashby request failed (HTTP {status}).",
+          "rejected": "Ashby rejected the request: {reason}."
         },
         "workable": {
           "invalidSubdomain": "Enter the Workable subdomain from your account URL.",
@@ -13687,6 +13689,7 @@
           "unauthorized": "JOIN rejected the API token, or it lacks access to applications.",
           "requestFailed": "JOIN request failed.",
           "invalidToken": "Enter a valid JOIN API token.",
+          "invalidResponse": "JOIN returned an invalid candidate response.",
           "httpFailed": "JOIN request failed (HTTP {status})."
         },
         "capCandidates": "This import exceeds {limit, number} candidates. Contact support to run a staged migration.",

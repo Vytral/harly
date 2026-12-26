@@ -77,4 +77,40 @@ describe("JOIN import", () => {
       headers: { Authorization: "t".repeat(32) },
     });
   });
+
+  // https://docs.join.com/changelog/v11590-updates (candidate.professionalLinks
+  // on GET /v2/applications); link types as listed in
+  // https://docs.join.com/reference/listapplications
+  it("maps the documented professional links", () => {
+    expect(
+      joinApplicationToImportRow(
+        {
+          id: 998877,
+          candidate: {
+            id: 7788,
+            firstName: "Ada",
+            lastName: "Lovelace",
+            email: "ada@example.com",
+            professionalLinks: [
+              { type: "GITHUB", url: "https://github.com/example" },
+              { type: "LINKEDIN", url: "https://www.linkedin.com/in/example" },
+              { type: "PERSONAL_WEBSITE", url: "https://ada.example.com" },
+            ],
+          },
+        },
+        2,
+      )?.values,
+    ).toMatchObject({
+      linkedinUrl: "https://www.linkedin.com/in/example",
+      githubUrl: "https://github.com/example",
+      websiteUrl: "https://ada.example.com",
+    });
+  });
+
+  it("fails on a page it cannot read instead of importing nothing", async () => {
+    const fetcher = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ unexpected: {} })));
+    await expect(fetchJoinCandidateImportRows("t".repeat(32), fetcher)).rejects.toThrow(
+      "JOIN returned an invalid candidate response.",
+    );
+  });
 });
