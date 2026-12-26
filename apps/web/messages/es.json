@@ -1029,6 +1029,9 @@
       "preparing": "Preparando…",
       "reviewSign": "Revisar y firmar",
       "verifying": "Firma enviada. Estamos verificándola con DocuSeal. Esta página se actualizará pronto.",
+      "stillVerifying": "Firma enviada. Seguimos esperando la confirmación de DocuSeal.",
+      "checkAgain": "Comprobar de nuevo",
+      "checking": "Comprobando…",
       "reviewTitle": "Tienes una oferta por revisar",
       "reviewBody": "Revisa las condiciones de tu oferta para <strong>{title}</strong>.",
       "acceptByContact": "Para aceptarla, responde al equipo de contratación. Ellos confirmarán tu oferta de su lado.",
@@ -13750,6 +13753,7 @@
         "offerExpired": "Esta oferta ha caducado y ya no se puede gestionar.",
         "esignUnavailable": "La firma electrónica no está disponible para esta oferta.",
         "esignTemporarilyUnavailable": "La firma electrónica no está disponible temporalmente.",
+        "offerAlreadySigned": "Ya firmaste esta oferta. Estamos confirmando tu firma.",
         "offerNoLongerWaiting": "Esta oferta ya no está pendiente de tu firma."
       },
       "applicationValidation": {
@@ -13845,6 +13849,8 @@
         "invalidDecline": "Elige un motivo para rechazar esta oferta.",
         "offerNotFound": "Oferta no encontrada.",
         "offerNotWaiting": "Esta oferta ya no espera tu respuesta.",
+        "offerAlreadySigned": "Ya firmaste esta oferta, así que no se puede rechazar desde aquí. Contacta al equipo.",
+        "signingStatusUnavailable": "No pudimos comprobar esta oferta con DocuSeal. Inténtalo de nuevo en unos minutos.",
         "offerExpired": "La fecha límite para responder a esta oferta ya pasó. Ponte en contacto con el equipo si aún quieres responder.",
         "declineFailed": "No se pudo rechazar la oferta. Inténtalo de nuevo."
       },

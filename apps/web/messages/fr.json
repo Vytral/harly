@@ -1029,6 +1029,9 @@
       "preparing": "Préparation…",
       "reviewSign": "Consulter et signer",
       "verifying": "Signature envoyée. Vérification auprès de DocuSeal en cours. Cette page sera bientôt actualisée.",
+      "stillVerifying": "Signature envoyée. Nous attendons encore la confirmation de DocuSeal.",
+      "checkAgain": "Vérifier à nouveau",
+      "checking": "Vérification…",
       "reviewTitle": "Vous avez une offre à consulter",
       "reviewBody": "Consultez les conditions de votre offre pour <strong>{title}</strong>.",
       "acceptByContact": "Pour accepter, répondez à l’équipe de recrutement. Elle confirmera votre offre de son côté.",
@@ -13750,6 +13753,7 @@
         "offerExpired": "Cette offre a expiré et n’est plus valide.",
         "esignUnavailable": "La signature électronique n’est pas disponible pour cette offre.",
         "esignTemporarilyUnavailable": "La signature électronique est temporairement indisponible.",
+        "offerAlreadySigned": "Vous avez déjà signé cette offre. Nous confirmons votre signature.",
         "offerNoLongerWaiting": "Cette offre n’attend plus votre signature."
       },
       "applicationValidation": {
@@ -13845,6 +13849,8 @@
         "invalidDecline": "Choisissez une raison pour refuser cette offre.",
         "offerNotFound": "Offre introuvable.",
         "offerNotWaiting": "Cette offre n’attend plus votre réponse.",
+        "offerAlreadySigned": "Vous avez déjà signé cette offre ; elle ne peut plus être refusée ici. Contactez l’équipe.",
+        "signingStatusUnavailable": "Impossible de vérifier cette offre auprès de DocuSeal. Réessayez dans quelques minutes.",
         "offerExpired": "La date limite de réponse à cette offre est dépassée. Contactez l’équipe si vous souhaitez tout de même répondre.",
         "declineFailed": "Impossible de refuser l’offre. Réessayez."
       },

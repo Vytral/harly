@@ -1029,6 +1029,9 @@
       "preparing": "Voorbereiden…",
       "reviewSign": "Bekijken en ondertekenen",
       "verifying": "Handtekening verzonden. We controleren deze bij DocuSeal. Deze pagina wordt binnenkort bijgewerkt.",
+      "stillVerifying": "Handtekening verzonden. We wachten nog op bevestiging van DocuSeal.",
+      "checkAgain": "Opnieuw controleren",
+      "checking": "Controleren…",
       "reviewTitle": "Je hebt een aanbod om te bekijken",
       "reviewBody": "Bekijk de voorwaarden van je aanbod voor <strong>{title}</strong>.",
       "acceptByContact": "Om te accepteren, stuur je een reactie aan het wervingsteam. Zij bevestigen je aanbod aan hun kant.",
@@ -13750,6 +13753,7 @@
         "offerExpired": "Dit aanbod is verlopen en kan niet meer worden gebruikt.",
         "esignUnavailable": "Elektronisch ondertekenen is niet beschikbaar voor dit aanbod.",
         "esignTemporarilyUnavailable": "Elektronisch ondertekenen is tijdelijk niet beschikbaar.",
+        "offerAlreadySigned": "Je hebt dit aanbod al ondertekend. We bevestigen je handtekening.",
         "offerNoLongerWaiting": "Dit aanbod wacht niet langer op je handtekening."
       },
       "applicationValidation": {
@@ -13845,6 +13849,8 @@
         "invalidDecline": "Kies een reden om dit aanbod af te wijzen.",
         "offerNotFound": "Aanbod niet gevonden.",
         "offerNotWaiting": "Dit aanbod wacht niet meer op je antwoord.",
+        "offerAlreadySigned": "Je hebt dit aanbod al ondertekend, dus je kunt het hier niet meer afwijzen. Neem contact op met het team.",
+        "signingStatusUnavailable": "We konden dit aanbod niet bij DocuSeal controleren. Probeer het over een paar minuten opnieuw.",
         "offerExpired": "De reactiedatum van deze aanbieding is verstreken. Neem contact op met het team als je alsnog wilt reageren.",
         "declineFailed": "Het aanbod kon niet worden afgewezen. Probeer het opnieuw."
       },

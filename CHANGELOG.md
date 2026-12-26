@@ -17,13 +17,16 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 - Automations can no longer reject an applicant, or erase their data, from an evaluation score or recommendation without a person's approval. **Check your workflows before upgrading:** the ones that do this now stop with `SCORE_REJECTION_NEEDS_APPROVAL` until you add an approval step after the score. The starter template that rejected low-scoring juniors now tags them and creates a review task.
 - Data retention also clears an anonymized candidate's cover letter, answers, application snapshot, rejection note, messages, synced mail, portal access and queued copies. Candidates that earlier versions already anonymized are cleaned automatically in the background after the upgrade, also where retention has since been turned off. This cannot be undone.
+- New installations deliver offers through native signing, so candidates can sign in the portal. Existing workspaces keep their current setting. With native signing, offers sent through the API need a signature field placed first.
+- Bulk moves on the pipeline need every selected application to be active. Reactivate rejected or withdrawn ones first; dragging a single card is unchanged.
 - API, MCP and automation moves into an offer stage no longer email the candidate until an offer has been sent.
 - Interview emails have a "Join the meeting" button. The "Download .ics" link is gone; the calendar file is still attached.
 
 ### Fixed
 
 - Bulk applicant assignment now requires an explicit owner choice before saving, so opening the dialog can no longer accidentally remove owners.
-- Greenhouse imports preserve completed batch counts and row errors when a later batch fails.
+- An import from Greenhouse, Workable, Ashby, Lever or JOIN that stops part way reports what was saved, what was already there and how many candidates were not processed. Running it again adds only the missing ones.
+- The import drawer locks its fields while an import runs and ignores responses from an import you closed.
 - Resume uploads now track the selected file, the candidate portal honors job-level resume settings, and hosted application confirmations link to the portal when available.
 - Submitting an incomplete application lists everything that is missing next to the button, in the candidate's language, and moves to the first problem. The form used to look as if the button did nothing. A required resume and phone number are now marked with an asterisk.
 - The Google Calendar link in interview emails saves the correct hour in every time zone.
@@ -36,6 +39,18 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Email settings no longer say that Harly sends from a shared address when no provider is configured.
 - When a rejection email is delayed, the candidate portal waits for it too. It used to show the rejection at once. Undoing the rejection or cancelling the email in time leaves no trace.
 - Automatic evaluations interrupted by a restart or crash resume instead of staying in progress forever.
+- The candidate portal finds pending offers, documents, signatures and interviews in every open application, nearest deadline first. It only looked at the five newest and could say there was nothing to do.
+- Confirming or asking to move an interview from the portal no longer reports success when the interview was cancelled or moved in the meantime.
+- The portal keeps cancelled interviews in the history and dates each event by when it happened.
+- While a DocuSeal signature is being confirmed, the portal no longer lets the candidate sign again or decline.
+- Candidates who open a portal link while signed out, such as "Review offer" in an email, return to that page after signing in.
+- Pipeline bulk actions say how many applications they accept (100, or 200 for owner changes) before you submit, and let you keep only that many selected. The board and the list offer the same actions for the same selection and explain why one is unavailable.
+- Interview availability is checked again when the panel changes, warns about candidate double bookings when editing, ignores outdated responses, and says when it could not be checked.
+- Slow webhook endpoints no longer hold up the others or push a dispatch run past the scheduler's timeout.
+
+### Security
+
+- Portal sign-in accepts only portal pages as a return address. Passkey sign-in could redirect to another site.
 
 ## [0.6.3] - 2026-12-26
 

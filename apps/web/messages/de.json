@@ -1029,6 +1029,9 @@
       "preparing": "Wird vorbereitet…",
       "reviewSign": "Prüfen und unterschreiben",
       "verifying": "Unterschrift übermittelt. Sie wird mit DocuSeal überprüft. Diese Seite wird in Kürze aktualisiert.",
+      "stillVerifying": "Unterschrift übermittelt. Wir warten noch auf die Bestätigung von DocuSeal.",
+      "checkAgain": "Erneut prüfen",
+      "checking": "Wird geprüft …",
       "reviewTitle": "Du hast ein Angebot zur Prüfung",
       "reviewBody": "Prüfe die Bedingungen deines Angebots für <strong>{title}</strong>.",
       "acceptByContact": "Antworte zur Annahme dem Einstellungsteam. Es bestätigt dein Angebot auf seiner Seite.",
@@ -13750,6 +13753,7 @@
         "offerExpired": "Dieses Angebot ist abgelaufen und kann nicht mehr bearbeitet werden.",
         "esignUnavailable": "Elektronische Unterschrift ist für dieses Angebot nicht verfügbar.",
         "esignTemporarilyUnavailable": "Elektronische Unterschrift ist vorübergehend nicht verfügbar.",
+        "offerAlreadySigned": "Du hast dieses Angebot bereits unterschrieben. Wir bestätigen gerade deine Unterschrift.",
         "offerNoLongerWaiting": "Dieses Angebot wartet nicht mehr auf deine Unterschrift."
       },
       "applicationValidation": {
@@ -13845,6 +13849,8 @@
         "invalidDecline": "Wähle einen Grund, um dieses Angebot abzulehnen.",
         "offerNotFound": "Angebot nicht gefunden.",
         "offerNotWaiting": "Dieses Angebot wartet nicht mehr auf deine Antwort.",
+        "offerAlreadySigned": "Du hast dieses Angebot bereits unterschrieben und kannst es hier nicht mehr ablehnen. Wende dich an das Team.",
+        "signingStatusUnavailable": "Wir konnten dieses Angebot nicht bei DocuSeal prüfen. Versuch es in einigen Minuten erneut.",
         "offerExpired": "Die Antwortfrist für dieses Angebot ist abgelaufen. Melde dich beim Team, wenn du trotzdem antworten möchtest.",
         "declineFailed": "Das Angebot konnte nicht abgelehnt werden. Versuche es erneut."
       },
