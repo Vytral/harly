@@ -112,10 +112,11 @@ export async function deliverWebhook(
     }), signal);
 
     responseStatus = response.status;
-    responseBody = (await response.text().catch(() => "")).slice(
-      0,
-      RESPONSE_BODY_LIMIT,
-    );
+    // PostgreSQL text cannot hold a NUL. Left in, the outcome would never be
+    // saved and the delivery would be sent again without end.
+    responseBody = (await response.text().catch(() => ""))
+      .replaceAll("\0", "")
+      .slice(0, RESPONSE_BODY_LIMIT);
     ok = response.ok;
   } catch (error) {
     responseBody = (error instanceof Error ? error.message : "Request failed").slice(
@@ -180,6 +181,19 @@ export async function deliverWebhook(
   return status;
 }
 
+/** Each endpoint's oldest delivery, then each one's second, and so on. */
+function inTurns<T extends { endpoint: { id: string } }>(oldestFirst: readonly T[]): T[] {
+  const taken = new Map<string, number>();
+  return oldestFirst
+    .map((row) => {
+      const turn = taken.get(row.endpoint.id) ?? 0;
+      taken.set(row.endpoint.id, turn + 1);
+      return { row, turn };
+    })
+    .sort((a, b) => a.turn - b.turn)
+    .map(({ row }) => row);
+}
+
 /** Hand claims that were never attempted back to the queue. */
 async function releaseClaims(ids: string[], workerId: string) {
   if (ids.length === 0) return;
@@ -204,8 +218,8 @@ async function releaseClaims(ids: string[], workerId: string) {
  * Pick due deliveries (pending or failed-and-ready) and attempt them. Invoked
  * by the cron route. Returns a small summary for observability.
  *
- * Claims take each endpoint's oldest delivery first, then each one's second,
- * and so on, so one backlog cannot fill the batch. Endpoints are served
+ * Claims and sends take each endpoint's oldest delivery first, then each one's
+ * second, and so on, so older backlogs cannot use up the batch or the budget. Endpoints are served
  * concurrently, each one oldest first and one request at a time. A delivery
  * that could not time out within the run's budget is not started; it goes back
  * to the queue without counting an attempt.
@@ -293,7 +307,7 @@ export async function dispatchDueWebhooks(
   let success = 0;
   let failed = 0;
   let firstError: unknown;
-  const queue = [...due];
+  const queue = inTurns(due);
   const busy = new Set<string>();
   const inFlight = new Set<Promise<void>>();
   const canStart = () => Date.now() + requestTimeoutMs <= deadline;

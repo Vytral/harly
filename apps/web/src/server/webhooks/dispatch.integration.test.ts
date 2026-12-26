@@ -152,6 +152,25 @@ describe.skipIf(!runPipelineIntegration)("dispatchDueWebhooks (database)", () =>
     expect((await rows(healthy.ids))[0]).toMatchObject({ status: "success" });
   });
 
+  it("reaches a healthy endpoint behind several slow ones with older backlogs", async () => {
+    const slow = [];
+    for (let index = 0; index < 4; index += 1) slow.push(...(await queue("slow", 4)).ids);
+    const healthy = await queue("healthy", 1);
+
+    await dispatchDueWebhooks(50, [...slow, ...healthy.ids], TIMINGS);
+
+    expect((await rows(healthy.ids))[0]).toMatchObject({ status: "success", attempts: 1 });
+  });
+
+  it("records a reply that contains a NUL byte, so it is not sent again", async () => {
+    const nul = await queue("nul", 1);
+    mocks.safeFetchWebhook.mockImplementation(async () => new Response("o\0k", { status: 200 }));
+
+    await dispatchDueWebhooks(50, nul.ids, TIMINGS);
+
+    expect((await rows(nul.ids))[0]).toMatchObject({ status: "success", attempts: 1, responseBody: "ok" });
+  });
+
   it("releases only the claims it still holds", async () => {
     const slow = await queue("slow", 3);
     const taken = slow.ids[2]!;

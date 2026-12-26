@@ -49,6 +49,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Pipeline bulk actions say how many applications they accept (100, or 200 for owner changes) before you submit, and let you keep only that many selected. The board and the list offer the same actions for the same selection and explain why one is unavailable.
 - Interview availability is checked again when the panel changes, warns about candidate double bookings when editing, ignores outdated responses, and says when it could not be checked.
 - Slow webhook endpoints no longer hold up the others or push a dispatch run past the scheduler's timeout.
+- A webhook endpoint that answers with a NUL byte no longer receives the same delivery over and over.
 
 ### Security
 
