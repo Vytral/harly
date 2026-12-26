@@ -931,7 +931,12 @@
       "documentsBody": "{orgName} benötigt einige Dateien für {jobTitle}. Lade sie hoch, um fortzufahren.",
       "uploadDocuments": "Dokumente hochladen",
       "reviewOfferTitle": "Review your offer: {title}",
-      "offerReviewBody": "{orgName} sent you an offer for {jobTitle}. Read the terms and let the team know your decision."
+      "offerReviewBody": "{orgName} sent you an offer for {jobTitle}. Read the terms and let the team know your decision.",
+      "signDocumentsTitle": "{count, plural, one {# document to sign} other {# documents to sign}}",
+      "signDocumentsBody": "{orgName} needs your signature for {jobTitle}. Read the documents and sign them.",
+      "signDocuments": "Review and sign",
+      "alsoWaiting": "Also waiting for you",
+      "dueBy": "Due {date}"
     },
     "nav": {
       "home": "Startseite",
@@ -1024,6 +1029,9 @@
       "preparing": "Wird vorbereitet…",
       "reviewSign": "Prüfen und unterschreiben",
       "verifying": "Unterschrift übermittelt. Sie wird mit DocuSeal überprüft. Diese Seite wird in Kürze aktualisiert.",
+      "stillVerifying": "Signature submitted. We are still waiting for DocuSeal to confirm it.",
+      "checkAgain": "Check again",
+      "checking": "Checking…",
       "reviewTitle": "You have an offer to review",
       "reviewBody": "Review the terms of your offer for <strong>{title}</strong>.",
       "acceptByContact": "To accept, reply to the hiring team. They will confirm your offer on their side.",
@@ -2568,6 +2576,8 @@
       "availabilityConflicts": "Diese Zeit überschneidet sich mit {conflicts}.{calendarNote}",
       "calendarUnavailable": "Google Kalender konnte nicht geprüft werden.",
       "calendarCouldNotCheck": "Die Verfügbarkeit in Google Kalender konnte für diese Zeit nicht geprüft werden.",
+      "availabilityNotChecked": "Availability could not be checked. You can still save, but this time may already be taken.",
+      "candidateConflicts": "The candidate already has {count, plural, one {# interview} other {# interviews}} at this time.",
       "pickDateTime": "Wähle Datum und Uhrzeit.",
       "updateError": "Konnte nicht aktualisiert werden.",
       "updated": "Vorstellungsgespräch aktualisiert",
@@ -2944,6 +2954,7 @@
         "activityApplied": "Bewerbung eingereicht",
         "activityInterviewCompleted": "{title} abgeschlossen",
         "activityInterviewScheduled": "{title} geplant",
+        "activityInterviewCanceled": "{title} canceled",
         "activityOffer": "Angebot erhalten!",
         "activityRejected": "Bewerbung nicht berücksichtigt",
         "stepOf": "Schritt {step} von {total}",
@@ -2951,6 +2962,7 @@
         "noUpcoming": "Noch nichts geplant. Sobald {company} ein Vorstellungsgespräch bucht, erscheint es hier, mit einem Link zum Beitreten und einer Kalendereinladung mit einem Klick.",
         "noInterviews": "Für diese Bewerbung gibt es keine Vorstellungsgespräche.",
         "earlier": "Früher",
+        "earlierAndCanceled": "Earlier and canceled",
         "detailsHeading": "Details",
         "applied": "Beworben",
         "lastUpdate": "Letzte Aktualisierung",
@@ -3583,6 +3595,9 @@
     "applications": {
       "applyForm": {
         "errors": {
+          "summary": "{count, plural, one {Fix this before submitting:} other {Fix these # things before submitting:}}",
+          "emailInvalid": "Enter a valid email address.",
+          "urlNotHttps": "URL must start with https://",
           "invalidUrl": "Gib eine gültige URL ein.",
           "required": "Dieses Feld ist erforderlich.",
           "addEducation": "Füge mindestens einen Eintrag zur Bildung hinzu.",
@@ -4949,6 +4964,7 @@
         "candidateMessagePlaceholder": "What to prepare, who they will meet…",
         "candidateMessageHint": "Shown in the invitation and the calendar event.",
         "notesHint": "Only your team sees these. They are never sent to the candidate.",
+        "availabilityNotChecked": "Availability could not be checked. You can still schedule, but this time may already be taken.",
         "conflictCandidate": "The candidate already has {count, plural, one {# interview} other {# interviews}} at this time.",
         "sectionWhen": "When",
         "sectionPeople": "Interviewers",
@@ -5191,6 +5207,10 @@
         }
       },
       "importCandidatesDrawer": {
+        "partialImportProgress": "This shows confirmed progress from completed batches. The interrupted batch may not be fully reflected.",
+        "importIncomplete": "Import incomplete.",
+        "notProcessed": "{count, plural, one {# candidate was} other {# candidates were}} not processed. Run the same import again to finish; candidates already saved are not added twice.",
+        "importInterrupted": "The import was interrupted and its result is unknown. Check the pipeline, then run it again.",
         "importCandidates": "Kandidaten importieren",
         "description": "Übernimm Kandidaten aus einer CSV-Datei oder einem anderen ATS in eine Stelle.",
         "noJobs": "Lege eine Stelle an, bevor du Kandidaten importierst. Jede importierte Zeile wird der Pipeline einer Stelle hinzugefügt.",
@@ -5427,6 +5447,7 @@
         "remove": "Remove interviewer"
       },
       "ownership": {
+        "chooseOwner": "Choose an owner",
         "title": "Set owner",
         "description": "Choose who is accountable for {subject}.",
         "ownerLabel": "Owner",
@@ -7168,9 +7189,11 @@
         "removeLanguage": "Remove this language",
         "languageHelpDefault": "The default text is sent to candidates whose language has no version of its own.",
         "languageHelpVariant": "Candidates who read email in {language} receive this version.",
-        "saveLanguage": "Save {language} version",
-        "languageSaved": "{language} version saved.",
-        "languageRemoved": "{language} version removed."
+        "languageRemoved": "{language} version removed.",
+        "saveIncomplete": "Not everything was saved. Your text is still here: fix the problem and save again.",
+        "saveIncompleteFailed": "{language}: {error}",
+        "saveIncompleteSkipped": "{language}: not saved, because the default text has to be saved first.",
+        "saveIncompleteSaved": "Saved: {languages}."
       },
       "templatesManager": {
         "typeLabels": {
@@ -7998,6 +8021,14 @@
       }
     },
     "pipeline": {
+      "bulkSelection": {
+        "overLimit": "Up to {max} applications at a time; {count} are selected.",
+        "limitNotice": "{count} applications are selected. Move, hire, reject and reactivate take up to {max} at a time.",
+        "ownerLimitNotice": "Assigning an owner takes up to {max}.",
+        "keepFirst": "Keep the first {max} selected",
+        "notShown": "{count, plural, one {# not shown on screen} other {# not shown on screen}}",
+        "notReopenable": "Only rejected or withdrawn applications can be reactivated."
+      },
       "CandidateCard": {
         "fitStrong": "Starke Übereinstimmung",
         "fitGood": "Gute Übereinstimmung",
@@ -8492,6 +8523,7 @@
         "saveProfile": "Profil speichern"
       },
       "portalSecurityCard": {
+        "continueToPage": "Continue to the page you were opening",
         "title": "Anmeldung und Sicherheit",
         "setPasswordNudge": "Lege ein Passwort fest, damit du ohne Zugangscode zurückkommen kannst.",
         "passwordsMismatch": "Die Passwörter stimmen nicht überein.",
@@ -9751,7 +9783,7 @@
         "emailEnabled": "E-Mail aktiviert",
         "emailDisabled": "E-Mail deaktiviert",
         "title": "E-Mail-Versand",
-        "description": "Sende Kandidaten- und Recruiter-E-Mails von deiner eigenen Domain über Resend oder SMTP. Ohne das sendet Harly von einer gemeinsamen Adresse.",
+        "description": "Send candidate and recruiter emails from your own domain via Resend or SMTP. Without it, Harly uses the sender set on the server (RESEND_API_KEY). If there is none, no email is sent.",
         "statusConnected": "Verbunden",
         "statusDisabled": "Deaktiviert",
         "statusHarlyDefault": "Harly-Standard",
@@ -9790,7 +9822,7 @@
         "useTls": "TLS verwenden",
         "useTlsDescription": "Für Port 465 aktivieren. Für 587 oder 25 (STARTTLS) ausgeschaltet lassen.",
         "enable": "Aktivieren",
-        "enableDescription": "Ist die Option aus, sendet Harly stattdessen von der gemeinsamen Adresse.",
+        "enableDescription": "When off, Harly uses the sender set on the server. If there is none, no email is sent.",
         "testConnection": "Verbindung testen",
         "sendTestEmail": "Test-E-Mail senden"
       },
@@ -9807,6 +9839,7 @@
         "status": "Status",
         "testing": "Wird getestet…",
         "testConnection": "Verbindung testen",
+        "editionNote": "Sending from Harly needs DocuSeal Pro. With the open-source edition the connection test passes, but sending offers and documents fails.",
         "webhook": "Webhook",
         "webhookInstructions": "Füge in deiner DocuSeal-Instanz unter Einstellungen → Webhooks diesen Endpunkt für die Ereignisse <code>form.completed</code>, <code>form.declined</code> und <code>submission.*</code> hinzu. Die URL enthält nur den Arbeitsbereichs-Selektor.",
         "authHeader": "Authentifizierungs-Header",
@@ -9917,6 +9950,7 @@
         "native": "Nativ (integriert)",
         "docusealNotConnected": "DocuSeal (nicht verbunden)",
         "connectDocuSealFirst": "Verbinde zuerst DocuSeal",
+        "docusealEditionNote": "DocuSeal delivery needs DocuSeal Pro. The open-source edition can't create signature requests from Harly.",
         "approvalTitle": "Offer approval",
         "approvalDescription": "When on, an offer must be approved by someone who can approve offers before it can be sent. Any change to the terms needs a new approval.",
         "approvalOff": "Not required",
@@ -10286,7 +10320,7 @@
           "howTo": "So erhältst du die Zugangsdaten:",
           "step1": "Öffne <link>Azure App Registrations</link> und registriere eine neue App",
           "step2": "Füge unter Authentifizierung eine Redirect-URI hinzu: <code>{redirectUrl}</code>",
-          "step3": "Füge unter API-Berechtigungen hinzu: Cal.ReadWrite, Mail.Send, offline_access, User.Read",
+          "step3": "Under API permissions, add: Calendars.ReadWrite, OnlineMeetings.ReadWrite, Mail.Send, offline_access, User.Read",
           "step4": "Kopiere die Application (client) ID und erstelle ein Client Secret",
           "clientIdLabel": "Anwendungs-ID (Client)",
           "clientIdPlaceholder": "z. B. 12345678-1234-1234-1234-123456789012",
@@ -11443,9 +11477,9 @@
             "name": "Chat bei neuer Bewerbung benachrichtigen",
             "description": "Poste in deinem Slack- oder Discord-Kanal, sobald sich ein Kandidat bewirbt."
           },
-          "autoRejectJuniors": {
-            "name": "Unterqualifizierte Bewerber automatisch ablehnen",
-            "description": "When a candidate applies for a junior job with a low AI score, reject them."
+          "reviewLowMatchJuniors": {
+            "name": "Flag low-match applicants for review",
+            "description": "When a candidate applies for a junior job with a low AI score, tag them and create a review task."
           },
           "screeningTaskOnStage": {
             "name": "Screening-Aufgabe bei Phasenwechsel erstellen",
@@ -11510,6 +11544,7 @@
         "toolUnavailable": "Das Tool {action} in Version {version} kann nicht ausgeführt werden.",
         "eraseApprovalRequired": "Das Löschen von Kandidatendaten braucht auf jedem Pfad zu dieser Aktion einen Genehmigungsschritt, oder executionMode muss auf automatic stehen, wenn die Datenaufbewahrung des Arbeitsbereichs aktiv ist.",
         "eraseAutomaticLiteral": "Die automatische Löschung braucht executionMode mit dem Wert automatic.",
+        "scoreRejectionApprovalRequired": "An automation cannot reject an applicant or erase their data based on an evaluation score or recommendation without a person's approval. Add an approval step between the score and this action.",
         "actionUnavailable": "{action} ist zum Ausführen nicht verfügbar.",
         "actionIssue": "Aktion {index}: {message}",
         "graphInvalid": "Der Workflow-Graph ist ungültig: {detail}"
@@ -13445,7 +13480,8 @@
         "unreadable": "Die Dokumentdatei konnte nicht aus dem Speicher gelesen werden.",
         "tooLarge": "Dokumente über {limitMb} MB können nicht gesendet werden (diese Datei hat {sizeMb} MB).",
         "providerRejected": "DocuSeal hat die Anfrage abgelehnt: {message}",
-        "submissionFailed": "DocuSeal konnte die Einreichung nicht erstellen. Prüfe die Verbindung und versuche es erneut."
+        "submissionFailed": "DocuSeal konnte die Einreichung nicht erstellen. Prüfe die Verbindung und versuche es erneut.",
+        "editionUnsupported": "This DocuSeal edition doesn't include what Harly needs to create signature requests. Use DocuSeal Pro, or Harly's native signing."
       },
       "remote": {
         "recipientCount": "Füge zwischen einem und zehn Unterzeichnende hinzu.",
@@ -13603,7 +13639,8 @@
         "importRowFailed": "Diese Zeile konnte nicht importiert werden.",
         "invalidRow": "Ungültige Zeile.",
         "jobNotOpen": "This job is not open for applications. Publish it before importing candidates.",
-        "candidateInTrash": "This candidate is in the trash. Restore them first."
+        "candidateInTrash": "This candidate is in the trash. Restore them first.",
+        "noRecordsRead": "Nothing was imported: {count, plural, one {the only {provider} record could not be read. It was} other {none of the # {provider} records could be read. Each was}} missing a first name, last name or email."
       },
       "referrals": {
         "workspaceAccessDenied": "Zugriff auf den Arbeitsbereich verweigert.",
@@ -13619,11 +13656,11 @@
       "importProviders": {
         "greenhouse": {
           "unsafePagination": "Greenhouse hat einen unsicheren Seitenlink zurückgegeben.",
-          "unauthorized": "Greenhouse hat den API-Schlüssel abgelehnt, oder die Berechtigung für Candidates fehlt.",
           "requestFailed": "Die Anfrage an Greenhouse ist fehlgeschlagen.",
           "invalidKey": "Gib einen gültigen Greenhouse-Harvest-API-Schlüssel ein.",
           "invalidResponse": "Greenhouse hat eine ungültige Antwort mit Kandidaten geliefert.",
-          "listFailed": "Greenhouse konnte die Kandidaten nicht auflisten (HTTP {status})."
+          "listFailed": "Greenhouse konnte die Kandidaten nicht auflisten (HTTP {status}).",
+          "v1Removed": "Greenhouse did not accept the request (HTTP {status}). Greenhouse removed Harvest v1, which this import uses, on August 31, 2026, and Harly cannot use its replacement yet. Export your candidates from Greenhouse as a CSV file and import that file instead."
         },
         "lever": {
           "unauthorized": "Lever hat den API-Schlüssel abgelehnt, oder ihm fehlt der Lesezugriff auf Opportunities.",
@@ -13639,7 +13676,8 @@
           "invalidKey": "Gib einen gültigen Ashby-API-Schlüssel ein.",
           "invalidResponse": "Ashby hat eine ungültige Antwort mit Kandidaten geliefert.",
           "missingCursor": "Ashby hat eine Seite ohne den nächsten Cursor geliefert.",
-          "httpFailed": "Die Anfrage an Ashby ist fehlgeschlagen (HTTP {status})."
+          "httpFailed": "Die Anfrage an Ashby ist fehlgeschlagen (HTTP {status}).",
+          "rejected": "Ashby rejected the request: {reason}."
         },
         "workable": {
           "invalidSubdomain": "Gib die Workable-Subdomain aus der URL deines Kontos ein.",
@@ -13654,6 +13692,7 @@
           "unauthorized": "JOIN hat den API-Token abgelehnt, oder ihm fehlt der Lesezugriff auf Bewerbungen.",
           "requestFailed": "Die Anfrage an JOIN ist fehlgeschlagen.",
           "invalidToken": "Gib einen gültigen JOIN-API-Token ein.",
+          "invalidResponse": "JOIN returned an invalid candidate response.",
           "httpFailed": "Die Anfrage an JOIN ist fehlgeschlagen (HTTP {status})."
         },
         "capCandidates": "Dieser Import überschreitet {limit, number} Kandidaten. Wende dich an den Support, um eine Migration in Etappen durchzuführen.",
@@ -13721,6 +13760,7 @@
         "offerExpired": "Dieses Angebot ist abgelaufen und kann nicht mehr bearbeitet werden.",
         "esignUnavailable": "Elektronische Unterschrift ist für dieses Angebot nicht verfügbar.",
         "esignTemporarilyUnavailable": "Elektronische Unterschrift ist vorübergehend nicht verfügbar.",
+        "offerAlreadySigned": "You have already signed this offer. We are confirming your signature.",
         "offerNoLongerWaiting": "Dieses Angebot wartet nicht mehr auf deine Unterschrift."
       },
       "applicationValidation": {
@@ -13816,13 +13856,16 @@
         "invalidDecline": "Choose a reason to decline this offer.",
         "offerNotFound": "Offer not found.",
         "offerNotWaiting": "This offer is no longer waiting for your answer.",
+        "offerAlreadySigned": "You have already signed this offer, so it can no longer be declined here. Contact the team.",
+        "signingStatusUnavailable": "We could not check this offer with DocuSeal. Try again in a few minutes.",
         "offerExpired": "This offer's respond-by date has passed. Contact the team if you still want to answer.",
         "declineFailed": "Could not decline the offer. Try again."
       },
       "interviewActions": {
         "invalid": "This request isn't valid.",
         "sessionExpired": "Your session expired. Sign in again.",
-        "notAvailable": "This interview can't be changed any more."
+        "notAvailable": "This interview can't be changed any more.",
+        "changed": "This interview has changed since you opened the page. Check the current details and answer again if you need to."
       }
     },
     "applications": {
@@ -14032,6 +14075,7 @@
           "applicationNotFound": "We couldn't find that application.",
           "candidateNoEmail": "The candidate doesn't have an email address.",
           "signingSetupFailed": "Couldn't create the signature request. Check the DocuSeal connection and try again.",
+          "signingEditionUnsupported": "This DocuSeal edition doesn't include what Harly needs to create signature requests. Use DocuSeal Pro, or switch offer delivery to Harly's native signing. The offer was not sent.",
           "letterFailed": "Couldn't prepare the offer letter for signing.",
           "signatureFieldRequired": "Place at least one required signature field before sending the offer.",
           "approvalRequired": "This workspace needs an approval for the current terms before the offer can be sent.",
@@ -14139,6 +14183,8 @@
         "invalidApplicationMove": "Diese Verschiebung ist ungültig.",
         "unableToMoveApplications": "Die Bewerbungen konnten nicht verschoben werden. Versuche es erneut.",
         "invalidApplicationStatus": "Diese Statusänderung ist ungültig.",
+        "tooManyApplications": "Select at most {max} applications at a time.",
+        "tooManyOwnerApplications": "Assign an owner to at most {max} applications at a time.",
         "applicationsNotFound": "Mindestens eine Bewerbung konnte nicht gefunden werden.",
         "invalidRejectionDetails": "Die Angaben zur Absage sind ungültig.",
         "chooseRejectionReason": "Wähle einen Absagegrund.",
@@ -14150,6 +14196,7 @@
         "permissionDenied": "You don't have permission to make this change.",
         "decisionRequiredRejected": "That stage rejects candidates. Reject the application and choose a reason instead of moving it.",
         "decisionRequiredHired": "That stage hires candidates. Confirm the hire instead of moving the application.",
+        "delayWithSentOffer": "This candidate has a sent offer, and rejecting withdraws it at once: they would notice before a delayed email. Reject without a delay, or withdraw the offer first.",
         "offerSigningRevocationFailed": "An open offer's signature request couldn't be revoked, so nothing was changed. Try again, or withdraw the offer first.",
         "hireNeedsAcceptedOffer": "Hiring needs an accepted offer. Record the candidate's acceptance first, or use Hire without an offer and give a reason.",
         "stageEmailNotSent": "The candidate wasn't emailed. They may have moved on, or this stage doesn't send updates."
