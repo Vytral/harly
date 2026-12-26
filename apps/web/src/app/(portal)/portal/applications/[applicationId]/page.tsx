@@ -15,6 +15,7 @@ import {
   listPortalInterviews,
   type PortalInterview,
 } from "@/server/portal-applications";
+import { hasRecordedSignature } from "@/lib/esign/offer-signature-state";
 import { PortalShell } from "@/features/portal/PortalShellServer";
 import { PortalStageProgress } from "@/features/portal/PortalStageProgress";
 import { PortalInterviewItem } from "@/features/portal/PortalInterviewItem";
@@ -206,9 +207,13 @@ export default async function ApplicationDetailPage({
   const activities = synthesizeActivities(t, (type) => interviewTypeTitle(tInterviews, type), appRow, interviewsList);
 
   const signedParam = searchParamsMap["signed"];
+  // Our own records cover a candidate who comes back without the parameter.
   const signedPending =
-    (Array.isArray(signedParam) ? signedParam[0] : signedParam) === "pending" &&
-    esignOffer?.status === "sent";
+    esignOffer?.status === "sent" &&
+    esignOffer.signing === "docuseal" &&
+    ((Array.isArray(signedParam) ? signedParam[0] : signedParam) === "pending" ||
+      (esignOffer.signatureEnvelopeRefId !== null &&
+        (await hasRecordedSignature(session.workspaceId, esignOffer.signatureEnvelopeRefId))));
 
   // Documents the recruiter asked this candidate to upload for this application.
   const documentRequests = await listDocumentRequestsForPortal({

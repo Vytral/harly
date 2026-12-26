@@ -20,6 +20,7 @@ function refusalReason(error: OfferDecisionError | OfferLifecycleError): string 
     return {
       offerChanged: "offer_not_waiting",
       offerExpired: "offer_expired_before_signing",
+      offerSigned: "offer_not_waiting",
       applicationNotFound: "application_missing",
       applicationNotActive: "application_not_active",
       applicationChanged: "application_changed",
@@ -64,6 +65,10 @@ export async function applyOfferSignatureOutcome(input: {
     if (!(error instanceof OfferDecisionError || error instanceof OfferLifecycleError)) {
       throw error;
     }
+    // The webhook, the cron and the portal can all deliver one signature: the
+    // losers of that race have nothing to report.
+    const offer = await getOfferRecord(input.workspaceId, input.offerId);
+    if (offer?.status === input.decision) return { applied: true };
     const reason = refusalReason(error);
     log.warn({ offerId: input.offerId, decision: input.decision, reason }, "signature outcome could not be applied");
     await notifyNotApplied(input.workspaceId, input.offerId, input.decision, reason);

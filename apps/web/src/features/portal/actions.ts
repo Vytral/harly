@@ -2,6 +2,7 @@
 
 import { cookies, headers } from "next/headers";
 import { after } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createElement } from "react";
 import { and, eq, asc, desc } from "drizzle-orm";
 import { z } from "zod";
@@ -50,6 +51,12 @@ import { resolveMergedCandidateId } from "@/features/candidates/merged-pointer";
 import { freshEsignContext, getSubmission } from "@/lib/esign/client";
 import { signerSigningUrl } from "@/lib/esign/offer-signing";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
+import {
+  readOfferSignatureState,
+  recordSignature,
+  submissionIsSigned,
+  type OfferSignatureState,
+} from "@/lib/esign/offer-signature-state";
 
 const log = createLogger("portal-actions");
 
@@ -351,7 +358,7 @@ function portalFailureMessage(
  */
 export async function createOfferSigningViewAction(input: {
   applicationId: string;
-}): Promise<{ ok: true; signingUrl: string } | { ok: false; error: string }> {
+}): Promise<{ ok: true; signingUrl: string } | { ok: false; error: string; signed?: true }> {
   const t = await getTranslations("server.portal.actions");
   const cookieStore = await cookies();
   const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
@@ -403,6 +410,7 @@ export async function createOfferSigningViewAction(input: {
       providerRecipientId: signatureRecipients.providerRecipientId,
       email: signatureRecipients.email,
       clientUserId: signatureRecipients.clientUserId,
+      status: signatureRecipients.status,
     })
     .from(signatureRecipients)
     .where(
@@ -417,6 +425,8 @@ export async function createOfferSigningViewAction(input: {
   if (!recipient) {
     return { ok: false, error: t("esignUnavailable") };
   }
+  const alreadySigned = { ok: false, error: t("offerAlreadySigned"), signed: true } as const;
+  if (recipient.status === "completed") return alreadySigned;
 
   const ctx = await freshEsignContext(session.workspaceId);
   if (!ctx) {
@@ -431,9 +441,14 @@ export async function createOfferSigningViewAction(input: {
     return { ok: false, error: t("esignTemporarilyUnavailable") };
   }
 
+  if (String(submission.id) === offer.esignSubmissionId && submissionIsSigned(submission)) {
+    await recordSignature(session.workspaceId, offer.signatureEnvelopeRefId);
+    return alreadySigned;
+  }
+
   if (
     String(submission.id) !== offer.esignSubmissionId ||
-    ["completed", "archived", "declined", "expired"].includes(
+    ["archived", "declined", "expired"].includes(
       submission.status?.toLowerCase() ?? "",
     )
   ) {
@@ -472,4 +487,61 @@ export async function createOfferSigningViewAction(input: {
     return { ok: false, error: t("esignUnavailable") };
   }
   return { ok: true, signingUrl };
+}
+
+/**
+ * Called by the offer card while a DocuSeal signature waits for its webhook:
+ * reconcile the signature request and say where it stands. "resolved" means the
+ * offer is no longer waiting for an answer.
+ */
+export async function checkOfferSignatureAction(input: {
+  applicationId: string;
+}): Promise<
+  { ok: true; state: OfferSignatureState | "resolved" } | { ok: false; error: string }
+> {
+  const t = await getTranslations("server.portal.actions");
+  const cookieStore = await cookies();
+  const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
+  const session = token ? await resolvePortalSession(token) : null;
+  if (!session) return { ok: false, error: t("sessionExpired") };
+
+  const latestOffer = async () => {
+    const [offer] = await db
+      .select({
+        id: offers.id,
+        status: offers.status,
+        esignSubmissionId: offers.esignSubmissionId,
+        signatureEnvelopeRefId: offers.signatureEnvelopeRefId,
+      })
+      .from(offers)
+      .where(
+        and(
+          eq(offers.workspaceId, session.workspaceId),
+          eq(offers.applicationId, input.applicationId),
+          eq(offers.candidateId, session.candidateId),
+        ),
+      )
+      .orderBy(desc(offers.createdAt))
+      .limit(1);
+    return offer;
+  };
+
+  let offer = await latestOffer();
+  if (!offer) return { ok: false, error: t("noOfferWaiting") };
+  if (offer.status === "sent" && offer.signatureEnvelopeRefId) {
+    const allowed = await passesPortalRateLimit(`offer-signature:${session.candidateId}`, [
+      { limit: 30, windowMs: 60_000 },
+    ]);
+    if (!allowed) return { ok: true, state: "unknown" };
+    // Loaded here: it pulls in the whole decision and document pipeline, which
+    // the sign-in actions in this file do not need.
+    const { reconcileEnvelopeNow } = await import("@/lib/esign/reconcile");
+    await reconcileEnvelopeNow(session.workspaceId, offer.signatureEnvelopeRefId);
+    offer = await latestOffer();
+  }
+  if (!offer || offer.status !== "sent") {
+    revalidatePath(`/portal/applications/${input.applicationId}`);
+    return { ok: true, state: "resolved" };
+  }
+  return { ok: true, state: await readOfferSignatureState(session.workspaceId, offer) };
 }

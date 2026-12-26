@@ -219,6 +219,7 @@ export async function listPortalOffers(input: {
       startDate: offers.startDate,
       notes: offers.notes,
       esignSubmissionId: offers.esignSubmissionId,
+      signatureEnvelopeRefId: offers.signatureEnvelopeRefId,
       expiresAt: offers.expiresAt,
       decidedAt: offers.decidedAt,
       createdAt: offers.createdAt,

@@ -1029,6 +1029,9 @@
       "preparing": "Preparing…",
       "reviewSign": "Review & sign",
       "verifying": "Signature submitted. Verifying with DocuSeal. This page will update shortly.",
+      "stillVerifying": "Signature submitted. We are still waiting for DocuSeal to confirm it.",
+      "checkAgain": "Check again",
+      "checking": "Checking…",
       "reviewTitle": "You have an offer to review",
       "reviewBody": "Review the terms of your offer for <strong>{title}</strong>.",
       "acceptByContact": "To accept, reply to the hiring team. They will confirm your offer on their side.",
@@ -13750,6 +13753,7 @@
         "offerExpired": "This offer has expired and is no longer actionable.",
         "esignUnavailable": "Electronic signing is not available for this offer.",
         "esignTemporarilyUnavailable": "Electronic signing is temporarily unavailable.",
+        "offerAlreadySigned": "You have already signed this offer. We are confirming your signature.",
         "offerNoLongerWaiting": "This offer is no longer waiting for your signature."
       },
       "applicationValidation": {
@@ -13845,6 +13849,8 @@
         "invalidDecline": "Choose a reason to decline this offer.",
         "offerNotFound": "Offer not found.",
         "offerNotWaiting": "This offer is no longer waiting for your answer.",
+        "offerAlreadySigned": "You have already signed this offer, so it can no longer be declined here. Contact the team.",
+        "signingStatusUnavailable": "We could not check this offer with DocuSeal. Try again in a few minutes.",
         "offerExpired": "This offer's respond-by date has passed. Contact the team if you still want to answer.",
         "declineFailed": "Could not decline the offer. Try again."
       },
