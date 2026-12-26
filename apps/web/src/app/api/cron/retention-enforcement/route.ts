@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import {
   anonymizeCandidateForRetention,
+  cleanAnonymizedCandidate,
+  findAnonymizedCandidatesToClean,
   findDueCandidatesForRetention,
 } from "@/features/candidates/retention";
 import { authorizeCron } from "@/server/cron-auth";
@@ -39,9 +41,17 @@ export async function POST(request: NextRequest) {
       else if (outcome === "failed") failed += 1;
       else skipped += 1;
     }
+    // Finish anonymizations made before every copy of the data was covered.
+    let cleaned = 0;
+    for (const candidate of await findAnonymizedCandidatesToClean(BATCH_SIZE)) {
+      const outcome = await cleanAnonymizedCandidate(candidate.id, candidate.workspaceId);
+      if (outcome === "cleaned") cleaned += 1;
+      else failed += 1;
+    }
     const counters = {
       due: due.length,
       anonymized,
+      cleaned,
       skipped,
       failed,
       domainEventsPruned,

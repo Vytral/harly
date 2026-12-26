@@ -37,6 +37,25 @@ affected records for deletion.
   </Step>
 </Steps>
 
+### What anonymization removes
+
+Automatic enforcement anonymizes the candidate instead of deleting the record:
+
+- **Removed:** the profile, documents and resume files, the cover letter,
+  application answers and the profile snapshot stored with each application, the
+  rejection note, messages and synced mail filed under the candidate, portal
+  access and portal notifications, evaluations, and the copies held in the email
+  queue, notifications, webhook deliveries and activity details.
+- **Kept for metrics:** the application's job, source, dates, outcome and
+  rejection reason code, and its stage history.
+- **Not covered:** text your team wrote, such as candidate notes, scorecard
+  comments, interview notes, tasks and offers, plus consent records, automation
+  run history and the audit log. Delete the candidate to remove what is linked to
+  the record.
+
+Candidates anonymized by an earlier version are cleaned up by later runs, in
+batches.
+
 ## Data-subject requests (DSARs)
 
 Candidates have the right to request a copy of their data or request deletion.

@@ -1,9 +1,26 @@
 import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
-import { activityEvents, applications, candidateFiles, candidates, db, workspaceSettings } from "@harly/db";
+import {
+  activityEvents,
+  applicationAnswers,
+  applicationQuestions,
+  applications,
+  candidateFiles,
+  candidateMessages,
+  candidatePortalMagicLinks,
+  candidatePortalNotifications,
+  candidatePortalSessions,
+  candidates,
+  db,
+  emailOutbox,
+  mailMessages,
+  mailThreads,
+  notifications,
+  workspaceSettings,
+} from "@harly/db";
 
 import { createResumeStorageKey } from "@/lib/storage-validation";
 import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } from "@/test-support/pipeline-fixture";
@@ -15,7 +32,12 @@ vi.mock("@/lib/logger", () => {
   return { createLogger: () => logger, getServerLogger: () => logger };
 });
 
-import { anonymizeCandidateForRetention, findDueCandidatesForRetention } from "./retention";
+import {
+  anonymizeCandidateForRetention,
+  cleanAnonymizedCandidate,
+  findAnonymizedCandidatesToClean,
+  findDueCandidatesForRetention,
+} from "./retention";
 
 const LONG_AGO = new Date(Date.now() - 400 * 24 * 60 * 60 * 1000);
 
@@ -164,5 +186,221 @@ describe.skipIf(!runPipelineIntegration)("candidate retention (database)", () =>
     // The next run retries and succeeds once storage recovers.
     storageDelete.mockResolvedValue(undefined);
     expect(await anonymizeCandidateForRetention(id, fx.workspaceId, 12)).toBe("anonymized");
+  });
+
+  /** A rejected application carrying every copy of the candidate's data that retention must clear. */
+  async function addApplicationWithCopies(candidateId: string) {
+    const [candidate] = await db.select().from(candidates).where(eq(candidates.id, candidateId));
+    const email = candidate!.email;
+    const [application] = await db
+      .insert(applications)
+      .values({
+        workspaceId: fx.workspaceId,
+        candidateId,
+        jobId: fx.jobId,
+        currentStageId: fx.stages.rejected!.id,
+        status: "rejected",
+        source: "linkedin",
+        coverLetter: "I am Marker Subject and I live in Marker Town.",
+        rejectionReasonCode: "other",
+        rejectionNote: "Marker Subject asked for too much.",
+        rejectedAt: LONG_AGO,
+        updatedAt: LONG_AGO,
+        snapshot: {
+          firstName: "Marker",
+          lastName: "Subject",
+          email,
+          phone: "+1 555 0100",
+          address: "1 Marker Street",
+          attribution: { sourceParam: "linkedin", campaign: "spring" },
+        },
+      })
+      .returning();
+    const applicationId = application!.id;
+    const [question] = await db
+      .insert(applicationQuestions)
+      .values({ workspaceId: fx.workspaceId, jobId: fx.jobId, key: randomUUID(), label: "Tell us about you", type: "long_text", order: 1 })
+      .returning();
+    await db.insert(applicationAnswers).values({
+      workspaceId: fx.workspaceId,
+      applicationId,
+      questionId: question!.id,
+      answer: "Marker Subject, call me",
+    });
+    await db.insert(candidateMessages).values({
+      workspaceId: fx.workspaceId,
+      candidateId,
+      applicationId,
+      toEmail: email,
+      subject: "Marker Subject",
+      body: "Dear Marker",
+    });
+    const [thread] = await db
+      .insert(mailThreads)
+      .values({
+        workspaceId: fx.workspaceId,
+        source: "smtp",
+        subject: "Marker",
+        normalizedSubject: "marker",
+        participantEmail: email,
+        candidateId,
+      })
+      .returning();
+    await db.insert(mailMessages).values({
+      workspaceId: fx.workspaceId,
+      threadId: thread!.id,
+      candidateId,
+      direction: "inbound",
+      fromEmail: email,
+      subject: "Marker",
+      textBody: "Marker Subject here",
+    });
+    // One payload names the application, the other only the address.
+    await db.insert(emailOutbox).values([
+      { workspaceId: fx.workspaceId, kind: "pipeline.rejected", status: "sent", payload: { applicationId, candidateEmail: email, candidateName: "Marker Subject" } },
+      { workspaceId: fx.workspaceId, kind: "portal.magic_link", status: "sent", payload: { to: email } },
+      { workspaceId: fx.workspaceId, kind: "portal.magic_link", status: "sent", payload: { to: `x${email}` } },
+    ]);
+    await db.insert(notifications).values({
+      workspaceId: fx.workspaceId,
+      userId: fx.userId,
+      type: "note.mentioned",
+      title: "You were mentioned on Marker Subject",
+      href: `/dashboard/candidates/${candidateId}`,
+    });
+    await db.insert(activityEvents).values({
+      workspaceId: fx.workspaceId,
+      entityType: "application",
+      entityId: applicationId,
+      type: "application.rejected",
+      metadata: { status: "rejected", reasonCode: "other", reasonLabel: "Other", note: "Marker note", candidateName: "Marker Subject" },
+    });
+    await db.insert(candidatePortalNotifications).values({
+      workspaceId: fx.workspaceId,
+      candidateId,
+      type: "message",
+      title: "Hello Marker",
+    });
+    await db.insert(candidatePortalSessions).values({
+      workspaceId: fx.workspaceId,
+      candidateId,
+      tokenHash: randomUUID(),
+      expiresAt: new Date(Date.now() + 1000),
+    });
+    await db.insert(candidatePortalMagicLinks).values({
+      workspaceId: fx.workspaceId,
+      email,
+      tokenHash: randomUUID(),
+      expiresAt: LONG_AGO,
+    });
+    return { applicationId, email };
+  }
+
+  async function expectCopiesCleared(candidateId: string, applicationId: string, email: string) {
+    const [application] = await db.select().from(applications).where(eq(applications.id, applicationId));
+    expect(application).toMatchObject({
+      coverLetter: null,
+      rejectionNote: null,
+      snapshot: { attribution: { sourceParam: "linkedin", campaign: "spring" } },
+      // Metrics keep the outcome, its reason, the source and the dates.
+      status: "rejected",
+      rejectionReasonCode: "other",
+      source: "linkedin",
+    });
+    expect(Object.keys(application!.snapshot as object)).toEqual(["attribution"]);
+    expect(application!.updatedAt.getTime()).toBe(LONG_AGO.getTime());
+
+    expect(await db.select().from(applicationAnswers).where(eq(applicationAnswers.applicationId, applicationId))).toEqual([]);
+    for (const table of [candidateMessages, mailMessages, mailThreads, candidatePortalNotifications, candidatePortalSessions]) {
+      expect(await db.select({ id: table.id }).from(table).where(eq(table.candidateId, candidateId))).toEqual([]);
+    }
+    expect(await db.select().from(candidatePortalMagicLinks).where(eq(candidatePortalMagicLinks.email, email))).toEqual([]);
+
+    const outbox = await db.select().from(emailOutbox).where(eq(emailOutbox.workspaceId, fx.workspaceId));
+    const mine = outbox.filter((row) => JSON.stringify(row.payload).includes(email));
+    // Somebody else's address that merely ends the same is not touched.
+    expect(mine.map((row) => row.payload)).toEqual([{ to: `x${email}` }]);
+    expect(
+      await db
+        .select()
+        .from(notifications)
+        .where(and(eq(notifications.workspaceId, fx.workspaceId), eq(notifications.href, `/dashboard/candidates/${candidateId}`))),
+    ).toEqual([]);
+
+    const [event] = await db.select().from(activityEvents).where(eq(activityEvents.entityId, applicationId));
+    expect(event?.type).toBe("application.rejected");
+    expect(event?.metadata).toEqual({ status: "rejected", reasonCode: "other", reasonLabel: "Other" });
+  }
+
+  it("clears the copies on applications, messages, outbox, portal and activity", async () => {
+    const id = await addCandidate();
+    const { applicationId, email } = await addApplicationWithCopies(id);
+
+    expect(await anonymizeCandidateForRetention(id, fx.workspaceId, 12)).toBe("anonymized");
+    await expectCopiesCleared(id, applicationId, email);
+    // Nothing is left for the clean-up of earlier anonymizations.
+    expect((await findAnonymizedCandidatesToClean(500)).map((row) => row.id)).not.toContain(id);
+  });
+
+  it("keeps mail and links of another candidate record that uses the same address", async () => {
+    const id = await addCandidate();
+    const { email } = await addApplicationWithCopies(id);
+    await db.update(candidates).set({ email: `old-${email}`, updatedAt: LONG_AGO }).where(eq(candidates.id, id));
+    await db.insert(candidates).values({ workspaceId: fx.workspaceId, firstName: "Second", lastName: "Record", email });
+
+    expect(await anonymizeCandidateForRetention(id, fx.workspaceId, 12)).toBe("anonymized");
+    expect(await db.select().from(candidatePortalMagicLinks).where(eq(candidatePortalMagicLinks.email, email))).toHaveLength(1);
+  });
+
+  it("finishes candidates anonymized by an earlier version once, in bounded batches", async () => {
+    const legacy: Array<{ id: string; applicationId: string; email: string }> = [];
+    for (let index = 0; index < 2; index += 1) {
+      const id = await addCandidate();
+      const copies = await addApplicationWithCopies(id);
+      // What the earlier version did: redact the row, write an unversioned entry.
+      await db
+        .update(candidates)
+        .set({ firstName: "Redacted", lastName: "Candidate", email: `redacted+${id}@anonymized.invalid`, anonymizedAt: LONG_AGO })
+        .where(eq(candidates.id, id));
+      await db.insert(activityEvents).values({
+        workspaceId: fx.workspaceId,
+        entityType: "candidate",
+        entityId: id,
+        type: "candidate.anonymized",
+        metadata: { reason: "data_retention" },
+      });
+      legacy.push({ id, ...copies });
+    }
+
+    expect(await findAnonymizedCandidatesToClean(1)).toHaveLength(1);
+    const pending = async () =>
+      (await findAnonymizedCandidatesToClean(500)).map((row) => row.id).filter((id) => legacy.some((row) => row.id === id));
+    expect(await pending()).toHaveLength(2);
+
+    for (const row of legacy) {
+      expect(await cleanAnonymizedCandidate(row.id, fx.workspaceId)).toBe("cleaned");
+      await expectCopiesCleared(row.id, row.applicationId, row.email);
+      expect(await cleanAnonymizedCandidate(row.id, fx.workspaceId)).toBe("cleaned");
+      const events = await db.select().from(activityEvents).where(eq(activityEvents.entityId, row.id));
+      expect(events.filter((event) => event.type === "candidate.anonymized")).toHaveLength(1);
+    }
+    expect(await pending()).toEqual([]);
+  });
+
+  it("retries an earlier anonymization when a stored object cannot be erased", async () => {
+    const id = await addCandidate();
+    await addApplicationWithCopies(id);
+    const key = createResumeStorageKey(fx.workspaceId, "resume.pdf");
+    await db
+      .update(applications)
+      .set({ snapshot: { resumeUrl: `/api/storage/file?key=${encodeURIComponent(key)}` } })
+      .where(eq(applications.candidateId, id));
+    await db.update(candidates).set({ anonymizedAt: LONG_AGO }).where(eq(candidates.id, id));
+
+    storageDelete.mockRejectedValueOnce(new Error("storage down"));
+    expect(await cleanAnonymizedCandidate(id, fx.workspaceId)).toBe("failed");
+    expect((await findAnonymizedCandidatesToClean(500)).map((row) => row.id)).toContain(id);
+    expect(await cleanAnonymizedCandidate(id, fx.workspaceId)).toBe("cleaned");
+    expect(storageDelete).toHaveBeenLastCalledWith(key);
   });
 });

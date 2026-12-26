@@ -2,7 +2,7 @@ import "server-only";
 
 import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
 
-import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 
 import {
   aiEvaluations,
@@ -22,8 +22,17 @@ import {
 import { storage } from "@/lib/storage";
 import { createLogger } from "@/lib/logger";
 import { workspaceStorageKeyFromUrl } from "./data";
+import { candidateCopyStorageKeys, clearCandidateCopies } from "./retention-copies";
 
 const log = createLogger("candidate-retention");
+
+/**
+ * What an anonymization covers, stored on its `candidate.anonymized` activity
+ * entry. Raise it when anonymization clears more than before: candidates
+ * anonymized under an older version are cleaned again, once, by the next runs.
+ * Entries without a version predate this and only covered the profile.
+ */
+const REDACTION_VERSION = 2;
 
 export type RetentionOutcome =
   | "anonymized"
@@ -86,8 +95,9 @@ export async function findDueCandidatesForRetention(
 
 /**
  * Anonymize one candidate for data-retention compliance: redact PII, delete
- * their documents' stored bytes, keep the candidate + pipeline rows for
- * historical metrics. Idempotent (guarded by `anonymizedAt is null`) and safe
+ * their documents' stored bytes, clear the copies on applications, messages
+ * and operational payloads (`retention-copies.ts`), keep the candidate +
+ * pipeline rows for historical metrics. Idempotent (guarded by `anonymizedAt is null`) and safe
  * to retry — storage deletion happens before any DB write, and the whole
  * write set is one transaction.
  */
@@ -136,7 +146,7 @@ export async function anonymizeCandidateForRetention(
     if (hold) return "skipped_legal_hold";
   }
 
-  const [documentRows, versionRows, fileRows, candidateRow] = await Promise.all([
+  const [documentRows, versionRows, fileRows, candidateRow, copyKeys] = await Promise.all([
     documentIds.length > 0
       ? db.select({ storageKey: documents.storageKey }).from(documents).where(inArray(documents.id, documentIds))
       : Promise.resolve([]),
@@ -148,6 +158,7 @@ export async function anonymizeCandidateForRetention(
       : Promise.resolve([]),
     db.select({ fileUrl: candidateFiles.fileUrl }).from(candidateFiles).where(eq(candidateFiles.candidateId, candidateId)),
     db.select({ avatarUrl: candidates.avatarUrl }).from(candidates).where(eq(candidates.id, candidateId)).limit(1),
+    candidateCopyStorageKeys({ candidateId, workspaceId }),
   ]);
 
   const rawKeys = [...documentRows.map((r) => r.storageKey), ...versionRows.map((r) => r.storageKey)];
@@ -155,7 +166,7 @@ export async function anonymizeCandidateForRetention(
     .filter((url): url is string => Boolean(url))
     .map((url) => workspaceStorageKeyFromUrl(workspaceId, url))
     .filter((key): key is string => Boolean(key));
-  const storageKeys = new Set([...rawKeys, ...urlKeys]);
+  const storageKeys = new Set([...rawKeys, ...urlKeys, ...copyKeys]);
 
   const storageResults = await Promise.allSettled([...storageKeys].map((key) => storage.delete(key)));
   if (storageResults.some((result) => result.status === "rejected")) {
@@ -177,6 +188,9 @@ export async function anonymizeCandidateForRetention(
       // Self-identification is special-category data: once the retention
       // period ends it goes, even though anonymized pipeline metrics stay.
       await deleteSelfIdentification({ workspaceId, candidateId }, tx);
+
+      // Before the redaction below: it still needs the candidate's own address.
+      await clearCandidateCopies(tx, { candidateId, workspaceId, documentIds });
 
       const now = new Date();
       const [updated] = await tx
@@ -210,7 +224,7 @@ export async function anonymizeCandidateForRetention(
         entityType: "candidate",
         entityId: candidateId,
         type: "candidate.anonymized",
-        metadata: { reason: "data_retention", thresholdMonths, documentsDeleted: documentIds.length },
+        metadata: { reason: "data_retention", thresholdMonths, documentsDeleted: documentIds.length, redactionVersion: REDACTION_VERSION },
       });
     });
   } catch (error) {
@@ -219,4 +233,94 @@ export async function anonymizeCandidateForRetention(
   }
 
   return "anonymized";
+}
+
+/**
+ * Candidates anonymized before anonymization covered everything it covers now.
+ * The version on the activity entry is the marker, so a cleaned candidate is
+ * never selected again.
+ */
+export async function findAnonymizedCandidatesToClean(
+  limit: number,
+): Promise<Array<{ id: string; workspaceId: string }>> {
+  return db
+    .select({ id: candidates.id, workspaceId: candidates.workspaceId })
+    .from(candidates)
+    .where(
+      and(
+        isNotNull(candidates.anonymizedAt),
+        sql`not exists (
+          select 1 from "activity_events" ae
+          where ae."entity_type" = 'candidate' and ae."entity_id" = ${candidates.id}
+            and ae."type" = 'candidate.anonymized'
+            and (ae."metadata"->>'redactionVersion')::int >= ${REDACTION_VERSION}
+        )`,
+        sql`not exists (
+          select 1 from "applications" a
+          where a."candidate_id" = ${candidates.id} and a."status" in ('active', 'hired')
+        )`,
+      ),
+    )
+    .orderBy(candidates.anonymizedAt, candidates.id)
+    .limit(limit);
+}
+
+/**
+ * Finish the anonymization of a candidate that was anonymized under an older
+ * `REDACTION_VERSION`. Idempotent; a failure leaves the marker unset, so the
+ * next run retries.
+ */
+export async function cleanAnonymizedCandidate(
+  candidateId: string,
+  workspaceId: string,
+): Promise<"cleaned" | "failed"> {
+  try {
+    const storageKeys = await candidateCopyStorageKeys({ candidateId, workspaceId });
+    await Promise.all(storageKeys.map((key) => storage.delete(key)));
+    await db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select({ id: candidates.id })
+        .from(candidates)
+        .where(
+          and(
+            eq(candidates.id, candidateId),
+            eq(candidates.workspaceId, workspaceId),
+            isNotNull(candidates.anonymizedAt),
+          ),
+        )
+        .for("update");
+      if (!locked) throw new Error("The candidate is not anonymized.");
+      await clearCandidateCopies(tx, { candidateId, workspaceId });
+
+      const marked = await tx
+        .update(activityEvents)
+        .set({
+          metadata: sql`coalesce(${activityEvents.metadata}, '{}'::jsonb) || jsonb_build_object('redactionVersion', ${REDACTION_VERSION}::int)`,
+          updatedAt: sql`${activityEvents.updatedAt}`,
+        })
+        .where(
+          and(
+            eq(activityEvents.workspaceId, workspaceId),
+            eq(activityEvents.entityType, "candidate"),
+            eq(activityEvents.entityId, candidateId),
+            eq(activityEvents.type, "candidate.anonymized"),
+          ),
+        )
+        .returning({ id: activityEvents.id });
+      if (marked.length === 0) {
+        await tx.insert(activityEvents).values({
+          workspaceId,
+          actorId: null,
+          entityType: "candidate",
+          entityId: candidateId,
+          type: "candidate.anonymized",
+          metadata: { reason: "data_retention", redactionVersion: REDACTION_VERSION },
+        });
+      }
+    });
+    return "cleaned";
+  } catch (error) {
+    log.error({ error, candidateId }, "retention: could not finish an earlier anonymization, will retry next run");
+    return "failed";
+  }
 }
