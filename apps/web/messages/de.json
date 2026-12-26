@@ -10157,7 +10157,7 @@
           "howTo": "So erhältst du die Zugangsdaten:",
           "step1": "Öffne <link>Azure App Registrations</link> und registriere eine neue App",
           "step2": "Füge unter Authentifizierung eine Redirect-URI hinzu: <code>{redirectUrl}</code>",
-          "step3": "Füge unter API-Berechtigungen hinzu: Cal.ReadWrite, Mail.Send, offline_access, User.Read",
+          "step3": "Füge unter API-Berechtigungen hinzu: Calendars.ReadWrite, OnlineMeetings.ReadWrite, Mail.Send, offline_access, User.Read",
           "step4": "Kopiere die Application (client) ID und erstelle ein Client Secret",
           "clientIdLabel": "Anwendungs-ID (Client)",
           "clientIdPlaceholder": "z. B. 12345678-1234-1234-1234-123456789012",

@@ -10157,7 +10157,7 @@
           "howTo": "Zo haal je de inloggegevens op:",
           "step1": "Ga naar <link>Azure App Registrations</link> en registreer een nieuwe app",
           "step2": "Voeg onder Verificatie een redirect-URI toe: <code>{redirectUrl}</code>",
-          "step3": "Voeg onder API-machtigingen toe: Cal.ReadWrite, Mail.Send, offline_access, User.Read",
+          "step3": "Voeg onder API-machtigingen toe: Calendars.ReadWrite, OnlineMeetings.ReadWrite, Mail.Send, offline_access, User.Read",
           "step4": "Kopieer de Application (client) ID en maak een clientgeheim aan",
           "clientIdLabel": "Toepassings-ID (client-ID)",
           "clientIdPlaceholder": "bijv. 12345678-1234-1234-1234-123456789012",

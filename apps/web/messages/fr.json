@@ -10157,7 +10157,7 @@
           "howTo": "Comment obtenir les identifiants :",
           "step1": "Accédez à <link>Inscriptions d’applications Azure</link> et enregistrez une nouvelle application",
           "step2": "Sous Authentification, ajoutez un URI de redirection : <code>{redirectUrl}</code>",
-          "step3": "Sous Autorisations d’API, ajoutez : Cal.ReadWrite, Mail.Send, offline_access, User.Read",
+          "step3": "Sous Autorisations d’API, ajoutez : Calendars.ReadWrite, OnlineMeetings.ReadWrite, Mail.Send, offline_access, User.Read",
           "step4": "Copiez l’ID d’application (client) et créez un secret client",
           "clientIdLabel": "Identifiant de l’application (client)",
           "clientIdPlaceholder": "ex. 12345678-1234-1234-1234-123456789012",

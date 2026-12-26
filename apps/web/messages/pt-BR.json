@@ -10157,7 +10157,7 @@
           "howTo": "Como obter as credenciais:",
           "step1": "Acesse <link>Registros de aplicativo do Azure</link> e registre um novo app",
           "step2": "Em Autenticação, adicione um URI de redirecionamento: <code>{redirectUrl}</code>",
-          "step3": "Em Permissões de API, adicione: Cal.ReadWrite, Mail.Send, offline_access, User.Read",
+          "step3": "Em Permissões de API, adicione: Calendars.ReadWrite, OnlineMeetings.ReadWrite, Mail.Send, offline_access, User.Read",
           "step4": "Copie o ID do aplicativo (cliente) e crie um Client Secret",
           "clientIdLabel": "ID do aplicativo (cliente)",
           "clientIdPlaceholder": "ex.: 12345678-1234-1234-1234-123456789012",

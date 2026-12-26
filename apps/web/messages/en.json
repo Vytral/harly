@@ -10292,7 +10292,7 @@
           "howTo": "How to get credentials:",
           "step1": "Go to <link>Azure App Registrations</link> and register a new app",
           "step2": "Under Authentication, add a redirect URI: <code>{redirectUrl}</code>",
-          "step3": "Under API permissions, add: Cal.ReadWrite, Mail.Send, offline_access, User.Read",
+          "step3": "Under API permissions, add: Calendars.ReadWrite, OnlineMeetings.ReadWrite, Mail.Send, offline_access, User.Read",
           "step4": "Copy the Application (client) ID and create a Client Secret",
           "clientIdLabel": "Application (client) ID",
           "clientIdPlaceholder": "e.g. 12345678-1234-1234-1234-123456789012",

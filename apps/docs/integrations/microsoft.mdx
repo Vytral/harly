@@ -18,8 +18,9 @@ In the [Microsoft Entra admin center](https://entra.microsoft.com/):
    https://harly.example.com/api/integrations/outlook/callback
    ```
 3. Create a client secret and store it in your secret manager.
-4. Add delegated permissions for the calendar and online meetings required by
-   your tenant policy.
+4. Add these delegated Microsoft Graph permissions, which Harly requests when you
+   connect: `Calendars.ReadWrite`, `OnlineMeetings.ReadWrite`, `Mail.Send`,
+   `offline_access`, and `User.Read`.
 5. Grant admin consent when the tenant requires it.
 
 Add the client ID and secret from **Settings → Integrations → Microsoft
