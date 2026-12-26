@@ -7,9 +7,9 @@ export type HarlyRelease = {
 };
 
 export const embeddedRelease: HarlyRelease = {
-  version: "0.6.3",
+  version: "0.6.4",
   image: "ghcr.io/vytral/harly",
-  digest: "sha256:d1cb7477fa9cd1fb71b4e5d2c8ed802d5161fac949260438aebc2870f1d6be7f",
+  digest: "sha256:287cca92c7e88b203cb446bfcfeedc0d84cccbd5ddcb358b1bf40ef5dc9881a1",
 };
 
 export const releaseTagImage = (release: HarlyRelease) => `${release.image}:${release.version}`;
