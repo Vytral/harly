@@ -14,7 +14,7 @@ import {
 
 export type ActivityItem = {
   id: string;
-  type: "applied" | "stage_change" | "interview_scheduled" | "interview_completed" | "offer" | "rejected";
+  type: "applied" | "stage_change" | "interview_scheduled" | "interview_completed" | "interview_canceled" | "offer" | "rejected";
   label: string;
   timestamp: Date;
 };
@@ -30,6 +30,7 @@ const ICON_MAP: Record<ActivityItem["type"], React.ComponentType<{ className?: s
   stage_change: ArrowLineRightIcon,
   interview_scheduled: CalendarIcon,
   interview_completed: CheckCircleIcon,
+  interview_canceled: XCircleIcon,
   offer: StarFillIcon,
   rejected: XCircleIcon,
 };
@@ -39,6 +40,7 @@ const DOT_STYLES: Record<ActivityItem["type"], string> = {
   stage_change: "bg-card-inset text-near-ink",
   interview_scheduled: "bg-lime-wash text-near-ink",
   interview_completed: "bg-sage-wash text-success-olive",
+  interview_canceled: "bg-card-inset text-soft-ink",
   offer: "bg-lime text-lime-ink",
   rejected: "bg-danger-rust/10 text-danger-rust",
 };

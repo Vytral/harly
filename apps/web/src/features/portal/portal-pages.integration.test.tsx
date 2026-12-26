@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  activityEvents,
   applications,
   candidates,
   db,
@@ -21,6 +22,7 @@ import {
 
 import en from "../../../messages/en.json";
 import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } from "@/test-support/pipeline-fixture";
+import { allowAllActor } from "@/test-support/transition-actor";
 
 const session = vi.hoisted(() => ({ workspaceId: "", candidateId: "", firstName: "Casey", lastName: "Doe", email: "" }));
 
@@ -56,6 +58,8 @@ vi.mock("@/server/events/emit", async (importOriginal) => ({
 
 import PortalDashboardPage from "@/app/(portal)/portal/dashboard/page";
 import ApplicationDetailPage from "@/app/(portal)/portal/applications/[applicationId]/page";
+import { transitionApplications } from "@/features/applications/transitions";
+import { closeInterview, createInterview } from "@/features/interviews/lifecycle";
 
 const DAY = 86_400_000;
 const inDays = (days: number) => new Date(Date.now() + days * DAY);
@@ -245,6 +249,75 @@ describe.skipIf(!runPipelineIntegration)("candidate portal pages (database)", ()
       ]);
       expect(textOf(await dashboard())).toContain("Nothing to do right now");
       expect(textOf(await detail(apps[0]!))).not.toContain("Review &amp; sign");
+    });
+  });
+
+  describe("interviews on the application page", () => {
+    const ctx = () => ({ workspaceId: fx.workspaceId, actorUserId: null, via: "system" as const });
+    const book = (applicationId: string, title: string, scheduledAt: Date) =>
+      createInterview(
+        ctx(),
+        { applicationId, candidateId, title, type: "screening", mode: "phone", scheduledAt, durationMins: 30, notes: "Internal: weak on SQL" },
+        { notifyCandidate: false },
+      ).then(({ interview }) => interview.id);
+    const eventDate = (interviewId: string, type: string, createdAt: Date) =>
+      db
+        .update(activityEvents)
+        .set({ createdAt })
+        .where(and(eq(activityEvents.type, type), sql`${activityEvents.metadata}->>'interviewId' = ${interviewId}`));
+
+    beforeEach(() => addApplications(1));
+
+    it("keeps a cancelled interview as history, without internal notes", async () => {
+      const id = await book(apps[0]!, "Hiring manager call", inDays(4));
+      await closeInterview(ctx(), id, "canceled", { notifyCandidate: false });
+      const markup = await detail(apps[0]!);
+      expect(textOf(markup)).toContain("Hiring manager call");
+      expect(textOf(markup)).toContain("Canceled");
+      expect(textOf(markup)).toContain("Hiring manager call canceled");
+      expect(textOf(markup)).not.toContain("Internal: weak on SQL");
+      expect(textOf(await dashboard())).toContain("Nothing to do right now");
+    });
+
+    it("dates an interview in the timeline by when it was booked, not when it is due", async () => {
+      const first = await book(apps[0]!, "Phone screen", inDays(1));
+      const second = await book(apps[0]!, "Panel", inDays(6));
+      await eventDate(first, "interview.scheduled", inDays(-6));
+      await eventDate(second, "interview.scheduled", inDays(-5));
+      await db.update(interviews).set({ status: "completed", scheduledAt: inDays(-2) }).where(eq(interviews.id, first));
+      // Newest first: the panel was booked before the phone screen took place.
+      inOrder(await detail(apps[0]!), "Phone screen completed", "Panel scheduled", "Phone screen scheduled", "Application submitted");
+    });
+
+    const reject = (emailDelayHours: 0 | 24) =>
+      transitionApplications({
+        workspaceId: fx.workspaceId,
+        actor: allowAllActor(fx.userId),
+        applicationIds: [apps[0]!],
+        transition: { kind: "reject", rejection: { reasonCode: "other", templateId: null, sendEmail: true, emailDelayHours } },
+      });
+
+    it("does not give away a held rejection through the interview it cancelled", async () => {
+      const earlier = await book(apps[0]!, "Phone screen", inDays(1));
+      await closeInterview(ctx(), earlier, "canceled", { notifyCandidate: false });
+      const id = await book(apps[0]!, "Final round", inDays(4));
+      await reject(24);
+      const [row] = await db.select().from(interviews).where(eq(interviews.id, id));
+      expect(row!.status).toBe("canceled");
+
+      const markup = await detail(apps[0]!);
+      expect(textOf(markup)).not.toContain("Final round");
+      expect(textOf(markup)).not.toContain("not selected");
+      // What was cancelled before the decision has nothing to hide.
+      expect(textOf(markup)).toContain("Phone screen canceled");
+    });
+
+    it("shows that cancellation once the candidate has been told", async () => {
+      await book(apps[0]!, "Final round", inDays(4));
+      await reject(0);
+      const markup = await detail(apps[0]!);
+      expect(textOf(markup)).toContain("Final round canceled");
+      expect(textOf(markup)).toContain("Application not selected");
     });
   });
 });

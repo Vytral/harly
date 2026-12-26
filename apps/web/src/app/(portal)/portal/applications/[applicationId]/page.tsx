@@ -24,6 +24,7 @@ import {
   portalApplicationProgress,
   type PortalApplicationStatus,
 } from "@/features/portal/application-progress";
+import { interviewIsUpcoming } from "@/features/portal/tasks";
 import { PROGRESS_PILL_TONE } from "@/features/portal/PortalApplicationRow";
 import { StatusPill } from "@/components/ui/status-pill";
 import { PortalOfferSignCard } from "@/features/portal/PortalOfferSignCard";
@@ -57,19 +58,27 @@ function synthesizeActivities(
     timestamp: app.appliedAt,
   });
   for (const iv of interviews) {
-    if (iv.status === "completed") {
+    const title = iv.title ?? typeTitle(iv.type);
+    items.push({
+      id: `${iv.id}-sched`,
+      type: "interview_scheduled",
+      label: t("activityInterviewScheduled", { title }),
+      timestamp: iv.bookedAt,
+    });
+    if (iv.completedAt) {
       items.push({
         id: `${iv.id}-done`,
         type: "interview_completed",
-        label: t("activityInterviewCompleted", { title: iv.title ?? typeTitle(iv.type) }),
-        timestamp: new Date(iv.scheduledAt.getTime() + iv.durationMins * 60_000),
+        label: t("activityInterviewCompleted", { title }),
+        timestamp: iv.completedAt,
       });
-    } else if (iv.status === "scheduled") {
+    }
+    if (iv.canceledAt) {
       items.push({
-        id: `${iv.id}-sched`,
-        type: "interview_scheduled",
-        label: t("activityInterviewScheduled", { title: iv.title ?? typeTitle(iv.type) }),
-        timestamp: iv.scheduledAt,
+        id: `${iv.id}-canceled`,
+        type: "interview_canceled",
+        label: t("activityInterviewCanceled", { title }),
+        timestamp: iv.canceledAt,
       });
     }
   }
@@ -208,15 +217,8 @@ export default async function ApplicationDetailPage({
   });
 
   const now = new Date();
-  const upcomingInterviews = interviewsList.filter(
-    (i) => i.status === "scheduled" && i.scheduledAt > now,
-  );
-  const pastInterviews = interviewsList.filter(
-    (i) =>
-      i.status === "completed" ||
-      i.status === "no_show" ||
-      (i.status === "scheduled" && i.scheduledAt <= now),
-  );
+  const upcomingInterviews = interviewsList.filter((i) => interviewIsUpcoming(i, now));
+  const pastInterviews = interviewsList.filter((i) => !interviewIsUpcoming(i, now));
 
   const details = [
     { label: t("team"), value: appRow.jobDepartment },
@@ -318,7 +320,9 @@ export default async function ApplicationDetailPage({
                   {pastInterviews.length > 0 ? (
                     <>
                       {upcomingInterviews.length > 0 ? (
-                        <p className="pt-2 text-[12px] font-semibold uppercase tracking-wider text-soft-ink">{t("earlier")}</p>
+                        <p className="pt-2 text-[12px] font-semibold uppercase tracking-wider text-soft-ink">
+                          {pastInterviews.some((iv) => iv.status === "canceled") ? t("earlierAndCanceled") : t("earlier")}
+                        </p>
                       ) : null}
                       {pastInterviews.map((iv) => (
                         <PortalInterviewItem key={iv.id} interview={toItem(iv)} orgName={company} variant="past" />

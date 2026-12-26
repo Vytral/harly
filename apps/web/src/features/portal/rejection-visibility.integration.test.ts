@@ -24,6 +24,7 @@ import { cancelDelivery } from "@/features/email-outbox/service";
 import { buildCandidateDataExport } from "@/features/privacy/candidate-export";
 import { listPortalApplications } from "./applications-data";
 import { getCandidatePortalUnreadNotificationCount } from "./notification-data";
+import { cancellationDatesForCandidate } from "./rejection-visibility";
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -125,6 +126,22 @@ describe.skipIf(!runPipelineIntegration)("a held rejection in the candidate port
 
     await letTheDelayPass(target);
     expect(await portal(target)).toMatchObject(shown);
+  });
+
+  it("dates an interview cancelled by a held rejection by its email, never by the decision", async () => {
+    const target = await rejected({ sendEmail: true, emailDelayHours: 24 });
+    const now = new Date();
+    const before = new Date(now.getTime() - 2 * DAY);
+    const dates = () =>
+      cancellationDatesForCandidate(fx.workspaceId, [
+        { applicationId: target.applicationId, canceledAt: before },
+        { applicationId: target.applicationId, canceledAt: now },
+      ]);
+    expect(await dates()).toEqual([before, null]);
+
+    const sentAt = new Date(now.getTime() + 60_000);
+    await db.update(emailOutbox).set({ status: "sent", sentAt }).where(eq(emailOutbox.id, (await outboxRow(target)).id));
+    expect(await dates()).toEqual([before, sentAt]);
   });
 
   it("shows the rejection as soon as the email was sent", async () => {
