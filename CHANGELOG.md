@@ -13,6 +13,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-26
+
+This patch is about reliability: it repairs imports, candidate and interview emails, the candidate portal, offer documents, DocuSeal and Slack delivery, and automations. Upgrading from 0.6.3 requires no new database migrations. Read **Changed** before upgrading if you use automations that reject on a score, or data retention.
+
 ### Changed
 
 - Automations can no longer reject an applicant, or erase their data, from an evaluation score or recommendation without a person's approval. **Check your workflows before upgrading:** the ones that do this now stop with `SCORE_REJECTION_NEEDS_APPROVAL` until you add an approval step after the score. The starter template that rejected low-scoring juniors now tags them and creates a review task.
@@ -1249,7 +1253,8 @@ upgrade holds locks until it commits. On managed Postgres, check that
 `statement_timeout` and `idle_in_transaction_session_timeout` are high enough to
 let it finish.
 
-[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.3...HEAD
+[Unreleased]: https://github.com/Vytral/harly/compare/v0.6.4...HEAD
+[0.6.4]: https://github.com/Vytral/harly/releases/tag/v0.6.4
 [0.6.3]: https://github.com/Vytral/harly/releases/tag/v0.6.3
 [0.6.2]: https://github.com/Vytral/harly/releases/tag/v0.6.2
 [0.6.1]: https://github.com/Vytral/harly/releases/tag/v0.6.1
