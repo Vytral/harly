@@ -19,6 +19,7 @@ import {
   mailMessages,
   mailThreads,
   notifications,
+  user,
   workspaceSettings,
 } from "@harly/db";
 
@@ -350,6 +351,26 @@ describe.skipIf(!runPipelineIntegration)("candidate retention (database)", () =>
 
     expect(await anonymizeCandidateForRetention(id, fx.workspaceId, 12)).toBe("anonymized");
     expect(await db.select().from(candidatePortalMagicLinks).where(eq(candidatePortalMagicLinks.email, email))).toHaveLength(1);
+  });
+
+  it("keeps queued mail addressed to a teammate who once applied", async () => {
+    const id = await addCandidate();
+    const { email } = await addApplicationWithCopies(id);
+    const teammateId = randomUUID();
+    await db.insert(user).values({ id: teammateId, name: "Teammate", email });
+    try {
+      // About another person's application, sent to the teammate.
+      const about = { ownerEmail: email, candidateName: "Someone Else", applicationId: randomUUID() };
+      await db.insert(emailOutbox).values({ workspaceId: fx.workspaceId, kind: "application.received.recruiter", status: "pending", payload: about });
+
+      expect(await anonymizeCandidateForRetention(id, fx.workspaceId, 12)).toBe("anonymized");
+      const outbox = await db.select().from(emailOutbox).where(eq(emailOutbox.workspaceId, fx.workspaceId));
+      expect(outbox.map((row) => row.payload)).toContainEqual(about);
+      // What names the candidate's own application is still gone.
+      expect(JSON.stringify(outbox)).not.toContain("Marker Subject");
+    } finally {
+      await db.delete(user).where(eq(user.id, teammateId));
+    }
   });
 
   it("finishes candidates anonymized by an earlier version once, in bounded batches", async () => {

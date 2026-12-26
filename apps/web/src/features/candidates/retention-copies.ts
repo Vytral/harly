@@ -208,8 +208,8 @@ export async function candidateCopyStorageKeys(ref: CandidateRef): Promise<strin
 
 /**
  * Every address this candidate used, lowercased. Read before the redaction. An
- * address another candidate record also has is left out: deleting by it would
- * remove that person's data.
+ * address another candidate record also has, or a teammate who once applied, is
+ * left out: deleting by it would remove mail that is not about this candidate.
  */
 async function addressesOnlyOf(tx: Tx, ref: CandidateRef): Promise<string[]> {
   const rows = (await tx.execute(sql`
@@ -228,6 +228,7 @@ async function addressesOnlyOf(tx: Tx, ref: CandidateRef): Promise<string[]> {
           and other."id" <> ${ref.candidateId}
           and lower(other."email") = own.email
       )
+      and not exists (select 1 from "user" teammate where lower(teammate."email") = own.email)
   `)) as unknown as Array<{ email: string }>;
   return rows.map((row) => row.email);
 }
