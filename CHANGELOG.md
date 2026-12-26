@@ -55,6 +55,10 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Confirming or asking to move an interview from the portal no longer reports success when the interview was cancelled or moved in the meantime.
 - The portal keeps cancelled interviews in the history and dates each event by when it happened.
 - While a DocuSeal signature is being confirmed, the portal no longer lets the candidate sign again or decline.
+- DocuSeal webhooks are no longer refused with "Invalid signature". The `X-DocuSeal-Secret` header has to be set in DocuSeal's webhook settings.
+- Several copies of the same DocuSeal completion arriving at once no longer return errors.
+- Harly says when a DocuSeal edition cannot create signature requests, and leaves the offer as a draft. Sending offers and documents needs DocuSeal Pro; the open-source image that Harly bundles cannot do it. Native signing does not need DocuSeal.
+- The documentation no longer suggests `http://docuseal:3000` as the DocuSeal address, which Harly refuses. It has to be a public HTTPS address.
 - Candidates who open a portal link while signed out, such as "Review offer" in an email, return to that page after signing in.
 - Pipeline bulk actions say how many applications they accept (100, or 200 for owner changes) before you submit, and let you keep only that many selected. The board and the list offer the same actions for the same selection and explain why one is unavailable.
 - Interview availability is checked again when the panel changes, warns about candidate double bookings when editing, ignores outdated responses, and says when it could not be checked.

@@ -9708,6 +9708,7 @@
         "status": "Status",
         "testing": "Wird getestet…",
         "testConnection": "Verbindung testen",
+        "editionNote": "Zum Senden aus Harly brauchst du DocuSeal Pro. Mit der Open-Source-Edition gelingt der Verbindungstest, aber das Senden von Angeboten und Dokumenten schlägt fehl.",
         "webhook": "Webhook",
         "webhookInstructions": "Füge in deiner DocuSeal-Instanz unter Einstellungen → Webhooks diesen Endpunkt für die Ereignisse <code>form.completed</code>, <code>form.declined</code> und <code>submission.*</code> hinzu. Die URL enthält nur den Arbeitsbereichs-Selektor.",
         "authHeader": "Authentifizierungs-Header",
@@ -9818,6 +9819,7 @@
         "native": "Nativ (integriert)",
         "docusealNotConnected": "DocuSeal (nicht verbunden)",
         "connectDocuSealFirst": "Verbinde zuerst DocuSeal",
+        "docusealEditionNote": "Der Versand über DocuSeal erfordert DocuSeal Pro. Mit der Open-Source-Edition lassen sich aus Harly keine Unterschriftsanfragen erstellen.",
         "approvalTitle": "Angebotsfreigabe",
         "approvalDescription": "Wenn aktiviert, muss ein Angebot von jemandem freigegeben werden, der Angebote freigeben darf, bevor es gesendet werden kann. Jede Änderung der Bedingungen braucht eine neue Freigabe.",
         "approvalOff": "Nicht erforderlich",
@@ -13478,7 +13480,8 @@
         "unreadable": "Die Dokumentdatei konnte nicht aus dem Speicher gelesen werden.",
         "tooLarge": "Dokumente über {limitMb} MB können nicht gesendet werden (diese Datei hat {sizeMb} MB).",
         "providerRejected": "DocuSeal hat die Anfrage abgelehnt: {message}",
-        "submissionFailed": "DocuSeal konnte die Einreichung nicht erstellen. Prüfe die Verbindung und versuche es erneut."
+        "submissionFailed": "DocuSeal konnte die Einreichung nicht erstellen. Prüfe die Verbindung und versuche es erneut.",
+        "editionUnsupported": "Diese DocuSeal-Edition enthält nicht, was Harly zum Erstellen von Unterschriftsanfragen braucht. Nutze DocuSeal Pro oder die native Signatur von Harly."
       },
       "remote": {
         "recipientCount": "Füge zwischen einem und zehn Unterzeichnende hinzu.",
@@ -14072,6 +14075,7 @@
           "applicationNotFound": "Wir konnten diese Bewerbung nicht finden.",
           "candidateNoEmail": "Der Kandidat hat keine E-Mail-Adresse.",
           "signingSetupFailed": "Die Unterschriftsanfrage konnte nicht erstellt werden. Prüfe die DocuSeal-Verbindung und versuche es erneut.",
+          "signingEditionUnsupported": "Diese DocuSeal-Edition enthält nicht, was Harly zum Erstellen von Unterschriftsanfragen braucht. Nutze DocuSeal Pro oder stelle den Angebotsversand auf die native Signatur von Harly um. Das Angebot wurde nicht gesendet.",
           "letterFailed": "Das Angebotsschreiben konnte nicht für die Unterschrift vorbereitet werden.",
           "signatureFieldRequired": "Platziere mindestens ein erforderliches Unterschriftsfeld, bevor du das Angebot sendest.",
           "approvalRequired": "Dieser Arbeitsbereich verlangt eine Freigabe der aktuellen Bedingungen, bevor das Angebot gesendet werden kann.",

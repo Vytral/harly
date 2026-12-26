@@ -9708,6 +9708,7 @@
         "status": "Status",
         "testing": "Testando…",
         "testConnection": "Testar conexão",
+        "editionNote": "Para enviar pelo Harly é necessário o DocuSeal Pro. Com a edição de código aberto, o teste de conexão funciona, mas o envio de propostas e documentos falha.",
         "webhook": "Webhook",
         "webhookInstructions": "Na sua instância do DocuSeal → Configurações → Webhooks, adicione este endpoint para os eventos <code>form.completed</code>, <code>form.declined</code> e <code>submission.*</code>. A URL contém apenas o seletor do espaço de trabalho.",
         "authHeader": "Cabeçalho de autenticação",
@@ -9818,6 +9819,7 @@
         "native": "Nativa (integrada)",
         "docusealNotConnected": "DocuSeal (não conectado)",
         "connectDocuSealFirst": "Conecte o DocuSeal primeiro",
+        "docusealEditionNote": "O envio pelo DocuSeal exige o DocuSeal Pro. A edição de código aberto não permite criar solicitações de assinatura pelo Harly.",
         "approvalTitle": "Aprovação de propostas",
         "approvalDescription": "Quando ativado, uma proposta precisa ser aprovada por alguém que possa aprovar propostas antes de ser enviada. Qualquer alteração nos termos exige uma nova aprovação.",
         "approvalOff": "Não exigida",
@@ -13478,7 +13480,8 @@
         "unreadable": "Não foi possível ler o arquivo do documento no armazenamento.",
         "tooLarge": "Documentos acima de {limitMb} MB não podem ser enviados (este arquivo tem {sizeMb} MB).",
         "providerRejected": "O DocuSeal recusou a solicitação: {message}",
-        "submissionFailed": "O DocuSeal não conseguiu criar o envio. Verifique a conexão e tente novamente."
+        "submissionFailed": "O DocuSeal não conseguiu criar o envio. Verifique a conexão e tente novamente.",
+        "editionUnsupported": "Esta edição do DocuSeal não inclui o que o Harly precisa para criar solicitações de assinatura. Use o DocuSeal Pro ou a assinatura nativa do Harly."
       },
       "remote": {
         "recipientCount": "Adicione de um a dez signatários.",
@@ -14072,6 +14075,7 @@
           "applicationNotFound": "Não encontramos essa candidatura.",
           "candidateNoEmail": "O candidato não tem um endereço de e-mail.",
           "signingSetupFailed": "Não foi possível criar a solicitação de assinatura. Verifique a conexão com o DocuSeal e tente novamente.",
+          "signingEditionUnsupported": "Esta edição do DocuSeal não inclui o que o Harly precisa para criar solicitações de assinatura. Use o DocuSeal Pro ou mude o envio de propostas para a assinatura nativa do Harly. A proposta não foi enviada.",
           "letterFailed": "Não foi possível preparar a carta de proposta para assinatura.",
           "signatureFieldRequired": "Posicione pelo menos um campo de assinatura obrigatório antes de enviar a proposta.",
           "approvalRequired": "Este espaço de trabalho exige uma aprovação dos termos atuais antes de a proposta poder ser enviada.",

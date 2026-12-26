@@ -195,8 +195,8 @@ export async function sendDocumentForEnvelope(
         error instanceof DocusealEditionError
           ? t("editionUnsupported")
           : error instanceof Error
-          ? t("providerRejected", { message: error.message })
-          : t("submissionFailed"),
+            ? t("providerRejected", { message: error.message })
+            : t("submissionFailed"),
     };
   }
 

@@ -9708,6 +9708,7 @@
         "status": "Estado",
         "testing": "Probando…",
         "testConnection": "Probar conexión",
+        "editionNote": "Para enviar desde Harly necesitas DocuSeal Pro. Con la edición de código abierto, la prueba de conexión funciona, pero falla el envío de ofertas y documentos.",
         "webhook": "Webhook",
         "webhookInstructions": "En tu instancia de DocuSeal → Configuración → Webhooks, agrega este endpoint para los eventos <code>form.completed</code>, <code>form.declined</code> y <code>submission.*</code>. La URL solo contiene el selector del espacio de trabajo.",
         "authHeader": "Encabezado de autenticación",
@@ -9818,6 +9819,7 @@
         "native": "Nativa (integrada)",
         "docusealNotConnected": "DocuSeal (no conectado)",
         "connectDocuSealFirst": "Conecta DocuSeal primero",
+        "docusealEditionNote": "La entrega con DocuSeal necesita DocuSeal Pro. La edición de código abierto no permite crear solicitudes de firma desde Harly.",
         "approvalTitle": "Aprobación de ofertas",
         "approvalDescription": "Si está activada, una oferta debe ser aprobada por alguien que pueda aprobar ofertas antes de poder enviarse. Cualquier cambio en las condiciones requiere una nueva aprobación.",
         "approvalOff": "No requerida",
@@ -13478,7 +13480,8 @@
         "unreadable": "No se pudo leer el archivo del documento desde el almacenamiento.",
         "tooLarge": "No se pueden enviar documentos de más de {limitMb} MB (este archivo pesa {sizeMb} MB).",
         "providerRejected": "DocuSeal rechazó la solicitud: {message}",
-        "submissionFailed": "DocuSeal no pudo crear el envío. Revisa la conexión e inténtalo de nuevo."
+        "submissionFailed": "DocuSeal no pudo crear el envío. Revisa la conexión e inténtalo de nuevo.",
+        "editionUnsupported": "Esta edición de DocuSeal no incluye lo que Harly necesita para crear solicitudes de firma. Usa DocuSeal Pro o la firma nativa de Harly."
       },
       "remote": {
         "recipientCount": "Añade entre uno y diez destinatarios de firma.",
@@ -14072,6 +14075,7 @@
           "applicationNotFound": "No encontramos esa postulación.",
           "candidateNoEmail": "El candidato no tiene dirección de correo.",
           "signingSetupFailed": "No se pudo crear la solicitud de firma. Revisa la conexión con DocuSeal e inténtalo de nuevo.",
+          "signingEditionUnsupported": "Esta edición de DocuSeal no incluye lo que Harly necesita para crear solicitudes de firma. Usa DocuSeal Pro o cambia la entrega de ofertas a la firma nativa de Harly. La oferta no se envió.",
           "letterFailed": "No se pudo preparar la carta de oferta para la firma.",
           "signatureFieldRequired": "Coloca al menos un campo de firma obligatorio antes de enviar la oferta.",
           "approvalRequired": "Este espacio de trabajo requiere una aprobación de las condiciones actuales antes de poder enviar la oferta.",

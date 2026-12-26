@@ -9708,6 +9708,7 @@
         "status": "Status",
         "testing": "Testen…",
         "testConnection": "Verbinding testen",
+        "editionNote": "Voor verzenden vanuit Harly heb je DocuSeal Pro nodig. Met de open-source-editie slaagt de verbindingstest, maar mislukt het verzenden van aanbiedingen en documenten.",
         "webhook": "Webhook",
         "webhookInstructions": "Voeg in je DocuSeal-instantie onder Instellingen → Webhooks dit eindpunt toe voor de gebeurtenissen <code>form.completed</code>, <code>form.declined</code> en <code>submission.*</code>. De URL bevat alleen de werkruimteselector.",
         "authHeader": "Authenticatieheader",
@@ -9818,6 +9819,7 @@
         "native": "Ingebouwd",
         "docusealNotConnected": "DocuSeal (niet verbonden)",
         "connectDocuSealFirst": "Verbind eerst DocuSeal",
+        "docusealEditionNote": "Versturen via DocuSeal vereist DocuSeal Pro. Met de open-source-editie kun je vanuit Harly geen ondertekenverzoeken aanmaken.",
         "approvalTitle": "Goedkeuring van aanbiedingen",
         "approvalDescription": "Als dit aan staat, moet een aanbod worden goedgekeurd door iemand die aanbiedingen mag goedkeuren voordat het kan worden verstuurd. Elke wijziging in de voorwaarden vraagt om een nieuwe goedkeuring.",
         "approvalOff": "Niet vereist",
@@ -13478,7 +13480,8 @@
         "unreadable": "Het documentbestand kon niet uit de opslag worden gelezen.",
         "tooLarge": "Documenten groter dan {limitMb} MB kunnen niet worden verstuurd (dit bestand is {sizeMb} MB).",
         "providerRejected": "DocuSeal heeft het verzoek geweigerd: {message}",
-        "submissionFailed": "DocuSeal kon de aanvraag niet aanmaken. Controleer de verbinding en probeer het opnieuw."
+        "submissionFailed": "DocuSeal kon de aanvraag niet aanmaken. Controleer de verbinding en probeer het opnieuw.",
+        "editionUnsupported": "Deze DocuSeal-editie bevat niet wat Harly nodig heeft om ondertekenverzoeken aan te maken. Gebruik DocuSeal Pro of de ingebouwde ondertekening van Harly."
       },
       "remote": {
         "recipientCount": "Voeg tussen de één en tien ondertekenaars toe.",
@@ -14072,6 +14075,7 @@
           "applicationNotFound": "We konden die sollicitatie niet vinden.",
           "candidateNoEmail": "De kandidaat heeft geen e-mailadres.",
           "signingSetupFailed": "Het ondertekenverzoek kon niet worden aangemaakt. Controleer de koppeling met DocuSeal en probeer het opnieuw.",
+          "signingEditionUnsupported": "Deze DocuSeal-editie bevat niet wat Harly nodig heeft om ondertekenverzoeken aan te maken. Gebruik DocuSeal Pro of kies de ingebouwde ondertekening van Harly voor het versturen van aanbiedingen. Het aanbod is niet verstuurd.",
           "letterFailed": "De aanbiedingsbrief kon niet worden voorbereid voor ondertekening.",
           "signatureFieldRequired": "Plaats minstens één verplicht handtekeningveld voordat je het aanbod verstuurt.",
           "approvalRequired": "Deze werkruimte vereist goedkeuring voor de huidige voorwaarden voordat het aanbod kan worden verstuurd.",
