@@ -15,10 +15,10 @@ import {
   documents,
   notifications,
   signatureEnvelopes,
-  signatureRecipients,
 } from "@harly/db";
 
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
+import { findCandidateSigners } from "@/features/documents/candidate-signer";
 import { canCandidateUpload } from "@/features/documents/requests-shared";
 import { verifyUploadedDocument } from "@/features/documents/verify";
 import { createLogger } from "@/lib/logger";
@@ -79,22 +79,18 @@ export async function createDocumentSigningViewAction(input: unknown): Promise<{
     return { ok: false, error: t("notAvailableForSigning") };
   }
 
-  const [recipient] = await db
-    .select({ id: signatureRecipients.id })
-    .from(signatureRecipients)
-    .where(and(
-      eq(signatureRecipients.workspaceId, session.workspaceId),
-      eq(signatureRecipients.envelopeId, request.envelopeId),
-      eq(signatureRecipients.role, "signer"),
-      eq(signatureRecipients.status, "sent"),
-    ))
-    .orderBy(signatureRecipients.routingOrder, signatureRecipients.createdAt)
-    .limit(1);
-  if (!recipient) return { ok: false, error: t("signingNotReady") };
+  const signer = (
+    await findCandidateSigners({
+      workspaceId: session.workspaceId,
+      candidateId: session.candidateId,
+      documentIds: [request.documentId],
+    })
+  ).get(request.documentId);
+  if (!signer) return { ok: false, error: t("signingNotReady") };
 
   const result = await rotateNativePortalSigningLink({
     workspaceId: session.workspaceId,
-    recipientId: recipient.id,
+    recipientId: signer.recipientId,
   });
   if (!result.ok) return result;
   revalidatePath(`/portal/applications/${request.applicationId}`);

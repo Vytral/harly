@@ -1,7 +1,8 @@
 import "server-only";
 
-import { and, asc, desc, eq, exists, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, isNull, sql } from "drizzle-orm";
 import {
+  activityEvents,
   applications,
   candidates,
   db,
@@ -14,6 +15,7 @@ import {
 } from "@harly/db";
 
 import { applyHiringTeamVisibility } from "@/features/portal/hiring-team-visibility";
+import { cancellationDatesForCandidate } from "@/features/portal/rejection-visibility";
 
 /**
  * Select shape for the interviews a candidate sees in their portal application
@@ -39,24 +41,31 @@ export const portalInterviewSelect = {
 } as const;
 
 /**
- * The interviews of one application as the candidate sees them. Interviewer
- * names and photos are only returned when the workspace shows the hiring team
- * in the portal (`portal_show_hiring_team`).
+ * The interviews of these applications as the candidate sees them, soonest
+ * first, in a fixed number of queries. Interviewer names and photos are only
+ * returned when the workspace shows the hiring team in the portal
+ * (`portal_show_hiring_team`).
+ *
+ * `bookedAt`, `canceledAt` and `completedAt` are when those things happened,
+ * from the activity log, not when the interview is due. A cancellation that
+ * would give away a rejection the candidate has not been told about is left out
+ * (`cancellationDatesForCandidate`).
  */
-export async function getPortalApplicationInterviews(
-  applicationId: string,
-  options: { showHiringTeam: boolean },
-) {
+export async function listPortalInterviews(input: {
+  workspaceId: string;
+  candidateId: string;
+  applicationIds: readonly string[];
+  showHiringTeam: boolean;
+}) {
+  if (input.applicationIds.length === 0) return [];
   const rows = await db
-    .select(portalInterviewSelect)
+    .select({
+      ...portalInterviewSelect,
+      applicationId: interviews.applicationId,
+      createdAt: interviews.createdAt,
+      updatedAt: interviews.updatedAt,
+    })
     .from(interviews)
-    .innerJoin(
-      applications,
-      and(
-        eq(applications.id, interviews.applicationId),
-        eq(applications.workspaceId, interviews.workspaceId),
-      ),
-    )
     .innerJoin(
       candidates,
       and(
@@ -66,14 +75,64 @@ export async function getPortalApplicationInterviews(
       ),
     )
     .leftJoin(user, eq(user.id, interviews.interviewerId))
-    .where(eq(interviews.applicationId, applicationId))
+    .where(
+      and(
+        eq(interviews.workspaceId, input.workspaceId),
+        eq(interviews.candidateId, input.candidateId),
+        inArray(interviews.applicationId, [...input.applicationIds]),
+      ),
+    )
     .orderBy(asc(interviews.scheduledAt));
-  return applyHiringTeamVisibility(rows, options.showHiringTeam);
+  if (rows.length === 0) return [];
+
+  const events = await db
+    .select({
+      type: activityEvents.type,
+      interviewId: sql<string | null>`${activityEvents.metadata}->>'interviewId'`,
+      createdAt: activityEvents.createdAt,
+    })
+    .from(activityEvents)
+    .where(
+      and(
+        eq(activityEvents.workspaceId, input.workspaceId),
+        eq(activityEvents.entityType, "application"),
+        inArray(activityEvents.entityId, [...new Set(rows.map((row) => row.applicationId))]),
+        inArray(activityEvents.type, ["interview.scheduled", "interview.canceled", "interview.completed"]),
+      ),
+    );
+  const eventAt = new Map(events.map((event) => [`${event.type}:${event.interviewId}`, event.createdAt]));
+
+  // Interviews from before the activity log fall back to the row's own dates.
+  const canceled = rows
+    .filter((row) => row.status === "canceled")
+    .map((row) => ({
+      id: row.id,
+      applicationId: row.applicationId,
+      canceledAt: eventAt.get(`interview.canceled:${row.id}`) ?? row.updatedAt,
+    }));
+  const shownAt = await cancellationDatesForCandidate(input.workspaceId, canceled);
+  const canceledAt = new Map(canceled.map((row, index) => [row.id, shownAt[index] ?? null]));
+
+  const visible = rows.flatMap(({ createdAt, updatedAt, ...row }) => {
+    const isCanceled = row.status === "canceled";
+    if (isCanceled && !canceledAt.get(row.id)) return [];
+    const endedAt = new Date(row.scheduledAt.getTime() + row.durationMins * 60_000);
+    const markedAt = eventAt.get(`interview.completed:${row.id}`) ?? updatedAt;
+    return [
+      {
+        ...row,
+        meetingUrl: isCanceled ? null : row.meetingUrl,
+        bookedAt: eventAt.get(`interview.scheduled:${row.id}`) ?? createdAt,
+        canceledAt: canceledAt.get(row.id) ?? null,
+        // It took place when it ended, unless the team closed it early.
+        completedAt: row.status !== "completed" ? null : endedAt < markedAt ? endedAt : markedAt,
+      },
+    ];
+  });
+  return applyHiringTeamVisibility(visible, input.showHiringTeam);
 }
 
-export type PortalInterview = Awaited<
-  ReturnType<typeof getPortalApplicationInterviews>
->[number];
+export type PortalInterview = Awaited<ReturnType<typeof listPortalInterviews>>[number];
 
 export async function getPortalApplicationStage(
   currentStageId: string | null,
@@ -132,8 +191,8 @@ export async function getPortalOrganizationName(workspaceId: string) {
 export type PortalOfferSigning = "none" | "native" | "docuseal";
 
 /**
- * The offer for one of the candidate's applications, whatever the delivery
- * channel. `sent` is actionable; accepted, declined and expired are surfaced
+ * The latest offer of each of the candidate's applications, whatever the
+ * delivery channel. `sent` is actionable; accepted, declined and expired are surfaced
  * as the outcome. Drafts, offers waiting for approval and withdrawn offers are
  * never shown. Scoped to the candidate's own application in the workspace.
  *
@@ -141,14 +200,16 @@ export type PortalOfferSigning = "none" | "native" | "docuseal";
  * accepted by signing; `none` offers (plain email channel) can be read and
  * declined, and the team records the acceptance.
  */
-export async function getPortalApplicationOffer(input: {
-  applicationId: string;
+export async function listPortalOffers(input: {
+  applicationIds: readonly string[];
   candidateId: string;
   workspaceId: string;
 }) {
-  const [offer] = await db
-    .select({
+  if (input.applicationIds.length === 0) return [];
+  const rows = await db
+    .selectDistinctOn([offers.applicationId], {
       id: offers.id,
+      applicationId: offers.applicationId,
       status: offers.status,
       title: offers.title,
       salaryAmount: offers.salaryAmount,
@@ -182,7 +243,7 @@ export async function getPortalApplicationOffer(input: {
     .where(
       and(
         eq(offers.workspaceId, input.workspaceId),
-        eq(offers.applicationId, input.applicationId),
+        inArray(offers.applicationId, [...input.applicationIds]),
         eq(offers.candidateId, input.candidateId),
         exists(
           db
@@ -199,13 +260,24 @@ export async function getPortalApplicationOffer(input: {
         inArray(offers.status, ["sent", "accepted", "declined", "expired"]),
       ),
     )
-    .orderBy(desc(offers.createdAt))
-    .limit(1);
-  if (!offer) return offer;
-  const signing: PortalOfferSigning = !offer.esignSubmissionId
-    ? "none"
-    : offer.esignSubmissionId.startsWith("native:")
-      ? "native"
-      : "docuseal";
-  return { ...offer, signing };
+    .orderBy(offers.applicationId, desc(offers.createdAt));
+  return rows.map((offer) => {
+    const signing: PortalOfferSigning = !offer.esignSubmissionId
+      ? "none"
+      : offer.esignSubmissionId.startsWith("native:")
+        ? "native"
+        : "docuseal";
+    return { ...offer, signing };
+  });
+}
+
+/** `listPortalOffers` for a single application. */
+export async function getPortalApplicationOffer(input: {
+  applicationId: string;
+  candidateId: string;
+  workspaceId: string;
+}) {
+  const { applicationId, ...scope } = input;
+  const [offer] = await listPortalOffers({ ...scope, applicationIds: [applicationId] });
+  return offer;
 }

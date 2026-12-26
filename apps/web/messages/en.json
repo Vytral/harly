@@ -931,7 +931,12 @@
       "documentsBody": "{orgName} needs a few files for {jobTitle}. Upload them to keep things moving.",
       "uploadDocuments": "Upload documents",
       "reviewOfferTitle": "Review your offer: {title}",
-      "offerReviewBody": "{orgName} sent you an offer for {jobTitle}. Read the terms and let the team know your decision."
+      "offerReviewBody": "{orgName} sent you an offer for {jobTitle}. Read the terms and let the team know your decision.",
+      "signDocumentsTitle": "{count, plural, one {# document to sign} other {# documents to sign}}",
+      "signDocumentsBody": "{orgName} needs your signature for {jobTitle}. Read the documents and sign them.",
+      "signDocuments": "Review and sign",
+      "alsoWaiting": "Also waiting for you",
+      "dueBy": "Due {date}"
     },
     "nav": {
       "home": "Home",

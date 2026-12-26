@@ -1,8 +1,8 @@
 import "server-only";
 
-import { sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
-import { candidatePortalNotifications, db } from "@harly/db";
+import { applications, candidatePortalNotifications, db } from "@harly/db";
 
 /**
  * A rejection whose email is held back is not shown to the candidate before
@@ -35,23 +35,19 @@ type PortalApplicationState = {
 type NoticeRow = {
   application_id: string;
   held: boolean;
+  decided_at: Date | string;
   stage_changed: boolean;
   from_stage_id: string | null;
   last_change_at: Date | string | null;
   notice_at: Date | string;
 };
 
-/**
- * The applications as the candidate may see them. Pass every portal read of an
- * application's status, stage or last update through this.
- */
-export async function asCandidateSees<T extends PortalApplicationState>(
+/** The delayed email of each rejected application, if its rejection had one. */
+async function rejectionNotices(
   workspaceId: string,
-  rows: readonly T[],
-): Promise<T[]> {
-  const rejected = rows.filter((row) => row.status === "rejected");
-  if (rejected.length === 0) return [...rows];
-
+  applicationIds: readonly string[],
+): Promise<Map<string, NoticeRow>> {
+  if (applicationIds.length === 0) return new Map();
   const notices = (await db.execute(sql`
     select e."entity_id" as "application_id",
       case
@@ -60,6 +56,7 @@ export async function asCandidateSees<T extends PortalApplicationState>(
           then o."updated_at" < (e."metadata"->>'candidateNoticeAt')::timestamptz
         else (e."metadata"->>'candidateNoticeAt')::timestamptz > now()
       end as "held",
+      e."created_at" as "decided_at",
       h."id" is not null as "stage_changed",
       h."from_stage_id" as "from_stage_id",
       (
@@ -75,7 +72,7 @@ export async function asCandidateSees<T extends PortalApplicationState>(
       where a."workspace_id" = ${workspaceId}
         and a."entity_type" = 'application'
         and a."type" = 'application.rejected'
-        and a."entity_id" in (${sql.join(rejected.map((row) => sql`${row.id}::uuid`), sql`, `)})
+        and a."entity_id" in (${sql.join(applicationIds.map((id) => sql`${id}::uuid`), sql`, `)})
       order by a."entity_id", a."created_at" desc
     ) e
     left join "email_outbox" o
@@ -86,7 +83,22 @@ export async function asCandidateSees<T extends PortalApplicationState>(
       and h."id"::text = e."metadata"->>'emailEventId'
     where e."metadata"->>'candidateNoticeAt' is not null
   `)) as unknown as NoticeRow[];
-  const byApplication = new Map(notices.map((notice) => [notice.application_id, notice]));
+  return new Map(notices.map((notice) => [notice.application_id, notice]));
+}
+
+/**
+ * The applications as the candidate may see them. Pass every portal read of an
+ * application's status, stage or last update through this.
+ */
+export async function asCandidateSees<T extends PortalApplicationState>(
+  workspaceId: string,
+  rows: readonly T[],
+): Promise<T[]> {
+  const byApplication = await rejectionNotices(
+    workspaceId,
+    rows.filter((row) => row.status === "rejected").map((row) => row.id),
+  );
+  if (byApplication.size === 0) return [...rows];
 
   return rows.map((row) => {
     const notice = byApplication.get(row.id);
@@ -102,6 +114,40 @@ export async function asCandidateSees<T extends PortalApplicationState>(
       currentStageId: notice.stage_changed ? notice.from_stage_id : row.currentStageId,
       updatedAt: notice.last_change_at ? new Date(notice.last_change_at) : row.appliedAt,
     };
+  });
+}
+
+/**
+ * When each cancelled interview may be shown as cancelled, or null while it may
+ * not. Rejecting cancels the upcoming interviews at once, so a cancellation made
+ * since the decision follows the rejection's own email: left out while that
+ * email is held back, and dated by it afterwards.
+ *
+ * Read the interviews before calling this, so that a rejection that cancelled
+ * one of them is always found.
+ */
+export async function cancellationDatesForCandidate(
+  workspaceId: string,
+  cancellations: ReadonlyArray<{ applicationId: string; canceledAt: Date }>,
+): Promise<Array<Date | null>> {
+  if (cancellations.length === 0) return [];
+  const rejected = await db
+    .select({ id: applications.id })
+    .from(applications)
+    .where(
+      and(
+        eq(applications.workspaceId, workspaceId),
+        eq(applications.status, "rejected"),
+        inArray(applications.id, [...new Set(cancellations.map((row) => row.applicationId))]),
+      ),
+    );
+  const notices = await rejectionNotices(workspaceId, rejected.map((row) => row.id));
+  return cancellations.map(({ applicationId, canceledAt }) => {
+    const notice = notices.get(applicationId);
+    if (!notice || canceledAt < new Date(notice.decided_at)) return canceledAt;
+    if (notice.held) return null;
+    const noticeAt = new Date(notice.notice_at);
+    return noticeAt > canceledAt ? noticeAt : canceledAt;
   });
 }
 

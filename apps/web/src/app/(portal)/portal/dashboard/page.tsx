@@ -9,8 +9,8 @@ import { candidates, db, organization, workspaceSettings } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShell } from "@/features/portal/PortalShellServer";
 import {
-  getPortalApplicationInterviews,
-  getPortalApplicationOffer,
+  listPortalInterviews,
+  listPortalOffers,
 } from "@/server/portal-applications";
 import { listDocumentRequestsForPortal } from "@/features/documents/requests-data";
 import { BriefcaseIcon, GlobeIcon, ArrowUpRightIcon, CaretRightIcon } from "@/components/ui/icons/phosphor";
@@ -20,13 +20,12 @@ import { getPortalProfileCompletion } from "@/features/portal/profile-completion
 import { listPortalApplications } from "@/features/portal/applications-data";
 import { candidateVisibleStageId, portalApplicationProgress } from "@/features/portal/application-progress";
 import { PortalApplicationRow } from "@/features/portal/PortalApplicationRow";
-import { PortalNextStep, type PortalNextStepData } from "@/features/portal/PortalNextStep";
+import { PortalMoreTasks, PortalNextStep, type PortalNextStepData } from "@/features/portal/PortalNextStep";
+import { candidateTasks } from "@/features/portal/tasks";
+import { isValidTimeZone } from "@/lib/email/interview-time";
 import { interviewTypeTitle } from "@/features/interviews/shared";
 
 export const dynamic = "force-dynamic";
-
-/** How many active applications the dashboard inspects for pending actions. */
-const ACTION_SCAN_LIMIT = 5;
 
 export default async function PortalDashboardPage() {
   const t = await getTranslations("pages.portalDashboard.page");
@@ -59,6 +58,7 @@ export default async function PortalDashboardPage() {
         firstName: candidates.firstName,
         lastName: candidates.lastName,
         headline: candidates.headline,
+        timezone: candidates.timezone,
         phone: candidates.phone,
         location: candidates.location,
         avatarUrl: candidates.avatarUrl,
@@ -80,39 +80,37 @@ export default async function PortalDashboardPage() {
     withStages: showStages,
   });
 
-  // Look for anything waiting on the candidate across their open applications.
-  const active = applications.filter((a) => a.status === "active" || a.status === "hired").slice(0, ACTION_SCAN_LIMIT);
-  const scans = await Promise.all(
-    active.map(async (application) => {
-      const [interviews, offer, requests] = await Promise.all([
-        getPortalApplicationInterviews(application.id, { showHiringTeam }),
-        getPortalApplicationOffer({
-          applicationId: application.id,
-          candidateId: session.candidateId,
-          workspaceId: session.workspaceId,
-        }),
-        listDocumentRequestsForPortal({
-          workspaceId: session.workspaceId,
-          candidateId: session.candidateId,
-          applicationId: application.id,
-        }),
-      ]);
-      return { application, interviews, offer, requests };
-    }),
-  );
-
-  const now = new Date();
-  const tInterviews = await getTranslations("labels.interviews");
-  const nextStep = pickNextStep(scans, now, (type) => interviewTypeTitle(tInterviews, type));
+  // Look for anything waiting on the candidate across every open application,
+  // each kind in one query however many applications there are.
+  const active = applications.filter((a) => a.status === "active" || a.status === "hired");
+  const scope = {
+    workspaceId: session.workspaceId,
+    candidateId: session.candidateId,
+    applicationIds: active.map((application) => application.id),
+  };
+  const [interviews, offers, requests, tInterviews] = await Promise.all([
+    listPortalInterviews({ ...scope, showHiringTeam }),
+    listPortalOffers(scope),
+    listDocumentRequestsForPortal(scope),
+    getTranslations("labels.interviews"),
+  ]);
+  const tasks = candidateTasks({
+    applications: active,
+    offers,
+    requests,
+    interviews: interviews.map((interview) => ({
+      ...interview,
+      title: interview.title ?? interviewTypeTitle(tInterviews, interview.type),
+    })),
+    now: new Date(),
+  });
   const primary = applications.find((a) => a.status === "active") ?? applications[0] ?? null;
 
   // Everyone the candidate has met or will meet, across open applications.
   const team = new Map<string, { name: string; image: string | null }>();
-  for (const { interviews } of scans) {
-    for (const iv of interviews) {
-      if (iv.interviewerName && !team.has(iv.interviewerName)) {
-        team.set(iv.interviewerName, { name: iv.interviewerName, image: iv.interviewerImage });
-      }
+  for (const iv of interviews) {
+    if (iv.status !== "canceled" && iv.interviewerName && !team.has(iv.interviewerName)) {
+      team.set(iv.interviewerName, { name: iv.interviewerName, image: iv.interviewerImage });
     }
   }
 
@@ -161,7 +159,17 @@ export default async function PortalDashboardPage() {
           </p>
         </header>
 
-        {nextStep ?? waiting ? <PortalNextStep step={(nextStep ?? waiting)!} orgName={orgName} /> : null}
+        {tasks[0] ? (
+          <PortalNextStep step={tasks[0]} orgName={orgName} />
+        ) : waiting ? (
+          <PortalNextStep step={waiting} orgName={orgName} />
+        ) : null}
+        {tasks.length > 1 ? (
+          <PortalMoreTasks
+            tasks={tasks.slice(1)}
+            timeZone={isValidTimeZone(candidate?.timezone) ? candidate.timezone : undefined}
+          />
+        ) : null}
 
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
           <section aria-labelledby="applications-title" className="min-w-0 space-y-3">
@@ -269,43 +277,4 @@ export default async function PortalDashboardPage() {
       </div>
     </PortalShell>
   );
-}
-
-type Scan = {
-  application: { id: string; jobTitle: string };
-  interviews: Awaited<ReturnType<typeof getPortalApplicationInterviews>>;
-  offer: Awaited<ReturnType<typeof getPortalApplicationOffer>>;
-  requests: Awaited<ReturnType<typeof listDocumentRequestsForPortal>>;
-};
-
-/** Priority: an offer to sign, then documents to upload, then the soonest interview. */
-function pickNextStep(
-  scans: Scan[],
-  now: Date,
-  typeTitle: (type: string) => string,
-): PortalNextStepData | null {
-  for (const { application, offer } of scans) {
-    if (offer?.status === "sent" && !(offer.expiresAt && offer.expiresAt <= now)) {
-      return { kind: "offer", applicationId: application.id, jobTitle: application.jobTitle, offerTitle: offer.title, requiresSignature: offer.signing !== "none" };
-    }
-  }
-  for (const { application, requests } of scans) {
-    const open = requests.filter((r) => r.status === "pending" || r.status === "declined").length;
-    if (open > 0) return { kind: "documents", applicationId: application.id, jobTitle: application.jobTitle, count: open };
-  }
-  let soonest: { scan: Scan; interview: Scan["interviews"][number] } | null = null;
-  for (const scan of scans) {
-    for (const interview of scan.interviews) {
-      if (interview.status !== "scheduled" || interview.scheduledAt <= now) continue;
-      if (!soonest || interview.scheduledAt < soonest.interview.scheduledAt) soonest = { scan, interview };
-    }
-  }
-  if (!soonest) return null;
-  const { scan, interview } = soonest;
-  return {
-    kind: "interview",
-    applicationId: scan.application.id,
-    jobTitle: scan.application.jobTitle,
-    interview: { ...interview, title: interview.title ?? typeTitle(interview.type) },
-  };
 }

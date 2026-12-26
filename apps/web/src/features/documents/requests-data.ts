@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, isNull, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne } from "drizzle-orm";
 
 import {
   applications,
@@ -14,7 +14,8 @@ import {
 
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { can } from "@/features/workspaces/permissions-server";
-import type { DocumentRequestItem } from "./requests-shared";
+import { findCandidateSigners } from "./candidate-signer";
+import type { DocumentRequestItem, PortalDocumentRequestItem } from "./requests-shared";
 
 const requestedByUser = authUsers;
 
@@ -118,15 +119,17 @@ export async function listDocumentRequestsForCandidate(
 }
 
 /**
- * Portal-side: requests for one application, scoped to the candidate. No session
- * import here — the caller (portal action) already resolved the portal session,
- * so it passes the trusted workspaceId + candidateId + applicationId.
+ * Portal-side: the requests of these applications, scoped to the candidate, with
+ * whether each document is waiting for the candidate's own signature. No session
+ * import here — the caller already resolved the portal session, so it passes the
+ * trusted workspaceId + candidateId + applicationIds.
  */
 export async function listDocumentRequestsForPortal(input: {
   workspaceId: string;
   candidateId: string;
-  applicationId: string;
-}): Promise<DocumentRequestItem[]> {
+  applicationIds: readonly string[];
+}): Promise<PortalDocumentRequestItem[]> {
+  if (input.applicationIds.length === 0) return [];
   const rows = await db
     .select(baseColumns)
     .from(documentRequests)
@@ -150,14 +153,28 @@ export async function listDocumentRequestsForPortal(input: {
     .where(
       and(
         eq(documentRequests.workspaceId, input.workspaceId),
-        eq(documentRequests.applicationId, input.applicationId),
+        inArray(documentRequests.applicationId, [...input.applicationIds]),
         eq(documentRequests.candidateId, input.candidateId),
         // Cancelled requests are kept for the recruiters' history only.
         ne(documentRequests.status, "cancelled"),
       ),
     )
     .orderBy(desc(documentRequests.createdAt));
-  return rows.map(mapRow);
+  const signers = await findCandidateSigners({
+    workspaceId: input.workspaceId,
+    candidateId: input.candidateId,
+    documentIds: rows.flatMap((row) => (row.documentId && row.signatureStatus === "pending" ? [row.documentId] : [])),
+  });
+  const now = new Date();
+  return rows.map((row) => {
+    const linkExpiresAt = (row.documentId && signers.get(row.documentId)?.linkExpiresAt) || null;
+    const awaiting = linkExpiresAt !== null && linkExpiresAt > now;
+    return {
+      ...mapRow(row),
+      awaitingCandidateSignature: awaiting,
+      signatureExpiresAt: awaiting ? linkExpiresAt.toISOString() : null,
+    };
+  });
 }
 
 /** Open applications a recruiter can attach a request to, for the request dialog. */

@@ -9,9 +9,10 @@ import { enumLabels } from "@/lib/enum-labels";
 import { applications, candidates, db, jobs, workspaceSettings } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import {
-  getPortalApplicationInterviews,
   getPortalApplicationOffer,
   getPortalOrganizationName,
+  listPortalInterviews,
+  type PortalInterview,
 } from "@/server/portal-applications";
 import { PortalShell } from "@/features/portal/PortalShellServer";
 import { PortalStageProgress } from "@/features/portal/PortalStageProgress";
@@ -46,7 +47,7 @@ function synthesizeActivities(
   t: PortalT,
   typeTitle: (type: string) => string,
   app: { id: string; status: string; appliedAt: Date; updatedAt: Date },
-  interviews: Awaited<ReturnType<typeof getPortalApplicationInterviews>>,
+  interviews: PortalInterview[],
 ): ActivityItem[] {
   const items: ActivityItem[] = [];
   items.push({
@@ -159,7 +160,10 @@ export default async function ApplicationDetailPage({
 
   const [stagesByJob, interviewsList, orgName] = await Promise.all([
     showStatus ? listPortalJobStages([appRow.jobId]) : Promise.resolve(new Map()),
-    getPortalApplicationInterviews(appRow.id, {
+    listPortalInterviews({
+      workspaceId: session.workspaceId,
+      candidateId: session.candidateId,
+      applicationIds: [appRow.id],
       showHiringTeam: settingsRow?.showHiringTeam === true,
     }),
     getPortalOrganizationName(session.workspaceId),
@@ -200,7 +204,7 @@ export default async function ApplicationDetailPage({
   const documentRequests = await listDocumentRequestsForPortal({
     workspaceId: session.workspaceId,
     candidateId: session.candidateId,
-    applicationId: appRow.id,
+    applicationIds: [appRow.id],
   });
 
   const now = new Date();
