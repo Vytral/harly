@@ -143,6 +143,15 @@ describe("bulkMoveApplications", () => {
     expect(mocks.transitionApplications).not.toHaveBeenCalled();
   });
 
+  it("says what the limit is when the selection is too large", async () => {
+    const applicationIds = Array.from({ length: 101 }, (_, i) => `a${i}`);
+    const move = await bulkMoveApplications({ workspaceId: WORKSPACE_ID, applicationIds, toStageId: "s" });
+    expect(move.error).toMatch(/at most 100 applications/i);
+    const status = await updateApplicationStatus({ workspaceId: WORKSPACE_ID, applicationIds, status: "withdrawn" });
+    expect(status.error).toMatch(/at most 100 applications/i);
+    expect(mocks.transitionApplications).not.toHaveBeenCalled();
+  });
+
   it("moves all applications in one atomic call, refusing decision stages", async () => {
     await bulkMoveApplications({ workspaceId: WORKSPACE_ID, applicationIds: ["a", "b"], toStageId: "s" });
     expect(lastTransition()).toMatchObject({

@@ -65,6 +65,12 @@ import { pipelineOrigin } from "@/features/candidates/origin";
 import { useUndoRejection } from "@/features/candidates/use-application-decisions";
 import { RejectDialog } from "@/features/rejection-reasons/RejectDialog";
 import { bulkHireBlock } from "@/features/applications/next-steps";
+import {
+  bulkActionPolicy,
+  bulkDestinationState,
+  countNotShown,
+} from "@/features/pipeline/bulk-actions";
+import { BulkLimitNotice, useBulkBlockText } from "@/features/pipeline/BulkSelectionNotice";
 import { WithGateReason } from "@/features/applications/gate-ui";
 import {
   HireWithoutOfferDialog,
@@ -182,6 +188,7 @@ export function PipelineBoard({
   const confirm = useConfirm();
   const undoRejection = useUndoRejection();
   const t = useTranslations("features.pipeline.PipelineBoard");
+  const tBulk = useTranslations("features.pipeline.bulkSelection");
   const boardMessages = useTranslations("labels.pipeline.board");
   const confirmMessages = useTranslations("labels.pipeline.confirmation");
   const stageNames = useTranslations("labels.pipeline.stages");
@@ -733,13 +740,40 @@ export function PipelineBoard({
     </div>
   );
 
-  // A bulk hire runs only when every selected application qualifies.
-  const bulkHire = selectedApplications.length > 0 ? bulkHireBlock(selectedApplications) : null;
+  const policy = bulkActionPolicy(selectedApplications, { canAssignOwner });
+  const blocked = useBulkBlockText(selectedApplications.length);
+  const selectedApplicationIds = selectedApplications.map((application) => application.id);
+  // A column shows one page at a time, and a phone shows one stage: say how
+  // much of the selection is not on screen.
+  const notShownDesktop = countNotShown(
+    selectedApplicationIds,
+    visibleStages.flatMap((stage) =>
+      visibleApplications(filteredColumns.get(stage.id) ?? [], limits[stage.id] ?? CARD_PAGE_SIZE).map(
+        (application) => application.id,
+      ),
+    ),
+  );
+  const notShownMobile = countNotShown(
+    selectedApplicationIds,
+    visibleApplications(mobileAll, mobileLimit).map((application) => application.id),
+  );
   const bulkBar = selectedApplications.length > 0 ? (
-    <div className="flex flex-col gap-3 rounded-[var(--radius-inner)] bg-lime-wash p-3 sm:flex-row sm:items-center sm:justify-between">
-      <Badge variant="secondary" className="w-fit">
-        {t("selectedCount", { count: selectedApplications.length })}
-      </Badge>
+    <div className="flex flex-col gap-3 rounded-[var(--radius-inner)] bg-lime-wash p-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant="secondary" className="w-fit">
+          {t("selectedCount", { count: selectedApplications.length })}
+        </Badge>
+        {notShownMobile > 0 ? (
+          <span className="text-xs text-soft-ink sm:hidden">
+            {tBulk("notShown", { count: notShownMobile })}
+          </span>
+        ) : null}
+        {notShownDesktop > 0 ? (
+          <span className="hidden text-xs text-soft-ink sm:inline">
+            {tBulk("notShown", { count: notShownDesktop })}
+          </span>
+        ) : null}
+      </div>
       <div className="flex flex-wrap gap-2">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -749,70 +783,75 @@ export function PipelineBoard({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {stages.map((stage) => (
-              <DropdownMenuItem
-                key={stage.id}
-                onSelect={() => handleBulkMove(stage.id)}
-              >
-                {localizeStageName(stage.name, stageNames)}
-              </DropdownMenuItem>
-            ))}
+            {stages.map((stage) => {
+              const state = bulkDestinationState(
+                policy,
+                terminalOutcomeOfStage(stage),
+                selectedApplications.length,
+              );
+              return (
+                <DropdownMenuItem
+                  key={stage.id}
+                  disabled={state.state !== "allowed"}
+                  onSelect={() => handleBulkMove(stage.id)}
+                >
+                  <span>
+                    {localizeStageName(stage.name, stageNames)}
+                    {state.state === "disabled" ? (
+                      <span className="block max-w-56 text-xs font-normal text-soft-ink">{blocked.message(state)}</span>
+                    ) : null}
+                  </span>
+                </DropdownMenuItem>
+              );
+            })}
           </DropdownMenuContent>
         </DropdownMenu>
-        <WithGateReason
-          reason={bulkHire}
-          message={
-            bulkHire === "needsAcceptedOffer"
-              ? tGate("bulkHireNeedsOffers")
-              : tGate("bulkSomeClosed")
-          }
-        >
+        <WithGateReason {...blocked.gate(policy.hire)}>
           <Button
             size="sm"
-            disabled={bulkHire !== null}
-            onClick={() =>
-              handleStatusChange(
-                selectedApplications.map((application) => application.id),
-                "hired",
-              )
-            }
+            disabled={policy.hire.state !== "allowed"}
+            onClick={() => handleStatusChange(selectedApplicationIds, "hired")}
           >
             <CheckIcon className="size-4" />
             {t("hire")}
           </Button>
         </WithGateReason>
-        <Button
-          size="sm"
-          variant="destructive"
-          onClick={() =>
-            handleStatusChange(
-              selectedApplications.map((application) => application.id),
-              "rejected",
-            )
-          }
-        >
-          <XIcon className="size-4" />
-          {t("reject")}
-        </Button>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={selectedApplications.every((application) => application.status === "active")}
-          onClick={() =>
-            handleStatusChange(
-              selectedApplications.map((application) => application.id),
-              "active",
-            )
-          }
-        >
-          <RotateCcw className="size-4" />
-          {t("reactivate")}
-        </Button>
-        {canAssignOwner ? (
-          <Button size="sm" variant="outline" onClick={() => setOwnerOpen(true)}>
-            <UserPlus className="size-4" />
-            {tOwner("bulkAction")}
+        <WithGateReason {...blocked.gate(policy.reject)}>
+          <Button
+            size="sm"
+            variant="destructive"
+            disabled={policy.reject.state !== "allowed"}
+            onClick={() => handleStatusChange(selectedApplicationIds, "rejected")}
+          >
+            <XIcon className="size-4" />
+            {t("reject")}
           </Button>
+        </WithGateReason>
+        {policy.reactivate.state !== "hidden" ? (
+          <WithGateReason {...blocked.gate(policy.reactivate)}>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={policy.reactivate.state !== "allowed"}
+              onClick={() => handleStatusChange(selectedApplicationIds, "active")}
+            >
+              <RotateCcw className="size-4" />
+              {t("reactivate")}
+            </Button>
+          </WithGateReason>
+        ) : null}
+        {policy.assignOwner.state !== "hidden" ? (
+          <WithGateReason {...blocked.gate(policy.assignOwner)}>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={policy.assignOwner.state !== "allowed"}
+              onClick={() => setOwnerOpen(true)}
+            >
+              <UserPlus className="size-4" />
+              {tOwner("bulkAction")}
+            </Button>
+          </WithGateReason>
         ) : null}
         <Button
           size="sm"
@@ -822,6 +861,11 @@ export function PipelineBoard({
           {t("clear")}
         </Button>
       </div>
+      <BulkLimitNotice
+        count={selectedApplications.length}
+        canAssignOwner={canAssignOwner}
+        onKeepFirst={(max) => setSelectedIds(new Set(selectedApplicationIds.slice(0, max)))}
+      />
     </div>
   ) : null;
 

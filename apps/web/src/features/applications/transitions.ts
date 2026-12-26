@@ -25,6 +25,7 @@ import {
   type JobStage,
 } from "@harly/db";
 
+import { MAX_BULK_APPLICATIONS } from "@/features/pipeline/bulk-limits";
 import { lockApplicationPipelineOrder } from "@/features/applications/pipeline-order";
 import { normalizeHireWithoutOfferReason } from "@/features/applications/next-steps";
 import { buildApplicationEventPayload } from "@/features/applications/application-events";
@@ -1256,7 +1257,7 @@ async function resolveTransition(
 }
 
 /**
- * Run one transition on one or many applications (up to 100) atomically: any
+ * Run one transition on one or many applications (up to MAX_BULK_APPLICATIONS) atomically: any
  * refusal rolls everything back and nothing is emitted. Throws
  * `TransitionError` for rule refusals and `ConcurrencyConflictError` when
  * another writer won; surfaces translate both.
@@ -1276,7 +1277,7 @@ export async function transitionApplications(input: {
   const applicationIds = [...new Set(input.applicationIds)];
   if (
     applicationIds.length === 0 ||
-    applicationIds.length > 100 ||
+    applicationIds.length > MAX_BULK_APPLICATIONS ||
     applicationIds.length !== input.applicationIds.length
   ) {
     throw new TransitionError("invalidTransition");
