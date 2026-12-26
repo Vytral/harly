@@ -42,13 +42,14 @@ Ashby's cursor pagination, and then retrieves full profiles with
 ## What Harly imports
 
 - Name, email, phone, and location
-- Headline and profile summary
-- LinkedIn, GitHub, and personal website URLs
+- Current position and company, as the headline and one current experience entry
+- School, as one education entry
+- LinkedIn, GitHub, and website URLs
 - Tags
-- Education and employment history
 
 The importer reads at most **5,000 candidates** per run. Profiles without a
-first name, last name, or email are skipped and included in the summary.
+first name, last name, or email are skipped and included in the summary. If
+none of them can be read, the import reports an error instead of a success.
 
 <Warning>
   Resumes, attachments, application answers, and other Ashby files are not
