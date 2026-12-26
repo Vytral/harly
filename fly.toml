@@ -6,7 +6,7 @@ app = "replace-with-your-harly-app-name"
 primary_region = "iad"
 
 [build]
-  image = "ghcr.io/vytral/harly@sha256:123eee44abc982fc389664dde1023a825fd188691022f9f0ab0adb2cf052dba2"
+  image = "ghcr.io/vytral/harly@sha256:d1cb7477fa9cd1fb71b4e5d2c8ed802d5161fac949260438aebc2870f1d6be7f"
 
 [processes]
   web = "serve"
