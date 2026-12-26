@@ -13837,7 +13837,8 @@
       "interviewActions": {
         "invalid": "This request isn't valid.",
         "sessionExpired": "Your session expired. Sign in again.",
-        "notAvailable": "This interview can't be changed any more."
+        "notAvailable": "This interview can't be changed any more.",
+        "changed": "This interview has changed since you opened the page. Check the current details and answer again if you need to."
       }
     },
     "applications": {
