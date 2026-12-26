@@ -21,6 +21,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 ### Fixed
 
 - **New installations and invite links work again.** The sign-up page failed with an error on every visit since 0.6.0, so the first owner could not create an account after entering the setup token, and people with a shareable invite link could not join.
+- Finishing onboarding shows the "ready" screen with the suggested next steps, for owners and invited members. It used to jump straight to the dashboard.
+- In the job editor, **Publish** always appears on the last step. After jumping or scrolling there quickly, or in a tall window, the editor could stay on the step before.
 - **Next** and **Previous** in the candidates directory change the page. They used to reload the first page, so only the first 50 candidates could be reached.
 - A candidates search or filter without results keeps the search box and filters and says that nobody matches, instead of "No candidates yet".
 - **Load more** in the Inbox shows older conversations. The list always stopped at 40.

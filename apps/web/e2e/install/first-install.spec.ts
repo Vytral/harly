@@ -31,12 +31,13 @@ test("a new installation goes from the setup token to a first published job", as
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Put a face to the name" })).toBeVisible();
     await page.getByRole("button", { name: "Finish setup", exact: true }).click();
-    await expect(page).toHaveURL(/\/dashboard$/);
-    await expect(page.getByRole("link", { name: /First Install Inc/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "First Install Inc is ready" })).toBeVisible();
+    await expect(page).toHaveURL(/\/onboarding$/);
   });
 
   await test.step("publish the first job", async () => {
-    await page.goto("/dashboard/jobs/new");
+    await page.getByRole("link", { name: /Create your first job/ }).click();
+    await expect(page).toHaveURL(/\/dashboard\/jobs\/new$/);
     const title = page.getByRole("textbox", { name: /^Job title/ });
     // Text typed before the editor is interactive is lost: type until it stays.
     await expect(async () => {
@@ -49,13 +50,23 @@ test("a new installation goes from the setup token to a first published job", as
     await description.click();
     await description.pressSequentially("Build the first version of our product with a small team.");
     await page.getByRole("button", { name: /^Team & publish/ }).click();
-    // Publish belongs to the last step. The step marker can settle one behind
-    // after a jump; Continue then moves to the last one.
     const publish = page.getByRole("button", { name: "Publish", exact: true });
-    await expect(async () => {
-      if (!(await publish.isVisible())) await page.getByRole("button", { name: "Continue", exact: true }).click({ timeout: 1_000 });
-      await expect(publish).toBeVisible({ timeout: 1_000 });
-    }).toPass();
+    await expect(publish).toBeVisible();
+
+    // Scrolling to the end reaches the last step too, whatever the window size.
+    const viewport = page.viewportSize()!;
+    for (const height of [viewport.height, 1400]) {
+      await page.setViewportSize({ width: viewport.width, height });
+      await page.getByRole("button", { name: /^Details/ }).click();
+      await expect(publish).toBeHidden();
+      await description.hover();
+      await page.mouse.wheel(0, 20_000);
+      await expect(publish).toBeVisible();
+    }
+    // Going back works from there, even if the column cannot scroll further.
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(publish).toBeHidden();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     await publish.click();
     await expect(page.getByRole("button", { name: "Done", exact: true })).toBeVisible();
   });
