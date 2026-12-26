@@ -8,6 +8,7 @@
 - A database restore either completes or changes nothing. If it fails, `harly restore` exits with an error, names the cause and the safety backup, and leaves the database and uploads as they were. If a later step fails (uploads or migrations), it says that the database was already replaced and prints the command to go back.
 - `harly restore` checks that PostgreSQL can read the whole database dump before it stops Harly, and removes the extracted archive from the temporary directory when it ends.
 - `harly restore` deletes old automatic archives only after it succeeds, so a failed restore can no longer delete the archive you are restoring or an earlier safety backup.
+- Files brought back by `harly restore` belong to Harly again. With local storage, a restore run by any user other than uid 1000, such as `root`, left Harly unable to save new resumes next to the restored files or to delete them, including when a candidate's data is erased, and a second restore could fail. If you have restored a backup before, run `docker compose run --rm --user root --entrypoint chown app -R node:node /data/uploads` once in the installation directory.
 
 ### Changed
 

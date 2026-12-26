@@ -345,6 +345,16 @@ extension is added later the trigram indexes are not created retroactively.
 **Cause:** the archive is corrupted or was modified after the backup ran.
 **Solution:** use a different backup archive. The safety backup created before the attempted restore is preserved under `backups/`.
 
+### New resumes fail to save after a restore
+
+**Symptom:** after a restore with local storage, uploads fail with `EACCES: permission denied`, or old files cannot be deleted.
+**Cause:** CLI versions up to 0.8.0 left the restored files owned by the host user that ran the restore.
+**Solution:** run this once in the installation directory. Later CLI versions set the owner themselves.
+
+```bash
+docker compose run --rm --user root --entrypoint chown app -R node:node /data/uploads
+```
+
 ## Related pages
 
 <CardGroup cols={2}>

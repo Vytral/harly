@@ -80,6 +80,8 @@ UPLOAD_HASH_BEFORE="$(printf '%s' "$UPLOAD_CONTENT" | shasum -a 256 | awk '{prin
 printf '%s' "$UPLOAD_CONTENT" | docker compose exec -T app sh -c "cat > /data/uploads/'$UPLOAD_MARKER'" \
   && info "seeded upload: $UPLOAD_MARKER ($UPLOAD_HASH_BEFORE)" \
   || info "uploads container not writable; skipping upload probe"
+# Real uploads live in nested folders, whose owner a restore has to keep.
+docker compose exec -T app sh -c "mkdir -p /data/uploads/restore-probe/resumes && echo nested > /data/uploads/restore-probe/resumes/cv.txt"
 
 # --- 2. BACKUP ---------------------------------------------------------------
 step "Backup"
@@ -125,6 +127,14 @@ if [ -n "${UPLOAD_HASH_BEFORE:-}" ]; then
   fi
 fi
 
+# The app has to keep working with the restored files: save next to them (a new
+# resume) and delete them (candidate erasure).
+docker compose exec -T app sh -c "mkdir /data/uploads/restore-probe/resumes/new && echo new > /data/uploads/restore-probe/resumes/new/cv.txt && rm /data/uploads/restore-probe/resumes/cv.txt" \
+  || fail "the app cannot write to or delete the restored uploads"
+info "restored uploads are writable by the app ✓"
+# As left by a restore with an earlier CLI: the next one has to replace them.
+docker compose exec -T --user root app chown -R 4321:4321 /data/uploads/restore-probe
+
 # --- 6. OLDER BACKUP OVER A NEWER SCHEMA -------------------------------------
 step "Restore the older backup over a newer schema"
 schema_dump() {
@@ -157,6 +167,8 @@ node "$CLI" restore "$ARCHIVE" "$INSTALL_DIR" --force $BACKUP_FLAG \
 [ "$(schema_dump | shasum -a 256)" = "$SCHEMA_BEFORE" ] || fail "the restored schema differs from the backup's"
 [ "$(psql_q "select count(*) from pg_namespace where nspname like 'harly\_replaced\_%';")" = "0" ] \
   || fail "the replaced schemas were not removed"
+docker compose exec -T app sh -c "rm /data/uploads/restore-probe/resumes/cv.txt && [ ! -e /data/uploads/restore-probe/resumes/new ]" \
+  || fail "uploads left by an earlier restore were not replaced"
 info "newer objects gone, rows, schema and migration history match the backup"
 
 # --- 7. FAILED RESTORE -------------------------------------------------------

@@ -2886,20 +2886,28 @@ async function restoreArchive(
         );
       if (await exists(path.join(temp, "uploads"))) {
         process.stdout.write("Restoring local uploads…\n");
-        compose(directory, [
-          "run",
-          "--rm",
-          "--entrypoint",
-          "sh",
-          "app",
-          "-c",
-          "rm -rf /data/uploads/* /data/uploads/.[!.]* /data/uploads/..?*",
-        ]);
+        // `cp` keeps the owner the files have on this host, which the app cannot
+        // write to or delete from. Both steps need root: an earlier restore may
+        // have left such files behind.
+        const asRoot = (command: string) =>
+          compose(directory, [
+            "run",
+            "--rm",
+            "--user",
+            "root",
+            "--entrypoint",
+            "sh",
+            "app",
+            "-c",
+            command,
+          ]);
+        asRoot("rm -rf /data/uploads/* /data/uploads/.[!.]* /data/uploads/..?*");
         compose(directory, [
           "cp",
           `${path.join(temp, "uploads")}/.`,
           "app:/data/uploads",
         ]);
+        asRoot("chown -R node:node /data/uploads");
       }
       process.stdout.write("Applying migrations…\n");
       compose(directory, ["run", "--rm", "migrate"]);
