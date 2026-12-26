@@ -200,7 +200,7 @@ AGE_IDENTITY=/secure/key.txt harly restore backup.tar.gz.age --force
 
 Backup stops app and scheduler, keeps PostgreSQL running, creates a `pg_dump -Fc`, includes local uploads and config, and checksums every included file before it can succeed. By default it creates a local rollback archive readable only by the deployment owner — this is convenient for a failed update, not a replacement for off-host disaster recovery.
 
-Restore verifies every archived file checksum, creates a safety backup before changing data, stops the app, scheduler, and migration services to avoid a database race, restores PostgreSQL and local uploads, then requires readiness to succeed. A failed restore keeps the safety archive under `backups/`.
+Restore verifies every archived file checksum and that PostgreSQL can read the dump, creates a safety backup before changing data, stops the app, scheduler, and migration services to avoid a database race, restores PostgreSQL and local uploads, applies the installed version's migrations, then requires readiness to succeed. A failed restore keeps the safety archive under `backups/`. See [Backups and restore](/operations/backups#restore) for what is replaced and what happens when a restore fails.
 
 <Note>
   S3 objects are not embedded in the archive. Use bucket versioning and an off-provider backup policy alongside `harly backup`.
@@ -219,7 +219,7 @@ HARLY_DESTRUCTIVE_OK=1 \
   tooling/harly/test/backup-restore.destructive.sh /path/to/installation
 ```
 
-It seeds known rows and an uploaded object, backs them up, drops the entire database schema and deletes the upload, restores from the archive, and fails loudly unless row counts, a content checksum, the owner and user count, and the upload's SHA-256 all come back identical.
+It seeds known rows and an uploaded object, backs them up, drops the entire database schema and deletes the upload, restores from the archive, and fails loudly unless row counts, a content checksum, the owner and user count, and the upload's SHA-256 all come back identical. It then restores the same backup over a newer schema, and checks that a restore that fails changes nothing.
 
 <Warning>
   This harness refuses to run without `HARLY_DESTRUCTIVE_OK=1` because it wipes the database it points at. Never aim it at production.

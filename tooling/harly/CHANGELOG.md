@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Fixed
+
+- `harly restore` can restore a backup taken by an older Harly version over a newer database, for example a 0.5.2 archive on a 0.6.3 installation. Tables, types and constraints added by later migrations used to stay in place, so the old data did not come back and the next migration failed. The restore now replaces the `public` and `drizzle` schemas, plus any other schema in the backup, and then applies the migrations of the installed version. The automatic rollback after a failed update uses the same restore.
+- A database restore either completes or changes nothing. If it fails, `harly restore` exits with an error, names the cause and the safety backup, and leaves the database and uploads as they were. If a later step fails (uploads or migrations), it says that the database was already replaced and prints the command to go back.
+- `harly restore` checks that PostgreSQL can read the whole database dump before it stops Harly, and removes the extracted archive from the temporary directory when it ends.
+- `harly restore` deletes old automatic archives only after it succeeds, so a failed restore can no longer delete the archive you are restoring or an earlier safety backup.
+
+### Changed
+
+- `harly restore` closes other connections to the Harly database, such as an open `psql` session or a reporting tool, and needs free disk space for a second copy of the database while it runs.
+
 ## 0.8.0 — 2026-12-04
 
 ### Added

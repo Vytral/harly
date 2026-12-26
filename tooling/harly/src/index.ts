@@ -44,6 +44,15 @@ import {
 } from "./release.js";
 import composeSource from "../../../compose.yaml";
 import { AUTOMATIC_BACKUP_KEEP, AUTOMATIC_BACKUP_PREFIX, pruneBackups } from "./backups.js";
+import {
+  CONTAINER_DUMP,
+  databaseErrors,
+  dropReplacedSchemasSql,
+  emptySchemasSql,
+  parseDumpList,
+  RESTORE_COMMITTED,
+  RESTORE_SCRIPT,
+} from "./database-restore.js";
 import { pullWithProgress } from "./pull.js";
 import { updaterCommand, updaterHelp } from "./updater.js";
 import { installGlobalCli, offerGlobalCliInstallation } from "./global-cli.js";
@@ -2548,6 +2557,9 @@ async function backup(
   // Rollback points written by update and restore are named differently and
   // capped, so they cannot fill the disk over years of updates.
   automatic = false,
+  // A restore trims old archives only once it has succeeded: until then the
+  // archive being restored, or an earlier safety backup, may be the only good copy.
+  prune = automatic,
 ): Promise<string> {
   const directory = path.resolve(explicitDirectory ?? positionals[0] ?? ".");
   const config = await readConfig(directory);
@@ -2633,7 +2645,7 @@ async function backup(
         process.stderr.write(
           "Warning: this backup is not encrypted and includes .env (database password, auth secret, API keys). Store it securely, or use --encrypt with AGE_RECIPIENT.\n",
         );
-      if (automatic) await pruneAutomaticBackups(directory);
+      if (prune) await pruneAutomaticBackups(directory);
       if (print) process.stdout.write(`${archive}\n`);
       return archive;
     }
@@ -2647,7 +2659,7 @@ async function backup(
     await chmod(encrypted, 0o600);
     await rm(archive, { force: true });
     written = true;
-    if (automatic) await pruneAutomaticBackups(directory);
+    if (prune) await pruneAutomaticBackups(directory);
     if (print) process.stdout.write(`${encrypted}\n`);
     return encrypted;
   } finally {
@@ -2752,8 +2764,42 @@ async function restore() {
   const archive = path.resolve(archiveArg);
   const directory = path.resolve(positionals[1] ?? ".");
   const config = await readConfig(directory);
-  const database = await deploymentDatabase(directory);
+  // The extracted archive holds .env and candidate data: never leave it behind.
   const temp = await mkdtemp(path.join(os.tmpdir(), "harly-restore-"));
+  try {
+    await restoreArchive(archive, directory, config.storage, temp);
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+}
+
+/** Proves PostgreSQL can read every byte of the dump, and lists what it creates. */
+function verifyDump(directory: string, dump: string) {
+  const checked = (args: string[]) => {
+    const result = compose(directory, args, { allowFailure: true });
+    if (result.status !== 0)
+      throw new CliError(
+        `PostgreSQL could not read the database dump in this backup. Nothing was changed.\n${String(result.stderr ?? "").trim()}`,
+      );
+    return String(result.stdout ?? "");
+  };
+  // `docker compose exec` does not reliably preserve a binary stdin stream
+  // across every supported Docker Desktop/Compose combination. Copy the
+  // verified dump into Postgres instead, then restore it by filename.
+  checked(["cp", dump, `postgres:${CONTAINER_DUMP}`]);
+  const list = checked(["exec", "-T", "postgres", "pg_restore", "--list", CONTAINER_DUMP]);
+  // --list only reads the table of contents; this also decompresses the data.
+  checked(["exec", "-T", "postgres", "pg_restore", "-f", "/dev/null", CONTAINER_DUMP]);
+  return parseDumpList(list);
+}
+
+async function restoreArchive(
+  archive: string,
+  directory: string,
+  storage: string | undefined,
+  temp: string,
+) {
+  const database = await deploymentDatabase(directory);
   let plaintext = archive;
   if (archive.endsWith(".age")) {
     plaintext = path.join(temp, "backup.tar.gz");
@@ -2769,80 +2815,115 @@ async function restore() {
     if (actual[file] !== checksum)
       throw new CliError(`Backup checksum verification failed for ${file}.`);
   }
-  if (manifest.storage === "s3" || config.storage === "s3") {
+  if (manifest.storage === "s3" || storage === "s3") {
     process.stderr.write(
       "This backup does not include S3 objects. Verify the bucket backup/version history before restoring.\n",
     );
   }
-  // Never destroy a deployment without first proving that its present state is
-  // recoverable. This also makes an accidental restore reversible.
-  process.stdout.write("Creating a safety backup of the current deployment…\n");
-  // Writers stay stopped from the safety backup until the restore finishes, so
-  // nothing is accepted that neither snapshot holds.
-  await backup(directory, true, false, true);
-  process.stdout.write("Safety backup saved. Preparing restore…\n");
-  // Stop the one-shot migration service too: otherwise it can race pg_restore
-  // and recreate tables while the database is being restored.
-  compose(directory, ["stop", "app", "scheduler", "migrate"], {
-    allowFailure: true,
-  });
+  let safetyBackup: string;
+  let databaseReplaced = false;
   try {
-    // `docker compose exec` does not reliably preserve a binary stdin stream
-    // across every supported Docker Desktop/Compose combination. Copy the
-    // verified dump into Postgres instead, then restore it by filename.
-    process.stdout.write("Restoring database…\n");
-    compose(directory, [
-      "cp",
-      path.join(temp, "database.dump"),
-      "postgres:/tmp/harly-restore.dump",
-    ]);
-    compose(directory, [
-      "exec",
-      "-T",
-      "postgres",
-      "pg_restore",
-      "-U",
-      database.user,
-      "-d",
-      database.database,
-      "--clean",
-      "--if-exists",
-      "/tmp/harly-restore.dump",
-    ]);
-    compose(
-      directory,
-      ["exec", "-T", "postgres", "rm", "-f", "/tmp/harly-restore.dump"],
-      { allowFailure: true },
-    );
-    if (await exists(path.join(temp, "uploads"))) {
-      process.stdout.write("Restoring local uploads…\n");
-      compose(directory, [
-        "run",
-        "--rm",
-        "--entrypoint",
-        "sh",
-        "app",
-        "-c",
-        "rm -rf /data/uploads/* /data/uploads/.[!.]* /data/uploads/..?*",
-      ]);
-      compose(directory, [
-        "cp",
-        `${path.join(temp, "uploads")}/.`,
-        "app:/data/uploads",
-      ]);
+    process.stdout.write("Checking the database dump…\n");
+    const contents = verifyDump(directory, path.join(temp, "database.dump"));
+    // Never destroy a deployment without first proving that its present state is
+    // recoverable. This also makes an accidental restore reversible.
+    process.stdout.write("Creating a safety backup of the current deployment…\n");
+    // Writers stay stopped from the safety backup until the restore finishes, so
+    // nothing is accepted that neither snapshot holds.
+    safetyBackup = await backup(directory, true, false, true, false);
+    process.stdout.write("Safety backup saved. Preparing restore…\n");
+    const undo = `${cliCommand("restore")} ${shellQuote(safetyBackup)} ${shellQuote(directory)} --force`;
+    try {
+      // Stop the one-shot migration service too: otherwise it can race the
+      // restore and recreate tables while the database is being replaced.
+      compose(directory, ["stop", "app", "scheduler", "migrate"], {
+        allowFailure: true,
+      });
+      process.stdout.write("Restoring database…\n");
+      const restored = compose(
+        directory,
+        [
+          "exec",
+          "-T",
+          "postgres",
+          "sh",
+          "-c",
+          RESTORE_SCRIPT,
+          "harly-restore",
+          database.user,
+          database.database,
+          emptySchemasSql(contents),
+        ],
+        { allowFailure: true },
+      );
+      if (
+        restored.status !== 0 ||
+        !String(restored.stdout ?? "").split(/\r?\n/).includes(RESTORE_COMMITTED)
+      )
+        throw new CliError(
+          `The database restore failed and was rolled back: the database still holds the data it had before, and uploads were not touched.\n${databaseErrors(String(restored.stderr ?? "")) || "PostgreSQL gave no error; check `docker compose logs postgres`."}\nFix the cause and run the same restore again. A safety backup of the current data is at ${safetyBackup}.`,
+        );
+      databaseReplaced = true;
+      const dropped = compose(
+        directory,
+        [
+          "exec",
+          "-T",
+          "postgres",
+          "sh",
+          "-c",
+          `printf '%s\\n' "$3" | psql -X -q -o /dev/null -v ON_ERROR_STOP=1 -U "$1" -d "$2"`,
+          "harly-restore",
+          database.user,
+          database.database,
+          dropReplacedSchemasSql(),
+        ],
+        { allowFailure: true },
+      );
+      if (dropped.status !== 0)
+        process.stderr.write(
+          "Warning: the replaced data could not be removed and still uses disk space in schemas named harly_replaced_*. The next restore removes them.\n",
+        );
+      if (await exists(path.join(temp, "uploads"))) {
+        process.stdout.write("Restoring local uploads…\n");
+        compose(directory, [
+          "run",
+          "--rm",
+          "--entrypoint",
+          "sh",
+          "app",
+          "-c",
+          "rm -rf /data/uploads/* /data/uploads/.[!.]* /data/uploads/..?*",
+        ]);
+        compose(directory, [
+          "cp",
+          `${path.join(temp, "uploads")}/.`,
+          "app:/data/uploads",
+        ]);
+      }
+      process.stdout.write("Applying migrations…\n");
+      compose(directory, ["run", "--rm", "migrate"]);
+    } catch (error) {
+      if (!databaseReplaced) throw error;
+      throw new CliError(
+        `The restore did not finish: the database was replaced with the backup, but a later step failed.\n${error instanceof Error ? error.message : String(error)}\nFix the cause and run the same restore again, or return to the previous data with \`${undo}\`.`,
+      );
+    } finally {
+      compose(directory, ["up", "-d", "app", "scheduler"], {
+        allowFailure: true,
+      });
     }
-    process.stdout.write("Applying migrations…\n");
-    compose(directory, ["run", "--rm", "migrate"]);
   } finally {
-    compose(directory, ["up", "-d", "app", "scheduler"], {
+    compose(directory, ["exec", "-T", "postgres", "rm", "-f", CONTAINER_DUMP], {
       allowFailure: true,
     });
   }
   const result = await doctor(directory, false);
   if (!result.ok)
     throw new CliError(
-      `Restore completed but Harly did not become healthy. Your safety backup was preserved; run \`${cliCommand("doctor")}\` and inspect \`docker compose logs\` before retrying.`,
+      `Restore completed but Harly did not become healthy. Your safety backup was preserved at ${safetyBackup}; run \`${cliCommand("doctor")}\` and inspect \`docker compose logs\` before retrying.`,
     );
+  await pruneAutomaticBackups(directory);
   process.stdout.write("Restore complete. Harly is healthy.\n");
 }
 

@@ -732,6 +732,7 @@ test("restore keeps writers stopped from its safety backup until the restore end
 echo "$*" >> "${calls}"
 if [ "$1 $2" = "version --format" ]; then echo 29.0.0; exit 0; fi
 if [ "$1 $2 $3" = "compose version --short" ]; then echo 2.40.0; exit 0; fi
+case "$*" in *harly-restore-committed*) echo harly-restore-committed; exit 0;; esac
 if [ "$1 $2 $3" = "compose exec -T" ]; then printf 'fake-pg-dump'; exit 0; fi
 if [ "$1 $2 $3 $4" = "compose ps --status running" ]; then printf 'postgres\\napp\\nscheduler\\n'; exit 0; fi
 exit 0
@@ -750,7 +751,7 @@ exit 0
     assert.equal(restored.status, 0, restored.stderr || restored.stdout);
     const lines = (await readFile(calls, "utf8")).split("\n").filter(Boolean);
     const stopped = lines.findIndex((line) => /compose .*stop app scheduler/.test(line));
-    const restoreRan = lines.findIndex((line) => /pg_restore/.test(line));
+    const restoreRan = lines.findIndex((line) => /pg_restore --clean/.test(line));
     assert.ok(stopped >= 0 && restoreRan > stopped, lines.join("\n"));
     assert.equal(
       lines.slice(stopped, restoreRan).some((line) => /compose .*up -d app scheduler/.test(line)),

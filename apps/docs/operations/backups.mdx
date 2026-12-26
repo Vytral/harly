@@ -60,8 +60,21 @@ harly restore backups/harly-2026-...tar.gz --force
 harly doctor
 ```
 
-Restore verifies checksums, creates a safety backup, stops workers, restores
-PostgreSQL and local uploads, and requires readiness before returning success.
+Restore verifies checksums and that PostgreSQL can read the dump, creates a
+safety backup, stops workers, restores PostgreSQL and local uploads, applies the
+migrations of the installed version, and requires readiness before returning
+success. The backup can come from an older Harly version than the one installed.
+
+The restore replaces the `public` and `drizzle` schemas and any other schema in
+the backup, including tables added since. Schemas of your own that are not in
+the backup stay, but views and foreign keys in them that depend on Harly tables
+are removed. Other connections to the database are closed, and the server needs
+free disk space for a second copy of the database while the restore runs.
+
+If the database restore fails, it is rolled back: the database and uploads stay
+as they were, and the command exits with an error that names the cause. If
+uploads or migrations fail afterwards, the error says that the database was
+already replaced and prints the command that restores the safety backup.
 
 ## Prove recovery
 
