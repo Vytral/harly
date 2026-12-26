@@ -41,6 +41,38 @@ async function removeGeneratedArtifacts(keys: Array<string | null>) {
 }
 
 /**
+ * Two deliveries of one completion can both get past the "already saved" check.
+ * The unique artifact per envelope lets one of them commit; for the other, the
+ * document that won is the result. Any other failure is rethrown.
+ */
+async function signedDocumentSavedConcurrently(
+  workspaceId: string,
+  signatureEnvelopeId: string,
+  error: unknown,
+): Promise<string> {
+  const cause = (error as { cause?: unknown } | null)?.cause ?? error;
+  const { code, constraint_name: constraint } = (cause ?? {}) as {
+    code?: string;
+    constraint_name?: string;
+  };
+  if (code === "23505" && constraint === "signature_artifacts_envelope_kind_idx") {
+    const [winner] = await db
+      .select({ documentId: signatureArtifacts.documentId })
+      .from(signatureArtifacts)
+      .where(
+        and(
+          eq(signatureArtifacts.workspaceId, workspaceId),
+          eq(signatureArtifacts.envelopeId, signatureEnvelopeId),
+          eq(signatureArtifacts.kind, "signed_document"),
+        ),
+      )
+      .limit(1);
+    if (winner?.documentId) return winner.documentId;
+  }
+  throw error;
+}
+
+/**
  * Resolve the combined signed PDF URL for a completed submission. Prefer the
  * `combined_document_url` on the submission; fall back to the merged documents
  * endpoint. Also returns the audit log URL when present.
@@ -260,7 +292,7 @@ export async function persistSignedDocumentForEnvelope(
     });
   } catch (error) {
     await removeGeneratedArtifacts([storageKey, certificateStorageKey]);
-    throw error;
+    return signedDocumentSavedConcurrently(workspaceId, signatureEnvelopeId, error);
   }
 }
 
@@ -465,6 +497,6 @@ async function persistSignedDocumentForDocumentEnvelope(
     });
   } catch (error) {
     await removeGeneratedArtifacts([storageKey, certificateStorageKey]);
-    throw error;
+    return signedDocumentSavedConcurrently(workspaceId, signatureEnvelopeId, error);
   }
 }
