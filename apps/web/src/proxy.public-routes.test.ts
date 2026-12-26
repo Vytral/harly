@@ -54,4 +54,11 @@ describe("proxy for anonymous visitors", () => {
     const board = await get("/");
     expect(board.headers.get("x-robots-tag")).toBeNull();
   });
+
+  it("keeps the whole portal deep link when sending a signed-out candidate to sign in", async () => {
+    const response = await get("/portal/applications/app1?signed=pending");
+    expect(response.headers.get("location")).toBe(
+      "https://careers.example.test/portal/login?next=%2Fportal%2Fapplications%2Fapp1%3Fsigned%3Dpending",
+    );
+  });
 });

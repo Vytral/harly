@@ -1,9 +1,9 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { and, eq, isNull } from "drizzle-orm";
 import type { Route } from "next";
 import { getTranslations } from "next-intl/server";
 
+import { redirectToPortalLogin } from "@/lib/portal-login-redirect";
 import { candidates, db, organization, workspaceSettings } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShell } from "@/features/portal/PortalShellServer";
@@ -19,10 +19,10 @@ export const dynamic = "force-dynamic";
 export default async function PortalApplicationsPage() {
   const t = await getTranslations("pages.portalApplications.page");
   const token = (await cookies()).get(PORTAL_SESSION_COOKIE)?.value;
-  if (!token) redirect("/portal/login" as Route);
+  if (!token) return redirectToPortalLogin();
 
   const session = await resolvePortalSession(token);
-  if (!session) redirect("/portal/login" as Route);
+  if (!session) return redirectToPortalLogin();
 
   const [[settings], [org], [candidate]] = await Promise.all([
     db

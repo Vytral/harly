@@ -8505,6 +8505,7 @@
         "saveProfile": "Save profile"
       },
       "portalSecurityCard": {
+        "continueToPage": "Continue to the page you were opening",
         "title": "Sign-in and security",
         "setPasswordNudge": "Set a password so you can come back without an access code.",
         "passwordsMismatch": "The passwords don't match.",

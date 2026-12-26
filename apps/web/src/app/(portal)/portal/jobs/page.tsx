@@ -1,5 +1,4 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import { desc, eq, and, inArray } from "drizzle-orm";
 import type { Route } from "next";
@@ -7,6 +6,7 @@ import { getTranslations } from "next-intl/server";
 import { enumLabels } from "@/lib/enum-labels";
 
 import { applications, db, jobs } from "@harly/db";
+import { redirectToPortalLogin } from "@/lib/portal-login-redirect";
 import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShell } from "@/features/portal/PortalShellServer";
@@ -56,10 +56,10 @@ export default async function PortalJobsPage() {
   const labels = enumLabels(await getTranslations("labels.enums"));
   const cookieStore = await cookies();
   const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
-  if (!token) redirect("/portal/login" as Route);
+  if (!token) return redirectToPortalLogin();
 
   const session = await resolvePortalSession(token);
-  if (!session) redirect("/portal/login" as Route);
+  if (!session) return redirectToPortalLogin();
 
   const openJobs = await db
     .select({

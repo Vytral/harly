@@ -6,6 +6,7 @@ import type { Route } from "next";
 import { getTranslations } from "next-intl/server";
 import { enumLabels } from "@/lib/enum-labels";
 
+import { redirectToPortalLogin } from "@/lib/portal-login-redirect";
 import {
   applications,
   candidates,
@@ -65,10 +66,10 @@ export default async function JobDetailPage({ params }: PageProps) {
   const { jobId } = await params;
   const cookieStore = await cookies();
   const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
-  if (!token) redirect("/portal/login" as Route);
+  if (!token) return redirectToPortalLogin();
 
   const session = await resolvePortalSession(token);
-  if (!session) redirect("/portal/login" as Route);
+  if (!session) return redirectToPortalLogin();
 
   const [job] = await db
     .select({

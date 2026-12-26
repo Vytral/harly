@@ -125,6 +125,39 @@ describe("loginPortalPasswordAction", () => {
   });
 });
 
+describe("sign-in destination", () => {
+  it("password sign-in rejects destinations that only look like portal paths", async () => {
+    m.verifyPasswordLogin.mockResolvedValue({ candidateId: "c1" });
+    for (const next of ["/portalevil", "/portal/../settings", "/portal/login"]) {
+      expect(await loginPortalPasswordAction({ email: "a@x.com", password: "good-pass-12", next }))
+        .toEqual({ ok: true, redirectTo: "/portal/dashboard" });
+    }
+  });
+
+  it("access code sign-in keeps the destination, also through first-time password setup", async () => {
+    const code = "c".repeat(32);
+    const next = "/portal/applications/app1";
+    m.consumeOneTimeCode.mockResolvedValue({ candidateId: "c1" });
+    m.hasCandidatePassword.mockResolvedValue(true);
+    expect(await redeemPortalAccessCodeAction({ code, next })).toEqual({ ok: true, redirectTo: next });
+    m.hasCandidatePassword.mockResolvedValue(false);
+    expect(await redeemPortalAccessCodeAction({ code, next })).toEqual({
+      ok: true,
+      redirectTo: "/portal/profile?setup=password&next=%2Fportal%2Fapplications%2Fapp1",
+    });
+  });
+
+  it("the emailed reset link and the reset itself keep the destination", async () => {
+    const next = "/portal/applications/app1";
+    m.findActiveCandidateByEmail.mockResolvedValueOnce({ id: "c1", email: "k@x.com", firstName: "K" });
+    await requestPortalPasswordResetEmailAction({ email: "k@x.com", next });
+    const props = m.createElement.mock.calls[0]?.[1] as { loginUrl: string };
+    expect(props.loginUrl).toBe(
+      `http://localhost:3000/portal/reset?code=${"x".repeat(32)}&next=%2Fportal%2Fapplications%2Fapp1`,
+    );
+  });
+});
+
 describe("registerPortalPasswordAction", () => {
   const input = { email: "new@x.com", password: "a-decent-password", firstName: "Nia", lastName: "L" };
 

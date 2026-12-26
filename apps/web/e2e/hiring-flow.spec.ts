@@ -273,9 +273,11 @@ test.describe("candidate-to-hire native signing flow", () => {
     // that one-time link in the browser instead of querying a token directly.
     const candidatePage = await browser.newPage();
     const captureOffset = captureSize();
-    await candidatePage.goto("/portal/login", {
+    // Signed out, following the offer link: sign-in must lead back to the offer.
+    await candidatePage.goto(`/portal/applications/${applicationId}`, {
       waitUntil: "domcontentloaded",
     });
+    await expect(candidatePage).toHaveURL(/\/portal\/login\?next=/);
     const acceptCandidateCookies = candidatePage.getByRole("button", {
       name: "Accept all",
       exact: true,
@@ -303,13 +305,10 @@ test.describe("candidate-to-hire native signing flow", () => {
     await candidatePage
       .getByRole("button", { name: "Sign in", exact: true })
       .click();
-    await expect(candidatePage).toHaveURL(/\/portal\/(?!magic|login)/, {
-      timeout: 30_000,
-    });
-
-    await candidatePage.goto(`/portal/applications/${applicationId}`, {
-      waitUntil: "domcontentloaded",
-    });
+    await expect(candidatePage).toHaveURL(
+      new RegExp(`/portal/applications/${applicationId}$`),
+      { timeout: 30_000 },
+    );
     await expect(
       candidatePage.getByText("You have an offer to sign", { exact: true }),
     ).toBeVisible({
@@ -408,7 +407,7 @@ async function waitForMagicLink(offset: number) {
   // Emails link to the confirmation page; links sent before it existed point at
   // the API route, which redirects to the same page.
   const pattern =
-    /https?:\/\/[^\s"'<>]+\/(?:portal\/magic|api\/portal\/auth\/magic)\?token=([A-Za-z0-9_-]+)/;
+    /https?:\/\/[^\s"'<>]+\/(?:portal\/magic|api\/portal\/auth\/magic)\?token=[A-Za-z0-9_-]+(?:&(?:amp;)?next=[A-Za-z0-9%._-]+)?/;
 
   while (Date.now() < deadline) {
     try {

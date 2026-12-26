@@ -1,9 +1,9 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { and, desc, eq, isNull } from "drizzle-orm";
-import type { Route } from "next";
 import { getTranslations } from "next-intl/server";
 
+import { portalDestination } from "@/lib/portal-destination";
+import { redirectToPortalLogin } from "@/lib/portal-login-redirect";
 import { candidates, db, dsarRequests } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShell } from "@/features/portal/PortalShellServer";
@@ -21,16 +21,16 @@ export const dynamic = "force-dynamic";
 export default async function PortalProfilePage({
   searchParams,
 }: {
-  searchParams: Promise<{ setup?: string }>;
+  searchParams: Promise<{ setup?: string; next?: string | string[] }>;
 }) {
-  const { setup } = await searchParams;
+  const { setup, next } = await searchParams;
   const t = await getTranslations("pages.portalProfile.page");
   const cookieStore = await cookies();
   const token = cookieStore.get(PORTAL_SESSION_COOKIE)?.value;
-  if (!token) redirect("/portal/login" as Route);
+  if (!token) return redirectToPortalLogin();
 
   const session = await resolvePortalSession(token);
-  if (!session) redirect("/portal/login" as Route);
+  if (!session) return redirectToPortalLogin();
 
   const [candidate] = await db
     .select({
@@ -50,7 +50,7 @@ export default async function PortalProfilePage({
     .where(and(eq(candidates.id, session.candidateId), eq(candidates.workspaceId, session.workspaceId), isNull(candidates.deletedAt)))
     .limit(1);
 
-  if (!candidate) redirect("/portal/login" as Route);
+  if (!candidate) return redirectToPortalLogin();
 
   const [erasureRequest] = await db
     .select({ status: dsarRequests.status, createdAt: dsarRequests.createdAt })
@@ -111,6 +111,7 @@ export default async function PortalProfilePage({
           }))}
           recoveryRemaining={recoveryRemaining}
           highlightSetup={setup === "password"}
+          continueTo={setup === "password" ? portalDestination(next) : null}
         />
         <PortalPrivacyControls erasureRequest={erasureRequest ?? null} />
       </div>

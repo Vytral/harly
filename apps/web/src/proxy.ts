@@ -6,6 +6,7 @@ import {
   isNoindexPath,
   NOINDEX_HEADER,
   PROTECTED_PATH_PREFIXES,
+  PORTAL_DESTINATION_HEADER,
   REQUEST_PATHNAME_HEADER,
   matchesPathPrefix,
   requiresSession,
@@ -71,11 +72,12 @@ function isMcpPath(pathname: string) {
 /**
  * Continue to the route, telling it which path is rendering (the career
  * site's language is chosen per path in i18n/request.ts). A client-sent value
- * of the header is always replaced.
+ * of either header is always replaced.
  */
 function passThrough(request: NextRequest): NextResponse {
   const headers = new Headers(request.headers);
   headers.set(REQUEST_PATHNAME_HEADER, request.nextUrl.pathname);
+  headers.set(PORTAL_DESTINATION_HEADER, request.nextUrl.pathname + request.nextUrl.search);
   return NextResponse.next({ request: { headers } });
 }
 
@@ -111,7 +113,7 @@ async function route(request: NextRequest): Promise<NextResponse> {
     const token = request.cookies.get(PORTAL_SESSION_COOKIE)?.value;
     if (!token) {
       const loginUrl = publicRedirectUrl(request, "/portal/login");
-      loginUrl.searchParams.set("next", pathname);
+      loginUrl.searchParams.set("next", pathname + request.nextUrl.search);
       return NextResponse.redirect(loginUrl);
     }
     return passThrough(request);

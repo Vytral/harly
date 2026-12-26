@@ -26,8 +26,13 @@ vi.mock("@/lib/public-origin", () => ({
 
 import { GET, POST } from "./route";
 
-function post(token: string | null, headers: Record<string, string> = {}) {
+function post(
+  token: string | null,
+  headers: Record<string, string> = {},
+  next?: string,
+) {
   const body = new URLSearchParams(token === null ? {} : { token });
+  if (next !== undefined) body.set("next", next);
   return new NextRequest("https://ats.example.test/api/portal/auth/magic", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", ...headers },
@@ -126,5 +131,40 @@ describe("portal magic link route", () => {
     const res = await POST(post("abc", { origin: "https://ats.example.test" }));
     expect(m.consume).toHaveBeenCalledWith("abc");
     expect(res.headers.get("location")).toBe("https://ats.example.test/portal/dashboard");
+  });
+
+  it("POST returns the candidate to the page they asked for", async () => {
+    const res = await POST(post("abc", {}, "/portal/applications/app1"));
+    expect(res.headers.get("location")).toBe(
+      "https://ats.example.test/portal/applications/app1",
+    );
+  });
+
+  it("a tampered destination changes where they land and nothing else", async () => {
+    for (const next of ["https://evil.example", "//evil.example", "/portal/../settings", "/api/candidates"]) {
+      m.establish.mockClear();
+      const res = await POST(post("abc", {}, next));
+      expect(m.establish).toHaveBeenCalledWith("cand1", "ws1", undefined);
+      expect(res.headers.get("location")).toBe("https://ats.example.test/portal/dashboard");
+    }
+  });
+
+  it("GET keeps a valid destination and drops a hostile one", async () => {
+    const get = async (next: string) =>
+      (await GET(new NextRequest(`https://ats.example.test/api/portal/auth/magic?token=abc&next=${encodeURIComponent(next)}`)))
+        .headers.get("location");
+    expect(await get("/portal/jobs")).toBe(
+      "https://ats.example.test/portal/magic?token=abc&next=%2Fportal%2Fjobs",
+    );
+    expect(await get("//evil.example")).toBe("https://ats.example.test/portal/magic?token=abc");
+  });
+
+  it("keeps the destination when the link is dead, so a new link still leads there", async () => {
+    m.consume.mockResolvedValue(null);
+    const res = await POST(post("used", {}, "/portal/applications/app1"));
+    expect(m.establish).not.toHaveBeenCalled();
+    expect(res.headers.get("location")).toBe(
+      "https://ats.example.test/portal/login?error=invalid_token&next=%2Fportal%2Fapplications%2Fapp1",
+    );
   });
 });

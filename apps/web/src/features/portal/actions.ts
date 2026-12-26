@@ -29,6 +29,7 @@ import { getWorkspaceEmailSender } from "@/lib/email";
 import { passesPortalRateLimit, pseudonymize } from "@/lib/portal-rate-limit";
 import { getPortalAuthMethods } from "@/lib/portal-auth-methods";
 import { findActiveCandidateByEmail } from "@/lib/portal-credentials";
+import { portalDestination, withPortalDestination } from "@/lib/portal-destination";
 import { createLogger } from "@/lib/logger";
 import { isHoneypotTripped } from "@/lib/honeypot";
 import { normalizeJobApplicationConfig } from "@/features/jobs/config";
@@ -75,11 +76,13 @@ export async function sendPortalMagicLinkFormAction(
   const email = formData.get("email");
   await sendPortalMagicLinkAction(
     typeof email === "string" ? email : "",
+    portalDestination(formData.get("next")) ?? undefined,
   );
 }
 
 export async function sendPortalMagicLinkAction(
   email: string,
+  next?: string,
 ): Promise<SendMagicLinkResult> {
   const t = await getTranslations("server.portal.actions");
   const parsed = emailSchema.safeParse(email);
@@ -161,7 +164,10 @@ export async function sendPortalMagicLinkAction(
         const candidate = await findActiveCandidateByEmail(workspaceId, email);
         if (!candidate) return;
         const token = await createMagicLinkToken(workspaceId, email);
-        const url = `${getHarlyPublicOrigin()}/portal/magic?token=${token}`;
+        const url = withPortalDestination(
+          `${getHarlyPublicOrigin()}/portal/magic?token=${token}`,
+          next,
+        );
 
         // Development only: print the link instead of mailing it when no sender
         // is configured or the address is on a reserved test domain (RFC 2606),
