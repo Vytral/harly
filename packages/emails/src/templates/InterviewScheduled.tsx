@@ -3,7 +3,8 @@ import { Hr, Section, Text } from "react-email";
 import { emailTranslator } from "../i18n";
 import { WorkspaceLayout } from "./WorkspaceLayout";
 import { DetailTable } from "./DetailTable";
-import { buildCalendarLinks, interviewIcsUid } from "./calendarLinks";
+import { buildCalendarLinks } from "./calendarLinks";
+import { JoinMeetingButton, meetingUrl } from "./InterviewMeeting";
 import type { SocialLink } from "./HarlyLayout";
 
 export type InterviewScheduledProps = {
@@ -22,10 +23,6 @@ export type InterviewScheduledProps = {
   duration?: string;
   startIso?: string;
   durationMins?: number;
-  /** Interview id: keeps the calendar entry stable across invite, reschedule and cancel. */
-  interviewId?: string;
-  /** Revision counter for the calendar entry (must not decrease). */
-  sequence?: number;
   /** What the team chose to tell the candidate. Never the internal interview notes. */
   candidateMessage?: string;
 };
@@ -54,15 +51,14 @@ export function InterviewScheduled({
   duration,
   startIso,
   durationMins,
-  interviewId,
-  sequence,
   candidateMessage,
 }: InterviewScheduledProps) {
   const t = emailTranslator(locale);
+  const joinUrl = meetingUrl(location);
   const rows = [
     { label: t("interviewScheduled.time"), value: when },
     { label: t("interviewShared.format"), value: mode },
-    ...(location ? [{ label: t("interviewShared.where"), value: location }] : []),
+    ...(location && !joinUrl ? [{ label: t("interviewShared.where"), value: location }] : []),
     ...(duration ? [{ label: t("interviewShared.duration"), value: duration }] : []),
   ];
 
@@ -74,9 +70,6 @@ export function InterviewScheduled({
       durationMins,
       description: candidateMessage,
       location,
-      uid: interviewIcsUid(interviewId ?? `${jobTitle}-${startIso}`),
-      sequence,
-      method: "REQUEST",
     });
   }
 
@@ -97,6 +90,7 @@ export function InterviewScheduled({
         {t.rich("interviewScheduled.body", { name: candidateName, type: interviewType.toLowerCase(), job: jobTitle, company: companyName, strong: (chunks) => <span className="text-fg font-semibold">{chunks}</span> })}
       </Text>
       <DetailTable rows={rows} />
+      {joinUrl ? <JoinMeetingButton url={joinUrl} locale={locale} /> : null}
 
       {calendarLinks ? (
         <Section className="mb-5">
@@ -106,23 +100,14 @@ export function InterviewScheduled({
           <table>
             <tbody>
               <tr>
-                <td className="pr-2 pb-2" style={{ paddingRight: 8, paddingBottom: 8 }}>
+                <td className="pb-2" style={{ paddingBottom: 8 }}>
                   <a
                     href={calendarLinks.googleCalendarUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="bg-brand text-[14px] leading-[1.5] font-inter text-fg-inverted inline-block border-none px-4 py-2.5 text-center box-border no-underline"
-                  >
-                    Google Calendar
-                  </a>
-                </td>
-                <td className="pb-2" style={{ paddingBottom: 8 }}>
-                  <a
-                    href={calendarLinks.icsDataUri}
-                    download={`${interviewType}-${jobTitle}.ics`}
                     className="border-stroke text-[14px] leading-[1.5] font-inter text-fg inline-block border bg-bg px-4 py-2.5 text-center box-border no-underline"
                   >
-                    {t("interviewShared.download")}
+                    Google Calendar
                   </a>
                 </td>
               </tr>

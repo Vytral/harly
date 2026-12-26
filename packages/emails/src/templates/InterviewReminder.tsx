@@ -3,6 +3,7 @@ import { Text } from "react-email";
 import { emailTranslator } from "../i18n";
 import { WorkspaceLayout } from "./WorkspaceLayout";
 import { DetailTable } from "./DetailTable";
+import { JoinMeetingButton, meetingUrl } from "./InterviewMeeting";
 import type { SocialLink } from "./HarlyLayout";
 
 export type InterviewReminderProps = {
@@ -61,10 +62,11 @@ export function InterviewReminder({
   candidateMessage,
 }: InterviewReminderProps) {
   const t = emailTranslator(locale) as unknown as Copy;
+  const joinUrl = meetingUrl(location);
   const rows = [
     { label: t("interviewReminder.time"), value: when },
     { label: t("interviewShared.format"), value: mode },
-    ...(location ? [{ label: t("interviewShared.where"), value: location }] : []),
+    ...(location && !joinUrl ? [{ label: t("interviewShared.where"), value: location }] : []),
     ...(duration ? [{ label: t("interviewShared.duration"), value: duration }] : []),
   ];
   return (
@@ -90,6 +92,7 @@ export function InterviewReminder({
         })}
       </Text>
       <DetailTable rows={rows} />
+      {joinUrl ? <JoinMeetingButton url={joinUrl} locale={locale} /> : null}
       {candidateMessage ? (
         <Text className="text-[14px] leading-[1.5] font-inter text-fg-3 m-0 mb-4">{candidateMessage}</Text>
       ) : null}

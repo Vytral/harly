@@ -1,33 +1,20 @@
 /**
- * Generate "Add to Google Calendar" and "Add to Apple Calendar" (.ics data URI)
- * links for interview email templates, and the iTIP .ics (REQUEST / CANCEL)
- * that is attached to interview emails. The UID is derived from the interview
- * id, so an invite, its reschedules and its cancellation all address the same
- * calendar entry.
+ * Generate the "Add to Google Calendar" link for interview email templates, and
+ * the iTIP .ics (REQUEST / CANCEL) that is attached to interview emails. The UID
+ * is derived from the interview id, so an invite, its reschedules and its
+ * cancellation all address the same calendar entry.
  */
 
 type CalendarLinks = {
   googleCalendarUrl: string;
-  icsDataUri: string;
 };
 
 function pad2(n: number): string {
   return n < 10 ? `0${n}` : String(n);
 }
 
-function toGCalDate(d: Date): string {
-  return (
-    d.getUTCFullYear().toString() +
-    pad2(d.getUTCMonth() + 1) +
-    pad2(d.getUTCDate()) +
-    "T" +
-    pad2(d.getUTCHours()) +
-    pad2(d.getUTCMinutes()) +
-    pad2(d.getUTCSeconds())
-  );
-}
-
-function toIcsDate(d: Date): string {
+/** UTC in basic ISO form. The trailing Z matters: without it calendars read the digits as local time. */
+function toUtcStamp(d: Date): string {
   return (
     d.getUTCFullYear().toString() +
     pad2(d.getUTCMonth() + 1) +
@@ -114,10 +101,10 @@ export function buildIcs(opts: IcsOptions): string {
     `METHOD:${opts.method}`,
     "BEGIN:VEVENT",
     `UID:${opts.uid}`,
-    `DTSTAMP:${toIcsDate(opts.now ?? new Date())}`,
+    `DTSTAMP:${toUtcStamp(opts.now ?? new Date())}`,
     `SEQUENCE:${Math.max(0, Math.floor(opts.sequence))}`,
-    `DTSTART:${toIcsDate(opts.start)}`,
-    `DTEND:${toIcsDate(end)}`,
+    `DTSTART:${toUtcStamp(opts.start)}`,
+    `DTEND:${toUtcStamp(end)}`,
     `SUMMARY:${escapeIcsText(opts.summary)}`,
     opts.description ? `DESCRIPTION:${escapeIcsText(opts.description)}` : null,
     opts.location ? `LOCATION:${escapeIcsText(opts.location)}` : null,
@@ -158,11 +145,6 @@ export function buildCalendarLinks(opts: {
   durationMins: number;
   description?: string;
   location?: string;
-  /** Interview id; makes the .ics UID stable across invite, reschedule and cancel. */
-  uid: string;
-  sequence?: number;
-  method?: IcsMethod;
-  now?: Date;
 }): CalendarLinks {
   const end = new Date(opts.start.getTime() + opts.durationMins * 60_000);
   const description = opts.description ?? "";
@@ -171,24 +153,11 @@ export function buildCalendarLinks(opts: {
   const gCalParams = new URLSearchParams({
     action: "TEMPLATE",
     text: opts.summary,
-    dates: `${toGCalDate(opts.start)}/${toGCalDate(end)}`,
+    dates: `${toUtcStamp(opts.start)}/${toUtcStamp(end)}`,
   });
   if (description) gCalParams.set("details", description);
   if (opts.location) gCalParams.set("location", opts.location);
   const googleCalendarUrl = `https://calendar.google.com/calendar/render?${gCalParams.toString()}`;
 
-  const ics = buildIcs({
-    uid: opts.uid,
-    method: opts.method ?? "REQUEST",
-    sequence: opts.sequence ?? 0,
-    summary: opts.summary,
-    start: opts.start,
-    durationMins: opts.durationMins,
-    description: opts.description,
-    location: opts.location,
-    now: opts.now,
-  });
-  const icsDataUri = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
-
-  return { googleCalendarUrl, icsDataUri };
+  return { googleCalendarUrl };
 }

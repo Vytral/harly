@@ -67,9 +67,18 @@ test("the attachment declares the iTIP method", () => {
   assert.match(attachment.content.toString("utf8"), /METHOD:CANCEL/);
 });
 
-test("the email .ics data link is stable for the same interview", () => {
-  const first = buildCalendarLinks({ ...base, sequence: 1 });
-  const second = buildCalendarLinks({ ...base, sequence: 1 });
-  assert.equal(first.icsDataUri, second.icsDataUri);
-  assert.match(decodeURIComponent(first.icsDataUri), /METHOD:REQUEST/);
+test("the Google Calendar link states its times in UTC, whatever zone the interview is in", () => {
+  // 09:30 in Santiago in January (UTC-3) is 12:30 UTC. Without the Z, Google
+  // reads the digits as local time and saves 12:30 instead.
+  const { googleCalendarUrl } = buildCalendarLinks({
+    summary: "Technical interview",
+    start: new Date("2027-01-12T09:30:00-03:00"),
+    durationMins: 45,
+  });
+  const dates = new URL(googleCalendarUrl).searchParams.get("dates")!;
+  assert.equal(dates, "20270112T123000Z/20270112T131500Z");
+  const [, y, mo, d, h, mi] = dates.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})\d{2}(?=Z)/)!;
+  const saved = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Santiago", hour: "2-digit", minute: "2-digit" })
+    .format(new Date(`${y}-${mo}-${d}T${h}:${mi}:00Z`));
+  assert.equal(saved, "09:30");
 });

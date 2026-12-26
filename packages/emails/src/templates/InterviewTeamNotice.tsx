@@ -3,6 +3,7 @@ import { Button, Hr, Text } from "react-email";
 import { emailTranslator } from "../i18n";
 import { WorkspaceLayout } from "./WorkspaceLayout";
 import { DetailTable } from "./DetailTable";
+import { JoinMeetingButton, meetingUrl } from "./InterviewMeeting";
 import type { SocialLink } from "./HarlyLayout";
 
 /**
@@ -82,12 +83,13 @@ export function InterviewTeamNotice({
   candidateUrl,
 }: InterviewTeamNoticeProps) {
   const t = emailTranslator(locale) as unknown as Copy;
+  const joinUrl = action === "canceled" || action === "feedback_due" ? null : meetingUrl(location);
   const rows = [
     { label: t("interviewTeamNotice.candidate"), value: candidateName },
     { label: t("interviewTeamNotice.role"), value: jobTitle },
     { label: t("interviewTeamNotice.when"), value: when },
     ...(mode ? [{ label: t("interviewShared.format"), value: mode }] : []),
-    ...(location ? [{ label: t("interviewShared.where"), value: location }] : []),
+    ...(location && !joinUrl ? [{ label: t("interviewShared.where"), value: location }] : []),
     ...(duration ? [{ label: t("interviewShared.duration"), value: duration }] : []),
     ...(panel && panel.length > 1
       ? [{ label: t("interviewTeamNotice.panel"), value: panel.join(", ") }]
@@ -122,6 +124,7 @@ export function InterviewTeamNotice({
         })}
       </Text>
       {showDetails ? <DetailTable rows={rows} /> : null}
+      {joinUrl ? <JoinMeetingButton url={joinUrl} locale={locale} /> : null}
 
       {notes && action !== "canceled" && action !== "feedback_due" ? (
         <>
