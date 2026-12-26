@@ -160,7 +160,9 @@
     "format": "Formato",
     "where": "Lugar",
     "duration": "Duración",
-    "download": "Descargar .ics"
+    "join": "Join the meeting",
+    "details": "Interview details",
+    "message": "Message from {company}"
   },
   "signatureInvitation": {
     "subject": "{company} te pidió que firmes {document}",
