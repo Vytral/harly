@@ -176,6 +176,11 @@ export async function createDemoSandbox(input: { style: DemoStyle }): Promise<De
           ownerUserId: userId,
         }),
       });
+      // Same default as a new installation (see completeDeploymentBootstrap).
+      await tx.insert(workspaceSettings).values({
+        organizationId: workspaceId,
+        offerSignatureChannel: "native",
+      });
       await tx.insert(member).values({
         id: randomUUID(),
         organizationId: workspaceId,

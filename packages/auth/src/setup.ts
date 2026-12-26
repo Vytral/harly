@@ -281,6 +281,14 @@ export async function completeDeploymentBootstrap(input: {
       slug: input.organizationSlug,
       createdAt: now,
     });
+    // New workspaces deliver offers through native signing: the candidate can
+    // sign in the portal with no provider and no email configured. It is set
+    // here, not as the column default, because settings rows are also created
+    // lazily for older workspaces that have been sending offers by email.
+    await tx.insert(workspaceSettings).values({
+      organizationId,
+      offerSignatureChannel: "native",
+    });
     await tx.insert(member).values({
       id: randomUUID(),
       organizationId,

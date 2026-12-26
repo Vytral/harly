@@ -73,6 +73,14 @@ integration("deployment bootstrap concurrency", () => {
     expect(organizations.value).toBe(1);
     expect(owners.value).toBe(1);
     expect(bootstraps.value).toBe(1);
+
+    // A new installation delivers offers through native signing, so the
+    // candidate can sign in the portal without any provider being set up.
+    const settings = await db
+      .select({ channel: workspaceSettings.offerSignatureChannel })
+      .from(workspaceSettings)
+      .innerJoin(organization, eq(organization.id, workspaceSettings.organizationId));
+    expect(settings).toEqual([{ channel: "native" }]);
   });
 });
 
