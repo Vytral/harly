@@ -124,8 +124,16 @@ stores its status (`met`, `not_met`, or `unknown`), evidence source, evidence
 coverage, confidence, rubric version, and reproducibility hashes.
 
 An `unknown` result is not a rejection. Low coverage, low confidence, or a
-missing required criterion marks the evaluation for human review. Automated
-workflow conditions cannot reject an applicant from this result.
+missing required criterion marks the evaluation for human review.
+
+An automation never rejects an applicant from an evaluation score or
+recommendation, from AI or from rules, without a person's approval. Setting the
+rejected status, moving to a stage of kind rejected and erasing the candidate all
+need an approval step after the score. Without one the workflow cannot be
+published, and a workflow published earlier stops with
+`SCORE_REJECTION_NEEDS_APPROVAL` instead of rejecting. This also applies when one
+workflow acts on the score and another one, started by it, rejects. Rejections
+that do not depend on a score are not affected.
 
 When a candidate is deleted or anonymized, evaluations, criterion evidence,
 embeddings, and queued evaluation jobs are removed with the candidate. Configure

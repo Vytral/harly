@@ -51,6 +51,8 @@ import {
   type Trigger,
   type WorkflowEvent,
 } from "./schema";
+import { actionRejects, startedByScore } from "./score-rejection-guard";
+import { conditionsUseEvaluation, isEvaluationTrigger } from "./score-rejection-policy";
 
 const log = createLogger("automations");
 const RUN_LEASE_MS = 5 * 60_000;
@@ -241,15 +243,6 @@ function extractTriggerIds(payload: Record<string, unknown>): {
     (typeof job?.id === "string" && job.id) ||
     null;
   return { applicationId, candidateId, jobId };
-}
-
-function containsAutomatedEvaluationCondition(conditions: Conditions): boolean {
-  function visit(node: Conditions[number]): boolean {
-    if (node.type === "leaf") return node.field.kind === "ai";
-    if (node.type === "not") return visit(node.child);
-    return node.children.some(visit);
-  }
-  return conditions.some(visit);
 }
 
 const SENSITIVE_LOG_KEYS = /secret|token|password|authorization|cookie|credential|body/i;
@@ -502,6 +495,27 @@ async function executeAction(
   return result;
 }
 
+async function rejectsFromScore(
+  run: WorkflowRun,
+  triggerEvent: string,
+  conditions: Conditions,
+  actions: Action[],
+  payload: Record<string, unknown>,
+): Promise<boolean> {
+  const usesScore = isEvaluationTrigger(triggerEvent) || conditionsUseEvaluation(conditions);
+  if (!usesScore && !run.parentRunId) return false;
+  for (const action of actions) {
+    const rejects = await actionRejects({
+      workspaceId: run.workspaceId,
+      triggerPayload: payload,
+      actionType: action.type,
+      input: action.config,
+    });
+    if (rejects) return usesScore || startedByScore(run.parentRunId, run.workspaceId);
+  }
+  return false;
+}
+
 export type RunWorkflowOptions = {
   dryRun?: boolean;
   workerId?: string;
@@ -584,19 +598,11 @@ export async function runWorkflow(
     });
   }
 
-  // Hiring decisions must remain human-owned. A score or recommendation may
-  // prioritize work, but it cannot directly reject an applicant through an
-  // automation. The guard is deliberately runtime-enforced for workflows
-  // created through old APIs or imported JSON as well as the builder.
-  const usesEvaluation = containsAutomatedEvaluationCondition(conditions);
-  const rejectsAutomatically = actions.some(
-    (action) => action.type === "set_status" && action.config.status === "rejected",
-  );
-  if (
-    usesEvaluation &&
-    rejectsAutomatically &&
-    (ctx.ai?.source === "rules" || ctx.ai?.requiresHumanReview === true)
-  ) {
+  // A person decides on a rejection. A score or recommendation may prioritize
+  // work, but this engine has no approval step, so it can never reject from
+  // one. Checked before the first action, and here rather than on save, so
+  // workflows created through old APIs or imported JSON are covered too.
+  if (await rejectsFromScore(run, trigger.event, conditions, actions, payload)) {
     return finishRun(
       run,
       "failed",

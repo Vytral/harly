@@ -1,6 +1,13 @@
 import type { CompiledPlan } from "../definition/compile";
 import { outputPorts } from "../definition/ports";
 import { isSafeBindingPath, type Binding, type JsonValue, type WorkflowNode } from "../definition/schema-v2";
+import {
+  actionsCertainToFollow,
+  scoreGateOf,
+  SCORE_REJECTION_BLOCKED,
+  type ScoreGate,
+} from "../score-rejection-policy";
+import { executedPath } from "./executed-path";
 
 export type NodeOutcome =
   | { status: "succeeded"; output: JsonValue; port?: string; providerRef?: string }
@@ -34,7 +41,15 @@ export type ExecutionSnapshot = {
 
 export type AdvanceDecision =
   | { type: "next"; nodeId: string; warnings: string[] }
-  | { type: "action"; node: Extract<WorkflowNode, { type: "action" }>; input: Record<string, JsonValue> }
+  | {
+      type: "action";
+      node: Extract<WorkflowNode, { type: "action" }>;
+      input: Record<string, JsonValue>;
+      /** Whether a rejection here would act on a score nobody approved. */
+      scoreGate: ScoreGate;
+      /** Actions that always run after this one, before any branch or approval. */
+      followedBy: Extract<WorkflowNode, { type: "action" }>[];
+    }
   | { type: "condition"; node: Extract<WorkflowNode, { type: "condition" }> }
   | { type: "wait"; node: Extract<WorkflowNode, { type: "delay" | "approval" | "wait" }>; resourceId?: string }
   | { type: "finish"; status: "succeeded" | "completed_with_warnings" | "stopped" | "failed" | "uncertain" | "cancelled"; code?: string };
@@ -63,6 +78,31 @@ export function resolveBinding(binding: Binding, snapshot: ExecutionSnapshot, pl
   if (value !== undefined) return structuredClone(value);
   if (binding.fallback !== undefined) return structuredClone(binding.fallback);
   throw new Error("MISSING_BINDING_VALUE");
+}
+
+function actionDecision(
+  plan: CompiledPlan,
+  snapshot: ExecutionSnapshot,
+  node: Extract<WorkflowNode, { type: "action" }>,
+): Extract<AdvanceDecision, { type: "action" }> {
+  const input: Record<string, JsonValue> = Object.create(null);
+  for (const [key, binding] of Object.entries(node.input)) {
+    if (["__proto__", "constructor", "prototype"].includes(key)) throw new Error("UNSAFE_INPUT_KEY");
+    input[key] = resolveBinding(binding, snapshot, plan);
+  }
+  const nodeOf = (id: string) => (Object.hasOwn(plan.nodesById, id) ? plan.nodesById[id] : undefined);
+  return {
+    type: "action",
+    node,
+    input,
+    scoreGate: scoreGateOf({
+      path: executedPath(plan, snapshot.outcomes, node.id),
+      node,
+      nodeOf,
+      entryNodeId: plan.entryNodeId,
+    }),
+    followedBy: actionsCertainToFollow(node, (id, port) => nodeOf(plan.ports[id]?.[port] ?? "")),
+  };
 }
 
 /**
@@ -100,17 +140,15 @@ export function advance(plan: CompiledPlan, snapshot: ExecutionSnapshot): Advanc
       // Retry intent is persisted by the run store. Re-resolve from the
       // frozen trigger/producer outputs; node-store keeps prior attempts.
       try {
-        const input: Record<string, JsonValue> = Object.create(null);
-        for (const [key, binding] of Object.entries(node.input)) {
-          if (["__proto__", "constructor", "prototype"].includes(key)) throw new Error("UNSAFE_INPUT_KEY");
-          input[key] = resolveBinding(binding, snapshot, plan);
-        }
-        return { type: "action", node, input };
+        return actionDecision(plan, snapshot, node);
       } catch (error) {
         return { type: "finish", status: "failed", code: error instanceof Error ? error.message : "INVALID_INPUT" };
       }
     }
     if (outcome.status === "failed") {
+      // Stops the run whatever the step's failure policy is: the steps after a
+      // blocked rejection assume the applicant was rejected.
+      if (outcome.code === SCORE_REJECTION_BLOCKED) return { type: "finish", status: "failed", code: outcome.code };
       if (node.type === "action" && node.failurePolicy === "route_error") return next("error");
       if (node.type === "action" && node.failurePolicy === "continue") return next("success", [...snapshot.warnings, node.id]);
       return { type: "finish", status: "failed", code: outcome.code };
@@ -122,14 +160,7 @@ export function advance(plan: CompiledPlan, snapshot: ExecutionSnapshot): Advanc
   }
   if (node.type === "condition") return { type: "condition", node };
   try {
-    if (node.type === "action") {
-      const input: Record<string, JsonValue> = Object.create(null);
-      for (const [key, binding] of Object.entries(node.input)) {
-        if (["__proto__", "constructor", "prototype"].includes(key)) throw new Error("UNSAFE_INPUT_KEY");
-        input[key] = resolveBinding(binding, snapshot, plan);
-      }
-      return { type: "action", node, input };
-    }
+    if (node.type === "action") return actionDecision(plan, snapshot, node);
     if (node.type === "wait" && node.resourceId) {
       const resourceId = resolveBinding(node.resourceId, snapshot, plan);
       if (typeof resourceId !== "string" || !resourceId.trim()) throw new Error("INVALID_WAIT_RESOURCE");

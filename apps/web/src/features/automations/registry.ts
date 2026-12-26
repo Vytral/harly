@@ -830,6 +830,35 @@ async function resolveStageId(
 }
 
 /**
+ * The stage a `move_stage` step would move to, resolved exactly as the step
+ * does. Null when it cannot be resolved; the step itself then fails.
+ */
+export async function resolveMoveDestination(input: {
+  workspaceId: string;
+  database: typeof db;
+  triggerPayload: Record<string, unknown>;
+  config: Record<string, unknown>;
+}): Promise<string | null> {
+  const parsed = moveStageSchema.safeParse(input.config);
+  if (!parsed.success) return null;
+  const resolved = await resolveAutomationTarget({
+    workspaceId: input.workspaceId,
+    database: input.database,
+    payload: input.triggerPayload,
+    actionInput: parsed.data,
+    targetFields: ["applicationId"],
+  });
+  if (!resolved.ok || !resolved.target.applicationId) return null;
+  const stage = await resolveStageId(
+    input.workspaceId,
+    resolved.target.applicationId,
+    parsed.data,
+    input.database,
+  );
+  return stage && "stageId" in stage ? stage.stageId : null;
+}
+
+/**
  * The transition services refuse with typed errors (permission, stage, reason,
  * conflict). An automation step reports them as a failed step instead of
  * crashing the run.

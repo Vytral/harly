@@ -11449,6 +11449,10 @@
             "name": "Notify chat on new application",
             "description": "Post to your Slack or Discord channel every time a candidate applies."
           },
+          "reviewLowMatchJuniors": {
+            "name": "Flag low-match applicants for review",
+            "description": "When a candidate applies for a junior job with a low AI score, tag them and create a review task."
+          },
           "autoRejectJuniors": {
             "name": "Auto-reject under-qualified applicants",
             "description": "When a candidate applies for a junior job with a low AI score, reject them."
@@ -11516,6 +11520,7 @@
         "toolUnavailable": "{action} tool version {version} is not available to run.",
         "eraseApprovalRequired": "Erasing candidate data needs an approval step on every path to this action, or executionMode set to automatic when workspace data retention is enabled.",
         "eraseAutomaticLiteral": "Automatic erasure requires executionMode set to automatic.",
+        "scoreRejectionApprovalRequired": "An automation cannot reject an applicant or erase their data based on an evaluation score or recommendation without a person's approval. Add an approval step between the score and this action.",
         "actionUnavailable": "{action} is not available to run.",
         "actionIssue": "Action {index}: {message}",
         "graphInvalid": "The workflow graph is not valid: {detail}"

@@ -3,6 +3,7 @@ import { UNTITLED_WORKFLOW_NAME } from "./schema";
 import type { WorkflowGraphV2 } from "./definition/schema-v2";
 import { validateGraph } from "./definition/validate";
 import { validateEraseCandidatePublishRules } from "./erase-policy";
+import { validateScoreRejectionRules } from "./score-rejection-policy";
 
 /**
  * Per-node publish errors. `nodeId` is stable for the v1 linear recipe
@@ -146,6 +147,8 @@ function nameIssue(name: string): WorkflowValidationIssue[] {
 export function validateGraphForPublish(
   workflow: { name: string; graph: WorkflowGraphV2 },
   getHandler: PublishToolResolver,
+  /** `move_stage` steps that point at a rejected stage; needs the database. */
+  rejectingMoveNodeIds?: ReadonlySet<string>,
 ): WorkflowValidationIssue[] {
   const issues: WorkflowValidationIssue[] = [...nameIssue(workflow.name)];
   issues.push(...validateGraph(workflow.graph));
@@ -164,6 +167,7 @@ export function validateGraphForPublish(
   }
   issues.push(...validateGraphActionInputs(workflow.graph, getHandler));
   issues.push(...validateEraseCandidatePublishRules(workflow.graph));
+  issues.push(...validateScoreRejectionRules(workflow.graph, rejectingMoveNodeIds));
   return issues;
 }
 
