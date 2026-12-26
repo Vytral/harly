@@ -80,8 +80,10 @@ const SECRET = "test-docuseal-webhook-secret";
 describe.skipIf(!runPipelineIntegration)("DocuSeal delivery and editions (database)", () => {
   let fx: PipelineFixture;
   let nextSubmission = 1000;
+  const previousEncryptionKey = process.env.AI_ENCRYPTION_KEY;
 
   beforeAll(async () => {
+    process.env.AI_ENCRYPTION_KEY = "MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=";
     fx = await createPipelineFixture();
     const token = encryptSecret("test-api-token");
     const secret = encryptSecret(SECRET);
@@ -100,6 +102,8 @@ describe.skipIf(!runPipelineIntegration)("DocuSeal delivery and editions (databa
   });
   afterAll(async () => {
     await fx?.cleanup();
+    if (previousEncryptionKey === undefined) delete process.env.AI_ENCRYPTION_KEY;
+    else process.env.AI_ENCRYPTION_KEY = previousEncryptionKey;
   });
 
   async function addOffer(values: Partial<typeof offers.$inferInsert> = {}) {
