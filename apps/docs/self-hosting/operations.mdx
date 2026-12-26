@@ -42,7 +42,7 @@ work:
 | `domain-events` | 15 seconds (replays committed realtime events after a failed fast publish) |
 | `automations` | 10 seconds (drains workflow runs, retries, waits, and lease recovery) |
 | `email-outbox` | 1 minute |
-| `webhooks-dispatch` | 1 minute |
+| `webhooks-dispatch` | 1 minute; sends due webhooks and Slack messages side by side, each for at most 22 seconds, so a slow Slack does not delay webhooks |
 | `esign-reconciliation` | 1 minute |
 | `esign-reminders` | 1 hour (at most one reminder per recipient per day) |
 | `interview-sync` | 1 minute; also cancels the interviews of a delayed rejection once the candidate has been told (gives up on a sync after 10 failed attempts, and on interviews that are canceled or already past) |
