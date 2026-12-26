@@ -24,6 +24,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Fixed
 
+- Links in the application form can be typed without `https://`, as the examples show. A link the server would refuse is now listed with the other problems.
 - Bulk applicant assignment now requires an explicit owner choice before saving, so opening the dialog can no longer accidentally remove owners.
 - An import from Greenhouse, Workable, Ashby, Lever or JOIN that stops part way reports what was saved, what was already there and how many candidates were not processed. Running it again adds only the missing ones.
 - The import drawer locks its fields while an import runs and ignores responses from an import you closed.
@@ -37,7 +38,11 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Saving an email template saves every language you changed, and names any that could not be saved.
 - The Outlook setup steps list the permissions Harly requests: `Calendars.ReadWrite` and `OnlineMeetings.ReadWrite`.
 - Email settings no longer say that Harly sends from a shared address when no provider is configured.
-- When a rejection email is delayed, the candidate portal waits for it too. It used to show the rejection at once. Undoing the rejection or cancelling the email in time leaves no trace.
+- When a rejection email is delayed, the candidate portal waits for it too. It used to show the rejection at once. Undoing the rejection in time puts the application back in its stage. If you cancel the email instead, the portal keeps showing the application as in progress.
+- Rejecting with a delayed email is refused while the candidate has a sent offer: the offer has to be withdrawn at once, which would give the decision away. Reject without a delay, or withdraw the offer first.
+- Applying again to the same job while a delayed rejection waits no longer creates a second application.
+- The cancellation email no longer offers a new interview time when the application is closed.
+- Offer letters and other documents Harly generates or fills in are readable again. Most letters were invisible. Documents generated before this update keep their original file, so withdraw and send again any pending offer whose letter cannot be read. New files are about 1.2 MB larger, because the whole font is included.
 - A delayed rejection no longer cancels the candidate's interviews ahead of its email, which gave the decision away. They are canceled once the candidate has been told, and undoing the rejection before that keeps them. Interviews that start before the email is due, or within an hour after it, are still canceled at once.
 - Automations start right away when the database server's clock is slightly ahead of the app's. They used to be refused and left for the next scheduler run.
 - Automatic evaluations interrupted by a restart or crash resume instead of staying in progress forever.

@@ -28,7 +28,9 @@ const MIN_TEXT_FONT_SIZE = 6;
 export async function embedNativeUnicodeFont(pdf: PDFDocument) {
   pdf.registerFontkit(fontkit);
   const fontBytes = await readNativeUnicodeFont();
-  return pdf.embedFont(fontBytes, { subset: true });
+  // Whole, not subset: pdf-lib's subsetter drops glyph outlines of this font,
+  // which left offer letters with most of their characters invisible.
+  return pdf.embedFont(fontBytes, { subset: false });
 }
 
 export type FieldPlacement =

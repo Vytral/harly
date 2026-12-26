@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { PDFDocument, degrees } from "pdf-lib";
+import fontkit from "@pdf-lib/fontkit";
+import { decodePDFRawStream, PDFDocument, PDFName, PDFRawStream, degrees } from "pdf-lib";
 
 import { SignatureExtractor } from "pdfjs-dist/legacy/build/pdf.mjs";
 
@@ -53,6 +54,29 @@ describe("bakeFieldsIntoPdf", () => {
       fields: [{ type: "text", page: 1, x: 0.1, y: 0.5, w: 0.4, h: 0.06, value: "Müñoz Владимир" }],
     });
     expect(result.byteLength).toBeGreaterThan(0);
+  });
+
+  it("embeds every glyph it draws, so no letter is invisible", async () => {
+    const value = "Offer letter Señor Łódź Привіт $4,200";
+    const result = await bakeFieldsIntoPdf({
+      pdfBytes: await sourcePdf(),
+      fields: [{ type: "text", page: 1, x: 0.05, y: 0.5, w: 0.9, h: 0.06, value }],
+    });
+    // Reading the text back is not enough: it comes from the character map,
+    // which was right while the outlines were missing.
+    const { context } = await PDFDocument.load(result);
+    const programs = context.enumerateIndirectObjects().flatMap(([, object]) => {
+      if (!("get" in object) || typeof object.get !== "function") return [];
+      const file = context.lookup((object as { get(key: PDFName): never }).get(PDFName.of("FontFile2")));
+      return file instanceof PDFRawStream ? [decodePDFRawStream(file).decode()] : [];
+    });
+    expect(programs).toHaveLength(1);
+    const font = fontkit.create(programs[0]!) as unknown as {
+      glyphForCodePoint(code: number): { path: { commands: unknown[] } };
+    };
+    for (const char of value.replaceAll(" ", "")) {
+      expect(font.glyphForCodePoint(char.codePointAt(0)!).path.commands.length, char).toBeGreaterThan(0);
+    }
   });
 
   it("shrinks and ellipsis-clips text that doesn't fit the box", async () => {
