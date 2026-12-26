@@ -40,6 +40,7 @@ This patch repairs new installations and invite links, which could not create ac
 
 - The automation editor's candidate, interview, job and stage pickers, and its preview and test run, only show records inside the member's role scope. Members limited to certain jobs could see the names and email addresses of other candidates.
 - Updated the HTML parsing library `domutils` to 4.1.2, which fixes published denial-of-service advisories for deeply nested HTML.
+- The container image includes Alpine's fix for a high-severity `busybox` vulnerability (CVE-2026-124747).
 
 ## [0.6.2] - 2026-12-10
 

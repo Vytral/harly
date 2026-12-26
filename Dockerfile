@@ -46,6 +46,9 @@ ENV NODE_ENV=production \
     UPLOADS_DIR=/data/uploads \
     HARLY_SERVER_PATH=/app/apps/web/server.js
 WORKDIR /app
+# The Node image can lag behind Alpine's security fixes, and the release gate
+# blocks fixable findings. Take the patched busybox (CVE-2026-124747) from Alpine.
+RUN apk upgrade --no-cache busybox busybox-binsh ssl_client
 # The runtime only executes the bundled Node server. Removing npm keeps the
 # base image's package tree out of the production artifact and avoids shipping
 # a second, independently managed dependency tree.
