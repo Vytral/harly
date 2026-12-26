@@ -69,6 +69,25 @@ describe.skipIf(!runPipelineIntegration)("automation builder: role scope (databa
     expect(initial.jobs.map((job) => job.id)).not.toContain(fx.jobB);
   });
 
+  it("offers a restricted role only the stages of jobs it can open", async () => {
+    const stageA = fx.stagesA.applied!.id;
+    const stageB = fx.stagesB.applied!.id;
+    const search = async (input: { jobId?: string; id?: string }) =>
+      (await searchBuilderOptions({ kind: "stages", ...input })).items.map((item) => item.id);
+
+    actAs("scoped");
+    const initial = (await getBuilderData()).stages;
+    expect(initial.map((stage) => stage.jobId)).toContain(fx.jobA);
+    expect(initial.map((stage) => stage.jobId)).not.toContain(fx.jobB);
+    expect(await search({ jobId: fx.jobA })).toContain(stageA);
+    expect(await search({ jobId: fx.jobB })).toEqual([]);
+    expect(await search({ id: stageB })).toEqual([]);
+
+    actAs("full");
+    expect(await search({ id: stageB })).toEqual([stageB]);
+    expect((await getBuilderData()).stages.map((stage) => stage.jobId)).toContain(fx.jobB);
+  });
+
   it("does not resolve or preview an out-of-scope candidate by id", async () => {
     actAs("scoped");
     expect((await searchBuilderOptions({ kind: "candidates", id: fx.candidateB })).items).toEqual([]);

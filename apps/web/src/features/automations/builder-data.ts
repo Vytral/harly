@@ -180,8 +180,13 @@ export async function getBuilderData(workflowId?: string) {
         jobId: jobStages.jobId,
       })
       .from(jobStages)
+      .innerJoin(jobs, eq(jobs.id, jobStages.jobId))
       .where(
-        and(eq(jobStages.workspaceId, workspaceId), isNull(jobStages.archivedAt)),
+        and(
+          eq(jobStages.workspaceId, workspaceId),
+          isNull(jobStages.archivedAt),
+          jobScopeSql(actor),
+        ),
       )
       .orderBy(asc(jobStages.order), asc(jobStages.name))
       .limit(80),
@@ -661,9 +666,11 @@ export async function searchBuilderOptions(input: {
   const rows = await db
     .select({ id: jobStages.id, name: jobStages.name, jobId: jobStages.jobId })
     .from(jobStages)
+    .innerJoin(jobs, eq(jobs.id, jobStages.jobId))
     .where(
       and(
         jobFilter,
+        jobScopeSql(actor),
         // Searching offers only current stages; resolving a saved id must still
         // find the stage an existing automation points at, archived or not.
         exactId ? undefined : isNull(jobStages.archivedAt),

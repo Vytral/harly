@@ -38,7 +38,8 @@ This patch repairs new installations and invite links, which could not create ac
 
 ### Security
 
-- The automation editor's candidate, interview and job pickers, and its preview and test run, only show records inside the member's role scope. Members limited to certain jobs could see the names and email addresses of other candidates.
+- The automation editor's candidate, interview, job and stage pickers, and its preview and test run, only show records inside the member's role scope. Members limited to certain jobs could see the names and email addresses of other candidates.
+- Updated the HTML parsing library `domutils` to 4.1.2, which fixes published denial-of-service advisories for deeply nested HTML.
 
 ## [0.6.2] - 2026-12-10
 
