@@ -16,6 +16,7 @@ import {
   sendStageUpdateForLastMove,
   type StageUpdatePreview,
 } from "@/features/pipeline/stage-notify";
+import { automaticMoveNotification } from "@/features/pipeline/offer-stage-email";
 import { sessionTransitionActor } from "@/features/pipeline/session-actor";
 import {
   TransitionError,
@@ -196,11 +197,21 @@ async function runTransition(
     if (workspace.id !== input.workspaceId) {
       return failure("workspaceAccessDenied", { code: "permissionDenied" });
     }
+    // The dashboard always states the recruiter's choice; MCP reaches here without one.
+    let transition = input.transition;
+    if (transition.kind === "move" && transition.notifyCandidate === undefined) {
+      const notifyCandidate = await automaticMoveNotification({
+        workspaceId: input.workspaceId,
+        toStageId: transition.toStageId,
+        applicationIds: input.applicationIds,
+      });
+      if (notifyCandidate !== undefined) transition = { ...transition, notifyCandidate };
+    }
     const result: TransitionResult = await transitionApplications({
       workspaceId: input.workspaceId,
       actor: await sessionTransitionActor(),
       applicationIds: input.applicationIds,
-      transition: input.transition,
+      transition,
     });
     revalidatePath("/dashboard/pipeline");
     return { success: true, emailWarning: result.emailWarning };

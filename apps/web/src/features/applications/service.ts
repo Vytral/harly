@@ -18,6 +18,7 @@ import {
   type RejectionInput,
   type TransitionActor,
 } from "@/features/applications/transitions";
+import { automaticMoveNotification } from "@/features/pipeline/offer-stage-email";
 import { ConcurrencyConflictError } from "@/lib/concurrent";
 import {
   createApplication,
@@ -357,9 +358,10 @@ async function runApiTransition(
  * routed through the reject / hire transition, so it needs that permission and
  * carries the same side effects. `rejection` applies to a rejected stage; the
  * default is reason "other" with no candidate email (a move never emailed a
- * rejection before; pass `sendEmail: true` to opt in).
+ * rejection before; pass `sendEmail: true` to opt in). The stage setting decides
+ * the stage-update email, except into an offer stage before an offer is sent.
  */
-export function moveApplicationStageForApi(
+export async function moveApplicationStageForApi(
   input: ApiTransitionInput & {
     toStageId: string;
     rejection?: ApiRejectionInput;
@@ -367,9 +369,16 @@ export function moveApplicationStageForApi(
     withoutOfferReason?: string;
   },
 ): Promise<Application> {
+  const notifyCandidate = await automaticMoveNotification({
+    workspaceId: input.workspaceId,
+    toStageId: input.toStageId,
+    applicationIds: [input.applicationId],
+    database: input.database,
+  });
   return runApiTransition(input, {
     kind: "move",
     toStageId: input.toStageId,
+    ...(notifyCandidate === undefined ? {} : { notifyCandidate }),
     terminalDestination: "route",
     rejection: rejectionDecision(input.rejection, false),
     ...(input.withoutOfferReason ? { withoutOfferReason: input.withoutOfferReason } : {}),

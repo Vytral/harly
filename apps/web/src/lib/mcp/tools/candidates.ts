@@ -1483,7 +1483,7 @@ const applicationsMoveStage = defineMcpTool({
   name: "applications_move_stage",
   title: "Move application to a stage",
   description:
-    "Move one application to another stage of the same job, by stageId or by exact stageName (see pipeline_list_stages or applications_get availableStages). Only for stages that keep the application open: a stage that hires or rejects is refused (use applications_set_status 'hired' or applications_reject). The candidate is emailed only on a forward move into a stage with candidate update emails enabled, never on a backward move. Moving to the stage it is already in changes nothing. Returns the old and new stage.",
+    "Move one application to another stage of the same job, by stageId or by exact stageName (see pipeline_list_stages or applications_get availableStages). Only for stages that keep the application open: a stage that hires or rejects is refused (use applications_set_status 'hired' or applications_reject). The candidate is emailed only on a forward move into a stage with candidate update emails enabled, never on a backward move and never into an offer stage before an offer has been sent. Moving to the stage it is already in changes nothing. Returns the old and new stage.",
   group: "pipeline",
   scope: "candidates:write",
   permission: operationPermission("application.move"),

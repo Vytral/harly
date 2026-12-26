@@ -20,6 +20,9 @@ vi.mock("@/features/pipeline/stage-notify", () => ({
   sendStageUpdateForLastMove: mocks.sendStageUpdateForLastMove,
   previewStageUpdateEmail: vi.fn(),
 }));
+vi.mock("@/features/pipeline/offer-stage-email", () => ({
+  automaticMoveNotification: vi.fn(async () => undefined),
+}));
 vi.mock("@/features/pipeline/session-actor", () => ({
   sessionTransitionActor: mocks.sessionTransitionActor,
 }));
