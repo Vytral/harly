@@ -1,5 +1,7 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { and, eq } from "drizzle-orm";
 import { aiEngineVersion, sourceScopedEvaluationFields } from "@/features/evaluations/source-fields";
 
@@ -23,25 +25,30 @@ import {
 } from "@/lib/evaluation/rules";
 import type { EvaluationMode } from "@/lib/evaluation/mode";
 import {
+  claimEvaluationJob,
   enqueueCandidateEvaluationJob,
+  EvaluationLeaseLostError,
   findReusableCandidateFacts,
   getPublishedRulesRubric,
   markEvaluationJobCompleted,
   markEvaluationJobFailed,
-  markEvaluationJobRunning,
   persistCandidateEvaluation,
+  type EvaluationJobLease,
 } from "@/features/evaluations/service";
 
 /**
  * Fire-and-forget: score a new application if auto-score is enabled for the
  * workspace. Never throws , failures are logged only.
+ *
+ * With `claimed` it runs a job the evaluation worker already holds, and rethrows
+ * failures so the worker can count them.
  */
 export async function scheduleAutoScore(
   applicationId: string,
   workspaceId: string,
-  options?: { jobId?: string; workerId?: string },
+  claimed?: EvaluationJobLease,
 ): Promise<void> {
-  let evaluationJobId: string | null = options?.jobId ?? null;
+  let lease: EvaluationJobLease | null = claimed ?? null;
   try {
     // Check auto-score setting first , cheap query, skip early if disabled.
     const [settings] = await db
@@ -51,7 +58,7 @@ export async function scheduleAutoScore(
       .limit(1);
 
     if (!settings?.aiAutoScore) {
-      if (evaluationJobId) await markEvaluationJobCompleted(evaluationJobId);
+      if (lease) await markEvaluationJobCompleted(lease);
       return;
     }
 
@@ -99,19 +106,21 @@ export async function scheduleAutoScore(
       )
       .limit(1);
 
-    if (!row) return;
+    if (!row) {
+      if (lease) await markEvaluationJobCompleted(lease);
+      return;
+    }
 
-    const queueJob = evaluationJobId
-      ? { id: evaluationJobId }
-      : await enqueueCandidateEvaluationJob({
-          workspaceId,
-          applicationId: row.applicationId,
-          candidateId: row.candidateId,
-          jobId: row.jobId,
-        });
-    evaluationJobId = queueJob.id;
-    if (!options?.jobId) {
-      await markEvaluationJobRunning(queueJob.id, `inline:${workspaceId}`);
+    if (!lease) {
+      const queueJob = await enqueueCandidateEvaluationJob({
+        workspaceId,
+        applicationId: row.applicationId,
+        candidateId: row.candidateId,
+        jobId: row.jobId,
+      });
+      const inline = { jobId: queueJob.id, workerId: `inline:${randomUUID()}` };
+      if (!(await claimEvaluationJob(inline))) return;
+      lease = inline;
     }
 
     // Load resume text + layout document (Phase 4 §6). Unreadable sources
@@ -230,6 +239,7 @@ export async function scheduleAutoScore(
       usedResume: resumeText !== null,
       generatedById: null,
       inputFingerprintSource: scoreInput,
+      lease,
       activity: { actorId: null, jobTitle: row.jobTitle, trigger: { auto: true } },
     });
 
@@ -255,16 +265,20 @@ export async function scheduleAutoScore(
         },
       });
     }
-    await markEvaluationJobCompleted(queueJob.id);
+    await markEvaluationJobCompleted(lease);
   } catch (error) {
-    if (evaluationJobId) {
+    if (error instanceof EvaluationLeaseLostError) {
+      console.warn("Auto-score result discarded, another worker took over", applicationId);
+      return;
+    }
+    if (lease) {
       await markEvaluationJobFailed(
-        evaluationJobId,
+        lease,
         error instanceof Error ? error.message : "Automatic evaluation failed.",
       );
     }
     console.error("Auto-score failed for application", applicationId, error);
-    if (options?.jobId) throw error;
+    if (claimed) throw error;
   }
 }
 

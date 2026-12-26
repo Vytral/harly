@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createHash } from "node:crypto";
-import { and, desc, eq, inArray, isNull, lte, max, or, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lt, lte, max, ne, or, sql } from "drizzle-orm";
 
 import {
   activityEvents,
@@ -22,6 +22,37 @@ import type {
 import type { StructuredCriterionResult } from "@/lib/evaluation/types";
 import type { CandidateFactDocument, TextProvenance } from "@/lib/evaluation/ats-parser";
 import { fingerprintSnapshot, stableJson } from "@/lib/evaluation/snapshot";
+
+/** Who runs a queue job. `workerId` must be unique to one run of one worker. */
+export type EvaluationJobLease = { jobId: string; workerId: string };
+
+/** The job was reclaimed by another worker, whose result is the one to keep. */
+export class EvaluationLeaseLostError extends Error {
+  constructor() {
+    super("Another worker took over this evaluation.");
+    this.name = "EvaluationLeaseLostError";
+  }
+}
+
+const MAX_ATTEMPTS = 8;
+/** A worker that holds a job longer than this is considered dead. */
+const LOCK_TTL_MS = 10 * 60_000;
+
+function holdsLease(lease: EvaluationJobLease) {
+  return and(
+    eq(evaluationJobs.id, lease.jobId),
+    eq(evaluationJobs.status, "running"),
+    eq(evaluationJobs.lockedBy, lease.workerId),
+  );
+}
+
+/** Running, but its worker stopped without finishing (restart, crash, deploy). */
+function abandonedSince(reclaimBefore: Date) {
+  return and(
+    eq(evaluationJobs.status, "running"),
+    or(isNull(evaluationJobs.lockedAt), lte(evaluationJobs.lockedAt, reclaimBefore)),
+  );
+}
 
 type PersistEvaluationInput = {
   workspaceId: string;
@@ -52,6 +83,12 @@ type PersistEvaluationInput = {
   generatedById: string | null;
   inputFingerprintSource: unknown;
   database?: typeof db;
+  /**
+   * The queue job this evaluation runs for. The result is written only while
+   * the worker still holds the job, checked in the same transaction; otherwise
+   * `EvaluationLeaseLostError` is thrown and nothing is written.
+   */
+  lease?: EvaluationJobLease;
   /**
    * The timeline entry for this evaluation. It is written in the same
    * transaction as the evaluation, and only when the evaluation changed, so the
@@ -274,6 +311,15 @@ export async function persistCandidateEvaluation(
     await tx.execute(
       sql`select pg_advisory_xact_lock(hashtextextended(${`candidate-evaluation:${input.workspaceId}:${input.applicationId}`}, 0))`,
     );
+    if (input.lease) {
+      // Locks the row, so the job cannot be reclaimed before this commits.
+      const [held] = await tx
+        .select({ id: evaluationJobs.id })
+        .from(evaluationJobs)
+        .where(holdsLease(input.lease))
+        .for("update");
+      if (!held) throw new EvaluationLeaseLostError();
+    }
     const rubricId = input.rubricId ?? (await ensureRubric(tx, input));
     values.rubricId = rubricId;
 
@@ -506,22 +552,41 @@ export async function enqueueCandidateEvaluationJob(input: {
   return existing;
 }
 
-export async function markEvaluationJobRunning(id: string, workerId: string) {
-  await db
+/**
+ * Take a job for an evaluation that runs inline, right after the application is
+ * created. False when a live worker already has it (the cron got there first).
+ */
+export async function claimEvaluationJob(lease: EvaluationJobLease): Promise<boolean> {
+  const now = new Date();
+  const [claimed] = await db
     .update(evaluationJobs)
     .set({
       status: "running",
       attempts: sql`${evaluationJobs.attempts} + 1`,
-      startedAt: new Date(),
-      lockedAt: new Date(),
-      lockedBy: workerId,
+      startedAt: now,
+      lockedAt: now,
+      lockedBy: lease.workerId,
       lastError: null,
-      updatedAt: new Date(),
+      updatedAt: now,
     })
-    .where(eq(evaluationJobs.id, id));
+    .where(
+      and(
+        eq(evaluationJobs.id, lease.jobId),
+        or(
+          ne(evaluationJobs.status, "running"),
+          and(
+            abandonedSince(new Date(now.getTime() - LOCK_TTL_MS)),
+            lt(evaluationJobs.attempts, MAX_ATTEMPTS),
+          ),
+        ),
+      ),
+    )
+    .returning({ id: evaluationJobs.id });
+  return Boolean(claimed);
 }
 
-export async function markEvaluationJobCompleted(id: string) {
+/** No effect when the worker no longer holds the job. */
+export async function markEvaluationJobCompleted(lease: EvaluationJobLease) {
   await db
     .update(evaluationJobs)
     .set({
@@ -532,19 +597,20 @@ export async function markEvaluationJobCompleted(id: string) {
       lockedBy: null,
       updatedAt: new Date(),
     })
-    .where(eq(evaluationJobs.id, id));
+    .where(holdsLease(lease));
 }
 
-export async function markEvaluationJobFailed(id: string, error: string) {
+/** No effect when the worker no longer holds the job. */
+export async function markEvaluationJobFailed(lease: EvaluationJobLease, error: string) {
   const [job] = await db
     .select({ attempts: evaluationJobs.attempts })
     .from(evaluationJobs)
-    .where(eq(evaluationJobs.id, id))
+    .where(holdsLease(lease))
     .limit(1);
-  const attempts = job?.attempts ?? 1;
-  const deadLetter = attempts >= 8;
+  if (!job) return;
+  const deadLetter = job.attempts >= MAX_ATTEMPTS;
   const retryAt = new Date(
-    Date.now() + Math.min(60 * 60_000, 60_000 * 2 ** Math.min(attempts, 6)),
+    Date.now() + Math.min(60 * 60_000, 60_000 * 2 ** Math.min(job.attempts, 6)),
   );
   await db
     .update(evaluationJobs)
@@ -556,7 +622,7 @@ export async function markEvaluationJobFailed(id: string, error: string) {
       lockedBy: null,
       updatedAt: new Date(),
     })
-    .where(eq(evaluationJobs.id, id));
+    .where(holdsLease(lease));
 }
 
 export async function claimDueEvaluationJobs(input: {
@@ -566,26 +632,39 @@ export async function claimDueEvaluationJobs(input: {
 }) {
   const now = new Date();
   const reclaimBefore = new Date(
-    now.getTime() - (input.lockTtlMs ?? 10 * 60_000),
+    now.getTime() - (input.lockTtlMs ?? LOCK_TTL_MS),
   );
   return db.transaction(async (tx) => {
+    // A job that keeps killing its worker must stop being retried.
+    await tx
+      .update(evaluationJobs)
+      .set({
+        status: "dead_letter",
+        nextRetryAt: null,
+        lockedAt: null,
+        lockedBy: null,
+        lastError: `Maximum attempts (${MAX_ATTEMPTS}) reached while recovering an interrupted evaluation.`,
+        updatedAt: now,
+      })
+      .where(and(abandonedSince(reclaimBefore), gte(evaluationJobs.attempts, MAX_ATTEMPTS)));
+
     const rows = await tx
       .select()
       .from(evaluationJobs)
       .where(
-        and(
-          or(
-            eq(evaluationJobs.status, "pending"),
-            eq(evaluationJobs.status, "failed"),
+        or(
+          and(
+            inArray(evaluationJobs.status, ["pending", "failed"]),
+            or(
+              isNull(evaluationJobs.nextRetryAt),
+              lte(evaluationJobs.nextRetryAt, now),
+            ),
+            or(
+              isNull(evaluationJobs.lockedAt),
+              lte(evaluationJobs.lockedAt, reclaimBefore),
+            ),
           ),
-          or(
-            isNull(evaluationJobs.nextRetryAt),
-            lte(evaluationJobs.nextRetryAt, now),
-          ),
-          or(
-            isNull(evaluationJobs.lockedAt),
-            lte(evaluationJobs.lockedAt, reclaimBefore),
-          ),
+          and(abandonedSince(reclaimBefore), lt(evaluationJobs.attempts, MAX_ATTEMPTS)),
         ),
       )
       .limit(input.limit ?? 25)
