@@ -15,6 +15,7 @@ import {
 } from "@harly/db";
 import { PORTAL_SESSION_COOKIE, resolvePortalSession } from "@/lib/portal-auth";
 import { PortalShell } from "@/features/portal/PortalShellServer";
+import { asCandidateSees } from "@/features/portal/rejection-visibility";
 import { JobApplyForm } from "@/features/portal/JobApplyForm";
 import { normalizeJobApplicationConfig } from "@/features/jobs/config";
 import { publicJobVisibilityConditions } from "@/features/jobs/visibility";
@@ -106,8 +107,14 @@ export default async function JobDetailPage({ params }: PageProps) {
     .where(eq(workspaceSettings.organizationId, session.workspaceId))
     .limit(1);
 
-  const [existingApp] = await db
-    .select({ id: applications.id })
+  const existingApplications = await db
+    .select({
+      id: applications.id,
+      status: applications.status,
+      currentStageId: applications.currentStageId,
+      appliedAt: applications.appliedAt,
+      updatedAt: applications.updatedAt,
+    })
     .from(applications)
     .innerJoin(
       candidates,
@@ -122,10 +129,12 @@ export default async function JobDetailPage({ params }: PageProps) {
         eq(applications.candidateId, session.candidateId),
         eq(applications.jobId, jobId),
         eq(applications.workspaceId, session.workspaceId),
-        inArray(applications.status, ["active", "hired"]),
+        inArray(applications.status, ["active", "hired", "rejected"]),
       ),
-    )
-    .limit(1);
+    );
+  const existingApp = (await asCandidateSees(session.workspaceId, existingApplications)).find(
+    (application) => application.status !== "rejected",
+  );
 
   const applicationConfig = normalizeJobApplicationConfig(job.applicationConfig);
   const questions = applicationConfig.questions.map(

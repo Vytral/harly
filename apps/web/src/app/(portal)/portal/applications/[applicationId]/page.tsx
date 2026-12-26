@@ -17,6 +17,7 @@ import { PortalShell } from "@/features/portal/PortalShellServer";
 import { PortalStageProgress } from "@/features/portal/PortalStageProgress";
 import { PortalInterviewItem } from "@/features/portal/PortalInterviewItem";
 import { listPortalJobStages } from "@/features/portal/applications-data";
+import { asCandidateSees } from "@/features/portal/rejection-visibility";
 import {
   candidateVisibleStageId,
   portalApplicationProgress,
@@ -107,7 +108,7 @@ export default async function ApplicationDetailPage({
   const session = await resolvePortalSession(token);
   if (!session) redirect("/portal/login" as Route);
 
-  const [appRow] = await db
+  const [storedApplication] = await db
     .select({
       id: applications.id,
       status: applications.status,
@@ -142,6 +143,8 @@ export default async function ApplicationDetailPage({
     )
     .limit(1);
 
+  if (!storedApplication) notFound();
+  const [appRow] = await asCandidateSees(session.workspaceId, [storedApplication]);
   if (!appRow) notFound();
 
   const [settingsRow] = await db

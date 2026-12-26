@@ -19,6 +19,7 @@ import {
   mailMessages,
 } from "@harly/db";
 import { neutralizeSpreadsheetFormula } from "@/lib/csv";
+import { asCandidateSees } from "@/features/portal/rejection-visibility";
 
 export type CandidateExportFormat = "json" | "csv";
 
@@ -51,11 +52,12 @@ export async function buildCandidateDataExport(input: {
 
   if (!candidate) return null;
 
-  const candidateApplications = await db
+  const storedApplications = await db
     .select({
       id: applications.id,
       jobTitle: jobs.title,
       status: applications.status,
+      currentStageId: applications.currentStageId,
       source: applications.source,
       coverLetter: applications.coverLetter,
       snapshot: applications.snapshot,
@@ -75,6 +77,8 @@ export async function buildCandidateDataExport(input: {
       ),
     )
     .orderBy(desc(applications.appliedAt));
+  // The candidate downloads this from the portal: it says what the portal says.
+  const candidateApplications = await asCandidateSees(input.workspaceId, storedApplications);
 
   const applicationIds = candidateApplications.map((application) => application.id);
   const answers = applicationIds.length
@@ -278,6 +282,8 @@ export async function buildCandidateDataExport(input: {
     },
     applications: candidateApplications.map((application) => ({
       ...application,
+      // Internal: the portal names a step by what it means, never by its id.
+      currentStageId: undefined,
       answers: answersByApplication.get(application.id) ?? [],
     })),
     files,

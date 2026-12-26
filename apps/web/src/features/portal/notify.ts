@@ -17,6 +17,8 @@ type CommonInput = {
   type: string;
   href?: string | null;
   metadata?: Record<string, unknown>;
+  /** Not shown before this time. Defaults to now. */
+  visibleAt?: Date;
   /** Defaults to the shared database. Pass a transaction to write atomically. */
   database?: PortalNotificationExecutor;
 };
@@ -49,6 +51,7 @@ export async function createLocalizedPortalNotification(
     href: input.href ?? null,
     params,
     metadata: input.metadata ?? {},
+    ...(input.visibleAt ? { createdAt: input.visibleAt } : {}),
   });
 }
 

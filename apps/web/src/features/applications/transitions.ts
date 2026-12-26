@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
-import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, not, sql } from "drizzle-orm";
 
 import {
   activityEvents,
@@ -10,6 +10,7 @@ import {
   applicationStatusForStage,
   applications,
   candidateFacingStageName,
+  candidatePortalNotifications,
   candidates,
   db,
   effectiveStageKind,
@@ -62,6 +63,7 @@ import { rejectionEmailSendAt } from "@/lib/email/rejection-delay";
 import { cancelInterviewsOfClosedApplications } from "@/features/interviews/closed-applications";
 import { onApplicationHired, type JobLifecycleEffects } from "@/features/jobs/lifecycle";
 import { createLocalizedPortalNotification } from "@/features/portal/notify";
+import { portalNotificationIsVisible } from "@/features/portal/rejection-visibility";
 import {
   persistDomainEvent,
   publishPersistedDomainEvents,
@@ -556,6 +558,17 @@ async function applyToApplication(
   }
 
   const now = new Date();
+  // The candidate hears of a rejection from its email. When that email is held
+  // back, the portal waits for it too.
+  const heldRejectionUntil =
+    nextStatus === "rejected" &&
+    statusChanged &&
+    !sibling &&
+    rejection?.sendEmail &&
+    row.candidateEmail &&
+    toStage
+      ? rejectionEmailSendAt(rejection.emailDelayHours, now)
+      : undefined;
   const [updated] = await tx
     .update(applications)
     .set({
@@ -618,6 +631,12 @@ async function applyToApplication(
     });
   }
 
+  /** Identifies the candidate email this change sends (its outbox dedupe key). */
+  const emailEventId = historyId ?? randomUUID();
+  const candidateNotice = heldRejectionUntil
+    ? { candidateNoticeAt: heldRejectionUntil.toISOString(), emailEventId }
+    : {};
+
   if (statusChanged) {
     await tx.insert(activityEvents).values({
       workspaceId: ctx.workspaceId,
@@ -628,6 +647,7 @@ async function applyToApplication(
       metadata: {
         ...activityMetadata(nextStatus, rejection, sibling),
         ...(hiredWithoutOffer ? { withoutOffer: hiredWithoutOffer } : {}),
+        ...candidateNotice,
         ...extras.activity,
       },
     });
@@ -689,7 +709,8 @@ async function applyToApplication(
         type: nextStatus === "hired" ? "application_hired" : "application_rejected",
         params: { jobTitle: row.jobTitle },
         href: `/portal/applications/${application.id}`,
-        metadata: { applicationId: application.id, status: nextStatus },
+        metadata: { applicationId: application.id, status: nextStatus, ...candidateNotice },
+        visibleAt: heldRejectionUntil,
       });
     }
   }
@@ -716,21 +737,20 @@ async function applyToApplication(
     const base = {
       applicationId: application.id,
       stageId: toStage.id,
-      eventId: historyId ?? randomUUID(),
+      eventId: emailEventId,
       candidateEmail: row.candidateEmail,
       candidateName: `${row.candidateFirstName} ${row.candidateLastName}`,
       jobTitle: row.jobTitle,
       workspaceName: row.workspaceName,
     };
     if (emailKind === "rejected") {
-      const sendAt = rejectionEmailSendAt(rejection?.emailDelayHours);
       effects.emails.push({
         ...base,
         type: "rejected",
         ...(rejection?.templateId !== undefined
           ? { templateId: rejection.templateId }
           : {}),
-        ...(sendAt ? { sendAt } : {}),
+        ...(heldRejectionUntil ? { sendAt: heldRejectionUntil } : {}),
       });
     } else if (emailKind === "stage") {
       effects.emails.push({
@@ -777,6 +797,18 @@ async function applyToApplication(
       },
       tx,
     );
+    // Nor is the portal notification the candidate has not been shown yet.
+    await tx
+      .delete(candidatePortalNotifications)
+      .where(
+        and(
+          eq(candidatePortalNotifications.workspaceId, ctx.workspaceId),
+          eq(candidatePortalNotifications.candidateId, application.candidateId),
+          eq(candidatePortalNotifications.type, "application_rejected"),
+          sql`${candidatePortalNotifications.metadata}->>'applicationId' = ${application.id}`,
+          not(portalNotificationIsVisible()),
+        ),
+      );
   }
 
   if (transition.kind === "move") await applyReorder(tx, ctx, toStageId);
