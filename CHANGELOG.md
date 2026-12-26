@@ -43,7 +43,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Applying again to the same job while a delayed rejection waits no longer creates a second application.
 - The cancellation email no longer offers a new interview time when the application is closed.
 - Offer letters and other documents Harly generates or fills in are readable again. Most letters were invisible. Documents generated before this update keep their original file, so withdraw and send again any pending offer whose letter cannot be read. New files are about 1.2 MB larger, because the whole font is included.
-- A delayed rejection no longer cancels the candidate's interviews ahead of its email, which gave the decision away. They are canceled once the candidate has been told, and undoing the rejection before that keeps them. Interviews that start before the email is due, or within an hour after it, are still canceled at once.
+- A delayed rejection no longer cancels the candidate's interviews ahead of its email, which gave the decision away. They are canceled once the candidate has been told, and undoing the rejection before that keeps them. They cannot be edited meanwhile. Interviews that start before the email is due, or within an hour after it, are still canceled at once.
 - Automations start right away when the database server's clock is slightly ahead of the app's. They used to be refused and left for the next scheduler run.
 - Automatic evaluations interrupted by a restart or crash resume instead of staying in progress forever.
 - The candidate portal finds pending offers, documents, signatures and interviews in every open application, nearest deadline first. It only looked at the five newest and could say there was nothing to do.

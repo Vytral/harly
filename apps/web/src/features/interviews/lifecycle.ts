@@ -524,6 +524,19 @@ export async function requireInterview(
   return row;
 }
 
+async function assertApplicationActive(
+  workspaceId: string,
+  applicationId: string,
+  database: Database,
+) {
+  const [application] = await database
+    .select({ status: applications.status })
+    .from(applications)
+    .where(and(eq(applications.workspaceId, workspaceId), eq(applications.id, applicationId)))
+    .limit(1);
+  if (application?.status !== "active") throw new InterviewServiceError("application_closed");
+}
+
 async function activeCandidateAndJob(
   workspaceId: string,
   row: Interview,
@@ -583,6 +596,12 @@ export async function updateInterview(
   }
   if (current.status !== "scheduled") throw new InterviewServiceError("not_scheduled");
   await activeCandidateAndJob(ctx.workspaceId, current, database);
+  // An interview can outlive the decision while a rejection email waits. Moving
+  // it would email the candidate, or bring it forward past its cancellation. A
+  // booking already moved in Cal.com is only recorded.
+  if (!options.externalBooking) {
+    await assertApplicationActive(ctx.workspaceId, current.applicationId, database);
+  }
 
   const previousPeople = await loadInterviewPeople({
     workspaceId: ctx.workspaceId,

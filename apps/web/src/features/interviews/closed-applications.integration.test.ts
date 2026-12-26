@@ -22,6 +22,7 @@ vi.mock("@/lib/logger", () => {
 import { transitionApplications } from "@/features/applications/transitions";
 
 import { cancelInterviewsAfterRejectionNotice } from "./closed-applications";
+import { updateInterview } from "./lifecycle";
 import { replaceInterviewParticipants } from "./participants";
 import { sendInterviewReminders } from "./reminders";
 import { createInterviewFixture, type InterviewFixture } from "./test-fixture";
@@ -204,6 +205,16 @@ describe.skipIf(!runPipelineIntegration)("interviews of a closed application (da
       await noticeWasDue(10);
       await cancelInterviewsAfterRejectionNotice();
       expect((await read(id)).status).toBe("scheduled");
+      expect(await emails(id)).toHaveLength(0);
+    });
+
+    it("refuses to edit it, which would email the candidate", async () => {
+      const id = await interview(new Date(Date.now() + 48 * HOUR));
+      await rejectIn24Hours();
+      const ctx = { workspaceId: fx.workspaceId, actorUserId: null, via: "system" as const };
+      await expect(
+        updateInterview(ctx, id, { scheduledAt: new Date(Date.now() + 72 * HOUR) }),
+      ).rejects.toMatchObject({ code: "application_closed" });
       expect(await emails(id)).toHaveLength(0);
     });
 
