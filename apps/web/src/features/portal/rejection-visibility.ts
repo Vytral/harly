@@ -118,6 +118,13 @@ export async function asCandidateSees<T extends PortalApplicationState>(
 }
 
 /**
+ * The cancellation is dated by the app and the decision by PostgreSQL, whose
+ * clocks can differ. Within this margin a cancellation counts as caused by the
+ * rejection: showing it late is harmless, showing it early gives it away.
+ */
+const CLOCK_SKEW_MS = 5 * 60_000;
+
+/**
  * When each cancelled interview may be shown as cancelled, or null while it may
  * not. Rejecting cancels the upcoming interviews at once, so a cancellation made
  * since the decision follows the rejection's own email: left out while that
@@ -144,7 +151,9 @@ export async function cancellationDatesForCandidate(
   const notices = await rejectionNotices(workspaceId, rejected.map((row) => row.id));
   return cancellations.map(({ applicationId, canceledAt }) => {
     const notice = notices.get(applicationId);
-    if (!notice || canceledAt < new Date(notice.decided_at)) return canceledAt;
+    if (!notice) return canceledAt;
+    const decidedAt = new Date(notice.decided_at).getTime();
+    if (canceledAt.getTime() < decidedAt - CLOCK_SKEW_MS) return canceledAt;
     if (notice.held) return null;
     const noticeAt = new Date(notice.notice_at);
     return noticeAt > canceledAt ? noticeAt : canceledAt;

@@ -300,6 +300,10 @@ describe.skipIf(!runPipelineIntegration)("candidate portal pages (database)", ()
     it("does not give away a held rejection through the interview it cancelled", async () => {
       const earlier = await book(apps[0]!, "Phone screen", inDays(1));
       await closeInterview(ctx(), earlier, "canceled", { notifyCandidate: false });
+      await db
+        .update(activityEvents)
+        .set({ createdAt: new Date(Date.now() - 60 * 60_000) })
+        .where(and(eq(activityEvents.entityId, apps[0]!), eq(activityEvents.type, "interview.canceled")));
       const id = await book(apps[0]!, "Final round", inDays(4));
       await reject(24);
       const [row] = await db.select().from(interviews).where(eq(interviews.id, id));

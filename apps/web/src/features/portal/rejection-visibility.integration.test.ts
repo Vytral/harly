@@ -138,6 +138,13 @@ describe.skipIf(!runPipelineIntegration)("a held rejection in the candidate port
         { applicationId: target.applicationId, canceledAt: now },
       ]);
     expect(await dates()).toEqual([before, null]);
+    // A database clock ahead of the app's must not reveal the rejection.
+    const skewed = new Date(now.getTime() - 30_000);
+    expect(
+      await cancellationDatesForCandidate(fx.workspaceId, [
+        { applicationId: target.applicationId, canceledAt: skewed },
+      ]),
+    ).toEqual([null]);
 
     const sentAt = new Date(now.getTime() + 60_000);
     await db.update(emailOutbox).set({ status: "sent", sentAt }).where(eq(emailOutbox.id, (await outboxRow(target)).id));
