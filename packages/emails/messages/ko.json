@@ -160,7 +160,9 @@
     "format": "형식",
     "where": "장소",
     "duration": "소요 시간",
-    "download": ".ics 파일 다운로드"
+    "join": "Join the meeting",
+    "details": "Interview details",
+    "message": "Message from {company}"
   },
   "signatureInvitation": {
     "subject": "{company}에서 {document} 서명을 요청했습니다",
