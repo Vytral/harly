@@ -1066,7 +1066,7 @@ describe("recipient language and links", () => {
       const result = await processEmailOutbox({ workerId: WORKER });
 
       expect(result.sent).toBe(1);
-      expect(mocks.loadTeamMemberEmailLocale).toHaveBeenCalledWith("sam@example.com");
+      expect(mocks.loadTeamMemberEmailLocale).toHaveBeenCalledWith("sam@example.com", expect.anything());
       expect(sent().subject).toBe(
         interviewTeamNoticeSubject({ action, candidateName: "Casey Doe", jobTitle: "Engineer", locale: "de" }),
       );

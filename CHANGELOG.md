@@ -13,12 +13,25 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+### Changed
+
+- API, MCP and automation moves into an offer stage no longer email the candidate until an offer has been sent.
+- Interview emails have a "Join the meeting" button. The "Download .ics" link is gone; the calendar file is still attached.
+
 ### Fixed
 
 - Bulk applicant assignment now requires an explicit owner choice before saving, so opening the dialog can no longer accidentally remove owners.
 - Greenhouse imports preserve completed batch counts and row errors when a later batch fails.
 - Resume uploads now track the selected file, the candidate portal honors job-level resume settings, and hosted application confirmations link to the portal when available.
 - Submitting an incomplete application lists everything that is missing next to the button, in the candidate's language, and moves to the first problem. The form used to look as if the button did nothing. A required resume and phone number are now marked with an asterisk.
+- The Google Calendar link in interview emails saves the correct hour in every time zone.
+- Custom interview and offer templates use the candidate's language. Every custom interview invitation now includes the date, time and time zone, the place or meeting link, and your message to the candidate.
+- Interview emails to interviewers use the email language each teammate saved in their account.
+- "Review application" in the new-application email opens that application instead of the candidates list.
+- Default stage names in candidate emails are translated.
+- Saving an email template saves every language you changed, and names any that could not be saved.
+- The Outlook setup steps list the permissions Harly requests: `Calendars.ReadWrite` and `OnlineMeetings.ReadWrite`.
+- Email settings no longer say that Harly sends from a shared address when no provider is configured.
 
 ## [0.6.3] - 2026-12-26
 

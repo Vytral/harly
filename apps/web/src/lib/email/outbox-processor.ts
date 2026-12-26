@@ -2603,7 +2603,7 @@ async function deliverInterviewerEmail(row: OutboxRow, database: typeof db = db)
   }
 
   const timeZone = resolveInterviewTimeZone(payload.timeZone);
-  const locale = resolveEmailLocale(await loadTeamMemberEmailLocale(payload.recipientEmail));
+  const locale = resolveEmailLocale(await loadTeamMemberEmailLocale(payload.recipientEmail, database));
   const whenLabel = formatInterviewWhen(when, timeZone, locale);
   const branding = await getWorkspaceEmailBranding(row.workspaceId);
   const labels = translatorFor(locale, "labels.interviews");
