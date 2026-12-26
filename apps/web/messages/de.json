@@ -9622,7 +9622,7 @@
         "emailEnabled": "E-Mail aktiviert",
         "emailDisabled": "E-Mail deaktiviert",
         "title": "E-Mail-Versand",
-        "description": "Sende Kandidaten- und Recruiter-E-Mails von deiner eigenen Domain über Resend oder SMTP. Ohne das sendet Harly von einer gemeinsamen Adresse.",
+        "description": "Sende Kandidaten- und Recruiter-E-Mails von deiner eigenen Domain über Resend oder SMTP. Ohne das nutzt Harly den auf dem Server eingerichteten Absender (RESEND_API_KEY). Gibt es keinen, werden keine E-Mails gesendet.",
         "statusConnected": "Verbunden",
         "statusDisabled": "Deaktiviert",
         "statusHarlyDefault": "Harly-Standard",
@@ -9661,7 +9661,7 @@
         "useTls": "TLS verwenden",
         "useTlsDescription": "Für Port 465 aktivieren. Für 587 oder 25 (STARTTLS) ausgeschaltet lassen.",
         "enable": "Aktivieren",
-        "enableDescription": "Ist die Option aus, sendet Harly stattdessen von der gemeinsamen Adresse.",
+        "enableDescription": "Ist die Option aus, nutzt Harly den auf dem Server eingerichteten Absender. Gibt es keinen, werden keine E-Mails gesendet.",
         "testConnection": "Verbindung testen",
         "sendTestEmail": "Test-E-Mail senden"
       },

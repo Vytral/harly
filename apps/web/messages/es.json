@@ -9622,7 +9622,7 @@
         "emailEnabled": "Correo activado",
         "emailDisabled": "Correo desactivado",
         "title": "Envío de correos",
-        "description": "Envía correos a candidatos y reclutadores desde tu propio dominio con Resend o SMTP. Si no lo configuras, Harly envía desde una dirección compartida.",
+        "description": "Envía correos a candidatos y reclutadores desde tu propio dominio con Resend o SMTP. Si no lo configuras, Harly usa el remitente definido en el servidor (RESEND_API_KEY). Si no hay ninguno, no se envía ningún correo.",
         "statusConnected": "Conectado",
         "statusDisabled": "Desactivado",
         "statusHarlyDefault": "Predeterminado de Harly",
@@ -9661,7 +9661,7 @@
         "useTls": "Usar TLS",
         "useTlsDescription": "Actívalo para el puerto 465. Déjalo desactivado para 587/25 (STARTTLS).",
         "enable": "Activar",
-        "enableDescription": "Si está desactivado, Harly envía desde su dirección compartida.",
+        "enableDescription": "Si está desactivado, Harly usa el remitente definido en el servidor. Si no hay ninguno, no se envía ningún correo.",
         "testConnection": "Probar conexión",
         "sendTestEmail": "Enviar correo de prueba"
       },

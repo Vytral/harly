@@ -9622,7 +9622,7 @@
         "emailEnabled": "E-mail ingeschakeld",
         "emailDisabled": "E-mail uitgeschakeld",
         "title": "E-mailbezorging",
-        "description": "Verstuur e-mails aan kandidaten en recruiters vanaf je eigen domein via Resend of SMTP. Zonder dit verstuurt Harly vanaf een gedeeld adres.",
+        "description": "Verstuur e-mails aan kandidaten en recruiters vanaf je eigen domein via Resend of SMTP. Zonder dit gebruikt Harly de afzender die op de server is ingesteld (RESEND_API_KEY). Is die er niet, dan worden er geen e-mails verstuurd.",
         "statusConnected": "Verbonden",
         "statusDisabled": "Uitgeschakeld",
         "statusHarlyDefault": "Harly-standaard",
@@ -9661,7 +9661,7 @@
         "useTls": "TLS gebruiken",
         "useTlsDescription": "Inschakelen voor poort 465. Laat uit voor 587 of 25 (STARTTLS).",
         "enable": "Inschakelen",
-        "enableDescription": "Als dit uit staat, verstuurt Harly vanaf het gedeelde adres.",
+        "enableDescription": "Als dit uit staat, gebruikt Harly de afzender die op de server is ingesteld. Is die er niet, dan worden er geen e-mails verstuurd.",
         "testConnection": "Verbinding testen",
         "sendTestEmail": "Testmail versturen"
       },

@@ -9757,7 +9757,7 @@
         "emailEnabled": "Email enabled",
         "emailDisabled": "Email disabled",
         "title": "Email delivery",
-        "description": "Send candidate and recruiter emails from your own domain via Resend or SMTP. Without it, Harly sends from a shared address.",
+        "description": "Send candidate and recruiter emails from your own domain via Resend or SMTP. Without it, Harly uses the sender set on the server (RESEND_API_KEY). If there is none, no email is sent.",
         "statusConnected": "Connected",
         "statusDisabled": "Disabled",
         "statusHarlyDefault": "Harly default",
@@ -9796,7 +9796,7 @@
         "useTls": "Use TLS",
         "useTlsDescription": "Enable for port 465. Leave off for 587/25 (STARTTLS).",
         "enable": "Enable",
-        "enableDescription": "When off, Harly sends from its shared address instead.",
+        "enableDescription": "When off, Harly uses the sender set on the server. If there is none, no email is sent.",
         "testConnection": "Test connection",
         "sendTestEmail": "Send test email"
       },
