@@ -14,11 +14,12 @@ vi.mock("nodemailer", () => ({
 
 import { createEmailSender, DeliveryOutcomeUnknownError } from "@harly/emails";
 
-/** A transport whose send reaches `DATA` before `sendMail` settles. */
+/** A transport whose send gets the go-ahead to `DATA` before `sendMail` settles. */
 function handingOver(options: { logger: { debug: (entry: object, message: string) => void } }) {
   return {
     sendMail: (...args: unknown[]) => {
       options.logger.debug({ tnx: "client" }, "DATA");
+      options.logger.debug({ tnx: "server" }, "354 Go ahead");
       return mocks.sendMail(...args);
     },
   };

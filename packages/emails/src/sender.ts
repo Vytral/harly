@@ -153,18 +153,30 @@ const SMTP_TIMEOUTS = {
 } as const;
 
 /**
- * Watches the SMTP conversation for the `DATA` command, the moment the message
- * starts to be handed over. Nothing is written anywhere: the entries hold
- * addresses.
+ * Watches the SMTP conversation for the server's go-ahead to `DATA`: no message
+ * byte is sent before it, so a failure up to then is safe to retry. The reply is
+ * matched by position, not by code: some servers answer `DATA` with 250 instead
+ * of 354, and with PIPELINING the 250s for the sender and recipients arrive
+ * after `DATA` was sent. Nothing is written anywhere: the entries hold addresses.
  */
 function handoverLogger(onHandover: () => void) {
   const ignore = () => undefined;
+  let awaitingReply = 0;
+  let dataSent = false;
   return {
     level: ignore,
     trace: ignore,
     debug: (entry: unknown, message?: unknown) => {
       const { tnx } = (entry ?? {}) as { tnx?: unknown };
-      if (tnx === "client" && message === "DATA") onHandover();
+      const line = String(message ?? "");
+      if (tnx === "client") {
+        // The envelope starts a new count, whatever the login exchange looked like.
+        awaitingReply = line.startsWith("MAIL FROM:") ? 1 : awaitingReply + 1;
+        if (line === "DATA") dataSent = true;
+      } else if (tnx === "server") {
+        awaitingReply = Math.max(0, awaitingReply - 1);
+        if (dataSent && (line.startsWith("3") || (awaitingReply === 0 && line.startsWith("2")))) onHandover();
+      }
     },
     info: ignore,
     warn: ignore,

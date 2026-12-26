@@ -25,8 +25,13 @@ test("an SMTP sender asks its host resolver before connecting and surfaces a ref
   assert.deepEqual(seen, ["internal.example"]);
 });
 
+type DropPoint = "greeting" | "MAIL" | "DATA" | "message";
+
 /** A server that hangs up at one point of the SMTP conversation. */
-async function sendThroughServerThatDropsAt(point: "greeting" | "MAIL" | "message") {
+async function sendThroughServerThatDropsAt(
+  point: DropPoint,
+  { pipelining = false, goAhead = "354 go" }: { pipelining?: boolean; goAhead?: string } = {},
+) {
   const sockets = new Set<Socket>();
   const server = createServer((socket) => {
     sockets.add(socket);
@@ -35,14 +40,23 @@ async function sendThroughServerThatDropsAt(point: "greeting" | "MAIL" | "messag
     let inData = false;
     socket.write("220 test\r\n");
     socket.on("data", (chunk) => {
-      const text = chunk.toString();
       if (inData) return void socket.destroy();
-      if (text.startsWith("EHLO")) socket.write("250 test\r\n");
-      else if (text.startsWith("MAIL") && point === "MAIL") socket.destroy();
-      else if (text.startsWith("DATA")) {
-        inData = true;
-        socket.write("354 go\r\n");
-      } else socket.write("250 ok\r\n");
+      // With PIPELINING one chunk holds several commands.
+      const replies: string[] = [];
+      let hangUp = false;
+      for (const line of chunk.toString().split("\r\n").filter(Boolean)) {
+        if (line.startsWith("EHLO")) replies.push(pipelining ? "250-test\r\n250 PIPELINING" : "250 test");
+        else if (line.startsWith("MAIL") && point === "MAIL") hangUp = true;
+        else if (line === "DATA" && point === "DATA") hangUp = true;
+        else if (line === "DATA") {
+          inData = true;
+          replies.push(goAhead);
+        } else replies.push("250 ok");
+        if (hangUp) break;
+      }
+      const answer = replies.map((reply) => `${reply}\r\n`).join("");
+      if (hangUp) socket.end(answer);
+      else socket.write(answer);
     });
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -75,6 +89,9 @@ test("a connection that fails before the message is handed over is safe to retry
     await sendTo(port),
     await sendThroughServerThatDropsAt("greeting"),
     await sendThroughServerThatDropsAt("MAIL"),
+    // The server never gave the go-ahead, so no part of the message was sent.
+    await sendThroughServerThatDropsAt("DATA"),
+    await sendThroughServerThatDropsAt("DATA", { pipelining: true }),
   ]) {
     // It must be the connection that failed, not something before it.
     assert.match(String((error as { code?: unknown }).code), /^(ESOCKET|ECONNECTION)$/, String(error));
@@ -83,6 +100,11 @@ test("a connection that fails before the message is handed over is safe to retry
 });
 
 test("a connection lost while the message is handed over has an unknown outcome", async () => {
-  const error = await sendThroughServerThatDropsAt("message");
-  assert.ok(error instanceof DeliveryOutcomeUnknownError, String(error));
+  for (const pipelining of [false, true]) {
+    // Some servers give the go-ahead with 250.
+    for (const goAhead of ["354 go", "250 go"]) {
+      const error = await sendThroughServerThatDropsAt("message", { pipelining, goAhead });
+      assert.ok(error instanceof DeliveryOutcomeUnknownError, `${pipelining} ${goAhead}: ${String(error)}`);
+    }
+  }
 });
