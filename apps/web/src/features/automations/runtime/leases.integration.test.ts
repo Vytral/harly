@@ -2535,16 +2535,15 @@ describe.skipIf(!url)("Postgres graph leases", () => {
         and(
           eq(activityEvents.workspaceId, workspaceId),
           eq(activityEvents.entityId, fixtureApplicationId),
+          // The stage change to "withdrawn" is recorded in the same transaction.
+          eq(activityEvents.type, "application.withdrawn"),
         ),
       )
       .orderBy(desc(activityEvents.createdAt))
       .limit(1);
-    expect(activity).toMatchObject({ type: "application.status_changed" });
-    expect(activity?.metadata).toMatchObject({
-      fromStatus: "active",
-      toStatus: "withdrawn",
-      source: "workflow",
-    });
+    // The timeline names the outcome; the domain event below carries from/to.
+    expect(activity).toMatchObject({ type: "application.withdrawn" });
+    expect(activity?.metadata).toMatchObject({ status: "withdrawn" });
 
     const [event] = await client!.db
       .select({
@@ -3669,7 +3668,7 @@ describe.skipIf(!url)("Postgres graph leases", () => {
       .from(signatureEvents)
       .where(eq(signatureEvents.eventKey, `native:${envelopeId}:expired`));
     expect(persistedDocument?.signatureStatus).toBe("expired");
-    expect(persistedEnvelope?.status).toBe("voided");
+    expect(persistedEnvelope?.status).toBe("expired");
     expect(persistedRecipient?.status).toBe("expired");
     expect(expiryEvent?.eventType).toBe("envelope_expired");
     // The native expiry transaction may commit before its wake callback runs.

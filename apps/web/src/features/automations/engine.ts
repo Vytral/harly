@@ -139,7 +139,9 @@ async function claimRun(runId: string, workerId: string): Promise<boolean> {
           eq(workflowRuns.id, runId),
           eq(workflowRuns.engineVersion, 1),
           eq(workflowRuns.status, "running"),
-          lte(workflowRuns.nextAttemptAt, now),
+          // Written with the database clock, so it is compared with it too: an
+          // app clock slightly behind would refuse a run that was just created.
+          lte(workflowRuns.nextAttemptAt, sql`clock_timestamp()`),
           or(
             isNull(workflowRuns.lockedAt),
             lt(workflowRuns.lockedAt, new Date(now.getTime() - RUN_LEASE_MS)),
