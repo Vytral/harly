@@ -13636,7 +13636,8 @@
         "importRowFailed": "Diese Zeile konnte nicht importiert werden.",
         "invalidRow": "Ungültige Zeile.",
         "jobNotOpen": "Diese Stelle nimmt keine Bewerbungen an. Veröffentliche sie, bevor du Kandidaten importierst.",
-        "candidateInTrash": "Dieser Kandidat liegt im Papierkorb. Stelle ihn zuerst wieder her."
+        "candidateInTrash": "Dieser Kandidat liegt im Papierkorb. Stelle ihn zuerst wieder her.",
+        "noRecordsRead": "Es wurde nichts importiert: {count, plural, one {Der einzige Datensatz von {provider} konnte nicht gelesen werden. Es fehlt} other {Keiner der # Datensätze von {provider} konnte gelesen werden. Jeweils fehlt}} der Vorname, der Nachname oder die E-Mail-Adresse."
       },
       "referrals": {
         "workspaceAccessDenied": "Zugriff auf den Arbeitsbereich verweigert.",
@@ -13652,11 +13653,11 @@
       "importProviders": {
         "greenhouse": {
           "unsafePagination": "Greenhouse hat einen unsicheren Seitenlink zurückgegeben.",
-          "unauthorized": "Greenhouse hat den API-Schlüssel abgelehnt, oder die Berechtigung für Candidates fehlt.",
           "requestFailed": "Die Anfrage an Greenhouse ist fehlgeschlagen.",
           "invalidKey": "Gib einen gültigen Greenhouse-Harvest-API-Schlüssel ein.",
           "invalidResponse": "Greenhouse hat eine ungültige Antwort mit Kandidaten geliefert.",
-          "listFailed": "Greenhouse konnte die Kandidaten nicht auflisten (HTTP {status})."
+          "listFailed": "Greenhouse konnte die Kandidaten nicht auflisten (HTTP {status}).",
+          "v1Removed": "Greenhouse hat die Anfrage nicht akzeptiert (HTTP {status}). Greenhouse hat Harvest v1, das dieser Import verwendet, am 31. August 2026 abgeschaltet, und Harly kann den Nachfolger noch nicht nutzen. Exportiere deine Kandidaten aus Greenhouse als CSV-Datei und importiere stattdessen diese Datei."
         },
         "lever": {
           "unauthorized": "Lever hat den API-Schlüssel abgelehnt, oder ihm fehlt der Lesezugriff auf Opportunities.",
@@ -13672,7 +13673,8 @@
           "invalidKey": "Gib einen gültigen Ashby-API-Schlüssel ein.",
           "invalidResponse": "Ashby hat eine ungültige Antwort mit Kandidaten geliefert.",
           "missingCursor": "Ashby hat eine Seite ohne den nächsten Cursor geliefert.",
-          "httpFailed": "Die Anfrage an Ashby ist fehlgeschlagen (HTTP {status})."
+          "httpFailed": "Die Anfrage an Ashby ist fehlgeschlagen (HTTP {status}).",
+          "rejected": "Ashby hat die Anfrage abgelehnt: {reason}."
         },
         "workable": {
           "invalidSubdomain": "Gib die Workable-Subdomain aus der URL deines Kontos ein.",
@@ -13687,6 +13689,7 @@
           "unauthorized": "JOIN hat den API-Token abgelehnt, oder ihm fehlt der Lesezugriff auf Bewerbungen.",
           "requestFailed": "Die Anfrage an JOIN ist fehlgeschlagen.",
           "invalidToken": "Gib einen gültigen JOIN-API-Token ein.",
+          "invalidResponse": "JOIN hat eine ungültige Antwort mit Kandidaten geliefert.",
           "httpFailed": "Die Anfrage an JOIN ist fehlgeschlagen (HTTP {status})."
         },
         "capCandidates": "Dieser Import überschreitet {limit, number} Kandidaten. Wende dich an den Support, um eine Migration in Etappen durchzuführen.",

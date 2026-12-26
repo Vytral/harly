@@ -13636,7 +13636,8 @@
         "importRowFailed": "Impossible d’importer cette ligne.",
         "invalidRow": "Ligne non valide.",
         "jobNotOpen": "Ce poste n’est pas ouvert aux candidatures. Publiez-le avant d’importer des candidats.",
-        "candidateInTrash": "Ce candidat se trouve dans la corbeille. Restaurez-le d’abord."
+        "candidateInTrash": "Ce candidat se trouve dans la corbeille. Restaurez-le d’abord.",
+        "noRecordsRead": "Rien n’a été importé : {count, plural, one {le seul enregistrement {provider} n’a pas pu être lu. Il lui manque} other {aucun des # enregistrements {provider} n’a pu être lu. Il manque à chacun}} un prénom, un nom ou une adresse e-mail."
       },
       "referrals": {
         "workspaceAccessDenied": "Accès à l’espace de travail refusé.",
@@ -13652,11 +13653,11 @@
       "importProviders": {
         "greenhouse": {
           "unsafePagination": "Greenhouse a renvoyé un lien de pagination non sécurisé.",
-          "unauthorized": "Greenhouse a refusé la clé API, ou l’autorisation Candidates est manquante.",
           "requestFailed": "La requête vers Greenhouse a échoué.",
           "invalidKey": "Saisissez une clé API Greenhouse Harvest valide.",
           "invalidResponse": "Greenhouse a renvoyé une réponse de candidats invalide.",
-          "listFailed": "Greenhouse n’a pas pu lister les candidats (HTTP {status})."
+          "listFailed": "Greenhouse n’a pas pu lister les candidats (HTTP {status}).",
+          "v1Removed": "Greenhouse n’a pas accepté la requête (HTTP {status}). Greenhouse a supprimé Harvest v1, utilisé par cette importation, le 31 août 2026, et Harly ne peut pas encore utiliser son remplaçant. Exportez vos candidats depuis Greenhouse au format CSV, puis importez ce fichier."
         },
         "lever": {
           "unauthorized": "Lever a refusé la clé API, ou elle n’a pas accès en lecture aux opportunités.",
@@ -13672,7 +13673,8 @@
           "invalidKey": "Saisissez une clé API Ashby valide.",
           "invalidResponse": "Ashby a renvoyé une réponse de candidats invalide.",
           "missingCursor": "Ashby a renvoyé une page sans son curseur suivant.",
-          "httpFailed": "La requête vers Ashby a échoué (HTTP {status})."
+          "httpFailed": "La requête vers Ashby a échoué (HTTP {status}).",
+          "rejected": "Ashby a refusé la requête : {reason}."
         },
         "workable": {
           "invalidSubdomain": "Saisissez le sous-domaine Workable indiqué dans l’URL de votre compte.",
@@ -13687,6 +13689,7 @@
           "unauthorized": "JOIN a refusé le jeton API, ou il n’a pas accès en lecture aux candidatures.",
           "requestFailed": "La requête vers JOIN a échoué.",
           "invalidToken": "Saisissez un jeton API JOIN valide.",
+          "invalidResponse": "JOIN a renvoyé une réponse de candidats invalide.",
           "httpFailed": "La requête vers JOIN a échoué (HTTP {status})."
         },
         "capCandidates": "Cet import dépasse {limit, number} candidats. Contactez le support pour effectuer une migration par étapes.",

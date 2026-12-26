@@ -26,7 +26,12 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 - Links in the application form can be typed without `https://`, as the examples show. A link the server would refuse is now listed with the other problems.
 - Bulk applicant assignment now requires an explicit owner choice before saving, so opening the dialog can no longer accidentally remove owners.
-- An import from Greenhouse, Workable, Ashby, Lever or JOIN that stops part way reports what was saved, what was already there and how many candidates were not processed. Running it again adds only the missing ones.
+- An import from Workable, Ashby, Lever or JOIN that stops part way reports what was saved, what was already there and how many candidates were not processed. Running it again adds only the missing ones.
+- Imports from Ashby read candidates again and show the reason when Ashby refuses a request.
+- Imports from Workable read full profiles, including skills, and continue past the first page.
+- An import in which no candidate could be read now fails and says why. It used to end as a success with nothing imported.
+- Imports from JOIN keep LinkedIn, GitHub and website links.
+- The Greenhouse import says why it no longer works: Greenhouse removed the API it uses, Harvest v1, on August 31, 2026. Export your candidates from Greenhouse as a CSV file and import that instead.
 - The import drawer locks its fields while an import runs and ignores responses from an import you closed.
 - Resume uploads now track the selected file, the candidate portal honors job-level resume settings, and hosted application confirmations link to the portal when available.
 - Submitting an incomplete application lists everything that is missing next to the button, in the candidate's language, and moves to the first problem. The form used to look as if the button did nothing. A required resume and phone number are now marked with an asterisk.
@@ -54,6 +59,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - Pipeline bulk actions say how many applications they accept (100, or 200 for owner changes) before you submit, and let you keep only that many selected. The board and the list offer the same actions for the same selection and explain why one is unavailable.
 - Interview availability is checked again when the panel changes, warns about candidate double bookings when editing, ignores outdated responses, and says when it could not be checked.
 - Slow webhook endpoints no longer hold up the others or push a dispatch run past the scheduler's timeout.
+- A slow, failing or rate-limiting Slack no longer delays or stops outgoing webhooks. Slack requests time out after 10 seconds, and failed messages are retried from the queue.
 - A webhook endpoint that answers with a NUL byte no longer receives the same delivery over and over.
 
 ### Security

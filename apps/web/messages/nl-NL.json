@@ -13636,7 +13636,8 @@
         "importRowFailed": "Deze rij kon niet worden geïmporteerd.",
         "invalidRow": "Ongeldige rij.",
         "jobNotOpen": "Deze vacature staat niet open voor sollicitaties. Publiceer haar voordat je kandidaten importeert.",
-        "candidateInTrash": "Deze kandidaat zit in de prullenbak. Herstel die eerst."
+        "candidateInTrash": "Deze kandidaat zit in de prullenbak. Herstel die eerst.",
+        "noRecordsRead": "Er is niets geïmporteerd: {count, plural, one {het enige record van {provider} kon niet worden gelezen. Er ontbreekt} other {geen van de # records van {provider} kon worden gelezen. Bij elk record ontbreekt}} een voornaam, achternaam of e-mailadres."
       },
       "referrals": {
         "workspaceAccessDenied": "Geen toegang tot de werkruimte.",
@@ -13652,11 +13653,11 @@
       "importProviders": {
         "greenhouse": {
           "unsafePagination": "Greenhouse gaf een onveilige paginatielink terug.",
-          "unauthorized": "Greenhouse heeft de API-sleutel geweigerd, of de Candidates-rechten ontbreken.",
           "requestFailed": "Het verzoek aan Greenhouse is mislukt.",
           "invalidKey": "Vul een geldige Greenhouse Harvest API-sleutel in.",
           "invalidResponse": "Greenhouse gaf een ongeldig kandidatenantwoord terug.",
-          "listFailed": "Greenhouse kon de kandidaten niet ophalen (HTTP {status})."
+          "listFailed": "Greenhouse kon de kandidaten niet ophalen (HTTP {status}).",
+          "v1Removed": "Greenhouse heeft het verzoek niet geaccepteerd (HTTP {status}). Greenhouse heeft Harvest v1, dat deze import gebruikt, op 31 augustus 2026 verwijderd, en Harly kan de opvolger nog niet gebruiken. Exporteer je kandidaten uit Greenhouse als CSV-bestand en importeer dat bestand."
         },
         "lever": {
           "unauthorized": "Lever heeft de API-sleutel geweigerd, of er ontbreken leesrechten voor opportunities.",
@@ -13672,7 +13673,8 @@
           "invalidKey": "Vul een geldige Ashby API-sleutel in.",
           "invalidResponse": "Ashby gaf een ongeldig kandidatenantwoord terug.",
           "missingCursor": "Ashby gaf een pagina terug zonder volgende cursor.",
-          "httpFailed": "Het verzoek aan Ashby is mislukt (HTTP {status})."
+          "httpFailed": "Het verzoek aan Ashby is mislukt (HTTP {status}).",
+          "rejected": "Ashby heeft het verzoek geweigerd: {reason}."
         },
         "workable": {
           "invalidSubdomain": "Vul het Workable-subdomein in uit de URL van je account.",
@@ -13687,6 +13689,7 @@
           "unauthorized": "JOIN heeft het API-token geweigerd, of er ontbreken leesrechten voor sollicitaties.",
           "requestFailed": "Het verzoek aan JOIN is mislukt.",
           "invalidToken": "Vul een geldig JOIN API-token in.",
+          "invalidResponse": "JOIN gaf een ongeldig kandidatenantwoord terug.",
           "httpFailed": "Het verzoek aan JOIN is mislukt (HTTP {status})."
         },
         "capCandidates": "Deze import overschrijdt {limit, number} kandidaten. Neem contact op met support om een migratie in fases uit te voeren.",
