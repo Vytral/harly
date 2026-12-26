@@ -1,8 +1,8 @@
 import "server-only";
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
-import { applications, candidatePortalNotifications, db } from "@harly/db";
+import { candidatePortalNotifications, db } from "@harly/db";
 
 /**
  * A rejection whose email is held back is not shown to the candidate before
@@ -28,17 +28,15 @@ type PortalApplicationState = {
   id: string;
   status: string;
   currentStageId: string | null;
-  appliedAt: Date;
   updatedAt: Date;
 };
 
 type NoticeRow = {
   application_id: string;
   held: boolean;
-  decided_at: Date | string;
   stage_changed: boolean;
   from_stage_id: string | null;
-  last_change_at: Date | string | null;
+  previous_updated_at: Date | string;
   notice_at: Date | string;
 };
 
@@ -56,15 +54,9 @@ async function rejectionNotices(
           then o."updated_at" < (e."metadata"->>'candidateNoticeAt')::timestamptz
         else (e."metadata"->>'candidateNoticeAt')::timestamptz > now()
       end as "held",
-      e."created_at" as "decided_at",
       h."id" is not null as "stage_changed",
       h."from_stage_id" as "from_stage_id",
-      (
-        select max(earlier."created_at") from "application_stage_history" earlier
-        where earlier."application_id" = e."entity_id"
-          and earlier."id" is distinct from h."id"
-          and earlier."created_at" <= e."created_at"
-      ) as "last_change_at",
+      (e."metadata"->>'previousUpdatedAt')::timestamptz as "previous_updated_at",
       coalesce(o."sent_at", (e."metadata"->>'candidateNoticeAt')::timestamptz) as "notice_at"
     from (
       select distinct on (a."entity_id") a.*
@@ -112,52 +104,27 @@ export async function asCandidateSees<T extends PortalApplicationState>(
       ...row,
       status: "active",
       currentStageId: notice.stage_changed ? notice.from_stage_id : row.currentStageId,
-      updatedAt: notice.last_change_at ? new Date(notice.last_change_at) : row.appliedAt,
+      updatedAt: new Date(notice.previous_updated_at),
     };
   });
 }
 
 /**
- * The cancellation is dated by the app and the decision by PostgreSQL, whose
- * clocks can differ. Within this margin a cancellation counts as caused by the
- * rejection: showing it late is harmless, showing it early gives it away.
+ * For rejections the candidate has not heard about yet, when they will. Unlike
+ * the portal, which never shows a rejection whose email was cancelled, this ends
+ * at the due time either way: what waits for the notice must not wait forever.
  */
-const CLOCK_SKEW_MS = 5 * 60_000;
-
-/**
- * When each cancelled interview may be shown as cancelled, or null while it may
- * not. Rejecting cancels the upcoming interviews at once, so a cancellation made
- * since the decision follows the rejection's own email: left out while that
- * email is held back, and dated by it afterwards.
- *
- * Read the interviews before calling this, so that a rejection that cancelled
- * one of them is always found.
- */
-export async function cancellationDatesForCandidate(
+export async function pendingRejectionNotices(
   workspaceId: string,
-  cancellations: ReadonlyArray<{ applicationId: string; canceledAt: Date }>,
-): Promise<Array<Date | null>> {
-  if (cancellations.length === 0) return [];
-  const rejected = await db
-    .select({ id: applications.id })
-    .from(applications)
-    .where(
-      and(
-        eq(applications.workspaceId, workspaceId),
-        eq(applications.status, "rejected"),
-        inArray(applications.id, [...new Set(cancellations.map((row) => row.applicationId))]),
-      ),
-    );
-  const notices = await rejectionNotices(workspaceId, rejected.map((row) => row.id));
-  return cancellations.map(({ applicationId, canceledAt }) => {
-    const notice = notices.get(applicationId);
-    if (!notice) return canceledAt;
-    const decidedAt = new Date(notice.decided_at).getTime();
-    if (canceledAt.getTime() < decidedAt - CLOCK_SKEW_MS) return canceledAt;
-    if (notice.held) return null;
-    const noticeAt = new Date(notice.notice_at);
-    return noticeAt > canceledAt ? noticeAt : canceledAt;
-  });
+  applicationIds: readonly string[],
+  now: Date = new Date(),
+): Promise<Map<string, Date>> {
+  const pending = new Map<string, Date>();
+  for (const [applicationId, notice] of await rejectionNotices(workspaceId, applicationIds)) {
+    const dueAt = new Date(notice.notice_at);
+    if (notice.held && dueAt > now) pending.set(applicationId, dueAt);
+  }
+  return pending;
 }
 
 /**

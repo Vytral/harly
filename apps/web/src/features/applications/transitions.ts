@@ -635,7 +635,12 @@ async function applyToApplication(
   /** Identifies the candidate email this change sends (its outbox dedupe key). */
   const emailEventId = historyId ?? randomUUID();
   const candidateNotice = heldRejectionUntil
-    ? { candidateNoticeAt: heldRejectionUntil.toISOString(), emailEventId }
+    ? {
+        candidateNoticeAt: heldRejectionUntil.toISOString(),
+        emailEventId,
+        // The "last update" the portal keeps showing until then.
+        previousUpdatedAt: application.updatedAt.toISOString(),
+      }
     : {};
 
   if (statusChanged) {

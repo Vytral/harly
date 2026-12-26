@@ -297,23 +297,16 @@ describe.skipIf(!runPipelineIntegration)("candidate portal pages (database)", ()
         transition: { kind: "reject", rejection: { reasonCode: "other", templateId: null, sendEmail: true, emailDelayHours } },
       });
 
-    it("does not give away a held rejection through the interview it cancelled", async () => {
-      const earlier = await book(apps[0]!, "Phone screen", inDays(1));
-      await closeInterview(ctx(), earlier, "canceled", { notifyCandidate: false });
-      await db
-        .update(activityEvents)
-        .set({ createdAt: new Date(Date.now() - 60 * 60_000) })
-        .where(and(eq(activityEvents.entityId, apps[0]!), eq(activityEvents.type, "interview.canceled")));
+    it("does not give away a held rejection through its interviews", async () => {
       const id = await book(apps[0]!, "Final round", inDays(4));
+      const before = textOf(await detail(apps[0]!));
       await reject(24);
       const [row] = await db.select().from(interviews).where(eq(interviews.id, id));
-      expect(row!.status).toBe("canceled");
+      expect(row!.status).toBe("scheduled");
 
-      const markup = await detail(apps[0]!);
-      expect(textOf(markup)).not.toContain("Final round");
-      expect(textOf(markup)).not.toContain("not selected");
-      // What was cancelled before the decision has nothing to hide.
-      expect(textOf(markup)).toContain("Phone screen canceled");
+      expect(textOf(await detail(apps[0]!))).toBe(before);
+      expect(before).toContain("Final round");
+      expect(textOf(await dashboard())).toContain("Final round");
     });
 
     it("shows that cancellation once the candidate has been told", async () => {

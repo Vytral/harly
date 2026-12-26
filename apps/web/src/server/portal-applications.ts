@@ -15,7 +15,6 @@ import {
 } from "@harly/db";
 
 import { applyHiringTeamVisibility } from "@/features/portal/hiring-team-visibility";
-import { cancellationDatesForCandidate } from "@/features/portal/rejection-visibility";
 
 /**
  * Select shape for the interviews a candidate sees in their portal application
@@ -47,9 +46,9 @@ export const portalInterviewSelect = {
  * (`portal_show_hiring_team`).
  *
  * `bookedAt`, `canceledAt` and `completedAt` are when those things happened,
- * from the activity log, not when the interview is due. A cancellation that
- * would give away a rejection the candidate has not been told about is left out
- * (`cancellationDatesForCandidate`).
+ * from the activity log, not when the interview is due. A rejection the
+ * candidate has not been told about does not show here: it leaves their
+ * interviews standing until then (`cancelInterviewsOfClosedApplications`).
  */
 export async function listPortalInterviews(input: {
   workspaceId: string;
@@ -103,31 +102,18 @@ export async function listPortalInterviews(input: {
   const eventAt = new Map(events.map((event) => [`${event.type}:${event.interviewId}`, event.createdAt]));
 
   // Interviews from before the activity log fall back to the row's own dates.
-  const canceled = rows
-    .filter((row) => row.status === "canceled")
-    .map((row) => ({
-      id: row.id,
-      applicationId: row.applicationId,
-      canceledAt: eventAt.get(`interview.canceled:${row.id}`) ?? row.updatedAt,
-    }));
-  const shownAt = await cancellationDatesForCandidate(input.workspaceId, canceled);
-  const canceledAt = new Map(canceled.map((row, index) => [row.id, shownAt[index] ?? null]));
-
-  const visible = rows.flatMap(({ createdAt, updatedAt, ...row }) => {
+  const visible = rows.map(({ createdAt, updatedAt, ...row }) => {
     const isCanceled = row.status === "canceled";
-    if (isCanceled && !canceledAt.get(row.id)) return [];
     const endedAt = new Date(row.scheduledAt.getTime() + row.durationMins * 60_000);
     const markedAt = eventAt.get(`interview.completed:${row.id}`) ?? updatedAt;
-    return [
-      {
-        ...row,
-        meetingUrl: isCanceled ? null : row.meetingUrl,
-        bookedAt: eventAt.get(`interview.scheduled:${row.id}`) ?? createdAt,
-        canceledAt: canceledAt.get(row.id) ?? null,
-        // It took place when it ended, unless the team closed it early.
-        completedAt: row.status !== "completed" ? null : endedAt < markedAt ? endedAt : markedAt,
-      },
-    ];
+    return {
+      ...row,
+      meetingUrl: isCanceled ? null : row.meetingUrl,
+      bookedAt: eventAt.get(`interview.scheduled:${row.id}`) ?? createdAt,
+      canceledAt: isCanceled ? (eventAt.get(`interview.canceled:${row.id}`) ?? updatedAt) : null,
+      // It took place when it ended, unless the team closed it early.
+      completedAt: row.status !== "completed" ? null : endedAt < markedAt ? endedAt : markedAt,
+    };
   });
   return applyHiringTeamVisibility(visible, input.showHiringTeam);
 }

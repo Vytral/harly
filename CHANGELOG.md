@@ -38,6 +38,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - The Outlook setup steps list the permissions Harly requests: `Calendars.ReadWrite` and `OnlineMeetings.ReadWrite`.
 - Email settings no longer say that Harly sends from a shared address when no provider is configured.
 - When a rejection email is delayed, the candidate portal waits for it too. It used to show the rejection at once. Undoing the rejection or cancelling the email in time leaves no trace.
+- A delayed rejection no longer cancels the candidate's interviews ahead of its email, which gave the decision away. They are canceled once the candidate has been told, and undoing the rejection before that keeps them. Interviews that start before the email is due, or within an hour after it, are still canceled at once.
 - Automatic evaluations interrupted by a restart or crash resume instead of staying in progress forever.
 - The candidate portal finds pending offers, documents, signatures and interviews in every open application, nearest deadline first. It only looked at the five newest and could say there was nothing to do.
 - Confirming or asking to move an interview from the portal no longer reports success when the interview was cancelled or moved in the meantime.

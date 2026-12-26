@@ -1,9 +1,10 @@
 import "server-only";
 
-import { and, asc, eq, gt, inArray, ne } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, ne, sql } from "drizzle-orm";
 
 import { applications, db, interviews } from "@harly/db";
 
+import { pendingRejectionNotices } from "@/features/portal/rejection-visibility";
 import { createLogger } from "@/lib/logger";
 
 import { closeInterview } from "./lifecycle";
@@ -11,10 +12,24 @@ import { closeInterview } from "./lifecycle";
 const log = createLogger("interviews");
 
 /**
+ * An interview starting sooner than this after the candidate hears of the
+ * rejection is cancelled with the decision: they could already be on their way.
+ */
+const NOTICE_LEAD_MS = 60 * 60_000;
+/** Lets the rejection email go out before the cancellation email. */
+const EMAIL_GRACE = sql`interval '5 minutes'`;
+const SWEEP_LIMIT = 50;
+
+/**
  * Cancel the upcoming interviews of applications that were just rejected,
  * withdrawn or hired, the way a recruiter would: the candidate and interviewers
  * are told, and calendar events and video meetings are removed. Interviews whose
  * time has passed are left for the team to mark as completed or no-show.
+ *
+ * A rejection whose email is delayed must not be given away by its interviews.
+ * They stay as they are until the candidate has been told, and
+ * `cancelInterviewsAfterRejectionNotice` cancels them then. Only one that starts
+ * before that is cancelled now, so nobody turns up for it.
  *
  * Runs after the decision has committed and never throws. An application that
  * was reopened in the meantime keeps its interviews.
@@ -28,9 +43,14 @@ export async function cancelInterviewsOfClosedApplications(input: {
 }): Promise<void> {
   if (input.applicationIds.length === 0) return;
   const database = input.database ?? db;
+  const now = input.now ?? new Date();
   try {
     const upcoming = await database
-      .select({ id: interviews.id })
+      .select({
+        id: interviews.id,
+        applicationId: interviews.applicationId,
+        scheduledAt: interviews.scheduledAt,
+      })
       .from(interviews)
       .innerJoin(applications, eq(applications.id, interviews.applicationId))
       .where(
@@ -38,12 +58,19 @@ export async function cancelInterviewsOfClosedApplications(input: {
           eq(interviews.workspaceId, input.workspaceId),
           inArray(interviews.applicationId, [...input.applicationIds]),
           eq(interviews.status, "scheduled"),
-          gt(interviews.scheduledAt, input.now ?? new Date()),
+          gt(interviews.scheduledAt, now),
           ne(applications.status, "active"),
         ),
       )
       .orderBy(asc(interviews.scheduledAt));
-    for (const { id } of upcoming) {
+    const notices = await pendingRejectionNotices(
+      input.workspaceId,
+      [...new Set(upcoming.map((interview) => interview.applicationId))],
+      now,
+    );
+    for (const { id, applicationId, scheduledAt } of upcoming) {
+      const noticeAt = notices.get(applicationId);
+      if (noticeAt && scheduledAt.getTime() >= noticeAt.getTime() + NOTICE_LEAD_MS) continue;
       try {
         await closeInterview(
           {
@@ -62,4 +89,48 @@ export async function cancelInterviewsOfClosedApplications(input: {
   } catch (error) {
     log.error({ error }, "could not look up the interviews of closed applications");
   }
+}
+
+/**
+ * Cancel the interviews a delayed rejection left standing, once the candidate
+ * has been told: when its email was sent, or shortly after it was due (a failed
+ * or cancelled email must not leave the interview on). Run by cron. It only
+ * looks at rejections that were delayed, so it never touches interviews of
+ * applications closed before this existed.
+ */
+export async function cancelInterviewsAfterRejectionNotice(
+  database: typeof db = db,
+): Promise<number> {
+  const due = (await database.execute(sql`
+    select distinct a."workspace_id", a."id" as "application_id"
+    from "interviews" i
+    join "applications" a on a."id" = i."application_id" and a."workspace_id" = i."workspace_id"
+    join lateral (
+      select e."metadata" from "activity_events" e
+      where e."workspace_id" = a."workspace_id" and e."entity_type" = 'application'
+        and e."entity_id" = a."id" and e."type" = 'application.rejected'
+      order by e."created_at" desc
+      limit 1
+    ) rejection on rejection."metadata"->>'candidateNoticeAt' is not null
+    left join "email_outbox" o
+      on o."workspace_id" = a."workspace_id"
+      and o."dedupe_key" = 'pipeline:' || (rejection."metadata"->>'emailEventId')
+    where i."status" = 'scheduled' and i."scheduled_at" > now() and a."status" = 'rejected'
+      and (
+        o."status" = 'sent'
+        or (rejection."metadata"->>'candidateNoticeAt')::timestamptz <= now() - ${EMAIL_GRACE}
+      )
+    limit ${SWEEP_LIMIT}
+  `)) as unknown as Array<{ workspace_id: string; application_id: string }>;
+
+  const byWorkspace = Map.groupBy(due, (row) => row.workspace_id);
+  for (const [workspaceId, rows] of byWorkspace) {
+    await cancelInterviewsOfClosedApplications({
+      workspaceId,
+      actorUserId: null,
+      applicationIds: rows.map((row) => row.application_id),
+      database,
+    });
+  }
+  return due.length;
 }
