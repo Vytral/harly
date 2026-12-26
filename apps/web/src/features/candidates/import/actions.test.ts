@@ -295,6 +295,29 @@ describe("importCandidatesAction", () => {
     await expect(run()).resolves.toMatchObject(PARTIAL);
   });
 
+  it.each(PROVIDERS)("fails a %s import when no record could be read", async (name, fetchRows, run) => {
+    fetchRows.mockResolvedValueOnce({ rows: [], skipped: 3 });
+
+    await expect(run()).resolves.toEqual({
+      success: false,
+      error: `Nothing was imported: none of the 3 ${name} records could be read. Each was missing a first name, last name or email.`,
+    });
+    expect(mocks.createApplicationInTx).not.toHaveBeenCalled();
+  });
+
+  it.each(PROVIDERS)("keeps the %s summary when only some records could not be read", async (_name, fetchRows, run) => {
+    fetchRows.mockResolvedValueOnce({ rows: [row()], skipped: 2 });
+    mocks.selectQueue.push([]);
+
+    await expect(run()).resolves.toMatchObject({ success: true, imported: 1, skipped: 2 });
+  });
+
+  it.each(PROVIDERS)("treats an empty %s account as a success", async (_name, fetchRows, run) => {
+    fetchRows.mockResolvedValueOnce({ rows: [], skipped: 0 });
+
+    await expect(run()).resolves.toMatchObject({ success: true, imported: 0 });
+  });
+
   it("still counts saved rows when their follow-up delivery fails", async () => {
     mocks.selectQueue.push([]);
     mocks.runEffects.mockRejectedValueOnce(new Error("event bus down"));

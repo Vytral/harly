@@ -177,12 +177,20 @@ const importSchema = z.object({
     .max(500, "maxRowsPerImport"),
 });
 
-function importAtsRows(
+async function importAtsRows(
   jobId: string,
   exportRows: Parameters<typeof importInBatches>[0],
   provider: string,
   failureMessage: string,
 ): Promise<AtsImportResult> {
+  // The provider has candidates and none could be read: not a success.
+  if (exportRows.rows.length === 0 && exportRows.skipped) {
+    const t = await getTranslations("server.candidates.import");
+    return {
+      success: false,
+      error: t("noRecordsRead", { count: exportRows.skipped, provider }),
+    };
+  }
   return importInBatches(
     exportRows,
     (rows) => importCandidatesAction({ jobId, rows }),
