@@ -34,12 +34,23 @@ test("the directory reaches every candidate by page and by search", async ({ pag
     await expect(page).toHaveURL(/page=2/);
     await expect(rows).toHaveCount(10);
     await expect(page.getByText(`${tag} Person59`)).toBeVisible();
+
+    // Searching from a later page goes back to the first one and keeps the focus.
+    const search = page.getByRole("searchbox", { name: "Search candidates" });
+    await search.press("End");
+    await search.pressSequentially(" Person07", { delay: 60 });
+    await expect(rows).toHaveCount(1);
+    await expect(page).not.toHaveURL(/page=/);
+    await expect(search).toBeFocused();
+    await expect(search).toHaveValue(`${tag} Person07`);
+
+    await page.goto(`/dashboard/candidates?q=${tag}&sort=name&page=2`);
+    await expect(rows).toHaveCount(10);
     await page.getByRole("button", { name: "Previous", exact: true }).click();
     await expect(rows).toHaveCount(50);
 
     // Typing alone searches everyone, and never takes the focus away.
     await page.goto("/dashboard/candidates");
-    const search = page.getByRole("searchbox", { name: "Search candidates" });
     await search.pressSequentially(`${tag} Person59`, { delay: 60 });
     await expect(rows).toHaveCount(1);
     await expect(search).toBeFocused();

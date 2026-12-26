@@ -325,6 +325,12 @@ export function CandidatesTable({
     else router.push(href);
   }
 
+  function goToPage(page: number) {
+    // The table stays mounted between pages; a selection belongs to one page.
+    setSelected(new Set());
+    navigateWithFilter("page", String(page));
+  }
+
   // Search the whole directory shortly after typing stops: only one page of
   // candidates is loaded here, so matching it alone would hide the rest.
   const submitQuery = useEffectEvent(() => navigateWithFilter("q", query.trim()));
@@ -829,14 +835,14 @@ export function CandidatesTable({
                   size="sm"
                   className="rounded-full"
                   disabled={pageInfo.page <= 1 || isPending}
-                  onClick={() => navigateWithFilter("page", String(pageInfo.page - 1))}
+                  onClick={() => goToPage(pageInfo.page - 1)}
                 >{t("previous")}</Button>
                 <Button
                   variant="outline"
                   size="sm"
                   className="rounded-full"
                   disabled={!pageInfo.hasNextPage || isPending}
-                  onClick={() => navigateWithFilter("page", String(pageInfo.page + 1))}
+                  onClick={() => goToPage(pageInfo.page + 1)}
                 >{t("next")}</Button>
               </div>
             ) : null

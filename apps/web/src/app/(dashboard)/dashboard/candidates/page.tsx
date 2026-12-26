@@ -355,8 +355,9 @@ const initialImportSource: ImportSource | undefined =
         />
       ) : (
         <CandidatesTable
-          // Not keyed by the text query: searching while typing must keep focus.
-          key={JSON.stringify({ ...directoryFilters, query: undefined })}
+          // Not keyed by the text query or the page, which a search resets:
+          // searching while typing must keep focus.
+          key={JSON.stringify({ ...directoryFilters, query: undefined, page: undefined })}
           rows={rows}
           pageInfo={{ page: directory.page, pageSize: directory.pageSize, total: directory.total, hasNextPage: directory.hasNextPage }}
           filterOptions={facets}
