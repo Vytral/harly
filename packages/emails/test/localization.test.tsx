@@ -3,7 +3,7 @@ import React from "react";
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { render } from "@react-email/render";
-import { emailLocales, resolveEmailLocale } from "../src/i18n";
+import { emailLocales, emailTranslator, resolveEmailLocale } from "../src/i18n";
 import { ResetPasswordEmail, getResetPasswordSubject, resetPasswordSubject } from "../src/templates/ResetPassword";
 import { InterviewCanceled, interviewCanceledSubject } from "../src/templates/InterviewCanceled";
 import { OfferExtended, offerExtendedSubject } from "../src/templates/OfferExtended";
@@ -96,6 +96,11 @@ for (const locale of emailLocales) {
     assert.ok(offerExtendedSubject({ locale, jobTitle: "Engineer", companyName: "Acme" }).includes("Acme"));
     assert.ok(offerWithdrawnSubject({ locale, jobTitle: "Engineer", companyName: "Acme" }).includes("Acme"));
     for (const when of [undefined, "DATE"]) {
+      const closed = await render(<InterviewCanceled locale={locale} candidateName="Ava" companyName="Acme" jobTitle="Engineer" interviewType="Interview" when={when} offerNewTime={false} />);
+      const open = await render(<InterviewCanceled locale={locale} candidateName="Ava" companyName="Acme" jobTitle="Engineer" interviewType="Interview" when={when} />);
+      const newTime = emailTranslator(locale)("interviewCanceled.reschedule").replace(/['’].*$/, "");
+      assert.ok(open.includes(newTime), `${locale}: offers a new time while the application is open`);
+      assert.ok(!closed.includes(newTime), `${locale}: offers no new time once it is closed`);
       const canceled = await render(<InterviewCanceled locale={locale} candidateName="Ava" companyName="Acme" jobTitle="Engineer" interviewType="Interview" when={when} reason="CUSTOM-REASON" />);
       assert.match(canceled, new RegExp(`<html[^>]*lang="${locale}"`));
       assert.ok(canceled.includes("CUSTOM-REASON"));

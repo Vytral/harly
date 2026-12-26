@@ -28,6 +28,7 @@ import {
 } from "@harly/db";
 import { normalizeEmailLocale, type EmailLocale } from "@harly/config/email-locale";
 
+import { pendingRejectionNotices } from "@/features/portal/rejection-visibility";
 import { isJobOpenForApplications } from "@/features/jobs/visibility";
 import { normalizeJobApplicationConfig } from "@/features/jobs/config";
 import { lockApplicationPipelineOrder } from "@/features/applications/pipeline-order";
@@ -420,6 +421,24 @@ export async function createApplicationInTx(
     )
     .limit(1);
   if (duplicate) return { ok: false, code: "alreadyApplied" };
+
+  // To the candidate, an application whose rejection still waits for its email
+  // is live. Accepting a second one would tell them it is not.
+  if (policy.selfServe) {
+    const rejected = await tx
+      .select({ id: applications.id })
+      .from(applications)
+      .where(
+        and(
+          eq(applications.workspaceId, workspaceId),
+          eq(applications.candidateId, candidate.id),
+          eq(applications.jobId, job.id),
+          eq(applications.status, "rejected"),
+        ),
+      );
+    const pending = await pendingRejectionNotices(workspaceId, rejected.map((row) => row.id));
+    if (pending.size > 0) return { ok: false, code: "alreadyApplied" };
+  }
 
   const firstStage = await resolveEntryStage(tx, { workspaceId, jobId: job.id });
   if (!firstStage) return { ok: false, code: "notAccepting" };

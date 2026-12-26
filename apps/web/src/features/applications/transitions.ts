@@ -192,7 +192,8 @@ export type TransitionErrorCode =
   | "chooseRejectionReason"
   | "offerRequired"
   | "emailTemplateUnavailable"
-  | "offerSigningRevocationFailed";
+  | "offerSigningRevocationFailed"
+  | "delayWithSentOffer";
 
 /**
  * A rule refused the transition. `decisionRequired` carries which decision the
@@ -225,6 +226,10 @@ export function permissionForTransition(kind: TransitionKind): TransitionPermiss
 /** Message of the `offerRequired` refusal, for API and automation callers. */
 export const OFFER_REQUIRED_MESSAGE =
   "Hiring needs an accepted offer on this application. To hire without an offer, give a reason (withoutOfferReason).";
+
+/** Message of the `delayWithSentOffer` refusal, for API and automation callers. */
+export const DELAY_WITH_SENT_OFFER_MESSAGE =
+  "This candidate has a sent offer, which a rejection withdraws at once: they would notice before a delayed email. Reject without a delay, or withdraw the offer first.";
 
 /** Default decision for callers that cannot ask for a reason (legacy API). */
 export const DEFAULT_REJECTION_REASON_CODE = "other";
@@ -485,6 +490,25 @@ async function placementStage(
   });
 }
 
+/**
+ * The rejection cannot wait to be told while its offer disappears: an offer has
+ * to be withdrawn with the decision, or the candidate could still sign it.
+ */
+async function assertNoSentOffer(tx: Tx, workspaceId: string, applicationId: string) {
+  const [sent] = await tx
+    .select({ id: offers.id })
+    .from(offers)
+    .where(
+      and(
+        eq(offers.workspaceId, workspaceId),
+        eq(offers.applicationId, applicationId),
+        eq(offers.status, "sent"),
+      ),
+    )
+    .limit(1);
+  if (sent) throw new TransitionError("delayWithSentOffer", DELAY_WITH_SENT_OFFER_MESSAGE);
+}
+
 async function applyToApplication(
   tx: Tx,
   ctx: ApplyContext,
@@ -570,6 +594,7 @@ async function applyToApplication(
     toStage
       ? rejectionEmailSendAt(rejection.emailDelayHours, now)
       : undefined;
+  if (heldRejectionUntil) await assertNoSentOffer(tx, ctx.workspaceId, application.id);
   const [updated] = await tx
     .update(applications)
     .set({

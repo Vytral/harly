@@ -3597,6 +3597,7 @@
         "errors": {
           "summary": "{count, plural, one {À corriger avant l’envoi :} other {# points à corriger avant l’envoi :}}",
           "emailInvalid": "Saisissez une adresse e-mail valide.",
+          "urlNotHttps": "L'URL doit commencer par https://",
           "invalidUrl": "Saisissez une URL valide.",
           "required": "Ce champ est obligatoire.",
           "addEducation": "Ajoutez au moins une formation.",
@@ -14188,6 +14189,7 @@
         "permissionDenied": "Vous n’avez pas l’autorisation d’effectuer cette modification.",
         "decisionRequiredRejected": "Cette étape refuse les candidats. Refusez la candidature et choisissez un motif au lieu de la déplacer.",
         "decisionRequiredHired": "Cette étape embauche les candidats. Confirmez l’embauche au lieu de déplacer la candidature.",
+        "delayWithSentOffer": "Ce candidat a reçu une offre, et un refus la retire immédiatement : il s’en apercevrait avant un e-mail différé. Refusez sans délai ou retirez d’abord l’offre.",
         "offerSigningRevocationFailed": "La demande de signature d’une offre ouverte n’a pas pu être révoquée ; rien n’a donc été modifié. Réessayez, ou retirez d’abord l’offre.",
         "hireNeedsAcceptedOffer": "L’embauche nécessite une offre acceptée. Enregistrez d’abord l’acceptation du candidat, ou utilisez « Embaucher sans offre » en indiquant un motif.",
         "stageEmailNotSent": "Le candidat n’a pas reçu d’e-mail. Il a peut-être changé d’étape, ou cette étape n’envoie pas de mises à jour."

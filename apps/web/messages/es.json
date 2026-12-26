@@ -3597,6 +3597,7 @@
         "errors": {
           "summary": "{count, plural, one {Corrige esto antes de enviar:} other {Corrige estos # puntos antes de enviar:}}",
           "emailInvalid": "Introduce un correo electrónico válido.",
+          "urlNotHttps": "La URL debe empezar por https://",
           "invalidUrl": "Introduce una URL válida.",
           "required": "Este campo es obligatorio.",
           "addEducation": "Añade al menos una entrada de formación.",
@@ -14188,6 +14189,7 @@
         "permissionDenied": "No tienes permiso para hacer este cambio.",
         "decisionRequiredRejected": "Esa etapa rechaza candidatos. Rechaza la postulación y elige un motivo en lugar de moverla.",
         "decisionRequiredHired": "Esa etapa contrata candidatos. Confirma la contratación en lugar de mover la postulación.",
+        "delayWithSentOffer": "Este candidato tiene una oferta enviada y al rechazarlo se retira de inmediato: lo notaría antes de recibir un correo programado. Recházalo sin espera o retira antes la oferta.",
         "offerSigningRevocationFailed": "No se pudo revocar la solicitud de firma de una oferta abierta, por lo que no se cambió nada. Inténtalo de nuevo o retira primero la oferta.",
         "hireNeedsAcceptedOffer": "Para contratar hace falta una oferta aceptada. Registra primero la aceptación del candidato o usa Contratar sin oferta e indica un motivo.",
         "stageEmailNotSent": "No se envió el correo al candidato. Puede que ya haya cambiado de etapa o que esta etapa no envíe actualizaciones."

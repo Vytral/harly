@@ -16,6 +16,8 @@ export type InterviewCanceledProps = {
   interviewType: string;
   when?: string;
   reason?: string;
+  /** False once the application is closed: there is no new time to look for. */
+  offerNewTime?: boolean;
 };
 
 export function interviewCanceledSubject({
@@ -38,6 +40,7 @@ export function InterviewCanceled({
   interviewType,
   when,
   reason,
+  offerNewTime = true,
 }: InterviewCanceledProps) {
   const t = emailTranslator(locale);
   const strong = (chunks: React.ReactNode) => <span className="text-fg font-semibold">{chunks}</span>;
@@ -63,9 +66,11 @@ export function InterviewCanceled({
       {reason ? (
         <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">{reason}</Text>
       ) : null}
-      <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">
-        {t("interviewCanceled.reschedule")}
-      </Text>
+      {offerNewTime ? (
+        <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">
+          {t("interviewCanceled.reschedule")}
+        </Text>
+      ) : null}
     </WorkspaceLayout>
   );
 }

@@ -2285,11 +2285,8 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
     return false;
   }
 
-  const stale = staleInterviewEmailReason(
-    row.kind,
-    payload,
-    await currentInterviewState(row.workspaceId, payload.interviewId, database),
-  );
+  const current = await currentInterviewState(row.workspaceId, payload.interviewId, database);
+  const stale = staleInterviewEmailReason(row.kind, payload, current);
   if (stale) return cancelStaleInterviewEmail(row, stale, database);
 
   const timeZone = resolveInterviewTimeZone(payload.timeZone);
@@ -2501,6 +2498,7 @@ async function deliverInterviewEmail(row: OutboxRow, database: typeof db = db): 
             ...common,
             interviewType: interviewTypeLabel,
             when: whenLabel,
+            offerNewTime: !current || current.applicationStatus === "active",
           }),
           ...(await candidateDeliveryOptions(row, { email: payload.candidateEmail, replyTo: payload.replyTo })),
         },

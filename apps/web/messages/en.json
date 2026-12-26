@@ -3597,6 +3597,7 @@
         "errors": {
           "summary": "{count, plural, one {Fix this before submitting:} other {Fix these # things before submitting:}}",
           "emailInvalid": "Enter a valid email address.",
+          "urlNotHttps": "URL must start with https://",
           "invalidUrl": "Enter a valid URL.",
           "required": "This field is required.",
           "addEducation": "Add at least one education entry.",
@@ -14188,6 +14189,7 @@
         "permissionDenied": "You don't have permission to make this change.",
         "decisionRequiredRejected": "That stage rejects candidates. Reject the application and choose a reason instead of moving it.",
         "decisionRequiredHired": "That stage hires candidates. Confirm the hire instead of moving the application.",
+        "delayWithSentOffer": "This candidate has a sent offer, and rejecting withdraws it at once: they would notice before a delayed email. Reject without a delay, or withdraw the offer first.",
         "offerSigningRevocationFailed": "An open offer's signature request couldn't be revoked, so nothing was changed. Try again, or withdraw the offer first.",
         "hireNeedsAcceptedOffer": "Hiring needs an accepted offer. Record the candidate's acceptance first, or use Hire without an offer and give a reason.",
         "stageEmailNotSent": "The candidate wasn't emailed. They may have moved on, or this stage doesn't send updates."

@@ -132,6 +132,7 @@ type PipelineActionFailureKey =
   | "decisionRequiredHired"
   | "offerSigningRevocationFailed"
   | "hireNeedsAcceptedOffer"
+  | "delayWithSentOffer"
   | "tooManyApplications";
 
 /** Failed result with its message translated for the recruiter's locale. */
@@ -178,6 +179,7 @@ async function transitionFailure(
       case "invalidRejectionDetails":
       case "chooseRejectionReason":
       case "emailTemplateUnavailable":
+      case "delayWithSentOffer":
         return failure(error.code, { code: "invalid" });
       case "offerRequired":
         return failure("hireNeedsAcceptedOffer", { code: "offerRequired" });

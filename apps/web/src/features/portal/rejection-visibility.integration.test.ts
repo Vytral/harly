@@ -6,8 +6,10 @@ import {
   applicationStageHistory,
   applications,
   candidatePortalNotifications,
+  candidates,
   db,
   emailOutbox,
+  offers,
 } from "@harly/db";
 
 import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } from "@/test-support/pipeline-fixture";
@@ -19,7 +21,9 @@ vi.mock("@/server/events/emit", async (importOriginal) => ({
   publishPersistedDomainEvents: vi.fn(async () => undefined),
 }));
 
+import { createApplicationInTx } from "@/features/applications/create-application";
 import { transitionApplications, type ApplicationTransition } from "@/features/applications/transitions";
+import type { ApplicationFormValues } from "@/lib/validations/applications";
 import { cancelDelivery } from "@/features/email-outbox/service";
 import { buildCandidateDataExport } from "@/features/privacy/candidate-export";
 import { listPortalApplications } from "./applications-data";
@@ -150,6 +154,57 @@ describe.skipIf(!runPipelineIntegration)("a held rejection in the candidate port
     expect(await portal(target)).toMatchObject(shown);
     expect(await cancelDelivery({ workspaceId: fx.workspaceId, id })).toEqual({ ok: true });
     expect(await portal(target)).toMatchObject(shown);
+  });
+
+  it("refuses to delay the email when a sent offer would vanish first", async () => {
+    const target = await fx.addApplication({ stageId: fx.stages.offer!.id });
+    const [offer] = await db
+      .insert(offers)
+      .values({ workspaceId: fx.workspaceId, ...target, jobId: fx.jobId, title: "Engineer", status: "sent", createdById: fx.userId })
+      .returning();
+    const reject = (emailDelayHours: 0 | 24) =>
+      transition(target.applicationId, {
+        kind: "reject",
+        rejection: { reasonCode: "other", templateId: null, sendEmail: true, emailDelayHours },
+      });
+
+    await expect(reject(24)).rejects.toMatchObject({ code: "delayWithSentOffer" });
+    expect((await db.select().from(offers).where(eq(offers.id, offer!.id)))[0]!.status).toBe("sent");
+    expect((await portal(target)).status).toBe("active");
+
+    await reject(0);
+    expect((await db.select().from(offers).where(eq(offers.id, offer!.id)))[0]!.status).toBe("withdrawn");
+  });
+
+  it("answers a second application as if the first were live", async () => {
+    const target = await rejected({ sendEmail: true, emailDelayHours: 24 });
+    const { email } = (await db.select().from(candidates).where(eq(candidates.id, target.candidateId)))[0]!;
+    const again = () =>
+      db.transaction((tx) =>
+        createApplicationInTx(tx, {
+          workspaceId: fx.workspaceId,
+          jobId: fx.jobId,
+          channel: "public_form",
+          candidate: {
+            kind: "profile",
+            values: { firstName: "Ada", lastName: "Again", email, educationEntries: [], experienceEntries: [] } as unknown as ApplicationFormValues,
+          },
+        }),
+      );
+    expect(await again()).toMatchObject({ ok: false, code: "alreadyApplied" });
+    await letTheDelayPass(target);
+    expect(await again()).not.toMatchObject({ code: "alreadyApplied" });
+  });
+
+  it("goes back to the stage it was in, even without an entry for it", async () => {
+    const target = await fx.addApplication({ stageId: fx.stages.interview!.id });
+    await db.delete(applicationStageHistory).where(eq(applicationStageHistory.applicationId, target.applicationId));
+    await transition(target.applicationId, {
+      kind: "reject",
+      rejection: { reasonCode: "other", templateId: null, sendEmail: true, emailDelayHours: 24 },
+    });
+    await transition(target.applicationId, { kind: "reactivate", sendEmail: false });
+    expect((await portal(target)).stage).toBe(fx.stages.interview!.id);
   });
 
   it("leaves no trace of a rejection undone in time", async () => {

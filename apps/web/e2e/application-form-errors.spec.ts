@@ -45,6 +45,10 @@ test("an incomplete application shows every problem next to the button and leads
     await summary.getByRole("button", { name: /privacy policy/i }).click();
     await page.keyboard.press("Space");
     await expect(summary.getByRole("listitem")).toHaveCount(2);
+
+    // The phone keeps its value in a hidden input: the number field gets the focus.
+    await summary.getByRole("button", { name: /^Phone/ }).click();
+    await expect(page.locator('input[type="tel"]')).toBeFocused();
   } finally {
     await setFixtureApplicationConfig(() => previous);
   }

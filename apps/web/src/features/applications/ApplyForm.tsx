@@ -227,16 +227,19 @@ function validateUrl(
     return null;
   }
 
-  const normalUrl = /^https?:\/\//i.test(trimmed)
-    ? trimmed
-    : `https://${trimmed}`;
-
   try {
-    new URL(normalUrl);
-    return null;
+    return new URL(withScheme(trimmed)).protocol === "https:"
+      ? null
+      : t("errors.urlNotHttps");
   } catch {
     return t("errors.invalidUrl");
   }
+}
+
+/** What is sent for a link typed the way the placeholders show it, "example.com". */
+function withScheme(value: string): string {
+  const trimmed = value.trim();
+  return !trimmed || /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
 }
 
 /** A select question whose options are exactly Yes/No renders as a segmented
@@ -992,9 +995,14 @@ export function ApplyForm({
     const named = form?.elements.namedItem(field);
     // Radio groups come back as a list; focus their first option.
     let element = named instanceof RadioNodeList ? named[0] : named;
-    // A Yes/No question keeps its value in a hidden input next to its buttons.
+    // The phone and Yes/No questions keep their value in a hidden input next to
+    // the control the candidate uses.
     if (element instanceof HTMLInputElement && element.type === "hidden") {
-      element = element.parentElement?.querySelector("button") ?? null;
+      const { parentElement } = element;
+      element =
+        parentElement?.querySelector<HTMLElement>("input:not([type=hidden])") ??
+        parentElement?.querySelector("button") ??
+        null;
     }
 
     if (element instanceof HTMLElement) {
@@ -1502,6 +1510,17 @@ export function ApplyForm({
       formData.set("educationEntries", JSON.stringify(educationEntries));
       formData.set("experienceEntries", JSON.stringify(experienceEntries));
       formData.delete("location");
+      for (const field of [
+        "linkedinUrl",
+        "githubUrl",
+        "websiteUrl",
+        ...applicationConfig.questions
+          .filter((question) => question.type === "url")
+          .map((question) => question.id),
+      ]) {
+        const value = formData.get(field);
+        if (typeof value === "string") formData.set(field, withScheme(value));
+      }
       if (consentGiven) {
         formData.set("consentGiven", "true");
       }
@@ -2042,7 +2061,12 @@ export function ApplyForm({
       // Harly shows every problem at once, in the candidate's language; the
       // browser's own bubbles stop at the first one.
       noValidate
-      className={flatVariant ? "space-y-8" : "space-y-6"}
+      // The file inputs are visually hidden, so their picker shows the focus.
+      className={cn(
+        flatVariant ? "space-y-8" : "space-y-6",
+        "[&:has(#resumeFile:focus)_label[for=resumeFile]]:outline-2 [&:has(#resumeFile:focus)_label[for=resumeFile]]:outline-offset-2 [&:has(#resumeFile:focus)_label[for=resumeFile]]:outline-[color:var(--board-primary)]",
+        "[&:has(#photoFile:focus)_label[for=photoFile]]:outline-2 [&:has(#photoFile:focus)_label[for=photoFile]]:outline-offset-2 [&:has(#photoFile:focus)_label[for=photoFile]]:outline-[color:var(--board-primary)]",
+      )}
     >
       <HoneypotField />
       <AttributionFields />

@@ -3597,6 +3597,7 @@
         "errors": {
           "summary": "{count, plural, one {Los dit op voordat je verstuurt:} other {Los deze # punten op voordat je verstuurt:}}",
           "emailInvalid": "Vul een geldig e-mailadres in.",
+          "urlNotHttps": "De URL moet beginnen met https://",
           "invalidUrl": "Vul een geldige URL in.",
           "required": "Dit veld is verplicht.",
           "addEducation": "Voeg minstens één opleiding toe.",
@@ -14188,6 +14189,7 @@
         "permissionDenied": "Je hebt geen toestemming om deze wijziging door te voeren.",
         "decisionRequiredRejected": "Die fase wijst kandidaten af. Wijs de sollicitatie af en kies een reden in plaats van haar te verplaatsen.",
         "decisionRequiredHired": "Die fase neemt kandidaten aan. Bevestig de aanname in plaats van de sollicitatie te verplaatsen.",
+        "delayWithSentOffer": "Deze kandidaat heeft een verstuurd aanbod en een afwijzing trekt dat meteen in: de kandidaat zou het merken vóór een uitgestelde e-mail. Wijs af zonder uitstel of trek eerst het aanbod in.",
         "offerSigningRevocationFailed": "Het ondertekenverzoek van een openstaand aanbod kon niet worden ingetrokken, dus er is niets gewijzigd. Probeer het opnieuw of trek eerst het aanbod in.",
         "hireNeedsAcceptedOffer": "Aannemen vereist een geaccepteerde aanbieding. Leg eerst de acceptatie van de kandidaat vast, of gebruik Aannemen zonder aanbieding en geef een reden.",
         "stageEmailNotSent": "De kandidaat is niet gemaild. Hij of zij is mogelijk al verder verplaatst, of deze fase stuurt geen updates."
