@@ -3,7 +3,6 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { WebClient } from "@slack/web-api";
 
 import {
   db,
@@ -18,15 +17,24 @@ import { isDemoMode } from "@harly/config";
 
 import { sanitizeIntegrationError } from "@/features/integrations/health/model";
 import { recordIntegrationFailure, recordIntegrationSuccess } from "@/features/integrations/health/repository";
+import { createSlackClient, SLACK_REQUEST_TIMEOUT_MS } from "@/lib/slack/client";
 import { getWorkspaceSlackConfig } from "@/lib/slack/config";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { createLogger } from "@/lib/logger";
 import { recordSlackDelivery } from "@/server/observability/metrics";
+import { inTurns } from "@/server/queue-turns";
 import { WEBHOOK_EVENT_LABELS, type WebhookEvent } from "@/server/webhooks/events";
 
 const log = createLogger("slack-notifications");
 const APP_URL = getHarlyPublicOrigin();
 const MAX_ATTEMPTS = 6;
+/**
+ * How long one dispatch run may spend sending. The scheduler aborts the cron
+ * request after 30 s (tooling/runtime/src/jobs.ts).
+ */
+const RUN_BUDGET_MS = 22_000;
+/** Workspaces sent to at once; each one gets a single request at a time. */
+const RUN_CONCURRENCY = 5;
 const RETRY_BACKOFF_MS = [60_000, 5 * 60_000, 30 * 60_000, 2 * 60 * 60_000, 6 * 60 * 60_000, 24 * 60 * 60_000];
 
 const EVENT_EMOJI: Partial<Record<WebhookEvent, string>> = {
@@ -113,7 +121,8 @@ function slackErrorCode(error: unknown): string | null {
 }
 
 function retryAfterMs(error: unknown): number | null {
-  if (!error || typeof error !== "object" || !("data" in error)) return null;
+  if (!error || typeof error !== "object") return null;
+  // The SDK's rate limit error carries `retryAfter` and no `data`.
   const sdkError = error as { retryAfter?: unknown; data?: { retry_after?: unknown; response_metadata?: { retry_after?: unknown; retryAfter?: unknown } } };
   const data = sdkError.data;
   const seconds = sdkError.retryAfter ?? data?.retry_after ?? data?.response_metadata?.retry_after ?? data?.response_metadata?.retryAfter;
@@ -149,6 +158,7 @@ function nextRetryAt(attempt: number, error: unknown): Date | null {
 function errorMessage(error: unknown): string {
   const code = slackErrorCode(error);
   if (code) return code;
+  if (retryAfterMs(error)) return "ratelimited";
   return error instanceof Error ? sanitizeIntegrationError(error) : "Slack request failed";
 }
 
@@ -219,6 +229,7 @@ export async function deliverSlack(
   delivery: SlackDelivery,
   workerId: string,
   database: typeof db = db,
+  options: { requestTimeoutMs?: number; onRateLimit?: (retryAfterMs: number) => void } = {},
 ): Promise<"success" | "failed" | "dead_letter"> {
   // Public demo: never post to real Slack workspaces. Mark done so the queue
   // drains instead of retrying.
@@ -266,7 +277,7 @@ export async function deliverSlack(
         // active. The row remains as an auditable dead-letter outcome.
       } else {
         const message = { text: payload.text, blocks: payload.blocks };
-        const client = new WebClient(config.botToken);
+        const client = createSlackClient(config.botToken, options.requestTimeoutMs);
         providerCalled = true;
         await client.chat.postMessage({
           channel: delivery.channelId,
@@ -277,6 +288,8 @@ export async function deliverSlack(
     }
   } catch (error) {
     failure = error;
+    const wait = retryAfterMs(error);
+    if (wait) options.onRateLimit?.(wait);
     slackError = errorMessage(error);
     status = classify(error);
     if (providerCalled) {
@@ -327,20 +340,72 @@ export async function deliverSlack(
   return status;
 }
 
-/** Claim and deliver pending/retryable Slack rows with the same locking model as webhooks. */
-export async function dispatchDueSlack(limit = 50, ids?: string[], database: typeof db = db) {
+/**
+ * Hand claims that were never attempted back to the queue, without counting an
+ * attempt. With `retryAt` they are not due before it.
+ */
+async function releaseClaims(database: typeof db, ids: string[], workerId: string, retryAt?: Date) {
+  if (ids.length === 0) return;
+  await database
+    .update(slackDeliveries)
+    .set({
+      status: "pending",
+      ...(retryAt ? { nextRetryAt: retryAt } : {}),
+      lockedAt: null,
+      lockedBy: null,
+      updatedAt: new Date(),
+    })
+    .where(and(
+      inArray(slackDeliveries.id, ids),
+      eq(slackDeliveries.lockedBy, workerId),
+      eq(slackDeliveries.status, "processing"),
+    ));
+}
+
+/**
+ * Claim and deliver pending/retryable Slack rows, like `dispatchDueWebhooks`.
+ *
+ * Claims and sends take each workspace's oldest message first, then each one's
+ * second, and so on. Workspaces are served concurrently, each one a request at a
+ * time. A message that could not time out within the run's budget is not
+ * started, and a rate-limited workspace's other messages wait out `Retry-After`;
+ * both go back to the queue without counting an attempt.
+ *
+ * Delivery is at least once: Slack may have posted a message whose response did
+ * not arrive in time, and the retry posts it again.
+ */
+export async function dispatchDueSlack(
+  limit = 50,
+  ids?: string[],
+  database: typeof db = db,
+  timings: {
+    budgetMs?: number;
+    requestTimeoutMs?: number;
+    concurrency?: number;
+  } = {},
+) {
+  const {
+    budgetMs = RUN_BUDGET_MS,
+    requestTimeoutMs = SLACK_REQUEST_TIMEOUT_MS,
+    concurrency = RUN_CONCURRENCY,
+  } = timings;
+  const deadline = Date.now() + budgetMs;
   const workerId = randomUUID();
   const idsFilter = ids?.length
     ? sql`and delivery."id" in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`
     : sql``;
+  const isDue = sql`(
+    (delivery."status" in ('pending', 'failed') and (delivery."next_retry_at" is null or delivery."next_retry_at" <= now()))
+    or (delivery."status" = 'processing' and delivery."locked_at" < now() - interval '5 minutes')
+  )`;
+  // `isDue` is checked again where the rows are locked: another worker may have
+  // claimed one since it was ranked.
   const claimed = (await database.execute(sql`
-    with candidates as (
-      select delivery."id"
+    with ranked as (
+      select delivery."id",
+        row_number() over (partition by delivery."workspace_id" order by delivery."created_at") as turn
       from "slack_deliveries" as delivery
-      where (
-        (delivery."status" in ('pending', 'failed') and (delivery."next_retry_at" is null or delivery."next_retry_at" <= now()))
-        or (delivery."status" = 'processing' and delivery."locked_at" < now() - interval '5 minutes')
-      )
+      where ${isDue}
       and not exists (
         select 1 from "slack_deliveries" as active
         where active."workspace_id" = delivery."workspace_id"
@@ -355,8 +420,14 @@ export async function dispatchDueSlack(limit = 50, ids?: string[], database: typ
           and recent."status" in ('success', 'failed')
           and recent."updated_at" > now() - interval '1 second'
       ) ${idsFilter}
-      order by delivery."created_at"
-      for update skip locked
+    ),
+    candidates as (
+      select delivery."id"
+      from "slack_deliveries" as delivery
+      inner join ranked on ranked."id" = delivery."id"
+      where ${isDue}
+      order by ranked.turn, delivery."created_at"
+      for update of delivery skip locked
       limit ${limit}
     )
     update "slack_deliveries" as delivery
@@ -373,16 +444,62 @@ export async function dispatchDueSlack(limit = 50, ids?: string[], database: typ
     eq(slackDeliveries.status, "processing"),
   )).orderBy(asc(slackDeliveries.createdAt)).limit(limit);
 
+  let processed = 0;
   let success = 0;
   let failed = 0;
   let deadLetter = 0;
-  for (const row of rows) {
-    const result = await deliverSlack(row, workerId, database);
-    if (result === "success") success += 1;
-    else if (result === "dead_letter") deadLetter += 1;
-    else failed += 1;
+  let firstError: unknown;
+  const queue = inTurns(rows, (row) => row.workspaceId);
+  const busy = new Set<string>();
+  /** Rate-limited workspaces and when Slack accepts them again. */
+  const limited = new Map<string, Date>();
+  const inFlight = new Set<Promise<void>>();
+  const canStart = () => Date.now() + requestTimeoutMs <= deadline;
+
+  while (true) {
+    while (inFlight.size < concurrency && canStart()) {
+      const index = queue.findIndex((row) => !busy.has(row.workspaceId) && !limited.has(row.workspaceId));
+      if (index < 0) break;
+      const [row] = queue.splice(index, 1);
+      if (!row) break;
+      busy.add(row.workspaceId);
+      processed += 1;
+      const task: Promise<void> = deliverSlack(row, workerId, database, {
+        requestTimeoutMs,
+        onRateLimit: (waitMs) => limited.set(row.workspaceId, new Date(Date.now() + waitMs)),
+      })
+        .then(
+          (result) => {
+            if (result === "success") success += 1;
+            else if (result === "dead_letter") deadLetter += 1;
+            else failed += 1;
+          },
+          // The outcome could not be recorded: the lock expires and it is sent
+          // again. Carry on with the rest and report the error afterwards.
+          (error: unknown) => {
+            failed += 1;
+            firstError ??= error;
+          },
+        )
+        .finally(() => {
+          busy.delete(row.workspaceId);
+          inFlight.delete(task);
+        });
+      inFlight.add(task);
+    }
+    if (inFlight.size === 0 || !canStart()) break;
+    await Promise.race(inFlight);
   }
-  return { processed: rows.length, success, failed, deadLetter };
+
+  await Promise.all(inFlight);
+  for (const [workspaceId, retryAt] of limited) {
+    const held = queue.filter((row) => row.workspaceId === workspaceId).map((row) => row.id);
+    await releaseClaims(database, held, workerId, retryAt);
+  }
+  await releaseClaims(database, queue.filter((row) => !limited.has(row.workspaceId)).map((row) => row.id), workerId);
+  if (firstError) throw firstError;
+
+  return { processed, success, failed, deadLetter };
 }
 
 /** Keep delivery metadata bounded while retaining recent audit evidence. */

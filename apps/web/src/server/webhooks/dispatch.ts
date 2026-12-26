@@ -18,6 +18,7 @@ import { isDemoMode } from "@harly/config";
 import { decryptSecret } from "@/lib/crypto";
 import { safeFetchWebhook } from "@/lib/ssrf";
 import { createLogger } from "@/lib/logger";
+import { inTurns } from "@/server/queue-turns";
 
 import { MAX_WEBHOOK_ATTEMPTS, RETRY_BACKOFF_MS } from "./events";
 
@@ -181,19 +182,6 @@ export async function deliverWebhook(
   return status;
 }
 
-/** Each endpoint's oldest delivery, then each one's second, and so on. */
-function inTurns<T extends { endpoint: { id: string } }>(oldestFirst: readonly T[]): T[] {
-  const taken = new Map<string, number>();
-  return oldestFirst
-    .map((row) => {
-      const turn = taken.get(row.endpoint.id) ?? 0;
-      taken.set(row.endpoint.id, turn + 1);
-      return { row, turn };
-    })
-    .sort((a, b) => a.turn - b.turn)
-    .map(({ row }) => row);
-}
-
 /** Hand claims that were never attempted back to the queue. */
 async function releaseClaims(ids: string[], workerId: string) {
   if (ids.length === 0) return;
@@ -307,7 +295,7 @@ export async function dispatchDueWebhooks(
   let success = 0;
   let failed = 0;
   let firstError: unknown;
-  const queue = inTurns(due);
+  const queue = inTurns(due, (row) => row.endpoint.id);
   const busy = new Set<string>();
   const inFlight = new Set<Promise<void>>();
   const canStart = () => Date.now() + requestTimeoutMs <= deadline;

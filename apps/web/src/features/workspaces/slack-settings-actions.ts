@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { desc, eq } from "drizzle-orm";
-import { WebClient } from "@slack/web-api";
 
 import { db, slackDeliveries, workspaceSettings } from "@harly/db";
 
@@ -21,6 +20,7 @@ import {
   getWorkspaceSlackBotToken,
   getWorkspaceSlackConfig,
 } from "@/lib/slack/config";
+import { createSlackClient } from "@/lib/slack/client";
 import { isWebhookEvent } from "@/server/webhooks/events";
 import { logAuditEvent } from "@/lib/audit-log";
 import { dispatchDueSlack } from "@/server/notify/slack";
@@ -149,7 +149,7 @@ export async function listSlackChannelsAction(): Promise<
   if (!botToken) return { ok: false, error: t("notConnected") };
 
   try {
-    const client = new WebClient(botToken);
+    const client = createSlackClient(botToken);
     const channels: SlackChannel[] = [];
     let cursor: string | undefined;
     let pageCount = 0;
@@ -202,7 +202,7 @@ export async function saveSlackSettingsAction(input: {
     const botToken = await getWorkspaceSlackBotToken(context.organization.id);
     if (!botToken) return { ok: false, error: t("notConnected") };
     try {
-      const client = new WebClient(botToken);
+      const client = createSlackClient(botToken);
       const result = await client.conversations.info({ channel: input.channelId });
       if (!result.channel?.id || result.channel.id !== input.channelId || result.channel.is_member !== true) {
         return { ok: false, error: t("botMustBeMember") };
@@ -251,7 +251,7 @@ export async function disconnectSlackAction(): Promise<SlackActionResult> {
   // Best-effort revoke
   if (botToken) {
     try {
-      const client = new WebClient(botToken);
+      const client = createSlackClient(botToken);
       await client.auth.revoke();
     } catch (error) {
       log.error(error, "disconnectSlackAction revoke failed");
@@ -296,7 +296,7 @@ export async function testSlackAction(): Promise<SlackActionResult> {
   if (!config) return { ok: false, error: t("notConnected") };
 
   try {
-    const client = new WebClient(config.botToken);
+    const client = createSlackClient(config.botToken);
     await client.chat.postMessage({
       channel: config.channelId,
       text: t("testMessageText"),
