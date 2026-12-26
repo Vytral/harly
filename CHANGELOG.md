@@ -41,6 +41,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - "Review application" in the new-application email opens that application instead of the candidates list.
 - Default stage names in candidate emails are translated.
 - Saving an email template saves every language you changed, and names any that could not be saved.
+- Save, Discard and "Send me a test" in the email template editor can be reached on a phone. They used to be cut off.
+- Candidate profiles fit a phone screen, so the edge and close button of their dialogs are no longer cut off.
 - The Outlook setup steps list the permissions Harly requests: `Calendars.ReadWrite` and `OnlineMeetings.ReadWrite`.
 - Email settings no longer say that Harly sends from a shared address when no provider is configured.
 - When a rejection email is delayed, the candidate portal waits for it too. It used to show the rejection at once. Undoing the rejection in time puts the application back in its stage. If you cancel the email instead, the portal keeps showing the application as in progress.
