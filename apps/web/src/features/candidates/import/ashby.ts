@@ -88,9 +88,11 @@ async function request(endpoint: string, apiKey: string, body: Record<string, un
 export async function fetchAshbyCandidateImportRows(apiKeyInput: string, fetchImpl: typeof fetch = fetch): Promise<{ rows: GreenhouseCandidateImportRow[]; skipped: number; syncToken: string | null }> {
   const apiKey = apiKeyInput.trim();
   if (apiKey.length < 16 || apiKey.length > 1_024) throw new AshbyImportError("Enter a valid Ashby API key.");
-  let cursor = "start"; const ids: string[] = []; let unreadable = 0; let syncToken: string | null = null;
+  // The first page is asked for without a cursor:
+  // https://developers.ashbyhq.com/docs/pagination-and-incremental-sync
+  let cursor = ""; const ids: string[] = []; let unreadable = 0; let syncToken: string | null = null;
   do {
-    const body = await request("candidate.list", apiKey, { cursor, limit: 100 }, fetchImpl);
+    const body = await request("candidate.list", apiKey, { limit: 100, ...(cursor ? { cursor } : {}) }, fetchImpl);
     if (typeof body !== "object" || body === null || !Array.isArray((body as { results?: unknown }).results)) throw new AshbyImportError("Ashby returned an invalid candidate response.");
     const page = body as { results: AshbyCandidate[]; moreDataAvailable?: boolean; nextCursor?: string; syncToken?: string };
     const pageIds = page.results.map((candidate) => text(candidate.id)).filter(Boolean);

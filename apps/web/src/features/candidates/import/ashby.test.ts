@@ -35,6 +35,8 @@ describe("Ashby import", () => {
       syncToken: "sync",
       rows: [{ values: { email: "adam.hart@example.com" } }],
     });
+    // No cursor on the first page: Ashby refuses one it did not issue.
+    expect(JSON.parse(String(fetcher.mock.calls[0]![1].body))).toEqual({ limit: 100 });
     expect(JSON.parse(String(fetcher.mock.calls[1]![1].body))).toMatchObject({ cursor: "G8" });
   });
 

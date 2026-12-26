@@ -68,7 +68,7 @@ export function workableCandidateToImportRow(candidate: WorkableCandidate, rowNu
   const email = text(candidate.email);
   if (!firstName || !lastName || !email) return null;
   const names = (items: WorkableCandidate["skills"]) =>
-    (items ?? []).map((item) => typeof item === "string" ? text(item) : text(item.name)).filter(Boolean);
+    (Array.isArray(items) ? items : []).map((item) => typeof item === "string" ? text(item) : text(item.name)).filter(Boolean);
   const skills = names(candidate.skills);
   const tags = names(candidate.tags);
   return {
@@ -166,9 +166,12 @@ export async function fetchWorkableCandidateImportRows(
     const group = candidateIds.slice(start, start + DETAIL_CONCURRENCY);
     const records = await Promise.all(group.map(async (id) => {
       const response = await requestWorkable(`${root}/candidates/${encodeURIComponent(id)}`);
-      const body = await response.json() as { candidate?: WorkableCandidate } | null;
-      if (typeof body?.candidate !== "object" || body.candidate === null) throw new WorkableImportError("Workable returned an invalid candidate response.");
-      return body.candidate;
+      const body = await response.json() as ({ candidate?: WorkableCandidate | null } & WorkableCandidate) | null;
+      // The record comes wrapped in `candidate`; the documented field table does
+      // not mention the wrapper, so a bare record is accepted too.
+      const record = body?.candidate ?? body;
+      if (typeof record !== "object" || record === null || !text(record.id)) throw new WorkableImportError("Workable returned an invalid candidate response.");
+      return record;
     }));
     details.push(...records);
   }
