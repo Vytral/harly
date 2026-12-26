@@ -271,6 +271,14 @@ export function CandidatesTable({
   const [source, setSource] = useState(initialFilters?.source ?? FILTER_ALL);
   const [tag, setTag] = useState(initialFilters?.tag ?? FILTER_ALL);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // The table stays mounted between pages, but a selection belongs to the page
+  // it was made on, however that page was left: buttons, a search or Back.
+  const currentPage = pageInfo?.page ?? 1;
+  const [selectionPage, setSelectionPage] = useState(currentPage);
+  if (selectionPage !== currentPage) {
+    setSelectionPage(currentPage);
+    setSelected(new Set());
+  }
   const [bulkEmailOpen, setBulkEmailOpen] = useState(false);
   const [rejectTargets, setRejectTargets] = useState<RejectTarget[]>([]);
   const [rejectFromBulk, setRejectFromBulk] = useState(false);
@@ -323,12 +331,6 @@ export function CandidatesTable({
     // Typing refines one search; it should not add a history entry per pause.
     if (key === "q") router.replace(href, { scroll: false });
     else router.push(href);
-  }
-
-  function goToPage(page: number) {
-    // The table stays mounted between pages; a selection belongs to one page.
-    setSelected(new Set());
-    navigateWithFilter("page", String(page));
   }
 
   // Search the whole directory shortly after typing stops: only one page of
@@ -835,14 +837,14 @@ export function CandidatesTable({
                   size="sm"
                   className="rounded-full"
                   disabled={pageInfo.page <= 1 || isPending}
-                  onClick={() => goToPage(pageInfo.page - 1)}
+                  onClick={() => navigateWithFilter("page", String(pageInfo.page - 1))}
                 >{t("previous")}</Button>
                 <Button
                   variant="outline"
                   size="sm"
                   className="rounded-full"
                   disabled={!pageInfo.hasNextPage || isPending}
-                  onClick={() => goToPage(pageInfo.page + 1)}
+                  onClick={() => navigateWithFilter("page", String(pageInfo.page + 1))}
                 >{t("next")}</Button>
               </div>
             ) : null

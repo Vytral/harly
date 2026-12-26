@@ -30,19 +30,34 @@ test("the directory reaches every candidate by page and by search", async ({ pag
     const rows = page.locator("tbody tr");
     await page.goto(`/dashboard/candidates?q=${tag}&sort=name`);
     await expect(rows).toHaveCount(50);
+    const checkbox = (person: string) => page.getByRole("checkbox", { name: `Select ${tag} ${person}`, exact: true });
+    await checkbox("Person00").click();
+    await expect(checkbox("Person00")).toBeChecked();
     await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page).toHaveURL(/page=2/);
     await expect(rows).toHaveCount(10);
     await expect(page.getByText(`${tag} Person59`)).toBeVisible();
 
-    // Searching from a later page goes back to the first one and keeps the focus.
+    // Browser Back does not bring an old selection with it.
+    await page.goBack();
+    await expect(rows).toHaveCount(50);
+    await expect(checkbox("Person00")).not.toBeChecked();
+    await page.goForward();
+    await expect(rows).toHaveCount(10);
+
+    // Searching from a later page goes back to the first one, keeps the focus
+    // and drops the selection made on the page that was left.
+    await checkbox("Person59").click();
+    await expect(checkbox("Person59")).toBeChecked();
     const search = page.getByRole("searchbox", { name: "Search candidates" });
     await search.press("End");
-    await search.pressSequentially(" Person07", { delay: 60 });
+    await search.pressSequentially(" Person59", { delay: 60 });
     await expect(rows).toHaveCount(1);
     await expect(page).not.toHaveURL(/page=/);
     await expect(search).toBeFocused();
-    await expect(search).toHaveValue(`${tag} Person07`);
+    await expect(search).toHaveValue(`${tag} Person59`);
+
+    await expect(checkbox("Person59")).not.toBeChecked();
 
     await page.goto(`/dashboard/candidates?q=${tag}&sort=name&page=2`);
     await expect(rows).toHaveCount(10);
