@@ -24,7 +24,25 @@ import { MAX_WEBHOOK_ATTEMPTS, RETRY_BACKOFF_MS } from "./events";
 const demoLog = createLogger("webhooks");
 
 const REQUEST_TIMEOUT_MS = 10_000;
+/**
+ * How long one dispatch run may spend delivering. The scheduler aborts the cron
+ * request after 30 s (tooling/runtime/src/jobs.ts), and the route has other work.
+ */
+const RUN_BUDGET_MS = 22_000;
+/** Endpoints delivered to at once; each one gets a single request at a time. */
+const RUN_CONCURRENCY = 5;
 const RESPONSE_BODY_LIMIT = 500;
+
+/** Also bounds the steps the signal cannot abort, such as resolving the host. */
+function rejectOnAbort<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    signal.addEventListener("abort", abort, { once: true });
+    work
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener("abort", abort));
+  });
+}
 
 function envelopeRecord(payload: unknown): Record<string, unknown> {
   return payload && typeof payload === "object" && !Array.isArray(payload)
@@ -46,7 +64,7 @@ function nextRetryAt(attempts: number): Date | null {
 export async function deliverWebhook(
   delivery: WebhookDelivery,
   endpoint: WebhookEndpoint,
-  options?: { workerId?: string },
+  options?: { workerId?: string; timeoutMs?: number },
 ): Promise<"success" | "failed" | "exhausted"> {
   // Public demo: never make real outbound webhook requests to arbitrary URLs.
   // Treat the delivery as terminally done so the queue drains instead of
@@ -75,7 +93,8 @@ export async function deliverWebhook(
       tag: endpoint.secretTag,
     });
 
-  const response = await safeFetchWebhook(endpoint.url, {
+    const signal = AbortSignal.timeout(options?.timeoutMs ?? REQUEST_TIMEOUT_MS);
+    const response = await rejectOnAbort(safeFetchWebhook(endpoint.url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -89,8 +108,8 @@ export async function deliverWebhook(
         "X-Harly-Delivery": delivery.id,
       },
       body,
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+      signal,
+    }), signal);
 
     responseStatus = response.status;
     responseBody = (await response.text().catch(() => "")).slice(
@@ -161,32 +180,79 @@ export async function deliverWebhook(
   return status;
 }
 
+/** Hand claims that were never attempted back to the queue. */
+async function releaseClaims(ids: string[], workerId: string) {
+  if (ids.length === 0) return;
+  await db
+    .update(webhookDeliveries)
+    .set({
+      status: "pending",
+      lockedAt: null,
+      lockedBy: null,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        inArray(webhookDeliveries.id, ids),
+        eq(webhookDeliveries.lockedBy, workerId),
+        eq(webhookDeliveries.status, "processing"),
+      ),
+    );
+}
+
 /**
  * Pick due deliveries (pending or failed-and-ready) and attempt them. Invoked
  * by the cron route. Returns a small summary for observability.
+ *
+ * Claims take each endpoint's oldest delivery first, then each one's second,
+ * and so on, so one backlog cannot fill the batch. Endpoints are served
+ * concurrently, each one oldest first and one request at a time. A delivery
+ * that could not time out within the run's budget is not started; it goes back
+ * to the queue without counting an attempt.
  */
 export async function dispatchDueWebhooks(
   limit = 50,
   ids?: string[],
+  timings: {
+    budgetMs?: number;
+    requestTimeoutMs?: number;
+    concurrency?: number;
+  } = {},
 ): Promise<{ processed: number; success: number; failed: number }> {
+  const {
+    budgetMs = RUN_BUDGET_MS,
+    requestTimeoutMs = REQUEST_TIMEOUT_MS,
+    concurrency = RUN_CONCURRENCY,
+  } = timings;
+  const deadline = Date.now() + budgetMs;
   const workerId = randomUUID();
   const idsFilter = ids?.length
     ? sql`and delivery."id" in (${sql.join(ids.map((id) => sql`${id}`), sql`, `)})`
     : sql``;
+  const isDue = sql`(
+    (delivery."status" in ('pending', 'failed') and (delivery."next_retry_at" is null or delivery."next_retry_at" <= now()))
+    or (delivery."status" = 'processing' and delivery."locked_at" < now() - interval '5 minutes')
+  )`;
+  // `isDue` is checked again where the rows are locked: another worker may have
+  // claimed one since it was ranked.
   const claimed = (await db.execute(sql`
-    with candidates as (
-      select delivery."id"
+    with ranked as (
+      select delivery."id",
+        row_number() over (partition by delivery."endpoint_id" order by delivery."created_at") as turn
       from "webhook_deliveries" as delivery
       inner join "webhook_endpoints" as endpoint
         on endpoint."id" = delivery."endpoint_id"
         and endpoint."enabled" = true
-      where (
-        (delivery."status" in ('pending', 'failed') and (delivery."next_retry_at" is null or delivery."next_retry_at" <= now()))
-        or (delivery."status" = 'processing' and delivery."locked_at" < now() - interval '5 minutes')
-      )
+      where ${isDue}
       ${idsFilter}
-      order by delivery."created_at"
-      for update skip locked
+    ),
+    candidates as (
+      select delivery."id"
+      from "webhook_deliveries" as delivery
+      inner join ranked on ranked."id" = delivery."id"
+      where ${isDue}
+      order by ranked.turn, delivery."created_at"
+      for update of delivery skip locked
       limit ${limit}
     )
     update "webhook_deliveries" as delivery
@@ -218,33 +284,57 @@ export async function dispatchDueWebhooks(
   // Endpoint can be disabled after the claim and before the read above. Put
   // those rows back in the queue rather than stranding them as `processing`.
   const dueIds = new Set(due.map((row) => row.delivery.id));
-  const releasedIds = claimed
-    .map((row) => row.id)
-    .filter((id) => !dueIds.has(id));
-  if (releasedIds.length > 0) {
-    await db
-      .update(webhookDeliveries)
-      .set({
-        status: "pending",
-        lockedAt: null,
-        lockedBy: null,
-        updatedAt: new Date(),
-      })
-      .where(
-        and(
-          inArray(webhookDeliveries.id, releasedIds),
-          eq(webhookDeliveries.lockedBy, workerId),
-        ),
-      );
-  }
+  await releaseClaims(
+    claimed.map((row) => row.id).filter((id) => !dueIds.has(id)),
+    workerId,
+  );
 
+  let processed = 0;
   let success = 0;
   let failed = 0;
-  for (const row of due) {
-    const result = await deliverWebhook(row.delivery, row.endpoint, { workerId });
-    if (result === "success") success += 1;
-    else failed += 1;
+  let firstError: unknown;
+  const queue = [...due];
+  const busy = new Set<string>();
+  const inFlight = new Set<Promise<void>>();
+  const canStart = () => Date.now() + requestTimeoutMs <= deadline;
+
+  while (true) {
+    while (inFlight.size < concurrency && canStart()) {
+      const index = queue.findIndex((row) => !busy.has(row.endpoint.id));
+      if (index < 0) break;
+      const [row] = queue.splice(index, 1);
+      if (!row) break;
+      busy.add(row.endpoint.id);
+      processed += 1;
+      const task: Promise<void> = deliverWebhook(row.delivery, row.endpoint, {
+        workerId,
+        timeoutMs: requestTimeoutMs,
+      })
+        .then(
+          (result) => {
+            if (result === "success") success += 1;
+            else failed += 1;
+          },
+          // The outcome could not be recorded: the lock expires and it is sent
+          // again. Carry on with the rest and report the error afterwards.
+          (error: unknown) => {
+            failed += 1;
+            firstError ??= error;
+          },
+        )
+        .finally(() => {
+          busy.delete(row.endpoint.id);
+          inFlight.delete(task);
+        });
+      inFlight.add(task);
+    }
+    if (inFlight.size === 0 || !canStart()) break;
+    await Promise.race(inFlight);
   }
 
-  return { processed: due.length, success, failed };
+  await releaseClaims(queue.map((row) => row.delivery.id), workerId);
+  await Promise.all(inFlight);
+  if (firstError) throw firstError;
+
+  return { processed, success, failed };
 }
