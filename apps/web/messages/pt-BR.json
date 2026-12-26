@@ -931,7 +931,12 @@
       "documentsBody": "{orgName} precisa de alguns arquivos para {jobTitle}. Envie-os para continuar.",
       "uploadDocuments": "Enviar documentos",
       "reviewOfferTitle": "Revise sua proposta: {title}",
-      "offerReviewBody": "{orgName} enviou uma proposta para {jobTitle}. Leia os termos e informe a equipe sobre sua decisão."
+      "offerReviewBody": "{orgName} enviou uma proposta para {jobTitle}. Leia os termos e informe a equipe sobre sua decisão.",
+      "signDocumentsTitle": "{count, plural, one {# documento para assinar} other {# documentos para assinar}}",
+      "signDocumentsBody": "{orgName} precisa da sua assinatura para {jobTitle}. Leia os documentos e assine.",
+      "signDocuments": "Revisar e assinar",
+      "alsoWaiting": "Também pendente",
+      "dueBy": "Prazo: {date}"
     },
     "nav": {
       "home": "Início",
@@ -2568,6 +2573,8 @@
       "availabilityConflicts": "Este horário conflita com {conflicts}.{calendarNote}",
       "calendarUnavailable": "Não foi possível verificar o Google Calendar.",
       "calendarCouldNotCheck": "Não foi possível verificar a disponibilidade no Google Calendar para este horário.",
+      "availabilityNotChecked": "Não foi possível verificar a disponibilidade. Você ainda pode salvar, mas esse horário pode já estar ocupado.",
+      "candidateConflicts": "O candidato já tem {count, plural, one {# entrevista} other {# entrevistas}} nesse horário.",
       "pickDateTime": "Escolha uma data e um horário.",
       "updateError": "Não foi possível atualizar.",
       "updated": "Entrevista atualizada",
@@ -2944,6 +2951,7 @@
         "activityApplied": "Candidatura enviada",
         "activityInterviewCompleted": "{title} concluída",
         "activityInterviewScheduled": "{title} agendada",
+        "activityInterviewCanceled": "{title}: cancelada",
         "activityOffer": "Proposta recebida!",
         "activityRejected": "Candidatura não selecionada",
         "stepOf": "Etapa {step} de {total}",
@@ -2951,6 +2959,7 @@
         "noUpcoming": "Nada agendado ainda. Quando {company} marcar uma entrevista, ela aparecerá aqui, com um link para participar e um convite de calendário com um clique.",
         "noInterviews": "Nenhuma entrevista para esta candidatura.",
         "earlier": "Anteriores",
+        "earlierAndCanceled": "Anteriores e canceladas",
         "detailsHeading": "Detalhes",
         "applied": "Candidatura em",
         "lastUpdate": "Última atualização",
@@ -4951,6 +4960,7 @@
         "candidateMessagePlaceholder": "O que preparar, quem ele vai conhecer…",
         "candidateMessageHint": "Exibida no convite e no evento da agenda.",
         "notesHint": "Somente sua equipe vê estas notas. Elas nunca são enviadas ao candidato.",
+        "availabilityNotChecked": "Não foi possível verificar a disponibilidade. Você ainda pode agendar, mas esse horário pode já estar ocupado.",
         "conflictCandidate": "O candidato já tem {count, plural, one {# entrevista} other {# entrevistas}} neste horário.",
         "sectionWhen": "Quando",
         "sectionPeople": "Entrevistadores",
@@ -5194,6 +5204,9 @@
       },
       "importCandidatesDrawer": {
         "partialImportProgress": "Este resumo mostra o progresso confirmado dos lotes concluídos. O lote interrompido pode não estar totalmente refletido.",
+        "importIncomplete": "Importação incompleta.",
+        "notProcessed": "{count, plural, one {# candidato não foi processado} other {# candidatos não foram processados}}. Execute a mesma importação novamente para concluir; os candidatos já salvos não são duplicados.",
+        "importInterrupted": "A importação foi interrompida e o resultado é desconhecido. Confira o pipeline e execute-a novamente.",
         "importCandidates": "Importar candidatos",
         "description": "Traga candidatos para uma vaga a partir de um arquivo CSV ou de outro ATS.",
         "noJobs": "Crie uma vaga antes de importar candidatos. Cada linha importada é adicionada ao funil de uma vaga.",
@@ -7873,6 +7886,14 @@
       }
     },
     "pipeline": {
+      "bulkSelection": {
+        "overLimit": "Até {max} candidaturas por vez; {count} estão selecionadas.",
+        "limitNotice": "{count} candidaturas estão selecionadas. Mover, contratar, reprovar e reativar aceitam até {max} por vez.",
+        "ownerLimitNotice": "Atribuir um responsável aceita até {max}.",
+        "keepFirst": "Manter as primeiras {max}",
+        "notShown": "{count, plural, one {# fora da tela} other {# fora da tela}}",
+        "notReopenable": "Somente candidaturas reprovadas ou retiradas podem ser reativadas."
+      },
       "CandidateCard": {
         "fitStrong": "Alta aderência",
         "fitGood": "Boa aderência",
@@ -8367,6 +8388,7 @@
         "saveProfile": "Salvar perfil"
       },
       "portalSecurityCard": {
+        "continueToPage": "Continuar para a página que você estava abrindo",
         "title": "Entrada e segurança",
         "setPasswordNudge": "Defina uma senha para voltar sem precisar de um código de acesso.",
         "passwordsMismatch": "As senhas não coincidem.",
@@ -13829,7 +13851,8 @@
       "interviewActions": {
         "invalid": "Esta solicitação não é válida.",
         "sessionExpired": "Sua sessão expirou. Entre novamente.",
-        "notAvailable": "Esta entrevista não pode mais ser alterada."
+        "notAvailable": "Esta entrevista não pode mais ser alterada.",
+        "changed": "Esta entrevista mudou desde que você abriu a página. Confira os dados atuais e responda novamente se precisar."
       }
     },
     "applications": {
@@ -14146,6 +14169,8 @@
         "invalidApplicationMove": "Essa solicitação de movimentação não é válida.",
         "unableToMoveApplications": "Não foi possível mover as candidaturas. Tente de novo.",
         "invalidApplicationStatus": "Essa mudança de status não é válida.",
+        "tooManyApplications": "Selecione no máximo {max} candidaturas por vez.",
+        "tooManyOwnerApplications": "Atribua um responsável a no máximo {max} candidaturas por vez.",
         "applicationsNotFound": "Uma ou mais candidaturas não foram encontradas.",
         "invalidRejectionDetails": "Os detalhes da recusa não são válidos.",
         "chooseRejectionReason": "Escolha um motivo de recusa.",

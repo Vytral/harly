@@ -931,7 +931,12 @@
       "documentsBody": "{orgName} benötigt einige Dateien für {jobTitle}. Lade sie hoch, um fortzufahren.",
       "uploadDocuments": "Dokumente hochladen",
       "reviewOfferTitle": "Prüfe dein Angebot: {title}",
-      "offerReviewBody": "{orgName} hat dir ein Angebot für {jobTitle} gesendet. Lies die Bedingungen und teile dem Team deine Entscheidung mit."
+      "offerReviewBody": "{orgName} hat dir ein Angebot für {jobTitle} gesendet. Lies die Bedingungen und teile dem Team deine Entscheidung mit.",
+      "signDocumentsTitle": "{count, plural, one {# Dokument zu unterschreiben} other {# Dokumente zu unterschreiben}}",
+      "signDocumentsBody": "{orgName} benötigt deine Unterschrift für {jobTitle}. Lies die Dokumente und unterschreibe sie.",
+      "signDocuments": "Prüfen und unterschreiben",
+      "alsoWaiting": "Außerdem offen",
+      "dueBy": "Fällig am {date}"
     },
     "nav": {
       "home": "Startseite",
@@ -2568,6 +2573,8 @@
       "availabilityConflicts": "Diese Zeit überschneidet sich mit {conflicts}.{calendarNote}",
       "calendarUnavailable": "Google Kalender konnte nicht geprüft werden.",
       "calendarCouldNotCheck": "Die Verfügbarkeit in Google Kalender konnte für diese Zeit nicht geprüft werden.",
+      "availabilityNotChecked": "Die Verfügbarkeit konnte nicht geprüft werden. Du kannst trotzdem speichern, aber der Termin ist möglicherweise schon belegt.",
+      "candidateConflicts": "Für diese Zeit {count, plural, one {ist bereits # Interview} other {sind bereits # Interviews}} mit dieser Person geplant.",
       "pickDateTime": "Wähle Datum und Uhrzeit.",
       "updateError": "Konnte nicht aktualisiert werden.",
       "updated": "Vorstellungsgespräch aktualisiert",
@@ -2944,6 +2951,7 @@
         "activityApplied": "Bewerbung eingereicht",
         "activityInterviewCompleted": "{title} abgeschlossen",
         "activityInterviewScheduled": "{title} geplant",
+        "activityInterviewCanceled": "{title} abgesagt",
         "activityOffer": "Angebot erhalten!",
         "activityRejected": "Bewerbung nicht berücksichtigt",
         "stepOf": "Schritt {step} von {total}",
@@ -2951,6 +2959,7 @@
         "noUpcoming": "Noch nichts geplant. Sobald {company} ein Vorstellungsgespräch bucht, erscheint es hier, mit einem Link zum Beitreten und einer Kalendereinladung mit einem Klick.",
         "noInterviews": "Für diese Bewerbung gibt es keine Vorstellungsgespräche.",
         "earlier": "Früher",
+        "earlierAndCanceled": "Frühere und abgesagte",
         "detailsHeading": "Details",
         "applied": "Beworben",
         "lastUpdate": "Letzte Aktualisierung",
@@ -4951,6 +4960,7 @@
         "candidateMessagePlaceholder": "Was vorzubereiten ist, wen er treffen wird…",
         "candidateMessageHint": "Wird in der Einladung und im Kalendereintrag angezeigt.",
         "notesHint": "Nur dein Team sieht diese. Sie werden nie an den Kandidaten gesendet.",
+        "availabilityNotChecked": "Die Verfügbarkeit konnte nicht geprüft werden. Du kannst trotzdem planen, aber der Termin ist möglicherweise schon belegt.",
         "conflictCandidate": "Der Kandidat hat zu dieser Zeit bereits {count, plural, one {# Interview} other {# Interviews}}.",
         "sectionWhen": "Wann",
         "sectionPeople": "Interviewer:innen",
@@ -5194,6 +5204,9 @@
       },
       "importCandidatesDrawer": {
         "partialImportProgress": "Diese Übersicht zeigt den bestätigten Fortschritt der abgeschlossenen Stapel. Der unterbrochene Stapel ist möglicherweise nicht vollständig erfasst.",
+        "importIncomplete": "Import unvollständig.",
+        "notProcessed": "{count, plural, one {# Kandidat wurde} other {# Kandidaten wurden}} nicht verarbeitet. Starte denselben Import erneut, um ihn abzuschließen; bereits gespeicherte Kandidaten werden nicht doppelt angelegt.",
+        "importInterrupted": "Der Import wurde unterbrochen, das Ergebnis ist unbekannt. Prüfe die Pipeline und starte ihn erneut.",
         "importCandidates": "Kandidaten importieren",
         "description": "Übernimm Kandidaten aus einer CSV-Datei oder einem anderen ATS in eine Stelle.",
         "noJobs": "Lege eine Stelle an, bevor du Kandidaten importierst. Jede importierte Zeile wird der Pipeline einer Stelle hinzugefügt.",
@@ -7873,6 +7886,14 @@
       }
     },
     "pipeline": {
+      "bulkSelection": {
+        "overLimit": "Höchstens {max} Bewerbungen auf einmal; {count} sind ausgewählt.",
+        "limitNotice": "{count} Bewerbungen sind ausgewählt. Verschieben, Einstellen, Ablehnen und Reaktivieren geht mit höchstens {max} auf einmal.",
+        "ownerLimitNotice": "Eine verantwortliche Person kannst du höchstens {max} Bewerbungen zuweisen.",
+        "keepFirst": "Nur die ersten {max} auswählen",
+        "notShown": "{count, plural, one {# nicht sichtbar} other {# nicht sichtbar}}",
+        "notReopenable": "Nur abgelehnte oder zurückgezogene Bewerbungen können reaktiviert werden."
+      },
       "CandidateCard": {
         "fitStrong": "Starke Übereinstimmung",
         "fitGood": "Gute Übereinstimmung",
@@ -8367,6 +8388,7 @@
         "saveProfile": "Profil speichern"
       },
       "portalSecurityCard": {
+        "continueToPage": "Weiter zur Seite, die du öffnen wolltest",
         "title": "Anmeldung und Sicherheit",
         "setPasswordNudge": "Lege ein Passwort fest, damit du ohne Zugangscode zurückkommen kannst.",
         "passwordsMismatch": "Die Passwörter stimmen nicht überein.",
@@ -13829,7 +13851,8 @@
       "interviewActions": {
         "invalid": "Diese Anfrage ist ungültig.",
         "sessionExpired": "Deine Sitzung ist abgelaufen. Melde dich erneut an.",
-        "notAvailable": "Dieses Interview kann nicht mehr geändert werden."
+        "notAvailable": "Dieses Interview kann nicht mehr geändert werden.",
+        "changed": "Dieses Interview hat sich geändert, seit du die Seite geöffnet hast. Prüfe die aktuellen Angaben und antworte bei Bedarf erneut."
       }
     },
     "applications": {
@@ -14146,6 +14169,8 @@
         "invalidApplicationMove": "Diese Verschiebung ist ungültig.",
         "unableToMoveApplications": "Die Bewerbungen konnten nicht verschoben werden. Versuche es erneut.",
         "invalidApplicationStatus": "Diese Statusänderung ist ungültig.",
+        "tooManyApplications": "Wähle höchstens {max} Bewerbungen auf einmal aus.",
+        "tooManyOwnerApplications": "Weise höchstens {max} Bewerbungen auf einmal eine verantwortliche Person zu.",
         "applicationsNotFound": "Mindestens eine Bewerbung konnte nicht gefunden werden.",
         "invalidRejectionDetails": "Die Angaben zur Absage sind ungültig.",
         "chooseRejectionReason": "Wähle einen Absagegrund.",

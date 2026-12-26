@@ -931,7 +931,12 @@
       "documentsBody": "{orgName} heeft enkele bestanden nodig voor {jobTitle}. Upload ze om verder te gaan.",
       "uploadDocuments": "Documenten uploaden",
       "reviewOfferTitle": "Bekijk je aanbod: {title}",
-      "offerReviewBody": "{orgName} heeft je een aanbod gestuurd voor {jobTitle}. Lees de voorwaarden en laat het team weten wat je besluit."
+      "offerReviewBody": "{orgName} heeft je een aanbod gestuurd voor {jobTitle}. Lees de voorwaarden en laat het team weten wat je besluit.",
+      "signDocumentsTitle": "{count, plural, one {# document om te ondertekenen} other {# documenten om te ondertekenen}}",
+      "signDocumentsBody": "{orgName} heeft je handtekening nodig voor {jobTitle}. Lees de documenten en onderteken ze.",
+      "signDocuments": "Bekijken en ondertekenen",
+      "alsoWaiting": "Ook nog te doen",
+      "dueBy": "Uiterlijk {date}"
     },
     "nav": {
       "home": "Home",
@@ -2568,6 +2573,8 @@
       "availabilityConflicts": "Dit tijdstip botst met {conflicts}.{calendarNote}",
       "calendarUnavailable": "Google Agenda kon niet worden gecontroleerd.",
       "calendarCouldNotCheck": "De beschikbaarheid in Google Agenda kon voor dit tijdstip niet worden gecontroleerd.",
+      "availabilityNotChecked": "De beschikbaarheid kon niet worden gecontroleerd. Je kunt toch opslaan, maar dit tijdstip kan al bezet zijn.",
+      "candidateConflicts": "De kandidaat heeft op dit tijdstip al {count, plural, one {# gesprek} other {# gesprekken}}.",
       "pickDateTime": "Kies een datum en tijd.",
       "updateError": "Kon niet worden bijgewerkt.",
       "updated": "Gesprek bijgewerkt",
@@ -2944,6 +2951,7 @@
         "activityApplied": "Sollicitatie verstuurd",
         "activityInterviewCompleted": "{title} afgerond",
         "activityInterviewScheduled": "{title} ingepland",
+        "activityInterviewCanceled": "{title} geannuleerd",
         "activityOffer": "Aanbod ontvangen!",
         "activityRejected": "Sollicitatie niet doorgegaan",
         "stepOf": "Stap {step} van {total}",
@@ -2951,6 +2959,7 @@
         "noUpcoming": "Er is nog niets ingepland. Zodra {company} een gesprek inplant, verschijnt het hier, met een link om mee te doen en een agenda-uitnodiging met één klik.",
         "noInterviews": "Geen gesprekken voor deze sollicitatie.",
         "earlier": "Eerder",
+        "earlierAndCanceled": "Eerder en geannuleerd",
         "detailsHeading": "Details",
         "applied": "Gesolliciteerd",
         "lastUpdate": "Laatste update",
@@ -4951,6 +4960,7 @@
         "candidateMessagePlaceholder": "Waar moet de kandidaat zich op voorbereiden, wie ontmoet die…",
         "candidateMessageHint": "Wordt getoond in de uitnodiging en de agenda-afspraak.",
         "notesHint": "Alleen je team ziet deze. Ze worden nooit naar de kandidaat gestuurd.",
+        "availabilityNotChecked": "De beschikbaarheid kon niet worden gecontroleerd. Je kunt toch inplannen, maar dit tijdstip kan al bezet zijn.",
         "conflictCandidate": "De kandidaat heeft op dit tijdstip al {count, plural, one {# gesprek} other {# gesprekken}}.",
         "sectionWhen": "Wanneer",
         "sectionPeople": "Interviewers",
@@ -5194,6 +5204,9 @@
       },
       "importCandidatesDrawer": {
         "partialImportProgress": "Dit overzicht toont de bevestigde voortgang van voltooide batches. De onderbroken batch is mogelijk niet volledig opgenomen.",
+        "importIncomplete": "Import onvolledig.",
+        "notProcessed": "{count, plural, one {# kandidaat is} other {# kandidaten zijn}} niet verwerkt. Voer dezelfde import opnieuw uit om af te ronden; al opgeslagen kandidaten worden niet dubbel toegevoegd.",
+        "importInterrupted": "De import is onderbroken en het resultaat is onbekend. Controleer de pipeline en voer de import opnieuw uit.",
         "importCandidates": "Kandidaten importeren",
         "description": "Breng kandidaten via een CSV-bestand of een ander ATS-systeem in een vacature.",
         "noJobs": "Maak eerst een vacature aan voordat je kandidaten importeert. Elke geïmporteerde rij wordt aan de pipeline van een vacature toegevoegd.",
@@ -7873,6 +7886,14 @@
       }
     },
     "pipeline": {
+      "bulkSelection": {
+        "overLimit": "Maximaal {max} sollicitaties tegelijk; er zijn er {count} geselecteerd.",
+        "limitNotice": "Er zijn {count} sollicitaties geselecteerd. Verplaatsen, aannemen, afwijzen en heractiveren kan met maximaal {max} tegelijk.",
+        "ownerLimitNotice": "Een eigenaar toewijzen kan bij maximaal {max}.",
+        "keepFirst": "Alleen de eerste {max} houden",
+        "notShown": "{count, plural, one {# niet zichtbaar} other {# niet zichtbaar}}",
+        "notReopenable": "Alleen afgewezen of ingetrokken sollicitaties kunnen worden geheractiveerd."
+      },
       "CandidateCard": {
         "fitStrong": "Sterke match",
         "fitGood": "Goede match",
@@ -8367,6 +8388,7 @@
         "saveProfile": "Profiel opslaan"
       },
       "portalSecurityCard": {
+        "continueToPage": "Verder naar de pagina die je wilde openen",
         "title": "Inloggen en beveiliging",
         "setPasswordNudge": "Stel een wachtwoord in, zodat je later terug kunt komen zonder toegangscode.",
         "passwordsMismatch": "De wachtwoorden komen niet overeen.",
@@ -13829,7 +13851,8 @@
       "interviewActions": {
         "invalid": "Dit verzoek is niet geldig.",
         "sessionExpired": "Je sessie is verlopen. Log opnieuw in.",
-        "notAvailable": "Dit gesprek kan niet meer worden gewijzigd."
+        "notAvailable": "Dit gesprek kan niet meer worden gewijzigd.",
+        "changed": "Dit gesprek is gewijzigd sinds je de pagina opende. Bekijk de huidige gegevens en reageer zo nodig opnieuw."
       }
     },
     "applications": {
@@ -14146,6 +14169,8 @@
         "invalidApplicationMove": "Dit verplaatsingsverzoek is niet geldig.",
         "unableToMoveApplications": "De sollicitaties konden niet worden verplaatst. Probeer het opnieuw.",
         "invalidApplicationStatus": "Deze statuswijziging is niet geldig.",
+        "tooManyApplications": "Selecteer maximaal {max} sollicitaties tegelijk.",
+        "tooManyOwnerApplications": "Wijs een eigenaar toe aan maximaal {max} sollicitaties tegelijk.",
         "applicationsNotFound": "Een of meer sollicitaties konden niet worden gevonden.",
         "invalidRejectionDetails": "De details van de afwijzing zijn niet geldig.",
         "chooseRejectionReason": "Kies een afwijsreden.",

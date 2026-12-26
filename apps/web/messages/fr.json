@@ -931,7 +931,12 @@
       "documentsBody": "{orgName} a besoin de quelques fichiers pour {jobTitle}. Transmettez-les pour continuer.",
       "uploadDocuments": "Transmettre les documents",
       "reviewOfferTitle": "Consultez votre offre : {title}",
-      "offerReviewBody": "{orgName} vous a envoyé une offre pour {jobTitle}. Lisez les conditions et faites part de votre décision à l’équipe."
+      "offerReviewBody": "{orgName} vous a envoyé une offre pour {jobTitle}. Lisez les conditions et faites part de votre décision à l’équipe.",
+      "signDocumentsTitle": "{count, plural, one {# document à signer} other {# documents à signer}}",
+      "signDocumentsBody": "{orgName} a besoin de votre signature pour {jobTitle}. Lisez les documents et signez-les.",
+      "signDocuments": "Consulter et signer",
+      "alsoWaiting": "Également en attente",
+      "dueBy": "À faire avant le {date}"
     },
     "nav": {
       "home": "Accueil",
@@ -2568,6 +2573,8 @@
       "availabilityConflicts": "Ce créneau est en conflit avec {conflicts}.{calendarNote}",
       "calendarUnavailable": "Impossible de vérifier Google Agenda.",
       "calendarCouldNotCheck": "Impossible de vérifier la disponibilité dans Google Agenda pour ce créneau.",
+      "availabilityNotChecked": "Impossible de vérifier la disponibilité. Vous pouvez quand même enregistrer, mais ce créneau est peut-être déjà pris.",
+      "candidateConflicts": "Le candidat a déjà {count, plural, one {# entretien} other {# entretiens}} à cette heure.",
       "pickDateTime": "Choisissez une date et une heure.",
       "updateError": "Impossible de mettre à jour.",
       "updated": "Entretien mis à jour",
@@ -2944,6 +2951,7 @@
         "activityApplied": "Candidature envoyée",
         "activityInterviewCompleted": "{title} terminé",
         "activityInterviewScheduled": "{title} planifié",
+        "activityInterviewCanceled": "{title} : annulé",
         "activityOffer": "Offre reçue !",
         "activityRejected": "Candidature non retenue",
         "stepOf": "Étape {step} sur {total}",
@@ -2951,6 +2959,7 @@
         "noUpcoming": "Rien n’est encore planifié. Lorsque {company} organisera un entretien, il apparaîtra ici, avec un lien pour le rejoindre et une invitation d’agenda en un clic.",
         "noInterviews": "Aucun entretien pour cette candidature.",
         "earlier": "Plus tôt",
+        "earlierAndCanceled": "Passés et annulés",
         "detailsHeading": "Détails",
         "applied": "Date de candidature",
         "lastUpdate": "Dernière mise à jour",
@@ -4951,6 +4960,7 @@
         "candidateMessagePlaceholder": "Ce qu’il faut préparer, qui il rencontrera…",
         "candidateMessageHint": "Affiché dans l’invitation et dans l’événement du calendrier.",
         "notesHint": "Seule votre équipe les voit. Elles ne sont jamais envoyées au candidat.",
+        "availabilityNotChecked": "Impossible de vérifier la disponibilité. Vous pouvez quand même planifier, mais ce créneau est peut-être déjà pris.",
         "conflictCandidate": "Le candidat a déjà {count, plural, one {# entretien} other {# entretiens}} à ce moment.",
         "sectionWhen": "Quand",
         "sectionPeople": "Intervieweurs",
@@ -5194,6 +5204,9 @@
       },
       "importCandidatesDrawer": {
         "partialImportProgress": "Ce récapitulatif indique la progression confirmée des lots terminés. Le lot interrompu peut ne pas y figurer entièrement.",
+        "importIncomplete": "Importation incomplète.",
+        "notProcessed": "{count, plural, one {# candidat n’a pas été traité} other {# candidats n’ont pas été traités}}. Relancez la même importation pour terminer ; les candidats déjà enregistrés ne seront pas dupliqués.",
+        "importInterrupted": "L’importation a été interrompue et son résultat est inconnu. Vérifiez le pipeline, puis relancez-la.",
         "importCandidates": "Importer des candidats",
         "description": "Ajoutez des candidats à un poste depuis un fichier CSV ou depuis un autre ATS.",
         "noJobs": "Créez un poste avant d’importer des candidats. Chaque ligne importée est ajoutée au processus de sélection d’un poste.",
@@ -7873,6 +7886,14 @@
       }
     },
     "pipeline": {
+      "bulkSelection": {
+        "overLimit": "Jusqu’à {max} candidatures à la fois ; {count} sont sélectionnées.",
+        "limitNotice": "{count} candidatures sont sélectionnées. Déplacer, embaucher, refuser et réactiver acceptent jusqu’à {max} candidatures à la fois.",
+        "ownerLimitNotice": "L’attribution d’un responsable accepte jusqu’à {max} candidatures.",
+        "keepFirst": "Garder les {max} premières",
+        "notShown": "{count, plural, one {# non affichée} other {# non affichées}}",
+        "notReopenable": "Seules les candidatures refusées ou retirées peuvent être réactivées."
+      },
       "CandidateCard": {
         "fitStrong": "Très adapté",
         "fitGood": "Bien adapté",
@@ -8367,6 +8388,7 @@
         "saveProfile": "Enregistrer le profil"
       },
       "portalSecurityCard": {
+        "continueToPage": "Continuer vers la page que vous ouvriez",
         "title": "Connexion et sécurité",
         "setPasswordNudge": "Définissez un mot de passe pour revenir sans code d’accès.",
         "passwordsMismatch": "Les mots de passe ne correspondent pas.",
@@ -13829,7 +13851,8 @@
       "interviewActions": {
         "invalid": "Cette demande n’est pas valide.",
         "sessionExpired": "Votre session a expiré. Reconnectez-vous.",
-        "notAvailable": "Cet entretien ne peut plus être modifié."
+        "notAvailable": "Cet entretien ne peut plus être modifié.",
+        "changed": "Cet entretien a changé depuis que vous avez ouvert la page. Vérifiez les informations actuelles et répondez à nouveau si nécessaire."
       }
     },
     "applications": {
@@ -14146,6 +14169,8 @@
         "invalidApplicationMove": "Cette demande de déplacement n’est pas valide.",
         "unableToMoveApplications": "Impossible de déplacer les candidatures. Réessayez.",
         "invalidApplicationStatus": "Ce changement de statut n’est pas valide.",
+        "tooManyApplications": "Sélectionnez au maximum {max} candidatures à la fois.",
+        "tooManyOwnerApplications": "Attribuez un responsable à {max} candidatures au maximum à la fois.",
         "applicationsNotFound": "Une ou plusieurs candidatures sont introuvables.",
         "invalidRejectionDetails": "Les détails du refus ne sont pas valides.",
         "chooseRejectionReason": "Choisissez un motif de refus.",
