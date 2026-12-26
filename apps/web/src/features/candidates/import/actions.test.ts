@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // unit tests.
 
 const mocks = vi.hoisted(() => {
-  const selectQueue: unknown[][] = [];
+  const selectQueue: (unknown[] | Error)[] = [];
   const transactionImpl = vi.fn();
   return {
     selectQueue,
@@ -19,6 +19,10 @@ const mocks = vi.hoisted(() => {
     createApplicationInTx: vi.fn(),
     runEffects: vi.fn(async () => undefined),
     fetchGreenhouseCandidateImportRows: vi.fn(),
+    fetchWorkableCandidateImportRows: vi.fn(),
+    fetchAshbyCandidateImportRows: vi.fn(),
+    fetchLeverCandidateImportRows: vi.fn(),
+    fetchJoinCandidateImportRows: vi.fn(),
   };
 });
 
@@ -28,8 +32,13 @@ vi.mock("@harly/db", async () => {
   // same queue so the order in importCandidatesAction is preserved.
   const makeQuery = () => {
     const q: Record<string, unknown> = {};
-    q.then = (resolve: (v: unknown) => void) =>
-      Promise.resolve(mocks.selectQueue.shift() ?? []).then(resolve);
+    q.then = (resolve: (v: unknown) => void, reject: (e: unknown) => void) => {
+      const next = mocks.selectQueue.shift() ?? [];
+      // A queued Error stands for a query that fails.
+      return next instanceof Error
+        ? Promise.reject(next).then(resolve, reject)
+        : Promise.resolve(next).then(resolve);
+    };
     q.from = () => q;
     q.where = () => q;
     q.orderBy = () => q;
@@ -83,7 +92,34 @@ vi.mock("./greenhouse", async (importOriginal) => ({
   fetchGreenhouseCandidateImportRows: mocks.fetchGreenhouseCandidateImportRows,
 }));
 
-import { importCandidatesAction, importGreenhouseCandidatesAction } from "./actions";
+vi.mock("./workable", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./workable")>()),
+  fetchWorkableCandidateImportRows: mocks.fetchWorkableCandidateImportRows,
+}));
+
+vi.mock("./ashby", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./ashby")>()),
+  fetchAshbyCandidateImportRows: mocks.fetchAshbyCandidateImportRows,
+}));
+
+vi.mock("./lever", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./lever")>()),
+  fetchLeverCandidateImportRows: mocks.fetchLeverCandidateImportRows,
+}));
+
+vi.mock("./join", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./join")>()),
+  fetchJoinCandidateImportRows: mocks.fetchJoinCandidateImportRows,
+}));
+
+import {
+  importAshbyCandidatesAction,
+  importCandidatesAction,
+  importGreenhouseCandidatesAction,
+  importJoinCandidatesAction,
+  importLeverCandidatesAction,
+  importWorkableCandidatesAction,
+} from "./actions";
 
 vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
 
@@ -207,6 +243,65 @@ describe("importCandidatesAction", () => {
     expect(result.success).toBe(false);
     expect(result).not.toHaveProperty("partial");
     expect(mocks.createApplicationInTx).not.toHaveBeenCalled();
+  });
+
+  const PROVIDERS = [
+    ["Greenhouse", mocks.fetchGreenhouseCandidateImportRows, () =>
+      importGreenhouseCandidatesAction({ jobId: JOB_ID, apiKey: "test-key" })],
+    ["Workable", mocks.fetchWorkableCandidateImportRows, () =>
+      importWorkableCandidatesAction({ jobId: JOB_ID, subdomain: "acme", apiToken: "test-key" })],
+    ["Ashby", mocks.fetchAshbyCandidateImportRows, () =>
+      importAshbyCandidatesAction({ jobId: JOB_ID, apiKey: "test-key" })],
+    ["Lever", mocks.fetchLeverCandidateImportRows, () =>
+      importLeverCandidatesAction({ jobId: JOB_ID, apiKey: "test-key" })],
+    ["JOIN", mocks.fetchJoinCandidateImportRows, () =>
+      importJoinCandidatesAction({ jobId: JOB_ID, apiToken: "test-key" })],
+  ] as const;
+
+  /** 501 rows; the first batch saves 498, finds 1 already there and 1 bad row. */
+  function queueFirstBatch(fetchRows: (typeof PROVIDERS)[number][1]) {
+    const rows = Array.from({ length: 501 }, (_, index) =>
+      row({ email: index === 0 ? "invalid" : `ada-${index}@example.com` }, index + 2),
+    );
+    fetchRows.mockResolvedValueOnce({ rows, skipped: 2 });
+    mocks.createApplicationInTx.mockResolvedValueOnce({ ok: false, code: "alreadyApplied" });
+    mocks.selectQueue.push(
+      ...Array.from({ length: 499 }, (_, index) => [{ id: `cand-${index}`, deletedAt: null }]),
+    );
+  }
+
+  const PARTIAL = {
+    success: false,
+    partial: {
+      imported: 498,
+      alreadyInPipeline: 1,
+      notProcessed: 1,
+      skipped: 2,
+      errors: [expect.objectContaining({ row: 2 })],
+    },
+  };
+
+  it.each(PROVIDERS)("keeps %s totals when a later batch returns a failure", async (_name, fetchRows, run) => {
+    queueFirstBatch(fetchRows);
+    mocks.selectQueue.push([]); // second batch: the job is gone
+
+    await expect(run()).resolves.toMatchObject(PARTIAL);
+  });
+
+  it.each(PROVIDERS)("keeps %s totals when a later batch throws", async (_name, fetchRows, run) => {
+    queueFirstBatch(fetchRows);
+    mocks.selectQueue.push(new Error("connection lost"));
+
+    await expect(run()).resolves.toMatchObject(PARTIAL);
+  });
+
+  it("still counts saved rows when their follow-up delivery fails", async () => {
+    mocks.selectQueue.push([]);
+    mocks.runEffects.mockRejectedValueOnce(new Error("event bus down"));
+
+    await expect(
+      importCandidatesAction({ jobId: JOB_ID, rows: [row()] }),
+    ).resolves.toMatchObject({ success: true, imported: 1 });
   });
 
   it("imports a new candidate through the shared service and delivers its effects", async () => {
