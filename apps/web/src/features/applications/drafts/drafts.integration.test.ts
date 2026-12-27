@@ -23,7 +23,7 @@ import {
 import { storage } from "@/lib/storage";
 import { createPipelineFixture, runPipelineIntegration, type PipelineFixture } from "@/test-support/pipeline-fixture";
 
-import { describeForm, type DraftContent } from "./content";
+import type { DraftContent } from "./content";
 
 const state = vi.hoisted(() => ({
   cookies: new Map<string, string>(),

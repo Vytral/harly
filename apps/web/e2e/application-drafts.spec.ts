@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { simpleParser } from "mailparser";
 
-import { createDatabaseClient, workspaceSettings } from "@harly/db";
+import { candidateFiles, candidates, createDatabaseClient, workspaceSettings } from "@harly/db";
 
 import { E2E_DATABASE_URL, E2E_SMTP_CAPTURE, FIXTURE } from "./constants";
 import { setFixtureApplicationConfig } from "./db";
@@ -28,6 +28,20 @@ async function setCareerLanguage(language: string) {
       .update(workspaceSettings)
       .set({ careerPageConfig: { ...(row?.config as object), language } })
       .where(where);
+  } finally {
+    await sql.end({ timeout: 1 });
+  }
+}
+
+async function submittedResumeSize(email: string) {
+  const { db, sql } = createDatabaseClient(E2E_DATABASE_URL);
+  try {
+    const [row] = await db
+      .select({ size: candidateFiles.fileSize })
+      .from(candidateFiles)
+      .innerJoin(candidates, eq(candidates.id, candidateFiles.candidateId))
+      .where(eq(candidates.email, email));
+    return row?.size;
   } finally {
     await sql.end({ timeout: 1 });
   }
@@ -125,6 +139,15 @@ test("an application on a phone survives a reload, a lost connection and another
     await expect(field(other, "firstName")).toHaveValue("Robin");
     await other.close();
 
+    // Ten megabytes from a phone.
+    await page.locator("#resumeFile").setInputFiles({
+      name: "large.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(10 * 1024 * 1024 - 9)]),
+    });
+    await expect(page.getByText(/large\.pdf/).first()).toBeVisible();
+    await expect(page.getByText(/Resume attached/)).toBeVisible({ timeout: 60_000 });
+
     // Continue later, on another device.
     await page.getByRole("button", { name: "Email me a link" }).click();
     await expect(page.getByText(/a link is on its way/)).toBeVisible({ timeout: 30_000 });
@@ -142,18 +165,10 @@ test("an application on a phone survives a reload, a lost connection and another
     await expect(field(second, "coverLetter")).toHaveValue("Written without a connection.", { timeout: 60_000 });
     await expect(field(second, "email")).toHaveValue(email);
     await expect(second.getByText(/This is the draft you saved/)).toBeVisible();
+    await expect(second.getByText(/large\.pdf/).first()).toBeVisible();
     expect(second.url()).not.toContain("draft=");
     await narrow(second);
     await shot(second, "08-restored-390-dark");
-
-    // Ten megabytes from a phone.
-    await second.locator("#resumeFile").setInputFiles({
-      name: "large.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(10 * 1024 * 1024 - 9)]),
-    });
-    await expect(second.getByText(/large\.pdf/).first()).toBeVisible();
-    await expect(second.getByText(/Resume attached/)).toBeVisible({ timeout: 60_000 });
 
     // German, informal and long: the career site's language decides.
     await setCareerLanguage("de");
@@ -172,6 +187,8 @@ test("an application on a phone survives a reload, a lost connection and another
     await second.getByRole("button", { name: /submit application/i }).last().click();
     await expect(second.getByText(/application received/i).last()).toBeVisible({ timeout: 60_000 });
     expect(await second.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("harly:apply-draft")))).toEqual([]);
+    // The application carries the file that came back with the draft.
+    expect(await submittedResumeSize(email)).toBe(10 * 1024 * 1024);
     await second.reload();
     await expect(field(second, "email")).toHaveValue("");
     await phone.close();

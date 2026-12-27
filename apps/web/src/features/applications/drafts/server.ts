@@ -15,7 +15,6 @@ import {
 
 import { verifyResumeUpload } from "@/features/applications/resume-upload";
 import { emailBinding } from "@/features/candidate-links/service";
-import { findReferencedUploadTokens, uploadTokenFromKey } from "@/features/candidates/orphan-uploads";
 import { createLogger } from "@/lib/logger";
 import { storage } from "@/lib/storage";
 import { isWorkspaceStorageKey } from "@/lib/storage-validation";
@@ -75,6 +74,12 @@ export async function findDraft(
  * profile or another draft uses stays.
  */
 export async function releaseDraftFiles(keys: (string | null)[]): Promise<number> {
+  if (!keys.some(Boolean)) return 0;
+  // Loaded when needed: the email registry imports this module, and the sweep
+  // opens its logger as soon as it is imported.
+  const { findReferencedUploadTokens, uploadTokenFromKey } = await import(
+    "@/features/candidates/orphan-uploads"
+  );
   const candidates = keys.flatMap((key) => {
     const token = key ? uploadTokenFromKey(key) : null;
     return key && token ? [{ key, token }] : [];

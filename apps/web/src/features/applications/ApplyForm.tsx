@@ -45,6 +45,7 @@ import { ResumeReview, type AcceptedResume } from "@/features/applications/Resum
 import {
   hasSomethingToReview,
   reviewResume,
+  stillEmpty,
   type ResumeReviewData,
 } from "@/features/applications/resume-review";
 import { useTranslations } from "next-intl";
@@ -1833,7 +1834,7 @@ export function ApplyForm({
       </p>
       {review ? (
         <ResumeReview
-          review={review}
+          review={stillEmpty(review, fields)}
           label={issueLabel}
           onAccept={acceptResume}
           onDiscard={() => {

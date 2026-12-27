@@ -39,5 +39,20 @@ export function reviewResume(
   };
 }
 
+/** The review as of now: a field typed into since the file was read is no longer proposed. */
+export function stillEmpty(
+  review: ResumeReviewData,
+  current: Record<DraftTextField, string>,
+): ResumeReviewData {
+  const typed = review.proposals.filter((p) => current[p.field].trim()).map((p) => p.field);
+  return typed.length === 0
+    ? review
+    : {
+        ...review,
+        proposals: review.proposals.filter((p) => !typed.includes(p.field)),
+        kept: [...review.kept, ...typed],
+      };
+}
+
 export const hasSomethingToReview = (review: ResumeReviewData) =>
   review.proposals.length > 0 || review.skills.length > 0 || review.experienceYears !== undefined;
