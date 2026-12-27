@@ -8,6 +8,8 @@ vi.mock("@/features/portal/withdraw", () => ({ candidateWithdrawalEnabled: async
 vi.mock("@/features/portal/messages", () => ({ listPortalMessages: async () => null }));
 vi.mock("@/features/portal/PortalMessages", () => ({ PortalMessages: () => null }));
 vi.mock("@/features/portal/PortalWithdraw", () => ({ PortalWithdraw: () => null }));
+vi.mock("@/features/scheduling/portal", () => ({ listPortalBookings: async () => [], loadPortalInvitation: vi.fn() }));
+vi.mock("@/features/portal/PortalSelfScheduling", () => ({ PortalInvitationCard: () => null }));
 vi.mock("@/features/documents/requests-data", () => ({ listDocumentRequestsForPortal }));
 vi.mock("@/lib/esign/offer-signature-state", () => ({ hasRecordedSignature }));
 vi.mock("@/features/portal/expectations-data", () => ({ loadCandidateExpectations: async () => new Map() }));
@@ -45,6 +47,7 @@ const context = (overrides: Partial<PortalApplicationContext> = {}): PortalAppli
   application: record as CandidateVisible<PortalApplicationRecord>,
   session: { workspaceId: "w", candidateId: "c" },
   status: "active",
+  statusChangedAt: record.appliedAt,
   progress: { headline: "Headline", body: "Body", steps: [], currentIndex: 0, label: "Label", tone: "neutral" } as unknown as PortalApplicationContext["progress"],
   offer: undefined as unknown as PortalApplicationContext["offer"],
   interviews: [],

@@ -172,6 +172,10 @@ export async function replaceInterviewToZoom(params: {
     return { ok: false, reason: "inactive" };
   }
 
+  const marker = zoomSyncMarker(
+    params.interviewId,
+    `replace:${params.start.getTime()}:${params.durationMins}`,
+  );
   let replacement: Awaited<ReturnType<typeof createMeeting>>;
   try {
     replacement = await createMeeting(params.workspaceId, {
@@ -179,10 +183,7 @@ export async function replaceInterviewToZoom(params: {
       tracking_fields: [
         {
           field: HARLY_TRACKING_FIELD,
-          value: zoomSyncMarker(
-            params.interviewId,
-            `replace:${params.start.getTime()}:${params.durationMins}`,
-          ),
+          value: marker,
           visible: false,
         },
       ],
@@ -192,7 +193,20 @@ export async function replaceInterviewToZoom(params: {
     });
   } catch (error) {
     console.error("[zoom] Failed to create replacement meeting", safeErrorFields(error));
-    return { ok: false, reason: "create_failed" };
+    // Zoom may have made it before the answer was lost: use that one, or a
+    // retry would leave it behind and make another.
+    const recovered = await findMeetingByTrackingField(
+      params.workspaceId,
+      HARLY_TRACKING_FIELD,
+      marker,
+    ).catch((lookupError) => {
+      console.error("[zoom] Failed to reconcile ambiguous meeting replacement", safeErrorFields(lookupError));
+      return null;
+    });
+    if (!recovered || String(recovered.id) === params.previousMeetingId) {
+      return { ok: false, reason: "create_failed" };
+    }
+    replacement = recovered;
   }
 
   const replacementId = String(replacement.id);

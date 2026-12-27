@@ -2,9 +2,12 @@ import "server-only";
 
 import { inflateRawSync } from "node:zlib";
 
-import sharp from "sharp";
-
+import { resumePhotosSupported } from "@/lib/resume/photo-support";
 import { assertSafeZip } from "@/lib/resume/zip-guard";
+
+// Loaded on first use, never at the top: where its native library is missing, a
+// top-level import fails every server action that reaches this module.
+let sharp: typeof import("sharp").default;
 
 /**
  * Finds the portrait embedded in a resume (PDF or DOCX) so it can be used as
@@ -401,8 +404,9 @@ export async function extractResumePhoto(input: {
   mimeType?: string | null;
 }): Promise<ResumePhoto | null> {
   const kind = resolveKind(input.buffer, input.mimeType);
-  if (!kind) return null;
+  if (!kind || !resumePhotosSupported()) return null;
   try {
+    sharp ??= (await import("sharp")).default;
     return await withTimeout(
       (async () => {
         const candidates =

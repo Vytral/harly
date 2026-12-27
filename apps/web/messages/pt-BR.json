@@ -1361,7 +1361,10 @@
       "signDocumentsBody": "{orgName} precisa da sua assinatura para {jobTitle}. Leia os documentos e assine.",
       "signDocuments": "Revisar e assinar",
       "alsoWaiting": "Também pendente",
-      "dueBy": "Prazo: {date}"
+      "dueBy": "Prazo: {date}",
+      "bookingTitle": "Escolha o horário da sua entrevista",
+      "bookingBody": "{orgName} convidou você para uma entrevista para {jobTitle} ({interview}). Escolha o horário que for melhor para você.",
+      "chooseTime": "Escolher horário"
     },
     "nav": {
       "home": "Início",
@@ -11076,7 +11079,8 @@
         "enabled": "Fotos do currículo ativadas",
         "disabled": "Fotos do currículo desativadas",
         "title": "Usar a foto do currículo",
-        "description": "Quando um candidato não enviou uma foto, usa o retrato que aparece no próprio currículo (PDF ou Word) como imagem dele. A imagem é lida no seu servidor e nada é enviado a terceiros. Os recrutadores podem remover ou substituir a foto a qualquer momento."
+        "description": "Quando um candidato não enviou uma foto, usa o retrato que aparece no próprio currículo (PDF ou Word) como imagem dele. A imagem é lida no seu servidor e nada é enviado a terceiros. Os recrutadores podem remover ou substituir a foto a qualquer momento.",
+        "unavailable": "Indisponível no Cloudflare Workers, que não consegue processar essas imagens: os candidatos mantêm as iniciais ou a foto que você enviar."
       },
       "harlySignConnectPanel": {
         "updateFailed": "Não foi possível atualizar as configurações de assinatura de propostas.",
