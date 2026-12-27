@@ -54,6 +54,8 @@ export function usePipelinePages(jobId: string, search: string, page: PipelinePa
   const t = useTranslations("features.pipeline.paging");
   const [state, setState] = useState(() => fresh(page, search, 0));
   const [loading, setLoading] = useState<ReadonlySet<string>>(new Set());
+  /** Windows whose last read failed. */
+  const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
   /** Cards on screen per window, including moves not yet read back. */
   const shownRef = useRef<Record<string, number>>({});
   const report = useCallback((sizes: Record<string, number>) => {
@@ -106,10 +108,12 @@ export function usePipelinePages(jobId: string, search: string, page: PipelinePa
 
   async function read(window: PipelineWindow) {
     setLoading((current) => new Set(current).add(window.key));
+    setFailed((current) => new Set([...current].filter((key) => key !== window.key)));
     try {
       return await loadPipelinePageAction({ jobId, search, windows: [window] });
     } catch {
       toast.error(t("couldNotLoad"));
+      setFailed((current) => new Set(current).add(window.key));
       return null;
     } finally {
       setLoading((current) => {
@@ -174,6 +178,7 @@ export function usePipelinePages(jobId: string, search: string, page: PipelinePa
     total: state.total,
     epoch: state.epoch,
     loading,
+    failed,
     report,
     loadMore,
     open,

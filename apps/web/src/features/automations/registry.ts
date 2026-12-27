@@ -4,6 +4,8 @@ import type { z } from "zod";
 
 import { ACTION_ENTRIES } from "./catalog/generated";
 import { toDescriptor } from "./catalog/derive";
+// The actions reach it only through `import()`, and Next would ship its source.
+import "./catalog/support/subject";
 import type { ActionContext, ActionResult, CandidateVisible } from "./catalog/define";
 import type { ActionType } from "./schema";
 
