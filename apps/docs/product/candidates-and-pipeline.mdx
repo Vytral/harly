@@ -111,20 +111,58 @@ Undoing or reopening an application doesn't email the candidate either.
 
 ### Stage email rule
 
-A workspace can have one rule for stage update emails, and a job or a stage can
-use its own. The stage's rule wins over the job's, and the job's over the
-workspace's.
+The rule decides when a forward move sends the stage update email. It can be set
+in three places, and the most specific one wins: the stage, then the job, then
+the workspace.
 
-| Rule | What a forward move does |
-| --- | --- |
-| None (workspaces created before 0.7.0) | As described above in the dashboard. Moves by the API, MCP and automations send the update. |
-| Ask | Nothing is sent unless the person or request asks for it. New workspaces start here. |
-| Automatic | The update is sent after a short wait, 2 minutes by default, unless the request says not to. Moving the application again before then cancels it. Moves by the built-in assistant stay quiet. |
-| Never | No stage update is sent. A request that asks to send one is refused and nothing changes. |
+- **Workspace:** **Settings → Email → Candidate emails** (needs permission to
+  edit settings).
+- **Job:** **Edit stages** on the job or its pipeline, **Stage emails for this
+  job** (needs permission to edit that job).
+- **Stage:** **Stage email rule** under the stage in the same panel. Hired,
+  rejected and withdrawn stages have none.
 
-Rejection emails are not part of the rule: rejecting has its own choice. The
-stage's own **Suggest emailing candidates** switch still applies, and off means
-that stage never sends an update.
+The stage editor shows the rule in force for each stage and where it comes from.
+The settings card lists the jobs and stages that have their own, and previews
+the update in any email language with an invented candidate and job.
+
+| Rule | Board drag | Candidate page, pipeline list, bulk move | Automations, API, MCP |
+| --- | --- | --- | --- |
+| As before (workspaces created before 0.7.0) | Offers the email | Asks, off by default | A move sends it |
+| Ask each time (new workspaces) | Offers the email | Asks, off by default | A move sends nothing |
+| Send automatically | Sends after the wait | Asks, off by default; your answer applies | A move sends it after the wait |
+| Never send | Nothing; asking to send is refused | Nothing; asking to send is refused | Nothing; asking to send is refused |
+
+The wait in **Send automatically** is 2 minutes by default. Moving the
+application again before then drops the waiting email.
+
+A workspace created before 0.7.0 has no rule, and nothing changes for it until
+somebody saves one. **As before** cannot be selected again afterwards. Saving any
+other setting does not set a rule.
+
+Under every rule:
+
+- A backward move sends nothing, and neither does a move by the built-in
+  assistant.
+- A move into an offer stage sends nothing by itself until an offer has been
+  sent.
+- A stage with **Suggest emailing candidates** switched off never sends.
+- A workspace that hides application status from candidates sends no stage
+  updates.
+- A workflow's **Send email** step is a separate message and is not governed by
+  the rule.
+- A stage or job with its own rule overrides a workspace set to **Never send**.
+- An email already waiting to be sent still goes out if the rule changes.
+
+A REST request that asks to email where the rule is **Never send** fails with
+422 `stage_emails_disabled` and changes nothing.
+
+Rejection emails are not part of the rule: each rejection has its own choice. A
+delayed rejection email stays hidden from the candidate until it is due: the
+portal shows the application as before and workflow emails about it wait.
+Interview, offer and signature emails, messages a person writes, and webhooks or
+chat notifications to your team are not held. The hold for rejections made in a
+review session is set in **Settings → Hiring**.
 
 Hired, rejected and withdrawn stages are decisions, not moves. Choosing one from
 the stage menu, the bulk **Move to stage** menu or by dragging a card opens the
