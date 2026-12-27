@@ -11,6 +11,7 @@ import { UnsavedChangesDialog } from "@/components/focus-mode/UnsavedChangesDial
 import { useUnsavedChangesGuard } from "@/components/focus-mode/useUnsavedChangesGuard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { scheduleInterview } from "@/features/interviews/actions";
+import { announceInvitationChange } from "@/features/scheduling/changes";
 import { FreeTimes } from "@/features/scheduling/FreeTimes";
 import { InviteForm } from "@/features/scheduling/InviteToInterviewDialog";
 import { unshownEmailWarning } from "@/lib/email/delivery-warning";
@@ -319,6 +320,7 @@ export function ScheduleDialog({
       const emailNote = unshownEmailWarning(result);
       if (emailNote) toast.warning(emailNote);
       toast.success(t("scheduled"));
+      if (prefill) announceInvitationChange();
       close();
       router.refresh();
       onScheduled?.();
@@ -362,9 +364,9 @@ export function ScheduleDialog({
             {prefill ? (
               <Callout>{td("onBehalf")}</Callout>
             ) : (
-              <TabsList aria-label={td("tabsLabel")} className="grid !h-auto w-full grid-cols-3">
+              <TabsList aria-label={td("tabsLabel")} className="grid !h-auto w-full grid-cols-1 sm:grid-cols-3">
                 {TABS.map((key) => (
-                  <TabsTrigger key={key} value={key} className="h-auto min-h-10 min-w-0 whitespace-normal py-1.5 leading-tight hyphens-auto [overflow-wrap:anywhere]">
+                  <TabsTrigger key={key} value={key} className="h-auto min-h-10 min-w-0 whitespace-normal py-1.5 leading-tight hyphens-auto">
                     {td(`tabs.${key}`)}
                   </TabsTrigger>
                 ))}
@@ -437,6 +439,8 @@ export function ScheduleDialog({
             <Field label={t("type")}>
               <SegmentedControl
                 aria-label={t("typeAriaLabel")}
+                // Five long names do not fit a phone in one row.
+                className="max-sm:!grid-cols-2"
                 options={TYPES.map((option) => ({
                   value: option.key,
                   label: t(`types.${option.labelKey}`),

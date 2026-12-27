@@ -16,6 +16,7 @@ import {
 } from "./invitation-actions";
 import type { InvitationStaffState, InvitationView } from "./invitation-shared";
 import { InviteToInterviewDialog, type InviteApplication } from "./InviteToInterviewDialog";
+import { INVITATIONS_CHANGED } from "./changes";
 import { panelOfRules } from "./panel";
 import { ScheduleLauncher } from "./ScheduleLauncher";
 
@@ -234,6 +235,10 @@ export function CandidateInvitations({
     );
   }, [candidateId]);
   useEffect(load, [load]);
+  useEffect(() => {
+    window.addEventListener(INVITATIONS_CHANGED, load);
+    return () => window.removeEventListener(INVITATIONS_CHANGED, load);
+  }, [load]);
 
   return (
     <div className="space-y-3">

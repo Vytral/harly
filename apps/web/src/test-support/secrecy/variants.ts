@@ -249,6 +249,7 @@ export const variants: Variant[] = [
       "apply again from the portal": "never",
       // A closed job takes no more bookings, whatever the application.
       "asking for other times": "never",
+      "a link that offers held times": "never",
       "booking invitation email": "never",
     },
   },

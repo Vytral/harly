@@ -20,6 +20,7 @@ import {
 import { getBrowserTimeZone } from "@/features/interviews/shared";
 import { toast } from "@/lib/notification-island/toast";
 
+import { announceInvitationChange } from "./changes";
 import { DaySlots } from "./DaySlots";
 import { defaultTemplateAction } from "./dialog-actions";
 import {
@@ -240,6 +241,7 @@ export function InviteForm({
           );
         }
       }
+      announceInvitationChange();
       onDone();
     });
 
