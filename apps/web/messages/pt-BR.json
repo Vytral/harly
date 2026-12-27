@@ -352,18 +352,7 @@
       "giveFeedback": "Dar feedback",
       "waitingDays": "{count, plural, one {Aguardando há # dia} other {Aguardando há # dias}}"
     },
-    "forYouToday": {
-      "title": "Para você hoje",
-      "empty": "Nada precisa da sua atenção agora."
-    },
     "homePage": {
-      "candidatesToReview": "Candidatos para revisar",
-      "review": "Revisar",
-      "jobsToApprove": "Vagas para aprovar",
-      "open": "Abrir",
-      "tasksDue": "Tarefas pendentes",
-      "view": "Ver",
-      "interviewsToday": "Entrevistas de hoje",
       "reviewCount": "{count, plural, one {# candidato para revisar} other {# candidatos para revisar}}",
       "waitingCount": "{count} aguardando há mais de uma semana",
       "interviewCount": "{count, plural, one {# entrevista hoje} other {# entrevistas hoje}}",
@@ -1256,6 +1245,47 @@
         "noMatches": "Nenhuma configuração corresponde a “{query}”. Tente outra palavra.",
         "current": "Configurações: {section}"
       }
+    },
+    "work": {
+      "title": "Para você hoje",
+      "open": "{action}: {count} {label}",
+      "emptyTitle": "Nada precisa da sua atenção agora",
+      "emptyDescription": "Aqui aparecem as revisões, respostas, acompanhamentos e aprovações que são seus.",
+      "emptyAction": "Ver vagas",
+      "failed": "Não foi possível contar: {list}. Recarregue para tentar de novo.",
+      "stalledList": "Ver quem está parado",
+      "rows": {
+        "review": "{count, plural, one {para revisar} other {para revisar}}",
+        "replies": "{count, plural, one {resposta de candidato para responder} other {respostas de candidatos para responder}}",
+        "followUps": "{count, plural, one {acompanhamento pendente} other {acompanhamentos pendentes}}",
+        "interviews": "{count, plural, one {entrevista hoje} other {entrevistas hoje}}",
+        "feedbackOwed": "{count, plural, one {feedback que você deve} other {feedbacks que você deve}}",
+        "feedbackAsked": "{count, plural, one {feedback que você pediu, ainda em aberto} other {feedbacks que você pediu, ainda em aberto}}",
+        "stalled": "{count, plural, one {pessoa parada, sem acompanhamento} other {pessoas paradas, sem acompanhamento}}",
+        "offerApprovals": "{count, plural, one {proposta para aprovar} other {propostas para aprovar}}",
+        "jobApprovals": "{count, plural, one {vaga para aprovar} other {vagas para aprovar}}",
+        "tasks": "{count, plural, one {tarefa pendente} other {tarefas pendentes}}"
+      },
+      "actions": {
+        "review": "Revisar",
+        "replies": "Responder",
+        "followUps": "Abrir",
+        "interviews": "Ver",
+        "feedbackOwed": "Enviar",
+        "feedbackAsked": "Cobrar",
+        "stalled": "Abrir",
+        "offerApprovals": "Aprovar",
+        "jobApprovals": "Aprovar",
+        "tasks": "Ver"
+      },
+      "today": {
+        "title": "Suas entrevistas de hoje",
+        "prepare": "Preparar",
+        "calendar": "Calendário completo",
+        "zone": "Horários em {zone}",
+        "emptyTitle": "Nenhuma entrevista hoje",
+        "emptyDescription": "Aqui aparecem as entrevistas de hoje das quais você participa."
+      }
     }
   },
   "accessLogin": {
@@ -2001,7 +2031,10 @@
       "applications": "Candidaturas",
       "all": "Todas as vagas",
       "views": "Visualizações de vagas",
-      "allJobs": "Todas as vagas"
+      "allJobs": "Todas as vagas",
+      "toApprove": "Para aprovar",
+      "toApproveEmptyTitle": "Nada para aprovar",
+      "toApproveEmptyDescription": "Aqui aparecem as vagas que aguardam sua aprovação."
     },
     "actions": {
       "publicLinkCopied": "Link público copiado.",
@@ -8916,7 +8949,8 @@
           "expired": "Expiradas",
           "withdrawn": "Retiradas",
           "all": "Todas",
-          "label": "Visualizações de propostas"
+          "label": "Visualizações de propostas",
+          "toApprove": "Aguardando minha aprovação"
         },
         "job": "Vaga",
         "owner": "Responsável",
@@ -16066,7 +16100,8 @@
         "candidates": "Candidatos",
         "assigned": "Atribuídas",
         "assignedToMe": "Atribuídas a mim",
-        "archived": "Arquivadas"
+        "archived": "Arquivadas",
+        "waitingForMe": "Aguardando minha resposta"
       },
       "unknownSender": "Remetente desconhecido"
     },

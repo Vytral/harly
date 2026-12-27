@@ -352,18 +352,7 @@
       "giveFeedback": "Dar feedback",
       "waitingDays": "{count, plural, one {Esperando # día} other {Esperando # días}}"
     },
-    "forYouToday": {
-      "title": "Para ti hoy",
-      "empty": "No tienes nada pendiente por ahora."
-    },
     "homePage": {
-      "candidatesToReview": "Candidatos por revisar",
-      "review": "Revisar",
-      "jobsToApprove": "Puestos por aprobar",
-      "open": "Abrir",
-      "tasksDue": "Tareas pendientes",
-      "view": "Ver",
-      "interviewsToday": "Entrevistas de hoy",
       "reviewCount": "{count, plural, one {# candidato por revisar} other {# candidatos por revisar}}",
       "waitingCount": "{count} llevan más de una semana esperando",
       "interviewCount": "{count, plural, one {# entrevista hoy} other {# entrevistas hoy}}",
@@ -1256,6 +1245,47 @@
         "noMatches": "Ningún ajuste coincide con «{query}». Prueba con otra palabra.",
         "current": "Ajustes: {section}"
       }
+    },
+    "work": {
+      "title": "Para ti hoy",
+      "open": "{action}: {count} {label}",
+      "emptyTitle": "No tienes nada pendiente",
+      "emptyDescription": "Aquí aparecen las revisiones, respuestas, seguimientos y aprobaciones que te tocan.",
+      "emptyAction": "Ver puestos",
+      "failed": "No se pudo contar: {list}. Recarga para intentarlo de nuevo.",
+      "stalledList": "Ver quién está estancado",
+      "rows": {
+        "review": "{count, plural, one {por revisar} other {por revisar}}",
+        "replies": "{count, plural, one {respuesta de un candidato por contestar} other {respuestas de candidatos por contestar}}",
+        "followUps": "{count, plural, one {seguimiento pendiente} other {seguimientos pendientes}}",
+        "interviews": "{count, plural, one {entrevista hoy} other {entrevistas hoy}}",
+        "feedbackOwed": "{count, plural, one {feedback que debes} other {feedback que debes}}",
+        "feedbackAsked": "{count, plural, one {feedback que pediste, sin recibir} other {feedback que pediste, sin recibir}}",
+        "stalled": "{count, plural, one {persona estancada, sin seguimiento} other {personas estancadas, sin seguimiento}}",
+        "offerApprovals": "{count, plural, one {oferta por aprobar} other {ofertas por aprobar}}",
+        "jobApprovals": "{count, plural, one {puesto por aprobar} other {puestos por aprobar}}",
+        "tasks": "{count, plural, one {tarea pendiente} other {tareas pendientes}}"
+      },
+      "actions": {
+        "review": "Revisar",
+        "replies": "Responder",
+        "followUps": "Abrir",
+        "interviews": "Ver",
+        "feedbackOwed": "Dar",
+        "feedbackAsked": "Reclamar",
+        "stalled": "Abrir",
+        "offerApprovals": "Aprobar",
+        "jobApprovals": "Aprobar",
+        "tasks": "Ver"
+      },
+      "today": {
+        "title": "Tus entrevistas de hoy",
+        "prepare": "Preparar",
+        "calendar": "Calendario completo",
+        "zone": "Horas en {zone}",
+        "emptyTitle": "Hoy no tienes entrevistas",
+        "emptyDescription": "Aquí aparecen las entrevistas de hoy en las que participas."
+      }
     }
   },
   "accessLogin": {
@@ -2001,7 +2031,10 @@
       "applications": "Postulaciones",
       "all": "Todos los puestos",
       "views": "Vistas de puestos",
-      "allJobs": "Todos los puestos"
+      "allJobs": "Todos los puestos",
+      "toApprove": "Por aprobar",
+      "toApproveEmptyTitle": "No hay nada por aprobar",
+      "toApproveEmptyDescription": "Aquí aparecen los puestos que esperan tu aprobación."
     },
     "actions": {
       "publicLinkCopied": "Enlace público copiado.",
@@ -8916,7 +8949,8 @@
           "expired": "Vencidas",
           "withdrawn": "Retiradas",
           "all": "Todas",
-          "label": "Vistas de ofertas"
+          "label": "Vistas de ofertas",
+          "toApprove": "Esperan mi aprobación"
         },
         "job": "Puesto",
         "owner": "Responsable",
@@ -16066,7 +16100,8 @@
         "candidates": "Candidatos",
         "assigned": "Asignados",
         "assignedToMe": "Asignados a mí",
-        "archived": "Archivados"
+        "archived": "Archivados",
+        "waitingForMe": "Esperan mi respuesta"
       },
       "unknownSender": "Remitente desconocido"
     },

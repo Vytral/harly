@@ -1,6 +1,8 @@
 /**
  * Review-queue rules: pure, no I/O, safe to import from client components.
  *
+ * `./queue` states these rules in SQL; its integration test compares the two.
+ *
  * "My review queue" holds two kinds of work, both for the CURRENT USER only:
  *
  * - Resume review: an ACTIVE application in a `screening` stage (the stage

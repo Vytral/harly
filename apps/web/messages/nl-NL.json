@@ -352,18 +352,7 @@
       "giveFeedback": "Feedback geven",
       "waitingDays": "{count, plural, one {# dag wachtend} other {# dagen wachtend}}"
     },
-    "forYouToday": {
-      "title": "Vandaag voor jou",
-      "empty": "Er is op dit moment niets dat je aandacht nodig heeft."
-    },
     "homePage": {
-      "candidatesToReview": "Kandidaten om te beoordelen",
-      "review": "Beoordelen",
-      "jobsToApprove": "Vacatures om goed te keuren",
-      "open": "Openen",
-      "tasksDue": "Te verrichten taken",
-      "view": "Bekijken",
-      "interviewsToday": "Gesprekken vandaag",
       "reviewCount": "{count, plural, one {# kandidaat om te beoordelen} other {# kandidaten om te beoordelen}}",
       "waitingCount": "{count} wacht langer dan een week",
       "interviewCount": "{count, plural, one {# gesprek vandaag} other {# gesprekken vandaag}}",
@@ -1256,6 +1245,47 @@
         "noMatches": "Geen instelling komt overeen met “{query}”. Probeer een ander woord.",
         "current": "Instellingen: {section}"
       }
+    },
+    "work": {
+      "title": "Vandaag voor jou",
+      "open": "{action}: {count} {label}",
+      "emptyTitle": "Er is nu niets dat je aandacht nodig heeft",
+      "emptyDescription": "Hier verschijnen beoordelingen, antwoorden, follow-ups en goedkeuringen die bij jou liggen.",
+      "emptyAction": "Vacatures bekijken",
+      "failed": "Niet geteld: {list}. Laad de pagina opnieuw om het nog eens te proberen.",
+      "stalledList": "Tonen wie vastzit",
+      "rows": {
+        "review": "{count, plural, one {te beoordelen} other {te beoordelen}}",
+        "replies": "{count, plural, one {antwoord van een kandidaat openstaand} other {antwoorden van kandidaten openstaand}}",
+        "followUps": "{count, plural, one {follow-up die nu moet} other {follow-ups die nu moeten}}",
+        "interviews": "{count, plural, one {gesprek vandaag} other {gesprekken vandaag}}",
+        "feedbackOwed": "{count, plural, one {feedback die je nog moet geven} other {feedback die je nog moet geven}}",
+        "feedbackAsked": "{count, plural, one {gevraagde feedback staat nog open} other {gevraagde feedback staat nog open}}",
+        "stalled": "{count, plural, one {persoon zonder voortgang en zonder follow-up} other {personen zonder voortgang en zonder follow-up}}",
+        "offerApprovals": "{count, plural, one {aanbieding om goed te keuren} other {aanbiedingen om goed te keuren}}",
+        "jobApprovals": "{count, plural, one {vacature om goed te keuren} other {vacatures om goed te keuren}}",
+        "tasks": "{count, plural, one {taak die nu moet} other {taken die nu moeten}}"
+      },
+      "actions": {
+        "review": "Beoordelen",
+        "replies": "Antwoorden",
+        "followUps": "Openen",
+        "interviews": "Bekijken",
+        "feedbackOwed": "Geven",
+        "feedbackAsked": "Herinneren",
+        "stalled": "Openen",
+        "offerApprovals": "Goedkeuren",
+        "jobApprovals": "Goedkeuren",
+        "tasks": "Bekijken"
+      },
+      "today": {
+        "title": "Je gesprekken vandaag",
+        "prepare": "Voorbereiden",
+        "calendar": "Volledige agenda",
+        "zone": "Tijden in {zone}",
+        "emptyTitle": "Vandaag geen gesprekken",
+        "emptyDescription": "Hier verschijnen de gesprekken van vandaag waaraan je deelneemt."
+      }
     }
   },
   "accessLogin": {
@@ -2001,7 +2031,10 @@
       "applications": "Sollicitaties",
       "all": "Alle vacatures",
       "views": "Vacatureweergaven",
-      "allJobs": "Alle vacatures"
+      "allJobs": "Alle vacatures",
+      "toApprove": "Goed te keuren",
+      "toApproveEmptyTitle": "Niets goed te keuren",
+      "toApproveEmptyDescription": "Hier verschijnen vacatures die op je goedkeuring wachten."
     },
     "actions": {
       "publicLinkCopied": "Openbare link gekopieerd.",
@@ -8916,7 +8949,8 @@
           "expired": "Verlopen",
           "withdrawn": "Ingetrokken",
           "all": "Alle",
-          "label": "Weergaven van aanbiedingen"
+          "label": "Weergaven van aanbiedingen",
+          "toApprove": "Wacht op mij"
         },
         "job": "Vacature",
         "owner": "Eigenaar",
@@ -16066,7 +16100,8 @@
         "candidates": "Kandidaten",
         "assigned": "Toegewezen",
         "assignedToMe": "Aan mij toegewezen",
-        "archived": "Gearchiveerd"
+        "archived": "Gearchiveerd",
+        "waitingForMe": "Wacht op mij"
       },
       "unknownSender": "Onbekende afzender"
     },

@@ -352,18 +352,7 @@
       "giveFeedback": "Feedback geben",
       "waitingDays": "{count, plural, one {Wartet seit # Tag} other {Wartet seit # Tagen}}"
     },
-    "forYouToday": {
-      "title": "Heute für dich",
-      "empty": "Im Moment steht nichts für dich an."
-    },
     "homePage": {
-      "candidatesToReview": "Kandidaten zur Prüfung",
-      "review": "Prüfen",
-      "jobsToApprove": "Stellen zur Freigabe",
-      "open": "Öffnen",
-      "tasksDue": "Fällige Aufgaben",
-      "view": "Ansehen",
-      "interviewsToday": "Heutige Gespräche",
       "reviewCount": "{count, plural, one {# Kandidat zur Prüfung} other {# Kandidaten zur Prüfung}}",
       "waitingCount": "{count} warten seit über einer Woche",
       "interviewCount": "{count, plural, one {# Gespräch heute} other {# Gespräche heute}}",
@@ -1256,6 +1245,47 @@
         "noMatches": "Keine Einstellung passt zu „{query}“. Versuch ein anderes Wort.",
         "current": "Einstellungen: {section}"
       }
+    },
+    "work": {
+      "title": "Heute für dich",
+      "open": "{action}: {count} {label}",
+      "emptyTitle": "Im Moment steht nichts für dich an",
+      "emptyDescription": "Hier erscheinen Prüfungen, Antworten, Follow-ups und Freigaben, die bei dir liegen.",
+      "emptyAction": "Stellen ansehen",
+      "failed": "Nicht gezählt: {list}. Lade die Seite neu, um es erneut zu versuchen.",
+      "stalledList": "Anzeigen, wer nicht vorankommt",
+      "rows": {
+        "review": "{count, plural, one {zu prüfen} other {zu prüfen}}",
+        "replies": "{count, plural, one {Antwort eines Kandidaten offen} other {Antworten von Kandidaten offen}}",
+        "followUps": "{count, plural, one {Follow-up fällig} other {Follow-ups fällig}}",
+        "interviews": "{count, plural, one {Gespräch heute} other {Gespräche heute}}",
+        "feedbackOwed": "{count, plural, one {Feedback, das du noch geben musst} other {Feedbacks, die du noch geben musst}}",
+        "feedbackAsked": "{count, plural, one {angefragtes Feedback noch offen} other {angefragte Feedbacks noch offen}}",
+        "stalled": "{count, plural, one {Person ohne Fortschritt und ohne Follow-up} other {Personen ohne Fortschritt und ohne Follow-up}}",
+        "offerApprovals": "{count, plural, one {Angebot zur Freigabe} other {Angebote zur Freigabe}}",
+        "jobApprovals": "{count, plural, one {Stelle zur Freigabe} other {Stellen zur Freigabe}}",
+        "tasks": "{count, plural, one {fällige Aufgabe} other {fällige Aufgaben}}"
+      },
+      "actions": {
+        "review": "Prüfen",
+        "replies": "Antworten",
+        "followUps": "Öffnen",
+        "interviews": "Ansehen",
+        "feedbackOwed": "Geben",
+        "feedbackAsked": "Nachhaken",
+        "stalled": "Öffnen",
+        "offerApprovals": "Freigeben",
+        "jobApprovals": "Freigeben",
+        "tasks": "Ansehen"
+      },
+      "today": {
+        "title": "Deine Gespräche heute",
+        "prepare": "Vorbereiten",
+        "calendar": "Ganzer Kalender",
+        "zone": "Zeiten in {zone}",
+        "emptyTitle": "Heute keine Gespräche",
+        "emptyDescription": "Hier erscheinen die heutigen Gespräche, an denen du teilnimmst."
+      }
     }
   },
   "accessLogin": {
@@ -2001,7 +2031,10 @@
       "applications": "Bewerbungen",
       "all": "Alle Jobs",
       "views": "Job-Ansichten",
-      "allJobs": "Alle Stellen"
+      "allJobs": "Alle Stellen",
+      "toApprove": "Zur Freigabe",
+      "toApproveEmptyTitle": "Nichts freizugeben",
+      "toApproveEmptyDescription": "Hier erscheinen Stellen, die auf deine Freigabe warten."
     },
     "actions": {
       "publicLinkCopied": "Öffentlicher Link kopiert.",
@@ -8916,7 +8949,8 @@
           "expired": "Abgelaufen",
           "withdrawn": "Zurückgezogen",
           "all": "Alle",
-          "label": "Angebotsansichten"
+          "label": "Angebotsansichten",
+          "toApprove": "Wartet auf mich"
         },
         "job": "Stelle",
         "owner": "Verantwortlich",
@@ -16066,7 +16100,8 @@
         "candidates": "Kandidaten",
         "assigned": "Zugewiesen",
         "assignedToMe": "Mir zugewiesen",
-        "archived": "Archiviert"
+        "archived": "Archiviert",
+        "waitingForMe": "Wartet auf mich"
       },
       "unknownSender": "Unbekannter Absender"
     },
