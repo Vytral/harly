@@ -10274,13 +10274,14 @@
         "showTeamDescription": "Muestra a los candidatos los nombres, cargos y fotos de perfil de los miembros de tu espacio de trabajo. Desactivado de forma predeterminada por privacidad.",
         "noSignInMethods": "Ninguno",
         "messagesTitle": "Preguntas al equipo",
-        "messagesDescription": "Los candidatos pueden escribiros desde su candidatura y leer allí las respuestas. Si el envío de correo está configurado, las respuestas también se envían por correo.",
+        "messagesDescription": "Los candidatos pueden escribirte desde su postulación y leer allí las respuestas. Si el envío de correo está configurado, las respuestas también se envían por correo.",
         "responseDaysTitle": "Plazo de respuesta por defecto (días)",
         "responseDaysDescription": "Se indica a los candidatos que esperen noticias en este plazo, salvo que una etapa fije el suyo. Déjalo vacío para no prometer nada.",
         "responseDaysSaved": "Plazo de respuesta guardado",
         "responseDaysInvalid": "Introduce un número entero de días entre 1 y 365.",
         "withdrawTitle": "Retirar una postulación",
-        "withdrawDescription": "Los candidatos pueden cerrar su propia postulación desde el portal. Se cancelan las entrevistas pendientes, se cierra la oferta abierta y se avisa al equipo."
+        "withdrawDescription": "Los candidatos pueden cerrar su propia postulación desde el portal. Se cancelan las entrevistas pendientes, se cierra la oferta abierta y se avisa al equipo.",
+        "optionsWhenOff": "Estas opciones se aplican cuando el portal está activado."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -12506,6 +12507,74 @@
         "pastDate": "Esa fecha ya pasó para la persona responsable.",
         "failed": "No se pudo guardar el seguimiento."
       }
+    },
+    "portalSetup": {
+      "stepLabel": "Portal del candidato",
+      "stepDesc": "Sí, no o más tarde",
+      "heading": "¿Quieres que los candidatos tengan un portal?",
+      "intro": "Una página privada donde los candidatos siguen sus postulaciones. Lo recomendamos, y no se activa nada a menos que elijas sí.",
+      "loading": "Comprobando lo que ofrecería tu portal",
+      "loadFailed": "No se pudo cargar este paso. También puedes decidirlo más tarde en Configuración → Portal del candidato.",
+      "retry": "Reintentar",
+      "candidatesTitle": "Qué obtienen los candidatos",
+      "getStatus": "La etapa de cada postulación, las entrevistas, los documentos y las ofertas",
+      "getApplications": "Sus postulaciones, entrevistas, documentos y ofertas",
+      "getSelfService": "Su perfil, currículum, disponibilidad y solicitudes de privacidad",
+      "getEmailLink": "Un botón en el correo de confirmación que les da acceso",
+      "getMessages": "Un lugar para preguntar a tu equipo sobre una postulación",
+      "getWithdraw": "La posibilidad de retirar ellos mismos una postulación",
+      "teamTitle": "Qué le pide a tu equipo",
+      "teamMessages": "Responder las preguntas de los candidatos",
+      "teamWithdraw": "Estar atentos cuando alguien retira su postulación: se cancelan las entrevistas y se avisa al equipo",
+      "teamStages": "Nombrar las etapas de forma que los candidatos las entiendan",
+      "teamPrivacy": "Atender las solicitudes de copia o eliminación de datos personales",
+      "needsTitle": "Qué necesita",
+      "signIn": "Los candidatos entran con:",
+      "address": "Dirección:",
+      "oneWorkspace": "Solo un espacio de trabajo por instalación puede tener el portal.",
+      "emailReady": "El envío de correo está configurado.",
+      "noEmailTitle": "El envío de correo no está configurado",
+      "noEmailLoses": "Los candidatos no reciben correo de confirmación ni de acceso, y no pueden cambiar su dirección de correo.",
+      "noEmailAccessCode": "Para dar acceso a alguien, crea un enlace de un solo uso en su ficha de candidato y envíaselo tú.",
+      "noEmailProvider": "Los candidatos nuevos solo pueden entrar con el proveedor de acceso que conectaste.",
+      "noEmailNoWayIn": "Los candidatos nuevos no tendrían forma de entrar. Activa los códigos de acceso en los métodos de acceso.",
+      "noEmailReplies": "Tus respuestas a sus preguntas solo aparecen en el portal.",
+      "noEmailSettings": "Los candidatos no reciben ningún correo de este espacio de trabajo.",
+      "localAddress": "Esta dirección solo funciona en tu equipo o red. Los candidatos no podrán abrirla hasta que Harly tenga una dirección pública (HARLY_URL).",
+      "offNote": "Por ahora no incluye: {features}. Puedes activarlo en Configuración → Portal del candidato.",
+      "offMessages": "preguntas al equipo",
+      "offWithdraw": "retirar una postulación",
+      "choiceLegend": "¿Activar el portal del candidato?",
+      "recommended": "Recomendado",
+      "choice": {
+        "yes": {
+          "title": "Sí, activarlo",
+          "description": "Los candidatos podrán entrar como se describe arriba, desde ahora."
+        },
+        "no": {
+          "title": "No",
+          "description": "El portal queda apagado. Puedes activarlo en Configuración."
+        },
+        "later": {
+          "title": "Decidir más tarde",
+          "description": "No cambia nada. Inicio se lo recordará a propietarios y administradores hasta que alguien responda."
+        }
+      },
+      "onTitle": "El portal del candidato está activado",
+      "onBody": "Puedes cambiarlo o apagarlo en Configuración → Portal del candidato.",
+      "taken": "Otro espacio de trabajo de esta instalación ya tiene el portal del candidato. Solo uno puede tenerlo a la vez, así que aquí queda apagado.",
+      "twoPortals": "El portal también está activado en otro espacio de trabajo. Los candidatos sin sesión iniciada no pueden acceder a ninguno hasta que solo uno lo tenga.",
+      "alreadyOn": "El portal del candidato se activó mientras tanto. Apágalo en Configuración si no lo quieres.",
+      "saveFailed": "No se pudo guardar tu respuesta. Inténtalo de nuevo.",
+      "setUpEmail": "Configurar el envío de correo",
+      "setUpEmailHelp": "Para que los candidatos reciban confirmaciones y enlaces de acceso",
+      "invitation": {
+        "title": "Deja que los candidatos sigan sus postulaciones",
+        "body": "El portal del candidato está apagado. Mira qué ofrece y qué necesita antes de decidir.",
+        "review": "Ver los detalles",
+        "dismiss": "No, gracias"
+      },
+      "offNoteSettings": "Por ahora no incluye: {features}. Puedes activarlo abajo, en las opciones del portal."
     }
   },
   "labels": {

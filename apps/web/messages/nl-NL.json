@@ -10274,13 +10274,14 @@
         "showTeamDescription": "Toon namen, functies en profielfoto’s van de leden van je werkruimte aan kandidaten. Standaard uit om privacyredenen.",
         "noSignInMethods": "Geen",
         "messagesTitle": "Vragen aan het team",
-        "messagesDescription": "Kandidaten kunnen u vanuit hun sollicitatie schrijven en daar uw antwoorden lezen. Als e-mailverzending is ingesteld, worden antwoorden ook gemaild.",
+        "messagesDescription": "Kandidaten kunnen je vanuit hun sollicitatie schrijven en daar je antwoorden lezen. Als e-mailverzending is ingesteld, worden antwoorden ook gemaild.",
         "responseDaysTitle": "Standaard reactietijd (dagen)",
         "responseDaysDescription": "Kandidaten horen dat ze binnen deze tijd nieuws kunnen verwachten, tenzij een fase iets anders instelt. Laat leeg om niets te beloven.",
         "responseDaysSaved": "Reactietijd opgeslagen",
         "responseDaysInvalid": "Voer een geheel aantal dagen van 1 tot 365 in.",
         "withdrawTitle": "Een sollicitatie intrekken",
-        "withdrawDescription": "Kandidaten kunnen hun sollicitatie zelf sluiten in het portaal. Geplande gesprekken worden geannuleerd, een open aanbod wordt gesloten en je krijgt bericht."
+        "withdrawDescription": "Kandidaten kunnen hun sollicitatie zelf sluiten in het portaal. Geplande gesprekken worden geannuleerd, een open aanbod wordt gesloten en je team krijgt bericht.",
+        "optionsWhenOff": "Deze opties gelden zodra het portaal aan staat."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -12506,6 +12507,74 @@
         "pastDate": "Die datum is voor de verantwoordelijke al voorbij.",
         "failed": "De opvolging kon niet worden opgeslagen."
       }
+    },
+    "portalSetup": {
+      "stepLabel": "Kandidatenportaal",
+      "stepDesc": "Ja, nee of later",
+      "heading": "Krijgen kandidaten een portaal?",
+      "intro": "Een privépagina waar kandidaten hun sollicitaties volgen. We raden het aan, en er wordt niets ingeschakeld tenzij je voor ja kiest.",
+      "loading": "We kijken wat je portaal zou bieden",
+      "loadFailed": "Deze stap kon niet worden geladen. Je kunt ook later beslissen via Instellingen → Kandidatenportaal.",
+      "retry": "Opnieuw proberen",
+      "candidatesTitle": "Wat kandidaten krijgen",
+      "getStatus": "De fase van elke sollicitatie, gesprekken, documenten en aanbiedingen",
+      "getApplications": "Hun sollicitaties, gesprekken, documenten en aanbiedingen",
+      "getSelfService": "Hun profiel, cv, beschikbaarheid en privacyverzoeken",
+      "getEmailLink": "Een knop in de bevestigingsmail waarmee ze meteen inloggen",
+      "getMessages": "Een plek om je team vragen te stellen over een sollicitatie",
+      "getWithdraw": "De mogelijkheid om zelf een sollicitatie in te trekken",
+      "teamTitle": "Wat het van je team vraagt",
+      "teamMessages": "Vragen van kandidaten beantwoorden",
+      "teamWithdraw": "Intrekkingen opvolgen: gesprekken worden geannuleerd en je team krijgt bericht",
+      "teamStages": "Pipelinefasen zo noemen dat kandidaten ze begrijpen",
+      "teamPrivacy": "Verzoeken om een kopie of verwijdering van persoonsgegevens afhandelen",
+      "needsTitle": "Wat ervoor nodig is",
+      "signIn": "Kandidaten loggen in met:",
+      "address": "Adres:",
+      "oneWorkspace": "Per installatie kan maar één werkruimte het portaal hebben.",
+      "emailReady": "E-mail verzenden is ingesteld.",
+      "noEmailTitle": "E-mail verzenden is niet ingesteld",
+      "noEmailLoses": "Kandidaten krijgen geen bevestigings- of inlogmail en kunnen hun e-mailadres niet wijzigen.",
+      "noEmailAccessCode": "Om iemand binnen te laten, maak je op het kandidaatprofiel een eenmalige link en stuur je die zelf.",
+      "noEmailProvider": "Nieuwe kandidaten kunnen alleen binnenkomen met de inlogprovider die je hebt gekoppeld.",
+      "noEmailNoWayIn": "Nieuwe kandidaten zouden niet kunnen binnenkomen. Zet toegangscodes aan bij de inlogmethoden.",
+      "noEmailReplies": "Je antwoorden op hun vragen staan alleen in het portaal.",
+      "noEmailSettings": "Kandidaten krijgen geen e-mail van deze werkruimte.",
+      "localAddress": "Dit adres werkt alleen op je eigen computer of netwerk. Kandidaten kunnen het pas openen als Harly een openbaar adres heeft (HARLY_URL).",
+      "offNote": "Voorlopig niet inbegrepen: {features}. Je kunt dit aanzetten via Instellingen → Kandidatenportaal.",
+      "offMessages": "vragen aan het team",
+      "offWithdraw": "een sollicitatie intrekken",
+      "choiceLegend": "Het kandidatenportaal aanzetten?",
+      "recommended": "Aanbevolen",
+      "choice": {
+        "yes": {
+          "title": "Ja, aanzetten",
+          "description": "Kandidaten kunnen vanaf nu inloggen zoals hierboven beschreven."
+        },
+        "no": {
+          "title": "Nee",
+          "description": "Het portaal blijft uit. Je kunt het aanzetten bij Instellingen."
+        },
+        "later": {
+          "title": "Later beslissen",
+          "description": "Er verandert niets. De startpagina herinnert eigenaren en beheerders eraan tot iemand antwoordt."
+        }
+      },
+      "onTitle": "Het kandidatenportaal staat aan",
+      "onBody": "Je kunt het wijzigen of uitzetten via Instellingen → Kandidatenportaal.",
+      "taken": "Een andere werkruimte in deze installatie heeft het kandidatenportaal al. Er kan er maar één tegelijk, dus hier blijft het uit.",
+      "twoPortals": "Het portaal staat ook in een andere werkruimte aan. Niet-ingelogde kandidaten bereiken geen enkele inlogpagina zolang meer dan één werkruimte het heeft.",
+      "alreadyOn": "Het kandidatenportaal is intussen aangezet. Zet het uit bij Instellingen als je het niet wilt.",
+      "saveFailed": "Je antwoord kon niet worden opgeslagen. Probeer het opnieuw.",
+      "setUpEmail": "E-mail verzenden instellen",
+      "setUpEmailHelp": "Zodat kandidaten bevestigingen en inloglinks krijgen",
+      "invitation": {
+        "title": "Laat kandidaten hun sollicitaties volgen",
+        "body": "Het kandidatenportaal staat uit. Bekijk wat het biedt en nodig heeft voordat je beslist.",
+        "review": "Details bekijken",
+        "dismiss": "Nee, bedankt"
+      },
+      "offNoteSettings": "Voorlopig niet inbegrepen: {features}. Je kunt dit hieronder bij de portaalopties aanzetten."
     }
   },
   "labels": {
