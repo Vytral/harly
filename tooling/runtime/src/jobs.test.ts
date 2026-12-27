@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { activeJobs, baseJobs } from "./jobs";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+import { activeJobs, baseJobs, monitoredJobs } from "./jobs";
 
 const names = (demo: boolean) => activeJobs(demo).map((job) => job.name);
 
@@ -26,5 +29,28 @@ describe("activeJobs", () => {
     expect(normal).toContain("domain-events");
     expect(normal).not.toContain("demo-reset");
     expect(normal).toEqual(baseJobs.map((job) => job.name));
+  });
+});
+
+describe("job list", () => {
+  it("has a route in the app for every job path", () => {
+    for (const job of activeJobs(true).concat(baseJobs)) {
+      const route = fileURLToPath(
+        new URL(`../../../apps/web/src/app${job.path}/route.ts`, import.meta.url),
+      );
+      expect(existsSync(route), job.path).toBe(true);
+    }
+  });
+
+  it("schedules the 0.7.0 jobs without requiring a run from them", () => {
+    const added = ["team-digests", "bulk-operations", "imports", "candidate-care"];
+    for (const demo of [false, true]) {
+      expect(activeJobs(demo).map((job) => job.name)).toEqual(expect.arrayContaining(added));
+      expect(monitoredJobs(demo).map((job) => job.name)).toEqual(
+        activeJobs(demo)
+          .map((job) => job.name)
+          .filter((name) => !added.includes(name)),
+      );
+    }
   });
 });

@@ -9,6 +9,11 @@ export type Job = {
   body?: Record<string, unknown>;
   /** Fetch timeout. Must cover the job's largest batch. Defaults to 30 s. */
   timeoutMs?: number;
+  /**
+   * The route has no work yet. The scheduler calls it, but doctor does not
+   * require a run, so a custom scheduler without it stays healthy.
+   */
+  doesNoWorkYet?: true;
 };
 
 export const DEFAULT_JOB_TIMEOUT_MS = 30_000;
@@ -114,6 +119,30 @@ export const baseJobs: Job[] = [
     path: "/api/cron/scheduled-reports",
     intervalMs: 60_000,
   },
+  {
+    name: "team-digests",
+    path: "/api/cron/team-digests",
+    intervalMs: 5 * 60_000,
+    doesNoWorkYet: true,
+  },
+  {
+    name: "bulk-operations",
+    path: "/api/cron/bulk-operations",
+    intervalMs: 10_000,
+    doesNoWorkYet: true,
+  },
+  {
+    name: "imports",
+    path: "/api/cron/imports",
+    intervalMs: 30_000,
+    doesNoWorkYet: true,
+  },
+  {
+    name: "candidate-care",
+    path: "/api/cron/candidate-care",
+    intervalMs: 60 * 60_000,
+    doesNoWorkYet: true,
+  },
 ];
 
 // Public demo only. The route 404s unless DEMO_MODE=true, so schedule this job
@@ -136,11 +165,15 @@ export const demoResetJob: Job = {
 export const DEMO_DISABLED_JOBS: ReadonlySet<string> = new Set(["automations", "domain-events"]);
 
 /**
- * Jobs this instance should actually run and be judged healthy against, so
- * scheduler and doctor share the same list. In demo mode demo-reset joins and
- * the demo-refused jobs drop out.
+ * Jobs this instance should run. In demo mode demo-reset joins and the
+ * demo-refused jobs drop out.
  */
 export function activeJobs(demo: boolean): Job[] {
   if (!demo) return baseJobs;
   return [...baseJobs.filter((job) => !DEMO_DISABLED_JOBS.has(job.name)), demoResetJob];
+}
+
+/** The jobs doctor expects a recent run of. */
+export function monitoredJobs(demo: boolean): Job[] {
+  return activeJobs(demo).filter((job) => !job.doesNoWorkYet);
 }

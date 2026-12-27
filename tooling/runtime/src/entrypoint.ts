@@ -27,7 +27,7 @@ import {
   validateRuntimeFilesystem,
 } from "../../../packages/config/src/index";
 import { migrationLockTimeoutMs } from "./migration-settings";
-import { activeJobs, DEFAULT_JOB_TIMEOUT_MS, type Job } from "./jobs";
+import { activeJobs, DEFAULT_JOB_TIMEOUT_MS, monitoredJobs, type Job } from "./jobs";
 
 const command = process.argv[2] ?? "serve";
 
@@ -330,7 +330,7 @@ async function doctor() {
   const config = await runtimeConfig({ validateFilesystem: false });
   const appOrigin = process.env.HARLY_INTERNAL_URL ?? config.HARLY_URL;
   const database = postgres(config.DATABASE_URL!, { max: 1, prepare: false });
-  const expectedJobs = activeJobs(isDemoMode());
+  const expectedJobs = monitoredJobs(isDemoMode());
   const expectedJobNames = expectedJobs.map((job) => job.name);
   const checks: Array<{ name: string; ok: boolean; warn?: boolean; detail?: string }> = [];
   checks.push({ name: "heartbeat", ...describeSchedulerHeartbeat(readHeartbeatMs()) });
