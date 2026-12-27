@@ -4887,11 +4887,11 @@
             "already_requested": "Nothing new: feedback was already requested.",
             "no_recipient": "Nobody notified: the group has no active members.",
             "no_access": "Nobody notified: none of them can open this record.",
-            "private_text": "Nobody notified: the text repeats private scoring criteria these people may not read.",
+            "private_text": "Nobody notified: the text repeats private scoring criteria or quotes offer terms these people may not see.",
             "already_invited": "Nothing sent: an invitation of this type is already open."
           },
           "noAccess": "{count, plural, one {# person could not open the record and was left out.} other {# people could not open the record and were left out.}}",
-          "withheld": "{count, plural, one {# person did not get it: the text repeats private criteria.} other {# people did not get it: the text repeats private criteria.}}"
+          "withheld": "{count, plural, one {# person did not get it: the text has private criteria or offer terms they may not see.} other {# people did not get it: the text has private criteria or offer terms they may not see.}}"
         }
       },
       "dryRunPanel": {

@@ -4887,11 +4887,11 @@
             "already_requested": "Niets nieuws: de feedback was al gevraagd.",
             "no_recipient": "Niemand geïnformeerd: de groep heeft geen actieve leden.",
             "no_access": "Niemand geïnformeerd: geen van hen kan dit record openen.",
-            "private_text": "Niemand geïnformeerd: de tekst herhaalt privécriteria die deze mensen niet mogen lezen.",
+            "private_text": "Niemand geïnformeerd: de tekst herhaalt privécriteria of noemt aanbodvoorwaarden die deze mensen niet mogen zien.",
             "already_invited": "Niets verstuurd: er staat al een uitnodiging van dit type open."
           },
           "noAccess": "{count, plural, one {# persoon kon het record niet openen en is overgeslagen.} other {# personen konden het record niet openen en zijn overgeslagen.}}",
-          "withheld": "{count, plural, one {# persoon kreeg het niet: de tekst herhaalt privécriteria.} other {# personen kregen het niet: de tekst herhaalt privécriteria.}}"
+          "withheld": "{count, plural, one {# persoon heeft het niet ontvangen: de tekst bevat privécriteria of aanbodvoorwaarden die diegene niet mag zien.} other {# mensen hebben het niet ontvangen: de tekst bevat privécriteria of aanbodvoorwaarden die ze niet mogen zien.}}"
         }
       },
       "dryRunPanel": {

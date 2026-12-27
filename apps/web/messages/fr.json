@@ -4887,11 +4887,11 @@
             "already_requested": "Rien de nouveau : l’avis avait déjà été demandé.",
             "no_recipient": "Personne prévenu : le groupe n’a aucun membre actif.",
             "no_access": "Personne prévenu : aucune de ces personnes ne peut ouvrir ce dossier.",
-            "private_text": "Personne prévenu : le texte reprend des critères privés que ces personnes ne peuvent pas lire.",
+            "private_text": "Personne n’a été prévenu : le texte reprend des critères privés ou cite les conditions d’une offre que ces personnes ne peuvent pas voir.",
             "already_invited": "Rien envoyé : une invitation de ce type est déjà ouverte."
           },
           "noAccess": "{count, plural, one {# personne ne pouvait pas ouvrir le dossier et a été écartée.} other {# personnes ne pouvaient pas ouvrir le dossier et ont été écartées.}}",
-          "withheld": "{count, plural, one {# personne ne l’a pas reçu : le texte reprend des critères privés.} other {# personnes ne l’ont pas reçu : le texte reprend des critères privés.}}"
+          "withheld": "{count, plural, one {# personne ne l’a pas reçu : le texte contient des critères privés ou les conditions d’une offre qu’elle ne peut pas voir.} other {# personnes ne l’ont pas reçu : le texte contient des critères privés ou les conditions d’une offre qu’elles ne peuvent pas voir.}}"
         }
       },
       "dryRunPanel": {

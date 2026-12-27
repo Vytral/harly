@@ -2268,7 +2268,7 @@ export const MANIFESTS: readonly AutomationToolManifestV2[] = [
         "path": "withheld",
         "type": "number",
         "nullable": false,
-        "description": "People left out because the text repeats private scoring criteria"
+        "description": "People left out because the text repeats private scoring criteria, or quotes an offer they may not see"
       },
       {
         "path": "skipped",

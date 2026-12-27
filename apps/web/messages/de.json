@@ -4887,11 +4887,11 @@
             "already_requested": "Nichts Neues: Das Feedback wurde bereits angefragt.",
             "no_recipient": "Niemand benachrichtigt: Die Gruppe hat keine aktiven Mitglieder.",
             "no_access": "Niemand benachrichtigt: Keine dieser Personen darf diesen Datensatz öffnen.",
-            "private_text": "Niemand benachrichtigt: Der Text wiederholt private Kriterien, die diese Personen nicht lesen dürfen.",
+            "private_text": "Niemand benachrichtigt: Der Text wiederholt private Kriterien oder nennt Angebotskonditionen, die diese Personen nicht sehen dürfen.",
             "already_invited": "Nichts gesendet: Eine Einladung dieses Typs ist bereits offen."
           },
           "noAccess": "{count, plural, one {# Person durfte den Datensatz nicht öffnen und wurde ausgelassen.} other {# Personen durften den Datensatz nicht öffnen und wurden ausgelassen.}}",
-          "withheld": "{count, plural, one {# Person hat nichts erhalten: Der Text wiederholt private Kriterien.} other {# Personen haben nichts erhalten: Der Text wiederholt private Kriterien.}}"
+          "withheld": "{count, plural, one {# Person hat ihn nicht erhalten: Der Text enthält private Kriterien oder Angebotskonditionen, die sie nicht sehen darf.} other {# Personen haben ihn nicht erhalten: Der Text enthält private Kriterien oder Angebotskonditionen, die sie nicht sehen dürfen.}}"
         }
       },
       "dryRunPanel": {

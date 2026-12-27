@@ -144,7 +144,7 @@ export default defineAction<z.infer<typeof requestFeedbackSchema>>({
       dueAt: new Date(Date.now() + input.dueInDays * 86_400_000),
       note,
       noteHiddenFrom: note
-        ? await withheldFrom(database, { workspaceId: ctx.workspaceId, jobId: application.jobId, userIds: reviewerIds, texts: [note] })
+        ? await withheldFrom(database, { workspaceId: ctx.workspaceId, jobId: application.jobId, userIds: reviewerIds, texts: [note], templates: [] })
         : undefined,
       effectKey: ctx.onceKey ?? ctx.effectKey,
     });

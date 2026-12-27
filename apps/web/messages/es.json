@@ -4887,11 +4887,11 @@
             "already_requested": "Nada nuevo: el feedback ya estaba pedido.",
             "no_recipient": "Sin avisos: el grupo no tiene personas activas.",
             "no_access": "Sin avisos: ninguna de esas personas puede abrir este registro.",
-            "private_text": "Sin avisos: el texto repite criterios privados que esas personas no pueden leer.",
+            "private_text": "No se avisó a nadie: el texto repite criterios privados o cita condiciones de una oferta que estas personas no pueden ver.",
             "already_invited": "No se envió nada: ya hay una invitación abierta de este tipo."
           },
           "noAccess": "{count, plural, one {# persona no podía abrir el registro y quedó fuera.} other {# personas no podían abrir el registro y quedaron fuera.}}",
-          "withheld": "{count, plural, one {# persona no lo recibió: el texto repite criterios privados.} other {# personas no lo recibieron: el texto repite criterios privados.}}"
+          "withheld": "{count, plural, one {# persona no lo recibió: el texto tiene criterios privados o condiciones de una oferta que no puede ver.} other {# personas no lo recibieron: el texto tiene criterios privados o condiciones de una oferta que no pueden ver.}}"
         }
       },
       "dryRunPanel": {

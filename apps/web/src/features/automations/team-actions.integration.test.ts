@@ -505,6 +505,18 @@ describe.skipIf(!runPipelineIntegration)("team automation steps (database)", () 
       expect(await noticesFor(other.userId, "automation.team_notice")).toHaveLength(0);
     });
 
+    it("keeps offer terms from who does not manage offers", async () => {
+      const plain = await addMember(fx.workspaceId, "interviewer_only", "plain-offer");
+      try {
+        const target = await newTarget();
+        const runId = await run([step({ members: [ana, plain], body: "Salary: {{offer_salary}}" })], target);
+        expect(await outputOf(runId)).toMatchObject({ notified: 1, withheld: 1 });
+        expect(await noticesFor(plain, "automation.team_notice")).toHaveLength(0);
+      } finally {
+        await removeUsers([plain]);
+      }
+    });
+
     it("tells each person once when repeated or raced", async () => {
       const node = step({ members: [ana, bo] });
       const target = await newTarget();
