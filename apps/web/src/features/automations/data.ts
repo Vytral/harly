@@ -53,6 +53,11 @@ import { jsonValueSchema } from "./definition/schema-v2";
 import { compileGraph } from "./definition/compile";
 import { effectiveApprovalPolicy } from "./runtime/approval-policy";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
+import type { WorkspaceSearchActor } from "@/features/search/scope";
+import { assertAutomationsManage } from "./activity/access";
+import { checkRunAgain, isFailed, lockRun, replayWouldRepeat, retryEventId, retryRefused } from "./activity/retry";
+import { resolveRunSubjects } from "./activity/subjects";
+import type { CompiledPlan } from "./definition/compile";
 import { activationOnResume, reactivateTimeWorkflows } from "./time/activation";
 
 /**
@@ -291,10 +296,10 @@ export type PendingWorkflowApproval = {
  * authorization.
  */
 export async function listPendingWorkflowApprovals(input: {
-  workspaceId: string;
-  actorId: string;
+  actor: WorkspaceSearchActor;
   limit?: number;
 }): Promise<PendingWorkflowApproval[]> {
+  const { workspaceId, userId: actorId } = input.actor;
   const rows = await db
     .select({
       runId: workflowRuns.id,
@@ -303,6 +308,8 @@ export async function listPendingWorkflowApprovals(input: {
       nodeId: workflowNodeExecutions.nodeId,
       triggerEvent: workflowRuns.triggerEvent,
       triggerPayload: workflowRuns.triggerPayload,
+      candidateId: workflowRuns.candidateId,
+      applicationId: workflowRuns.applicationId,
       deadlineAt: workflowNodeExecutions.deadlineAt,
       createdAt: workflowNodeExecutions.createdAt,
       inputSnapshot: workflowNodeExecutions.inputSnapshot,
@@ -333,7 +340,7 @@ export async function listPendingWorkflowApprovals(input: {
     )
     .where(
       and(
-        eq(workflowNodeExecutions.workspaceId, input.workspaceId),
+        eq(workflowNodeExecutions.workspaceId, workspaceId),
         eq(workflowNodeExecutions.status, "waiting"),
         eq(workflowNodeExecutions.waitingKind, "approval"),
         eq(workflowRuns.logicalStatus, "waiting"),
@@ -345,6 +352,11 @@ export async function listPendingWorkflowApprovals(input: {
       workflowNodeExecutions.createdAt,
     )
     .limit(input.limit ?? 25);
+
+  const subjects = await resolveRunSubjects(
+    input.actor,
+    rows.map((row) => ({ ...row, id: row.runId })),
+  );
 
   return rows.flatMap((row) => {
     try {
@@ -359,21 +371,10 @@ export async function listPendingWorkflowApprovals(input: {
         return [];
       }
       const policy = effectiveApprovalPolicy(node, row.inputSnapshot);
-      if (!policy.eligibleActorIds.includes(input.actorId)) return [];
-      const payload = row.triggerPayload as Record<string, unknown> | null;
-      const candidate = payload?.candidate;
-      const candidateRecord =
-        candidate && typeof candidate === "object" && !Array.isArray(candidate)
-          ? (candidate as Record<string, unknown>)
-          : null;
-      const candidateName = candidateRecord
-        ? [candidateRecord.firstName, candidateRecord.lastName]
-            .filter(
-              (value): value is string =>
-                typeof value === "string" && value.trim().length > 0,
-            )
-            .join(" ") || null
-        : null;
+      if (!policy.eligibleActorIds.includes(actorId)) return [];
+      // Named from the record as it is now, and only for who may see it.
+      const subject = subjects.get(row.runId)!.subject;
+      const candidateName = subject.kind === "record" ? (subject.candidate?.name ?? null) : null;
       return [
         {
           runId: row.runId,
@@ -897,116 +898,16 @@ export async function requestCancelRun(input: {
   return row;
 }
 
-export async function retryRun(input: {
-  workspaceId: string;
-  id: string;
-  workflowId?: string;
-}): Promise<WorkflowRun> {
-  const t = await getTranslations("server.automations.data");
-  assertNotDemo();
-  const [current] = await db
-    .select()
-    .from(workflowRuns)
-    .where(
-      and(
-        eq(workflowRuns.id, input.id),
-        eq(workflowRuns.workspaceId, input.workspaceId),
-        input.workflowId
-          ? eq(workflowRuns.workflowId, input.workflowId)
-          : undefined,
-      ),
-    )
-    .limit(1);
-  if (!current) throw ApiError.notFound(t("runNotFound"));
-  if (current.engineVersion === 2) {
-    return db.transaction(async (tx) => {
-      const [failed] = await tx
-        .select({ nodeId: workflowNodeExecutions.nodeId })
-        .from(workflowNodeExecutions)
-        .where(
-          and(
-            eq(workflowNodeExecutions.workspaceId, input.workspaceId),
-            eq(workflowNodeExecutions.runId, input.id),
-            eq(workflowNodeExecutions.status, "failed"),
-            eq(workflowNodeExecutions.retryable, true),
-          ),
-        )
-        .orderBy(desc(workflowNodeExecutions.finishedAt))
-        .limit(1);
-      if (!failed)
-        throw ApiError.conflict(t("noRetryableStep"));
-      const [row] = await tx
-        .update(workflowRuns)
-        .set({
-          status: "running",
-          logicalStatus: "queued",
-          retryNodeId: failed.nodeId,
-          nextAttemptAt: sql`clock_timestamp()`,
-          cancelRequestedAt: null,
-          cancelledAt: null,
-          deadLetteredAt: null,
-          finishedAt: null,
-          lockedAt: null,
-          lockedBy: null,
-          leaseUntil: null,
-          heartbeatAt: null,
-          error: null,
-          updatedAt: new Date(),
-        })
-        .where(
-          and(
-            eq(workflowRuns.id, input.id),
-            eq(workflowRuns.workspaceId, input.workspaceId),
-            eq(workflowRuns.engineVersion, 2),
-            eq(workflowRuns.logicalStatus, "failed"),
-          ),
-        )
-        .returning();
-      if (!row) throw ApiError.conflict(t("onlyFailedV2Retryable"));
-      return row;
-    });
-  }
-  const [row] = await db
-    .update(workflowRuns)
-    .set({
-      status: "running",
-      nextAttemptAt: new Date(),
-      cancelRequestedAt: null,
-      cancelledAt: null,
-      deadLetteredAt: null,
-      finishedAt: null,
-      lockedAt: null,
-      lockedBy: null,
-      heartbeatAt: null,
-      error: null,
-      updatedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(workflowRuns.id, input.id),
-        eq(workflowRuns.workspaceId, input.workspaceId),
-        input.workflowId
-          ? eq(workflowRuns.workflowId, input.workflowId)
-          : undefined,
-        or(
-          eq(workflowRuns.status, "failed"),
-          eq(workflowRuns.status, "dead_letter"),
-        ),
-      ),
-    )
-    .returning();
-  if (!row) throw ApiError.conflict(t("onlyFailedRetryable"));
-  return row;
-}
-
 export async function replayRunFromStep(input: {
-  workspaceId: string;
+  actor: WorkspaceSearchActor;
   id: string;
   stepIndex: number;
   database?: typeof db;
 }): Promise<WorkflowRun> {
   const t = await getTranslations("server.automations.data");
+  assertAutomationsManage(input.actor);
   assertNotDemo();
+  const { workspaceId } = input.actor;
   const database = input.database ?? db;
   if (!Number.isInteger(input.stepIndex) || input.stepIndex < 0) {
     throw ApiError.badRequest(t("invalidStepIndex"));
@@ -1017,7 +918,7 @@ export async function replayRunFromStep(input: {
     .where(
       and(
         eq(workflowRuns.id, input.id),
-        eq(workflowRuns.workspaceId, input.workspaceId),
+        eq(workflowRuns.workspaceId, workspaceId),
       ),
     )
     .limit(1);
@@ -1038,7 +939,7 @@ export async function replayRunFromStep(input: {
       .where(
         and(
           eq(workflowDefinitionVersions.id, source.versionId),
-          eq(workflowDefinitionVersions.workspaceId, input.workspaceId),
+          eq(workflowDefinitionVersions.workspaceId, workspaceId),
           eq(workflowDefinitionVersions.workflowId, source.workflowId),
         ),
       )
@@ -1074,7 +975,7 @@ export async function replayRunFromStep(input: {
             .from(workflowNodeExecutions)
             .where(
               and(
-                eq(workflowNodeExecutions.workspaceId, input.workspaceId),
+                eq(workflowNodeExecutions.workspaceId, workspaceId),
                 eq(workflowNodeExecutions.runId, source.id),
                 inArray(workflowNodeExecutions.nodeId, prerequisiteIds),
               ),
@@ -1092,9 +993,15 @@ export async function replayRunFromStep(input: {
     }
 
     return database.transaction(async (tx) => {
+      const carried = await assertReplayable(tx as unknown as typeof db, input.actor, source.id, {
+        stepIndex: input.stepIndex,
+        plan: compiled.plan,
+        target: target.id,
+      });
       const [row] = await tx
         .insert(workflowRuns)
         .values({
+          ...carried,
           workspaceId: source.workspaceId,
           workflowId: source.workflowId,
           triggerEvent: source.triggerEvent,
@@ -1108,13 +1015,12 @@ export async function replayRunFromStep(input: {
           cursorNodeId: target.id,
           contextSnapshot: context.data,
           startStepIndex: input.stepIndex,
-          replayOfRunId: source.id,
           parentRunId: source.id,
-          sourceEventId: null,
           nextAttemptAt: sql`clock_timestamp()`,
         })
+        .onConflictDoNothing()
         .returning();
-      if (!row) throw ApiError.internal(t("replayCreateFailed"));
+      if (!row) throw await retryRefused("alreadyRetried");
 
       for (const previous of prerequisiteExecutions) {
         const [execution] = await tx
@@ -1153,22 +1059,53 @@ export async function replayRunFromStep(input: {
     throw ApiError.badRequest(t("stepIndexOutOfRange"));
   }
 
-  const [row] = await database
-    .insert(workflowRuns)
-    .values({
-      workspaceId: source.workspaceId,
-      workflowId: source.workflowId,
-      triggerEvent: source.triggerEvent,
-      triggerPayload: source.triggerPayload,
-      definitionVersion: source.definitionVersion,
-      definitionSnapshot: source.definitionSnapshot,
-      status: "running",
-      startStepIndex: input.stepIndex,
-      replayOfRunId: source.id,
-      parentRunId: source.id,
-      sourceEventId: null,
-    })
-    .returning();
-  if (!row) throw ApiError.internal(t("replayCreateFailed"));
-  return row;
+  return database.transaction(async (tx) => {
+    const carried = await assertReplayable(tx as unknown as typeof db, input.actor, source.id, {
+      stepIndex: input.stepIndex,
+    });
+    const [row] = await tx
+      .insert(workflowRuns)
+      .values({
+        ...carried,
+        workspaceId: source.workspaceId,
+        workflowId: source.workflowId,
+        triggerEvent: source.triggerEvent,
+        triggerPayload: source.triggerPayload,
+        definitionVersion: source.definitionVersion,
+        definitionSnapshot: source.definitionSnapshot,
+        status: "running",
+        startStepIndex: input.stepIndex,
+        parentRunId: source.id,
+      })
+      .onConflictDoNothing()
+      .returning();
+    if (!row) throw await retryRefused("alreadyRetried");
+    return row;
+  });
+}
+
+/** Refuses a replay that would act twice, and says what the new run inherits. */
+async function assertReplayable(
+  database: typeof db,
+  actor: WorkspaceSearchActor,
+  runId: string,
+  step: { stepIndex: number; plan?: CompiledPlan; target?: string },
+) {
+  const run = await lockRun(database, actor.workspaceId, runId);
+  // Replaying a failed run is a retry of it; replaying any other is asked for.
+  const retrying = isFailed(run) || run.logicalStatus === "uncertain";
+  const check = await checkRunAgain(database, actor, run, { once: retrying });
+  if (!check.ok) throw await retryRefused(check.reason);
+  if (check.subject.merged) throw await retryRefused("recordMerged");
+  if (retrying && (await replayWouldRepeat(database, run, { ...step, executions: check.executions }))) {
+    throw await retryRefused("effectRepeats");
+  }
+  return {
+    applicationId: check.subject.applicationId,
+    candidateId: check.subject.candidateId,
+    rootRunId: run.rootRunId ?? run.id,
+    lineageDepth: run.lineageDepth,
+    replayOfRunId: run.id,
+    sourceEventId: retrying ? retryEventId(run.id) : null,
+  };
 }

@@ -3632,7 +3632,8 @@
       "replyRouting": "Roteamento de respostas",
       "jobCriteria": "Critérios de avaliação",
       "jobInterviewKits": "Roteiros de entrevista",
-      "interviewKit": "Roteiro de entrevista"
+      "interviewKit": "Roteiro de entrevista",
+      "automationRun": "Execução de automação"
     },
     "portalEmailChange": {
       "page": {
@@ -4637,8 +4638,6 @@
         "loadingRuns": "Carregando execuções",
         "emptyTitle": "Nenhuma atividade ainda",
         "emptyDescription": "Depois de publicada e disparada por eventos recebidos, esta automação registrará aqui o histórico de execuções.",
-        "triggerLabel": "gatilho:",
-        "retryRun": "Tentar execução novamente",
         "cancelRun": "Cancelar execução",
         "noStepsRecorded": "Nenhum passo registrado.",
         "attempts": "{count, plural, one {# tentativa registrada} other {# tentativas registradas}}",
@@ -4647,20 +4646,6 @@
           "cancelled": "Não executado: o e-mail de recusa foi cancelado, então o candidato não foi informado.",
           "withdrawn": "Não executado: a recusa foi desfeita antes de o candidato ser informado.",
           "candidateWithdrew": "Não executado: o candidato retirou a candidatura depois do início."
-        },
-        "statusNames": {
-          "running": "em execução",
-          "succeeded": "concluída",
-          "failed": "falhou",
-          "deadLetter": "falha definitiva",
-          "skipped": "ignorada",
-          "cancelled": "cancelada",
-          "waiting": "aguardando",
-          "retrying": "tentando novamente",
-          "completedWithWarnings": "concluída com avisos",
-          "stopped": "interrompida",
-          "uncertain": "incerta",
-          "queued": "na fila"
         },
         "statusBadges": {
           "running": "Em execução",
@@ -4684,18 +4669,13 @@
           "running": "Em execução",
           "noStatus": "Sem status"
         },
-        "uncertainFallback": "O efeito externo precisa ser conferido.",
-        "stepFailedFallback": "O passo falhou.",
-        "replay": "Executar de novo",
         "approve": "Aprovar",
         "reject": "Rejeitar",
         "reassignApproval": "Redistribuir aprovação",
-        "selectMembers": "Selecione um ou mais membros",
         "reassign": "Redistribuir",
         "reassigned": "Responsáveis pela aprovação atualizados.",
         "reassignFailed": "Não foi possível redistribuir a aprovação.",
         "reconcile": "Conciliar",
-        "reconcileHint": "Registre o resultado do provedor sem enviar a ação de novo",
         "unknownOutcome": "O resultado no provedor é desconhecido",
         "unknownOutcomeHelp": "Confira antes no provedor. Isso registra o resultado e nunca envia a ação de novo.",
         "result": "Resultado",
@@ -5254,6 +5234,217 @@
           "row": "{candidate}, {job}: {when}",
           "nothingRan": "Nada foi enviado nem alterado."
         }
+      },
+      "activity": {
+        "tabs": {
+          "label": "Visões de automações",
+          "automations": "Automações",
+          "activity": "Atividade",
+          "attention": "Precisa de atenção"
+        },
+        "activity": {
+          "title": "Atividade",
+          "description": "Todas as execuções de todas as automações, das mais recentes às mais antigas.",
+          "empty": "Nada foi executado ainda",
+          "emptyDescription": "As execuções aparecem aqui quando uma automação publicada é acionada."
+        },
+        "attention": {
+          "title": "Precisa de atenção",
+          "description": "Execuções que falharam ou terminaram com resultado desconhecido, até que alguém cuide delas.",
+          "empty": "Tudo o que foi executado terminou",
+          "emptyDescription": "Execuções com falha ou incertas aparecem aqui."
+        },
+        "filters": {
+          "automation": "Automação",
+          "state": "Estado",
+          "from": "De",
+          "to": "Até",
+          "person": "Filtrar por candidato",
+          "anyone": "Qualquer candidato"
+        },
+        "states": {
+          "running": "Em andamento",
+          "waiting": "Aguardando",
+          "succeeded": "Concluída",
+          "failed": "Com falha",
+          "uncertain": "Incerta",
+          "cancelled": "Cancelada",
+          "stopped": "Interrompida"
+        },
+        "subject": {
+          "restricted": "Registro fora do seu acesso",
+          "removed": "Registro não disponível",
+          "none": "Sem registro"
+        },
+        "kinds": {
+          "action": "Etapa",
+          "condition": "Condição",
+          "delay": "Espera",
+          "approval": "Aprovação",
+          "wait": "Aguardar",
+          "trigger": "Gatilho",
+          "end": "Fim"
+        },
+        "list": {
+          "label": "Execuções",
+          "actions": "Ações para as execuções selecionadas",
+          "select": "Selecionar a execução de {automation}: {subject}",
+          "selectAll": "Selecionar tudo o que é exibido",
+          "selected": "{count, plural, =0 {Nada selecionado} one {# selecionada} other {# selecionadas}}",
+          "retry": "Repetir selecionadas",
+          "acknowledge": "Marcar como resolvida",
+          "acknowledged": "Resolvida",
+          "acknowledgedBy": "Resolvida por {name}",
+          "acknowledgedToast": "{count, plural, =0 {Nada mais a marcar} one {# execução marcada como resolvida} other {# execuções marcadas como resolvidas}}",
+          "stoppedAt": "Parou em: {step}",
+          "group": "{count, plural, one {# execução} other {# execuções}} de {automation} pararam em {step}",
+          "filteredEmpty": "Nenhuma execução corresponde a esses filtros",
+          "filteredEmptyDescription": "Tente um período maior ou outra automação.",
+          "clearFilters": "Limpar filtros",
+          "loadMore": "Carregar mais",
+          "loading": "Carregando…"
+        },
+        "health": {
+          "lastRun": "Última execução",
+          "neverRun": "Nunca executada",
+          "failures": "{count, plural, one {# execução com falha em 7 dias} other {# execuções com falha em 7 dias}}",
+          "pausedByHarly": "Pausada pelo Harly após falhas repetidas",
+          "circuitOpen": "Ações externas pausadas pelo Harly até"
+        },
+        "detail": {
+          "back": "Voltar à atividade",
+          "version": "Versão {version}",
+          "took": "Levou {duration}",
+          "openCandidate": "Abrir candidato",
+          "openAutomation": "Abrir automação",
+          "retryOf": "É uma nova tentativa de uma execução anterior",
+          "retriedAs": "Repetida em uma nova execução",
+          "steps": "Etapas",
+          "keyboardHint": "Use j e k para mudar de etapa, o para abrir ou fechar e Esc para voltar.",
+          "condition": "Verificou se {condition}",
+          "conditionMatched": "Atendida.",
+          "conditionNotMatched": "Não atendida.",
+          "waitsForTime": "Aguarda um tempo definido.",
+          "waitsForEvent": "Aguarda: {event}",
+          "waitsForDocuments": "Aguarda os documentos solicitados.",
+          "until": "Até",
+          "approvers": "Pode ser aprovado por: {names}",
+          "approvedBy": "Aprovado por {name}",
+          "rejectedBy": "Rejeitado por {name}",
+          "formerMember": "um ex-membro",
+          "code": "Código: {code}",
+          "cancelRequested": "Cancelamento solicitado"
+        },
+        "uncertain": {
+          "title": "O Harly não sabe se uma etapa aconteceu",
+          "body": "Não é possível repetir, pois isso poderia fazê-la duas vezes. Verifique como indicado abaixo e registre na etapa o que aconteceu."
+        },
+        "checks": {
+          "email": "Verifique as mensagens do candidato e seu provedor de e-mail para saber se foi enviado.",
+          "chat": "Verifique no canal se a mensagem chegou.",
+          "request": "Verifique no sistema de destino se a solicitação chegou.",
+          "record": "Verifique no histórico da candidatura se ela mudou.",
+          "other": "Verifique o registro ou serviço que esta etapa altera."
+        },
+        "problems": {
+          "notAuthorized": {
+            "what": "A pessoa em nome de quem a automação é executada não pode fazer isso.",
+            "fix": "Dê a permissão ou o acesso a ela, ou publique a automação como alguém que os tenha."
+          },
+          "setup": {
+            "what": "A etapa não está configurada corretamente.",
+            "fix": "Edite a etapa, publique e repita com a versão atual."
+          },
+          "unknownStep": {
+            "what": "Esta versão do Harly não reconhece a etapa.",
+            "fix": "Atualize o Harly ou substitua a etapa e publique."
+          },
+          "recipient": {
+            "what": "O destinatário está ausente ou não é permitido.",
+            "fix": "Escolha outro destinatário na etapa e publique."
+          },
+          "scoreApproval": {
+            "what": "Uma pontuação não pode rejeitar ninguém sem a aprovação de uma pessoa.",
+            "fix": "Adicione uma etapa de aprovação antes e publique."
+          },
+          "circuitOpen": {
+            "what": "O Harly pausou as ações externas após falhas repetidas.",
+            "fix": "Corrija a causa, aguarde o fim da pausa e repita."
+          },
+          "rateLimited": {
+            "what": "Um limite de ações externas foi atingido.",
+            "fix": "Aguarde um minuto e repita."
+          },
+          "integration": {
+            "what": "O serviço conectado não aceitou a etapa.",
+            "fix": "Verifique a conexão em Configurações e o que a etapa envia, depois repita."
+          },
+          "provider": {
+            "what": "O outro serviço não respondeu ou recusou.",
+            "fix": "Verifique se está funcionando e repita."
+          },
+          "missingRecord": {
+            "what": "Algo de que a etapa precisa não existia.",
+            "fix": "Verifique o registro ou adicione uma condição para a etapa só rodar quando ele existir."
+          },
+          "confirmedFailed": {
+            "what": "Alguém confirmou que a etapa não aconteceu.",
+            "fix": "Repita quando a causa for corrigida."
+          },
+          "unknownOutcome": {
+            "what": "O resultado desta etapa é desconhecido.",
+            "fix": "Verifique o que aconteceu e registre."
+          },
+          "unreadable": {
+            "what": "Esta versão do Harly não consegue ler a automação.",
+            "fix": "Publique-a novamente ou atualize o Harly."
+          },
+          "other": {
+            "what": "A etapa falhou.",
+            "fix": "Verifique o registro e as configurações da etapa e repita. O código ajuda o administrador a encontrá-la nos logs."
+          }
+        },
+        "retry": {
+          "same": "Repetir etapa",
+          "current": "Repetir com a versão atual",
+          "confirm": "Repetir",
+          "confirmSame": "A execução continua da etapa com falha, na mesma versão. O que já aconteceu não se repete.",
+          "confirmCurrent": "Uma nova execução usa a versão publicada. Etapas inalteradas que já aconteceram são aproveitadas, não repetidas.",
+          "queued": "Nova tentativa na fila"
+        },
+        "refusal": {
+          "notFailed": "Só uma execução com falha pode ser repetida.",
+          "uncertain": "Uma etapa tem resultado desconhecido. Repetir poderia fazê-la duas vezes; registre primeiro o que aconteceu.",
+          "alreadyRetried": "Esta execução já foi repetida.",
+          "workflowDeleted": "A automação foi excluída.",
+          "workflowOff": "A automação está desativada ou não tem versão publicada.",
+          "recordGone": "A pessoa ou o registro foi apagado, anonimizado ou excluído.",
+          "recordMerged": "Este candidato foi mesclado com outro. Repita com a versão atual.",
+          "outsideAccess": "Esta execução é sobre um registro fora do seu acesso.",
+          "changedBefore": "A automação mudou antes da etapa com falha, então uma nova execução poderia repetir ou pular algo.",
+          "triggerChanged": "A automação agora começa com outro evento.",
+          "noFailedStep": "Não há etapa com falha a partir da qual continuar.",
+          "notRetryable": "Esta etapa não pode ser repetida como está.",
+          "occurrenceGone": "O motivo que iniciou esta execução não vale mais.",
+          "legacy": "Esta execução não pode passar para a versão atual. Repita a etapa.",
+          "effectRepeats": "Reproduzir repetiria uma etapa que já aconteceu."
+        },
+        "bulk": {
+          "title": "{count, plural, one {Repetir # execução?} other {Repetir # execuções?}}",
+          "description": "Execuções que não puderem ser repetidas ficam como estão, com o motivo.",
+          "modeLabel": "Versão a usar",
+          "current": "Versão atual",
+          "currentHint": "Use depois de corrigir a automação.",
+          "same": "Mesma versão",
+          "sameHint": "Use após um problema temporário.",
+          "cancel": "Cancelar",
+          "start": "{count, plural, one {Repetir # execução} other {Repetir # execuções}}",
+          "working": "Repetindo…",
+          "resultTitle": "{done} de {total} repetidas"
+        },
+        "bulkLimit": "Escolha entre 1 e {count} execuções.",
+        "bulkItemFailed": "Não foi possível repetir esta execução.",
+        "requestFailed": "Algo deu errado. Tente novamente."
       }
     },
     "candidates": {
@@ -15655,9 +15846,6 @@
         "runNotFound": "Execução da automação não encontrada.",
         "runNoLongerRunning": "Esta execução não está mais em andamento.",
         "runChangedDuringCancel": "Esta execução foi alterada durante o cancelamento.",
-        "noRetryableStep": "Esta execução não tem uma etapa com falha que possa ser repetida.",
-        "onlyFailedV2Retryable": "Só é possível repetir execuções v2 com falha.",
-        "onlyFailedRetryable": "Só é possível repetir execuções com falha.",
         "invalidStepIndex": "O índice da etapa não é válido.",
         "noImmutableGraph": "Esta execução v2 não tem uma versão salva do grafo para reproduzir.",
         "graphVersionUnavailable": "A versão salva do grafo v2 não está disponível.",

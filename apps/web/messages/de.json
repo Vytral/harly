@@ -3632,7 +3632,8 @@
       "replyRouting": "Antwort-Routing",
       "jobCriteria": "Bewertungskriterien",
       "jobInterviewKits": "Interviewleitfäden",
-      "interviewKit": "Interviewleitfaden"
+      "interviewKit": "Interviewleitfaden",
+      "automationRun": "Ausführung der Automatisierung"
     },
     "portalEmailChange": {
       "page": {
@@ -4637,8 +4638,6 @@
         "loadingRuns": "Ausführungen werden geladen",
         "emptyTitle": "Noch keine Aktivität",
         "emptyDescription": "Diese Automatisierung protokolliert hier ihren Ausführungsverlauf, sobald sie veröffentlicht ist und durch eingehende Ereignisse ausgelöst wird.",
-        "triggerLabel": "Auslöser:",
-        "retryRun": "Ausführung wiederholen",
         "cancelRun": "Ausführung abbrechen",
         "noStepsRecorded": "Keine Schritte aufgezeichnet.",
         "attempts": "{count, plural, one {# Versuch erfasst} other {# Versuche erfasst}}",
@@ -4647,20 +4646,6 @@
           "cancelled": "Nicht ausgeführt: Die Absage-E-Mail wurde abgebrochen, die Absage wurde also nicht mitgeteilt.",
           "withdrawn": "Nicht ausgeführt: Die Absage wurde zurückgenommen, bevor sie mitgeteilt wurde.",
           "candidateWithdrew": "Nicht ausgeführt: Die Bewerbung wurde nach dem Start zurückgezogen."
-        },
-        "statusNames": {
-          "running": "läuft",
-          "succeeded": "erfolgreich",
-          "failed": "fehlgeschlagen",
-          "deadLetter": "endgültig fehlgeschlagen",
-          "skipped": "übersprungen",
-          "cancelled": "abgebrochen",
-          "waiting": "wartet",
-          "retrying": "wird wiederholt",
-          "completedWithWarnings": "mit Warnungen abgeschlossen",
-          "stopped": "gestoppt",
-          "uncertain": "ungeklärt",
-          "queued": "in Warteschlange"
         },
         "statusBadges": {
           "running": "Läuft",
@@ -4684,18 +4669,13 @@
           "running": "Läuft",
           "noStatus": "Kein Status"
         },
-        "uncertainFallback": "Der externe Effekt muss abgeglichen werden.",
-        "stepFailedFallback": "Schritt fehlgeschlagen.",
-        "replay": "Erneut abspielen",
         "approve": "Genehmigen",
         "reject": "Ablehnen",
         "reassignApproval": "Genehmigung neu zuweisen",
-        "selectMembers": "Ein oder mehrere Mitglieder auswählen",
         "reassign": "Neu zuweisen",
         "reassigned": "Genehmigungsverantwortliche aktualisiert.",
         "reassignFailed": "Genehmigung konnte nicht neu zugewiesen werden.",
         "reconcile": "Abgleichen",
-        "reconcileHint": "Ergebnis des Anbieters erfassen, ohne die Aktion erneut auszuführen",
         "unknownOutcome": "Ergebnis des Anbieters ist unbekannt",
         "unknownOutcomeHelp": "Prüfe zuerst beim Anbieter. Das speichert das Ergebnis und sendet die Aktion nicht erneut.",
         "result": "Ergebnis",
@@ -5254,6 +5234,217 @@
           "row": "{candidate}, {job}: {when}",
           "nothingRan": "Nichts wurde gesendet oder geändert."
         }
+      },
+      "activity": {
+        "tabs": {
+          "label": "Ansichten der Automatisierungen",
+          "automations": "Automatisierungen",
+          "activity": "Aktivität",
+          "attention": "Braucht Aufmerksamkeit"
+        },
+        "activity": {
+          "title": "Aktivität",
+          "description": "Alle Ausführungen aller Automatisierungen, die neuesten zuerst.",
+          "empty": "Noch nichts ausgeführt",
+          "emptyDescription": "Ausführungen erscheinen hier, sobald eine veröffentlichte Automatisierung ausgelöst wird."
+        },
+        "attention": {
+          "title": "Braucht Aufmerksamkeit",
+          "description": "Ausführungen, die fehlgeschlagen sind oder mit unbekanntem Ergebnis endeten, bis sich jemand darum kümmert.",
+          "empty": "Alles, was lief, wurde abgeschlossen",
+          "emptyDescription": "Fehlgeschlagene und unklare Ausführungen erscheinen hier."
+        },
+        "filters": {
+          "automation": "Automatisierung",
+          "state": "Status",
+          "from": "Von",
+          "to": "Bis",
+          "person": "Nach Kandidat filtern",
+          "anyone": "Alle Kandidaten"
+        },
+        "states": {
+          "running": "Läuft",
+          "waiting": "Wartet",
+          "succeeded": "Erfolgreich",
+          "failed": "Fehlgeschlagen",
+          "uncertain": "Unklar",
+          "cancelled": "Abgebrochen",
+          "stopped": "Angehalten"
+        },
+        "subject": {
+          "restricted": "Datensatz außerhalb deines Zugriffs",
+          "removed": "Datensatz nicht mehr verfügbar",
+          "none": "Kein Datensatz"
+        },
+        "kinds": {
+          "action": "Schritt",
+          "condition": "Bedingung",
+          "delay": "Wartezeit",
+          "approval": "Freigabe",
+          "wait": "Warten",
+          "trigger": "Auslöser",
+          "end": "Ende"
+        },
+        "list": {
+          "label": "Ausführungen",
+          "actions": "Aktionen für die ausgewählten Ausführungen",
+          "select": "Ausführung von {automation} auswählen: {subject}",
+          "selectAll": "Alle angezeigten auswählen",
+          "selected": "{count, plural, =0 {Nichts ausgewählt} one {# ausgewählt} other {# ausgewählt}}",
+          "retry": "Ausgewählte wiederholen",
+          "acknowledge": "Als erledigt markieren",
+          "acknowledged": "Erledigt",
+          "acknowledgedBy": "Erledigt von {name}",
+          "acknowledgedToast": "{count, plural, =0 {Nichts mehr zu markieren} one {# Ausführung als erledigt markiert} other {# Ausführungen als erledigt markiert}}",
+          "stoppedAt": "Angehalten bei: {step}",
+          "group": "{count, plural, one {# Ausführung} other {# Ausführungen}} von {automation} bei {step} angehalten",
+          "filteredEmpty": "Keine Ausführung passt zu diesen Filtern",
+          "filteredEmptyDescription": "Versuche einen größeren Zeitraum oder eine andere Automatisierung.",
+          "clearFilters": "Filter zurücksetzen",
+          "loadMore": "Mehr laden",
+          "loading": "Wird geladen…"
+        },
+        "health": {
+          "lastRun": "Letzte Ausführung",
+          "neverRun": "Noch nie ausgeführt",
+          "failures": "{count, plural, one {# fehlgeschlagene Ausführung in 7 Tagen} other {# fehlgeschlagene Ausführungen in 7 Tagen}}",
+          "pausedByHarly": "Von Harly nach wiederholten Fehlern pausiert",
+          "circuitOpen": "Externe Aktionen von Harly pausiert bis"
+        },
+        "detail": {
+          "back": "Zurück zur Aktivität",
+          "version": "Version {version}",
+          "took": "Dauer: {duration}",
+          "openCandidate": "Kandidat öffnen",
+          "openAutomation": "Automatisierung öffnen",
+          "retryOf": "Wiederholung einer früheren Ausführung",
+          "retriedAs": "Als neue Ausführung wiederholt",
+          "steps": "Schritte",
+          "keyboardHint": "Mit j und k wechselst du zwischen Schritten, o öffnet oder schließt einen, Esc führt zurück.",
+          "condition": "Geprüft, ob {condition}",
+          "conditionMatched": "Traf zu.",
+          "conditionNotMatched": "Traf nicht zu.",
+          "waitsForTime": "Wartet eine festgelegte Zeit.",
+          "waitsForEvent": "Wartet auf: {event}",
+          "waitsForDocuments": "Wartet auf die angeforderten Dokumente.",
+          "until": "Bis",
+          "approvers": "Freigabe möglich durch: {names}",
+          "approvedBy": "Freigegeben von {name}",
+          "rejectedBy": "Abgelehnt von {name}",
+          "formerMember": "ein ehemaliges Mitglied",
+          "code": "Code: {code}",
+          "cancelRequested": "Abbruch angefordert"
+        },
+        "uncertain": {
+          "title": "Harly weiß nicht, ob ein Schritt ausgeführt wurde",
+          "body": "Er kann nicht wiederholt werden, weil er sonst doppelt ausgeführt werden könnte. Prüfe es wie unten beschrieben und erfasse dann beim Schritt, was passiert ist."
+        },
+        "checks": {
+          "email": "Prüfe die Nachrichten des Kandidaten und deinen E-Mail-Anbieter, ob sie gesendet wurde.",
+          "chat": "Sieh im Kanal nach, ob die Nachricht angekommen ist.",
+          "request": "Prüfe im Zielsystem, ob die Anfrage angekommen ist.",
+          "record": "Prüfe im Verlauf der Bewerbung, ob sie geändert wurde.",
+          "other": "Prüfe den Datensatz oder Dienst, in den dieser Schritt schreibt."
+        },
+        "problems": {
+          "notAuthorized": {
+            "what": "Die Person, in deren Namen die Automatisierung läuft, darf das nicht.",
+            "fix": "Gib ihr die Berechtigung oder den Zugriff oder veröffentliche die Automatisierung als jemand, der sie hat."
+          },
+          "setup": {
+            "what": "Der Schritt ist nicht richtig eingerichtet.",
+            "fix": "Bearbeite den Schritt, veröffentliche und wiederhole mit der aktuellen Version."
+          },
+          "unknownStep": {
+            "what": "Diese Harly-Version kennt den Schritt nicht.",
+            "fix": "Aktualisiere Harly oder ersetze den Schritt und veröffentliche."
+          },
+          "recipient": {
+            "what": "Der Empfänger fehlt oder ist nicht erlaubt.",
+            "fix": "Wähle im Schritt einen anderen Empfänger und veröffentliche."
+          },
+          "scoreApproval": {
+            "what": "Eine Bewertung darf niemanden ohne Freigabe durch eine Person ablehnen.",
+            "fix": "Füge davor einen Freigabeschritt ein und veröffentliche."
+          },
+          "circuitOpen": {
+            "what": "Harly hat externe Aktionen nach wiederholten Fehlern pausiert.",
+            "fix": "Behebe die Ursache, warte das Ende der Pause ab und wiederhole dann."
+          },
+          "rateLimited": {
+            "what": "Ein Limit für externe Aktionen wurde erreicht.",
+            "fix": "Warte eine Minute und wiederhole dann."
+          },
+          "integration": {
+            "what": "Der verbundene Dienst hat den Schritt nicht angenommen.",
+            "fix": "Prüfe die Verbindung in den Einstellungen und was der Schritt sendet, dann wiederhole."
+          },
+          "provider": {
+            "what": "Der andere Dienst hat nicht geantwortet oder abgelehnt.",
+            "fix": "Prüfe, ob er funktioniert, und wiederhole dann."
+          },
+          "missingRecord": {
+            "what": "Etwas, das der Schritt braucht, war nicht vorhanden.",
+            "fix": "Prüfe den Datensatz oder ergänze eine Bedingung, damit der Schritt nur dann läuft, wenn er existiert."
+          },
+          "confirmedFailed": {
+            "what": "Jemand hat bestätigt, dass der Schritt nicht ausgeführt wurde.",
+            "fix": "Wiederhole, sobald die Ursache behoben ist."
+          },
+          "unknownOutcome": {
+            "what": "Das Ergebnis dieses Schritts ist unbekannt.",
+            "fix": "Prüfe, was passiert ist, und erfasse es."
+          },
+          "unreadable": {
+            "what": "Diese Harly-Version kann die Automatisierung nicht lesen.",
+            "fix": "Veröffentliche sie erneut oder aktualisiere Harly."
+          },
+          "other": {
+            "what": "Der Schritt ist fehlgeschlagen.",
+            "fix": "Prüfe den Datensatz und die Schritteinstellungen und wiederhole dann. Mit dem Code findet deine Administration den Fehler in den Protokollen."
+          }
+        },
+        "retry": {
+          "same": "Schritt wiederholen",
+          "current": "Mit aktueller Version wiederholen",
+          "confirm": "Wiederholen",
+          "confirmSame": "Die Ausführung läuft ab dem fehlgeschlagenen Schritt mit derselben Version weiter. Bereits ausgeführte Schritte werden nicht wiederholt.",
+          "confirmCurrent": "Eine neue Ausführung nutzt die veröffentlichte Version. Unveränderte, bereits ausgeführte Schritte werden übernommen und nicht wiederholt.",
+          "queued": "Wiederholung eingeplant"
+        },
+        "refusal": {
+          "notFailed": "Nur eine fehlgeschlagene Ausführung kann wiederholt werden.",
+          "uncertain": "Bei einem Schritt ist das Ergebnis unbekannt. Eine Wiederholung könnte ihn doppelt ausführen; erfasse zuerst, was passiert ist.",
+          "alreadyRetried": "Diese Ausführung wurde bereits wiederholt.",
+          "workflowDeleted": "Die Automatisierung wurde gelöscht.",
+          "workflowOff": "Die Automatisierung ist aus oder hat keine veröffentlichte Version.",
+          "recordGone": "Die Person oder der Datensatz wurde gelöscht oder anonymisiert.",
+          "recordMerged": "Dieser Kandidat wurde mit einem anderen zusammengeführt. Wiederhole mit der aktuellen Version.",
+          "outsideAccess": "Diese Ausführung betrifft einen Datensatz außerhalb deines Zugriffs.",
+          "changedBefore": "Die Automatisierung wurde vor dem fehlgeschlagenen Schritt geändert; eine neue Ausführung könnte etwas wiederholen oder auslassen.",
+          "triggerChanged": "Die Automatisierung startet jetzt bei einem anderen Ereignis.",
+          "noFailedStep": "Es gibt keinen fehlgeschlagenen Schritt, ab dem weitergemacht werden kann.",
+          "notRetryable": "Dieser Schritt kann so nicht wiederholt werden.",
+          "occurrenceGone": "Der Anlass dieser Ausführung besteht nicht mehr.",
+          "legacy": "Diese Ausführung kann nicht auf die aktuelle Version wechseln. Wiederhole stattdessen den Schritt.",
+          "effectRepeats": "Die Wiederholung würde einen bereits ausgeführten Schritt doppelt ausführen."
+        },
+        "bulk": {
+          "title": "{count, plural, one {# Ausführung wiederholen?} other {# Ausführungen wiederholen?}}",
+          "description": "Ausführungen, die nicht wiederholt werden können, bleiben unverändert, mit Begründung.",
+          "modeLabel": "Zu verwendende Version",
+          "current": "Aktuelle Version",
+          "currentHint": "Nutze sie, nachdem du die Automatisierung korrigiert hast.",
+          "same": "Gleiche Version",
+          "sameHint": "Nutze sie nach einem vorübergehenden Problem.",
+          "cancel": "Abbrechen",
+          "start": "{count, plural, one {# Ausführung wiederholen} other {# Ausführungen wiederholen}}",
+          "working": "Wird wiederholt…",
+          "resultTitle": "{done} von {total} wiederholt"
+        },
+        "bulkLimit": "Wähle zwischen 1 und {count} Ausführungen.",
+        "bulkItemFailed": "Diese Ausführung konnte nicht wiederholt werden.",
+        "requestFailed": "Etwas ist schiefgelaufen. Versuche es noch einmal."
       }
     },
     "candidates": {
@@ -15655,9 +15846,6 @@
         "runNotFound": "Workflow-Ausführung nicht gefunden.",
         "runNoLongerRunning": "Diese Ausführung läuft nicht mehr.",
         "runChangedDuringCancel": "Diese Ausführung hat sich geändert, während sie abgebrochen wurde.",
-        "noRetryableStep": "Diese Ausführung hat keinen fehlgeschlagenen Schritt, der wiederholt werden kann.",
-        "onlyFailedV2Retryable": "Nur fehlgeschlagene v2-Ausführungen können wiederholt werden.",
-        "onlyFailedRetryable": "Nur fehlgeschlagene Ausführungen können wiederholt werden.",
         "invalidStepIndex": "Der Schrittindex ist ungültig.",
         "noImmutableGraph": "Diese v2-Ausführung hat keine gespeicherte Graph-Version zum erneuten Abspielen.",
         "graphVersionUnavailable": "Die gespeicherte v2-Graph-Version ist nicht verfügbar.",

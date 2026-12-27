@@ -88,7 +88,8 @@ import {
 } from "@/features/automations/ai-proposals";
 import { semanticGraphHash } from "@/features/automations/definition/hash";
 import { proposalLifecycleStage } from "@/features/automations/lifecycle-status";
-import { retryRun, replayRunFromStep } from "@/features/automations/data";
+import { replayRunFromStep } from "@/features/automations/data";
+import { retryRun } from "@/features/automations/activity/retry";
 import { resolveWorkflowUncertain } from "@/features/automations/runtime/worker";
 import { jsonValueSchema } from "@/features/automations/definition/schema-v2";
 import { getAutomationToolManifestV2 } from "@/features/automations/registry";
@@ -1786,9 +1787,8 @@ const HANDLERS = {
     schema: retryAutomationRunSchema,
     run: async (
       input: z.infer<typeof retryAutomationRunSchema>,
-      ctx: { workspaceId: string },
     ): Promise<WriteResult> => {
-      const run = await retryRun({ workspaceId: ctx.workspaceId, id: input.runId });
+      const run = await retryRun(await resolveSearchActor(), { runId: input.runId });
       return {
         success: true,
         message: "The failed automation run was queued for a retryable step.",
@@ -1838,10 +1838,9 @@ const HANDLERS = {
     schema: replayAutomationRunSchema,
     run: async (
       input: z.infer<typeof replayAutomationRunSchema>,
-      ctx: { workspaceId: string },
     ): Promise<WriteResult> => {
       const run = await replayRunFromStep({
-        workspaceId: ctx.workspaceId,
+        actor: await resolveSearchActor(),
         id: input.runId,
         stepIndex: input.stepIndex,
       });
