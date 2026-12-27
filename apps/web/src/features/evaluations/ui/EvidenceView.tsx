@@ -40,7 +40,9 @@ function SupportNote({ support, shownQuote }: { support: CriterionSupport; shown
   const reason = `features.evaluationSupport.reasons.${support.reason}`;
   return (
     <div className="space-y-1 text-xs text-muted-foreground [overflow-wrap:anywhere]">
-      {support.quote && !shownQuote ? <p>{t("quoteNotCounted", { quote: support.quote })}</p> : null}
+      {support.quote && !shownQuote ? (
+        <p>{messages("features.evaluationSupport.notCounted", { quote: support.quote })}</p>
+      ) : null}
       <p>
         <span className="font-medium text-near-ink">{t(`support.${support.outcome}`)}</span>
         {support.reason && messages.has(reason) ? ` ${messages(reason)}` : ""}

@@ -18,6 +18,7 @@ import {
   jobs,
   mailMessages,
 } from "@harly/db";
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { neutralizeSpreadsheetFormula } from "@/lib/csv";
 import { asCandidateSees } from "@/features/portal/rejection-visibility";
 
@@ -165,6 +166,7 @@ export async function buildCandidateDataExport(input: {
       .orderBy(asc(consentRecords.createdAt)),
     db
       .select({
+        rubricId: aiEvaluations.rubricId,
         applicationId: aiEvaluations.applicationId,
         source: aiEvaluations.source,
         engine: aiEvaluations.engine,
@@ -220,6 +222,7 @@ export async function buildCandidateDataExport(input: {
       : Promise.resolve([]),
     db
       .select({
+        rubricId: aiEvaluations.rubricId,
         evaluationId: evaluationCriterionResults.evaluationId,
         criterionKey: evaluationCriterionResults.criterionKey,
         label: evaluationCriterionResults.label,
@@ -258,6 +261,14 @@ export async function buildCandidateDataExport(input: {
       .orderBy(asc(mailMessages.receivedAt)),
   ]);
 
+  // Free text from an evaluation can repeat private guidance.
+  const shareableEvaluations = await shareableEvaluationText(evaluations, "candidate_export");
+  const snapshots = await shareableEvaluationText(
+    evaluationRevisions.map((row) => row.snapshot as { rubricId: string | null }),
+    "candidate_export",
+  );
+  const shareableEvidence = await shareableEvaluationText(evaluationEvidence, "candidate_export");
+
   return {
     schemaVersion: "1.0",
     exportedAt: new Date().toISOString(),
@@ -289,9 +300,9 @@ export async function buildCandidateDataExport(input: {
     files,
     tags,
     consents,
-    aiEvaluations: evaluations,
-    aiEvaluationRevisions: evaluationRevisions,
-    evaluationEvidence,
+    aiEvaluations: shareableEvaluations.map((row) => ({ ...row, rubricId: undefined })),
+    aiEvaluationRevisions: evaluationRevisions.map((row, index) => ({ ...row, snapshot: snapshots[index] })),
+    evaluationEvidence: shareableEvidence.map((row) => ({ ...row, rubricId: undefined })),
     messages,
   };
 }

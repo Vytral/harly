@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
-import { FormFooter } from "@/components/ui/form-footer";
-import { Card } from "@/components/ui/card";
+import { FormSection } from "@/components/ui/form-section";
+import { useSafeTransition } from "@/components/ui/use-safe-transition";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -47,7 +47,7 @@ export function AutoUpdateCard({ initial }: { initial: AutoUpdateView }) {
   const t = useTranslations("features.updates.autoUpdateCard");
   const locale = useLocale();
   const router = useRouter();
-  const [pending, startTransition] = useTransition();
+  const [pending, startTransition, saveFailure] = useSafeTransition();
   const [enabled, setEnabled] = useState(initial.enabled);
   const [level, setLevel] = useState(initial.level);
   const [days, setDays] = useState<number[]>(initial.days);
@@ -111,22 +111,43 @@ export function AutoUpdateCard({ initial }: { initial: AutoUpdateView }) {
   }
 
   return (
-    <Card className="gap-5 p-6">
-      <SectionHeader
-        icon={TimerIcon}
-        title={t("title")}
-        description={t("description")}
-        badge={<StatusPill tone={initial.enabled ? "success" : "neutral"}>{initial.enabled ? t("on") : t("off")}</StatusPill>}
-        action={
-          <Switch
-            checked={enabled}
-            onCheckedChange={setEnabled}
-            disabled={pending}
-            aria-label={t("enableAriaLabel")}
-          />
-        }
-      />
-
+    <FormSection
+      id="auto-update"
+      title={t("title")}
+      header={
+        <SectionHeader
+          icon={TimerIcon}
+          title={t("title")}
+          description={t("description")}
+          badge={<StatusPill tone={initial.enabled ? "success" : "neutral"}>{initial.enabled ? t("on") : t("off")}</StatusPill>}
+          action={
+            <Switch
+              checked={enabled}
+              onCheckedChange={setEnabled}
+              disabled={pending}
+              aria-label={t("enableAriaLabel")}
+            />
+          }
+        />
+      }
+      action={save}
+      dirty={dirty}
+      saving={pending}
+      onDiscard={discard}
+      error={saveFailure?.message}
+      className="gap-5 p-6"
+      footer={{
+        className: "static -mx-6 -mb-6",
+        disabled: enabled && windowError !== null,
+        hint:
+          initial.enabled && initial.nextWindowAt
+            ? t("nextWindow", {
+                when: formatWhen(initial.nextWindowAt, initial.timezone, locale),
+                timeZone: initial.timezone,
+              })
+            : t("nothingInstalled"),
+      }}
+    >
       <fieldset disabled={!enabled || pending} className="space-y-5 disabled:opacity-60">
         <div className="space-y-2">
           <Label>{t("whichReleases")}</Label>
@@ -188,23 +209,7 @@ export function AutoUpdateCard({ initial }: { initial: AutoUpdateView }) {
         {windowError ? <p className="text-xs text-danger-rust">{windowError}</p> : null}
       </fieldset>
 
-      <FormFooter
-        dirty={dirty}
-        saving={pending}
-        disabled={enabled && windowError !== null}
-        onDiscard={discard}
-        onSave={save}
-        hint={
-          initial.enabled && initial.nextWindowAt
-            ? t("nextWindow", {
-                when: formatWhen(initial.nextWindowAt, initial.timezone, locale),
-                timeZone: initial.timezone,
-              })
-            : t("nothingInstalled")
-        }
-        className="static -mx-6 -mb-6"
-      />
-    </Card>
+    </FormSection>
   );
 }
 

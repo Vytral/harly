@@ -10,6 +10,7 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 
 import { aiEvaluations, applications, db, jobs, tasks } from "@harly/db";
 
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import {
   getPipelineOverview,
   getCandidatesNeedingReview,
@@ -2344,9 +2345,11 @@ function buildReadTools(ctx: HarlyToolContext) {
           return { scored: false as const, hidden: HIDDEN_EVALUATION_NOTE };
         }
         const facts = (await loadScoreFacts(ctx.workspaceId, [applicationId])).get(applicationId);
-        const [row] = await db
+        const stored = await db
           .select({
+            rubricId: aiEvaluations.rubricId,
             score: aiEvaluations.score,
+            evidenceCoverage: aiEvaluations.evidenceCoverage,
             recommendation: aiEvaluations.recommendation,
             summary: aiEvaluations.summary,
             strengths: aiEvaluations.strengths,
@@ -2362,6 +2365,9 @@ function buildReadTools(ctx: HarlyToolContext) {
           )
           .orderBy(desc(aiEvaluations.updatedAt))
           .limit(1);
+        const [row] = await shareableEvaluationText(stored, {
+          permissions: ctx.permissions ?? (await getCurrentPermissions()),
+        });
 
         if (!row) return { scored: false as const };
         return {
@@ -2683,17 +2689,22 @@ function buildReadTools(ctx: HarlyToolContext) {
         const hidden = await hiddenFromRun(ctx, inScope);
         const applicationIds = inScope.filter((id) => !hidden.has(id));
         const facts = await loadScoreFacts(ctx.workspaceId, applicationIds);
-        const rows = await db
+        const stored = await db
           .select({
+            rubricId: aiEvaluations.rubricId,
             applicationId: aiEvaluations.applicationId,
             candidateId: aiEvaluations.candidateId,
             score: aiEvaluations.score,
+            evidenceCoverage: aiEvaluations.evidenceCoverage,
             recommendation: aiEvaluations.recommendation,
             summary: aiEvaluations.summary,
           })
           .from(aiEvaluations)
           .where(eq(aiEvaluations.workspaceId, ctx.workspaceId))
           .orderBy(desc(aiEvaluations.updatedAt));
+        const rows = await shareableEvaluationText(stored, {
+          permissions: ctx.permissions ?? (await getCurrentPermissions()),
+        });
 
         const byApp = new Map<string, (typeof rows)[number]>();
         for (const r of rows) {

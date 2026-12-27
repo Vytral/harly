@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -46,6 +46,8 @@ import {
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { formatRelative } from "@/lib/date";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 type ReplyMode = "mailbox" | "threaded";
 type InboundProviderId = "resend" | "postmark";
@@ -197,7 +199,7 @@ export function ReplyHandlingSettingsForm({
   const t = useTranslations("features.workspaces.replyHandlingSettingsCard");
   const router = useRouter();
   const [mode, setMode] = useState<ReplyMode>(initialMode);
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
 
   const mailboxForm = useState({
     address: mailboxStatus.address ?? "",
@@ -232,6 +234,10 @@ export function ReplyHandlingSettingsForm({
   const [form, setForm] = mailboxForm;
   const setMailboxField = (key: keyof typeof form, value: string | boolean) =>
     setForm((current) => ({ ...current, [key]: value }));
+
+  const markSaved = useDirtyValues([
+    mode, form, mailboxEnabled, provider, replyDomain, webhookSecret, resendApiKey, inboundEnabled,
+  ]);
 
   const webhookUrl = `${appUrl}/api/webhooks/email/${provider}?ws=${workspaceId}`;
 
@@ -276,6 +282,7 @@ export function ReplyHandlingSettingsForm({
         }
       }
 
+      markSaved();
       toast.success(t("saved"));
       router.refresh();
     });
@@ -342,6 +349,7 @@ export function ReplyHandlingSettingsForm({
             onEnabledChange={setInboundEnabled}
           />
         )}
+        <SaveError failure={saveFailure} />
       </div>
     </DrawerLayout>
   );
@@ -375,7 +383,7 @@ function SharedMailboxFields({
   onEnabledChange: (value: boolean) => void;
 }) {
   const t = useTranslations("features.workspaces.replyHandlingSettingsCard");
-  const [testingConnection, startTest] = useTransition();
+  const [testingConnection, startTest] = useSafeRequest();
 
   function test() {
     startTest(async () => {

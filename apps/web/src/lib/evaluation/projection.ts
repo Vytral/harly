@@ -3,6 +3,7 @@
  * previews: a model never produces the number.
  */
 import { thresholdsForMode, type EvaluationMode } from "./mode";
+import type { Support } from "./support";
 
 export const VERDICT_STATUSES = [
   "met",
@@ -26,6 +27,8 @@ export type Verdict = {
   missing: string | null;
   /** Whether the quote was found in the material. Null = not checked. */
   quoteVerified: boolean | null;
+  /** Whether the quote supports the verdict, and how that was settled. */
+  support?: Support | null;
 };
 
 export type ProjectionCriterion = {

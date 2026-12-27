@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -22,8 +22,8 @@ import {
   Building2Icon,
   PaletteIcon,
 } from "lucide-react";
-import { FormFooter } from "@/components/ui/form-footer";
-import { Card } from "@/components/ui/card";
+import { FormSection } from "@/components/ui/form-section";
+import { useSafeAction } from "@/components/ui/use-safe-action";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SettingRow } from "@/components/ui/setting-row";
@@ -100,11 +100,11 @@ export function CompanyBrandingSection({
   const canEdit = currentRole === "owner" || currentRole === "admin";
   const t = useTranslations("features.workspaces.companyBrandingSection");
 
-  const [profileState, profileAction, savingProfile] = useActionState(
+  const [profileState, profileAction, savingProfile, profileFailure] = useSafeAction(
     updateWorkspaceProfileAction,
     initialActionState,
   );
-  const [brandingState, brandingAction, savingBranding] = useActionState(
+  const [brandingState, brandingAction, savingBranding, brandingFailure] = useSafeAction(
     updateWorkspaceBoardBrandingAction,
     initialActionState,
   );
@@ -156,6 +156,7 @@ export function CompanyBrandingSection({
   // disabled until something in the group changed.
   const identityDirty =
     name !== workspace.name ||
+    logoUrl !== (workspace.logoUrl ?? "") ||
     timezone !== (workspace.timezone ?? "UTC") ||
     sidebarLogoStyle !== workspace.sidebarLogoStyle ||
     sidebarLogoUrl !== (workspace.sidebarLogoUrl ?? "") ||
@@ -169,6 +170,7 @@ export function CompanyBrandingSection({
 
   function discardIdentity() {
     setName(workspace.name);
+    setLogoUrl(workspace.logoUrl ?? "");
     setTimezone(workspace.timezone ?? "UTC");
     setSidebarLogoStyle(workspace.sidebarLogoStyle);
     setSidebarLogoUrl(workspace.sidebarLogoUrl ?? "");
@@ -190,18 +192,27 @@ export function CompanyBrandingSection({
   return (
     <div className="grid w-full items-start gap-6 xl:grid-cols-2">
       {/* ── Identity ─────────────────────────────────────────────────── */}
-      <Card className="gap-6 p-6 sm:p-8">
-        <SectionHeader
-          icon={Building2Icon}
-          title={t("identityTitle")}
-          description={t("identityDescription")}
-        />
-
-        <form
-          ref={identityFormRef}
-          action={profileAction}
-          className="space-y-6"
-        >
+      <FormSection
+        id="company-identity"
+        title={t("identityTitle")}
+        header={
+          <SectionHeader
+            icon={Building2Icon}
+            title={t("identityTitle")}
+            description={t("identityDescription")}
+          />
+        }
+        formRef={identityFormRef}
+        action={profileAction}
+        dirty={identityDirty}
+        saving={savingProfile}
+        onDiscard={discardIdentity}
+        error={profileFailure?.message}
+        readOnly={!canEdit}
+        className="gap-6 p-6 sm:p-8"
+        footer={{ className: "static -mx-6 -mb-6 sm:-mx-8 sm:-mb-8" }}
+      >
+        <div className="space-y-6">
           <input type="hidden" name="logoUrl" value={logoUrl} />
           <input type="hidden" name="sidebarLogoStyle" value={sidebarLogoStyle} />
           <input type="hidden" name="sidebarLogoUrl" value={sidebarLogoUrl} />
@@ -313,37 +324,40 @@ export function CompanyBrandingSection({
             ) : null}
           </div>
 
-          {canEdit ? (
-            <FormFooter
-              saveType="submit"
-              dirty={identityDirty}
-              saving={savingProfile}
-              onDiscard={discardIdentity}
-              className="static -mx-6 -mb-6 sm:-mx-8 sm:-mb-8"
-            />
-          ) : null}
-        </form>
-      </Card>
+        </div>
+      </FormSection>
 
       {/* ── Brand & links ────────────────────────────────────────────── */}
-      <Card className="gap-6 p-6 sm:p-8">
-        <SectionHeader
-          icon={PaletteIcon}
-          title={t("brandTitle")}
-          description={t.rich("brandDescription", {
-            link: (chunks) => (
-              <Link
-                href="/dashboard/career-page"
-                className="inline-flex items-center gap-0.5 font-medium text-near-ink underline-offset-2 hover:underline"
-              >
-                {chunks}
-                <ArrowUpRightIcon className="size-3.5" />
-              </Link>
-            ),
-          })}
-        />
-
-        <form action={brandingAction} className="space-y-6">
+      <FormSection
+        id="company-brand"
+        title={t("brandTitle")}
+        header={
+          <SectionHeader
+            icon={PaletteIcon}
+            title={t("brandTitle")}
+            description={t.rich("brandDescription", {
+              link: (chunks) => (
+                <Link
+                  href="/dashboard/career-page"
+                  className="inline-flex items-center gap-0.5 font-medium text-near-ink underline-offset-2 hover:underline"
+                >
+                  {chunks}
+                  <ArrowUpRightIcon className="size-3.5" />
+                </Link>
+              ),
+            })}
+          />
+        }
+        action={brandingAction}
+        dirty={brandDirty}
+        saving={savingBranding}
+        onDiscard={discardBrand}
+        error={brandingFailure?.message}
+        readOnly={!canEdit}
+        className="gap-6 p-6 sm:p-8"
+        footer={{ className: "static -mx-6 -mb-6 sm:-mx-8 sm:-mb-8" }}
+      >
+        <div className="space-y-6">
           <input type="hidden" name="heroImageUrl" value={heroImageUrl} />
           <input
             type="hidden"
@@ -444,17 +458,8 @@ export function CompanyBrandingSection({
             }
           />
 
-          {canEdit ? (
-            <FormFooter
-              saveType="submit"
-              dirty={brandDirty}
-              saving={savingBranding}
-              onDiscard={discardBrand}
-              className="static -mx-6 -mb-6 sm:-mx-8 sm:-mb-8"
-            />
-          ) : null}
-        </form>
-      </Card>
+        </div>
+      </FormSection>
     </div>
   );
 }

@@ -5,8 +5,14 @@ import { DsarRequestsSection } from "@/features/workspaces/DsarRequestsSection";
 import { getDsarRequests } from "@/features/workspaces/dsar-actions";
 import { getLegalSettingsData } from "@/features/workspaces/legal-settings-actions";
 import { can, requireAnyPagePermission } from "@/features/workspaces/permissions-server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.settingsNav.legal");
+}
 
 export default async function LegalSettingsPage() {
   await requireAnyPagePermission(["settings:edit", "dsar:manage"]);

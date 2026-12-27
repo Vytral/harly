@@ -15,6 +15,8 @@ import { OffersInboxFilters } from "@/features/offers/OffersInboxFilters";
 import { OffersInboxList } from "@/features/offers/OffersInboxList";
 import { requireAnyPagePermission } from "@/features/workspaces/permissions-server";
 import { cn } from "@/lib/utils";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +31,10 @@ type OffersPageProps = {
 };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.offers");
+}
 
 export default async function OffersPage({ searchParams }: OffersPageProps) {
   await requireAnyPagePermission(["offers:manage", "offers:decide", "offers:approve"]);

@@ -3,8 +3,14 @@ import { redirect } from "next/navigation";
 import { CompanyBrandingSection } from "@/features/workspaces/CompanyBrandingSection";
 import { getWorkspaceSettingsData } from "@/features/workspaces/data";
 import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.settingsNav.company");
+}
 
 export default async function SettingsPage() {
   // DSAR reviewers can enter Settings from the app sidebar, but should land on

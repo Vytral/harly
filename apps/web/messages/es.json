@@ -788,6 +788,7 @@
       "periodYear": "/ año",
       "periodMonth": "/ mes",
       "contextChanged": "Ahora sobre {name}",
+      "removedByRetention": "Este mensaje se eliminó por la conservación de datos.",
       "mentionCandidate": "Mencionar candidato",
       "moreToolStatusesWithIssues": "{label} · {count} más ({issues} con problemas)",
       "stepLine": "{step}: {title}",
@@ -2710,10 +2711,7 @@
     "dashboardReports": {
       "error": {
         "title": "No se pudieron cargar los informes",
-        "description": "No se modificó nada en esta página. Las cifras pueden no estar disponibles por un momento, así que inténtalo de nuevo en unos minutos.",
-        "reference": "Referencia: {digest}",
-        "tryAgain": "Intentar de nuevo",
-        "backToDashboard": "Volver al panel"
+        "description": "No se modificó nada en esta página. Las cifras pueden no estar disponibles por un momento, así que inténtalo de nuevo en unos minutos."
       },
       "loading": {
         "label": "Cargando…"
@@ -2744,12 +2742,16 @@
     "dashboardRoot": {
       "error": {
         "title": "Algo salió mal",
-        "description": "Se produjo un error inesperado. Inténtalo de nuevo.",
-        "retry": "Intentar de nuevo",
-        "backToDashboard": "Volver al panel"
+        "description": "Se produjo un error inesperado. Inténtalo de nuevo."
       },
       "layout": {
         "skipToContent": "Saltar al contenido"
+      },
+      "notFound": {
+        "title": "No encontramos eso",
+        "description": "Puede que se haya eliminado o movido a la papelera, o que no tengas acceso.",
+        "backToDashboard": "Volver al panel",
+        "search": "Buscar"
       }
     },
     "people": {
@@ -3237,6 +3239,25 @@
       "page": {
         "metadataTitle": "Legal y privacidad · {workspaceName}"
       }
+    },
+    "titles": {
+      "notFound": "Página no encontrada",
+      "candidate": "Candidato",
+      "job": "Vacante",
+      "newJob": "Nueva vacante",
+      "editJob": "Editar vacante",
+      "document": "Documento",
+      "signDocument": "Firmar documento",
+      "person": "Persona",
+      "template": "Plantilla de correo",
+      "newTemplate": "Nueva plantilla de correo",
+      "documentTemplate": "Plantilla de documento",
+      "newDocumentTemplate": "Nueva plantilla de documento",
+      "automation": "Automatización",
+      "newAutomation": "Nueva automatización",
+      "aiProvider": "Proveedor de IA",
+      "emailSetup": "Configuración de correo",
+      "replyRouting": "Enrutamiento de respuestas"
     }
   },
   "ui": {
@@ -3569,7 +3590,9 @@
     "safeAction": {
       "offline": "No se pudo guardar. Comprueba tu conexión e inténtalo de nuevo.",
       "failed": "No se pudo guardar. Inténtalo de nuevo.",
-      "outdated": "Harly se ha actualizado. Copia tus cambios y vuelve a cargar la página."
+      "outdated": "Harly se ha actualizado. Copia tus cambios y vuelve a cargar la página.",
+      "toggleFailed": "No se pudo cambiar ese ajuste.",
+      "requestFailed": "No se pudo contactar con el servidor. Vuelve a intentarlo."
     },
     "timeline": {
       "loading": "Cargando actividad…",
@@ -4253,7 +4276,8 @@
         "reconcileFailed": "No se pudo reconciliar la acción.",
         "saving": "Guardando…",
         "recordAndResume": "Registrar y reanudar",
-        "cancel": "Cancelar"
+        "cancel": "Cancelar",
+        "unreadableDefinition": "Esta versión de Harly no puede leer la automatización publicada, así que no se ejecutó. Vuelve a publicarla o actualiza Harly."
       },
       "dryRunPanel": {
         "triggerLabel": "Disparador:",
@@ -4619,7 +4643,9 @@
           "urlLabel": "URL",
           "copy": "Copiar",
           "hideSecret": "Ya lo guardé. Ocultar el secreto.",
-          "defaultEndpointName": "Webhook de socio"
+          "defaultEndpointName": "Webhook de socio",
+          "onlyThisTag": "Solo esta etiqueta",
+          "anyTag": "Cualquier etiqueta"
         },
         "action": {
           "action": "Acción",
@@ -11195,6 +11221,41 @@
         "prepare": "Preparar"
       }
     },
+    "evaluationSupport": {
+      "reasons": {
+        "states_criterion": "La cita lo enumera. No se comprobó nada más.",
+        "meets_minimum": "La cita indica una duración o un nivel que alcanza el mínimo. Harly no comprueba que sea cierto.",
+        "shows_shortfall": "La propia cita dice que falta o que no llega al mínimo.",
+        "second_check_agrees": "Una segunda consulta a la IA leyó la cita en su contexto y llegó al mismo resultado. Aún puede equivocarse.",
+        "engine_match": "Coincidencia de palabras según las reglas de Harly. Nadie ha valorado lo que significa la frase.",
+        "negated": "La frase que rodea la cita lo niega.",
+        "below_minimum": "Muestra menos que el mínimo pedido.",
+        "second_check_contradicts": "Una segunda consulta a la IA entendió que la cita dice lo contrario.",
+        "hypothetical": "Es un deseo, un plan o unos estudios sin terminar.",
+        "third_party": "Se refiere a otra persona.",
+        "job_posting_text": "Parece el texto de una oferta de empleo, no algo sobre esta candidatura.",
+        "too_short": "La cita es demasiado corta para demostrar nada.",
+        "reused_quote": "Se ofreció la misma cita para varios criterios sin relación.",
+        "flagged_content": "Está en un texto que parece escrito para influir en la evaluación.",
+        "duration_not_shown": "No muestra durante cuánto tiempo.",
+        "level_not_stated": "No indica el nivel.",
+        "subject_not_mentioned": "No lo menciona.",
+        "second_check_disagrees": "Una segunda consulta a la IA no vio que la cita lo demuestre.",
+        "needs_judgement": "Las reglas de Harly no pueden saber si la cita basta.",
+        "second_check_unavailable": "La segunda consulta a la IA no dio una respuesta utilizable."
+      },
+      "notCounted": "Cita no contabilizada: “{quote}”",
+      "warnings": {
+        "title": "Revisa este texto antes de fiarte de la evaluación",
+        "kinds": {
+          "instruction": "Texto dirigido a quien lo lea, sea una persona o una máquina",
+          "template_token": "Marcas de control de modelos de IA",
+          "hidden_characters": "Caracteres invisibles o que cambian la dirección del texto",
+          "lookalike_letters": "Letras de otro alfabeto que parecen latinas",
+          "keyword_stuffing": "Una palabra repetida muchas veces"
+        }
+      }
+    },
     "evaluationView": {
       "score": "Puntuación {score} de 100",
       "noScore": "Sin puntuación",
@@ -11279,7 +11340,6 @@
       "currentRun": "actual",
       "noCriteriaVersion": "Sin criterios publicados",
       "engine": "motor {engine}",
-      "quoteNotCounted": "Cita no contada: «{quote}»",
       "support": {
         "supported": "La cita respalda el veredicto.",
         "contradicted": "La cita dice lo contrario.",
@@ -11402,6 +11462,76 @@
             "label": "Feedback enviado",
             "blurb": "Alguien envía o actualiza el feedback de una entrevista.",
             "phrase": "se envía el feedback de una entrevista"
+          },
+          "applicationOwnerChanged": {
+            "label": "Cambia el responsable",
+            "blurb": "Una postulación recibe un nuevo responsable o se queda sin él.",
+            "phrase": "cambia el responsable de una postulación"
+          },
+          "candidateTagAdded": {
+            "label": "Etiqueta añadida",
+            "blurb": "Se añade una etiqueta a un candidato.",
+            "phrase": "se añade una etiqueta a un candidato"
+          },
+          "candidateTagRemoved": {
+            "label": "Etiqueta quitada",
+            "blurb": "Se quita una etiqueta a un candidato.",
+            "phrase": "se quita una etiqueta a un candidato"
+          },
+          "candidateNoteAdded": {
+            "label": "Nota añadida",
+            "blurb": "Se escribe una nota sobre un candidato. El texto no se transmite.",
+            "phrase": "se añade una nota a un candidato"
+          },
+          "candidateReferred": {
+            "label": "Candidato recomendado",
+            "blurb": "Alguien del equipo recomienda a un candidato.",
+            "phrase": "se recomienda a un candidato"
+          },
+          "interviewNoShow": {
+            "label": "El candidato no se presentó",
+            "blurb": "Una entrevista se marca como inasistencia.",
+            "phrase": "un candidato no se presenta a una entrevista"
+          },
+          "offerCreated": {
+            "label": "Oferta creada",
+            "blurb": "Se redacta una oferta para un candidato.",
+            "phrase": "se crea una oferta"
+          },
+          "offerSent": {
+            "label": "Oferta enviada",
+            "blurb": "Una oferta llega al candidato.",
+            "phrase": "se envía una oferta"
+          },
+          "offerWithdrawn": {
+            "label": "Oferta retirada",
+            "blurb": "Se retira una oferta, a mano o porque la postulación se cerró.",
+            "phrase": "se retira una oferta"
+          },
+          "offerExpired": {
+            "label": "Oferta vencida",
+            "blurb": "Una oferta enviada supera su plazo sin respuesta.",
+            "phrase": "vence una oferta"
+          },
+          "taskCreated": {
+            "label": "Tarea creada",
+            "blurb": "Una persona o una integración crea una tarea.",
+            "phrase": "se crea una tarea"
+          },
+          "taskUpdated": {
+            "label": "Tarea actualizada",
+            "blurb": "Se edita o reasigna una tarea, sin completarla.",
+            "phrase": "se actualiza una tarea"
+          },
+          "jobUpdated": {
+            "label": "Vacante actualizada",
+            "blurb": "Se edita, despublica o restaura una vacante.",
+            "phrase": "se actualiza una vacante"
+          },
+          "jobClosed": {
+            "label": "Vacante cerrada",
+            "blurb": "Una vacante se cierra a mano, por estar cubierta o por vencimiento.",
+            "phrase": "se cierra una vacante"
           }
         },
         "operators": {
@@ -12183,6 +12313,10 @@
         "offerExpired": "Oferta vencida",
         "scorecardSubmitted": "Evaluación enviada",
         "interviewNoShow": "El candidato no se presentó",
+        "criteriaPublished": "Criterios de evaluación publicados",
+        "applicationOwnerChanged": "Responsable de la postulación cambiado",
+        "candidateTagAdded": "Etiqueta de candidato añadida",
+        "candidateTagRemoved": "Etiqueta de candidato quitada",
         "evaluationReviewed": "Evaluación revisada"
       }
     },
@@ -12901,7 +13035,10 @@
           "offerDeclined": "Un candidato rechaza una oferta.",
           "offerWithdrawn": "Se retira una oferta.",
           "offerExpired": "Una oferta pasa su fecha límite sin respuesta.",
-          "scorecardSubmitted": "Alguien envía o actualiza el feedback de una entrevista."
+          "scorecardSubmitted": "Alguien envía o actualiza el feedback de una entrevista.",
+          "applicationOwnerChanged": "Una postulación se asigna a otro responsable o queda sin asignar.",
+          "candidateTagAdded": "Se añade una etiqueta a un candidato. El evento solo lleva identificadores.",
+          "candidateTagRemoved": "Se quita una etiqueta a un candidato. El evento solo lleva identificadores."
         }
       }
     },
@@ -14270,6 +14407,31 @@
         "rubricNotFound": "No se encontró la rúbrica.",
         "createRubricFailed": "No se pudo crear la rúbrica de evaluación.",
         "knockoutNeedsRequired": "El criterio eliminatorio requiere la importancia Obligatorio (\"{key}\")."
+      },
+      "criteria": {
+        "errors": {
+          "not_found": "No se ha encontrado el empleo.",
+          "forbidden": "No tienes permiso para cambiar estos criterios.",
+          "conflict": "Otra persona ha cambiado este borrador. Recarga para ver sus cambios.",
+          "conflictBy": "{name} ha cambiado este borrador. Recarga para ver sus cambios.",
+          "no_draft": "No hay ningún borrador con el que trabajar.",
+          "invalid": "Revisa los criterios e inténtalo de nuevo.",
+          "knockout_needs_required": "Solo un criterio imprescindible puede forzar la recomendación «No».",
+          "unknown_question": "Un criterio remite a una pregunta del formulario que este empleo no tiene.",
+          "rate_limited": "Demasiadas sugerencias de IA en poco tiempo. Inténtalo de nuevo en unos minutos."
+        },
+        "warnings": {
+          "age": "Esta redacción puede referirse a la edad.",
+          "graduation_year": "El año de graduación puede funcionar como indicio de la edad.",
+          "gender": "Esta redacción puede referirse al género.",
+          "nationality": "Esta redacción puede referirse a la nacionalidad o al origen étnico.",
+          "native_speaker": "«Hablante nativo» puede funcionar como indicio del origen nacional. Indica mejor el nivel de idioma que necesitas.",
+          "family": "Esta redacción puede referirse a la situación familiar o al embarazo.",
+          "health": "Esta redacción puede referirse a la salud o a una discapacidad.",
+          "religion": "Esta redacción puede referirse a la religión.",
+          "appearance": "Esta redacción puede referirse al aspecto físico.",
+          "culture_fit": "El «encaje cultural» es subjetivo. Describe mejor la conducta que necesitas."
+        }
       }
     },
     "matching": {

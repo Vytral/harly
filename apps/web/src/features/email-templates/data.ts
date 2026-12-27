@@ -14,6 +14,7 @@ import { sanitizeTemplateHtml } from "@/features/email-templates/template-html.s
 
 import type { EmailTemplateItem, EmailTemplateVariantItem, TemplateType } from "./shared";
 import { SYSTEM_TEMPLATE_TYPES } from "./shared";
+import { isUuid } from "@/lib/is-uuid";
 
 export type {
   EmailTemplateItem,
@@ -76,6 +77,7 @@ export async function listEmailTemplates(): Promise<EmailTemplateItem[]> {
 export async function getEmailTemplate(
   templateId: string,
 ): Promise<EmailTemplateItem | null> {
+  if (!isUuid(templateId)) return null;
   const { organization: workspace } = await getWorkspaceContext();
 
   const [row] = await db

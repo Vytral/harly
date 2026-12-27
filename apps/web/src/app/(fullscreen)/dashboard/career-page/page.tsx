@@ -9,8 +9,14 @@ import { getPublicBoardBase } from "@/lib/public-urls";
 import { presetCopies } from "@/features/career-page/preset-copy";
 import { careerPreviewMessages } from "@/features/career-page/preview-messages";
 import { locales, type Locale } from "@/i18n/config";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.careerPage");
+}
 
 export default async function CareerPagePage() {
   const { organization } = await requirePagePermission("settings:edit");

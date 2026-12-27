@@ -13,6 +13,8 @@ import { getTranslations } from "@/i18n/server";
 
 import { db } from "@harly/db";
 import { notify } from "@/features/comms/notify";
+import type { PersistedDomainEvent } from "@/server/events/emit";
+import { persistNoteAddedEvent, persistTagEvent, publishRecordEvents } from "@/server/events/record-events";
 import {
   activityEvents,
   applications,
@@ -33,6 +35,7 @@ import {
   composerAttachmentsSchema,
   decodeComposerAttachments,
 } from "@/features/mailbox/compose-shared";
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { candidateMentionRecipients } from "@/features/candidates/mention-visibility";
 import { logAuditEvent } from "@/lib/audit-log";
@@ -415,6 +418,7 @@ export async function createCandidateNote(input: {
       return true;
     });
 
+    const events: PersistedDomainEvent[] = [];
     const result = await db.transaction(async (tx) => {
       const [candidate] = await tx
         .select({
@@ -454,6 +458,15 @@ export async function createCandidateNote(input: {
       if (!note) {
         throw new Error("Note could not be created.");
       }
+      events.push(
+        await persistNoteAddedEvent(tx, {
+          workspaceId: input.workspaceId,
+          actorId: user.id,
+          candidateId: input.candidateId,
+          noteId: note.id,
+          mentionedUserIds: mentions.map((m) => m.userId),
+        }),
+      );
 
       await tx.insert(activityEvents).values({
         workspaceId: input.workspaceId,
@@ -539,6 +552,7 @@ export async function createCandidateNote(input: {
       };
     });
 
+    await publishRecordEvents(events);
     if (result.success) {
       revalidatePath(`/dashboard/candidates/${input.candidateId}`);
     }
@@ -1487,15 +1501,28 @@ export async function addCandidateTag(input: {
     if (!(await assertCandidate(input.candidateId, input.workspaceId))) {
       return { success: false, error: t("candidateNotFound") };
     }
-    await db
-      .insert(candidateTags)
-      .values({
-        workspaceId: input.workspaceId,
-        candidateId: input.candidateId,
-        label: parsed.data.label,
-        createdById: user.id,
-      })
-      .onConflictDoNothing();
+    const events = await db.transaction(async (tx) => {
+      const [added] = await tx
+        .insert(candidateTags)
+        .values({
+          workspaceId: input.workspaceId,
+          candidateId: input.candidateId,
+          label: parsed.data.label,
+          createdById: user.id,
+        })
+        .onConflictDoNothing()
+        .returning({ id: candidateTags.id });
+      if (!added) return [];
+      return [
+        await persistTagEvent(tx, "candidate.tag_added", {
+          workspaceId: input.workspaceId,
+          actorId: user.id,
+          candidateId: input.candidateId,
+          tagId: added.id,
+        }),
+      ];
+    });
+    await publishRecordEvents(events);
     revalidatePath(`/dashboard/candidates/${input.candidateId}`);
     return { success: true };
   } catch {
@@ -1513,7 +1540,7 @@ export async function removeCandidateTag(input: {
 }): Promise<{ success: boolean; error?: string }> {
   const t = await getTranslations("server.candidates.actions");
   try {
-    const { organization: workspace } = await getWorkspaceContext();
+    const { organization: workspace, user } = await getWorkspaceContext();
     if (workspace.id !== input.workspaceId) {
       return { success: false, error: t("workspaceAccessDenied") };
     }
@@ -1521,15 +1548,29 @@ export async function removeCandidateTag(input: {
     // Match the tag to the candidate the caller was checked against. Without
     // the candidate predicate, a caller scoped to one candidate could delete a
     // tag on a candidate outside their scope.
-    await db
-      .delete(candidateTags)
-      .where(
-        and(
-          eq(candidateTags.id, input.tagId),
-          eq(candidateTags.workspaceId, input.workspaceId),
-          eq(candidateTags.candidateId, input.candidateId),
+    const events = await db.transaction(async (tx) => {
+      const removed = await tx
+        .delete(candidateTags)
+        .where(
+          and(
+            eq(candidateTags.id, input.tagId),
+            eq(candidateTags.workspaceId, input.workspaceId),
+            eq(candidateTags.candidateId, input.candidateId),
+          ),
+        )
+        .returning({ id: candidateTags.id });
+      return Promise.all(
+        removed.map((tag) =>
+          persistTagEvent(tx, "candidate.tag_removed", {
+            workspaceId: input.workspaceId,
+            actorId: user.id,
+            candidateId: input.candidateId,
+            tagId: tag.id,
+          }),
         ),
       );
+    });
+    await publishRecordEvents(events);
     revalidatePath(`/dashboard/candidates/${input.candidateId}`);
     return { success: true };
   } catch {
@@ -1880,9 +1921,10 @@ export async function generateEmailDraftAction(input: {
     row.applicationId && !evaluationHidden
       ? (await loadScoreFacts(workspace.id, [row.applicationId])).get(row.applicationId)
       : undefined;
-  const [evalRow] = row.applicationId && !evaluationHidden
+  const [storedEvaluation] = row.applicationId && !evaluationHidden
     ? await db
         .select({
+          rubricId: aiEvaluations.rubricId,
           score: aiEvaluations.score,
           recommendation: aiEvaluations.recommendation,
           summary: aiEvaluations.summary,
@@ -1896,6 +1938,10 @@ export async function generateEmailDraftAction(input: {
         )
         .orderBy(desc(aiEvaluations.updatedAt))
         .limit(1)
+    : [];
+  // The draft is for the candidate: no text that may repeat a private criterion.
+  const [evalRow] = storedEvaluation
+    ? await shareableEvaluationText([storedEvaluation], "outside")
     : [];
 
   let threadSubject: string | null = null;
@@ -1971,7 +2017,7 @@ export async function generateEmailDraftAction(input: {
       aiScore: evalRow?.score ?? null,
       aiEvidenceCoverage: evalFacts ? describeCoverage(evalFacts) : null,
       aiRecommendation: evalRow?.recommendation ?? null,
-      aiEvaluationSummary: evalRow?.summary ?? null,
+      aiEvaluationSummary: evalRow?.summary || null,
       additionalInstructions: parsed.data.additionalInstructions ?? null,
       threadSubject,
       messages: threadContext,

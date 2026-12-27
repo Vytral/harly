@@ -9,6 +9,7 @@ import {
   interviewModeTitle,
   interviewTypeTitle,
 } from "@/features/interviews/shared";
+import { rejectionsHeldFromCandidate } from "@/features/portal/rejection-visibility";
 import { translatorFor } from "@/i18n/translator";
 import { getWorkspaceEmailBranding } from "@/lib/email/branding";
 import {
@@ -109,6 +110,7 @@ export async function currentInterviewState(
   if (!interviewId) return null;
   const [state] = await database
     .select({
+      applicationId: interviews.applicationId,
       status: interviews.status,
       scheduledAt: interviews.scheduledAt,
       updatedAt: interviews.updatedAt,
@@ -123,7 +125,12 @@ export async function currentInterviewState(
       ),
     )
     .limit(1);
-  return state ?? null;
+  if (!state) return null;
+  // Reminders and cancellations read as usual while a rejection is held.
+  const held =
+    state.applicationStatus === "rejected" &&
+    (await rejectionsHeldFromCandidate(workspaceId, [state.applicationId])).has(state.applicationId);
+  return held ? { ...state, applicationStatus: "active" as const } : state;
 }
 
 const payloadSchema = z.looseObject({

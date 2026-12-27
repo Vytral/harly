@@ -14,6 +14,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import type { WorkspaceOption } from "@/features/workspaces/data";
+import { confirmLeave } from "@/components/focus-mode/useUnsavedChangesGuard";
 
 /** Company logo, or its initial as a fallback mark. */
 export function WorkspaceMark({
@@ -93,6 +94,7 @@ export function WorkspaceSwitcher({
       return;
     }
     startTransition(async () => {
+      if (!(await confirmLeave())) return;
       const result = await authClient.organization.setActive({
         organizationId,
       });

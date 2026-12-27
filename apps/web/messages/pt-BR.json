@@ -788,6 +788,7 @@
       "periodYear": "/ ano",
       "periodMonth": "/ mês",
       "contextChanged": "Agora sobre {name}",
+      "removedByRetention": "Esta mensagem foi removida pela política de retenção de dados.",
       "mentionCandidate": "Mencionar candidato",
       "moreToolStatusesWithIssues": "{label} · mais {count} ({issues} com problemas)",
       "stepLine": "{step}: {title}",
@@ -2710,10 +2711,7 @@
     "dashboardReports": {
       "error": {
         "title": "Não foi possível carregar os relatórios",
-        "description": "Nada nesta página foi alterado. Os números podem estar indisponíveis no momento, então tente novamente em instantes.",
-        "reference": "Referência: {digest}",
-        "tryAgain": "Tentar novamente",
-        "backToDashboard": "Voltar ao painel"
+        "description": "Nada nesta página foi alterado. Os números podem estar indisponíveis no momento, então tente novamente em instantes."
       },
       "loading": {
         "label": "Carregando…"
@@ -2744,12 +2742,16 @@
     "dashboardRoot": {
       "error": {
         "title": "Algo deu errado",
-        "description": "Ocorreu um erro inesperado. Tente novamente.",
-        "retry": "Tentar novamente",
-        "backToDashboard": "Voltar ao painel"
+        "description": "Ocorreu um erro inesperado. Tente novamente."
       },
       "layout": {
         "skipToContent": "Pular para o conteúdo"
+      },
+      "notFound": {
+        "title": "Não encontramos isso",
+        "description": "Pode ter sido excluído ou movido para a lixeira, ou você não tem acesso.",
+        "backToDashboard": "Voltar ao painel",
+        "search": "Pesquisar"
       }
     },
     "people": {
@@ -3237,6 +3239,25 @@
       "page": {
         "metadataTitle": "Jurídico e privacidade · {workspaceName}"
       }
+    },
+    "titles": {
+      "notFound": "Página não encontrada",
+      "candidate": "Candidato",
+      "job": "Vaga",
+      "newJob": "Nova vaga",
+      "editJob": "Editar vaga",
+      "document": "Documento",
+      "signDocument": "Assinar documento",
+      "person": "Pessoa",
+      "template": "Modelo de e-mail",
+      "newTemplate": "Novo modelo de e-mail",
+      "documentTemplate": "Modelo de documento",
+      "newDocumentTemplate": "Novo modelo de documento",
+      "automation": "Automação",
+      "newAutomation": "Nova automação",
+      "aiProvider": "Provedor de IA",
+      "emailSetup": "Configuração de e-mail",
+      "replyRouting": "Roteamento de respostas"
     }
   },
   "ui": {
@@ -3569,7 +3590,9 @@
     "safeAction": {
       "offline": "Não foi possível salvar. Verifique sua conexão e tente novamente.",
       "failed": "Não foi possível salvar. Tente novamente.",
-      "outdated": "O Harly foi atualizado. Copie suas alterações e recarregue a página."
+      "outdated": "O Harly foi atualizado. Copie suas alterações e recarregue a página.",
+      "toggleFailed": "Não foi possível alterar essa configuração.",
+      "requestFailed": "Não foi possível acessar o servidor. Tente novamente."
     },
     "timeline": {
       "loading": "Carregando atividade…",
@@ -4253,7 +4276,8 @@
         "reconcileFailed": "Não foi possível conciliar a ação.",
         "saving": "Salvando…",
         "recordAndResume": "Registrar e retomar",
-        "cancel": "Cancelar"
+        "cancel": "Cancelar",
+        "unreadableDefinition": "Esta versão do Harly não consegue ler a automação publicada, por isso ela não foi executada. Publique-a novamente ou atualize o Harly."
       },
       "dryRunPanel": {
         "triggerLabel": "Gatilho:",
@@ -4619,7 +4643,9 @@
           "urlLabel": "URL",
           "copy": "Copiar",
           "hideSecret": "Já salvei. Ocultar segredo.",
-          "defaultEndpointName": "Webhook de parceiro"
+          "defaultEndpointName": "Webhook de parceiro",
+          "onlyThisTag": "Somente esta tag",
+          "anyTag": "Qualquer tag"
         },
         "action": {
           "action": "Ação",
@@ -11195,6 +11221,41 @@
         "prepare": "Preparar"
       }
     },
+    "evaluationSupport": {
+      "reasons": {
+        "states_criterion": "A citação o lista. Nada além disso foi verificado.",
+        "meets_minimum": "A citação informa uma duração ou um nível que atinge o mínimo. O Harly não verifica se é verdade.",
+        "shows_shortfall": "A própria citação diz que falta ou que fica abaixo do mínimo.",
+        "second_check_agrees": "Uma segunda chamada à IA leu a citação no contexto e chegou ao mesmo resultado. Ela ainda pode errar.",
+        "engine_match": "Correspondência de palavras pelas regras do Harly. Ninguém avaliou o que a frase significa.",
+        "negated": "A frase em torno da citação nega isso.",
+        "below_minimum": "Mostra menos do que o mínimo pedido.",
+        "second_check_contradicts": "Uma segunda chamada à IA entendeu que a citação diz o contrário.",
+        "hypothetical": "É um desejo, um plano ou um curso ainda não concluído.",
+        "third_party": "Trata-se de outra pessoa.",
+        "job_posting_text": "Parece o texto de uma vaga, não algo sobre esta candidatura.",
+        "too_short": "A citação é curta demais para mostrar algo.",
+        "reused_quote": "A mesma citação foi usada para vários critérios sem relação.",
+        "flagged_content": "Está em um texto que parece escrito para influenciar a avaliação.",
+        "duration_not_shown": "Não mostra por quanto tempo.",
+        "level_not_stated": "Não informa o nível.",
+        "subject_not_mentioned": "Não menciona isso.",
+        "second_check_disagrees": "Uma segunda chamada à IA não viu que a citação demonstre isso.",
+        "needs_judgement": "As regras do Harly não conseguem dizer se a citação basta.",
+        "second_check_unavailable": "A segunda chamada à IA não deu uma resposta utilizável."
+      },
+      "notCounted": "Citação não contabilizada: “{quote}”",
+      "warnings": {
+        "title": "Confira este texto antes de confiar na avaliação",
+        "kinds": {
+          "instruction": "Texto dirigido a quem, ou ao que, o ler",
+          "template_token": "Marcadores de controle de modelos de IA",
+          "hidden_characters": "Caracteres invisíveis ou que mudam a direção do texto",
+          "lookalike_letters": "Letras de outro alfabeto que parecem latinas",
+          "keyword_stuffing": "Uma palavra repetida muitas vezes"
+        }
+      }
+    },
     "evaluationView": {
       "score": "Pontuação {score} de 100",
       "noScore": "Sem pontuação",
@@ -11279,7 +11340,6 @@
       "currentRun": "atual",
       "noCriteriaVersion": "Sem critérios publicados",
       "engine": "motor {engine}",
-      "quoteNotCounted": "Citação não considerada: “{quote}”",
       "support": {
         "supported": "A citação sustenta o veredito.",
         "contradicted": "A citação diz o contrário.",
@@ -11402,6 +11462,76 @@
             "label": "Feedback enviado",
             "blurb": "Alguém envia ou atualiza o feedback de uma entrevista.",
             "phrase": "o feedback de uma entrevista é enviado"
+          },
+          "applicationOwnerChanged": {
+            "label": "Responsável muda",
+            "blurb": "Uma candidatura recebe um novo responsável ou fica sem um.",
+            "phrase": "o responsável por uma candidatura muda"
+          },
+          "candidateTagAdded": {
+            "label": "Tag adicionada",
+            "blurb": "Uma tag é adicionada a um candidato.",
+            "phrase": "uma tag é adicionada a um candidato"
+          },
+          "candidateTagRemoved": {
+            "label": "Tag removida",
+            "blurb": "Uma tag é removida de um candidato.",
+            "phrase": "uma tag é removida de um candidato"
+          },
+          "candidateNoteAdded": {
+            "label": "Nota adicionada",
+            "blurb": "Uma nota é escrita sobre um candidato. O texto não é repassado.",
+            "phrase": "uma nota é adicionada a um candidato"
+          },
+          "candidateReferred": {
+            "label": "Candidato indicado",
+            "blurb": "Alguém da equipe indica um candidato.",
+            "phrase": "um candidato é indicado"
+          },
+          "interviewNoShow": {
+            "label": "Candidato não compareceu",
+            "blurb": "Uma entrevista é marcada como ausência.",
+            "phrase": "um candidato não comparece a uma entrevista"
+          },
+          "offerCreated": {
+            "label": "Proposta criada",
+            "blurb": "Uma proposta é redigida para um candidato.",
+            "phrase": "uma proposta é criada"
+          },
+          "offerSent": {
+            "label": "Proposta enviada",
+            "blurb": "Uma proposta chega ao candidato.",
+            "phrase": "uma proposta é enviada"
+          },
+          "offerWithdrawn": {
+            "label": "Proposta retirada",
+            "blurb": "Uma proposta é retirada, manualmente ou porque a candidatura foi encerrada.",
+            "phrase": "uma proposta é retirada"
+          },
+          "offerExpired": {
+            "label": "Proposta expirada",
+            "blurb": "Uma proposta enviada passa do prazo sem resposta.",
+            "phrase": "uma proposta expira"
+          },
+          "taskCreated": {
+            "label": "Tarefa criada",
+            "blurb": "Uma pessoa ou integração cria uma tarefa.",
+            "phrase": "uma tarefa é criada"
+          },
+          "taskUpdated": {
+            "label": "Tarefa atualizada",
+            "blurb": "Uma tarefa é editada ou reatribuída, sem ser concluída.",
+            "phrase": "uma tarefa é atualizada"
+          },
+          "jobUpdated": {
+            "label": "Vaga atualizada",
+            "blurb": "Uma vaga é editada, despublicada ou restaurada.",
+            "phrase": "uma vaga é atualizada"
+          },
+          "jobClosed": {
+            "label": "Vaga encerrada",
+            "blurb": "Uma vaga é encerrada manualmente, por ter sido preenchida ou por expirar.",
+            "phrase": "uma vaga é encerrada"
           }
         },
         "operators": {
@@ -12183,6 +12313,10 @@
         "offerExpired": "Proposta expirada",
         "scorecardSubmitted": "Ficha de avaliação enviada",
         "interviewNoShow": "O candidato não compareceu",
+        "criteriaPublished": "Critérios de avaliação publicados",
+        "applicationOwnerChanged": "Responsável pela candidatura alterado",
+        "candidateTagAdded": "Tag adicionada ao candidato",
+        "candidateTagRemoved": "Tag removida do candidato",
         "evaluationReviewed": "Avaliação revisada"
       }
     },
@@ -12901,7 +13035,10 @@
           "offerDeclined": "Um candidato recusa uma proposta.",
           "offerWithdrawn": "Uma proposta é retirada.",
           "offerExpired": "Uma proposta passa da data limite de resposta sem resposta.",
-          "scorecardSubmitted": "Alguém envia ou atualiza o feedback de uma entrevista."
+          "scorecardSubmitted": "Alguém envia ou atualiza o feedback de uma entrevista.",
+          "applicationOwnerChanged": "Uma candidatura é atribuída a outro responsável ou fica sem responsável.",
+          "candidateTagAdded": "Uma tag é adicionada a um candidato. O evento leva apenas identificadores.",
+          "candidateTagRemoved": "Uma tag é removida de um candidato. O evento leva apenas identificadores."
         }
       }
     },
@@ -14270,6 +14407,31 @@
         "rubricNotFound": "Critério não encontrado.",
         "createRubricFailed": "Não foi possível criar o critério de avaliação.",
         "knockoutNeedsRequired": "O critério eliminatório exige importância obrigatória (“{key}”)."
+      },
+      "criteria": {
+        "errors": {
+          "not_found": "Vaga não encontrada.",
+          "forbidden": "Você não tem permissão para alterar estes critérios.",
+          "conflict": "Outra pessoa alterou este rascunho. Recarregue para ver as alterações.",
+          "conflictBy": "{name} alterou este rascunho. Recarregue para ver as alterações.",
+          "no_draft": "Não há rascunho para trabalhar.",
+          "invalid": "Revise os critérios e tente novamente.",
+          "knockout_needs_required": "Somente um critério obrigatório pode forçar a recomendação “Não”.",
+          "unknown_question": "Um critério aponta para uma pergunta de candidatura que esta vaga não tem.",
+          "rate_limited": "Muitas sugestões de IA em pouco tempo. Tente novamente em alguns minutos."
+        },
+        "warnings": {
+          "age": "Esta redação pode se referir à idade.",
+          "graduation_year": "O ano de formatura pode funcionar como indício da idade.",
+          "gender": "Esta redação pode se referir ao gênero.",
+          "nationality": "Esta redação pode se referir à nacionalidade ou à origem étnica.",
+          "native_speaker": "“Falante nativo” pode funcionar como indício da origem nacional. Informe o nível de idioma necessário.",
+          "family": "Esta redação pode se referir à situação familiar ou à gravidez.",
+          "health": "Esta redação pode se referir à saúde ou a uma deficiência.",
+          "religion": "Esta redação pode se referir à religião.",
+          "appearance": "Esta redação pode se referir à aparência física.",
+          "culture_fit": "“Fit cultural” é subjetivo. Descreva o comportamento necessário."
+        }
       }
     },
     "matching": {

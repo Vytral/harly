@@ -15,7 +15,7 @@ import { CandidateStickyHeader } from "@/features/candidates/CandidateStickyHead
 import { CandidateProfileTabs } from "@/features/candidates/CandidateProfileTabs";
 import { filterApplicationScopedItems } from "@/features/candidates/profile-scope";
 import { CandidateReferrals } from "@/features/candidates/referrals/CandidateReferrals";
-import { IdentityShield, Redact, RedactLink } from "@/features/candidates/IdentityShield";
+import { IdentityRevealProvider, IdentityShield, Redact, RedactLink } from "@/features/candidates/IdentityShield";
 import { getCandidateProfile } from "@/features/candidates/data";
 import { candidateProfilePageSections } from "@/features/candidates/profile-sections/page";
 import { prepareSlots } from "@/lib/slots";
@@ -55,6 +55,9 @@ import { getWorkspaceCalStatus } from "@/lib/cal/config";
 import { getWorkspaceEsignStatus } from "@/lib/esign/config";
 import { candidateAvatarFallbackSrcs } from "@/lib/candidate-avatar";
 import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
+import type { Metadata } from "next";
+import { recordTitle } from "@/lib/page-title";
+import { getCandidateTitleName } from "@/features/candidates/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +66,11 @@ type CandidateDetailPageProps = {
   /** Origin context, see `@/features/candidates/origin`. */
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
+
+export async function generateMetadata({ params }: { params: Promise<{ candidateId: string }> }): Promise<Metadata> {
+  const { candidateId } = await params;
+  return recordTitle("pages.titles.candidate", () => getCandidateTitleName(candidateId));
+}
 
 export default async function CandidateDetailPage({
   params,
@@ -388,14 +396,16 @@ export default async function CandidateDetailPage({
 
   const identity = (
     <div className="flex min-w-0 items-start gap-4">
-      <CandidateAvatarEdit
-        candidateId={candidate.id}
-        workspaceId={workspaceId}
-        name={fullName}
-        avatarUrl={candidate.avatarUrl ?? null}
-        fallbackSrcs={avatarFallbackSrcs}
-        className="[&_[data-slot=avatar]]:size-[52px]"
-      />
+      <Redact className="shrink-0">
+        <CandidateAvatarEdit
+          candidateId={candidate.id}
+          workspaceId={workspaceId}
+          name={fullName}
+          avatarUrl={candidate.avatarUrl ?? null}
+          fallbackSrcs={avatarFallbackSrcs}
+          className="[&_[data-slot=avatar]]:size-[52px]"
+        />
+      </Redact>
       <div className="min-w-0 space-y-2">
         <div>
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -472,6 +482,7 @@ export default async function CandidateDetailPage({
       </div>
 
       <div className="min-w-0 space-y-5">
+        <IdentityRevealProvider key={candidate.id} anonymize={aiStatus.resumeAnonymization}>
         <CandidateStickyHeader
           name={fullName}
           avatarUrl={candidate.avatarUrl ?? null}
@@ -487,6 +498,7 @@ export default async function CandidateDetailPage({
             </div>
           </IdentityShield>
         </CandidateStickyHeader>
+        </IdentityRevealProvider>
 
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div className="min-w-0 space-y-5">

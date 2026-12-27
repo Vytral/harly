@@ -76,6 +76,7 @@ import {
 } from "@/components/dashboard/shortcuts/candidate-actions";
 import { openShortcutsHelp } from "@/components/dashboard/shortcuts/shortcut-ui-store";
 import { SHORTCUTS, displayKey } from "@/components/dashboard/shortcuts/catalog";
+import { confirmLeave } from "@/components/focus-mode/useUnsavedChangesGuard";
 
 /** Id of the header button that opens the palette; focus returns here on close. */
 export const COMMAND_MENU_TRIGGER_ID = "command-menu-trigger";
@@ -247,7 +248,7 @@ export function CommandMenu({
 
   function go(href: string) {
     onOpenChange(false);
-    router.push(href as Route);
+    void confirmLeave().then((ok) => ok && router.push(href as Route));
   }
 
   // Hand the question to Harly AI instead of searching for it.

@@ -27,7 +27,8 @@ vi.mock("@/features/workspaces/permissions-server", () => ({
   requireJobPermission: mocks.requireJobPermission,
   requirePermission: mocks.requirePermission,
 }));
-vi.mock("./service", () => ({ hashEvaluationInput: vi.fn(() => "hash") }));
+// The lifecycle itself is covered against Postgres (criteria.integration.test.ts).
+vi.mock("./criteria", () => ({ CriteriaError: class extends Error {} }));
 
 import {
   createEvaluationRubricAction,

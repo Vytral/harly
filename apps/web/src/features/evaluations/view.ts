@@ -13,6 +13,7 @@ import {
   user,
 } from "@harly/db";
 
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { REVIEWABLE_RUBRIC_STATUSES } from "@/features/evaluations/score-facts";
 import { criterionChanged, latestReviews } from "@/lib/evaluation/review-model";
 import { readVerdictStatus, type VerdictStatus } from "@/lib/evaluation/projection";
@@ -136,6 +137,9 @@ export async function loadEvaluationDetails(
       ),
     );
   if (evaluations.length === 0) return details;
+  // The same rule as every other reader of evaluation text: a row that comes
+  // back blanked is one whose criteria this viewer may not read.
+  const shared = await shareableEvaluationText(evaluations, viewer);
   const ids = evaluations.map((evaluation) => evaluation.id);
   const jobIds = [...new Set(evaluations.map((evaluation) => evaluation.jobId))];
 
@@ -209,7 +213,7 @@ export async function loadEvaluationDetails(
     excluded: c.excluded,
   });
 
-  for (const evaluation of evaluations) {
+  for (const [index, evaluation] of evaluations.entries()) {
     const rubric = evaluation.rubricId ? rubricById.get(evaluation.rubricId) : undefined;
     const reviewable = Boolean(rubric && REVIEWABLE_RUBRIC_STATUSES.includes(rubric.status));
     const published = rubrics
@@ -223,11 +227,7 @@ export async function loadEvaluationDetails(
     const latest = latestReviews(own.map((row) => row.review));
 
     const versionCriteria = criteria.filter((c) => c.rubricId === evaluation.rubricId);
-    // Private labels and guidance, and notes that may repeat them, stay with
-    // the people who can read the criteria.
-    const withheld =
-      !viewer.permissions.includes("jobs:view") &&
-      versionCriteria.some((c) => c.isPrivate || c.description);
+    const withheld = shared[index] !== evaluation;
     const rows: CriterionDetail[] = [];
     if (reviewable && !withheld) {
       const resultOf = new Map(

@@ -62,6 +62,8 @@ import {
   type WorkspaceSearchActor,
 } from "@/features/search/scope";
 import { logAuditEvent } from "@/lib/audit-log";
+import type { PersistedDomainEvent } from "@/server/events/emit";
+import { persistTagEvent, publishRecordEvents } from "@/server/events/record-events";
 
 import {
   conflictingFields,
@@ -476,6 +478,7 @@ export async function mergeCandidates(input: {
   const survivorId = input.survivorId;
   const duplicateId = input.duplicateId;
 
+  const tagEvents: PersistedDomainEvent[] = [];
   const result = await db.transaction(async (tx) => {
     const pair = await loadPair(tx, actor, survivorId, duplicateId, true);
     // Keep applications still while the checks run, so a new application for
@@ -601,7 +604,11 @@ export async function mergeCandidates(input: {
       where dup.candidate_id = ${duplicateId} and kept.candidate_id = ${survivorId}
         and lower(dup.label) = lower(kept.label)
     `);
-    await tx.update(candidateTags).set({ candidateId: survivorId }).where(and(eq(candidateTags.workspaceId, workspaceId), eq(candidateTags.candidateId, duplicateId)));
+    // For automations these are tags the survivor gained.
+    const movedTags = await tx.update(candidateTags).set({ candidateId: survivorId }).where(and(eq(candidateTags.workspaceId, workspaceId), eq(candidateTags.candidateId, duplicateId))).returning({ id: candidateTags.id });
+    for (const tag of movedTags) {
+      tagEvents.push(await persistTagEvent(tx, "candidate.tag_added", { workspaceId, actorId: input.actorUserId, candidateId: survivorId, tagId: tag.id }));
+    }
 
     await tx.execute(sql`
       delete from candidate_referrals dup using candidate_referrals kept
@@ -731,6 +738,7 @@ export async function mergeCandidates(input: {
     return { moved };
   });
 
+  await publishRecordEvents(tagEvents);
   const audit = {
     workspaceId,
     actorId: input.actorUserId,

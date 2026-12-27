@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -35,6 +35,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useRegisterDirty } from "@/components/ui/form-section";
+import { SaveError } from "@/components/ui/save-error";
+import { useSafeTransition } from "@/components/ui/use-safe-transition";
 
 const PAGE_KEYS: LegalPageKey[] = [
   "privacyPolicy",
@@ -94,7 +97,7 @@ export function LegalSettings({
   const t = useTranslations("features.workspaces.legalSettingsCard");
   const locale = useLocale();
   const router = useRouter();
-  const [saving, startSave] = useTransition();
+  const [saving, startSave, saveFailure] = useSafeTransition();
 
   // Entity info
   const [entityName, setEntityName] = useState(settings.legalEntityName ?? "");
@@ -211,6 +214,8 @@ export function LegalSettings({
     retentionEnabled !== settings.dataRetentionEnabled ||
     auditRetentionMonths !== settings.auditLogRetentionMonths ||
     consentText !== (settings.consentCheckboxText ?? "");
+
+  useRegisterDirty(dirty);
 
   function discardChanges() {
     setEntityName(settings.legalEntityName ?? "");
@@ -517,7 +522,7 @@ export function LegalSettings({
           saving={saving}
           onDiscard={discardChanges}
           onSave={save}
-          hint={t("unsavedChanges")}
+          hint={saveFailure ? <SaveError failure={saveFailure} /> : t("unsavedChanges")}
           className="bottom-4 rounded-[var(--radius-card)] border border-hairline shadow-[var(--shadow-float)]"
         />
       ) : null}

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { startTransition, useEffect } from "react";
 import Link from "next/link";
 import type { Route } from "next";
+import { useRouter } from "next/navigation";
 import { AlertTriangle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -13,7 +14,8 @@ import { Button } from "@/components/ui/button";
  * failed section reads the same everywhere: a calm sentence, a retry, a way
  * home, and a short reference the user can quote to support.
  *
- * `reset` re-renders the segment. It does not reload the page, so state held
+ * Retry asks the server again and then `reset`s the segment (`reset` alone only
+ * re-renders what already failed). It does not reload the page, so state held
  * above the segment (the sidebar, the workspace) survives.
  */
 export function RouteError({
@@ -33,6 +35,14 @@ export function RouteError({
   homeLabel?: string;
 }) {
   const t = useTranslations("ui.routeError");
+  const router = useRouter();
+
+  function retry() {
+    startTransition(() => {
+      router.refresh();
+      reset();
+    });
+  }
 
   useEffect(() => {
     console.error(error);
@@ -63,7 +73,7 @@ export function RouteError({
       </div>
 
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <Button onClick={() => reset()}>{t("tryAgain")}</Button>
+        <Button onClick={retry}>{t("tryAgain")}</Button>
         {homeHref !== null ? (
           <Button asChild variant="ghost">
             <Link href={homeHref}>{homeLabel ?? t("backToDashboard")}</Link>

@@ -22,6 +22,7 @@ import {
   user,
 } from "@harly/db";
 
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { candidateScopeSql, jobScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
 import { scorecardVisibilitySql } from "@/features/scorecards/visibility";
 import type { Permission } from "@/features/workspaces/permissions";
@@ -346,8 +347,10 @@ export async function compareApplications(
       appliedAt: applications.appliedAt,
       score: aiEvaluations.score,
       recommendation: aiEvaluations.recommendation,
+      evidenceCoverage: aiEvaluations.evidenceCoverage,
       confidence: aiEvaluations.confidence,
       requiresHumanReview: aiEvaluations.requiresHumanReview,
+      rubricId: aiEvaluations.rubricId,
       summary: aiEvaluations.summary,
       strengths: aiEvaluations.strengths,
       gaps: aiEvaluations.gaps,
@@ -380,9 +383,9 @@ export async function compareApplications(
     ratings,
     hidden,
     facts,
-    rows: rows.map((row) =>
+    rows: (await shareableEvaluationText(rows, viewer)).map((row) =>
       hidden.has(row.applicationId)
-        ? { ...row, score: null, recommendation: null, confidence: null, requiresHumanReview: null, summary: null, strengths: null, gaps: null }
+        ? { ...row, score: null, recommendation: null, confidence: null, requiresHumanReview: null, evidenceCoverage: null, summary: null, strengths: null, gaps: null }
         : row,
     ),
   };

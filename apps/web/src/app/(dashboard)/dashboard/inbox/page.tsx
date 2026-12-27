@@ -5,12 +5,18 @@ import { RecruitingInbox } from "@/features/mailbox/RecruitingInbox";
 import { getInboxData, getUnreadInboxThreadCount, normalizeInboxFilter } from "@/features/mailbox/data";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
 type InboxPageProps = {
   searchParams: Promise<{ filter?: string | string[]; page?: string; thread?: string }>;
 };
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.inbox");
+}
 
 export default async function InboxPage({ searchParams }: InboxPageProps) {
   await requirePagePermission("candidates:view");

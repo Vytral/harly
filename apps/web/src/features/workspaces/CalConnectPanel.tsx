@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
@@ -36,6 +36,8 @@ import { SecretInput } from "@/components/ui/secret-input";
 import { Label } from "@/components/ui/label";
 import { SettingRow } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
+import { SaveError } from "@/components/ui/save-error";
+import { useDirtyValues, useSafeRequest, useSafeToggle, useSafeTransition } from "@/components/ui/use-safe-transition";
 
 type TestState =
   | { kind: "idle" }
@@ -58,7 +60,7 @@ export function CalConnectPanel({
   const t = useTranslations("features.workspaces.calConnectPanel");
   const router = useRouter();
   const [open, setOpen] = useState(status.hasApiKey);
-  const [togglePending, startToggle] = useTransition();
+  const [togglePending, startToggle] = useSafeToggle();
 
   const statusTone = status.hasApiKey
     ? status.enabled
@@ -195,7 +197,7 @@ function WebhookCell({
 }) {
   const t = useTranslations("features.workspaces.calConnectPanel");
   const router = useRouter();
-  const [registering, startRegister] = useTransition();
+  const [registering, startRegister] = useSafeRequest();
 
   function registerWebhook() {
     startRegister(async () => {
@@ -249,9 +251,11 @@ function CalConnectForm({
   );
   const [enabled, setEnabled] = useState(status.enabled || !status.hasApiKey);
   const [test, setTest] = useState<TestState>({ kind: "idle" });
-  const [testing, startTest] = useTransition();
-  const [saving, startSave] = useTransition();
+  const [testing, startTest] = useSafeRequest();
+  const [saving, startSave, saveFailure] = useSafeTransition();
   const t = useTranslations("features.workspaces.calConnectPanel");
+
+  const markSaved = useDirtyValues([apiKey, baseUrl, bookingUrl, eventTypeId, enabled]);
 
   function testConnection() {
     startTest(async () => {
@@ -282,6 +286,7 @@ function CalConnectForm({
         toast.error(result.error ?? t("couldNotSave"));
         return;
       }
+      markSaved();
       toast.success(t("settingsSaved"));
       onSaved();
     });
@@ -421,6 +426,8 @@ function CalConnectForm({
           </div>
         ) : null}
       </div>
+
+      <SaveError failure={saveFailure} className="mt-4" />
 
       <div className="mt-6 flex items-center justify-between gap-3">
         <Button

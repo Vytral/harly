@@ -7,8 +7,14 @@ import {
 import { TasksView } from "@/features/tasks/TasksView";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { requirePagePermission } from "@/features/workspaces/permissions-server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.tasks");
+}
 
 export default async function TasksPage() {
   await requirePagePermission("tasks:read");

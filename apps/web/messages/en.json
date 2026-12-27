@@ -788,6 +788,7 @@
       "periodYear": "/ year",
       "periodMonth": "/ month",
       "contextChanged": "Now about {name}",
+      "removedByRetention": "This message was removed under data retention.",
       "mentionCandidate": "Mention candidate",
       "moreToolStatusesWithIssues": "{label} · {count} more ({issues} with issues)",
       "stepLine": "{step}: {title}",
@@ -2710,10 +2711,7 @@
     "dashboardReports": {
       "error": {
         "title": "Reports could not be loaded",
-        "description": "Nothing on this page was changed. The numbers may be temporarily unavailable, so try again in a moment.",
-        "reference": "Reference: {digest}",
-        "tryAgain": "Try again",
-        "backToDashboard": "Back to dashboard"
+        "description": "Nothing on this page was changed. The numbers may be temporarily unavailable, so try again in a moment."
       },
       "loading": {
         "label": "Loading…"
@@ -2744,12 +2742,16 @@
     "dashboardRoot": {
       "error": {
         "title": "Something went wrong",
-        "description": "An unexpected error occurred. Please try again.",
-        "retry": "Try again",
-        "backToDashboard": "Back to dashboard"
+        "description": "An unexpected error occurred. Please try again."
       },
       "layout": {
         "skipToContent": "Skip to content"
+      },
+      "notFound": {
+        "title": "We couldn't find that",
+        "description": "It may have been deleted or moved to Trash, or you may not have access.",
+        "backToDashboard": "Back to dashboard",
+        "search": "Search"
       }
     },
     "people": {
@@ -3237,6 +3239,25 @@
       "page": {
         "metadataTitle": "Legal & privacy · {workspaceName}"
       }
+    },
+    "titles": {
+      "notFound": "Page not found",
+      "candidate": "Candidate",
+      "job": "Job",
+      "newJob": "New job",
+      "editJob": "Edit job",
+      "document": "Document",
+      "signDocument": "Sign document",
+      "person": "Person",
+      "template": "Email template",
+      "newTemplate": "New email template",
+      "documentTemplate": "Document template",
+      "newDocumentTemplate": "New document template",
+      "automation": "Automation",
+      "newAutomation": "New automation",
+      "aiProvider": "AI provider",
+      "emailSetup": "Email setup",
+      "replyRouting": "Reply routing"
     }
   },
   "ui": {
@@ -3569,7 +3590,9 @@
     "safeAction": {
       "offline": "Couldn't save. Check your connection and try again.",
       "failed": "Couldn't save. Try again.",
-      "outdated": "Harly was updated. Copy your changes, then reload the page."
+      "outdated": "Harly was updated. Copy your changes, then reload the page.",
+      "toggleFailed": "Couldn't change that setting.",
+      "requestFailed": "Couldn't reach the server. Try again."
     },
     "timeline": {
       "loading": "Loading activity…",
@@ -4253,7 +4276,8 @@
         "reconcileFailed": "Could not reconcile action.",
         "saving": "Saving…",
         "recordAndResume": "Record and resume",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "unreadableDefinition": "This version of Harly cannot read the published automation, so it did not run. Publish it again, or upgrade Harly."
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -4619,7 +4643,9 @@
           "urlLabel": "URL",
           "copy": "Copy",
           "hideSecret": "I saved it. Hide the secret.",
-          "defaultEndpointName": "Partner webhook"
+          "defaultEndpointName": "Partner webhook",
+          "onlyThisTag": "Only this tag",
+          "anyTag": "Any tag"
         },
         "action": {
           "action": "Action",
@@ -11195,6 +11221,41 @@
         "prepare": "Prepare"
       }
     },
+    "evaluationSupport": {
+      "reasons": {
+        "states_criterion": "The quote lists it. Nothing more was checked.",
+        "meets_minimum": "The quote states a duration or level that reaches the minimum. Harly does not check that it is true.",
+        "shows_shortfall": "The quote itself says it is missing or below the minimum.",
+        "second_check_agrees": "A second AI call read the quote in context and reached the same result. It can still be wrong.",
+        "engine_match": "Keyword match by Harly's rules. Nobody judged what the sentence means.",
+        "negated": "The sentence around the quote denies it.",
+        "below_minimum": "It shows less than the minimum asked.",
+        "second_check_contradicts": "A second AI call read the quote as saying the opposite.",
+        "hypothetical": "It is a wish, a plan, or study not yet finished.",
+        "third_party": "It is about someone else.",
+        "job_posting_text": "It reads like a job posting, not about this candidate.",
+        "too_short": "The quote is too short to show anything.",
+        "reused_quote": "The same quote was offered for several unrelated criteria.",
+        "flagged_content": "It is in text that looks written to influence the evaluation.",
+        "duration_not_shown": "It does not show for how long.",
+        "level_not_stated": "It does not state the level.",
+        "subject_not_mentioned": "It does not mention it.",
+        "second_check_disagrees": "A second AI call did not find that the quote shows it.",
+        "needs_judgement": "Harly's rules cannot tell whether the quote is enough.",
+        "second_check_unavailable": "The second AI call gave no usable answer."
+      },
+      "notCounted": "Quote not counted: “{quote}”",
+      "warnings": {
+        "title": "Check this text before relying on the evaluation",
+        "kinds": {
+          "instruction": "Text addressed to whoever, or whatever, reads it",
+          "template_token": "AI control tokens",
+          "hidden_characters": "Invisible or direction-changing characters",
+          "lookalike_letters": "Letters from another alphabet that look Latin",
+          "keyword_stuffing": "One word repeated many times"
+        }
+      }
+    },
     "evaluationView": {
       "score": "Score {score} of 100",
       "noScore": "No score",
@@ -11279,7 +11340,6 @@
       "currentRun": "current",
       "noCriteriaVersion": "No published criteria",
       "engine": "engine {engine}",
-      "quoteNotCounted": "Quote not counted: “{quote}”",
       "support": {
         "supported": "The quote supports the verdict.",
         "contradicted": "The quote says the opposite.",
@@ -11402,6 +11462,76 @@
             "label": "Feedback submitted",
             "blurb": "Someone submits or updates interview feedback.",
             "phrase": "interview feedback is submitted"
+          },
+          "applicationOwnerChanged": {
+            "label": "Owner changes",
+            "blurb": "An application gets a new owner, or loses it.",
+            "phrase": "an application owner changes"
+          },
+          "candidateTagAdded": {
+            "label": "Tag added",
+            "blurb": "A tag is added to a candidate.",
+            "phrase": "a tag is added to a candidate"
+          },
+          "candidateTagRemoved": {
+            "label": "Tag removed",
+            "blurb": "A tag is removed from a candidate.",
+            "phrase": "a tag is removed from a candidate"
+          },
+          "candidateNoteAdded": {
+            "label": "Note added",
+            "blurb": "A note is written on a candidate. The text is not passed on.",
+            "phrase": "a note is added to a candidate"
+          },
+          "candidateReferred": {
+            "label": "Candidate referred",
+            "blurb": "A team member refers a candidate.",
+            "phrase": "a candidate is referred"
+          },
+          "interviewNoShow": {
+            "label": "Candidate did not show up",
+            "blurb": "An interview is marked as a no-show.",
+            "phrase": "a candidate misses an interview"
+          },
+          "offerCreated": {
+            "label": "Offer created",
+            "blurb": "An offer is drafted for a candidate.",
+            "phrase": "an offer is created"
+          },
+          "offerSent": {
+            "label": "Offer sent",
+            "blurb": "An offer reaches the candidate.",
+            "phrase": "an offer is sent"
+          },
+          "offerWithdrawn": {
+            "label": "Offer withdrawn",
+            "blurb": "An offer is taken back, by hand or because the application closed.",
+            "phrase": "an offer is withdrawn"
+          },
+          "offerExpired": {
+            "label": "Offer expired",
+            "blurb": "A sent offer passes its deadline without an answer.",
+            "phrase": "an offer expires"
+          },
+          "taskCreated": {
+            "label": "Task created",
+            "blurb": "A person or an integration creates a task.",
+            "phrase": "a task is created"
+          },
+          "taskUpdated": {
+            "label": "Task updated",
+            "blurb": "A task is edited or reassigned, without being completed.",
+            "phrase": "a task is updated"
+          },
+          "jobUpdated": {
+            "label": "Job updated",
+            "blurb": "A job is edited, unpublished or restored.",
+            "phrase": "a job is updated"
+          },
+          "jobClosed": {
+            "label": "Job closed",
+            "blurb": "A job closes, by hand, because it was filled or because it expired.",
+            "phrase": "a job is closed"
           }
         },
         "operators": {
@@ -12183,6 +12313,10 @@
         "offerExpired": "Offer expired",
         "scorecardSubmitted": "Scorecard submitted",
         "interviewNoShow": "Candidate did not show up",
+        "criteriaPublished": "Evaluation criteria published",
+        "applicationOwnerChanged": "Application owner changed",
+        "candidateTagAdded": "Candidate tag added",
+        "candidateTagRemoved": "Candidate tag removed",
         "evaluationReviewed": "Evaluation reviewed"
       }
     },
@@ -12901,7 +13035,10 @@
           "offerDeclined": "A candidate declines an offer.",
           "offerWithdrawn": "An offer is withdrawn.",
           "offerExpired": "An offer passes its respond-by date unanswered.",
-          "scorecardSubmitted": "Someone submits or updates interview feedback."
+          "scorecardSubmitted": "Someone submits or updates interview feedback.",
+          "applicationOwnerChanged": "An application is assigned to another owner or unassigned.",
+          "candidateTagAdded": "A tag is added to a candidate. The event carries ids only.",
+          "candidateTagRemoved": "A tag is removed from a candidate. The event carries ids only."
         }
       }
     },
@@ -14270,6 +14407,31 @@
         "rubricNotFound": "Rubric not found.",
         "createRubricFailed": "Could not create evaluation rubric.",
         "knockoutNeedsRequired": "Knockout requires required importance (\"{key}\")."
+      },
+      "criteria": {
+        "errors": {
+          "not_found": "Job not found.",
+          "forbidden": "You do not have permission to change these criteria.",
+          "conflict": "Someone else changed this draft. Reload to see their changes.",
+          "conflictBy": "{name} changed this draft. Reload to see their changes.",
+          "no_draft": "There is no draft to work with.",
+          "invalid": "Check the criteria and try again.",
+          "knockout_needs_required": "Only a required criterion can force a “No” recommendation.",
+          "unknown_question": "A criterion links to an application question this job does not have.",
+          "rate_limited": "Too many AI suggestions in a short time. Try again in a few minutes."
+        },
+        "warnings": {
+          "age": "This wording may refer to age.",
+          "graduation_year": "A graduation year can stand in for age.",
+          "gender": "This wording may refer to gender.",
+          "nationality": "This wording may refer to nationality or ethnic origin.",
+          "native_speaker": "“Native speaker” can stand in for national origin. Name the level of the language you need instead.",
+          "family": "This wording may refer to family status or pregnancy.",
+          "health": "This wording may refer to health or disability.",
+          "religion": "This wording may refer to religion.",
+          "appearance": "This wording may refer to physical appearance.",
+          "culture_fit": "“Culture fit” is subjective. Describe the behaviour you need instead."
+        }
       }
     },
     "matching": {

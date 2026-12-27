@@ -14,6 +14,8 @@ import { getPipelineData, type PipelineData } from "@/features/pipeline/data";
 import { getWorkspaceAiStatus } from "@/lib/ai/config";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +28,10 @@ type PipelinePageProps = {
     view?: string;
   }>;
 };
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.nav.pipeline");
+}
 
 export default async function PipelinePage({ searchParams }: PipelinePageProps) {
   await requirePagePermission("candidates:view");

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useActionState,
   useEffect,
   useRef,
   useState,
@@ -45,6 +44,10 @@ import {
 } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { cn, randomId } from "@/lib/utils";
+import { SaveError } from "@/components/ui/save-error";
+import { useRegisterDirty } from "@/components/ui/form-section";
+import { useSafeAction } from "@/components/ui/use-safe-action";
+import { useSafeRequest } from "@/components/ui/use-safe-transition";
 
 export type AssignableRole = { key: string; name: string };
 
@@ -100,7 +103,7 @@ export function InviteTeammatesSheet({
 
   const [rows, setRows] = useState<InviteRow[]>([newRow(defaultRole)]);
   const [pasteRole, setPasteRole] = useState(defaultRole);
-  const [state, formAction, isPending] = useActionState(
+  const [state, formAction, isPending, inviteFailure] = useSafeAction(
     inviteWorkspaceMembersAction,
     bulkInitial,
   );
@@ -253,6 +256,8 @@ export function InviteTeammatesSheet({
     });
     toast.success(t("csvImported", { count: toAdd.length }));
   }
+
+  useRegisterDirty(rows.some((r) => r.email.trim() !== ""));
 
   // Only submit rows with a valid email.
   const validRows = rows.filter((r) => EMAIL_RE.test(r.email.trim()));
@@ -443,6 +448,7 @@ export function InviteTeammatesSheet({
         </div>
 
         <div className="border-t px-5 py-4">
+          <SaveError failure={inviteFailure} className="mb-2" />
           <Button
             type="button"
             onClick={submit}
@@ -461,7 +467,7 @@ export function InviteTeammatesSheet({
 function CancelInvite({ invitationId }: { invitationId: string }) {
   const t = useTranslations("features.workspaces.inviteTeammatesSheet");
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useSafeRequest();
   return (
     <Button
       type="button"

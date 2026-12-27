@@ -283,23 +283,26 @@ integration("evaluation reviews", () => {
     const view = async () =>
       (await loadEvaluationDetails(s.workspaceId, [s.applicationId], { permissions: ["jobs:view"] }))
         .get(s.applicationId)!.criteria.find((c) => c.key === "python")!.support;
-    await expect(view()).resolves.toBeNull();
+    // What the quote check of the evaluation itself stored.
+    await expect(view()).resolves.toMatchObject({ outcome: expect.any(String), quote: QUOTE });
     const row = await s.row();
-    await db
-      .update(aiEvaluations)
-      .set({
-        criteria: (row.criteria as Array<Record<string, unknown>>).map((c) =>
-          c.key === "python"
-            ? { ...c, support: { outcome: "supported", reason: "states_criterion", quote: QUOTE, passage: `Jan 2019 ${QUOTE}` } }
-            : c,
-        ),
-      })
-      .where(eq(aiEvaluations.id, row.id));
+    const stored = (support: unknown) =>
+      db
+        .update(aiEvaluations)
+        .set({
+          criteria: (row.criteria as Array<Record<string, unknown>>).map((c) =>
+            c.key === "python" ? { ...c, support } : c,
+          ),
+        })
+        .where(eq(aiEvaluations.id, row.id));
+    await stored(undefined);
+    await expect(view()).resolves.toBeNull();
+    await stored({ outcome: "contradicted", reason: "negated", quote: QUOTE, passage: `No ${QUOTE}` });
     await expect(view()).resolves.toEqual({
-      outcome: "supported",
-      reason: "states_criterion",
+      outcome: "contradicted",
+      reason: "negated",
       quote: QUOTE,
-      passage: `Jan 2019 ${QUOTE}`,
+      passage: `No ${QUOTE}`,
     });
   });
 

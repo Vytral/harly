@@ -38,6 +38,8 @@ import { roleIsAllPowerful } from "@/features/workspaces/permissions";
 import { can, requirePagePermission } from "@/features/workspaces/permissions-server";
 import { enumLabels } from "@/lib/enum-labels";
 import { getPublicBoardLinks } from "@/lib/public-urls";
+import type { Metadata } from "next";
+import { recordTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +47,12 @@ type JobOverviewPageProps = {
   params: Promise<{ jobId: string }>;
   searchParams?: Promise<{ published?: string }>;
 };
+
+export async function generateMetadata({ params }: { params: Promise<{ jobId: string }> }): Promise<Metadata> {
+  const { jobId } = await params;
+  return recordTitle("pages.titles.job", async () =>
+    (await can("jobs:view")) ? (await getDashboardJob(jobId))?.job.title : null);
+}
 
 /**
  * One job at a glance: its status and the next thing to do, how far the hiring

@@ -102,6 +102,13 @@ export function renderCatalog(catalog: LoadedCatalog, generatedDir: string): Rec
       `export const MANIFESTS: readonly AutomationToolManifestV2[] = ${data(
         executable.map((entry) => toManifest(entry.definition)),
       )};\n`,
+    "triggers.ts":
+      `${HEADER}// Server only: every trigger with its lookups and preview sample.\n` +
+      triggers.map((entry, index) => `import t${index} from "${specifier(entry.path)}";`).join("\n") +
+      `\n\nimport type { TriggerDefinition } from "../define";\n\n` +
+      `export const TRIGGER_ENTRIES: ReadonlyMap<string, TriggerDefinition> = new Map(\n  [\n${triggers
+        .map((_, index) => `    t${index},`)
+        .join("\n")}\n  ].map((entry) => [entry.id, entry]),\n);\n`,
     "index.ts":
       `${HEADER}// Server only: every executable action with its handler.\n` +
       executable.map((entry, index) => `import a${index} from "${specifier(entry.path)}";`).join("\n") +

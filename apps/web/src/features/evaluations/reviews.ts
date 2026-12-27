@@ -11,6 +11,7 @@ import {
 } from "@harly/db";
 
 import { hiddenScoreApplicationIds } from "@/features/evaluations/blind";
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import {
   evaluationLock,
   loadVerdictRows,
@@ -90,6 +91,9 @@ export async function submitReview(input: ReviewInput): Promise<ReviewResult> {
     if (!REVIEWABLE_RUBRIC_STATUSES.includes(evaluation.rubricStatus ?? "")) {
       return { ok: false, reason: "not_reviewable" } as const;
     }
+    // Nobody rules on criteria they are not allowed to read.
+    const [shared] = await shareableEvaluationText([evaluation], actor);
+    if (shared !== evaluation) return { ok: false, reason: "not_reviewable" } as const;
     const machine = (await loadVerdictRows([evaluation.id], tx)).find(
       (row) => row.key === input.criterionKey,
     );

@@ -14,8 +14,14 @@ import { ScimProvisioningCard } from "@/features/security/ScimProvisioningCard";
 import { listScimTokensAction } from "@/features/security/scim-actions";
 import { DemoLockedNotice } from "@/features/demo/DemoLockedNotice";
 import { AdvancedSecurityCard } from "@/features/security/AdvancedSecurityCard";
+import type { Metadata } from "next";
+import { pageTitle } from "@/lib/page-title";
 
 export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Promise<Metadata> {
+  return pageTitle("shell.settingsNav.security");
+}
 
 export default async function SecuritySettingsPage() {
   const t = await getTranslations("pages.settingsSecurity.page");

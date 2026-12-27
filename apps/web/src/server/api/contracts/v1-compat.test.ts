@@ -23,6 +23,9 @@ const ADDED_OPERATIONS = new Set<string>([
   "putHiringTeamMember",
   "removeHiringTeamMember",
   "listRejectionReasons",
+  "getJobCriteria",
+  "saveJobCriteriaDraft",
+  "publishJobCriteria",
 ]);
 
 function describeContract(contract: (typeof apiContracts)[number]) {

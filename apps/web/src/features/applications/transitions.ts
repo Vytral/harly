@@ -78,7 +78,11 @@ import { rejectionEmailSendAt } from "@/lib/email/rejection-delay";
 import { cancelInterviewsOfClosedApplications } from "@/features/interviews/closed-applications";
 import { onApplicationHired, type JobLifecycleEffects } from "@/features/jobs/lifecycle";
 import { createLocalizedPortalNotification } from "@/features/portal/notify";
-import { portalNotificationIsVisible } from "@/features/portal/rejection-visibility";
+import {
+  dateToRestoreOnUndo,
+  portalNotificationIsVisible,
+  updatedAtTheCandidateSees,
+} from "@/features/portal/rejection-visibility";
 import {
   persistDomainEvent,
   publishPersistedDomainEvents,
@@ -705,6 +709,11 @@ async function applyToApplication(
       ? rejectionSendAt(rejection.emailDelayHours, ctx.holdSeconds, now)
       : undefined;
   if (heldRejectionUntil) await assertNoSentOffer(tx, ctx.workspaceId, application.id);
+  // Read while the application is still rejected.
+  const restoredUpdatedAt =
+    statusChanged && previousStatus === "rejected" && nextStatus === "active"
+      ? await dateToRestoreOnUndo(ctx.workspaceId, application, toStageId, tx)
+      : null;
   const [updated] = await tx
     .update(applications)
     .set({
@@ -796,7 +805,9 @@ async function applyToApplication(
         candidateNoticeAt: heldRejectionUntil.toISOString(),
         emailEventId,
         // The "last update" the portal keeps showing until then.
-        previousUpdatedAt: application.updatedAt.toISOString(),
+        previousUpdatedAt: (
+          await updatedAtTheCandidateSees(ctx.workspaceId, application, tx)
+        ).toISOString(),
       }
     : {};
 
@@ -811,6 +822,9 @@ async function applyToApplication(
         ...activityMetadata(nextStatus, rejection, sibling),
         ...(hiredWithoutOffer ? { withoutOffer: hiredWithoutOffer } : {}),
         ...candidateNotice,
+        ...(restoredUpdatedAt
+          ? { candidateUpdatedAt: restoredUpdatedAt.toISOString(), undoneAt: now.toISOString() }
+          : {}),
         ...extras.activity,
       },
     });

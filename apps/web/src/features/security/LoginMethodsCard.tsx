@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
@@ -10,8 +10,8 @@ import { StatusPill } from "@/components/ui/status-pill";
 import {
   LogInIcon,
 } from "lucide-react";
-import { Card } from "@/components/ui/card";
-import { FormFooter } from "@/components/ui/form-footer";
+import { FormSection } from "@/components/ui/form-section";
+import { useSafeTransition } from "@/components/ui/use-safe-transition";
 import { SettingRow, SettingRows } from "@/components/ui/setting-row";
 import { Switch } from "@/components/ui/switch";
 import { updateEnabledLoginMethodsAction } from "@/features/security/actions";
@@ -59,7 +59,7 @@ export function LoginMethodsCard({
   isOwner: boolean;
 }) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition, saveFailure] = useSafeTransition();
   const t = useTranslations("features.security.loginMethodsCard");
 
   const configuredSet = useMemo(
@@ -74,6 +74,16 @@ export function LoginMethodsCard({
   const [selected, setSelected] = useState<Set<LoginMethod>>(
     () => new Set(enabledMethods),
   );
+
+  const dirty =
+    customize !== enabledMethods.length > 0 ||
+    (customize &&
+      LOGIN_METHODS.some((m) => selected.has(m) !== enabledMethods.includes(m)));
+
+  function discard() {
+    setCustomize(enabledMethods.length > 0);
+    setSelected(new Set(enabledMethods));
+  }
 
   function handleToggleCustomize(on: boolean) {
     setCustomize(on);
@@ -123,31 +133,43 @@ export function LoginMethodsCard({
     : configuredSet.size;
 
   return (
-    <Card className="gap-5 p-6">
-      <SectionHeader
-        icon={LogInIcon}
-        title={t("title")}
-        description={t("description")}
-        badge={
-          <StatusPill tone={customize ? "success" : "neutral"}>
-            {customize ? t("selectedCount", { count: activeCount }) : t("autoAll")}
-          </StatusPill>
-        }
-        action={
-          isOwner ? (
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">{t("customize")}</span>
-              <Switch
-                checked={customize}
-                onCheckedChange={handleToggleCustomize}
-                disabled={isPending}
-                aria-label={t("customizeLabel")}
-              />
-            </div>
-          ) : null
-        }
-      />
-
+    <FormSection
+      id="login-methods"
+      title={t("title")}
+      header={
+        <SectionHeader
+          icon={LogInIcon}
+          title={t("title")}
+          description={t("description")}
+          badge={
+            <StatusPill tone={customize ? "success" : "neutral"}>
+              {customize ? t("selectedCount", { count: activeCount }) : t("autoAll")}
+            </StatusPill>
+          }
+          action={
+            isOwner ? (
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">{t("customize")}</span>
+                <Switch
+                  checked={customize}
+                  onCheckedChange={handleToggleCustomize}
+                  disabled={isPending}
+                  aria-label={t("customizeLabel")}
+                />
+              </div>
+            ) : null
+          }
+        />
+      }
+      action={handleSave}
+      dirty={dirty}
+      saving={isPending}
+      onDiscard={discard}
+      error={saveFailure?.message}
+      readOnly={!isOwner}
+      className="gap-5 p-6"
+      footer={{ className: "-mx-6 -mb-6" }}
+    >
       {!isOwner ? (
         <p className="text-xs text-muted-foreground">{t("ownersOnly")}</p>
       ) : (
@@ -196,14 +218,8 @@ export function LoginMethodsCard({
               <p className="text-[12.5px] text-soft-ink">{t("customizeHelp")}</p>
             </div>
           )}
-
-          <FormFooter
-            className="-mx-6 -mb-6"
-            onSave={handleSave}
-            saving={isPending}
-          />
         </>
       )}
-    </Card>
+    </FormSection>
   );
 }

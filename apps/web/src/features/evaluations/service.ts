@@ -25,6 +25,7 @@ import type {
 import type { StructuredCriterionResult } from "@/lib/evaluation/types";
 import type { CandidateFactDocument, TextProvenance } from "@/lib/evaluation/ats-parser";
 import { fingerprintSnapshot, stableJson } from "@/lib/evaluation/snapshot";
+import type { InputWarning } from "@/lib/evaluation/content-checks";
 
 /** Who runs a queue job. `workerId` must be unique to one run of one worker. */
 export type EvaluationJobLease = { jobId: string; workerId: string };
@@ -88,6 +89,7 @@ type PersistEvaluationInput = {
   evidenceCoverage?: number | null;
   confidence?: number | null;
   requiresHumanReview?: boolean;
+  inputWarnings?: InputWarning[] | null;
   usedResume: boolean;
   generatedById: string | null;
   inputFingerprintSource: unknown;
@@ -293,6 +295,7 @@ export async function persistCandidateEvaluation(
     evidenceCoverage: input.evidenceCoverage ?? null,
     confidence: input.confidence ?? null,
     requiresHumanReview: input.requiresHumanReview ?? true,
+    inputWarnings: input.inputWarnings ?? null,
     evaluationStatus: "completed",
     rubricSnapshot: input.rubricSnapshot ?? null,
     candidateFactsSnapshot: input.candidateFactsSnapshot ?? null,
@@ -438,7 +441,8 @@ function isSameEvaluation(
   previous: typeof aiEvaluations.$inferSelect,
   next: Pick<
     typeof aiEvaluations.$inferInsert,
-    "source" | "engine" | "engineVersion" | "rubricVersion" | "inputHash" | "outputHash" | "evaluationStatus"
+    | "source" | "engine" | "engineVersion" | "rubricVersion" | "inputHash" | "outputHash"
+    | "evaluationStatus" | "inputWarnings"
   >,
 ): boolean {
   return (
@@ -448,7 +452,8 @@ function isSameEvaluation(
     previous.engineVersion === next.engineVersion &&
     previous.rubricVersion === next.rubricVersion &&
     previous.inputHash === next.inputHash &&
-    previous.outputHash === next.outputHash
+    previous.outputHash === next.outputHash &&
+    stableJson(previous.inputWarnings ?? null) === stableJson(next.inputWarnings ?? null)
   );
 }
 

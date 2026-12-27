@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { removeEmailSuppressionAction } from "@/features/email-outbox/actions";
 import type { SuppressionListItem } from "@/features/email-outbox/service";
+import { useSafeRequest } from "@/components/ui/use-safe-transition";
 
 /**
  * Addresses the workspace stopped emailing because they bounced, marked a
@@ -18,7 +19,7 @@ export function SuppressionList({ initial }: { initial: SuppressionListItem[] })
   const locale = useLocale();
   const [items, setItems] = useState(initial);
   const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, startTransition] = useSafeRequest();
 
   function remove(email: string) {
     startTransition(async () => {

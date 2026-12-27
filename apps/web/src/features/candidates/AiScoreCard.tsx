@@ -248,6 +248,7 @@ export function AiScoreCard({
   const t = useTranslations("features.candidates.AiScoreCard");
   const tv = useTranslations("features.evaluationView");
   const messages = useTranslations();
+  const tSupport = useTranslations("features.evaluationSupport");
   if (applications.length === 0) return null;
 
   const byApplication = new Map(evaluations.map((e) => [e.applicationId, e]));
@@ -476,6 +477,14 @@ export function AiScoreCard({
                       {criterion.evidence ? (
                         <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
                           {criterion.evidence}
+                        </p>
+                      ) : null}
+                      {criterion.support ? (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {criterion.status === "insufficient_evidence"
+                            ? `${tSupport("notCounted", { quote: criterion.support.quote })} `
+                            : null}
+                          {tSupport(`reasons.${criterion.support.reason}`)}
                         </p>
                       ) : null}
                     </div>

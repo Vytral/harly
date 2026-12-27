@@ -8,6 +8,7 @@ import {
   useId,
   useRef,
   useState,
+  type ComponentProps,
   type ComponentType,
   type ReactNode,
   type RefObject,
@@ -20,6 +21,7 @@ import { UnsavedChangesDialog } from "@/components/focus-mode/UnsavedChangesDial
 import { useUnsavedChangesGuard } from "@/components/focus-mode/useUnsavedChangesGuard";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { FormFooter } from "@/components/ui/form-footer";
+import { cn } from "@/lib/utils";
 
 /** What a form would send, as one comparable string. */
 export function formSnapshot(data: Iterable<[string, FormDataEntryValue]>): string {
@@ -133,7 +135,6 @@ export function useConfirmDiscard(): () => Promise<boolean> {
 export type FormSectionProps = {
   /** Anchor used by settings search. */
   id: string;
-  title: ReactNode;
   description?: ReactNode;
   icon?: ComponentType<{ className?: string }>;
   /** Called with the form's data; the form is never reset by React. */
@@ -146,6 +147,16 @@ export type FormSectionProps = {
   /** No footer, every control disabled. */
   readOnly?: boolean;
   formRef?: RefObject<HTMLFormElement | null>;
+  /**
+   * Replaces the standard header. The children then keep their own layout
+   * inside the card (and says why it is read only), and `title` only names
+   * the region.
+   */
+  header?: ReactNode;
+  title: string;
+  footer?: Pick<ComponentProps<typeof FormFooter>, "hint" | "disabled" | "saveLabel" | "className">;
+  className?: string;
+  errorClassName?: string;
   children: ReactNode;
 };
 
@@ -171,30 +182,53 @@ function Section({
   error,
   readOnly = false,
   formRef,
+  header,
+  footer,
+  className,
+  errorClassName,
   children,
 }: FormSectionProps) {
   const t = useTranslations("ui.formSection");
   useRegisterDirty(dirty && !readOnly);
   useDeclaredShortcut("form.save");
+  const custom = header !== undefined;
+
+  const fields = (
+    <fieldset disabled={readOnly} className={custom ? "contents" : "min-w-0 space-y-4"}>
+      {children}
+    </fieldset>
+  );
 
   return (
-    <Card id={id} role="region" aria-labelledby={`${id}-title`} className="scroll-mt-24 pb-0">
-      <CardHeader
-        icon={icon}
-        title={
-          <span id={`${id}-title`} tabIndex={-1} className="rounded outline-none focus-visible:ring-2 focus-visible:ring-near-ink">
-            {title}
-          </span>
-        }
-      />
+    <Card
+      id={id}
+      role="region"
+      {...(custom ? { "aria-label": title } : { "aria-labelledby": `${id}-title` })}
+      className={cn("scroll-mt-24", !custom && "pb-0", className)}
+    >
+      {custom ? (
+        <div id={`${id}-title`} tabIndex={-1} className="rounded outline-none focus-visible:ring-2 focus-visible:ring-near-ink">
+          {header}
+        </div>
+      ) : (
+        <CardHeader
+          icon={icon}
+          title={
+            <span id={`${id}-title`} tabIndex={-1} className="rounded outline-none focus-visible:ring-2 focus-visible:ring-near-ink">
+              {title}
+            </span>
+          }
+        />
+      )}
       <form
         ref={formRef}
         aria-busy={saving || undefined}
-        className="flex flex-col gap-4"
+        // With its own layout the card keeps spacing the children itself.
+        className={custom ? "contents" : "flex flex-col gap-4"}
         onSubmit={(event) => {
           event.preventDefault();
           event.stopPropagation();
-          if (!saving && dirty && !readOnly) action?.(new FormData(event.currentTarget));
+          if (!saving && dirty && !readOnly && !footer?.disabled) action?.(new FormData(event.currentTarget));
         }}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing || event.altKey || event.shiftKey || event.repeat) return;
@@ -204,23 +238,35 @@ function Section({
           if (dirty) event.currentTarget.requestSubmit();
         }}
       >
-        <CardContent className="space-y-4">
-          {/* The header truncates; the description may be long and must not. */}
-          {description ? <p className="text-small text-soft-ink">{description}</p> : null}
-          <fieldset disabled={readOnly} className="min-w-0 space-y-4">
-            {children}
-          </fieldset>
-          {readOnly ? <p className="text-small text-soft-ink">{t("readOnly")}</p> : null}
-        </CardContent>
+        {custom ? (
+          fields
+        ) : (
+          <CardContent className="space-y-4">
+            {/* The header truncates; the description may be long and must not. */}
+            {description ? <p className="text-small text-soft-ink">{description}</p> : null}
+            {fields}
+            {readOnly ? <p className="text-small text-soft-ink">{t("readOnly")}</p> : null}
+          </CardContent>
+        )}
         {error ? (
-          <p role="alert" className="px-5 text-small font-medium text-danger-rust">
+          <p
+            role="alert"
+            className={cn("text-small font-medium text-danger-rust", custom ? errorClassName : "px-5")}
+          >
             {error}
           </p>
         ) : null}
         {readOnly ? (
-          <div className="h-1" />
+          custom ? null : <div className="h-1" />
         ) : (
-          <FormFooter onDiscard={onDiscard} dirty={dirty} saving={saving} saveType="submit" className="flex-wrap" />
+          <FormFooter
+            {...footer}
+            onDiscard={onDiscard}
+            dirty={dirty}
+            saving={saving}
+            saveType="submit"
+            className={cn("flex-wrap", footer?.className)}
+          />
         )}
       </form>
     </Card>

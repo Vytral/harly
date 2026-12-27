@@ -18,6 +18,7 @@ import {
   tasks,
 } from "@harly/db";
 
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
 import { isDemoBlockedAgentTool } from "@/lib/ai/demo";
 import {
@@ -60,6 +61,7 @@ import { createJobForApi } from "@/features/jobs/service";
 import { getApplicationForApi } from "@/features/applications/service";
 import { isUnrestrictedScope, taskScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
 import {
+  getCurrentPermissions,
   getActorPermissions,
   getRolePolicy,
   requireApplicationPermission,
@@ -1662,9 +1664,11 @@ const HANDLERS = {
       const facts = (await loadScoreFacts(context.organization.id, [input.applicationId])).get(
         input.applicationId,
       );
-      const [evaluation] = await db
+      const stored = await db
         .select({
+          rubricId: aiEvaluations.rubricId,
           score: aiEvaluations.score,
+          evidenceCoverage: aiEvaluations.evidenceCoverage,
           recommendation: aiEvaluations.recommendation,
           summary: aiEvaluations.summary,
           strengths: aiEvaluations.strengths,
@@ -1680,6 +1684,9 @@ const HANDLERS = {
         )
         .orderBy(desc(aiEvaluations.updatedAt))
         .limit(1);
+      const [evaluation] = await shareableEvaluationText(stored, {
+        permissions: await getCurrentPermissions(),
+      });
 
       if (!evaluation) {
         return { success: false, error: "Evaluation was not saved." };
