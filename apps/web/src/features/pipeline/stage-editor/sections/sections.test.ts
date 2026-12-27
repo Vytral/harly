@@ -26,12 +26,21 @@ describe("stage settings shared save", () => {
     expect(stageSettingWrites({ emailConfig: { candidateUpdatesEnabled: false } }, stored)).toEqual({
       columns: { emailConfig: { candidateUpdatesEnabled: false, somethingNewer: "kept" } },
       changes: ["emailConfig"],
+      conflict: false,
     });
-    expect(stageSettingWrites({}, stored)).toEqual({ columns: {}, changes: [] });
+    expect(stageSettingWrites({}, stored)).toEqual({ columns: {}, changes: [], conflict: false });
+  });
+
+  it("refuses a stage email rule saved over somebody else's, and accepts a repeat", () => {
+    const save = (from: "ask" | null, to: "never" | null, current: "ask" | "never" | null) =>
+      stageSettingWrites({ emailMode: { from, to } }, { emailMode: current });
+    expect(save(null, "never", null)).toEqual({ columns: { emailMode: "never" }, changes: ["emailMode"], conflict: false });
+    expect(save(null, "never", "ask").conflict).toBe(true);
+    expect(save(null, "never", "never")).toMatchObject({ changes: [], conflict: false });
   });
 
   it("trims and clears the public name, and reports only real changes", () => {
-    expect(stageSettingWrites({ publicName: "  " }, stored)).toEqual({ columns: { publicName: null }, changes: ["publicName"] });
+    expect(stageSettingWrites({ publicName: "  " }, stored)).toEqual({ columns: { publicName: null }, changes: ["publicName"], conflict: false });
     expect(stageSettingWrites({ publicName: " Chat ", slaDays: 5 }, stored).changes).toEqual([]);
   });
 
@@ -60,9 +69,9 @@ describe("stage settings shared save", () => {
     expect(slaChange("7", 5)).toBe(7);
   });
 
-  it("hides the time limit on outcome stages", () => {
+  it("hides the time limit and the email rule on outcome stages", () => {
     const ids = (kind: EditorStage["kind"]) => visibleStageSections("block", { kind } as EditorStage).map((section) => section.id);
-    expect(ids("screening")).toEqual(["public-name", "sla"]);
+    expect(ids("screening")).toEqual(["email-rule", "public-name", "sla"]);
     expect(ids("hired")).toEqual(["public-name"]);
   });
 });

@@ -17,6 +17,9 @@ export type StageSettingDef<Key extends string, Stored, Value> = {
   fromStage: (stored: unknown) => Stored;
   /** Whether two loads of a stage agree, for conflict detection. */
   isSame: (a: Stored, b: Stored) => boolean;
-  /** Patch value to the column write, and whether it counts as a change. */
-  toColumn: (value: Value, stored: unknown) => { column: unknown; changed: boolean };
+  /**
+   * Patch value to the column write, and whether it counts as a change.
+   * `conflict` refuses the whole save: somebody else changed it meanwhile.
+   */
+  toColumn: (value: Value, stored: unknown) => { column: unknown; changed: boolean; conflict?: boolean };
 };

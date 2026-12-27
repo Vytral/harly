@@ -33,6 +33,11 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  JobStageEmailRule,
+  StageEmailRulesContext,
+  useJobStageEmailRules,
+} from "@/features/comms/StageEmailRules";
 import { useMotionSafe } from "@/lib/motion";
 import { formatShort } from "@/lib/date";
 import { cn } from "@/lib/utils";
@@ -78,6 +83,7 @@ export function StageEditor({
   const { load, announce, reorder, rename, save, recolor, changeKind, create, archive, remove } =
     editor;
   const { state, busy } = editor;
+  const emailRules = useJobStageEmailRules(jobId, open);
 
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [archiveId, setArchiveId] = useState<string | null>(null);
@@ -178,7 +184,8 @@ export function StageEditor({
           ) : null}
 
           {state.loaded ? (
-            <>
+            <StageEmailRulesContext.Provider value={emailRules.rules}>
+              <JobStageEmailRule state={emailRules} />
               {active.length === 0 ? (
                 <EmptyState
                   compact
@@ -278,7 +285,7 @@ export function StageEditor({
                   ) : null}
                 </section>
               ) : null}
-            </>
+            </StageEmailRulesContext.Provider>
           ) : null}
         </div>
       </SheetContent>

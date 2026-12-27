@@ -32,6 +32,7 @@ function stage(overrides: Partial<EditorStage> & Pick<EditorStage, "name" | "kin
   return {
     id: overrides.id ?? `stage-${counter}`,
     publicName: null,
+    emailMode: null,
     slaDays: null,
     color: null,
     order: counter - 1,
@@ -430,6 +431,7 @@ describe("email config normalization", () => {
       id: "x",
       name: "X",
       publicName: null,
+      emailMode: null,
       slaDays: null,
       color: null,
       kind: "custom",
