@@ -174,6 +174,7 @@ export async function dispatchWorkflowEvent(
     RunnableWorkflow & {
       publishedVersionId: string | null;
       publishedAt: Date | null;
+      createdAt: Date;
       timeActivatedAt: Date | null;
     }
   >;
@@ -198,6 +199,7 @@ export async function dispatchWorkflowEvent(
         engineVersion: workflowDefinitions.engineVersion,
         publishedVersionId: workflowDefinitions.publishedVersionId,
         publishedAt: workflowDefinitions.publishedAt,
+        createdAt: workflowDefinitions.createdAt,
         timeActivatedAt: workflowDefinitions.timeActivatedAt,
         reentryPolicy: workflowDefinitions.reentryPolicy,
       })
@@ -222,10 +224,9 @@ export async function dispatchWorkflowEvent(
   // A workflow never acts on what happened before it started listening, so
   // publishing does not replay events still waiting in the outbox.
   if (occurredAt) {
-    workflows = workflows.filter((workflow) => {
-      const since = workflow.timeActivatedAt ?? workflow.publishedAt;
-      return !since || occurredAt >= since;
-    });
+    workflows = workflows.filter(
+      (workflow) => occurredAt >= (workflow.timeActivatedAt ?? workflow.publishedAt ?? workflow.createdAt),
+    );
   }
   if (workflows.length === 0) return true;
 

@@ -531,6 +531,21 @@ describe.skipIf(!runPipelineIntegration)("interview upkeep (database)", () => {
       expect(mail).toHaveLength(sent);
     });
 
+    it.each([-5_000, 5_000])("does not replace the meeting again when the clocks of Harly and the database differ (%i ms)", async (skew) => {
+      const { invitation, interviewId } = await bookedWithZoom();
+      vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + skew });
+      try {
+        await move(invitation, interviewId);
+      } finally {
+        vi.useRealTimers();
+      }
+      expect(zoom.replaced).toBe(1);
+      await db.update(interviewInvitations).set({ effectsCompletedAt: null }).where(eq(interviewInvitations.id, invitation.id));
+
+      expect(await completeBookingEffects({ now: later(3 * MINUTE), only: only() })).toMatchObject({ completed: 1 });
+      expect(zoom.replaced).toBe(1);
+    });
+
     it("starts a new round of reminders on a reopened link, and expires it again", async () => {
       const invitation = await invite();
       await expireInvitations({ now: later(20 * DAY), only: only() });

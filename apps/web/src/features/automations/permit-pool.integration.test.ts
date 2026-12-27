@@ -40,7 +40,7 @@ import { emitWebhookEvent } from "@/server/webhooks/emit";
 
 import { semanticGraphHash } from "./definition/hash";
 import type { WorkflowGraphV2 } from "./definition/schema-v2";
-import { dispatchWorkflowEvent } from "./dispatch";
+import { dispatchWorkflowEvent, dispatchWorkflowEventsFromOutbox } from "./dispatch";
 
 const EVENTS = 100;
 /** Far above what the burst takes (a few seconds); a wedged pool never ends. */
@@ -124,8 +124,6 @@ describe.skipIf(!runPipelineIntegration)("a burst of automation runs and the con
         createdById: fx.userId,
         engineVersion: engine,
         status: "published",
-        // Another suite's event scheduler must not deliver the earlier cases' events to this one.
-        publishedAt: new Date(),
         enabled: true,
         ...LIMITS,
         maxRunsPerMinute,
@@ -286,7 +284,18 @@ describe.skipIf(!runPipelineIntegration)("a burst of automation runs and the con
     "engine v$engine via $entry: 100 runs finish on a pool of 10, once each",
     async ({ engine, entry }) => {
       const workflowId = await publish(engine, entry);
-      const applicationIds = await runBurst(workflowId, entry, async () => (await countRuns(workflowId)).succeeded === EVENTS);
+      // The scheduler overlaps with the burst, and still holds the events of the
+      // cases before: they happened before this workflow was published.
+      let done = entry === "web";
+      const scheduler = (async () => {
+        while (!done) {
+          await dispatchWorkflowEventsFromOutbox(500);
+          await new Promise((resolve) => setTimeout(resolve, 200));
+        }
+      })();
+      const applicationIds = await runBurst(workflowId, entry, async () => (await countRuns(workflowId)).succeeded >= EVENTS);
+      done = true;
+      await scheduler;
 
       // The same events delivered again, twice at once, add nothing.
       await Promise.all([consume(applicationIds), consume(applicationIds)]);
