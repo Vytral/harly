@@ -2,14 +2,20 @@ import "server-only";
 
 import { and, eq, inArray, or } from "drizzle-orm";
 
-import { notificationPreferences, subscriptions, workspaceSettings, type db } from "@harly/db";
+import {
+  jobs,
+  jobStages,
+  notificationPreferences,
+  subscriptions,
+  workspaceSettings,
+  type db,
+} from "@harly/db";
 
 import type { EmailMode, NotificationCategory } from "./kinds";
 import type { StageEmailSetting } from "./policy";
 
 /**
- * The only place comms reads rules and preferences. The candidate-email rules
- * are not read yet, so every workspace gets the 0.6.4 values for them.
+ * The only place comms reads rules and preferences. Unset values read as 0.6.4.
  */
 
 export type CategoryPreference = { inApp?: boolean; email?: EmailMode };
@@ -50,25 +56,36 @@ type Read = (
 ) => Promise<CommsSettings>;
 
 export const readCommsSettings: Read = async (input, database) => {
-  const { workspaceId } = input;
+  const { workspaceId, stageIds } = input;
+  const [workspace] = await database
+    .select({
+      stageEmailPolicy: workspaceSettings.stageEmailPolicy,
+      stageEmailDelayMinutes: workspaceSettings.stageEmailDelayMinutes,
+      candidateSenderMode: workspaceSettings.candidateSenderMode,
+      reviewRejectionHoldMinutes: workspaceSettings.reviewRejectionHoldMinutes,
+      teamDefaults: workspaceSettings.teamNotificationDefaults,
+    })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, workspaceId))
+    .limit(1);
+  const stages = stageIds.length
+    ? await database
+        .select({ id: jobStages.id, stage: jobStages.emailMode, job: jobs.stageEmailMode })
+        .from(jobStages)
+        .innerJoin(jobs, and(eq(jobs.id, jobStages.jobId), eq(jobs.workspaceId, workspaceId)))
+        .where(and(eq(jobStages.workspaceId, workspaceId), inArray(jobStages.id, [...stageIds])))
+    : [];
   const settings: CommsSettings = {
-    stageEmailPolicy: null,
-    stageEmailDelayMinutes: 2,
-    candidateSenderMode: "member",
-    reviewRejectionHoldMinutes: 10,
-    stageModes: new Map(),
-    teamDefaults: {},
+    stageEmailPolicy: workspace?.stageEmailPolicy ?? null,
+    stageEmailDelayMinutes: workspace?.stageEmailDelayMinutes ?? 2,
+    candidateSenderMode: workspace?.candidateSenderMode ?? "member",
+    reviewRejectionHoldMinutes: workspace?.reviewRejectionHoldMinutes ?? 10,
+    stageModes: new Map(stages.map(({ id, stage, job }) => [id, { stage, job }])),
+    teamDefaults: (workspace?.teamDefaults ?? {}) as CategoryPreferences,
     preferences: new Map(),
     subscriptions: new Map(),
   };
   if (input.userIds.length === 0) return settings;
-
-  const [workspace] = await database
-    .select({ teamDefaults: workspaceSettings.teamNotificationDefaults })
-    .from(workspaceSettings)
-    .where(eq(workspaceSettings.organizationId, workspaceId))
-    .limit(1);
-  settings.teamDefaults = (workspace?.teamDefaults ?? {}) as CategoryPreferences;
 
   const stored = await database
     .select({

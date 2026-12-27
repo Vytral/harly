@@ -14546,7 +14546,9 @@
         "delayWithSentOffer": "Ce candidat a reçu une offre, et un refus la retire immédiatement : il s’en apercevrait avant un e-mail différé. Refusez sans délai ou retirez d’abord l’offre.",
         "offerSigningRevocationFailed": "La demande de signature d’une offre ouverte n’a pas pu être révoquée ; rien n’a donc été modifié. Réessayez, ou retirez d’abord l’offre.",
         "hireNeedsAcceptedOffer": "L’embauche nécessite une offre acceptée. Enregistrez d’abord l’acceptation du candidat, ou utilisez « Embaucher sans offre » en indiquant un motif.",
-        "stageEmailNotSent": "Le candidat n’a pas reçu d’e-mail. Il a peut-être changé d’étape, ou cette étape n’envoie pas de mises à jour."
+        "stageEmailNotSent": "Le candidat n’a pas reçu d’e-mail. Il a peut-être changé d’étape, ou cette étape n’envoie pas de mises à jour.",
+        "stageEmailsDisabled": "Les e-mails d’étape sont désactivés pour cette étape : rien n’a été modifié.",
+        "scheduledEmailGone": "Cet e-mail ne peut plus être annulé : il est en cours d’envoi, ou a déjà été envoyé ou annulé."
       },
       "emails": {
         "notQueued": "L’e-mail au candidat n’a pas pu être mis en file d’attente, il ne sera donc pas envoyé automatiquement. Envoyez-le manuellement ou consultez Paramètres → E-mail → Journal de livraison.",
@@ -14807,6 +14809,9 @@
         "invalidSettings": "Vérifiez les paramètres et réessayez.",
         "saveFailed": "Impossible d’enregistrer les paramètres. Réessayez."
       }
+    },
+    "comms": {
+      "senderName": "L’équipe de recrutement"
     }
   },
   "careerPagePresets": {

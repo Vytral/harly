@@ -5,7 +5,7 @@
  * are no longer delivered the same way.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { renderToReadableStream } from "react-dom/server";
 
 import {
@@ -22,6 +22,7 @@ import {
   interviews,
   jobStages,
   jobs,
+  member,
   offers,
   organization,
   user,
@@ -76,6 +77,7 @@ import { enqueueEmailOutbox, processEmailOutbox } from "./outbox-processor";
 const id = (n: number) => `0a0a0a0a-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const WS = "golden-outbox-ws";
 const USER = "golden-outbox-user";
+const OWNER = "golden-outbox-owner";
 const JOB = id(1);
 const CANDIDATE = id(2);
 const APPLICATION = id(3);
@@ -354,6 +356,11 @@ async function seed() {
   await db.insert(organization).values({ id: WS, name: "Golden Co", slug: "golden-co", createdAt: NOW });
   await db.insert(workspaceSettings).values({ organizationId: WS, primaryColor: "#123456" });
   await db.insert(user).values({ id: USER, name: "Rae Recruiter", email: "golden.teammate@example.test", createdAt: NOW, updatedAt: NOW });
+  await db.insert(user).values({ id: OWNER, name: "Olive Owner", email: "owner@example.test", createdAt: NOW, updatedAt: NOW });
+  // Team email only leaves for someone who is still a member with access.
+  await db.insert(member).values(
+    [USER, OWNER].map((userId) => ({ id: `member-${userId}`, organizationId: WS, userId, role: "recruiter", createdAt: NOW })),
+  );
   await db.insert(jobs).values({
     id: JOB, workspaceId: WS, title: "Golden Engineer", slug: "golden-engineer", employmentType: "full_time",
     workplaceType: "remote", description: "Synthetic", status: "open", publishedAt: NOW, createdById: USER,
@@ -388,7 +395,7 @@ async function reset() {
 
 async function cleanup() {
   await db.delete(organization).where(eq(organization.id, WS));
-  await db.delete(user).where(eq(user.id, USER));
+  await db.delete(user).where(inArray(user.id, [USER, OWNER]));
 }
 
 async function run(testCase: Case, attempts: number) {

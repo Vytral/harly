@@ -85,6 +85,19 @@ export async function rejectionNotices(
   return new Map(notices.map((notice) => [notice.application_id, notice]));
 }
 
+/**
+ * Whether the candidate has been told of a rejection emailed with a delay, the
+ * one rule for everything that waits for the news. `never`: its email was
+ * cancelled before it was due, so the portal never shows the rejection either.
+ * A failed delivery counts as told once its time has come.
+ */
+export function rejectionTold(
+  notice: Pick<NoticeRow, "held" | "email_status">,
+): "told" | "waiting" | "never" {
+  if (!notice.held) return "told";
+  return notice.email_status === "cancelled" ? "never" : "waiting";
+}
+
 // Never exists at runtime. A private member is dropped by object spread, so a
 // copy with a replaced status or stage is no longer marked either.
 declare class CandidateVisibleMark {
@@ -143,7 +156,7 @@ export async function pendingRejectionNotices(
   const pending = new Map<string, Date>();
   for (const [applicationId, notice] of await rejectionNotices(workspaceId, applicationIds)) {
     const dueAt = new Date(notice.notice_at);
-    if (notice.held && dueAt > now) pending.set(applicationId, dueAt);
+    if (rejectionTold(notice) !== "told" && dueAt > now) pending.set(applicationId, dueAt);
   }
   return pending;
 }

@@ -12,11 +12,11 @@ import {
   requirePermission,
 } from "@/features/workspaces/permissions-server";
 import {
+  cancelScheduledStageEmail,
   previewStageUpdateEmail,
   sendStageUpdateForLastMove,
   type StageUpdatePreview,
 } from "@/features/pipeline/stage-notify";
-import { automaticMoveNotification } from "@/features/pipeline/offer-stage-email";
 import { sessionTransitionActor } from "@/features/pipeline/session-actor";
 import {
   TransitionError,
@@ -38,12 +38,16 @@ type MoveApplicationStageInput = {
   toStageId: string;
   workspaceId: string;
   /**
-   * Whether this move emails the candidate the stage update. The dashboard
-   * always sends the recruiter's choice (quiet unless they opted in). Omitted:
-   * the stage's own setting decides, as for REST, MCP and automations.
+   * Whether this move emails the candidate the stage update: `true` send,
+   * `false` skip, omitted when nobody was asked, which leaves it to the
+   * workspace's rule for `surface`.
    */
   notifyCandidate?: boolean;
+  /** Set by the MCP server and the assistant, which call these actions too. */
+  surface?: ActionSurface;
 };
+
+type ActionSurface = "dashboard" | "mcp" | "ai_chat";
 
 type MoveApplicationInPipelineInput = MoveApplicationStageInput & {
   orderedApplicationIds: string[];
@@ -55,6 +59,7 @@ type BulkMoveApplicationsInput = {
   workspaceId: string;
   /** See `MoveApplicationStageInput.notifyCandidate`. */
   notifyCandidate?: boolean;
+  surface?: ActionSurface;
 };
 
 type UpdateApplicationStatusInput = {
@@ -72,7 +77,8 @@ type UpdateApplicationStatusInput = {
    * email the candidate unless `sendEmail` is true, so it can undo a mistaken
    * rejection quietly.
    */
-  reactivation?: { sendEmail: boolean };
+  reactivation?: { sendEmail?: boolean };
+  surface?: ActionSurface;
   /**
    * Only read when `status` is "hired". Hiring needs an accepted offer on each
    * application; without one it fails with `offerRequired` unless this reason
@@ -101,6 +107,7 @@ export type PipelineActionErrorCode =
   | "invalid"
   | "offerSigningRevocationFailed"
   | "offerRequired"
+  | "stage_emails_disabled"
   | "failed";
 
 export type PipelineActionResult = {
@@ -118,6 +125,8 @@ type PipelineActionFailureKey =
   | "invalidApplicationMove"
   | "unableToMoveApplications"
   | "stageEmailNotSent"
+  | "stageEmailsDisabled"
+  | "scheduledEmailGone"
   | "invalidApplicationStatus"
   | "applicationsNotFound"
   | "invalidRejectionDetails"
@@ -183,6 +192,8 @@ async function transitionFailure(
         return failure(error.code, { code: "invalid" });
       case "offerRequired":
         return failure("hireNeedsAcceptedOffer", { code: "offerRequired" });
+      case "stage_emails_disabled":
+        return failure("stageEmailsDisabled", { code: "stage_emails_disabled" });
       case "offerSigningRevocationFailed":
         return failure("offerSigningRevocationFailed", {
           code: "offerSigningRevocationFailed",
@@ -198,6 +209,7 @@ async function runTransition(
     workspaceId: string;
     applicationIds: string[];
     transition: ApplicationTransition;
+    surface?: ActionSurface;
   },
   fallback: PipelineActionFailureKey,
   context: string,
@@ -207,21 +219,16 @@ async function runTransition(
     if (workspace.id !== input.workspaceId) {
       return failure("workspaceAccessDenied", { code: "permissionDenied" });
     }
-    // The dashboard always states the recruiter's choice; MCP reaches here without one.
-    let transition = input.transition;
-    if (transition.kind === "move" && transition.notifyCandidate === undefined) {
-      const notifyCandidate = await automaticMoveNotification({
-        workspaceId: input.workspaceId,
-        toStageId: transition.toStageId,
-        applicationIds: input.applicationIds,
-      });
-      if (notifyCandidate !== undefined) transition = { ...transition, notifyCandidate };
-    }
     const result: TransitionResult = await transitionApplications({
       workspaceId: input.workspaceId,
       actor: await sessionTransitionActor(),
       applicationIds: input.applicationIds,
-      transition,
+      transition: input.transition,
+      // A server action takes any string from its caller.
+      source: {
+        surface:
+          input.surface === "mcp" || input.surface === "ai_chat" ? input.surface : "dashboard",
+      },
     });
     revalidatePath("/dashboard/pipeline");
     return { success: true, emailWarning: result.emailWarning };
@@ -243,6 +250,7 @@ export async function moveApplicationInPipeline(
     {
       workspaceId: input.workspaceId,
       applicationIds: [input.applicationId],
+      surface: input.surface,
       transition: {
         kind: "move",
         toStageId: input.toStageId,
@@ -288,6 +296,7 @@ export async function bulkMoveApplications(
     {
       workspaceId: input.workspaceId,
       applicationIds: input.applicationIds,
+      surface: input.surface,
       transition: {
         kind: "move",
         toStageId: input.toStageId,
@@ -329,6 +338,9 @@ export async function emailCandidateStageUpdate(input: {
       actorUserId: user.id,
     });
     if (!result.sent) {
+      if (result.reason === "stage_emails_disabled") {
+        return failure("stageEmailsDisabled", { code: "stage_emails_disabled" });
+      }
       return result.reason === "notFound"
         ? failure("applicationsNotFound", { code: "notFound" })
         : failure("stageEmailNotSent", { code: "invalid" });
@@ -337,6 +349,35 @@ export async function emailCandidateStageUpdate(input: {
   } catch (error) {
     log.error(error, "emailCandidateStageUpdate failed");
     return failure("stageEmailNotSent", { code: "failed" });
+  }
+}
+
+/**
+ * "Don't send": cancel a stage email that is still waiting, by its outbox row or
+ * its application. Fails once it is being sent.
+ */
+export async function cancelScheduledCandidateEmail(input: {
+  workspaceId: string;
+  target: { outboxId: string } | { applicationId: string };
+}): Promise<PipelineActionResult> {
+  try {
+    const { organization: workspace } = await getWorkspaceContext();
+    if (workspace.id !== input.workspaceId) {
+      return failure("workspaceAccessDenied", { code: "permissionDenied" });
+    }
+    const result = await cancelScheduledStageEmail({
+      workspaceId: workspace.id,
+      actor: await sessionTransitionActor(),
+      target: input.target,
+    });
+    if (!result.cancelled) {
+      return failure("scheduledEmailGone", {
+        code: result.reason === "notFound" ? "notFound" : "invalid",
+      });
+    }
+    return { success: true };
+  } catch (error) {
+    return transitionFailure(error, "scheduledEmailGone", "cancelScheduledCandidateEmail");
   }
 }
 
@@ -403,7 +444,7 @@ export async function updateApplicationStatus(
     case "active":
       transition = {
         kind: "reactivate",
-        sendEmail: input.reactivation?.sendEmail ?? false,
+        sendEmail: input.reactivation?.sendEmail,
       };
       break;
     default:
@@ -414,6 +455,7 @@ export async function updateApplicationStatus(
     {
       workspaceId: input.workspaceId,
       applicationIds: input.applicationIds,
+      surface: input.surface,
       transition,
     },
     "unableToUpdateStatus",

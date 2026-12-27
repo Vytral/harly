@@ -11,4 +11,7 @@ export const NEW_WORKSPACE_SETTINGS = {
   offerSignatureChannel: "native",
   // New applications reach the team in hourly batches rather than one by one.
   teamNotificationDefaults: { new_applications: { email: "batch" } },
+  // Stage emails are asked about on every surface, never sent by default.
+  // Older workspaces keep the behaviour that depends on where the move is made.
+  stageEmailPolicy: "ask",
 } as const satisfies Omit<Partial<typeof workspaceSettings.$inferInsert>, "organizationId">;

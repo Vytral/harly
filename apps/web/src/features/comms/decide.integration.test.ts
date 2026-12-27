@@ -366,8 +366,9 @@ describe.skipIf(!runPipelineIntegration)("comms decide and notify (database)", (
     };
     const one = await count(1);
     expect(await count(30)).toBe(one);
-    // Five for the candidate, seven for the team, six for its four non-owner roles.
-    expect(one).toBeLessThanOrEqual(18);
+    // Seven for the candidate (two read the stored rule), seven for the team, six
+    // for its four non-owner roles.
+    expect(one).toBeLessThanOrEqual(20);
   });
 
   it("writes nothing when only deciding", async () => {

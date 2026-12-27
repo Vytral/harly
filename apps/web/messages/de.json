@@ -14546,7 +14546,9 @@
         "delayWithSentOffer": "Dieser Person wurde ein Angebot gesendet, das bei einer Absage sofort zurückgezogen wird: Sie würde es vor einer verzögerten E-Mail bemerken. Sage ohne Verzögerung ab oder ziehe zuerst das Angebot zurück.",
         "offerSigningRevocationFailed": "Die Unterschriftsanfrage eines offenen Angebots konnte nicht widerrufen werden, daher wurde nichts geändert. Versuche es erneut oder ziehe zuerst das Angebot zurück.",
         "hireNeedsAcceptedOffer": "Für die Einstellung ist ein angenommenes Angebot nötig. Erfasse zuerst die Zusage der Person oder nutze „Ohne Angebot einstellen“ und gib eine Begründung an.",
-        "stageEmailNotSent": "Der Kandidat wurde nicht per E-Mail informiert. Möglicherweise wurde er weiterverschoben oder diese Phase sendet keine Updates."
+        "stageEmailNotSent": "Der Kandidat wurde nicht per E-Mail informiert. Möglicherweise wurde er weiterverschoben oder diese Phase sendet keine Updates.",
+        "stageEmailsDisabled": "Phasen-E-Mails sind für diese Phase deaktiviert, daher wurde nichts geändert.",
+        "scheduledEmailGone": "Diese E-Mail lässt sich nicht mehr abbrechen: Sie wird gerade gesendet oder wurde bereits gesendet oder abgebrochen."
       },
       "emails": {
         "notQueued": "Die E-Mail an Kandidat:in konnte nicht in die Warteschlange gestellt werden und wird deshalb nicht automatisch gesendet. Sende sie manuell oder prüfe unter Einstellungen → E-Mail → Zustellverlauf.",
@@ -14807,6 +14809,9 @@
         "invalidSettings": "Prüfe die Einstellungen und versuche es erneut.",
         "saveFailed": "Die Einstellungen konnten nicht gespeichert werden. Versuche es erneut."
       }
+    },
+    "comms": {
+      "senderName": "Recruiting-Team"
     }
   },
   "careerPagePresets": {

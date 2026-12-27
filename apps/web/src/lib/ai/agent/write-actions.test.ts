@@ -388,6 +388,7 @@ describe("Harly AI task updates", () => {
       toStageId,
       workspaceId: "workspace-1",
       notifyCandidate: false,
+      surface: "ai_chat",
     });
   });
 
@@ -524,6 +525,7 @@ describe("Harly AI task updates", () => {
       toStageId: "11111111-1111-4111-8111-111111111111",
       workspaceId: "workspace-1",
       notifyCandidate: false,
+      surface: "ai_chat",
     });
     expect(complete).toHaveBeenCalledWith({
       success: true,
@@ -623,6 +625,7 @@ describe("Harly AI task updates", () => {
       toStageId: "stage-1",
       workspaceId: "workspace-1",
       notifyCandidate: false,
+      surface: "ai_chat",
     });
     expect(innerComplete).toHaveBeenCalled();
     expect(outerComplete).toHaveBeenCalled();
@@ -670,6 +673,7 @@ describe("Harly AI task updates", () => {
       applicationIds: [applicationId],
       workspaceId: "workspace-1",
       status: "rejected",
+      surface: "ai_chat",
       rejection: { reasonCode: "skills_mismatch", note: "Needs more depth", sendEmail: true },
     });
 

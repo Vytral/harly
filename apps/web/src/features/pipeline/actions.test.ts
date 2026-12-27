@@ -20,9 +20,6 @@ vi.mock("@/features/pipeline/stage-notify", () => ({
   sendStageUpdateForLastMove: mocks.sendStageUpdateForLastMove,
   previewStageUpdateEmail: vi.fn(),
 }));
-vi.mock("@/features/pipeline/offer-stage-email", () => ({
-  automaticMoveNotification: vi.fn(async () => undefined),
-}));
 vi.mock("@/features/pipeline/session-actor", () => ({
   sessionTransitionActor: mocks.sessionTransitionActor,
 }));
@@ -186,7 +183,8 @@ describe("updateApplicationStatus", () => {
 
   it("reactivates without emailing the candidate unless asked", async () => {
     await updateApplicationStatus({ ...base, status: "active" });
-    expect(lastTransition().transition).toEqual({ kind: "reactivate", sendEmail: false });
+    // Nobody was asked, which the core does not treat as a request to email.
+    expect(lastTransition().transition).toEqual({ kind: "reactivate", sendEmail: undefined });
     await updateApplicationStatus({ ...base, status: "active", reactivation: { sendEmail: true } });
     expect(lastTransition().transition).toEqual({ kind: "reactivate", sendEmail: true });
   });
@@ -243,7 +241,7 @@ describe("who is emailed by a move", () => {
     expect(lastTransition().transition.notifyCandidate).toBe(true);
   });
 
-  it("leaves the stage setting in charge when a caller sends no choice (MCP, assistant defaults)", async () => {
+  it("passes no choice on when the caller sends none", async () => {
     await moveApplicationInPipeline({
       workspaceId: WORKSPACE_ID,
       applicationId: "a1",

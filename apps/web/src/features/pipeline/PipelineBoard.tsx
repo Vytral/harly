@@ -608,13 +608,13 @@ export function PipelineBoard({
       setEmailMove({ stageId: toStageId, applicationIds });
       return;
     }
-    enqueueBulkMove(toStageId, applicationIds, false);
+    enqueueBulkMove(toStageId, applicationIds);
   }
 
   function enqueueBulkMove(
     toStageId: string,
     applicationIds: string[],
-    notifyCandidate: boolean,
+    notifyCandidate?: boolean,
   ) {
     const toStage = stages.find((stage) => stage.id === toStageId);
     const first = selectedApplications.find((application) => applicationIds.includes(application.id));

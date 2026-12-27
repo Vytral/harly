@@ -296,6 +296,7 @@ export default defineAction<z.infer<typeof moveStageSchema>>({
         retryOnConflict: true,
         automationRunId: ctx.runId,
         database: ctx.database,
+        surface: "automation",
       }),
     );
     if (!result.success) return result;

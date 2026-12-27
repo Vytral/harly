@@ -77,7 +77,11 @@ stage update when the move is forward and the destination stage has candidate
 updates on, the same rule as the REST API. A move into an offer stage emails
 nobody until an offer has been sent for that application (for a bulk move, for
 every one of them). They have no option to turn it off, so tell the user before
-moving someone into such a stage. Moves made in the Harly dashboard (and by
+moving someone into such a stage. A
+[stage email rule](/product/candidates-and-pipeline#stage-email-rule) set to
+**Ask** or **Never** keeps these moves quiet, and **Automatic** sends after the
+rule's wait. Under **Never**, `applications_set_status` with `sendEmail: true`
+is refused and nothing changes. Moves made in the Harly dashboard (and by
 Harly's built-in assistant) are quiet unless the person chooses to email the
 candidate.
 
