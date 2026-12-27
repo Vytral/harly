@@ -122,6 +122,38 @@ describe("Zoom interview sync isolation", () => {
     );
   });
 
+  it.each([
+    ["uses", { id: 43, join_url: "https://zoom.us/j/43" }, { ok: true, meetingId: "43", joinUrl: "https://zoom.us/j/43" }],
+    ["does not invent", null, { ok: false, reason: "create_failed" }],
+    ["does not take the meeting being replaced for", { id: "zoom-1", join_url: "x" }, { ok: false, reason: "create_failed" }],
+  ])("%s a replacement Zoom made before its answer was lost", async (_name, found, expected) => {
+    mocks.selectQueue.push([{ id: "interview-1" }]);
+    mocks.createMeeting.mockRejectedValue(new Error("network timeout"));
+    mocks.findMeetingByTrackingField.mockResolvedValue(found);
+    mocks.deleteMeeting.mockResolvedValue(undefined);
+    mocks.update.mockReturnValue({
+      set: () => ({ where: () => ({ returning: async () => [{ id: "interview-1" }] }) }),
+    });
+
+    expect(
+      await replaceInterviewToZoom({
+        workspaceId: "ws-1",
+        interviewId: "interview-1",
+        previousMeetingId: "zoom-1",
+        previousMeetLink: "https://zoom.us/j/1",
+        summary: "Screening",
+        start: new Date("2030-01-01T11:00:00Z"),
+        durationMins: 30,
+      }),
+    ).toEqual(expected);
+    expect(mocks.findMeetingByTrackingField).toHaveBeenCalledWith(
+      "ws-1",
+      "harly_interview_effect",
+      expect.stringMatching(/^replace:[0-9]+:30:interview-1$/),
+    );
+    expect(mocks.deleteMeeting).toHaveBeenCalledTimes(expected.ok ? 1 : 0);
+  });
+
   it("recovers a meeting when the provider committed before the response was lost", async () => {
     mocks.selectQueue.push([{ id: "interview-1" }]);
     mocks.createMeeting.mockRejectedValue(new Error("network timeout"));
