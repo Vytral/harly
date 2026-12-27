@@ -15,6 +15,10 @@ import {
 import { isDemoMode } from "@harly/config";
 
 import { eventTitle, type WebhookEvent } from "@/server/webhooks/events";
+import { createLogger } from "@/lib/logger";
+import { sanitizeErrorMessage } from "@/lib/sanitize-error";
+
+const log = createLogger("notify");
 
 /**
  * Chat notifications (Slack / Discord). Fire-and-forget: a broken or slow chat
@@ -414,16 +418,19 @@ export async function notifyChatEvent(
     });
     await reportChatDelivery(workspaceId, config.provider, result);
     if (!result.ok) {
-      console.error("[notify] chat send failed", {
-        workspaceId,
-        event,
-        provider: config.provider,
-        status: result.status,
-        error: result.error,
-      });
+      log.error(
+        {
+          workspaceId,
+          event,
+          provider: config.provider,
+          status: result.status,
+          reason: sanitizeErrorMessage(result.error ?? "", 300),
+        },
+        "chat send failed",
+      );
     }
   } catch (error) {
-    console.error("[notify] chat notify failed", { workspaceId, event, error });
+    log.error({ workspaceId, event, error }, "chat notify failed");
   }
 }
 
@@ -555,10 +562,6 @@ export async function notifyTelegramEvent(
       workspaceId,
     });
   } catch (error) {
-    console.error("[notify] telegram notify failed", {
-      workspaceId,
-      event,
-      error,
-    });
+    log.error({ workspaceId, event, error }, "telegram notify failed");
   }
 }

@@ -235,7 +235,8 @@ export function candidatePredicates(
 ): SQL[] {
   const joins = applicationJoins(actor);
   const predicates: (SQL | undefined)[] = [
-    readsPersonalData(filter, registry) ? isNull(candidates.anonymizedAt) : undefined,
+    // "Stalled" asks for somebody to act, which nobody can for an anonymized person.
+    filter.stalled || readsPersonalData(filter, registry) ? isNull(candidates.anonymizedAt) : undefined,
     filter.q?.trim() ? textSql(actor, filter.q) : undefined,
     hasApplicationFilters(filter) ||
     registry.some((field) => field.on === "application" && filter.custom?.[field.key]?.length)

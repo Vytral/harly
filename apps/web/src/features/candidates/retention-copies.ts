@@ -30,6 +30,7 @@ import {
 
 import { workspaceStorageKeyFromUrl } from "./lifecycle/storage-key";
 import { anonymizationStorageKeys, anonymizeDomains } from "./lifecycle/registry";
+import { mergedIdsOf } from "./lifecycle/context";
 import { candidateDocuments } from "./retention-documents";
 import {
   clearAssessmentText,
@@ -73,6 +74,7 @@ const RETAINED_ACTIVITY_METADATA_KEYS = [
   "documentsRetained",
   "dueAt",
   "emailSent",
+  "envelopeId",
   "featured",
   "from",
   "fromOwnerId",
@@ -84,6 +86,7 @@ const RETAINED_ACTIVITY_METADATA_KEYS = [
   "jobTitle",
   "mentionedName",
   "mentionedUserId",
+  "mergedCandidateId",
   "mode",
   "noteId",
   "offerId",
@@ -102,6 +105,7 @@ const RETAINED_ACTIVITY_METADATA_KEYS = [
   "scheduledAt",
   "score",
   "settled",
+  "signatureEnvelopeId",
   "source",
   "stageId",
   "status",
@@ -304,6 +308,19 @@ async function deletedDocumentIdsOf(
   return ids.filter((id) => !existing.some((row) => row.id === id));
 }
 
+/** The names duplicates had, which the merge entry keeps until it is cleared. */
+async function mergedNamesOf(executor: Executor, ref: CandidateRef): Promise<ChatPerson["names"]> {
+  const rows = (await executor.execute(sql`
+    select "metadata"->>'mergedCandidateName' as name from "activity_events"
+    where "workspace_id" = ${ref.workspaceId} and "entity_type" = 'candidate'
+      and "entity_id" = ${ref.candidateId} and "type" = 'candidate.merged'
+  `)) as unknown as Array<{ name: string | null }>;
+  return rows.flatMap(({ name }) => {
+    const [firstName, ...rest] = (name ?? "").trim().split(/\s+/);
+    return firstName ? [{ firstName, lastName: rest.join(" ") || null }] : [];
+  });
+}
+
 /**
  * Who the candidate is, for finding mentions of them: the ids of their records
  * and, while retention has not erased them yet, their addresses, phones and names.
@@ -336,7 +353,7 @@ export async function personOf(
       emails.filter((email) => !email.endsWith("@anonymized.invalid")),
     ),
     phones: profiles.flatMap((profile) => stringField(profile, "phone") ?? []),
-    names,
+    names: [...names, ...(await mergedNamesOf(executor, ref))],
   };
 }
 
@@ -357,7 +374,13 @@ export async function relatedRecordsOf(
   return {
     records,
     documentIds,
-    relatedIds: [ref.candidateId, ...applicationIds, ...records.all, ...documentIds],
+    relatedIds: [
+      ref.candidateId,
+      ...(await mergedIdsOf(executor, ref)),
+      ...applicationIds,
+      ...records.all,
+      ...documentIds,
+    ],
   };
 }
 

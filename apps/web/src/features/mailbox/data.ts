@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, exists, desc, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import {
   applications,
   candidates,
@@ -16,8 +16,10 @@ import {
 } from "@harly/db";
 
 import { portalMessagesEnabled } from "@/features/candidate-messages/portal-thread";
+import { myApplicationSql } from "@/features/applications/mine";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import {
+  actorHasPermission,
   candidateScopeSql,
   isUnrestrictedScope,
   jobScopeSql,
@@ -32,6 +34,7 @@ export type InboxTransport = "imap" | "legacy-webhook" | "provider" | "smtp";
 export type InboxFilter =
   | "all"
   | "needs-reply"
+  | "waiting-for-me"
   | "replies"
   | "unassigned"
   | "unread"
@@ -105,6 +108,7 @@ export function normalizeInboxFilter(value: string | undefined): InboxFilter {
   return [
     "all",
     "needs-reply",
+    "waiting-for-me",
     "replies",
     "unassigned",
     "unread",
@@ -158,14 +162,60 @@ export function inboxFilterConditions(filter: InboxFilter, currentUserId: string
     filter === "replies"
       ? sql`exists (select 1 from mail_messages reply where reply.thread_id = ${mailThreads.id} and reply.direction = 'inbound')`
       : undefined,
-    filter === "needs-reply"
-      ? sql`(
-        select mm.direction from mail_messages mm
-        where mm.thread_id = ${mailThreads.id}
-        order by mm.received_at desc limit 1
-      ) = 'inbound'`
-      : undefined,
+    filter === "needs-reply" || filter === "waiting-for-me" ? lastMessageInboundSql() : undefined,
+    filter === "waiting-for-me" ? waitingOnMeSql(currentUserId) : undefined,
   ];
+}
+
+const lastMessageInboundSql = (): SQL => sql`(
+  select mm.direction from mail_messages mm
+  where mm.thread_id = ${mailThreads.id}
+  order by mm.received_at desc limit 1
+) = 'inbound'`;
+
+/**
+ * A candidate's conversation that is mine to answer: assigned to me, or
+ * unassigned and about an active application that is mine.
+ */
+function waitingOnMeSql(userId: string): SQL {
+  const mine = exists(
+    db
+      .select({ id: applications.id })
+      .from(applications)
+      .where(
+        and(
+          eq(applications.workspaceId, mailThreads.workspaceId),
+          eq(applications.candidateId, mailThreads.candidateId),
+          eq(applications.status, "active"),
+          or(isNull(mailThreads.applicationId), eq(applications.id, mailThreads.applicationId)),
+          myApplicationSql({ workspaceId: applications.workspaceId, userId }),
+        ),
+      ),
+  );
+  return and(
+    isNotNull(candidates.id),
+    isNull(candidates.anonymizedAt),
+    or(eq(mailThreads.ownerId, userId), and(isNull(mailThreads.ownerId), mine)),
+  )!;
+}
+
+export async function countWaitingThreads(
+  actor: WorkspaceSearchActor,
+  database: typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0] = db,
+): Promise<number> {
+  if (!actorHasPermission(actor, "candidates:view")) return 0;
+  const [row] = await database
+    .select({ value: sql<number>`count(*)::int` })
+    .from(mailThreads)
+    .leftJoin(candidates, and(eq(candidates.id, mailThreads.candidateId), eq(candidates.workspaceId, actor.workspaceId), isNull(candidates.deletedAt)))
+    .where(
+      and(
+        eq(mailThreads.workspaceId, actor.workspaceId),
+        ...inboxFilterConditions("waiting-for-me", actor.userId),
+        mailThreadScopeSql(actor),
+      ),
+    );
+  return row?.value ?? 0;
 }
 
 export async function getInboxData(input: {

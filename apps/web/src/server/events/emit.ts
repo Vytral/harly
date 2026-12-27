@@ -11,6 +11,9 @@ import {
   type DomainEventName,
 } from "./registry";
 import { publishRealtimeEvent } from "./realtime";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("realtime");
 
 type DatabaseTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -112,7 +115,7 @@ export async function publishPersistedDomainEvents(
           !(error instanceof Error) ||
           !error.message.includes("domainEventOutbox")
         ) {
-          console.warn("[realtime] outbox acknowledgement failed", error);
+          log.warn({ error }, "outbox acknowledgement failed");
         }
       }
     } catch (error) {
@@ -123,7 +126,7 @@ export async function publishPersistedDomainEvents(
         !(error instanceof Error) ||
         !/No "sql" export|No "domainEventOutbox" export/.test(error.message)
       ) {
-        console.warn("[realtime] publish failed after durable commit", error);
+        log.warn({ error }, "publish failed after durable commit");
       }
     }
   }

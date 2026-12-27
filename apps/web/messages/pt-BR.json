@@ -352,18 +352,7 @@
       "giveFeedback": "Dar feedback",
       "waitingDays": "{count, plural, one {Aguardando há # dia} other {Aguardando há # dias}}"
     },
-    "forYouToday": {
-      "title": "Para você hoje",
-      "empty": "Nada precisa da sua atenção agora."
-    },
     "homePage": {
-      "candidatesToReview": "Candidatos para revisar",
-      "review": "Revisar",
-      "jobsToApprove": "Vagas para aprovar",
-      "open": "Abrir",
-      "tasksDue": "Tarefas pendentes",
-      "view": "Ver",
-      "interviewsToday": "Entrevistas de hoje",
       "reviewCount": "{count, plural, one {# candidato para revisar} other {# candidatos para revisar}}",
       "waitingCount": "{count} aguardando há mais de uma semana",
       "interviewCount": "{count, plural, one {# entrevista hoje} other {# entrevistas hoje}}",
@@ -1256,6 +1245,47 @@
         "noMatches": "Nenhuma configuração corresponde a “{query}”. Tente outra palavra.",
         "current": "Configurações: {section}"
       }
+    },
+    "work": {
+      "title": "Para você hoje",
+      "open": "{action}: {count} {label}",
+      "emptyTitle": "Nada precisa da sua atenção agora",
+      "emptyDescription": "Aqui aparecem as revisões, respostas, acompanhamentos e aprovações que são seus.",
+      "emptyAction": "Ver vagas",
+      "failed": "Não foi possível contar: {list}. Recarregue para tentar de novo.",
+      "stalledList": "Ver quem está parado",
+      "rows": {
+        "review": "{count, plural, one {para revisar} other {para revisar}}",
+        "replies": "{count, plural, one {resposta de candidato para responder} other {respostas de candidatos para responder}}",
+        "followUps": "{count, plural, one {acompanhamento pendente} other {acompanhamentos pendentes}}",
+        "interviews": "{count, plural, one {entrevista hoje} other {entrevistas hoje}}",
+        "feedbackOwed": "{count, plural, one {feedback que você deve} other {feedbacks que você deve}}",
+        "feedbackAsked": "{count, plural, one {feedback que você pediu, ainda em aberto} other {feedbacks que você pediu, ainda em aberto}}",
+        "stalled": "{count, plural, one {pessoa parada, sem acompanhamento} other {pessoas paradas, sem acompanhamento}}",
+        "offerApprovals": "{count, plural, one {proposta para aprovar} other {propostas para aprovar}}",
+        "jobApprovals": "{count, plural, one {vaga para aprovar} other {vagas para aprovar}}",
+        "tasks": "{count, plural, one {tarefa pendente} other {tarefas pendentes}}"
+      },
+      "actions": {
+        "review": "Revisar",
+        "replies": "Responder",
+        "followUps": "Abrir",
+        "interviews": "Ver",
+        "feedbackOwed": "Enviar",
+        "feedbackAsked": "Cobrar",
+        "stalled": "Abrir",
+        "offerApprovals": "Aprovar",
+        "jobApprovals": "Aprovar",
+        "tasks": "Ver"
+      },
+      "today": {
+        "title": "Suas entrevistas de hoje",
+        "prepare": "Preparar",
+        "calendar": "Calendário completo",
+        "zone": "Horários em {zone}",
+        "emptyTitle": "Nenhuma entrevista hoje",
+        "emptyDescription": "Aqui aparecem as entrevistas de hoje das quais você participa."
+      }
     }
   },
   "accessLogin": {
@@ -2001,7 +2031,10 @@
       "applications": "Candidaturas",
       "all": "Todas as vagas",
       "views": "Visualizações de vagas",
-      "allJobs": "Todas as vagas"
+      "allJobs": "Todas as vagas",
+      "toApprove": "Para aprovar",
+      "toApproveEmptyTitle": "Nada para aprovar",
+      "toApproveEmptyDescription": "Aqui aparecem as vagas que aguardam sua aprovação."
     },
     "actions": {
       "publicLinkCopied": "Link público copiado.",
@@ -9161,7 +9194,8 @@
           "expired": "Expiradas",
           "withdrawn": "Retiradas",
           "all": "Todas",
-          "label": "Visualizações de propostas"
+          "label": "Visualizações de propostas",
+          "toApprove": "Aguardando minha aprovação"
         },
         "job": "Vaga",
         "owner": "Responsável",
@@ -9345,20 +9379,14 @@
       "PipelineList": {
         "filterByStage": "Filtrar por etapa",
         "all": "Todos",
-        "selectedCount": "{count, plural, one {# selecionado} other {# selecionados}}",
-        "moveToStage": "Mover para etapa",
         "moveTo": "Mover para",
         "hire": "Contratar",
         "reject": "Rejeitar",
         "reactivate": "Reativar",
-        "clear": "Limpar",
         "movedCount": "{count, plural, one {# candidatura movida.} other {# candidaturas movidas.}}",
         "updatedCount": "{count, plural, one {# candidatura atualizada.} other {# candidaturas atualizadas.}}",
         "updateFailed": "Não foi possível atualizar os candidatos.",
-        "selectAllVisible": "Selecionar todos os candidatos visíveis ({count})",
         "stageHeader": "Etapa",
-        "selectCandidate": "Selecionar {name}",
-        "openProfile": "Abrir perfil de {name}",
         "unknownStage": "Etapa desconhecida",
         "applied": "Candidatura em <date></date>",
         "emailVia": "{email} · via {source}",
@@ -9513,9 +9541,7 @@
         "searchPlaceholder": "Buscar candidatos…",
         "showMore": "Mostrar mais {count}",
         "shownOf": "{shown} de {count} exibidos",
-        "loading": "Carregando candidatos…",
         "couldNotLoad": "Não foi possível carregar mais candidatos. Tente novamente.",
-        "selectAllMatching": "Selecionar todos os {count} resultados",
         "selectLimit": "{count} resultados. É possível selecionar até {max} por vez.",
         "selectedShown": "Selecionados os {shown} exibidos. Aqui dá para selecionar até {max} por vez; a visão em lista alcança todos.",
         "filteredDragHint": "Visão filtrada: um cartão solto sobre outro fica ao lado dele, e os candidatos ocultos mantêm a ordem. Um cartão solto no fim vai para o fim da coluna, ou para depois do último exibido se houver mais a carregar.",
@@ -11505,14 +11531,14 @@
         "dataRetention": "Retenção de dados",
         "dataRetentionDescription": "Por quanto tempo os dados dos candidatos são mantidos após o fim do processo seletivo.",
         "enforceTitle": "Aplicar automaticamente",
-        "enforceDescription": "Quando ativado, uma tarefa noturna anonimiza os candidatos que passaram do prazo de retenção. Ela apaga nome, dados de contato e currículo, e exclui os documentos. Candidatos contratados e qualquer dado sob retenção legal são sempre ignorados. O histórico do funil é mantido para as métricas. Esta opção vem desativada por padrão, então os prazos abaixo são apenas orientativos até que você a ative.",
+        "enforceDescription": "Quando ativado, uma tarefa em segundo plano anonimiza os candidatos que passaram do prazo de retenção. Ela apaga o perfil, os dados do currículo e os documentos não assinados; documentos que alguém assinou e os de propostas aceitas são mantidos. Candidatos com uma candidatura aberta ou contratada, e quem tiver um documento que já esteve sob retenção legal, são ignorados. O histórico do funil é mantido para as métricas. Esta opção vem desativada por padrão, então os prazos abaixo são apenas orientativos até que você a ative.",
         "applicantsMonths": "Candidatos (meses)",
         "applicantsHelpEnforced": "Candidatos não selecionados são anonimizados após esse período.",
         "applicantsHelpPending": "Candidatos não selecionados são anonimizados após esse período, quando a aplicação automática estiver ativada.",
         "talentPoolMonths": "Banco de talentos (meses)",
         "talentPoolHelp": "Candidatos que aceitam fazer parte do seu banco de talentos. Exige novo consentimento.",
         "auditRetentionMonths": "Retenção do log de auditoria (meses)",
-        "auditRetentionHelp": "As evidências de auditoria são removidas pela tarefa noturna de retenção protegida. Mínimo de 12 meses.",
+        "auditRetentionHelp": "As evidências de auditoria são removidas pela tarefa de retenção protegida. Mínimo de 12 meses.",
         "consent": "Consentimento",
         "consentDescription": "Texto exibido ao lado da caixa de consentimento no formulário de candidatura.",
         "consentCheckboxText": "Texto da caixa de consentimento",
@@ -16311,7 +16337,8 @@
         "candidates": "Candidatos",
         "assigned": "Atribuídas",
         "assignedToMe": "Atribuídas a mim",
-        "archived": "Arquivadas"
+        "archived": "Arquivadas",
+        "waitingForMe": "Aguardando minha resposta"
       },
       "unknownSender": "Remetente desconhecido"
     },
