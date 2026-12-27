@@ -665,36 +665,65 @@ candidates.
 
 ## Import candidates
 
-People who can edit candidates on a job can import them into it from a CSV file
-or a supported ATS with **Candidates → Import candidates**. Select the job first.
-The job must be published and accepting applications.
+People who can edit candidates on a job can import them into it from a CSV file,
+Ashby, Lever, Workable or JOIN. Open **Candidates → Import candidates** (the
+**Imports** page), choose the source, then the job. The job must be published and
+accepting applications.
 
-An import runs in the background. You can close the window, and it continues
-after a restart. Open the dialog again to follow it, pause it, resume it or
-cancel it. Candidates already added stay when you cancel. Only one import per
-source can be active in a workspace.
+### What an import brings
 
-Importing is silent. Imported people get no email, nobody is notified of new
-applicants, and no automation or webhook runs. Turn on **Run automations and
-webhooks for imported applications** for one import if you want them to. The
-person who started the import is told when it finishes.
+Each source page lists what comes over and what does not. In every case:
 
-Importing again is safe. Harly remembers which source record became which
-candidate and application, so nobody and nothing is added twice, even after you
-rejected the application or changed the email address. An existing candidate
-with the same email is reused and their profile is not overwritten. Candidates
-in the trash are skipped, and an anonymized person is never brought back.
+- Everyone goes into the one job you choose, in its first stage, dated the day of
+  the import. Other jobs, closed jobs, drafts, stages, outcomes and application
+  dates are not imported.
+- Notes, feedback, scorecards, messages, interviews and offers are not imported.
+- People are matched by email address only. Someone already in Harly is added to
+  the job and their profile is not changed. Harly does not look for the same
+  person under another address during an import.
+- Running an import again adds only what is missing. It does not update anyone.
+- If you permanently erased or anonymized a person, Harly no longer knows them.
+  Importing them again creates a new profile.
 
-An import holds up to 50,000 people from an ATS. A CSV file holds up to 500 rows.
-When an import ends, the summary lists each row that did not get in and why, and
-lets you retry the ones that failed for a passing reason.
+### Check, then start
+
+Nothing is added until you start it. For a CSV file, choose which column holds
+which field. Harly then lists every row with what would happen to it: new
+profile, added to the job as an existing person, already in the job, in the
+trash, anonymized, the same email as an earlier row, invalid or unreadable.
+An import that is not started within 24 hours is discarded.
+
+An import is silent by default. Imported people get no email, nobody is notified
+of new applicants, they are not counted as new applicants on jobs, and no
+automation or webhook runs. You can turn on **Treat them as new applications**
+before starting. Automations you enabled may then email them, and that cannot be
+taken back. Reports count imported people by their import date, under the source
+`csv_import`.
+
+No reply-date notice is raised for an imported person until someone on your team
+moves them to another stage.
+
+An import holds up to 50,000 people. A CSV file can be up to 20 MB.
+
+### While it runs, and afterwards
+
+An import runs in the background. You can leave the page and find it again on the
+**Imports** page, where you can pause, resume or cancel it. People already added
+stay when you cancel. Only one import per source can be active in a workspace.
+The person who started an import is told when it finishes. That person, and
+members who manage integrations and can edit candidates on the job, see it.
+
+The finished import shows what was added and what was not, with the reason. You
+can retry records that failed for a passing reason and download the results as a
+CSV file that is safe to open in a spreadsheet. Email addresses of records that
+were not added are erased a week after the import ends.
 
 ### Source credentials
 
 An ATS import needs a credential from that system. Harly stores it encrypted
 only while the import needs it, for at most 72 hours, and erases it when the
-import finishes, fails or is cancelled. **Forget the credential now** erases it
-at once and stops the import until you enter it again. The credential is never
+import finishes, fails or is cancelled. **Forget now** on the import's page erases
+it at once, and an import that still needs it stops until you enter it again. The credential is never
 shown again, logged or exported.
 
 A run also stops if the person who started it loses permission to add candidates

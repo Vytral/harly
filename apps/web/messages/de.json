@@ -2670,7 +2670,8 @@
       "trashEmpty": "Der Papierkorb ist leer",
       "trashEmptyDescription": "Gelöschte Kandidat:innen erscheinen hier und können wiederhergestellt werden.",
       "emptyTitle": "Noch keine Kandidat:innen",
-      "emptyDescription": "Teile deine öffentliche Jobseite oder importiere Kandidat:innen aus einem anderen ATS."
+      "emptyDescription": "Teile deine öffentliche Jobseite oder importiere Kandidat:innen aus einem anderen ATS.",
+      "importCandidates": "Kandidaten importieren"
     },
     "directoryChrome": {
       "filters": "Filter",
@@ -5831,100 +5832,6 @@
           "maybe": "Vielleicht",
           "no": "Nein"
         }
-      },
-      "importCandidatesDrawer": {
-        "importCandidates": "Kandidaten importieren",
-        "description": "Übernimm Kandidaten aus einer CSV-Datei oder einem anderen ATS in eine Stelle.",
-        "noJobs": "Lege eine Stelle an, bevor du Kandidaten importierst. Jede importierte Zeile wird der Pipeline einer Stelle hinzugefügt.",
-        "jobLabel": "Stelle",
-        "selectJob": "Stelle auswählen",
-        "sourceLabel": "Quelle",
-        "importSourceAria": "Importquelle",
-        "sources": {
-          "csv": "CSV-Datei",
-          "genericCandidate": "Kandidat",
-          "genericSource": "Quelle"
-        },
-        "sourceHints": {
-          "csv": "Tabelle hochladen",
-          "greenhouse": "Harvest-API-Schlüssel",
-          "workable": "Subdomain + Token",
-          "ashby": "API-Schlüssel (nur Lesezugriff)",
-          "lever": "Opportunities-Schlüssel",
-          "join": "API-Token"
-        },
-        "csvHelp": "Die erste Zeile sollte Spaltenüberschriften enthalten. Verwende Full name oder First name + Last name sowie Email. CSV, durch Semikolon getrennte CSV und TSV werden unterstützt.",
-        "downloadTemplate": "Vorlage herunterladen",
-        "truncated": "Es werden nur die ersten 500 Zeilen von {fileName} importiert.",
-        "fileTooLarge": "Diese Datei ist größer als 5 MB. Teile sie in kleinere Dateien und versuche es erneut.",
-        "close": "Schließen",
-        "cancel": "Abbrechen",
-        "importing": "Wird importiert…",
-        "importCount": "{count, plural, one {# Kandidat importieren} other {# Kandidaten importieren}}",
-        "greenhouseKeyLabel": "Greenhouse-API-Schlüssel",
-        "greenhouseKeyPlaceholder": "Harvest-API-Schlüssel",
-        "greenhouseHelp": "Importiert geeignete Kandidaten in die ausgewählte Stelle. Benötigt die Berechtigung Harvest Candidates. Der Schlüssel wird nur bis zum Ende des Imports verschlüsselt gespeichert, höchstens 72 Stunden, und kann jederzeit gelöscht werden.",
-        "importGreenhouse": "Greenhouse-Kandidaten importieren",
-        "workableCredentials": "Workable-Zugangsdaten",
-        "subdomain": "Subdomain",
-        "subdomainPlaceholder": "z. B. acme",
-        "workableTokenLabel": "API-Zugriffstoken",
-        "workableTokenPlaceholder": "Von einem Admin erstelltes Token",
-        "workableHelp": "Verwende einen von einem Admin erzeugten Token nur mit dem Bereich <code>r_candidates</code>. Harly liest vollständige Profile. Der Schlüssel wird nur bis zum Ende des Imports verschlüsselt gespeichert, höchstens 72 Stunden, und kann jederzeit gelöscht werden.",
-        "importWorkable": "Workable-Kandidaten importieren",
-        "ashbyKeyLabel": "Ashby-API-Schlüssel",
-        "ashbyKeyPlaceholder": "Ashby-API-Schlüssel",
-        "ashbyHelp": "Verwende einen von einem Admin erzeugten Schlüssel mit dem Bereich <code>candidatesRead</code>. Harly liest vollständige Profile. Der Schlüssel wird nur bis zum Ende des Imports verschlüsselt gespeichert, höchstens 72 Stunden, und kann jederzeit gelöscht werden.",
-        "importAshby": "Ashby-Kandidaten importieren",
-        "leverKeyLabel": "Lever-API-Schlüssel",
-        "leverKeyPlaceholder": "Lever-API-Schlüssel",
-        "leverHelp": "Verwende einen schreibgeschützten Schlüssel mit Zugriff auf Opportunities. Harly importiert die Kandidatendaten. Der Schlüssel wird nur bis zum Ende des Imports verschlüsselt gespeichert, höchstens 72 Stunden, und kann jederzeit gelöscht werden.",
-        "importLever": "Lever-Kandidaten importieren",
-        "joinTokenLabel": "JOIN-API-Token",
-        "joinTokenPlaceholder": "API-Token von JOIN",
-        "joinHelp": "Erstelle ihn in JOIN unter User Settings → API Credentials. Verwende einen eigenen Token mit Zugriff auf Bewerbungen. Profile werden importiert, angehängte Lebensläufe nicht heruntergeladen. Der Schlüssel wird nur bis zum Ende des Imports verschlüsselt gespeichert, höchstens 72 Stunden, und kann jederzeit gelöscht werden.",
-        "importJoin": "JOIN-Kandidaten importieren",
-        "mapColumns": "Spalten zuordnen",
-        "notMapped": "Nicht zugeordnet",
-        "columnNumber": "Spalte {number}",
-        "preview": "Vorschau",
-        "notProvided": "Nicht angegeben",
-        "previewSummary": "{total, plural, one {# Zeile} other {# Zeilen}} gefunden, {ready} bereit zum Import.",
-        "previewSummaryTruncated": "{total, plural, one {# Zeile} other {# Zeilen}} gefunden, {ready} bereit zum Import. Angezeigt werden die ersten {shown}.",
-        "importedSummary": "<strong>{count}</strong> {count, plural, one {Kandidat} other {Kandidaten}} importiert.",
-        "alreadyInPipeline": "{count} bereits in der Pipeline dieser Stelle.",
-        "skippedSummary": "{count} unvollständige {source}-{count, plural, one {Profil wurde} other {Profile wurden}} übersprungen.",
-        "skippedRows": "{count, plural, one {# Zeile} other {# Zeilen}} übersprungen:",
-        "rowError": "Zeile {row}: {reason}",
-        "rowErrorWithEmail": "Zeile {row} ({email}): {reason}",
-        "fileErrors": {
-          "needsHeaderAndRow": "Die Datei braucht eine Kopfzeile und mindestens einen Kandidaten.",
-          "noCandidateRows": "Die Datei enthält keine Kandidatenzeilen.",
-          "duplicateHeader": "Die Spalte \"{header}\" kommt mehrfach vor. Benenne doppelte Spalten um und versuche es erneut."
-        },
-        "mappingErrors": {
-          "duplicateColumn": "Jede Quellspalte kann nur einmal zugeordnet werden.",
-          "nameRequired": "Ordne {fullName} zu oder beide Felder {firstName} und {lastName}.",
-          "emailRequired": "Ordne die Spalte {email} zu."
-        },
-        "runsInBackground": "Der Import läuft im Hintergrund. Du kannst das Fenster schließen und später zurückkehren.",
-        "reading": "{source} wird gelesen: bisher {count, plural, one {# Datensatz} other {# Datensätze}}…",
-        "progress": "Kandidaten werden hinzugefügt: {done} von {total}…",
-        "downloading": "Lebensläufe werden heruntergeladen: noch {count, plural, one {#} other {#}}…",
-        "waiting": "{source} hat um weniger Anfragen gebeten. Der Import läuft von selbst weiter.",
-        "paused": "Import angehalten.",
-        "needsAuth": "Gib den Zugangsschlüssel erneut ein, um fortzufahren.",
-        "pause": "Anhalten",
-        "resume": "Fortsetzen",
-        "cancelImport": "Import abbrechen",
-        "forgetCredentials": "Zugangsschlüssel jetzt löschen",
-        "cancelled": "Import abgebrochen. Bereits hinzugefügte Kandidaten bleiben erhalten.",
-        "retryFailed": "Fehlgeschlagene erneut versuchen",
-        "requestFailed": "Die Anfrage ist fehlgeschlagen. Prüfe den Import, bevor du es erneut versuchst.",
-        "includeResumes": "Auch Lebensläufe importieren",
-        "triggerAutomations": "Automatisierungen und Webhooks für importierte Bewerbungen ausführen",
-        "triggerAutomationsHelp": "Standardmäßig aus: Ein Import zählt nicht als neue Bewerbungen.",
-        "filesFailed": "{count, plural, one {# Lebenslauf konnte} other {# Lebensläufe konnten}} nicht importiert werden."
       },
       "candidateReferrals": {
         "updateError": "Empfehlung konnte nicht aktualisiert werden.",
@@ -12807,6 +12714,293 @@
         "dismiss": "Nein, danke"
       },
       "offNoteSettings": "Vorerst nicht enthalten: {features}. Du kannst das unten bei den Portal-Optionen einschalten."
+    },
+    "importRuns": {
+      "title": "Importe",
+      "backToCandidates": "Kandidaten",
+      "intro": "Hol Personen aus einer Datei oder einem anderen System in eine deiner Stellen. Du siehst, was passieren würde, bevor etwas angelegt wird.",
+      "chooseSource": "Woher?",
+      "requestFailed": "Die Anfrage ist fehlgeschlagen. Prüfe den Import, bevor du es erneut versuchst.",
+      "number": "{value, number}",
+      "sources": {
+        "csv": {
+          "name": "CSV-Datei",
+          "hint": "Eine Tabelle aus beliebiger Quelle"
+        },
+        "ashby": {
+          "hint": "Kandidaten, mit einem API-Schlüssel"
+        },
+        "lever": {
+          "hint": "Opportunities, mit einem API-Schlüssel"
+        },
+        "workable": {
+          "hint": "Kandidaten, mit Subdomain und Token"
+        },
+        "join": {
+          "hint": "Bewerbungen, mit einem API-Token"
+        },
+        "greenhouse": {
+          "hint": "Nicht per API verfügbar: nutze CSV"
+        }
+      },
+      "status": {
+        "draft": "Nicht gestartet",
+        "connected": "Verbunden",
+        "mapping": "Zuordnung",
+        "fetching": "Wird gelesen",
+        "ready": "Bereit zur Prüfung",
+        "committing": "Wird hinzugefügt",
+        "files": "Lebensläufe werden kopiert",
+        "completed": "Abgeschlossen",
+        "completed_with_errors": "Mit Fehlern abgeschlossen",
+        "paused": "Angehalten",
+        "needs_auth": "Zugang benötigt",
+        "failed": "Fehlgeschlagen",
+        "cancelled": "Abgebrochen",
+        "undoing": "Wird rückgängig gemacht",
+        "undone": "Rückgängig gemacht"
+      },
+      "credentials": {
+        "rule": "Harly speichert die Zugangsdaten verschlüsselt, nur solange der Import sie braucht und nie länger als 72 Stunden. Du kannst sie jederzeit auf der Seite des Imports mit „Jetzt vergessen“ löschen.",
+        "ashby": {
+          "apiKey": "Ashby-API-Schlüssel",
+          "help": "Ein Admin erstellt ihn in Ashby. Er braucht die Berechtigung candidatesRead, mehr nicht."
+        },
+        "lever": {
+          "apiKey": "Lever-API-Schlüssel",
+          "help": "Nutze einen Schlüssel nur mit Lesezugriff auf Opportunities (und Lebensläufe, falls du sie importierst)."
+        },
+        "workable": {
+          "subdomain": "Workable-Subdomain",
+          "apiToken": "API-Zugriffstoken",
+          "help": "Die Subdomain ist der erste Teil der Adresse deines Kontos. Das Token braucht nur den Scope r_candidates."
+        },
+        "join": {
+          "apiToken": "JOIN-API-Token",
+          "help": "Erstelle es in JOIN unter User Settings → API Credentials. JOIN bietet den API-Zugang nur in bestimmten Tarifen."
+        }
+      },
+      "coverage": {
+        "bringsTitle": "Was übernommen wird",
+        "leavesOutTitle": "Was nicht übernommen wird",
+        "brings": {
+          "csvFields": "Name, E-Mail, Telefon, Ort, Profillinks und Kurzprofil aus den Spalten, die du wählst",
+          "contact": "Name, E-Mail, Telefon, Ort und Profillinks",
+          "tags": "Tags oder Fähigkeiten, als Fähigkeiten",
+          "currentRole": "Aktuelle Position, Unternehmen und Hochschule",
+          "career": "Kurzprofil, Berufserfahrung und Ausbildung, soweit im Profil vorhanden",
+          "resumesOptional": "Lebensläufe, wenn du sie anforderst"
+        },
+        "leavesOut": {
+          "resumes": "Lebensläufe und andere Dateien",
+          "extraColumns": "Spalten ohne passendes Feld",
+          "jobs": "Deine Stellen: Alle landen in der einen offenen Stelle, die du wählst. Geschlossene Stellen und Entwürfe nehmen keinen Import an",
+          "stages": "Phasen, Ergebnisse und Bewerbungsdaten: Alle beginnen in der ersten Phase, mit dem Datum des Imports",
+          "history": "Den Verlauf: Notizen, Feedback, Bewertungen, Nachrichten, Interviews und Angebote",
+          "updates": "Aktualisierungen: Wer schon in Harly ist, wird nur über die E-Mail erkannt und das Profil bleibt unverändert. Ein erneuter Import ergänzt nur, was fehlt"
+        },
+        "erased": "Wenn du jemanden endgültig gelöscht oder anonymisiert hast, kennt Harly die Person nicht mehr: Ein erneuter Import legt ein neues Profil an."
+      },
+      "greenhouse": {
+        "title": "Der Import über die Greenhouse-API funktioniert nicht mehr",
+        "body": "Greenhouse hat am 31. August 2026 die API-Version abgeschaltet, die dieser Import nutzte (Harvest v1), und Harly kann den Nachfolger noch nicht verwenden. Exportiere deine Kandidaten aus Greenhouse als CSV-Datei und importiere diese.",
+        "useCsv": "CSV-Datei importieren"
+      },
+      "setup": {
+        "title": "Importieren aus: {source}",
+        "job": "Stelle",
+        "selectJob": "Wähle eine offene Stelle",
+        "jobHelp": "Alle werden zu dieser Stelle hinzugefügt. Aufgeführt sind nur Stellen, die Bewerbungen annehmen.",
+        "noJobsTitle": "Keine offene Stelle",
+        "noJobsBody": "Importierte Personen kommen in die Pipeline einer Stelle. Veröffentliche zuerst eine und komm dann zurück.",
+        "goToJobs": "Zu den Stellen",
+        "resumes": "Auch Lebensläufe importieren",
+        "resumesHelp": "Dateien bis 10 MB. Sie werden gespeichert, nicht ausgewertet. Die Zugangsdaten bleiben, bis alle kopiert sind.",
+        "working": "Einen Moment…",
+        "check": "{count, plural, one {# Zeile} other {# Zeilen}} mit Harly abgleichen",
+        "read": "Aus {source} lesen",
+        "nothingYet": "Noch wird nichts hinzugefügt. Zuerst prüfst du das Ergebnis.",
+        "sending": "Zeilen werden übertragen. Lass diese Seite offen:",
+        "replaceTitle": "Anderen Import abbrechen und diesen starten?",
+        "replaceBody": "Was er bereits hinzugefügt hat, bleibt. Seine Zugangsdaten werden gelöscht.",
+        "replaceConfirm": "Abbrechen und diesen starten",
+        "otherMember": "Ein anderes Mitglied hat ihn gestartet. Diese Person oder ein Admin mit Zugriff auf Integrationen kann ihn abschließen oder abbrechen.",
+        "openActive": "Diesen Import öffnen"
+      },
+      "file": {
+        "label": "Datei",
+        "help": "Die erste Zeile enthält die Spaltennamen. CSV, CSV mit Semikolon oder TSV, bis zu {max, number} Zeilen und 20 MB.",
+        "template": "Vorlage herunterladen",
+        "tooLarge": "Die Datei ist größer als 20 MB. Teile sie auf und importiere die Teile.",
+        "truncated": "Nur die ersten {max, number} Zeilen von {fileName} werden gelesen.",
+        "map": "Welche Spalte ist was?",
+        "notMapped": "Nicht importieren",
+        "column": "Spalte {number}",
+        "noName": "Ohne Namen",
+        "sample": "Die ersten Zeilen, wie sie gelesen werden",
+        "duplicateHeader": "Der Spaltenname „{header}“ kommt zweimal vor. Benenne eine um und versuche es erneut.",
+        "needsHeaderAndRow": "Die Datei braucht eine Zeile mit Spaltennamen und mindestens eine Person.",
+        "noCandidateRows": "Die Datei hat Spaltennamen, aber keine Personen.",
+        "mapping": {
+          "duplicateColumn": "Jede Spalte kann nur einmal verwendet werden.",
+          "nameRequired": "Wähle eine Spalte für {fullName} oder für {firstName} und {lastName}.",
+          "emailRequired": "Wähle die Spalte für {email}."
+        }
+      },
+      "preview": {
+        "draft": "Harly hat {count, plural, one {# Zeile} other {# Zeilen}} erhalten. Hat deine Datei mehr, wurde die Übertragung unterbrochen: Verwirf dies und lade sie erneut hoch.",
+        "title": "Was passieren würde",
+        "nothingWritten": "{source} wurde gelesen. In Harly wurde noch nichts hinzugefügt.",
+        "tiles": {
+          "new": "Neue Profile",
+          "existing": "Schon in Harly, kommen zur Stelle",
+          "leftOut": "Ausgelassen",
+          "invalid": "Davon unlesbar oder ungültig"
+        },
+        "rules": "Personen werden nur über die E-Mail-Adresse erkannt. Harly sucht dieselbe Person nicht unter einer anderen Adresse und ändert keine bestehenden Profile.",
+        "filterLabel": "Welche Zeilen anzeigen",
+        "filters": {
+          "all": "Alle",
+          "add": "Werden hinzugefügt",
+          "existing": "Schon in Harly",
+          "leftOut": "Ausgelassen"
+        },
+        "row": "Zeile",
+        "name": "Name",
+        "email": "E-Mail",
+        "outcome": "Ergebnis",
+        "kind": {
+          "new": "Neues Profil",
+          "existing": "Schon in Harly: kommt zur Stelle",
+          "already_in_job": "Ausgelassen: schon in dieser Stelle oder früher importiert",
+          "trashed": "Ausgelassen: im Papierkorb. Stelle das Profil zuerst wieder her",
+          "anonymized": "Ausgelassen: anonymisiert und wird nicht wiederhergestellt",
+          "repeated": "Gleiche E-Mail wie eine frühere Zeile: wird einmal hinzugefügt",
+          "invalid": "Ungültig",
+          "unreadable": "Unlesbar: Vorname, Nachname oder E-Mail fehlt",
+          "unavailable": "Ausgelassen"
+        },
+        "nameDiffers": "Das Profil in Harly hat einen anderen Namen und behält ihn.",
+        "emptyTitle": "Keine Zeilen",
+        "emptyBody": "Wähle einen anderen Filter, um den Rest zu sehen.",
+        "automations": "Wie neue Bewerbungen behandeln",
+        "automationsHelp": "Standardmäßig aus. Wenn an, laufen Automatisierungen und Webhooks für jede hinzugefügte Bewerbung.",
+        "automationsTitle": "Automatisierungen für {count, plural, one {# Bewerbung} other {# Bewerbungen}} ausführen?",
+        "automationsBody": "Deine Automatisierungen können diesen Personen E-Mails senden, und Webhooks melden jede an andere Systeme. Bereits Gesendetes lässt sich nicht zurückholen, auch nicht durch Rückgängigmachen.",
+        "resumesGone": "Die Zugangsdaten wurden gelöscht, Lebensläufe können nicht kopiert werden.",
+        "start": "{count, plural, one {# Bewerbung} other {# Bewerbungen}} hinzufügen",
+        "discard": "Verwerfen",
+        "discardTitle": "Diesen Import verwerfen?",
+        "discardBody": "Es wurde nichts hinzugefügt. Das Gelesene wird samt Zugangsdaten gelöscht.",
+        "expires": "Ein Import, der nicht innerhalb von 24 Stunden gestartet wird, wird verworfen."
+      },
+      "run": {
+        "gone": "Du kannst diesen Import nicht mehr sehen. Vielleicht hat sich dein Zugriff geändert.",
+        "reading": "{source} wird gelesen: bisher {count, plural, one {# Datensatz} other {# Datensätze}}",
+        "adding": "Personen werden zur Stelle hinzugefügt",
+        "files": "Lebensläufe werden kopiert",
+        "undoing": "Das Hinzugefügte wird entfernt",
+        "headline": {
+          "completed": "Der Import ist fertig",
+          "completed_with_errors": "Fertig, aber einige Datensätze fehlen",
+          "failed": "Der Import konnte nicht fortgesetzt werden",
+          "cancelled": "Abgebrochen. Bereits Hinzugefügtes bleibt",
+          "paused": "Angehalten. Nichts passiert, bis du fortsetzt",
+          "needs_auth": "Gib die Zugangsdaten erneut ein, um fortzufahren",
+          "undone": "Der Import wurde rückgängig gemacht"
+        },
+        "waiting": "{source} bittet um weniger Anfragen. Es geht um {time} von selbst weiter.",
+        "background": "Du kannst diese Seite verlassen. Der Import läuft weiter, du findest ihn unter Importe.",
+        "tiles": {
+          "created": "Neue Profile",
+          "linked": "Bestehende Profile ergänzt",
+          "skipped": "Ausgelassen",
+          "failed": "Fehlgeschlagen",
+          "resumes": "Lebensläufe kopiert",
+          "resumesFailed": "Lebensläufe nicht kopiert",
+          "removed": "Entfernt",
+          "kept": "Behalten"
+        },
+        "unreadable": "{count, plural, one {# Datensatz hatte} other {# Datensätze hatten}} keinen Vornamen, Nachnamen oder keine E-Mail und war nicht lesbar.",
+        "continue": "Import fortsetzen",
+        "pause": "Anhalten",
+        "resume": "Fortsetzen",
+        "retry": "Fehlgeschlagenes wiederholen",
+        "cancel": "Import abbrechen",
+        "keep": "Weiterlaufen lassen",
+        "cancelTitle": "Diesen Import abbrechen?",
+        "cancelBody": "{count, plural, =0 {Noch wurde nichts hinzugefügt.} one {Die bereits hinzugefügte Bewerbung bleibt.} other {Die # bereits hinzugefügten Bewerbungen bleiben.}} Er kann nicht fortgesetzt werden, die Zugangsdaten werden gelöscht.",
+        "forget": "Jetzt vergessen",
+        "forgetTitle": "Zugangsdaten jetzt löschen?",
+        "forgetBody": "Braucht der Import sie noch, hält er an, bis jemand sie erneut eingibt.",
+        "stored": "Die Zugangsdaten sind verschlüsselt gespeichert und werden spätestens am {date} gelöscht.",
+        "startedBy": "Gestartet von {name}"
+      },
+      "history": {
+        "title": "Bisherige Importe",
+        "runName": "{source} nach {job}",
+        "unknownJob": "eine gelöschte Stelle",
+        "result": "{added, number} hinzugefügt{removed, plural, =0 {} other {, # entfernt}}",
+        "import": "Import",
+        "status": "Status",
+        "added": "Ergebnis",
+        "by": "Von",
+        "date": "Datum",
+        "emptyTitle": "Noch keine Importe",
+        "emptyBody": "Wähle oben eine Quelle. Jeder Import erscheint hier, mit Ergebnis und der Möglichkeit, ihn rückgängig zu machen.",
+        "older": "Ältere anzeigen"
+      },
+      "results": {
+        "records": "Datensätze",
+        "download": "Ergebnisse herunterladen (CSV)",
+        "retention": "Adressen nicht hinzugefügter Datensätze werden eine Woche nach Ende gelöscht.",
+        "noEmail": "Keine Adresse gespeichert",
+        "reason": "Grund",
+        "keptBecause": "Beim Rückgängigmachen behalten, weil",
+        "outcome": {
+          "pending": "Ausstehend",
+          "created": "Neues Profil",
+          "linked": "Bestehendes Profil, zur Stelle hinzugefügt",
+          "skipped": "Ausgelassen",
+          "failed": "Fehlgeschlagen",
+          "removed": "Durch Rückgängigmachen entfernt"
+        },
+        "filterLabel": "Welche Datensätze anzeigen",
+        "filters": {
+          "problems": "Probleme",
+          "created": "Neu",
+          "linked": "Bestehend",
+          "all": "Alle",
+          "kept": "Behalten"
+        },
+        "emptyTitle": "Nichts vorhanden",
+        "emptyBody": "Kein Datensatz passt zu diesem Filter."
+      },
+      "undo": {
+        "title": "Diesen Import rückgängig machen",
+        "expired": "Rückgängig machen ging 30 Tage nach Ende des Imports.",
+        "noPermission": "Zum Rückgängigmachen brauchst du die Berechtigung, Kandidaten zu löschen.",
+        "intro": "Möglich bis {date}. Entfernt wird nur, was seither niemand angefasst hat: Du siehst die Liste, bevor etwas passiert.",
+        "review": "Prüfen, was entfernt würde",
+        "reviewing": "Jeder Datensatz wird geprüft…",
+        "tiles": {
+          "delete": "Profile werden gelöscht",
+          "unlink": "Bewerbungen entfernt, Profil bleibt",
+          "keep": "Bleiben unverändert"
+        },
+        "why": "Warum einiges bleibt",
+        "reasonCount": "{reason} ({count, number})",
+        "nothing": "Nichts kann entfernt werden: Jeder Datensatz wurde seit dem Import verwendet.",
+        "confirm": "Import rückgängig machen",
+        "confirmTitle": "Diesen Import rückgängig machen?",
+        "confirmBody": "Was jemand ändert, bevor es an der Reihe ist, bleibt ebenfalls.",
+        "willDelete": "{count, plural, one {# Profil wird samt Bewerbung und Dateien endgültig gelöscht} other {# Profile werden samt Bewerbungen und Dateien endgültig gelöscht}}",
+        "willUnlink": "{count, plural, one {# bestehendes Profil verliert die importierte Bewerbung} other {# bestehende Profile verlieren die importierte Bewerbung}}",
+        "willKeep": "{count, plural, one {# Datensatz bleibt} other {# Datensätze bleiben}}",
+        "ack": "{count, plural, one {Mir ist klar, dass # Profil endgültig gelöscht wird} other {Mir ist klar, dass # Profile endgültig gelöscht werden}}",
+        "keptReason": "Behalten: {reason}",
+        "keptTitle": "Was behalten wurde"
+      }
     },
     "bulk": {
       "actions": {

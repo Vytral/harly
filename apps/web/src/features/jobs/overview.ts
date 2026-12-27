@@ -15,6 +15,7 @@ import {
   type StageKind,
 } from "@harly/db";
 
+import { applicantSql } from "@/features/applications/imported";
 import { actorHasPermission, jobScopeSql, type WorkspaceSearchActor } from "@/features/search/scope";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 
@@ -71,7 +72,7 @@ export async function getJobOverviewCounts(jobId: string): Promise<JobOverviewCo
       hired: sql<number>`count(*) filter (where ${applications.status} = 'hired')::int`,
       rejected: sql<number>`count(*) filter (where ${applications.status} = 'rejected')::int`,
       withdrawn: sql<number>`count(*) filter (where ${applications.status} = 'withdrawn')::int`,
-      newThisWeek: sql<number>`count(*) filter (where ${applications.appliedAt} >= ${weekAgo}::timestamptz)::int`,
+      newThisWeek: sql<number>`count(*) filter (where ${applications.appliedAt} >= ${weekAgo}::timestamptz and ${applicantSql()})::int`,
     })
     .from(applications)
     .where(

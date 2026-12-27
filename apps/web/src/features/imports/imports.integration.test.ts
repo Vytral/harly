@@ -27,6 +27,11 @@ vi.mock("@/lib/logger", () => {
   return { createLogger: () => logger, getServerLogger: () => logger };
 });
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+/** Who the screens' server code believes is signed in. */
+const signedIn = vi.hoisted(() => ({ workspaceId: "", userId: "" }));
+vi.mock("@/features/workspaces/context", () => ({
+  getWorkspaceContext: async () => ({ organization: { id: signedIn.workspaceId }, user: { id: signedIn.userId }, roleKey: "owner" }),
+}));
 vi.mock("next-intl/server", async () => (await import("@/test-support/intl-server-mock")).intlServerMock);
 const download = vi.hoisted(() => ({ impl: null as null | ((url: string, init?: RequestInit) => Promise<Response>) }));
 vi.mock("@/lib/ssrf", async (original) => {
@@ -38,6 +43,10 @@ vi.mock("@/lib/ssrf", async (original) => {
 });
 
 import { permanentlyDeleteCandidate } from "@/features/candidates/data";
+import { getJobOverviewCounts } from "@/features/jobs/overview";
+import { notifyOverdueResponses } from "@/features/portal/response-overdue";
+
+import { resultsFile } from "./results-file";
 
 import * as service from "./service";
 import { housekeepImports, LEASE_MS, tickImports } from "./worker";
@@ -633,5 +642,108 @@ describe.skipIf(!runPipelineIntegration)("import runs (database)", () => {
     await housekeepImports();
     expect(await itemsOf(runId)).toMatchObject([{ data: null, candidateEmail: null, status: "failed", errorCode: "invalidEmailAddress" }]);
     await expect(service.retryFailedImportItems(actor, runId)).rejects.toMatchObject({ code: "nothing_to_retry" });
+  });
+
+  describe("what the screens show", () => {
+    it("explains every record before anything is created, and that is what then happens", async () => {
+      await csv([csvRow("applied@example.test")]);
+      await db.insert(t.candidates).values([
+        { workspaceId: fx.workspaceId, firstName: "Grace", lastName: "Other", email: "known@example.test" },
+        { workspaceId: fx.workspaceId, firstName: "T", lastName: "T", email: "trashed@example.test", deletedAt: new Date() },
+      ]);
+      const before = await apps();
+      const { runId } = await service.createImportRun(actor, {
+        source: "csv",
+        jobId: fx.jobId,
+        rows: [
+          csvRow("fresh@example.test", 2),
+          csvRow("known@example.test", 3, "Ada"),
+          csvRow("applied@example.test", 4),
+          csvRow("trashed@example.test", 5),
+          csvRow("not-an-address", 6),
+          csvRow("Fresh@example.test", 7),
+        ],
+      });
+      const { rows, nextCursor } = await service.listImportPreviewRows(actor, runId);
+      expect(nextCursor).toBeNull();
+      expect(rows.map((row) => [row.row, row.kind, row.nameDiffers])).toEqual([
+        [2, "new", false],
+        [3, "existing", true],
+        [4, "already_in_job", false],
+        [5, "trashed", false],
+        [6, "invalid", false],
+        [7, "repeated", false],
+      ]);
+      expect(rows[4]).toMatchObject({ reason: "invalidEmailAddress", name: "Ada Example" });
+      await expect(service.previewImportRun(actor, runId)).resolves.toMatchObject({
+        total: 6, newPeople: 1, existingPeople: 2, alreadyInJob: 1, trashed: 1, invalid: 1, repeated: 1,
+      });
+
+      const first = await service.listImportPreviewRows(actor, runId, { filter: "leftOut", limit: 2 });
+      expect(first.rows.map((row) => row.row)).toEqual([4, 5]);
+      const rest = await service.listImportPreviewRows(actor, runId, { filter: "leftOut", limit: 2, cursor: first.nextCursor });
+      expect(rest.rows.map((row) => row.row)).toEqual([6, 7]);
+      expect(await apps()).toHaveLength(before.length);
+
+      const limited = await addMember(fx.workspaceId, "recruiter", "recruiter");
+      const stranger = await addMember(other.workspaceId, "owner", "stranger");
+      extraUsers.push(limited, stranger);
+      for (const who of [{ ...actor, userId: limited }, { workspaceId: other.workspaceId, userId: stranger }]) {
+        await expect(service.listImportPreviewRows(who, runId)).rejects.toMatchObject({ code: "not_found" });
+        await expect(service.exportImportItems(who, runId)).rejects.toMatchObject({ code: "not_found" });
+      }
+
+      await service.startImportRun(actor, runId);
+      await drain(runId);
+      expect((await service.getImportRun(actor, runId)).counts).toMatchObject({ created: 1, linked: 1, failed: 1 });
+      await expect(service.listImportPreviewRows(actor, runId)).rejects.toMatchObject({ code: "not_allowed" });
+    });
+
+    it("writes a results file that a spreadsheet cannot run, only for who may see the run", async () => {
+      const runId = await csv([csvRow("=cmd@example.test")]);
+      Object.assign(signedIn, actor);
+      const file = await resultsFile(runId);
+      expect(file).toContain("'=cmd@example.test");
+      const stranger = await addMember(other.workspaceId, "owner", "stranger");
+      extraUsers.push(stranger);
+      Object.assign(signedIn, { workspaceId: other.workspaceId, userId: stranger });
+      await expect(resultsFile(runId)).resolves.toBeNull();
+    });
+
+    it("pages the history", async () => {
+      const first = await csv([csvRow("a@example.test")]);
+      const second = await csv([csvRow("b@example.test")]);
+      expect((await service.listImportRuns(actor, 1)).map((run) => run.id)).toEqual([second]);
+      expect((await service.listImportRuns(actor, 1, 1)).map((run) => run.id)).toEqual([first]);
+    });
+
+    it("does not count imported people as new applicants, nor owe them an answer until the team moves them", async () => {
+      await db
+        .insert(t.workspaceSettings)
+        .values({ organizationId: fx.workspaceId, candidateResponseDays: 3 })
+        .onConflictDoUpdate({ target: t.workspaceSettings.organizationId, set: { candidateResponseDays: 3 } });
+      await csv([csvRow("quiet@example.test")]);
+      Object.assign(signedIn, actor);
+      await expect(getJobOverviewCounts(fx.jobId)).resolves.toMatchObject({ applications: 1, newThisWeek: 0 });
+      const later = new Date(Date.now() + 30 * 24 * 3_600_000);
+      await expect(notifyOverdueResponses(later, fx.workspaceId)).resolves.toBe(0);
+
+      const [application] = await apps();
+      await db.insert(t.applicationStageHistory).values({
+        workspaceId: fx.workspaceId,
+        applicationId: application!.id,
+        fromStageId: application!.currentStageId,
+        toStageId: application!.currentStageId!,
+      });
+      await expect(notifyOverdueResponses(later, fx.workspaceId)).resolves.toBe(1);
+    });
+
+    it("does not keep the key when the source echoes it the way it was sent", async () => {
+      const encoded = Buffer.from(`${KEY}:`).toString("base64");
+      ashby([], { hook: () => new Response(JSON.stringify({ success: false, errorInfo: { code: `header Basic ${encoded}` } })) });
+      const runId = await fromAshby();
+      await drain(runId);
+      expect(await columnsHolding(encoded)).toEqual([]);
+    });
   });
 });

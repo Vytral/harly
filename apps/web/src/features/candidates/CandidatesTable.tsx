@@ -70,10 +70,6 @@ import {
   type RejectTarget,
 } from "@/features/rejection-reasons/RejectDialog";
 import type { EmailTemplateOption } from "@/features/candidates/EmailDrawer";
-import type {
-  ImportJobOption,
-  ImportSource,
-} from "@/features/candidates/import/ImportCandidatesDrawer";
 import { ReferralBadge } from "@/features/candidates/referrals/ReferralBadge";
 import type { WorkspaceMemberOption } from "@/features/jobs/hiring-team-data";
 import { ApplicationStatusBadge } from "@/components/ui/StatusBadge";
@@ -317,9 +313,6 @@ export function CandidatesTable({
   /** The canonical query string the rows were read with. */
   search?: string;
   emailTemplates?: EmailTemplateOption[];
-  /** Rendered by the page title row now; accepted for call-site compatibility. */
-  importJobs?: ImportJobOption[];
-  initialImportSource?: ImportSource;
   manualCandidate?: {
     workspaceId: string;
     members: WorkspaceMemberOption[];

@@ -18,21 +18,21 @@ description: "The Greenhouse API importer no longer works since Greenhouse remov
     needs a header row with an email column and either a full name column or
     first name and last name columns.
   </Step>
-  <Step title="Import the file">
+  <Step title="Choose the file">
     In Harly, open **Candidates → Import candidates**, choose **CSV file**,
-    select the destination job, and upload the file.
+    select the destination job and the file, and confirm which column holds each
+    field.
   </Step>
-  <Step title="Check the column mapping">
-    Confirm which column holds each field, review the preview, and import.
+  <Step title="Check, then start">
+    Harly lists what would happen to every row. Start the import when it is right.
   </Step>
 </Steps>
 
-A CSV import reads up to **500 candidates** per file and 5 MB. Split a larger
-export into several files. Re-importing a candidate who is already in the job's
-pipeline does not add them twice.
+A CSV file holds up to **50,000 people** and 20 MB. Importing someone who is
+already in the job's pipeline does not add them twice.
 
-If the **Greenhouse** option in the import dialog answers that Greenhouse did
-not accept the request, this is why: a new or regenerated v1 key does not help.
+The **Greenhouse** source on the Imports page only explains this and links to the
+CSV import.
 
 See Greenhouse's [Harvest v3 authentication](https://harvestdocs.greenhouse.io/docs/authentication)
 for how the replacement API works.

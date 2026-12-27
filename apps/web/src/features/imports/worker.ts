@@ -109,10 +109,10 @@ function stop(run: ImportRun, worker: string, status: "paused" | "needs_auth" | 
 
 /** A provider's words may quote the request; the credential never gets stored. */
 function redact(message: string, credentials: Credentials | null): string {
-  return Object.values(credentials ?? {}).reduce(
-    (text, secret) => (secret.length >= 4 ? text.split(secret).join("***") : text),
-    message,
-  );
+  return Object.values(credentials ?? {})
+    // As sent, too: Basic authorization carries the key in base64.
+    .flatMap((secret) => [secret, Buffer.from(`${secret}:`).toString("base64")])
+    .reduce((text, secret) => (secret.length >= 4 ? text.split(secret).join("***") : text), message);
 }
 
 async function fetchStep(context: Context, run: ImportRun, adapter: SourceAdapter, credentials: Credentials): Promise<Step> {
@@ -330,7 +330,7 @@ async function finish(context: Context, run: ImportRun): Promise<Step> {
         event: { kind: "team", type: "operations", recipients: [userId] },
         notificationType: "import.finished",
         dedupeKey: `import-finished:${run.id}`,
-        href: "/dashboard/candidates",
+        href: `/dashboard/candidates/import/${run.id}`,
         copy: { key: "importFinished", values: { count: result.created + result.linked, failed: result.failed } },
       });
     }

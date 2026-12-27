@@ -51,6 +51,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 **Imports and integrations**
 
 - Candidate imports run in the background, survive restarts and can be paused, resumed, cancelled and retried without duplicating anyone. Imports from an ATS take up to 50,000 people, and resumes from Ashby, Lever and Workable are optional.
+- An Imports page under Candidates shows every row before anything is created, progress you can come back to, results with reasons and a CSV download, and the history.
 - An import can be undone for 30 days. Anyone your team has touched since stays.
 - New webhook events: `application.owner_changed`, `candidate.tag_added`, `candidate.tag_removed`, `criteria.published`, `evaluation.reviewed` and `evaluation_run.completed`.
 - REST and MCP: scoring criteria, follow-ups, and `candidateNextStep` and `candidateResponseDays` on job stages.
@@ -73,6 +74,7 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 - "Add evaluation" opens your own saved scorecard for editing instead of an empty one, and edits are marked.
 - Dragging a card moves only that card, and it lands where the preview shows.
 - Imports no longer start automations or webhooks unless you turn that on for the import.
+- **Import candidates** opens a page instead of a side panel, and CSV files can hold up to 50,000 rows (20 MB). Imported people do not count as new applicants until someone moves them. Reports still include them.
 - A talent pool consent that is still valid postpones automatic anonymization.
 - Team notifications about a candidate only reach people who can see that candidate, checked again when the message is sent.
 - Pausing automations returns without waiting for actions already running. No new action starts after it, but one already started can still send its email.

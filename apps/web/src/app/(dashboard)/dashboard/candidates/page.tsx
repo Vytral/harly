@@ -1,7 +1,8 @@
 import type { Route } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { ArrowRight, CheckCircle2, ClipboardCheck, Trash2, Users } from "lucide-react";
+import { ArrowRight, CheckCircle2, ClipboardCheck, Trash2, Upload, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -14,10 +15,7 @@ import {
   parseCandidateFilter,
   serializeCandidateFilter,
 } from "@/features/filters/candidate-filter";
-import {
-  ImportCandidatesDrawer,
-  type ImportSource,
-} from "@/features/candidates/import/ImportCandidatesDrawer";
+import { sourceMeta } from "@/features/imports/ui/sources";
 import {
   listCandidateDirectoryPage,
   listTrashedCandidates,
@@ -58,6 +56,17 @@ export function generateMetadata(): Promise<Metadata> {
   return pageTitle("shell.nav.candidates");
 }
 
+function ImportLink({ label }: { label: string }) {
+  return (
+    <Button asChild variant="outline">
+      <Link href={"/dashboard/candidates/import" as Route}>
+        <Upload aria-hidden className="size-4" />
+        {label}
+      </Link>
+    </Button>
+  );
+}
+
 export default async function CandidatesPage({ searchParams }: CandidatesPageProps) {
   const t = await getTranslations("candidates.directory");
   const locale = await getLocale();
@@ -69,15 +78,11 @@ export default async function CandidatesPage({ searchParams }: CandidatesPagePro
   const done = first("done");
   const isQueue = first("queue") === "review";
   const isTrash = !isQueue && view === "trash";
-const initialImportSource: ImportSource | undefined =
-    importSource === "csv" ||
-    importSource === "greenhouse" ||
-    importSource === "workable" ||
-    importSource === "ashby" ||
-    importSource === "lever" ||
-    importSource === "join"
-      ? importSource
-      : undefined;
+  // Links from before imports had their own page.
+  if (importSource) {
+    const source = sourceMeta(importSource)?.key;
+    redirect(`/dashboard/candidates/import${source ? `?source=${source}` : ""}` as Route);
+  }
 
   const filter = parseCandidateFilter(params);
   const search = serializeCandidateFilter(filter);
@@ -151,9 +156,7 @@ const initialImportSource: ImportSource | undefined =
           </Button>
         ) : null}
         {isQueue || isTrash ? null : <SavedViewsMenu surface="candidates" views={savedViews} canShare={canEditCandidates} />}
-        {isQueue ? null : (
-          <ImportCandidatesDrawer jobs={importJobsProp} initialSource={initialImportSource} />
-        )}
+        {isQueue || !canEditCandidates ? null : <ImportLink label={t("importCandidates")} />}
         {canCreateCandidates && !isQueue ? (
           <AddCandidateDrawer
             workspaceId={workspaceContext.organization.id}
@@ -278,9 +281,7 @@ const initialImportSource: ImportSource | undefined =
               />
             ) : undefined
           }
-          secondaryAction={
-            <ImportCandidatesDrawer jobs={importJobsProp} initialSource={initialImportSource} />
-          }
+          secondaryAction={canEditCandidates ? <ImportLink label={t("importCandidates")} /> : undefined}
         />
       ) : (
         <CandidatesTable

@@ -92,41 +92,41 @@ const IMPORTERS: Importer[] = [
   {
     id: "csv",
     logo: FileSpreadsheet,
-    href: "/dashboard/candidates?import=csv",
+    href: "/dashboard/candidates/import?source=csv",
   },
   {
     id: "greenhouse",
     name: "Greenhouse",
     logo: GreenhouseImportLogo,
-    href: "/dashboard/candidates?import=greenhouse",
+    href: "/dashboard/candidates/import?source=greenhouse",
   },
   {
     id: "workable",
     name: "Workable",
     logo: WorkableLogo,
     logoClassName: "size-6",
-    href: "/dashboard/candidates?import=workable",
+    href: "/dashboard/candidates/import?source=workable",
   },
   {
     id: "ashby",
     name: "Ashby",
     logo: AshbyLogo,
     logoClassName: "size-6",
-    href: "/dashboard/candidates?import=ashby",
+    href: "/dashboard/candidates/import?source=ashby",
   },
   {
     id: "lever",
     name: "Lever",
     logo: LeverLogo,
     logoClassName: "size-6",
-    href: "/dashboard/candidates?import=lever",
+    href: "/dashboard/candidates/import?source=lever",
   },
   {
     id: "join",
     name: "JOIN.com",
     logo: JoinLogo,
     logoClassName: "size-6",
-    href: "/dashboard/candidates?import=join",
+    href: "/dashboard/candidates/import?source=join",
   },
 ];
 
