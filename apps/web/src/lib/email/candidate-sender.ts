@@ -24,6 +24,8 @@ export const OUTBOX_SENDER_CLASS: Readonly<Record<string, "automated" | "person"
   "interview.interviewer": "staff",
   "interview.reminder": "automated",
   "interview.invitation": "automated",
+  "interview.link.ready": "automated",
+  "interview.times.needed": "staff",
   "interview.rescheduled": "automated",
   "interview.scheduled": "automated",
   "native.signature.invitation": "automated",

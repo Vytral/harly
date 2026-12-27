@@ -166,10 +166,46 @@ expired, revoked, on hold or no longer open. You can copy the link, send it
 again, change who, how long or until when (the link stays the same), or revoke
 it. An application has one open invitation per interview type.
 
+### Reminders and expiry of a link
+
+While nobody has booked, Harly emails the same link again 2 and 5 days after it
+was opened (the invitation type's reminder days; changing who, how long or until
+when starts the count again). No reminder goes to someone who sent a note, to a
+link you only copied and never emailed, or for a link that ends within two hours.
+When there is no time left to offer, the candidate is sent nothing and you are
+told to widen the window.
+
+A link nobody used expires on its date: held times are freed and the sender gets
+an in-app notice.
+
+When a candidate writes that no time suits, you get an in-app notice and, if it is
+still unread after five minutes, an email. The email does not contain their note.
+Turn it off under **Account → Notifications**, category Interviews.
+
+### If something fails after booking
+
+The booking is saved first. If the video link, calendar event or emails were not
+made (a restart at the wrong moment, for example), the scheduled jobs finish them
+from two minutes later, without sending anything twice. They try six times over
+about five hours, then stop, note it on the candidate's timeline and notify the
+interviewers and the sender. A provider that refuses is retried as described
+under [Reschedule and cancel](#reschedule-and-cancel); if Harly gives up there,
+they are notified too.
+
+If the video link is made after the confirmation has gone, the candidate receives
+one more email, **your link is ready**, with an updated calendar file. A link you
+type yourself goes out with your own change.
+
+After a scheduler outage nothing about the past is sent: reminder days missed
+together make one reminder, an ended link gets none, and nothing is created for
+an interview that has already started.
+
 A link stops working when you revoke it, when the application is rejected,
 withdrawn or hired, when the job is closed, when the candidate is deleted or
 anonymized, and when the candidate record is merged into another one. In each
-case the candidate only reads that the invitation is no longer open.
+case the candidate only reads that the invitation is no longer open. Rejected,
+withdrawn and hired applications also have their open invitations revoked, after
+the candidate has been told.
 
 While a rejection email is delayed, the link behaves exactly as before, so it
 does not give the decision away. The invitation shows **On hold**. If the

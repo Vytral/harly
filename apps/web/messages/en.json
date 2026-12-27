@@ -14780,7 +14780,8 @@
         "emailChanged": "Changed their email in the portal",
         "interviewMovedByCandidate": "Candidate moved the interview",
         "interviewCanceledByCandidate": "Candidate cancelled the interview",
-        "interviewMovedFromTo": "{from} to {to}"
+        "interviewMovedFromTo": "{from} to {to}",
+        "interviewEffectsFailed": "Booking could not be completed"
       },
       "origin": {
         "review": "Review queue",
@@ -15157,7 +15158,11 @@
         "applicationAlreadyReceived": "Repeated application notice",
         "candidateFirstEntryLink": "New sign-in link",
         "teamDigest": "Team digest",
-        "applicationDraftLink": "Application draft link"
+        "applicationDraftLink": "Application draft link",
+        "interviewInvitation": "Booking invitation",
+        "interviewReminder": "Interview reminder",
+        "interviewLinkReady": "Interview link ready",
+        "interviewTimesNeeded": "Other times needed"
       },
       "summary": {
         "applicationFallback": "Application",
@@ -15754,6 +15759,22 @@
       "interviewCanceledByCandidate": {
         "title": "{candidateName} cancelled their interview",
         "body": "For {job}. The time is free again."
+      },
+      "interviewNoTimesLeft": {
+        "title": "No times left for {candidateName}",
+        "body": "For {job}. Widen the window or add interviewers."
+      },
+      "interviewInvitationExpired": {
+        "title": "{candidateName} did not book in time",
+        "body": "The invitation for {job} has expired."
+      },
+      "interviewEffectsFailed": {
+        "title": "Booking of {candidateName} is incomplete",
+        "body": "For {job}. The confirmation or the meeting link could not be created. Check the interview."
+      },
+      "interviewSyncFailed": {
+        "title": "Meeting link or calendar failed for {candidateName}",
+        "body": "For {job}. Harly stopped retrying. Check the interview."
       }
     },
     "onboarding": {

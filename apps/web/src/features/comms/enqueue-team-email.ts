@@ -29,6 +29,8 @@ export type TeamEmail = {
   actorId?: string | null;
   database?: CommsDatabase;
   now?: Date;
+  /** Mail sent on its own waits at least until then; a batch or digest keeps its own time. */
+  notBefore?: Date;
 };
 
 /**
@@ -69,6 +71,8 @@ export async function enqueueTeamEmail(email: TeamEmail): Promise<string | null>
     );
     return null;
   }
+  const held = hold ? quietUntil : null;
+  const sendAt = held && (!email.notBefore || held > email.notBefore) ? held : email.notBefore;
   return enqueueEmailOutbox(
     email.workspaceId,
     email.kind,
@@ -76,6 +80,6 @@ export async function enqueueTeamEmail(email: TeamEmail): Promise<string | null>
     email.dedupeKey,
     email.actorId ?? undefined,
     database,
-    hold && quietUntil ? { sendAt: quietUntil } : undefined,
+    sendAt ? { sendAt } : undefined,
   );
 }

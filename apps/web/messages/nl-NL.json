@@ -14780,7 +14780,8 @@
         "emailChanged": "E-mailadres gewijzigd via het portaal",
         "interviewMovedByCandidate": "Kandidaat heeft het gesprek verplaatst",
         "interviewCanceledByCandidate": "Kandidaat heeft het gesprek geannuleerd",
-        "interviewMovedFromTo": "Van {from} naar {to}"
+        "interviewMovedFromTo": "Van {from} naar {to}",
+        "interviewEffectsFailed": "Boeking kon niet worden afgerond"
       },
       "origin": {
         "review": "Beoordelingswachtrij",
@@ -15157,7 +15158,11 @@
         "applicationAlreadyReceived": "Melding van dubbele sollicitatie",
         "candidateFirstEntryLink": "Nieuwe inloglink",
         "teamDigest": "Teamoverzicht",
-        "applicationDraftLink": "Link naar een sollicitatieconcept"
+        "applicationDraftLink": "Link naar een sollicitatieconcept",
+        "interviewInvitation": "Uitnodiging om te boeken",
+        "interviewReminder": "Gespreksherinnering",
+        "interviewLinkReady": "Gesprekslink klaar",
+        "interviewTimesNeeded": "Nieuwe tijden nodig"
       },
       "summary": {
         "applicationFallback": "Sollicitatie",
@@ -15754,6 +15759,22 @@
       "interviewCanceledByCandidate": {
         "title": "{candidateName} heeft het gesprek geannuleerd",
         "body": "Voor {job}. De tijd is weer vrij."
+      },
+      "interviewNoTimesLeft": {
+        "title": "Geen tijden meer voor {candidateName}",
+        "body": "Voor {job}. Verruim de periode of voeg interviewers toe."
+      },
+      "interviewInvitationExpired": {
+        "title": "{candidateName} heeft niet op tijd geboekt",
+        "body": "De uitnodiging voor {job} is verlopen."
+      },
+      "interviewEffectsFailed": {
+        "title": "De boeking van {candidateName} is onvolledig",
+        "body": "Voor {job}. De bevestiging of de vergaderlink kon niet worden gemaakt. Controleer het gesprek."
+      },
+      "interviewSyncFailed": {
+        "title": "Link of agenda mislukt voor {candidateName}",
+        "body": "Voor {job}. Harly probeert het niet meer. Controleer het gesprek."
       }
     },
     "onboarding": {
