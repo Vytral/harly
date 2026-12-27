@@ -42,7 +42,18 @@ async function signedInCandidate(email: string) {
         email,
         phone: "+44 20 7946 0000",
         headline: "Product tester",
-        experienceEntries: [{ id: "x1", company: "Synthetic Co", title: "Tester" }],
+        experienceEntries: [
+          {
+            id: "x1",
+            company: "Synthetic Co",
+            title: "Tester",
+            startDate: null,
+            endDate: null,
+            current: false,
+            location: null,
+            description: null,
+          },
+        ],
       })
       .returning({ id: candidates.id });
     await db.insert(candidatePortalSessions).values({

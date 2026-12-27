@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { createElement } from "react";
 import { and, eq, asc, desc } from "drizzle-orm";
 import { z } from "zod";
-import { getLocale, getTranslations } from "@/i18n/server";
+import { getTranslations } from "@/i18n/server";
 
 import {
   applications,
@@ -51,7 +51,6 @@ const emailSchema = z.string().email().max(254).toLowerCase().trim();
 
 export type SendMagicLinkResult = { ok: true } | { ok: false; error: string };
 
-type Translate = (key: string, values?: Record<string, string | number>) => string;
 
 
 // Used as the form's progressive-enhancement action. This ensures a submit

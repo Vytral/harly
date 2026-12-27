@@ -216,7 +216,8 @@ describe.skipIf(!runPipelineIntegration)("applying from the portal (database)", 
   });
 
   it("keeps the profile as it was unless asked, and records what was sent with the application", async () => {
-    const profile = { phone: "+1 555 0101", headline: "Old headline", educationEntries: [school] };
+    const stored = { ...school, degree: null, field: null, startDate: null, endDate: null, description: null };
+    const profile = { phone: "+1 555 0101", headline: "Old headline", educationEntries: [stored] };
     const changed = {
       firstName: "Cass",
       phone: "+1 555 0199",
