@@ -170,6 +170,11 @@ outcomes (hired, rejected, withdrawn) below them.
   [Stage time limits](/product/candidates-and-pipeline#stage-time-limits-and-“no-movement”)).
   Leave it empty for the default of 14 days. The REST API and MCP accept
   `slaDays` when updating a stage.
+- Write **What the candidate reads** and set **Reply within** to tell candidates
+  what happens next and by when (see
+  [the candidate portal](/product/candidate-portal#what-happens-next-and-by-when)).
+  Leave them empty to show nothing. The REST API accepts `candidateNextStep`
+  and `candidateResponseDays` when updating a stage.
 - **Reorder** the active stages with the drag handle or the arrow buttons.
   Outcomes stay last.
 - **Archive** a stage. If it holds candidates, choose where they move. Their
