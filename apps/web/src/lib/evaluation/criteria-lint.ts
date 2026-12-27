@@ -110,8 +110,17 @@ const MATCHERS = CRITERION_WARNING_CODES.map((code) => ({
   pattern: new RegExp(`(?<![\\p{L}\\p{N}])(?:${PATTERNS[code].join("|")})(?![\\p{L}\\p{N}])`, "u"),
 }));
 
-function plain(value: string): string {
+export function plainWording(value: string): string {
   return value.normalize("NFD").replace(/\p{M}+/gu, "").replace(/’/g, "'").toLowerCase();
+}
+
+/** Every warning a piece of text earns, with the first wording that did. */
+export function wordingWarnings(value: string): Array<{ code: CriterionWarningCode; match: string }> {
+  const text = plainWording(value);
+  return MATCHERS.flatMap(({ code, pattern }) => {
+    const match = pattern.exec(text);
+    return match ? [{ code, match: match[0] }] : [];
+  });
 }
 
 export function lintCriteria(
@@ -124,12 +133,7 @@ export function lintCriteria(
   }>,
 ): CriterionWordingWarning[] {
   return criteria.flatMap((criterion) => {
-    const text = plain(
-      [criterion.label, criterion.description ?? "", ...(criterion.aliases ?? []), ...Object.values(criterion.anchors ?? {})].join("\n"),
-    );
-    return MATCHERS.flatMap(({ code, pattern }) => {
-      const match = pattern.exec(text);
-      return match ? [{ key: criterion.key, code, match: match[0] }] : [];
-    });
+    const text = [criterion.label, criterion.description ?? "", ...(criterion.aliases ?? []), ...Object.values(criterion.anchors ?? {})].join("\n");
+    return wordingWarnings(text).map((warning) => ({ key: criterion.key, ...warning }));
   });
 }

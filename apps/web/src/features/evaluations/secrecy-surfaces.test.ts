@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  * how it is covered (`secrecy.integration.test.ts` searches the real outputs).
  */
 const SRC = path.resolve(__dirname, "../..");
-const TABLES = /\b(aiEvaluations|aiEvaluationRevisions|evaluationCriteria|evaluationCriterionResults)\b/;
+const TABLES = /\b(aiEvaluations|aiEvaluationRevisions|evaluationCriteria|evaluationCriterionResults|interviewKits)\b/;
 const DB_IMPORT = /import\s*(?:type\s*)?\{[^}]*\}\s*from\s*"@harly\/db"|\{[^}]*\}\s*=\s*await import\("@harly\/db"\)/g;
 
 /** Every module that reads them, and what keeps its output safe. */
@@ -24,6 +24,8 @@ const READERS: Record<string, string> = {
   "features/evaluations/run-estimate.ts": "criterion text is only measured; returns counts",
   "features/evaluations/score-facts.ts": "scores, coverage and verdict weights only, no text",
   "features/evaluations/view.ts": "evidence view: no criteria for members without jobs:view",
+  "features/interview-kits/pin.ts": "staff only: the version a kit was written against",
+  "features/interview-kits/service.ts": "kit editor needs jobs:view; an interview's kit filters private text",
   "features/evaluations/criteria.ts": "editor: needs jobs:view or jobs:edit on the job",
   "features/evaluations/editor/data.ts": "scores only, for jobs:edit with candidates:view",
   "features/evaluations/private-text.ts": "searches assistant text for them, answers only yes or no",

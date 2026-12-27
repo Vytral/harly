@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type KeyboardEvent } from "react";
+import { useId, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { Textarea } from "@/components/ui/textarea";
@@ -15,17 +15,41 @@ import type { Assessment } from "./use-scorecard-setup";
 
 type Change = (key: string, next: Partial<Assessment>) => void;
 
+/** What an interview kit adds to the rows: its order and what to ask. */
+export type CriteriaPlan = {
+  /** Criteria this interview covers; the others follow under `otherHeading`. */
+  order: string[];
+  detail: (key: string) => ReactNode;
+  otherHeading: string;
+};
+
 /** One row per criterion: how strong the evidence was, and the evidence. */
 export function CriteriaFields({
   criteria,
   assessments,
   onChange,
+  plan,
 }: {
   criteria: ScorecardCriteria;
   assessments: Record<string, Assessment>;
   onChange: Change;
+  plan?: CriteriaPlan;
 }) {
   const t = useTranslations("features.scorecardCriteria");
+  const planned = plan
+    ? plan.order.flatMap((key) => criteria.items.filter((item) => item.key === key))
+    : criteria.items;
+  const others = plan ? criteria.items.filter((item) => !plan.order.includes(item.key)) : [];
+  const row = (criterion: ScorecardCriterion) => (
+    <Criterion
+      key={criterion.key}
+      criterion={criterion}
+      value={assessments[criterion.key] ?? { note: "" }}
+      onChange={onChange}
+      detail={plan?.detail(criterion.key)}
+      openGuidance={Boolean(plan)}
+    />
+  );
   return (
     <div className="space-y-3">
       <div>
@@ -35,14 +59,13 @@ export function CriteriaFields({
         <p className="text-xs text-muted-foreground">{t("help")}</p>
         {criteria.withheld ? <p className="mt-1 text-xs text-muted-foreground">{t("withheld")}</p> : null}
       </div>
-      {criteria.items.map((criterion) => (
-        <Criterion
-          key={criterion.key}
-          criterion={criterion}
-          value={assessments[criterion.key] ?? { note: "" }}
-          onChange={onChange}
-        />
-      ))}
+      {planned.map(row)}
+      {plan && others.length > 0 ? (
+        <>
+          <p className="pt-2 text-small font-medium text-near-ink">{plan.otherHeading}</p>
+          {others.map(row)}
+        </>
+      ) : null}
     </div>
   );
 }
@@ -51,10 +74,14 @@ function Criterion({
   criterion,
   value,
   onChange,
+  detail,
+  openGuidance,
 }: {
   criterion: ScorecardCriterion;
   value: Assessment;
   onChange: Change;
+  detail?: ReactNode;
+  openGuidance?: boolean;
 }) {
   const t = useTranslations("features.scorecardCriteria");
   const name = useId();
@@ -76,7 +103,7 @@ function Criterion({
         {criterion.label}
       </legend>
       {criterion.guidance || anchors.length > 0 ? (
-        <details className="clear-both text-xs text-muted-foreground">
+        <details open={openGuidance} className="clear-both text-xs text-muted-foreground">
           <summary className="cursor-pointer rounded outline-none focus-visible:ring-2 focus-visible:ring-near-ink">
             {t("lookFor")}
           </summary>
@@ -90,6 +117,7 @@ function Criterion({
           ))}
         </details>
       ) : null}
+      {detail ? <div className="clear-both space-y-2">{detail}</div> : null}
       <div className="clear-both flex flex-wrap gap-1.5" onKeyDown={onKeyDown}>
         {[undefined, ...SCORECARD_RATINGS].map((rating) => (
           <label
