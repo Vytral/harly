@@ -86,6 +86,7 @@ const TYPES = new Set([
   "interview_times_needed",
   "interview_invitation_expired",
   "interview_effects_failed",
+  "interview_calendar_unreadable",
   "job_published",
   "job_closed",
   "job_team_added",
@@ -101,6 +102,7 @@ const TYPES = new Set([
   "task_due",
   "task_completed",
   "workflow_alert",
+  "automation_team_notice",
 ]);
 
 const GROUPS: [RegExp, string][] = [

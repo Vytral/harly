@@ -14,6 +14,7 @@ export function timeSample(record?: "interview" | "offer" | "task") {
       candidateId: application.candidateId,
       jobId: application.jobId,
       ...(record ? { [record]: { id: `sample-${record}` } } : {}),
+      dueAt: new Date().toISOString(),
     };
   };
 }

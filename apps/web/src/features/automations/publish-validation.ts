@@ -210,9 +210,26 @@ export function validateGraphForPublish(
     });
   }
   issues.push(...validateGraphActionInputs(workflow.graph, getHandler));
+  issues.push(...validateLiteralOnlyInputs(workflow.graph));
   issues.push(...validateEraseCandidatePublishRules(workflow.graph));
   issues.push(...validateScoreRejectionRules(workflow.graph, rejectingMoveNodeIds));
   return issues;
+}
+
+/** Fields that must not be filled from the event or an earlier step. */
+function validateLiteralOnlyInputs(graph: WorkflowGraphV2): WorkflowValidationIssue[] {
+  return graph.nodes.flatMap((node) => {
+    if (node.type !== "action") return [];
+    const config = CATALOG.actions.find((action) => action.type === node.actionType)?.config ?? [];
+    return config
+      .filter((field) => field.literalOnly && node.input[field.key] && node.input[field.key]!.kind !== "literal")
+      .map((field) => ({
+        nodeId: node.id,
+        fieldPath: `input.${field.key}`,
+        message: `Type the ${field.key} as fixed text. It cannot use data from the event or an earlier step.`,
+        code: "literalRequired",
+      }));
+  });
 }
 
 /**

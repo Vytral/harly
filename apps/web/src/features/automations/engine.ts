@@ -15,6 +15,7 @@ import {
 } from "@harly/db";
 
 import { createLogger } from "@/lib/logger";
+import { storableError } from "@/lib/sanitize-error";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import {
   releaseUnstartedExternalActionReservation,
@@ -351,6 +352,8 @@ async function executeAction(
   const startedAt = new Date();
 
   const recordStep = async (result: ActionResult, status: "succeeded" | "failed") => {
+    // Also what the run keeps as its error. A raw message can quote candidate data.
+    if (result.error) result.error = storableError(new Error(result.error), "Action failed.");
     await db
       .insert(workflowRunSteps)
       .values({

@@ -37,6 +37,10 @@ function useNotice(detail: RunDetail): string | null {
     WORKFLOW_DEFINITION_UNREADABLE: "unreadableDefinition",
     // Kept in sync with `create-run.ts`, which is server-only.
     OCCURRENCE_GONE: "occurrenceGone",
+    // Kept in sync with `runtime/wait-until.ts`.
+    WAIT_DATE_INVALID: "waitDateInvalid",
+    WAIT_DATE_TOO_FAR: "waitDateTooFar",
+    MISSING_BINDING_VALUE: "missingValue",
   };
   const key = notices[detail.errorCode ?? ""];
   return key ? t(key) : null;
@@ -287,6 +291,22 @@ function Duration({ ms }: { ms: number }) {
   return <span>{t("took", { duration: text })}</span>;
 }
 
+/** Why a step that succeeded did nothing, or left some people out. */
+function outcomeText(
+  t: ReturnType<typeof useTranslations<"features.automations.runsTimeline">>,
+  outcome: NonNullable<RunStepView["outcome"]>,
+): string {
+  return [
+    outcome.skipped && t.has(`outcome.skipped.${outcome.skipped}` as never)
+      ? t(`outcome.skipped.${outcome.skipped}` as never)
+      : null,
+    outcome.noAccess ? t("outcome.noAccess", { count: outcome.noAccess }) : null,
+    outcome.withheld ? t("outcome.withheld", { count: outcome.withheld }) : null,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 function Step({
   index,
   step,
@@ -341,6 +361,7 @@ function Step({
             {retries ? <span>{tRuns("attempts", { count: retries })}</span> : null}
           </p>
 
+          {step.outcome ? <p className="text-near-ink">{outcomeText(tRuns, step.outcome)}</p> : null}
           {step.condition ? (
             <p>
               <span className="text-near-ink">

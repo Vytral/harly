@@ -27,7 +27,11 @@ export const ACTION_TYPES = [
   "http_request",
   "ai_score",
   "ai_summarize",
-  "ai_decide"
+  "ai_decide",
+  "assign_owner",
+  "notify_team",
+  "request_feedback",
+  "send_scheduling_link"
 ] as const;
 
 /** Trigger event ids, client-safe. */

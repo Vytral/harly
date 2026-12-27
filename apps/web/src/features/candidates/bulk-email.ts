@@ -15,6 +15,7 @@ import { pendingRejectionNotices } from "@/features/portal/rejection-visibility"
 import { isSampleEmailAddress } from "@/features/sample-data/constants";
 import { candidateScopeSql, jobScopeSql } from "@/features/search/scope";
 import type { WorkspaceSearchActor } from "@/features/search/scope";
+import { consentEndedWithoutActive } from "@/features/pool/consent";
 import { findBlockingSuppression } from "@/lib/email/suppression";
 
 const VARIABLE = /\{\{\s*([a-zA-Z0-9_.\-]+)\s*\}\}/g;
@@ -44,6 +45,8 @@ export type BulkSkipped = {
    * says which of the two.
    */
   suppressed: number;
+  /** Consent to be contacted expired or was withdrawn, and no application is active. */
+  consentEnded: number;
   /** A variable in the message has no value for this candidate (for example no job). */
   missingValue: number;
 };
@@ -139,7 +142,7 @@ export async function prepareBulkEmail(input: {
   // reach them before it does. Read across all their applications, in scope or not.
   const theirs = rows.length
     ? await db
-        .select({ id: applications.id, candidateId: applications.candidateId })
+        .select({ id: applications.id, candidateId: applications.candidateId, status: applications.status })
         .from(applications)
         .where(
           and(
@@ -151,14 +154,20 @@ export async function prepareBulkEmail(input: {
   const pending = await pendingRejectionNotices(input.workspaceId, theirs.map((row) => row.id));
   const notReady = new Set(theirs.flatMap((row) => (pending.has(row.id) ? [row.candidateId] : [])));
 
+  const consentEnded = await consentEndedWithoutActive(input.workspaceId, rows.map((row) => row.id), theirs);
+
   const used = new Set([...referencedVariables(input.subject), ...referencedVariables(input.body)]);
   const htmlTemplate = plainTextToHtmlTemplate(input.body);
-  const skippedIds: PreparedBulkEmail["skippedIds"] = { sample: [], suppressed: [], missingValue: [] };
+  const skippedIds: PreparedBulkEmail["skippedIds"] = { sample: [], suppressed: [], consentEnded: [], missingValue: [] };
   const recipients: BulkRecipient[] = [];
 
   for (const candidate of rows) {
     if (isSampleEmailAddress(candidate.email)) {
       skippedIds.sample.push(candidate.id);
+      continue;
+    }
+    if (consentEnded.has(candidate.id)) {
+      skippedIds.consentEnded.push(candidate.id);
       continue;
     }
     if (
@@ -200,6 +209,7 @@ export async function prepareBulkEmail(input: {
     skipped: {
       sample: skippedIds.sample.length,
       suppressed: skippedIds.suppressed.length,
+      consentEnded: skippedIds.consentEnded.length,
       missingValue: skippedIds.missingValue.length,
     },
     skippedIds,

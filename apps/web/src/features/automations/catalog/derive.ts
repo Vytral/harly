@@ -23,6 +23,7 @@ export function toDescriptor<Input>(entry: ActionDefinition<Input>): AutomationT
     integrationRequirements: entry.integrationRequirements,
     candidateVisible: entry.candidateVisible as CandidateVisible<unknown>,
     outputSchema: entry.output,
+    mergedOutput: entry.mergedOutput,
     targetPolicy: entry.targetFields.length === 0 ? "trigger" : "trigger_or_override",
   };
 }

@@ -3051,7 +3051,8 @@
       "notesHint": "Only your team sees these. They are never sent to the candidate.",
       "notifyCandidate": "Tell the candidate about changes",
       "notifyCandidateHint": "Only a new time, format, place or meeting link is sent. Other edits stay internal.",
-      "stale": "Someone else changed this interview while you were editing, so nothing was saved. The form now shows the current details; make your change again."
+      "stale": "Someone else changed this interview while you were editing, so nothing was saved. The form now shows the current details; make your change again.",
+      "feedUnchecked": "{count, plural, one {The calendar feed of # interviewer could not be read, so their time is not checked.} other {The calendar feeds of # interviewers could not be read, so their time is not checked.}}"
     },
     "duplicates": {
       "tab": "Duplicates",
@@ -4875,7 +4876,28 @@
         "recordAndResume": "Record and resume",
         "cancel": "Cancel",
         "unreadableDefinition": "This version of Harly cannot read the published automation, so it did not run. Publish it again, or upgrade Harly.",
-        "occurrenceGone": "Not run: what this was started for is no longer so, for example the application left the stage or the interview moved."
+        "occurrenceGone": "Not run: what this was started for is no longer so, for example the application left the stage or the interview moved.",
+        "waitDateInvalid": "The date to wait for is not a valid date.",
+        "waitDateTooFar": "The date is more than 180 days away, too long to wait.",
+        "missingValue": "The event had no value for a field this step uses.",
+        "outcome": {
+          "skipped": {
+            "candidate_unavailable": "Skipped: the candidate was deleted or anonymised.",
+            "candidate_merged": "Skipped: the candidate was merged into another profile.",
+            "application_closed": "Skipped: the application is no longer active.",
+            "already_owned": "Nothing changed: the application already has an owner.",
+            "no_eligible_member": "Nobody assigned: no active member in the group can see this job.",
+            "no_eligible_reviewer": "Nobody asked: no reviewer in the group may give feedback on this job.",
+            "no_interview": "Nobody asked: the application has no interview.",
+            "already_requested": "Nothing new: feedback was already requested.",
+            "no_recipient": "Nobody notified: the group has no active members.",
+            "no_access": "Nobody notified: none of them can open this record.",
+            "private_text": "Nobody notified: the text repeats private scoring criteria or quotes offer terms these people may not see.",
+            "already_invited": "Nothing sent: an invitation of this type is already open."
+          },
+          "noAccess": "{count, plural, one {# person could not open the record and was left out.} other {# people could not open the record and were left out.}}",
+          "withheld": "{count, plural, one {# person did not get it: the text has private criteria or offer terms they may not see.} other {# people did not get it: the text has private criteria or offer terms they may not see.}}"
+        }
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -5287,7 +5309,8 @@
           "recipientsHelp": "Leave empty to sign as the candidate. Add up to ten recipients for ordered signing. The next signer is invited only after the previous one completes.",
           "secretRefsHelp": "Reference secret names, never paste the secret itself.",
           "toggleYes": "Yes",
-          "toggleNo": "No"
+          "toggleNo": "No",
+          "fixedTextOnly": "Fixed text: it cannot include data about the candidate."
         },
         "delay": {
           "waitUntil": "Wait until",
@@ -5296,7 +5319,8 @@
           "hours": "Hours",
           "localTime": "Local time",
           "timeZone": "Time zone",
-          "workspaceZone": "Workspace zone unless set"
+          "workspaceZone": "Workspace zone unless set",
+          "untilDate": "A date from the event"
         },
         "approval": {
           "whoCanApprove": "Who can approve",
@@ -5322,6 +5346,42 @@
           "resourceHelp": "Choose package for portal uploads, or document for a signature step. Harly reconciles both after a restart.",
           "resource": "Resource",
           "deadlineHours": "Deadline (hours)"
+        },
+        "until": {
+          "date": "Date to wait for",
+          "chooseDate": "Choose a date",
+          "dates": {
+            "interviewStart": "Interview start time",
+            "offerExpiry": "Offer expiry",
+            "offerStart": "Offer start date",
+            "taskDue": "Task due date",
+            "triggerMoment": "When the time trigger was due"
+          },
+          "fixed": "A fixed date and time",
+          "otherField": "Another field of the event",
+          "fieldPath": "Field path, for example application.startsAt",
+          "offset": "Shift from that date",
+          "amount": "Amount",
+          "unit": "Unit",
+          "direction": "Before or after",
+          "hours": "Hours",
+          "days": "Days",
+          "before": "Before",
+          "after": "After",
+          "timeZone": "Time zone",
+          "helpZone": "The time zone applies only to dates without a time or zone: a day alone starts at 00:00 there.",
+          "helpDaylight": "The shift counts exact hours. Across a daylight saving change, “1 day before” lands an hour earlier or later on the clock.",
+          "helpMoved": "The date is read from what started the run. If an interview or a deadline moves later, this wait does not move with it.",
+          "helpLimits": "A date already past continues at once. A wait more than 180 days away ends the run with an error."
+        },
+        "team": {
+          "addMember": "Add a member",
+          "removeMember": "Remove {name}",
+          "unknownMember": "Member",
+          "chooseInterviewType": "Choose an interview type",
+          "archivedInterviewType": "Archived interview type",
+          "noInterviewTypes": "There are no interview types yet. Create one when inviting a candidate to book, then pick it here.",
+          "schedulingHelp": "Only active applications are invited. An open invitation of the same type is not sent again."
         }
       },
       "WorkflowNode": {
@@ -5690,6 +5750,7 @@
         "sendToCount": "{count, plural, =0 {Send} one {Send to #} other {Send to #}}",
         "skippedSample": "{count} sample candidates skipped.",
         "skippedSuppressed": "{count} skipped because they cannot be emailed right now.",
+        "skippedConsentEnded": "{count} skipped because their consent to be contacted expired or was withdrawn, and they have no active application.",
         "skippedMissingValue": "{count} skipped because a variable has no value for them."
       },
       "CandidateActionBar": {
@@ -6023,7 +6084,8 @@
         "sectionWhen": "When",
         "sectionPeople": "Interviewers",
         "sectionWhere": "Where",
-        "sectionMessages": "Messages"
+        "sectionMessages": "Messages",
+        "feedUnchecked": "{count, plural, one {The calendar feed of # interviewer could not be read, so their time is not checked.} other {The calendar feeds of # interviewers could not be read, so their time is not checked.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -12081,7 +12143,6 @@
         "previewHint": "For a {minutes}-minute interview, at least 24 hours ahead, in the next 14 days. Times in {zone}.",
         "previewStale": "Save to update this list.",
         "previewEmpty": "No bookable time in the next 14 days.",
-        "calendarNotConnected": "No calendar is checked. Harly uses these hours and the interviews recorded in Harly.",
         "existingUnchanged": "Interviews already scheduled stay as they are.",
         "reload": "Load the latest version",
         "saved": "Availability saved.",
@@ -12111,6 +12172,11 @@
           "builtIn": "Using the built-in default: Monday to Friday, 9 to 5.",
           "reset": "Restore Monday to Friday, 9 to 5",
           "noHours": "Choose at least one day."
+        },
+        "calendar": {
+          "not_connected": "No calendar is checked. Harly uses these hours and the interviews recorded in Harly.",
+          "feed": "Times that are busy in the connected calendar feed are not offered.",
+          "feed_unreadable": "The connected calendar feed could not be read, so it counts as not checked."
         }
       },
       "public": {
@@ -12345,6 +12411,44 @@
         "jobLabel": "Default interview type for this job",
         "noDefault": "None",
         "defaultFailed": "The default could not be saved. Try again."
+      },
+      "calendarFeed": {
+        "title": "Calendar feed",
+        "description": "Paste your calendar's private ICS address so Harly can see when you are busy. Harly only reads and keeps start and end times, never titles, people or places.",
+        "connected": "A calendar feed is connected.",
+        "lastRead": "Last read: {when}.",
+        "neverRead": "Not read yet.",
+        "problem": "The last check failed: {reason}",
+        "notChecked": "Until the feed can be read, your times count as not checked, not as free: after six hours candidates are no longer offered times with you, unless an interview type allows it.",
+        "urlLabel": "Private ICS address",
+        "replaceLabel": "New address",
+        "urlHint": "It starts with https or webcal. Anyone who has it can read your calendar, so Harly stores it encrypted and never shows it again.",
+        "add": "Add feed",
+        "replace": "Replace address",
+        "test": "Test address",
+        "check": "Read now",
+        "remove": "Remove feed",
+        "confirmRemove": "Remove it? Select again",
+        "working": "Reading the calendar…",
+        "found": "{count, plural, =0 {The calendar was read. No busy times in the next 2 weeks.} one {# busy time in the next 2 weeks.} other {# busy times in the next 2 weeks.}}",
+        "saved": "Feed saved.",
+        "removed": "Feed removed.",
+        "unsupported": "Calendar feeds are not available on this deployment.",
+        "errors": {
+          "invalid_url": "that is not a private calendar address (https or webcal, without a user name).",
+          "blocked_address": "the address points to a private or blocked network.",
+          "unreachable": "the server did not answer.",
+          "rejected": "the server refused the request. The address may have changed.",
+          "too_large": "the calendar is larger than 5 MB.",
+          "not_calendar": "the address does not return a calendar.",
+          "malformed": "the calendar file is damaged or incomplete.",
+          "unsupported": "the calendar uses a repeat rule or time zone Harly cannot read.",
+          "too_complex": "the calendar has too many events or repeats to read.",
+          "forbidden": "you cannot change this.",
+          "rate_limited": "too many tries. Wait a minute.",
+          "not_found": "there is no feed to read.",
+          "failed": "something went wrong. Try again."
+        }
       }
     },
     "candidateFilters": {
@@ -14932,6 +15036,68 @@
           "aiDecide": {
             "label": "AI: decide",
             "blurb": "Not available. Hiring decisions require an explicit human decision."
+          },
+          "assignOwner": {
+            "label": "Assign application owner",
+            "blurb": "Give the application an owner, in turns or by workload.",
+            "fields": {
+              "strategy": "How to choose",
+              "pool": "Choose among",
+              "members": "Members, in turn order",
+              "onlyIfUnowned": "Only if it has no owner"
+            },
+            "options": {
+              "strategy": {
+                "rotation": "Take turns",
+                "least_loaded": "Fewest active applications"
+              },
+              "pool": {
+                "job_team": "The job’s hiring team",
+                "members": "Named members"
+              }
+            }
+          },
+          "requestFeedback": {
+            "label": "Request feedback",
+            "blurb": "Ask reviewers for their feedback, with a due date.",
+            "fields": {
+              "reviewers": "Who to ask",
+              "members": "Reviewers",
+              "dueInDays": "Days to answer",
+              "note": "Note to reviewers"
+            },
+            "options": {
+              "reviewers": {
+                "job_team": "The job’s hiring team",
+                "interview_panel": "The interview panel",
+                "members": "Named reviewers"
+              }
+            },
+            "placeholders": {
+              "note": "What should they look at?"
+            }
+          },
+          "notifyTeam": {
+            "label": "Notify the team",
+            "blurb": "Send a notice to the owner, the hiring team or named members.",
+            "fields": {
+              "toOwner": "Application owner",
+              "toJobTeam": "The job’s hiring team",
+              "members": "Named members",
+              "title": "Title",
+              "body": "Message"
+            },
+            "placeholders": {
+              "title": "Ready for a decision",
+              "body": "What should the team do next?"
+            }
+          },
+          "sendSchedulingLink": {
+            "label": "Send scheduling link",
+            "blurb": "Invite the candidate to book an interview time.",
+            "fields": {
+              "templateId": "Interview type"
+            }
           }
         },
         "fields": {
@@ -15083,7 +15249,12 @@
           "waitForEvent": "Wait for event",
           "stopAutomation": "Stop automation",
           "completeAutomation": "Complete automation",
-          "triggerWhen": "When {sentence}"
+          "triggerWhen": "When {sentence}",
+          "waitUntilDate": "Wait until a date",
+          "waitUntilDaysBefore": "{count, plural, one {Until # day before a date} other {Until # days before a date}}",
+          "waitUntilDaysAfter": "{count, plural, one {Until # day after a date} other {Until # days after a date}}",
+          "waitUntilHoursBefore": "{count, plural, one {Until # hour before a date} other {Until # hours before a date}}",
+          "waitUntilHoursAfter": "{count, plural, one {Until # hour after a date} other {Until # hours after a date}}"
         }
       },
       "bindings": {
@@ -15120,7 +15291,10 @@
           "meetingLink": "Meeting link",
           "canceledInterviewId": "Canceled interview ID",
           "offerId": "Offer ID",
-          "sentOfferId": "Sent offer ID"
+          "sentOfferId": "Sent offer ID",
+          "ownerId": "Owner ID",
+          "requested": "Reviewers asked",
+          "invitationId": "Invitation ID"
         },
         "outputLabel": "{step} · {output}",
         "onAnotherBranch": "This step is on another branch, so it may not have run.",
@@ -15146,7 +15320,9 @@
         "fillIn": "Fill in {field}.",
         "automation": "Automation",
         "timeThresholdRequired": "Choose how long before or after the date this starts.",
-        "runAgainInvalid": "Choose how often this can run again."
+        "runAgainInvalid": "Choose how often this can run again.",
+        "chooseMembers": "Choose at least one member, or pick another group of people.",
+        "chooseRecipients": "Choose who to notify: the owner, the hiring team or named members."
       },
       "graphDiff": {
         "onlyOnYourCopy": "Your copy has “{title}”; the server copy does not.",
@@ -15285,7 +15461,10 @@
         "conditionFieldReplaced": "The condition field {field} does not exist. Use {replacement}.",
         "conditionFieldUnknown": "The condition field {field} does not exist. Remove the condition.",
         "conditionValueMissing": "Choose a value for the condition on {field}.",
-        "conditionOperatorUnsupported": "{field} cannot be compared that way. Choose another operator."
+        "conditionOperatorUnsupported": "{field} cannot be compared that way. Choose another operator.",
+        "untilRequired": "Choose the date this step waits for.",
+        "untilInvalid": "Enter the date as YYYY-MM-DD or a full date and time.",
+        "literalRequired": "This field takes fixed text only. Remove the data from the event or an earlier step."
       },
       "lifecycle": {
         "stages": {
@@ -16542,6 +16721,14 @@
       "webhookPaused": {
         "title": "Webhook paused",
         "body": "Deliveries to {host} kept failing, so Harly paused the endpoint. New events are waiting."
+      },
+      "feedbackRequestedByAutomation": {
+        "title": "Your feedback is requested on {candidateName}",
+        "body": "{job}"
+      },
+      "calendarFeedUnreadable": {
+        "title": "Harly cannot read your calendar feed",
+        "body": "Your times count as not checked until it can. Open your account to test the address."
       },
       "integrationNeedsReconnect": {
         "title": "{integration, select, email {Email sending} mailbox {Mailbox} ai {AI provider} captcha {Bot protection} other {{name}}} needs reconnecting",

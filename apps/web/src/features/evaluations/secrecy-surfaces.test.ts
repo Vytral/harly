@@ -74,6 +74,8 @@ const REACHABLE = new Set([
   // The REST criteria routes, for secret keys with access to the job.
   "features/evaluations/criteria.ts",
   "features/evaluations/published-criteria.ts",
+  // Automation team notices ask it whether a text repeats a private criterion: yes or no, to staff.
+  "features/evaluations/private-text.ts",
 ]);
 
 function walk(target: string): string[] {
