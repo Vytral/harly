@@ -3272,6 +3272,34 @@
       "emailSetup": "Configuração de e-mail",
       "replyRouting": "Roteamento de respostas",
       "jobCriteria": "Critérios de avaliação"
+    },
+    "candidateLinks": {
+      "page": {
+        "metadataTitle": "Seu link",
+        "invalidTitle": "Este link não é mais válido",
+        "invalidBody": "Entre no portal do candidato para ver suas candidaturas.",
+        "busyTitle": "Muitas tentativas",
+        "busyBody": "Aguarde alguns minutos e abra o link novamente.",
+        "sentTitle": "Verifique seu e-mail",
+        "sentBody": "Se este link puder ser substituído, um novo está a caminho do endereço que recebeu o primeiro. Pode levar alguns minutos.",
+        "doneTitle": "Já está feito",
+        "doneBody": "Você está conectado.",
+        "signIn": "Entrar",
+        "open": "Ir para suas candidaturas",
+        "switchAccount": "Você está conectado como {email}. Se continuar, sairá dessa conta."
+      },
+      "firstEntry": {
+        "validTitle": "Ver sua candidatura",
+        "validBody": "Continue para entrar no portal do candidato da {company} como {email}.",
+        "validNote": "Este link funciona uma única vez. Se você não reconhece o endereço, feche esta página.",
+        "submit": "Continuar",
+        "usedTitle": "Este link já foi usado",
+        "usedBody": "Cada link faz o login uma vez. Você pode pedir outro para o mesmo endereço de e-mail.",
+        "expiredTitle": "Este link expirou",
+        "expiredBody": "Os links funcionam por 7 dias. Você pode pedir outro para o mesmo endereço de e-mail.",
+        "renew": "Enviar um novo link",
+        "signInInstead": "Entrar de outra forma"
+      }
     }
   },
   "ui": {

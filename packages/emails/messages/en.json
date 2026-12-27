@@ -236,5 +236,19 @@
       "heading": "Your feedback is due",
       "body": "Hi {name}, please share how the <strong>{type}</strong> with <strong>{candidate}</strong> for <strong>{job}</strong> went. The team is waiting on it."
     }
+  },
+  "candidateNotice": {
+    "button": "See your application",
+    "signsIn": "This button signs you in once and works for 7 days. Do not forward this email.",
+    "alreadyReceived": {
+      "subject": "We already have your application for {job}",
+      "heading": "We already have your application",
+      "body": "Someone, probably you, applied again for {job} at {company}. Your first application is there, and no second one was created. If it was not you, you can ignore this email."
+    },
+    "newLink": {
+      "subject": "Your new sign-in link for {company}",
+      "heading": "Here is your new link",
+      "body": "You asked for a new link to see your application at {company}. If you did not ask, you can ignore this email."
+    }
   }
 }

@@ -236,5 +236,19 @@
       "heading": "Tu feedback está pendiente",
       "body": "Hola, {name}: cuéntanos cómo fue la <strong>{type}</strong> con <strong>{candidate}</strong> para <strong>{job}</strong>. El equipo está esperando tu feedback."
     }
+  },
+  "candidateNotice": {
+    "button": "Ver tu candidatura",
+    "signsIn": "Este botón inicia tu sesión una sola vez y funciona durante 7 días. No reenvíes este correo.",
+    "alreadyReceived": {
+      "subject": "Ya tenemos tu candidatura para {job}",
+      "heading": "Ya tenemos tu candidatura",
+      "body": "Alguien, probablemente tú, ha vuelto a presentarse al puesto {job} en {company}. Tu primera candidatura está registrada y no se ha creado otra. Si no has sido tú, puedes ignorar este correo."
+    },
+    "newLink": {
+      "subject": "Tu nuevo enlace de acceso para {company}",
+      "heading": "Aquí tienes tu nuevo enlace",
+      "body": "Has pedido un enlace nuevo para ver tu candidatura en {company}. Si no lo has pedido, puedes ignorar este correo."
+    }
   }
 }

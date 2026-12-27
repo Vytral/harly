@@ -3272,6 +3272,34 @@
       "emailSetup": "Configuración de correo",
       "replyRouting": "Enrutamiento de respuestas",
       "jobCriteria": "Criterios de puntuación"
+    },
+    "candidateLinks": {
+      "page": {
+        "metadataTitle": "Tu enlace",
+        "invalidTitle": "Este enlace ya no es válido",
+        "invalidBody": "Entra en el portal del candidato para ver tus candidaturas.",
+        "busyTitle": "Demasiados intentos",
+        "busyBody": "Espera unos minutos y vuelve a abrir el enlace.",
+        "sentTitle": "Revisa tu correo",
+        "sentBody": "Si este enlace se puede sustituir, uno nuevo va de camino a la dirección a la que se envió el primero. Puede tardar unos minutos.",
+        "doneTitle": "Ya está hecho",
+        "doneBody": "Tienes la sesión iniciada.",
+        "signIn": "Iniciar sesión",
+        "open": "Ir a tus candidaturas",
+        "switchAccount": "Tienes la sesión iniciada como {email}. Si continúas, saldrás de esa cuenta."
+      },
+      "firstEntry": {
+        "validTitle": "Ver tu candidatura",
+        "validBody": "Continúa para entrar en el portal del candidato de {company} como {email}.",
+        "validNote": "Este enlace funciona una sola vez. Si no reconoces la dirección, cierra esta página.",
+        "submit": "Continuar",
+        "usedTitle": "Este enlace ya se ha usado",
+        "usedBody": "Cada enlace inicia sesión una sola vez. Puedes pedir otro a la misma dirección de correo.",
+        "expiredTitle": "Este enlace ha caducado",
+        "expiredBody": "Los enlaces funcionan durante 7 días. Puedes pedir otro a la misma dirección de correo.",
+        "renew": "Enviarme un enlace nuevo",
+        "signInInstead": "Entrar de otra forma"
+      }
     }
   },
   "ui": {

@@ -3272,6 +3272,34 @@
       "emailSetup": "E-mailinstellingen",
       "replyRouting": "Antwoordroutering",
       "jobCriteria": "Beoordelingscriteria"
+    },
+    "candidateLinks": {
+      "page": {
+        "metadataTitle": "Je link",
+        "invalidTitle": "Deze link is niet meer geldig",
+        "invalidBody": "Log in op het kandidatenportaal om je sollicitaties te zien.",
+        "busyTitle": "Te veel pogingen",
+        "busyBody": "Wacht een paar minuten en open de link opnieuw.",
+        "sentTitle": "Kijk in je e-mail",
+        "sentBody": "Als deze link vervangen kan worden, is er een nieuwe onderweg naar het adres waar de eerste heen ging. Dat kan een paar minuten duren.",
+        "doneTitle": "Al gebeurd",
+        "doneBody": "Je bent ingelogd.",
+        "signIn": "Inloggen",
+        "open": "Naar je sollicitaties",
+        "switchAccount": "Je bent ingelogd als {email}. Als je doorgaat, word je bij dat account uitgelogd."
+      },
+      "firstEntry": {
+        "validTitle": "Je sollicitatie bekijken",
+        "validBody": "Ga door om als {email} in te loggen op het kandidatenportaal van {company}.",
+        "validNote": "Deze link werkt één keer. Herken je het adres niet, sluit dan deze pagina.",
+        "submit": "Doorgaan",
+        "usedTitle": "Deze link is al gebruikt",
+        "usedBody": "Met elke link log je één keer in. Je kunt op hetzelfde e-mailadres een nieuwe aanvragen.",
+        "expiredTitle": "Deze link is verlopen",
+        "expiredBody": "Links werken 7 dagen. Je kunt op hetzelfde e-mailadres een nieuwe aanvragen.",
+        "renew": "Stuur me een nieuwe link",
+        "signInInstead": "Op een andere manier inloggen"
+      }
     }
   },
   "ui": {

@@ -1,3 +1,4 @@
+import { candidateLinkSurfaces } from "./candidate-links";
 import { applyAgainSurfaces, portalActionSurfaces } from "./portal-actions";
 import { portalMessageSurfaces } from "./portal-messages";
 import { portalPageSurfaces } from "./portal-pages";
@@ -11,5 +12,6 @@ export const surfaces = [
   ...portalRouteSurfaces,
   ...portalMessageSurfaces,
   ...portalActionSurfaces,
+  ...candidateLinkSurfaces,
   ...applyAgainSurfaces,
 ];
