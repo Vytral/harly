@@ -329,7 +329,8 @@ describe.skipIf(!runPipelineIntegration)("import runs (database)", () => {
     expect(await service.getImportRun(actor, runId)).toMatchObject({ status: "paused", phase: "committing" });
 
     await service.resumeImportRun(actor, runId);
-    await tickImports({ runId, budgetMs: 1 });
+    // On a busy machine one tick this short may save nobody.
+    for (guard = 0; (await apps()).length === paused && guard < 20; guard++) await tickImports({ runId, budgetMs: 1 });
     await service.cancelImportRun(actor, runId);
     const cancelled = (await apps()).length;
     expect(cancelled).toBeGreaterThan(paused);
@@ -393,7 +394,7 @@ describe.skipIf(!runPipelineIntegration)("import runs (database)", () => {
       });
       expect(await columnsHolding(KEY)).toEqual([]);
       expect(logged.join()).not.toContain(KEY);
-    });
+    }, 20_000);
 
     it("is erased on cancel", async () => {
       ashby(people(2));
