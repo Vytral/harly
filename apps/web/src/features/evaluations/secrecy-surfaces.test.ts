@@ -24,6 +24,7 @@ const READERS: Record<string, string> = {
   "features/evaluations/run-estimate.ts": "criterion text is only measured; returns counts",
   "features/evaluations/score-facts.ts": "scores, coverage and verdict weights only, no text",
   "features/evaluations/view.ts": "evidence view: no criteria for members without jobs:view",
+  "features/jobs/duplicate.ts": "copies kits to a new job unchanged, for jobs:create with access to the original",
   "features/interview-kits/pin.ts": "staff only: the version a kit was written against",
   "features/interview-kits/service.ts": "kit editor needs jobs:view; an interview's kit filters private text",
   "features/evaluations/criteria.ts": "editor: needs jobs:view or jobs:edit on the job",

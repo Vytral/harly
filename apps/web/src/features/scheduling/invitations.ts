@@ -11,6 +11,7 @@ import {
   interviews,
   interviewTemplates,
   jobs,
+  member,
   organization,
   user,
   type InterviewInvitation,
@@ -29,6 +30,7 @@ import {
 
 import { authorizeScheduling, checkedRules, SchedulingError, type SchedulingContext } from "./access";
 import { invitationEventPayload } from "./events";
+import { holdOfferedSlots, releaseHolds, SlotTakenError } from "./holds";
 import { queueInvitationEmail } from "./invitation-email";
 import type { InvitationStaffState, InvitationView, SlotPreview } from "./invitation-shared";
 import { isOffered, panelOf, slotInputFor } from "./listing";
@@ -63,6 +65,7 @@ async function applicationFor(actor: ActorAccess, applicationId: string) {
           lastName: candidates.lastName,
           email: candidates.email,
           anonymizedAt: candidates.anonymizedAt,
+          timeZone: candidates.timezone,
         })
         .from(applications)
         .innerJoin(candidates, and(eq(candidates.id, applications.candidateId), isNull(candidates.deletedAt)))
@@ -116,6 +119,16 @@ function checkedOffer(offered: TimeSlot[] | null | undefined, rules: BookingRule
   });
 }
 
+/** A transaction that may refuse because a time to hold was taken meanwhile. */
+async function holding<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
+  try {
+    return await db.transaction(work);
+  } catch (error) {
+    if (error instanceof SlotTakenError) throw new SchedulingError("slot_taken");
+    throw error;
+  }
+}
+
 /** One writer at a time for an application's invitations. */
 export async function lockApplication(tx: Tx, applicationId: string) {
   const key = `interview-invitation:${applicationId}`;
@@ -129,7 +142,7 @@ const sameTemplate = (templateId: string | null) =>
 
 async function openFor(tx: Tx, applicationId: string, templateId: string | null) {
   // A lapsed link must not block a new one (and the unique index would).
-  await tx
+  const lapsed = await tx
     .update(interviewInvitations)
     .set({ status: "expired" })
     .where(
@@ -138,7 +151,9 @@ async function openFor(tx: Tx, applicationId: string, templateId: string | null)
         eq(interviewInvitations.status, "open"),
         lte(interviewInvitations.expiresAt, new Date()),
       ),
-    );
+    )
+    .returning({ id: interviewInvitations.id, workspaceId: interviewInvitations.workspaceId });
+  for (const row of lapsed) await releaseHolds(tx, row.workspaceId, row.id);
   const [open] = await tx
     .select()
     .from(interviewInvitations)
@@ -203,13 +218,29 @@ async function views(actor: ActorAccess, rows: InterviewInvitation[]): Promise<I
       .map((row) => row.applicationId),
   );
   const now = new Date();
+  const holding = new Set(
+    (
+      await db
+        .selectDistinct({ id: interviewHolds.invitationId })
+        .from(interviewHolds)
+        .where(
+          and(
+            eq(interviewHolds.workspaceId, actor.workspaceId),
+            inArray(interviewHolds.invitationId, rows.map((row) => row.id)),
+          ),
+        )
+    ).map((row) => row.id),
+  );
+  const gone = await unavailablePeople(actor.workspaceId, rows);
   return rows.flatMap((row) => {
     const found = byId.get(row.id);
     const rules = bookingRulesSchema.safeParse(row.rules);
     if (!found || !rules.success) return [];
     let state: InvitationStaffState;
     if (row.status === "booked") state = row.closeReason === "manual" ? "canceled" : "booked";
-    else if (row.status === "revoked") state = "revoked";
+    else if (row.status === "revoked") {
+      state = row.closeReason === "booked_manually" ? "booked_by_team" : "revoked";
+    }
     else if (held.has(row.applicationId)) state = "on_hold";
     else if (found.applicationStatus !== "active" || found.jobStatus === "closed") state = "closed";
     else if (row.status === "expired" || row.expiresAt <= now) state = "expired";
@@ -233,10 +264,30 @@ async function views(actor: ActorAccess, rows: InterviewInvitation[]): Promise<I
             ? (found.startsAt?.toISOString() ?? null)
             : null,
         note: row.candidateNote,
+        offeredSlots: row.offeredSlots?.map((slot) => slot.start) ?? null,
+        holdsTimes: live && holding.has(row.id),
+        unavailablePeople: live && state !== "booked" ? (gone.get(row.id) ?? []) : [],
         bookingUrl: live ? invitationUrl(row.id, row.tokenVersion) : null,
       },
     ];
   });
+}
+
+/** Per invitation, the names of its interviewers who are no longer active members. */
+async function unavailablePeople(workspaceId: string, rows: InterviewInvitation[]) {
+  const panels = rows.map((row) => {
+    const rules = bookingRulesSchema.safeParse(row.rules);
+    return [row.id, rules.success ? panelOf(rules.data) : []] as const;
+  });
+  const everyone = [...new Set(panels.flatMap(([, ids]) => ids))];
+  if (everyone.length === 0) return new Map<string, string[]>();
+  const found = await db
+    .select({ id: user.id, name: user.name, status: member.status })
+    .from(user)
+    .leftJoin(member, and(eq(member.userId, user.id), eq(member.organizationId, workspaceId)))
+    .where(inArray(user.id, everyone));
+  const away = new Map(found.filter((row) => row.status !== "active").map((row) => [row.id, row.name]));
+  return new Map(panels.map(([id, ids]) => [id, ids.flatMap((userId) => away.get(userId) ?? [])]));
 }
 
 async function viewOf(actor: ActorAccess, invitationId: string): Promise<InvitationView> {
@@ -279,6 +330,8 @@ export type CreateInvitationInput = {
   /** Full booking rules; with a template and none given, its rules. */
   rules?: unknown;
   offeredSlots?: TimeSlot[] | null;
+  /** Reserve the offered times until the invitation is booked, changed, revoked or expires. */
+  holdSlots?: boolean;
   /** Default true. False: the team copies the link. */
   sendEmail?: boolean;
   /**
@@ -342,7 +395,7 @@ export async function createInvitation(
   const rules = await checkedRules(ctx.workspaceId, source);
   const offeredSlots = checkedOffer(input.offeredSlots, rules);
 
-  const { row, event } = await db.transaction(async (tx) => {
+  const { row, event } = await holding(async (tx) => {
     await lockApplication(tx, application.id);
     const open = await openFor(tx, application.id, templateId);
     if (open) return { row: open, event: null };
@@ -361,6 +414,7 @@ export async function createInvitation(
         createdById: ctx.actorUserId,
       })
       .returning();
+    if (input.holdSlots && offeredSlots) await holdOfferedSlots(tx, row!, rules, offeredSlots);
     return { row: row!, event: await announce(tx, "interview_invitation.created", row!, ctx.actorUserId) };
   });
 
@@ -380,7 +434,7 @@ export async function createInvitation(
 export async function updateInvitation(
   ctx: SchedulingContext,
   invitationId: string,
-  input: { rules: unknown; offeredSlots?: TimeSlot[] | null; sendEmail?: boolean },
+  input: { rules: unknown; offeredSlots?: TimeSlot[] | null; holdSlots?: boolean; sendEmail?: boolean },
 ): Promise<{ invitation: InvitationView; emailSent: boolean | null }> {
   const actor = await authorizeScheduling(ctx);
   const current = await invitationFor(actor, invitationId);
@@ -388,7 +442,7 @@ export async function updateInvitation(
   const rules = await checkedRules(ctx.workspaceId, input.rules);
   const offeredSlots = checkedOffer(input.offeredSlots, rules);
 
-  const row = await db.transaction(async (tx) => {
+  const row = await holding(async (tx) => {
     await lockApplication(tx, current.applicationId);
     const [locked] = await tx
       .select()
@@ -400,7 +454,7 @@ export async function updateInvitation(
     }
     const other = await openFor(tx, current.applicationId, locked.templateId);
     if (other && other.id !== locked.id) throw new SchedulingError("already_open");
-    await tx.delete(interviewHolds).where(eq(interviewHolds.invitationId, locked.id));
+    await releaseHolds(tx, locked.workspaceId, locked.id);
     const [updated] = await tx
       .update(interviewInvitations)
       .set({
@@ -417,6 +471,7 @@ export async function updateInvitation(
       })
       .where(eq(interviewInvitations.id, locked.id))
       .returning();
+    if (input.holdSlots && offeredSlots) await holdOfferedSlots(tx, updated!, rules, offeredSlots);
     return updated!;
   });
 
@@ -466,7 +521,7 @@ export async function revokeInvitation(
       )
       .returning();
     if (!revoked) return null;
-    await tx.delete(interviewHolds).where(eq(interviewHolds.invitationId, revoked.id));
+    await releaseHolds(tx, revoked.workspaceId, revoked.id);
     return announce(tx, "interview_invitation.revoked", revoked, ctx.actorUserId);
   });
   if (event) {
@@ -504,7 +559,14 @@ export async function listInvitations(
 /** What the candidate would be offered now, and for the recruiter why not. */
 export async function previewSlots(
   ctx: SchedulingContext,
-  input: { applicationId: string; rules: unknown; offeredSlots?: TimeSlot[] | null; invitationId?: string },
+  input: {
+    applicationId: string;
+    rules: unknown;
+    offeredSlots?: TimeSlot[] | null;
+    invitationId?: string;
+    /** Every time of the window, not only the first ones. */
+    all?: boolean;
+  },
 ): Promise<SlotPreview> {
   const actor = await authorizeScheduling(ctx);
   const application = await applicationFor(actor, input.applicationId);
@@ -530,11 +592,13 @@ export async function previewSlots(
   );
   return {
     count: slots.length,
-    slots: slots.slice(0, PREVIEW_SLOTS).map((slot) => slot.startsAt.toISOString()),
+    slots: slots.slice(0, input.all ? slots.length : PREVIEW_SLOTS).map((slot) => slot.startsAt.toISOString()),
+    candidateTimeZone: application.timeZone,
     reason: slots.length > 0 ? null : explanation.reason,
     people: explanation.people.map((person) => ({
       userId: person.userId,
       name: names.get(person.userId) ?? "",
+      timeZone: slotInput.people.get(person.userId)?.timeZone ?? null,
       reason: person.reason,
       calendar: person.calendar,
       usingDefaultHours: !["own", "profile"].includes(sources.get(person.userId)?.hours ?? ""),

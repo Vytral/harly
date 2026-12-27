@@ -2,6 +2,7 @@ import "server-only";
 
 import { and, asc, count, eq, isNull, max, or, sql } from "drizzle-orm";
 
+import { isWorkspaceTemplate } from "@/features/scheduling/defaults";
 import { ApiError } from "@harly/api";
 import {
   activeStages,
@@ -548,6 +549,12 @@ export async function updateStage(
       { ...stage, name: nextName, kind: nextKind, archivedAt: null },
     ]);
 
+    if (
+      patch.interviewTemplateId &&
+      !(await isWorkspaceTemplate(tx, input.workspaceId, patch.interviewTemplateId))
+    ) {
+      throw ApiError.badRequest("Interview type not found.");
+    }
     const settings = stageSettingWrites(patch, stage);
     if (settings.conflict) {
       throw ApiError.conflict("The stage email rule changed while you were editing. Review it and try again.");

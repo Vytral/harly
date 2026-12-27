@@ -12,7 +12,6 @@ const mocks = vi.hoisted(() => ({
 vi.mock("drizzle-orm", () => ({
   and: vi.fn(),
   eq: vi.fn(),
-  inArray: vi.fn(),
   isNull: vi.fn(),
   sql: vi.fn(),
 }));
@@ -50,12 +49,10 @@ vi.mock("next-intl/server", async () => (await import("@/test-support/intl-serve
 
 import {
   addToPoolAction,
-  bulkRemoveFromPoolAction,
   removeFromPoolAction,
 } from "./actions";
 
 const CANDIDATE = "11111111-1111-4111-8111-111111111111";
-const OTHER = "22222222-2222-4222-8222-222222222222";
 const JOB = "33333333-3333-4333-8333-333333333333";
 
 describe("talent pool role scope", () => {
@@ -103,31 +100,6 @@ describe("talent pool role scope", () => {
     const notInPool = await removeFromPoolAction({ candidateId: CANDIDATE });
 
     expect(outOfScope).toEqual(notInPool);
-    expect(mocks.update).not.toHaveBeenCalled();
-  });
-
-  it("bulk remove: only removes entries of candidates the caller can reach", async () => {
-    mocks.requireCandidatePermission.mockImplementation(
-      async (_permission: string, candidateId: string) => {
-        if (candidateId === OTHER) throw new Error("no access");
-      },
-    );
-    // The entry query is already filtered by id, so the mock returns what the
-    // database would for the reachable id only.
-    mocks.selectQueue = [[{ id: "entry-1", candidateId: CANDIDATE }]];
-
-    const result = await bulkRemoveFromPoolAction({ candidateIds: [CANDIDATE, OTHER] });
-
-    expect(result).toEqual({ success: true });
-    expect(mocks.update).toHaveBeenCalledTimes(1);
-  });
-
-  it("bulk remove: reports nothing to remove when no candidate is reachable", async () => {
-    mocks.requireCandidatePermission.mockRejectedValue(new Error("no access"));
-
-    const result = await bulkRemoveFromPoolAction({ candidateIds: [CANDIDATE] });
-
-    expect(result.success).toBe(false);
     expect(mocks.update).not.toHaveBeenCalled();
   });
 });

@@ -889,6 +889,10 @@
           "resumePhoto": {
             "title": "De foto uit het cv gebruiken",
             "keywords": "foto uit het cv, cv-foto, foto van de kandidaat"
+          },
+          "interviewTypes": {
+            "title": "Gesprekstypen",
+            "keywords": "gesprekssjabloon, planning, duur, panel, zelf boeken"
           }
         },
         "portal": {
@@ -2652,6 +2656,29 @@
       "noDescription": "Nog geen beschrijving.",
       "applicationHint": "De vragen die kandidaten beantwoorden bij het solliciteren en welke velden verplicht zijn.",
       "advancedHint": "Trefwoorden, kantoorfoto's en andere instellingen voor de vacaturepagina."
+    },
+    "duplicateDialog": {
+      "title": "‘{title}’ dupliceren",
+      "description": "Je krijgt een nieuw concept. De oorspronkelijke vacature blijft zoals die is.",
+      "copiedTitle": "Wordt gekopieerd",
+      "notCopiedTitle": "Wordt niet gekopieerd",
+      "copied": {
+        "posting": "Vacaturetekst en instellingen van de vacature, ook de regel voor fase-e-mails",
+        "stages": "Pijplijnfasen met hun termijnen, e-mailregels, teammeldingen en gesprekstype",
+        "form": "Sollicitatieformulier en vragen",
+        "documents": "Vereiste documenten",
+        "kits": "Gespreksleidraden",
+        "criteria": "Beoordelingscriteria, als niet-gepubliceerd concept. Privécriteria blijven privé."
+      },
+      "notCopied": {
+        "people": "Mensen: kandidaten, sollicitaties en het hiringteam. Jij wordt de recruiter.",
+        "links": "Openbaar adres, boekingslinks en alles wat al is verstuurd",
+        "history": "Geschiedenis: gesprekken, scores, aanbiedingen, taken en goedkeuringen",
+        "publication": "Publicatie en sluitingsdatum",
+        "automations": "Automatiseringen die voor de oorspronkelijke vacature zijn ingesteld"
+      },
+      "cancel": "Annuleren",
+      "confirm": "Vacature dupliceren"
     }
   },
   "emailPreference": {
@@ -3019,7 +3046,23 @@
       "candidateMessageHint": "Wordt getoond in de uitnodiging en de agenda-afspraak.",
       "notesHint": "Alleen je team ziet deze. Ze worden nooit naar de kandidaat gestuurd.",
       "notifyCandidate": "De kandidaat op de hoogte stellen van wijzigingen",
-      "notifyCandidateHint": "Alleen een nieuwe tijd, vorm, plaats of vergaderlink wordt verstuurd. Andere wijzigingen blijven intern."
+      "notifyCandidateHint": "Alleen een nieuwe tijd, vorm, plaats of vergaderlink wordt verstuurd. Andere wijzigingen blijven intern.",
+      "stale": "Iemand anders heeft dit gesprek gewijzigd terwijl je het bewerkte, dus er is niets opgeslagen. Het formulier toont nu de actuele gegevens; voer je wijziging opnieuw in."
+    },
+    "duplicates": {
+      "tab": "Dubbelen",
+      "title": "Mogelijke dubbelen",
+      "description": "Profielen met hetzelfde e-mailadres, telefoonnummer, profiellink of dezelfde volledige naam.",
+      "count": "{count, plural, one {# paar te bekijken} other {# paren te bekijken}}",
+      "countMore": "De {count} waarschijnlijkste paren. Er verschijnen er meer als je deze afhandelt.",
+      "notSame": "Niet dezelfde persoon",
+      "notSameFor": "Niet dezelfde persoon: {first} en {second}",
+      "review": "Samenvoegen bekijken",
+      "reviewFor": "Samenvoegen van {first} en {second} bekijken",
+      "dismissed": "Dit paar wordt niet meer voorgesteld.",
+      "emptyTitle": "Geen dubbelen om te bekijken",
+      "emptyDescription": "Nieuwe paren verschijnen hier als twee profielen identiteitsgegevens delen.",
+      "added": "Toegevoegd op {date}"
     }
   },
   "candidateEmailPreference": {
@@ -3654,7 +3697,8 @@
       "replyRouting": "Antwoordroutering",
       "jobCriteria": "Beoordelingscriteria",
       "jobInterviewKits": "Interviewgidsen",
-      "interviewKit": "Interviewgids"
+      "interviewKit": "Interviewgids",
+      "automationRun": "Uitvoering van automatisering"
     },
     "portalEmailChange": {
       "page": {
@@ -4455,6 +4499,28 @@
           "left": "{count, plural, one {Nog # veld in te vullen} other {Nog # velden in te vullen}}",
           "ready": "Alle verplichte velden zijn ingevuld"
         }
+      },
+      "profileReuse": {
+        "title": "Ingevuld vanuit je profiel",
+        "reused": "We hebben overgenomen: {items}.",
+        "name": "Naam",
+        "changes": "Je kunt alles aanpassen voor deze sollicitatie. Gegevens die in je profiel ontbreken, worden daar toegevoegd.",
+        "openProfile": "Je profiel openen",
+        "emailFixed": "Het adres waarmee je bent ingelogd. Je kunt het in je profiel wijzigen.",
+        "photo": "Je profielfoto wordt gebruikt, tenzij je een andere uploadt.",
+        "submitted": "Je sollicitatie is verstuurd.",
+        "viewApplication": "Je sollicitatie bekijken",
+        "resume": {
+          "using": "We gebruiken {name}, geüpload op {date}.",
+          "uploadNew": "Een nieuw cv uploaden",
+          "skip": "Solliciteren zonder cv",
+          "useProfile": "Toch {name} uit je profiel gebruiken",
+          "replacing": "Dit nieuwe bestand wordt aan je profiel toegevoegd en is dan je huidige cv."
+        },
+        "save": {
+          "label": "Ook mijn profiel bijwerken met mijn wijzigingen",
+          "hint": "Het wervingsteam leest de gegevens in je profiel. Laat je dit uit, dan blijven je wijzigingen alleen bij deze sollicitatie en blijft je profiel zoals het is."
+        }
       }
     },
     "automations": {
@@ -4750,8 +4816,6 @@
         "loadingRuns": "Runs laden",
         "emptyTitle": "Nog geen activiteit",
         "emptyDescription": "Zodra deze automatisering is gepubliceerd en door binnenkomende gebeurtenissen wordt getriggerd, komt de runhistorie hier te staan.",
-        "triggerLabel": "trigger:",
-        "retryRun": "Run opnieuw proberen",
         "cancelRun": "Run annuleren",
         "noStepsRecorded": "Geen stappen vastgelegd.",
         "attempts": "{count, plural, one {# poging vastgelegd} other {# pogingen vastgelegd}}",
@@ -4760,20 +4824,6 @@
           "cancelled": "Niet uitgevoerd: de afwijzingsmail is geannuleerd, dus de kandidaat is niet geïnformeerd.",
           "withdrawn": "Niet uitgevoerd: de afwijzing is ingetrokken voordat de kandidaat was geïnformeerd.",
           "candidateWithdrew": "Niet uitgevoerd: de kandidaat trok de sollicitatie in na de start."
-        },
-        "statusNames": {
-          "running": "bezig",
-          "succeeded": "geslaagd",
-          "failed": "mislukt",
-          "deadLetter": "definitief mislukt",
-          "skipped": "overgeslagen",
-          "cancelled": "geannuleerd",
-          "waiting": "wachtend",
-          "retrying": "opnieuw proberen",
-          "completedWithWarnings": "voltooid met waarschuwingen",
-          "stopped": "gestopt",
-          "uncertain": "onzeker",
-          "queued": "in wachtrij"
         },
         "statusBadges": {
           "running": "Bezig",
@@ -4797,18 +4847,13 @@
           "running": "Bezig",
           "noStatus": "Geen status"
         },
-        "uncertainFallback": "Het externe effect moet worden nagekeken.",
-        "stepFailedFallback": "Stap mislukt.",
-        "replay": "Opnieuw afspelen",
         "approve": "Goedkeuren",
         "reject": "Afwijzen",
         "reassignApproval": "Goedkeuring opnieuw toewijzen",
-        "selectMembers": "Selecteer een of meer leden",
         "reassign": "Opnieuw toewijzen",
         "reassigned": "Goedkeuringsverantwoordelijken bijgewerkt.",
         "reassignFailed": "Kon de goedkeuring niet opnieuw toewijzen.",
         "reconcile": "Afstemmen",
-        "reconcileHint": "Leg de uitkomst bij de aanbieder vast zonder de actie opnieuw te versturen",
         "unknownOutcome": "Uitkomst bij de aanbieder is onbekend",
         "unknownOutcomeHelp": "Controleer eerst de aanbieder. Dit legt het resultaat vast en verstuurt de actie nooit opnieuw.",
         "result": "Resultaat",
@@ -5426,6 +5471,217 @@
           "row": "{candidate}, {job}: {when}",
           "nothingRan": "Er is niets verzonden of gewijzigd."
         }
+      },
+      "activity": {
+        "tabs": {
+          "label": "Weergaven van automatiseringen",
+          "automations": "Automatiseringen",
+          "activity": "Activiteit",
+          "attention": "Aandacht nodig"
+        },
+        "activity": {
+          "title": "Activiteit",
+          "description": "Alle uitvoeringen van alle automatiseringen, nieuwste eerst.",
+          "empty": "Nog niets uitgevoerd",
+          "emptyDescription": "Uitvoeringen verschijnen hier zodra een gepubliceerde automatisering wordt gestart."
+        },
+        "attention": {
+          "title": "Aandacht nodig",
+          "description": "Uitvoeringen die zijn mislukt of een onbekend resultaat hebben, tot iemand ze afhandelt.",
+          "empty": "Alles wat liep, is afgerond",
+          "emptyDescription": "Mislukte en onzekere uitvoeringen verschijnen hier."
+        },
+        "filters": {
+          "automation": "Automatisering",
+          "state": "Status",
+          "from": "Van",
+          "to": "Tot",
+          "person": "Filteren op kandidaat",
+          "anyone": "Alle kandidaten"
+        },
+        "states": {
+          "running": "Bezig",
+          "waiting": "Wachtend",
+          "succeeded": "Geslaagd",
+          "failed": "Mislukt",
+          "uncertain": "Onzeker",
+          "cancelled": "Geannuleerd",
+          "stopped": "Gestopt"
+        },
+        "subject": {
+          "restricted": "Record buiten je toegang",
+          "removed": "Record niet meer beschikbaar",
+          "none": "Geen record"
+        },
+        "kinds": {
+          "action": "Stap",
+          "condition": "Voorwaarde",
+          "delay": "Vertraging",
+          "approval": "Goedkeuring",
+          "wait": "Wachten",
+          "trigger": "Trigger",
+          "end": "Einde"
+        },
+        "list": {
+          "label": "Uitvoeringen",
+          "actions": "Acties voor de geselecteerde uitvoeringen",
+          "select": "Uitvoering van {automation} selecteren: {subject}",
+          "selectAll": "Alles wat zichtbaar is selecteren",
+          "selected": "{count, plural, =0 {Niets geselecteerd} one {# geselecteerd} other {# geselecteerd}}",
+          "retry": "Selectie opnieuw proberen",
+          "acknowledge": "Als afgehandeld markeren",
+          "acknowledged": "Afgehandeld",
+          "acknowledgedBy": "Afgehandeld door {name}",
+          "acknowledgedToast": "{count, plural, =0 {Niets meer te markeren} one {# uitvoering als afgehandeld gemarkeerd} other {# uitvoeringen als afgehandeld gemarkeerd}}",
+          "stoppedAt": "Gestopt bij: {step}",
+          "group": "{count, plural, one {# uitvoering} other {# uitvoeringen}} van {automation} gestopt bij {step}",
+          "filteredEmpty": "Geen uitvoeringen bij deze filters",
+          "filteredEmptyDescription": "Probeer een ruimere periode of een andere automatisering.",
+          "clearFilters": "Filters wissen",
+          "loadMore": "Meer laden",
+          "loading": "Laden…"
+        },
+        "health": {
+          "lastRun": "Laatste uitvoering",
+          "neverRun": "Nooit uitgevoerd",
+          "failures": "{count, plural, one {# mislukte uitvoering in 7 dagen} other {# mislukte uitvoeringen in 7 dagen}}",
+          "pausedByHarly": "Door Harly gepauzeerd na herhaalde fouten",
+          "circuitOpen": "Externe acties door Harly gepauzeerd tot"
+        },
+        "detail": {
+          "back": "Terug naar activiteit",
+          "version": "Versie {version}",
+          "took": "Duurde {duration}",
+          "openCandidate": "Kandidaat openen",
+          "openAutomation": "Automatisering openen",
+          "retryOf": "Dit is een nieuwe poging van een eerdere uitvoering",
+          "retriedAs": "Opnieuw geprobeerd als nieuwe uitvoering",
+          "steps": "Stappen",
+          "keyboardHint": "Gebruik j en k om tussen stappen te gaan, o om er een te openen of te sluiten en Esc om terug te gaan.",
+          "condition": "Gecontroleerd of {condition}",
+          "conditionMatched": "Dat klopte.",
+          "conditionNotMatched": "Dat klopte niet.",
+          "waitsForTime": "Wacht een ingestelde tijd.",
+          "waitsForEvent": "Wacht op: {event}",
+          "waitsForDocuments": "Wacht op de gevraagde documenten.",
+          "until": "Tot",
+          "approvers": "Kan worden goedgekeurd door: {names}",
+          "approvedBy": "Goedgekeurd door {name}",
+          "rejectedBy": "Afgewezen door {name}",
+          "formerMember": "een voormalig lid",
+          "code": "Code: {code}",
+          "cancelRequested": "Annulering aangevraagd"
+        },
+        "uncertain": {
+          "title": "Harly weet niet of een stap is uitgevoerd",
+          "body": "Opnieuw proberen kan niet, want dan gebeurt het misschien twee keer. Controleer het zoals hieronder staat en leg bij de stap vast wat er is gebeurd."
+        },
+        "checks": {
+          "email": "Controleer de berichten van de kandidaat en je e-mailprovider om te zien of het is verzonden.",
+          "chat": "Controleer in het kanaal of het bericht is aangekomen.",
+          "request": "Controleer in het ontvangende systeem of het verzoek is binnengekomen.",
+          "record": "Controleer in de geschiedenis van de sollicitatie of die is gewijzigd.",
+          "other": "Controleer het record of de dienst waarin deze stap schrijft."
+        },
+        "problems": {
+          "notAuthorized": {
+            "what": "De persoon namens wie de automatisering draait, mag dit niet.",
+            "fix": "Geef die persoon het recht of de toegang, of publiceer de automatisering als iemand die dat heeft."
+          },
+          "setup": {
+            "what": "De stap is niet goed ingesteld.",
+            "fix": "Bewerk de stap, publiceer en probeer opnieuw met de huidige versie."
+          },
+          "unknownStep": {
+            "what": "Deze versie van Harly kent de stap niet.",
+            "fix": "Werk Harly bij, of vervang de stap en publiceer."
+          },
+          "recipient": {
+            "what": "De ontvanger ontbreekt of is niet toegestaan.",
+            "fix": "Kies een andere ontvanger in de stap en publiceer."
+          },
+          "scoreApproval": {
+            "what": "Een score mag niemand afwijzen zonder goedkeuring van een persoon.",
+            "fix": "Voeg ervoor een goedkeuringsstap toe en publiceer."
+          },
+          "circuitOpen": {
+            "what": "Harly heeft externe acties gepauzeerd na herhaalde fouten.",
+            "fix": "Los de oorzaak op, wacht tot de pauze voorbij is en probeer opnieuw."
+          },
+          "rateLimited": {
+            "what": "Een limiet voor externe acties is bereikt.",
+            "fix": "Wacht een minuut en probeer opnieuw."
+          },
+          "integration": {
+            "what": "De gekoppelde dienst heeft de stap niet geaccepteerd.",
+            "fix": "Controleer de koppeling in Instellingen en wat de stap verstuurt, en probeer opnieuw."
+          },
+          "provider": {
+            "what": "De andere dienst antwoordde niet of weigerde.",
+            "fix": "Controleer of die werkt en probeer opnieuw."
+          },
+          "missingRecord": {
+            "what": "Iets wat de stap nodig heeft, ontbrak.",
+            "fix": "Controleer het record, of voeg een voorwaarde toe zodat de stap alleen draait als het bestaat."
+          },
+          "confirmedFailed": {
+            "what": "Iemand heeft bevestigd dat de stap niet is uitgevoerd.",
+            "fix": "Probeer opnieuw als de oorzaak is opgelost."
+          },
+          "unknownOutcome": {
+            "what": "Het resultaat van deze stap is onbekend.",
+            "fix": "Controleer wat er is gebeurd en leg het vast."
+          },
+          "unreadable": {
+            "what": "Deze versie van Harly kan de automatisering niet lezen.",
+            "fix": "Publiceer haar opnieuw of werk Harly bij."
+          },
+          "other": {
+            "what": "De stap is mislukt.",
+            "fix": "Controleer het record en de instellingen van de stap en probeer opnieuw. Met de code vindt je beheerder het terug in de logboeken."
+          }
+        },
+        "retry": {
+          "same": "Stap opnieuw proberen",
+          "current": "Opnieuw met huidige versie",
+          "confirm": "Opnieuw proberen",
+          "confirmSame": "De uitvoering gaat verder vanaf de mislukte stap, met dezelfde versie. Wat al is gebeurd, wordt niet herhaald.",
+          "confirmCurrent": "Een nieuwe uitvoering gebruikt de gepubliceerde versie. Ongewijzigde stappen die al zijn gebeurd, worden overgenomen en niet herhaald.",
+          "queued": "Nieuwe poging ingepland"
+        },
+        "refusal": {
+          "notFailed": "Alleen een mislukte uitvoering kan opnieuw worden geprobeerd.",
+          "uncertain": "Van een stap is het resultaat onbekend. Opnieuw proberen kan die twee keer uitvoeren; leg eerst vast wat er is gebeurd.",
+          "alreadyRetried": "Deze uitvoering is al opnieuw geprobeerd.",
+          "workflowDeleted": "De automatisering is verwijderd.",
+          "workflowOff": "De automatisering staat uit of heeft geen gepubliceerde versie.",
+          "recordGone": "De persoon of het record is gewist, geanonimiseerd of verwijderd.",
+          "recordMerged": "Deze kandidaat is samengevoegd met een andere. Probeer opnieuw met de huidige versie.",
+          "outsideAccess": "Deze uitvoering gaat over een record buiten je toegang.",
+          "changedBefore": "De automatisering is vóór de mislukte stap gewijzigd, dus een nieuwe uitvoering kan iets herhalen of overslaan.",
+          "triggerChanged": "De automatisering start nu bij een andere gebeurtenis.",
+          "noFailedStep": "Er is geen mislukte stap om vanaf verder te gaan.",
+          "notRetryable": "Deze stap kan zo niet opnieuw worden geprobeerd.",
+          "occurrenceGone": "De aanleiding voor deze uitvoering geldt niet meer.",
+          "legacy": "Deze uitvoering kan niet naar de huidige versie. Probeer de stap opnieuw.",
+          "effectRepeats": "Opnieuw afspelen zou een al uitgevoerde stap herhalen."
+        },
+        "bulk": {
+          "title": "{count, plural, one {# uitvoering opnieuw proberen?} other {# uitvoeringen opnieuw proberen?}}",
+          "description": "Uitvoeringen die niet opnieuw kunnen, blijven zoals ze zijn, met de reden erbij.",
+          "modeLabel": "Te gebruiken versie",
+          "current": "Huidige versie",
+          "currentHint": "Gebruik dit nadat je de automatisering hebt aangepast.",
+          "same": "Dezelfde versie",
+          "sameHint": "Gebruik dit na een tijdelijk probleem.",
+          "cancel": "Annuleren",
+          "start": "{count, plural, one {# uitvoering opnieuw proberen} other {# uitvoeringen opnieuw proberen}}",
+          "working": "Bezig…",
+          "resultTitle": "{done} van {total} opnieuw geprobeerd"
+        },
+        "bulkLimit": "Kies 1 tot {count} uitvoeringen.",
+        "bulkItemFailed": "Deze uitvoering kon niet opnieuw worden geprobeerd.",
+        "requestFailed": "Er ging iets mis. Probeer het opnieuw."
       }
     },
     "candidates": {
@@ -6307,6 +6563,30 @@
           "experienceYears": "Jaren ervaring",
           "educationEntries": "Opleiding",
           "experienceEntries": "Werkervaring"
+        },
+        "blockers": {
+          "sameCandidate": "Kies twee verschillende kandidaten.",
+          "anonymized": "Een kandidaat van wie de gegevens zijn geanonimiseerd, kan niet worden samengevoegd.",
+          "openPrivacyRequest": "Voor een van beiden loopt een privacyverzoek of verwijdering. Rond dat eerst af.",
+          "sameJob": "Beiden hebben een lopende sollicitatie voor {job}. Wijs er eerst een af of trek die in.",
+          "outOfScope": "Een van beiden heeft sollicitaties op vacatures waar je geen toegang toe hebt, dus je kunt ze niet samenvoegen.",
+          "legalHold": "Documenten van een van beiden vallen onder een juridische bewaarplicht. Hef die op voordat je samenvoegt.",
+          "bulkRunning": "Een achtergrondactie is nog bezig met een van beiden. Wacht tot die klaar is of stop die.",
+          "rejectionPending": "Een afwijzingsmail voor een van beiden is nog niet verstuurd. Voeg samen nadat die is verzonden.",
+          "alreadyMerged": "Deze profielen zijn al samengevoegd. Laad de pagina opnieuw."
+        },
+        "stays": "Blijft",
+        "goes": "Gaat erin op",
+        "noApplications": "Geen sollicitaties",
+        "lostTitle": "Wat verloren gaat",
+        "losses": {
+          "profile": "Het aparte profiel van {name} ({email}) en de gegevens die je hieronder niet behoudt",
+          "sessions": "{count, plural, one {# portaalsessie wordt afgemeld} other {# portaalsessies worden afgemeld}}",
+          "password": "Het portaalwachtwoord: dat van het profiel dat blijft, blijft gelden",
+          "links": "{count, plural, one {# gemailde link werkt niet meer} other {# gemailde links werken niet meer}}",
+          "invitations": "{count, plural, one {# open boekingsuitnodiging wordt ingetrokken. Stuur een nieuwe.} other {# open boekingsuitnodigingen worden ingetrokken. Stuur nieuwe.}}",
+          "tags": "{count, plural, one {# dubbel label} other {# dubbele labels}}",
+          "poolEntry": "Het talentpool-item: het andere blijft"
         }
       },
       "availabilityCard": {
@@ -8975,12 +9255,9 @@
         },
         "couldNotRemove": "Kon niet uit de talentenpool worden verwijderd.",
         "removed": "Verwijderd uit de talentenpool.",
-        "couldNotRemoveCandidates": "Kandidaten konden niet worden verwijderd.",
-        "bulkRemoved": "{count, plural, one {# kandidaat} other {# kandidaten}} uit de talentenpool verwijderd.",
         "emptyTitle": "Geen kandidaten in de talentenpool",
         "emptyDescription": "Voeg kandidaten vanuit hun profiel of de kandidatenlijst toe aan de pool om ze beschikbaar te houden voor toekomstige vacatures.",
         "notScored": "Niet beoordeeld",
-        "addedOn": "Toegevoegd op {date}",
         "actionsFor": "Acties voor {name}",
         "viewProfile": "Profiel bekijken",
         "assignToJob": "Toewijzen aan vacature",
@@ -8991,8 +9268,6 @@
         "noMatchTitle": "Geen kandidaten die aan deze filters voldoen",
         "noMatchDescription": "Probeer een andere naam, e-mail, vaardigheid of bron.",
         "clearFilters": "Filters wissen",
-        "selectAll": "Alle kandidaten selecteren",
-        "selectCandidate": "{name} selecteren",
         "headers": {
           "candidate": "Kandidaat",
           "skills": "Vaardigheden",
@@ -9002,15 +9277,20 @@
           "actions": "Acties"
         },
         "remove": "Verwijderen",
-        "nounSingular": "kandidaat",
-        "nounPlural": "kandidaten",
         "bulkCandidates": "{count, plural, one {# kandidaat} other {# kandidaten}}",
-        "browseCandidates": "Kandidaten bekijken",
         "tagFilter": "Label",
         "skillFilter": "Vaardigheid",
         "loadMore": "Meer laden",
         "loading": "Laden…",
-        "couldNotLoad": "Kon niet meer kandidaten laden."
+        "couldNotLoad": "Kon niet meer kandidaten laden.",
+        "tableLabel": "Talentpool",
+        "consentEnded": "Toestemming beëindigd",
+        "consentFilter": "Toestemming",
+        "consents": {
+          "live": "Geldig",
+          "ended": "Verlopen of ingetrokken",
+          "none": "Nooit gevraagd"
+        }
       }
     },
     "portal": {
@@ -9025,25 +9305,6 @@
         "resetLink": "Link voor wachtwoordreset",
         "expires": "(verloopt op {date})",
         "copy": "Kopiëren"
-      },
-      "JobApplyForm": {
-        "resumeHeading": "Cv",
-        "resumeHint": "Upload je cv (PDF, DOC of DOCX, maximaal 10 MB)",
-        "clickToUpload": "Klik om je cv te uploaden",
-        "remove": "Verwijderen",
-        "fileSize": "{size} MB",
-        "invalidResumeType": "Upload een cv in PDF, DOC of DOCX.",
-        "resumeTooLarge": "Het cv mag maximaal 10 MB zijn.",
-        "uploadFailed": "Het cv uploaden is mislukt. Probeer het opnieuw.",
-        "questionsHeading": "Sollicitatievragen",
-        "agreeDefault": "Ik ga akkoord",
-        "disagreeDefault": "Ik ga niet akkoord",
-        "selectOption": "Kies een optie",
-        "consent": "Ik ga akkoord met de verwerking van mijn persoonsgegevens voor deze sollicitatie.",
-        "applicationSubmitted": "Sollicitatie verstuurd!",
-        "submitting": "Versturen…",
-        "submit": "Sollicitatie versturen",
-        "consentNotice": "Door te solliciteren ga je ermee akkoord dat dit bedrijf je sollicitatiegegevens verwerkt om je voor deze functie te beoordelen."
       },
       "PortalApplicationRow": {
         "applied": "Gesolliciteerd op {date}",
@@ -11970,7 +12231,8 @@
           "revoked": "Ingetrokken",
           "on_hold": "In de wacht (afwijzing volgt)",
           "closed": "Niet meer open",
-          "canceled": "Geannuleerd door de kandidaat"
+          "canceled": "Geannuleerd door de kandidaat",
+          "booked_by_team": "Door het team geboekt"
         },
         "fields": {
           "application": "Sollicitatie",
@@ -12004,9 +12266,87 @@
           "application_closed": "Voor deze sollicitatie of vacature zijn geen gesprekken meer mogelijk.",
           "not_open": "De uitnodiging is niet meer open. Een geboekt gesprek annuleer je als gesprek.",
           "already_open": "Er staat al een andere open uitnodiging van dit type.",
-          "failed": "Er ging iets mis. Probeer het opnieuw."
+          "failed": "Er ging iets mis. Probeer het opnieuw.",
+          "slot_taken": "Een van de gekozen tijden is niet meer vrij. Bekijk de beschikbare tijden opnieuw."
         },
-        "movedByCandidate": "{count, plural, one {# keer verplaatst door de kandidaat} other {# keer verplaatst door de kandidaat}}"
+        "movedByCandidate": "{count, plural, one {# keer verplaatst door de kandidaat} other {# keer verplaatst door de kandidaat}}",
+        "bookForThem": "Namens kandidaat boeken",
+        "offeredHeld": "{count, plural, one {# tijd voorgesteld en vastgehouden} other {# tijden voorgesteld en vastgehouden}}",
+        "offeredOnly": "{count, plural, one {# tijd voorgesteld} other {# tijden voorgesteld}}",
+        "peopleGone": "Niet meer in het team of geschorst: {names}. Wijzig de uitnodiging of trek haar in.",
+        "onHoldNote": "Een afwijzing is nog niet verstuurd. De link blijft werken tot de kandidaat is ingelicht.",
+        "revokeOnHold": "De afwijzing is nog niet naar deze kandidaat verstuurd. Nu intrekken sluit de link voordat die is ingelicht, en dat kan opvallen. Vastgehouden tijden komen vrij."
+      },
+      "dialog": {
+        "tabsLabel": "Manier van plannen",
+        "menu": "Gesprek plannen",
+        "tabs": {
+          "manual": "Zelf tijd kiezen",
+          "choose": "Kandidaat kiest",
+          "offer": "Tijden voorstellen"
+        },
+        "hint": {
+          "choose": "De kandidaat ziet alle vrije tijden en kiest er een. Daarna wordt het gesprek aangemaakt.",
+          "offer": "Kies maximaal tien tijden. De kandidaat kiest er een van."
+        },
+        "freeTimes": "Wanneer alle gekozen personen vrij zijn",
+        "choosePeople": "Kies een interviewer om vrije tijden te zien. Je kunt hierboven ook zelf een tijd invullen.",
+        "loading": "Vrije tijden zoeken…",
+        "loadFailed": "De vrije tijden konden niet worden geladen. Je kunt nog steeds een tijd invullen.",
+        "freeCount": "{count, plural, =0 {Geen vrije tijd in de komende vier weken} one {# vrije tijd in de komende vier weken} other {# vrije tijden in de komende vier weken}}",
+        "day": "Dag",
+        "timesOn": "Tijden op {date}",
+        "clockChange": "Op deze dag verzet de klok, daarom staat bij elke tijd de afwijking.",
+        "held": "Deze tijd is door een openstaande uitnodiging gereserveerd voor: {names}. Je kunt toch plannen.",
+        "timeZones": "Hetzelfde moment in elke tijdzone",
+        "you": "Jij",
+        "candidate": "Kandidaat",
+        "zoneUnknown": "Tijdzone onbekend",
+        "offeredCount": "Voorgestelde tijden ({count} van {max})",
+        "offeredNone": "Bekijk de beschikbare tijden en vink aan welke je voorstelt.",
+        "removeTime": "{time} verwijderen",
+        "hold": "Deze tijden vasthouden",
+        "holdHint": "De interviewers worden op deze tijden aan niemand anders aangeboden tot de kandidaat boekt, je de uitnodiging wijzigt of intrekt, of ze verloopt. Handmatig plannen blijft mogelijk.",
+        "onBehalf": "Je boekt namens de kandidaat. Plannen sluit de uitnodiging."
+      },
+      "types": {
+        "title": "Gesprekstypen",
+        "description": "Herbruikbare instellingen voor uitnodigingen: wie deelneemt, hoelang en wanneer tijden worden aangeboden. Een type wijzigen verandert verzonden uitnodigingen nooit.",
+        "add": "Type toevoegen",
+        "empty": "Nog geen gesprekstypen.",
+        "addStarters": "Drie starttypen toevoegen",
+        "startersHint": "Screening, technisch en eindgesprek. Jij staat als interviewer; pas dat per type aan.",
+        "starters": {
+          "screening": "Screeningsgesprek",
+          "technical": "Technisch gesprek",
+          "final": "Eindgesprek"
+        },
+        "minutes": "{count} min",
+        "usedBy": "standaard voor {jobs, plural, one {# vacature} other {# vacatures}} en {stages, plural, one {# fase} other {# fasen}}",
+        "peopleGone": "Iemand in dit type zit niet meer in het team of is geschorst. Bewerk het.",
+        "edit": "Bewerken",
+        "editNamed": "{name} bewerken",
+        "archive": "Archiveren",
+        "archiveNamed": "{name} archiveren",
+        "archiveTitle": "Dit gesprekstype archiveren?",
+        "archiveDescription": "Het kan niet meer worden gekozen en is geen standaard meer. Verzonden uitnodigingen blijven zoals ze zijn.",
+        "addTitle": "Nieuw gesprekstype",
+        "editTitle": "Gesprekstype bewerken",
+        "editorDescription": "Vult nieuwe uitnodigingen in. Verzonden uitnodigingen houden hun eigen kopie.",
+        "name": "Interne naam",
+        "save": "Type opslaan",
+        "stepMins": "Starttijd om de",
+        "provider": "Videolink",
+        "candidateChanges": "Wat de kandidaat na het boeken mag wijzigen",
+        "canReschedule": "Mag een andere tijd kiezen",
+        "canCancel": "Mag annuleren",
+        "maxReschedules": "Aantal keer verplaatsen",
+        "cutoffHours": "Geen wijzigingen binnen (uren ervoor)",
+        "stageLabel": "Gesprekstype in deze fase",
+        "followJob": "Zoals de vacature",
+        "jobLabel": "Standaard gesprekstype voor deze vacature",
+        "noDefault": "Geen",
+        "defaultFailed": "Opslaan is mislukt. Probeer het opnieuw."
       }
     },
     "candidateFilters": {
@@ -13675,7 +14015,8 @@
         "owner": "Verantwoordelijke instellen",
         "tag": "Label toevoegen",
         "pool": "Aan talentpool toevoegen",
-        "email": "E-mailen"
+        "email": "E-mailen",
+        "poolRemove": "Uit de talentpool verwijderen"
       },
       "dialog": {
         "chooseHint": "Er verandert niets voordat je het hebt gecontroleerd.",
@@ -13720,7 +14061,8 @@
           "owner": "Verantwoordelijke instellen",
           "tag": "Een label toevoegen",
           "pool": "Aan de talentpool toevoegen",
-          "email": "Kandidaten e-mailen"
+          "email": "Kandidaten e-mailen",
+          "poolRemove": "Uit de talentpool verwijderen"
         },
         "confirm": {
           "move": "{count, plural, one {# sollicitatie} other {# sollicitaties}} verplaatsen",
@@ -13728,7 +14070,8 @@
           "owner": "Verantwoordelijke instellen voor {count, plural, one {# sollicitatie} other {# sollicitaties}}",
           "tag": "{count, plural, one {# persoon} other {# personen}} labelen",
           "pool": "{count, plural, one {# persoon} other {# personen}} toevoegen",
-          "email": "{count, plural, one {# persoon} other {# personen}} e-mailen"
+          "email": "{count, plural, one {# persoon} other {# personen}} e-mailen",
+          "poolRemove": "{count, plural, one {# persoon} other {# personen}} verwijderen"
         },
         "moveNeedsOneJob": "Deze personen horen niet allemaal bij één vacature. Filter de lijst op vacature, of verplaats ze vanuit de pipeline van die vacature."
       },
@@ -13769,7 +14112,9 @@
         "invalidStage": "die fase is niet meer beschikbaar",
         "emailRule": "fase-e-mails staan uit",
         "conflict": "op hetzelfde moment door iemand anders gewijzigd",
-        "error": "kon niet worden voltooid"
+        "error": "kon niet worden voltooid",
+        "notInPool": "zit niet in de talentpool",
+        "consentEnded": "toestemming voor contact verlopen of ingetrokken"
       },
       "runs": {
         "region": "Acties op de achtergrond",
@@ -13780,7 +14125,8 @@
           "tag": "Label toevoegen",
           "pool": "Aan talentpool toevoegen",
           "email": "Kandidaten e-mailen",
-          "undo": "Ongedaan maken"
+          "undo": "Ongedaan maken",
+          "poolRemove": "Uit talentpool verwijderen"
         },
         "finished": "{done, number} klaar, {skipped, number} overgeslagen, {failed, number} mislukt",
         "stopped": "Gestopt. {done, number} klaar, {skipped, number} overgeslagen, {failed, number} mislukt",
@@ -16402,9 +16748,6 @@
         "runNotFound": "Workflowrun niet gevonden.",
         "runNoLongerRunning": "Deze run loopt niet meer.",
         "runChangedDuringCancel": "Deze run is gewijzigd tijdens het annuleren.",
-        "noRetryableStep": "Deze run heeft geen mislukte stap die opnieuw kan worden uitgevoerd.",
-        "onlyFailedV2Retryable": "Alleen mislukte v2-runs kunnen opnieuw worden uitgevoerd.",
-        "onlyFailedRetryable": "Alleen mislukte runs kunnen opnieuw worden uitgevoerd.",
         "invalidStepIndex": "De stapindex is ongeldig.",
         "noImmutableGraph": "Deze v2-run heeft geen opgeslagen grafiekversie om opnieuw af te spelen.",
         "graphVersionUnavailable": "De opgeslagen v2-grafiekversie is niet beschikbaar.",
@@ -17322,16 +17665,10 @@
         "esignUnavailable": "Elektronisch ondertekenen is niet beschikbaar voor dit aanbod.",
         "esignTemporarilyUnavailable": "Elektronisch ondertekenen is tijdelijk niet beschikbaar.",
         "offerAlreadySigned": "Je hebt dit aanbod al ondertekend. We bevestigen je handtekening.",
-        "offerNoLongerWaiting": "Dit aanbod wacht niet langer op je handtekening."
-      },
-      "applicationValidation": {
-        "resumeRequired": "Cv is verplicht.",
-        "resumeInvalid": "Het uploaden van je cv is ongeldig.",
-        "questionRequired": "Deze vraag is verplicht.",
-        "consentRequired": "Je moet akkoord gaan om door te gaan met je sollicitatie.",
-        "minLength": "Vul minimaal {min} tekens in.",
-        "invalidUrl": "Voer een geldige URL in.",
-        "invalidOption": "Selecteer een geldige optie."
+        "offerNoLongerWaiting": "Dit aanbod wacht niet langer op je handtekening.",
+        "sessionChanged": "Je bent nu met een ander account ingelogd. Laad de pagina opnieuw voordat je solliciteert.",
+        "tooManyAttempts": "Te veel pogingen. Wacht een minuut en probeer het opnieuw.",
+        "resumeGone": "Het cv in je profiel kan niet worden gebruikt. Upload het opnieuw."
       },
       "auth": {
         "registerInvalid": "Controleer je naam, e-mailadres en wachtwoord.",
@@ -17585,7 +17922,9 @@
         "canceledBody": "Je sollicitatiegesprek is geannuleerd.",
         "candidateOverlap": "Deze kandidaat heeft op een overlappend tijdstip al een ander gesprek.",
         "applicationClosed": "Deze sollicitatie is afgewezen, aangenomen of teruggetrokken, dus er kan geen gesprek worden gepland.",
-        "calSyncFailed": "De boeking in Cal.com kon niet worden bijgewerkt. Controleer die in Cal.com zodat het tijdslot en de kandidaat de juiste tijd zien."
+        "calSyncFailed": "De boeking in Cal.com kon niet worden bijgewerkt. Controleer die in Cal.com zodat het tijdslot en de kandidaat de juiste tijd zien.",
+        "invitationNotOpen": "Die uitnodiging staat niet meer open. Misschien heeft de kandidaat al geboekt.",
+        "changedMeanwhile": "Iemand anders heeft dit gesprek intussen gewijzigd, dus er is niets opgeslagen."
       },
       "apiSideEffects": {
         "notifications": {

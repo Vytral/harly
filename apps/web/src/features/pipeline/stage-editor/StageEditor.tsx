@@ -55,6 +55,7 @@ import {
   isOutcomeKind,
   planMove,
 } from "./model";
+import { JobInterviewType } from "@/features/scheduling/JobInterviewType";
 import { useStageEditor } from "./useStageEditor";
 
 /**
@@ -187,6 +188,7 @@ export function StageEditor({
           {state.loaded ? (
             <StageEmailRulesContext.Provider value={emailRules.rules}>
               <JobStageEmailRule state={emailRules} />
+            <JobInterviewType jobId={jobId}>
             <CandidatePreviewProvider jobId={jobId}>
               {active.length === 0 ? (
                 <EmptyState
@@ -288,6 +290,7 @@ export function StageEditor({
                 </section>
               ) : null}
             </CandidatePreviewProvider>
+            </JobInterviewType>
             </StageEmailRulesContext.Provider>
           ) : null}
         </div>

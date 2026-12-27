@@ -6,7 +6,7 @@ import { isRejectionEmailDelay } from "@/lib/email/rejection-delay";
 /** More targets than this are refused: split the filter. */
 export const MAX_BULK_TARGETS = 10_000;
 
-export const BULK_ACTIONS = ["move", "reject", "owner", "tag", "pool", "email"] as const;
+export const BULK_ACTIONS = ["move", "reject", "owner", "tag", "pool", "poolRemove", "email"] as const;
 export type BulkActionKind = (typeof BULK_ACTIONS)[number];
 
 /** `move` and `reject` can be undone; the undo runs as an operation of its own. */
@@ -35,10 +35,16 @@ export const bulkParamsSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("owner"), ownerId: z.string().min(1).nullable() }),
   z.object({ action: z.literal("tag"), label: z.string().trim().min(1).max(40) }),
   z.object({ action: z.literal("pool") }),
+  z.object({ action: z.literal("poolRemove") }),
   z.object({
     action: z.literal("email"),
     subject: z.string().trim().min(1).max(300),
     body: z.string().trim().min(1).max(10_000),
+    /**
+     * Sent from the talent pool: an expired or withdrawn consent to be
+     * contacted about future roles leaves the person out.
+     */
+    talentPool: z.boolean().optional(),
   }),
 ]);
 export type BulkParams = z.infer<typeof bulkParamsSchema>;
@@ -47,6 +53,8 @@ const ids = z.array(z.uuid()).min(1).max(MAX_BULK_TARGETS);
 
 export const bulkSelectionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("ids"), applicationIds: ids.optional(), candidateIds: ids.optional() }),
+  /** Everyone matching the talent pool's filters. */
+  z.object({ kind: z.literal("pool"), search: z.string().max(4000) }),
   /** Everyone matching the candidate directory's filters. */
   z.object({ kind: z.literal("directory"), search: z.string().max(4000) }),
   /** Every matching application of one job's pipeline. */
@@ -77,6 +85,8 @@ export const BULK_REASONS = [
   "ownerNoAccess",
   "alreadyTagged",
   "alreadyInPool",
+  "notInPool",
+  "consentEnded",
   "cannotEmail",
   "missingValue",
   "sameCandidate",

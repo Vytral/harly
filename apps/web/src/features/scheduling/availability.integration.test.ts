@@ -249,8 +249,9 @@ describe.skipIf(!runPipelineIntegration)("interview availability (database)", ()
     ]);
     expect(person.busy).toContainEqual(expect.objectContaining({ bufferBeforeMins: 10, bufferAfterMins: 20 }));
     // 12:00 UTC is already the next day in Auckland.
-    expect(Object.fromEntries(person.perDay)).toEqual({ "2027-03-09": 1, "2027-03-10": 1 });
-    expect(Object.fromEntries(person.perWeek)).toEqual({ "2027-03-08": 2 });
+    // A held time counts toward the limits too, or it could become unbookable.
+    expect(Object.fromEntries(person.perDay)).toEqual({ "2027-03-09": 1, "2027-03-10": 1, "2027-03-13": 1 });
+    expect(Object.fromEntries(person.perWeek)).toEqual({ "2027-03-08": 3 });
     expect([person.maxPerDay, person.maxPerWeek]).toEqual([2, 5]);
     expect(person.calendar).toEqual({ status: "not_connected" });
 

@@ -467,6 +467,8 @@ export type CreateJobOptions = {
   source?: JobLifecycleSource;
   /** Extra hiring-team members (the creator is always the first recruiter). */
   team?: ReadonlyArray<{ userId: string; role: "recruiter" | "hiring_manager" | "interviewer" }>;
+  /** More writes that must exist together with the job, or not at all. */
+  setup?: (tx: Parameters<Parameters<typeof db.transaction>[0]>[0], job: typeof jobs.$inferSelect) => Promise<void>;
 };
 
 export async function createJob(
@@ -566,6 +568,7 @@ export async function createJob(
       jobId: createdJob.id,
       values: values.applicationConfig.questions,
     });
+    await options.setup?.(tx, createdJob);
 
     if (!options.publish) {
       return { job: createdJob, effects: null };

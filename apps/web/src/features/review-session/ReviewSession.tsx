@@ -26,6 +26,7 @@ import {
   type ShortcutId,
 } from "@/components/dashboard/shortcuts";
 import { displayKey, shortcutKeys } from "@/components/dashboard/shortcuts/catalog";
+import { ScheduleLauncher } from "@/features/scheduling/ScheduleLauncher";
 import { FollowUpDialog } from "@/features/candidates/FollowUpDialog";
 import { BulkFeedbackDialog } from "@/features/feedback/BulkFeedbackDialog";
 import { useCopyReviewLink } from "@/features/feedback/ShareReviewButton";
@@ -212,6 +213,7 @@ function ActiveSession({
   const [draftVersion, setDraftVersion] = useState(0);
   const [scoring, setScoring] = useState(false);
   const [followUp, setFollowUp] = useState(false);
+  const [scheduling, setScheduling] = useState<string | null>(null);
   const inFlight = useRef(false);
   const readyAt = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -420,6 +422,12 @@ function ActiveSession({
     window.open(`/dashboard/candidates/${card.candidateId}?${params}`, "_blank", "noopener");
   };
 
+  // Over the card. Without the permission, or once closed, the profile says why.
+  const openSchedule = () => {
+    if (card?.status === "active") setScheduling(card.applicationId);
+    else openProfile("interviews");
+  };
+
   const canReject = Boolean(card?.can.reject && data.rejection);
   const idle = decidable && !open;
   useShortcut("review.advance", advance, { enabled: idle && Boolean(card?.nextStage && card.can.move) });
@@ -431,7 +439,7 @@ function ActiveSession({
   useShortcut("review.rate1", () => rate("strong"), { enabled: scoring });
   useShortcut("review.rate2", () => rate("mixed"), { enabled: scoring });
   useShortcut("review.rate3", () => rate("weak"), { enabled: scoring });
-  useShortcut("review.schedule", () => openProfile("interviews"), { enabled: Boolean(card) && !open });
+  useShortcut("review.schedule", () => openSchedule(), { enabled: Boolean(card) && !open && !scheduling });
   useShortcut("review.followUp", () => setFollowUp(true), { enabled: Boolean(card?.can.task) && !open });
   useShortcut("review.profile", () => openProfile(), { enabled: Boolean(card) && !open });
   useShortcut("review.next", () => leave("skipped"), { enabled: !done && !open && !busy });
@@ -750,7 +758,7 @@ function ActiveSession({
                         <Hint id="review.followUp" />
                       </Button>
                     ) : null}
-                    <Button variant="ghost" size="sm" onClick={() => openProfile("interviews")}>
+                    <Button variant="ghost" size="sm" onClick={openSchedule}>
                       {t("actions.schedule")}
                       <Hint id="review.schedule" />
                     </Button>
@@ -779,7 +787,7 @@ function ActiveSession({
                           {t("actions.followUp")}
                         </DropdownMenuItem>
                       ) : null}
-                      <DropdownMenuItem onSelect={() => openProfile("interviews")}>
+                      <DropdownMenuItem onSelect={openSchedule}>
                         {t("actions.schedule")}
                       </DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => openProfile()}>{t("actions.profile")}</DropdownMenuItem>
@@ -815,6 +823,14 @@ function ActiveSession({
           </footer>
         </>
       )}
+
+      {scheduling ? (
+        <ScheduleLauncher
+          applicationId={scheduling}
+          onClose={() => setScheduling(null)}
+          onUnavailable={() => openProfile("interviews")}
+        />
+      ) : null}
 
       {card && followUp ? (
         <FollowUpDialog

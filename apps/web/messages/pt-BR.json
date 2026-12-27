@@ -889,6 +889,10 @@
           "resumePhoto": {
             "title": "Usar a foto do currículo",
             "keywords": "foto do currículo, imagem do CV, foto do candidato"
+          },
+          "interviewTypes": {
+            "title": "Tipos de entrevista",
+            "keywords": "modelo de entrevista, agendamento, duração, painel, autoagendamento"
           }
         },
         "portal": {
@@ -2652,6 +2656,29 @@
       "noDescription": "Ainda não há descrição.",
       "applicationHint": "As perguntas que os candidatos respondem ao se candidatar e quais campos são obrigatórios.",
       "advancedHint": "Palavras-chave, fotos do escritório e outras configurações da página da vaga."
+    },
+    "duplicateDialog": {
+      "title": "Duplicar “{title}”",
+      "description": "Você recebe um novo rascunho. A vaga original não muda.",
+      "copiedTitle": "É copiado",
+      "notCopiedTitle": "Não é copiado",
+      "copied": {
+        "posting": "Texto do anúncio e configurações da vaga, incluindo a regra de e-mails por etapa",
+        "stages": "Etapas do funil com prazos, regras de e-mail, avisos à equipe e tipo de entrevista",
+        "form": "Formulário de candidatura e perguntas",
+        "documents": "Documentos exigidos",
+        "kits": "Roteiros de entrevista",
+        "criteria": "Critérios de avaliação, como rascunho não publicado. Os critérios privados continuam privados."
+      },
+      "notCopied": {
+        "people": "Pessoas: candidatos, candidaturas e a equipe de contratação. Você passa a ser o recrutador.",
+        "links": "Endereço público, links de agendamento e tudo o que já foi enviado",
+        "history": "Histórico: entrevistas, pontuações, propostas, tarefas e aprovações",
+        "publication": "Publicação e data de encerramento",
+        "automations": "Automações configuradas para a vaga original"
+      },
+      "cancel": "Cancelar",
+      "confirm": "Duplicar vaga"
     }
   },
   "emailPreference": {
@@ -3019,7 +3046,23 @@
       "candidateMessageHint": "Exibida no convite e no evento da agenda.",
       "notesHint": "Somente sua equipe vê estas notas. Elas nunca são enviadas ao candidato.",
       "notifyCandidate": "Avisar o candidato sobre as alterações",
-      "notifyCandidateHint": "Somente um novo horário, formato, local ou link da reunião é enviado. As outras edições ficam internas."
+      "notifyCandidateHint": "Somente um novo horário, formato, local ou link da reunião é enviado. As outras edições ficam internas.",
+      "stale": "Outra pessoa alterou esta entrevista enquanto você editava, por isso nada foi salvo. O formulário mostra os dados atuais; faça sua alteração novamente."
+    },
+    "duplicates": {
+      "tab": "Duplicados",
+      "title": "Possíveis duplicados",
+      "description": "Perfis com o mesmo e-mail, telefone, link de perfil ou nome completo.",
+      "count": "{count, plural, one {# par para revisar} other {# pares para revisar}}",
+      "countMore": "Os {count} pares mais prováveis. Outros aparecem conforme você resolve estes.",
+      "notSame": "Não é a mesma pessoa",
+      "notSameFor": "Não é a mesma pessoa: {first} e {second}",
+      "review": "Revisar mesclagem",
+      "reviewFor": "Revisar a mesclagem de {first} e {second}",
+      "dismissed": "Este par não será sugerido novamente.",
+      "emptyTitle": "Nenhum duplicado para revisar",
+      "emptyDescription": "Novos pares aparecem aqui quando dois perfis têm dados de identidade em comum.",
+      "added": "Adicionado em {date}"
     }
   },
   "candidateEmailPreference": {
@@ -3654,7 +3697,8 @@
       "replyRouting": "Roteamento de respostas",
       "jobCriteria": "Critérios de avaliação",
       "jobInterviewKits": "Roteiros de entrevista",
-      "interviewKit": "Roteiro de entrevista"
+      "interviewKit": "Roteiro de entrevista",
+      "automationRun": "Execução de automação"
     },
     "portalEmailChange": {
       "page": {
@@ -4455,6 +4499,28 @@
           "left": "{count, plural, one {Falta # item para preencher} other {Faltam # itens para preencher}}",
           "ready": "Tudo o que é obrigatório está preenchido"
         }
+      },
+      "profileReuse": {
+        "title": "Preenchido com o seu perfil",
+        "reused": "Reaproveitamos: {items}.",
+        "name": "Nome",
+        "changes": "Você pode mudar qualquer dado para esta candidatura. O que faltar no seu perfil é acrescentado a ele.",
+        "openProfile": "Abrir seu perfil",
+        "emailFixed": "O endereço com que você entrou. Você pode alterá-lo no seu perfil.",
+        "photo": "A foto do seu perfil é usada, a menos que você envie outra.",
+        "submitted": "Sua candidatura foi enviada.",
+        "viewApplication": "Ver sua candidatura",
+        "resume": {
+          "using": "Usando {name}, que você enviou em {date}.",
+          "uploadNew": "Enviar um novo",
+          "skip": "Me candidatar sem currículo",
+          "useProfile": "Usar {name} do seu perfil",
+          "replacing": "Este novo arquivo é adicionado ao seu perfil e passa a ser seu currículo atual."
+        },
+        "save": {
+          "label": "Atualizar também meu perfil com as minhas mudanças",
+          "hint": "A equipe de recrutamento lê os dados do seu perfil. Se ficar desativado, suas mudanças ficam só nesta candidatura e seu perfil continua como está."
+        }
       }
     },
     "automations": {
@@ -4750,8 +4816,6 @@
         "loadingRuns": "Carregando execuções",
         "emptyTitle": "Nenhuma atividade ainda",
         "emptyDescription": "Depois de publicada e disparada por eventos recebidos, esta automação registrará aqui o histórico de execuções.",
-        "triggerLabel": "gatilho:",
-        "retryRun": "Tentar execução novamente",
         "cancelRun": "Cancelar execução",
         "noStepsRecorded": "Nenhum passo registrado.",
         "attempts": "{count, plural, one {# tentativa registrada} other {# tentativas registradas}}",
@@ -4760,20 +4824,6 @@
           "cancelled": "Não executado: o e-mail de recusa foi cancelado, então o candidato não foi informado.",
           "withdrawn": "Não executado: a recusa foi desfeita antes de o candidato ser informado.",
           "candidateWithdrew": "Não executado: o candidato retirou a candidatura depois do início."
-        },
-        "statusNames": {
-          "running": "em execução",
-          "succeeded": "concluída",
-          "failed": "falhou",
-          "deadLetter": "falha definitiva",
-          "skipped": "ignorada",
-          "cancelled": "cancelada",
-          "waiting": "aguardando",
-          "retrying": "tentando novamente",
-          "completedWithWarnings": "concluída com avisos",
-          "stopped": "interrompida",
-          "uncertain": "incerta",
-          "queued": "na fila"
         },
         "statusBadges": {
           "running": "Em execução",
@@ -4797,18 +4847,13 @@
           "running": "Em execução",
           "noStatus": "Sem status"
         },
-        "uncertainFallback": "O efeito externo precisa ser conferido.",
-        "stepFailedFallback": "O passo falhou.",
-        "replay": "Executar de novo",
         "approve": "Aprovar",
         "reject": "Rejeitar",
         "reassignApproval": "Redistribuir aprovação",
-        "selectMembers": "Selecione um ou mais membros",
         "reassign": "Redistribuir",
         "reassigned": "Responsáveis pela aprovação atualizados.",
         "reassignFailed": "Não foi possível redistribuir a aprovação.",
         "reconcile": "Conciliar",
-        "reconcileHint": "Registre o resultado do provedor sem enviar a ação de novo",
         "unknownOutcome": "O resultado no provedor é desconhecido",
         "unknownOutcomeHelp": "Confira antes no provedor. Isso registra o resultado e nunca envia a ação de novo.",
         "result": "Resultado",
@@ -5426,6 +5471,217 @@
           "row": "{candidate}, {job}: {when}",
           "nothingRan": "Nada foi enviado nem alterado."
         }
+      },
+      "activity": {
+        "tabs": {
+          "label": "Visões de automações",
+          "automations": "Automações",
+          "activity": "Atividade",
+          "attention": "Precisa de atenção"
+        },
+        "activity": {
+          "title": "Atividade",
+          "description": "Todas as execuções de todas as automações, das mais recentes às mais antigas.",
+          "empty": "Nada foi executado ainda",
+          "emptyDescription": "As execuções aparecem aqui quando uma automação publicada é acionada."
+        },
+        "attention": {
+          "title": "Precisa de atenção",
+          "description": "Execuções que falharam ou terminaram com resultado desconhecido, até que alguém cuide delas.",
+          "empty": "Tudo o que foi executado terminou",
+          "emptyDescription": "Execuções com falha ou incertas aparecem aqui."
+        },
+        "filters": {
+          "automation": "Automação",
+          "state": "Estado",
+          "from": "De",
+          "to": "Até",
+          "person": "Filtrar por candidato",
+          "anyone": "Qualquer candidato"
+        },
+        "states": {
+          "running": "Em andamento",
+          "waiting": "Aguardando",
+          "succeeded": "Concluída",
+          "failed": "Com falha",
+          "uncertain": "Incerta",
+          "cancelled": "Cancelada",
+          "stopped": "Interrompida"
+        },
+        "subject": {
+          "restricted": "Registro fora do seu acesso",
+          "removed": "Registro não disponível",
+          "none": "Sem registro"
+        },
+        "kinds": {
+          "action": "Etapa",
+          "condition": "Condição",
+          "delay": "Espera",
+          "approval": "Aprovação",
+          "wait": "Aguardar",
+          "trigger": "Gatilho",
+          "end": "Fim"
+        },
+        "list": {
+          "label": "Execuções",
+          "actions": "Ações para as execuções selecionadas",
+          "select": "Selecionar a execução de {automation}: {subject}",
+          "selectAll": "Selecionar tudo o que é exibido",
+          "selected": "{count, plural, =0 {Nada selecionado} one {# selecionada} other {# selecionadas}}",
+          "retry": "Repetir selecionadas",
+          "acknowledge": "Marcar como resolvida",
+          "acknowledged": "Resolvida",
+          "acknowledgedBy": "Resolvida por {name}",
+          "acknowledgedToast": "{count, plural, =0 {Nada mais a marcar} one {# execução marcada como resolvida} other {# execuções marcadas como resolvidas}}",
+          "stoppedAt": "Parou em: {step}",
+          "group": "{count, plural, one {# execução} other {# execuções}} de {automation} pararam em {step}",
+          "filteredEmpty": "Nenhuma execução corresponde a esses filtros",
+          "filteredEmptyDescription": "Tente um período maior ou outra automação.",
+          "clearFilters": "Limpar filtros",
+          "loadMore": "Carregar mais",
+          "loading": "Carregando…"
+        },
+        "health": {
+          "lastRun": "Última execução",
+          "neverRun": "Nunca executada",
+          "failures": "{count, plural, one {# execução com falha em 7 dias} other {# execuções com falha em 7 dias}}",
+          "pausedByHarly": "Pausada pelo Harly após falhas repetidas",
+          "circuitOpen": "Ações externas pausadas pelo Harly até"
+        },
+        "detail": {
+          "back": "Voltar à atividade",
+          "version": "Versão {version}",
+          "took": "Levou {duration}",
+          "openCandidate": "Abrir candidato",
+          "openAutomation": "Abrir automação",
+          "retryOf": "É uma nova tentativa de uma execução anterior",
+          "retriedAs": "Repetida em uma nova execução",
+          "steps": "Etapas",
+          "keyboardHint": "Use j e k para mudar de etapa, o para abrir ou fechar e Esc para voltar.",
+          "condition": "Verificou se {condition}",
+          "conditionMatched": "Atendida.",
+          "conditionNotMatched": "Não atendida.",
+          "waitsForTime": "Aguarda um tempo definido.",
+          "waitsForEvent": "Aguarda: {event}",
+          "waitsForDocuments": "Aguarda os documentos solicitados.",
+          "until": "Até",
+          "approvers": "Pode ser aprovado por: {names}",
+          "approvedBy": "Aprovado por {name}",
+          "rejectedBy": "Rejeitado por {name}",
+          "formerMember": "um ex-membro",
+          "code": "Código: {code}",
+          "cancelRequested": "Cancelamento solicitado"
+        },
+        "uncertain": {
+          "title": "O Harly não sabe se uma etapa aconteceu",
+          "body": "Não é possível repetir, pois isso poderia fazê-la duas vezes. Verifique como indicado abaixo e registre na etapa o que aconteceu."
+        },
+        "checks": {
+          "email": "Verifique as mensagens do candidato e seu provedor de e-mail para saber se foi enviado.",
+          "chat": "Verifique no canal se a mensagem chegou.",
+          "request": "Verifique no sistema de destino se a solicitação chegou.",
+          "record": "Verifique no histórico da candidatura se ela mudou.",
+          "other": "Verifique o registro ou serviço que esta etapa altera."
+        },
+        "problems": {
+          "notAuthorized": {
+            "what": "A pessoa em nome de quem a automação é executada não pode fazer isso.",
+            "fix": "Dê a permissão ou o acesso a ela, ou publique a automação como alguém que os tenha."
+          },
+          "setup": {
+            "what": "A etapa não está configurada corretamente.",
+            "fix": "Edite a etapa, publique e repita com a versão atual."
+          },
+          "unknownStep": {
+            "what": "Esta versão do Harly não reconhece a etapa.",
+            "fix": "Atualize o Harly ou substitua a etapa e publique."
+          },
+          "recipient": {
+            "what": "O destinatário está ausente ou não é permitido.",
+            "fix": "Escolha outro destinatário na etapa e publique."
+          },
+          "scoreApproval": {
+            "what": "Uma pontuação não pode rejeitar ninguém sem a aprovação de uma pessoa.",
+            "fix": "Adicione uma etapa de aprovação antes e publique."
+          },
+          "circuitOpen": {
+            "what": "O Harly pausou as ações externas após falhas repetidas.",
+            "fix": "Corrija a causa, aguarde o fim da pausa e repita."
+          },
+          "rateLimited": {
+            "what": "Um limite de ações externas foi atingido.",
+            "fix": "Aguarde um minuto e repita."
+          },
+          "integration": {
+            "what": "O serviço conectado não aceitou a etapa.",
+            "fix": "Verifique a conexão em Configurações e o que a etapa envia, depois repita."
+          },
+          "provider": {
+            "what": "O outro serviço não respondeu ou recusou.",
+            "fix": "Verifique se está funcionando e repita."
+          },
+          "missingRecord": {
+            "what": "Algo de que a etapa precisa não existia.",
+            "fix": "Verifique o registro ou adicione uma condição para a etapa só rodar quando ele existir."
+          },
+          "confirmedFailed": {
+            "what": "Alguém confirmou que a etapa não aconteceu.",
+            "fix": "Repita quando a causa for corrigida."
+          },
+          "unknownOutcome": {
+            "what": "O resultado desta etapa é desconhecido.",
+            "fix": "Verifique o que aconteceu e registre."
+          },
+          "unreadable": {
+            "what": "Esta versão do Harly não consegue ler a automação.",
+            "fix": "Publique-a novamente ou atualize o Harly."
+          },
+          "other": {
+            "what": "A etapa falhou.",
+            "fix": "Verifique o registro e as configurações da etapa e repita. O código ajuda o administrador a encontrá-la nos logs."
+          }
+        },
+        "retry": {
+          "same": "Repetir etapa",
+          "current": "Repetir com a versão atual",
+          "confirm": "Repetir",
+          "confirmSame": "A execução continua da etapa com falha, na mesma versão. O que já aconteceu não se repete.",
+          "confirmCurrent": "Uma nova execução usa a versão publicada. Etapas inalteradas que já aconteceram são aproveitadas, não repetidas.",
+          "queued": "Nova tentativa na fila"
+        },
+        "refusal": {
+          "notFailed": "Só uma execução com falha pode ser repetida.",
+          "uncertain": "Uma etapa tem resultado desconhecido. Repetir poderia fazê-la duas vezes; registre primeiro o que aconteceu.",
+          "alreadyRetried": "Esta execução já foi repetida.",
+          "workflowDeleted": "A automação foi excluída.",
+          "workflowOff": "A automação está desativada ou não tem versão publicada.",
+          "recordGone": "A pessoa ou o registro foi apagado, anonimizado ou excluído.",
+          "recordMerged": "Este candidato foi mesclado com outro. Repita com a versão atual.",
+          "outsideAccess": "Esta execução é sobre um registro fora do seu acesso.",
+          "changedBefore": "A automação mudou antes da etapa com falha, então uma nova execução poderia repetir ou pular algo.",
+          "triggerChanged": "A automação agora começa com outro evento.",
+          "noFailedStep": "Não há etapa com falha a partir da qual continuar.",
+          "notRetryable": "Esta etapa não pode ser repetida como está.",
+          "occurrenceGone": "O motivo que iniciou esta execução não vale mais.",
+          "legacy": "Esta execução não pode passar para a versão atual. Repita a etapa.",
+          "effectRepeats": "Reproduzir repetiria uma etapa que já aconteceu."
+        },
+        "bulk": {
+          "title": "{count, plural, one {Repetir # execução?} other {Repetir # execuções?}}",
+          "description": "Execuções que não puderem ser repetidas ficam como estão, com o motivo.",
+          "modeLabel": "Versão a usar",
+          "current": "Versão atual",
+          "currentHint": "Use depois de corrigir a automação.",
+          "same": "Mesma versão",
+          "sameHint": "Use após um problema temporário.",
+          "cancel": "Cancelar",
+          "start": "{count, plural, one {Repetir # execução} other {Repetir # execuções}}",
+          "working": "Repetindo…",
+          "resultTitle": "{done} de {total} repetidas"
+        },
+        "bulkLimit": "Escolha entre 1 e {count} execuções.",
+        "bulkItemFailed": "Não foi possível repetir esta execução.",
+        "requestFailed": "Algo deu errado. Tente novamente."
       }
     },
     "candidates": {
@@ -6307,6 +6563,30 @@
           "experienceYears": "Anos de experiência",
           "educationEntries": "Formação",
           "experienceEntries": "Experiência profissional"
+        },
+        "blockers": {
+          "sameCandidate": "Escolha dois candidatos diferentes.",
+          "anonymized": "Não é possível mesclar um candidato cujos dados foram anonimizados.",
+          "openPrivacyRequest": "Um deles tem uma solicitação de privacidade ou exclusão em andamento. Conclua antes de mesclar.",
+          "sameJob": "Os dois têm uma candidatura em andamento para {job}. Primeiro rejeite ou retire uma delas.",
+          "outOfScope": "Um deles tem candidaturas em vagas a que você não tem acesso, então não é possível mesclá-los.",
+          "legalHold": "Há documentos de um deles sob retenção legal. Libere antes de mesclar.",
+          "bulkRunning": "Uma ação em segundo plano ainda está processando um deles. Espere terminar ou interrompa-a.",
+          "rejectionPending": "Um e-mail de rejeição para um deles ainda não foi enviado. Mescle depois do envio.",
+          "alreadyMerged": "Esses perfis já foram mesclados. Recarregue a página."
+        },
+        "stays": "Permanece",
+        "goes": "É mesclado nele",
+        "noApplications": "Sem candidaturas",
+        "lostTitle": "O que se perde",
+        "losses": {
+          "profile": "O perfil separado de {name} ({email}) e os dados que você não mantiver abaixo",
+          "sessions": "{count, plural, one {# sessão do portal é encerrada} other {# sessões do portal são encerradas}}",
+          "password": "A senha do portal: vale a do perfil que permanece",
+          "links": "{count, plural, one {# link enviado por e-mail deixa de funcionar} other {# links enviados por e-mail deixam de funcionar}}",
+          "invitations": "{count, plural, one {# convite de agendamento aberto é retirado. Envie um novo.} other {# convites de agendamento abertos são retirados. Envie novos.}}",
+          "tags": "{count, plural, one {# tag repetida} other {# tags repetidas}}",
+          "poolEntry": "A entrada no banco de talentos: a outra permanece"
         }
       },
       "availabilityCard": {
@@ -8975,12 +9255,9 @@
         },
         "couldNotRemove": "Não foi possível remover do banco de talentos.",
         "removed": "Removido do banco de talentos.",
-        "couldNotRemoveCandidates": "Não foi possível remover os candidatos.",
-        "bulkRemoved": "{count, plural, one {# candidato removido do banco de talentos.} other {# candidatos removidos do banco de talentos.}}",
         "emptyTitle": "Nenhum candidato no banco de talentos",
         "emptyDescription": "Adicione candidatos ao banco pelo perfil deles ou pela lista de candidatos para mantê-los disponíveis para vagas futuras.",
         "notScored": "Não avaliado",
-        "addedOn": "Adicionado em {date}",
         "actionsFor": "Ações para {name}",
         "viewProfile": "Ver perfil",
         "assignToJob": "Atribuir à vaga",
@@ -8991,8 +9268,6 @@
         "noMatchTitle": "Nenhum candidato corresponde a estes filtros",
         "noMatchDescription": "Tente outro nome, e-mail, habilidade ou origem.",
         "clearFilters": "Limpar filtros",
-        "selectAll": "Selecionar todos os candidatos",
-        "selectCandidate": "Selecionar {name}",
         "headers": {
           "candidate": "Candidato",
           "skills": "Habilidades",
@@ -9002,15 +9277,20 @@
           "actions": "Ações"
         },
         "remove": "Remover",
-        "nounSingular": "candidato",
-        "nounPlural": "candidatos",
         "bulkCandidates": "{count, plural, one {# candidato} other {# candidatos}}",
-        "browseCandidates": "Explorar candidatos",
         "tagFilter": "Etiqueta",
         "skillFilter": "Habilidade",
         "loadMore": "Carregar mais",
         "loading": "Carregando…",
-        "couldNotLoad": "Não foi possível carregar mais candidatos."
+        "couldNotLoad": "Não foi possível carregar mais candidatos.",
+        "tableLabel": "Banco de talentos",
+        "consentEnded": "Consentimento encerrado",
+        "consentFilter": "Consentimento",
+        "consents": {
+          "live": "Vigente",
+          "ended": "Expirado ou retirado",
+          "none": "Nunca solicitado"
+        }
       }
     },
     "portal": {
@@ -9025,25 +9305,6 @@
         "resetLink": "Link de redefinição de senha",
         "expires": "(expira em {date})",
         "copy": "Copiar"
-      },
-      "JobApplyForm": {
-        "resumeHeading": "Currículo",
-        "resumeHint": "Envie seu currículo (PDF, DOC ou DOCX, máx. 10 MB)",
-        "clickToUpload": "Clique para enviar o currículo",
-        "remove": "Remover",
-        "fileSize": "{size} MB",
-        "invalidResumeType": "Envie um currículo em PDF, DOC ou DOCX.",
-        "resumeTooLarge": "O currículo deve ter no máximo 10 MB.",
-        "uploadFailed": "Não foi possível enviar o currículo. Tente novamente.",
-        "questionsHeading": "Perguntas da candidatura",
-        "agreeDefault": "Concordo",
-        "disagreeDefault": "Não concordo",
-        "selectOption": "Selecione uma opção",
-        "consent": "Concordo com o tratamento dos meus dados pessoais para esta candidatura.",
-        "applicationSubmitted": "Candidatura enviada!",
-        "submitting": "Enviando…",
-        "submit": "Enviar candidatura",
-        "consentNotice": "Ao se candidatar, você concorda que esta empresa tratará os dados da sua candidatura para avaliar você para esta vaga."
       },
       "PortalApplicationRow": {
         "applied": "Candidatura em {date}",
@@ -11970,7 +12231,8 @@
           "revoked": "Revogado",
           "on_hold": "Em espera (recusa pendente)",
           "closed": "Não está mais aberto",
-          "canceled": "Cancelada pela pessoa candidata"
+          "canceled": "Cancelada pela pessoa candidata",
+          "booked_by_team": "Reservado pela equipe"
         },
         "fields": {
           "application": "Candidatura",
@@ -12004,9 +12266,87 @@
           "application_closed": "Esta candidatura ou vaga não aceita mais entrevistas.",
           "not_open": "O convite não está mais aberto. Uma entrevista marcada é cancelada como entrevista.",
           "already_open": "Já existe outro convite aberto deste tipo.",
-          "failed": "Algo deu errado. Tente novamente."
+          "failed": "Algo deu errado. Tente novamente.",
+          "slot_taken": "Um dos horários escolhidos não está mais livre. Verifique novamente os horários."
         },
-        "movedByCandidate": "{count, plural, one {Remarcada # vez pela pessoa candidata} other {Remarcada # vezes pela pessoa candidata}}"
+        "movedByCandidate": "{count, plural, one {Remarcada # vez pela pessoa candidata} other {Remarcada # vezes pela pessoa candidata}}",
+        "bookForThem": "Reservar pelo candidato",
+        "offeredHeld": "{count, plural, one {# horário oferecido e reservado} other {# horários oferecidos e reservados}}",
+        "offeredOnly": "{count, plural, one {# horário oferecido} other {# horários oferecidos}}",
+        "peopleGone": "Não estão mais na equipe ou estão suspensos: {names}. Altere ou revogue o convite.",
+        "onHoldNote": "Uma recusa ainda não foi enviada. O link continua funcionando até o candidato ser avisado.",
+        "revokeOnHold": "A recusa ainda não foi enviada a este candidato. Revogar agora fecha o link antes do aviso, o que pode ser percebido. Os horários reservados são liberados."
+      },
+      "dialog": {
+        "tabsLabel": "Como agendar",
+        "menu": "Agendar entrevista",
+        "tabs": {
+          "manual": "Escolher o horário",
+          "choose": "Candidato escolhe",
+          "offer": "Oferecer horários"
+        },
+        "hint": {
+          "choose": "O candidato vê todos os horários livres e escolhe um. A entrevista é então criada.",
+          "offer": "Escolha até dez horários. O candidato escolhe um deles."
+        },
+        "freeTimes": "Quando todas as pessoas escolhidas estão livres",
+        "choosePeople": "Escolha quem entrevista para ver os horários livres. Você também pode digitar qualquer horário acima.",
+        "loading": "Procurando horários livres…",
+        "loadFailed": "Não foi possível carregar os horários livres. Ainda é possível digitar um horário.",
+        "freeCount": "{count, plural, =0 {Nenhum horário livre nas próximas quatro semanas} one {# horário livre nas próximas quatro semanas} other {# horários livres nas próximas quatro semanas}}",
+        "day": "Dia",
+        "timesOn": "Horários de {date}",
+        "clockChange": "O relógio muda neste dia, por isso cada horário mostra o fuso.",
+        "held": "Este horário está reservado por um convite aberto para: {names}. Ainda é possível agendar.",
+        "timeZones": "O mesmo momento em cada fuso horário",
+        "you": "Você",
+        "candidate": "Candidato",
+        "zoneUnknown": "Fuso horário desconhecido",
+        "offeredCount": "Horários oferecidos ({count} de {max})",
+        "offeredNone": "Verifique os horários disponíveis e marque os que deseja oferecer.",
+        "removeTime": "Remover {time}",
+        "hold": "Reservar estes horários",
+        "holdHint": "Os entrevistadores não são oferecidos a mais ninguém nesses horários até o candidato reservar, o convite ser alterado ou revogado, ou expirar. O agendamento manual continua possível.",
+        "onBehalf": "Você está reservando pelo candidato. Ao agendar, o convite é encerrado."
+      },
+      "types": {
+        "title": "Tipos de entrevista",
+        "description": "Configurações reutilizáveis para convites: quem participa, quanto dura e quando há horários. Alterar um tipo nunca muda convites já enviados.",
+        "add": "Adicionar tipo",
+        "empty": "Ainda não há tipos de entrevista.",
+        "addStarters": "Adicionar três tipos iniciais",
+        "startersHint": "Triagem, técnica e final. Você fica como entrevistador; altere em cada um.",
+        "starters": {
+          "screening": "Conversa de triagem",
+          "technical": "Entrevista técnica",
+          "final": "Entrevista final"
+        },
+        "minutes": "{count} min",
+        "usedBy": "padrão em {jobs, plural, one {# vaga} other {# vagas}} e {stages, plural, one {# etapa} other {# etapas}}",
+        "peopleGone": "Alguém deste tipo não está mais na equipe ou está suspenso. Edite-o.",
+        "edit": "Editar",
+        "editNamed": "Editar {name}",
+        "archive": "Arquivar",
+        "archiveNamed": "Arquivar {name}",
+        "archiveTitle": "Arquivar este tipo de entrevista?",
+        "archiveDescription": "Não poderá mais ser escolhido e deixa de ser padrão. Os convites enviados permanecem como estão.",
+        "addTitle": "Novo tipo de entrevista",
+        "editTitle": "Editar tipo de entrevista",
+        "editorDescription": "Preenche novos convites. Os já enviados mantêm a própria cópia.",
+        "name": "Nome interno",
+        "save": "Salvar tipo",
+        "stepMins": "Oferecer um início a cada",
+        "provider": "Link de vídeo",
+        "candidateChanges": "O que o candidato pode mudar após reservar",
+        "canReschedule": "Pode escolher outro horário",
+        "canCancel": "Pode cancelar",
+        "maxReschedules": "Quantas vezes pode remarcar",
+        "cutoffHours": "Sem mudanças nas horas anteriores",
+        "stageLabel": "Tipo de entrevista nesta etapa",
+        "followJob": "Igual à vaga",
+        "jobLabel": "Tipo de entrevista padrão da vaga",
+        "noDefault": "Nenhum",
+        "defaultFailed": "Não foi possível salvar. Tente novamente."
       }
     },
     "candidateFilters": {
@@ -13675,7 +14015,8 @@
         "owner": "Definir responsável",
         "tag": "Adicionar etiqueta",
         "pool": "Adicionar ao banco de talentos",
-        "email": "Enviar e-mail"
+        "email": "Enviar e-mail",
+        "poolRemove": "Remover do banco de talentos"
       },
       "dialog": {
         "chooseHint": "Nada muda antes da sua revisão.",
@@ -13720,7 +14061,8 @@
           "owner": "Definir responsável",
           "tag": "Adicionar uma etiqueta",
           "pool": "Adicionar ao banco de talentos",
-          "email": "Enviar e-mail aos candidatos"
+          "email": "Enviar e-mail aos candidatos",
+          "poolRemove": "Remover do banco de talentos"
         },
         "confirm": {
           "move": "Mover {count, plural, one {# candidatura} other {# candidaturas}}",
@@ -13728,7 +14070,8 @@
           "owner": "Definir responsável em {count, plural, one {# candidatura} other {# candidaturas}}",
           "tag": "Etiquetar {count, plural, one {# pessoa} other {# pessoas}}",
           "pool": "Adicionar {count, plural, one {# pessoa} other {# pessoas}}",
-          "email": "Enviar e-mail a {count, plural, one {# pessoa} other {# pessoas}}"
+          "email": "Enviar e-mail a {count, plural, one {# pessoa} other {# pessoas}}",
+          "poolRemove": "Remover {count, plural, one {# pessoa} other {# pessoas}}"
         },
         "moveNeedsOneJob": "Essas pessoas não são todas da mesma vaga. Filtre a lista por vaga ou mova-as pelo pipeline dessa vaga."
       },
@@ -13769,7 +14112,9 @@
         "invalidStage": "essa etapa não está mais disponível",
         "emailRule": "os e-mails de etapa estão desativados",
         "conflict": "alterado ao mesmo tempo por outra pessoa",
-        "error": "não foi possível concluir"
+        "error": "não foi possível concluir",
+        "notInPool": "não está no banco de talentos",
+        "consentEnded": "consentimento para contato expirado ou retirado"
       },
       "runs": {
         "region": "Ações em segundo plano",
@@ -13780,7 +14125,8 @@
           "tag": "Adicionando etiqueta",
           "pool": "Adicionando ao banco de talentos",
           "email": "Enviando e-mails",
-          "undo": "Desfazendo"
+          "undo": "Desfazendo",
+          "poolRemove": "Removendo do banco de talentos"
         },
         "finished": "{done, number} feitos, {skipped, number} de fora, {failed, number} com falha",
         "stopped": "Interrompida. {done, number} feitos, {skipped, number} de fora, {failed, number} com falha",
@@ -16402,9 +16748,6 @@
         "runNotFound": "Execução da automação não encontrada.",
         "runNoLongerRunning": "Esta execução não está mais em andamento.",
         "runChangedDuringCancel": "Esta execução foi alterada durante o cancelamento.",
-        "noRetryableStep": "Esta execução não tem uma etapa com falha que possa ser repetida.",
-        "onlyFailedV2Retryable": "Só é possível repetir execuções v2 com falha.",
-        "onlyFailedRetryable": "Só é possível repetir execuções com falha.",
         "invalidStepIndex": "O índice da etapa não é válido.",
         "noImmutableGraph": "Esta execução v2 não tem uma versão salva do grafo para reproduzir.",
         "graphVersionUnavailable": "A versão salva do grafo v2 não está disponível.",
@@ -17322,16 +17665,10 @@
         "esignUnavailable": "A assinatura eletrônica não está disponível para esta proposta.",
         "esignTemporarilyUnavailable": "A assinatura eletrônica está temporariamente indisponível.",
         "offerAlreadySigned": "Você já assinou esta oferta. Estamos confirmando sua assinatura.",
-        "offerNoLongerWaiting": "Esta proposta não aguarda mais sua assinatura."
-      },
-      "applicationValidation": {
-        "resumeRequired": "O currículo é obrigatório.",
-        "resumeInvalid": "O envio do currículo é inválido.",
-        "questionRequired": "Esta pergunta é obrigatória.",
-        "consentRequired": "Você precisa concordar para continuar sua candidatura.",
-        "minLength": "Digite pelo menos {min} caracteres.",
-        "invalidUrl": "Informe uma URL válida.",
-        "invalidOption": "Selecione uma opção válida."
+        "offerNoLongerWaiting": "Esta proposta não aguarda mais sua assinatura.",
+        "sessionChanged": "Agora você está conectado com outra conta. Recarregue a página antes de se candidatar.",
+        "tooManyAttempts": "Muitas tentativas. Espere um minuto e tente de novo.",
+        "resumeGone": "Não é possível usar o currículo do seu perfil. Envie-o novamente."
       },
       "auth": {
         "registerInvalid": "Confira seu nome, e-mail e senha.",
@@ -17585,7 +17922,9 @@
         "canceledBody": "Sua entrevista foi cancelada.",
         "candidateOverlap": "Este candidato já tem outra entrevista em um horário sobreposto.",
         "applicationClosed": "Esta candidatura está rejeitada, contratada ou encerrada por desistência, então não é possível agendar uma entrevista.",
-        "calSyncFailed": "Não foi possível atualizar a reserva no Cal.com. Verifique-a no Cal.com para que o horário e o candidato vejam o horário correto."
+        "calSyncFailed": "Não foi possível atualizar a reserva no Cal.com. Verifique-a no Cal.com para que o horário e o candidato vejam o horário correto.",
+        "invitationNotOpen": "Esse convite não está mais aberto. Talvez o candidato já tenha reservado.",
+        "changedMeanwhile": "Outra pessoa alterou esta entrevista nesse meio-tempo, por isso nada foi salvo."
       },
       "apiSideEffects": {
         "notifications": {

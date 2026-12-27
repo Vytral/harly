@@ -7,28 +7,23 @@ import {
   resolveApplicationSource,
 } from "@/lib/application-attribution";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
-import { eq } from "drizzle-orm";
 import { getLocale, getTranslations } from "@/i18n/server";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { after } from "next/server";
 
-import { db, workspaceSettings } from "@harly/db";
 import { isDemoMode } from "@harly/config";
 import { createPublicApplication } from "@/features/applications/data";
+import {
+  readApplicationForm,
+  type ApplyJobActionState,
+} from "@/features/applications/submitted-form";
 import {
   CAPTCHA_RESPONSE_FIELDS,
   verifyCaptchaToken,
 } from "@/lib/captcha";
 import { HONEYPOT_FIELD, isHoneypotTripped } from "@/lib/honeypot";
 import { clientIp, enforceRateLimit } from "@/server/api/ratelimit";
-import {
-  createApplicationFormSchema,
-  createCandidateEducationEntrySchema,
-  createCandidateExperienceEntrySchema,
-  type ApplicationFormValues,
-  validateApplicationQuestionAnswers,
-} from "@/lib/validations/applications";
 import { getPublicJobApplicationContext } from "@/features/applications/data";
 import { storage } from "@/lib/storage";
 import { extractResumeText } from "@/lib/resume/extract-text";
@@ -44,12 +39,7 @@ import { getWorkspaceAiConfig } from "@/lib/ai/config";
 import { parseResumeWithAI } from "@/lib/ai/surfaces/parse-resume";
 import { getServerLogger } from "@/lib/logger";
 import { enforceApplyThrottles } from "@/features/applications/throttle";
-import { formVersion } from "@/features/applications/drafts/content";
 import { clearDraftsAfterSubmit } from "@/features/applications/drafts/submitted";
-import {
-  SELF_ID_CONSENT_FIELD,
-  parseSelfIdAnswers,
-} from "@/features/compliance/self-id-form";
 import { recordSelfIdentification } from "@/features/compliance/self-id-store";
 
 const aiParseLogger = getServerLogger().child({ component: "public-ai-parse" });
@@ -213,77 +203,7 @@ export async function parseResumeAction(input: {
   }
 }
 
-export type ApplyJobActionState = {
-  status: "idle" | "success" | "error";
-  message?: string;
-  fieldErrors?: Partial<Record<keyof ApplicationFormValues, string[]>>;
-  questionErrors?: Record<string, string[]>;
-  educationErrors?: Record<string, Record<string, string[]>>;
-  experienceErrors?: Record<string, Record<string, string[]>>;
-  /** Voluntary self-identification problem, keyed by form field. */
-  selfIdErrors?: Record<string, string[]>;
-};
-
-function parseEntryArray<T>(
-  raw: FormDataEntryValue | null,
-  schema: {
-    safeParse: (
-      value: unknown,
-    ) => { success: true; data: T } | { success: false };
-  },
-): T[] {
-  if (typeof raw !== "string" || !raw.trim()) {
-    return [];
-  }
-
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.flatMap((entry) => {
-      const result = schema.safeParse(entry);
-      return result.success ? [result.data] : [];
-    });
-  } catch {
-    return [];
-  }
-}
-
-function splitEntryErrors(
-  parsed: {
-    issues: Array<{ path: PropertyKey[]; message: string }>;
-  },
-  values: Pick<ApplicationFormValues, "educationEntries" | "experienceEntries">,
-) {
-  const fieldErrors: Record<string, string[]> = {};
-  const educationErrors: Record<string, Record<string, string[]>> = {};
-  const experienceErrors: Record<string, Record<string, string[]>> = {};
-
-  for (const issue of parsed.issues) {
-    const [root, second, third] = issue.path;
-    if (root === "educationEntries" && typeof second === "number") {
-      const entryId = values.educationEntries[second]?.id ?? `index:${second}`;
-      const field = typeof third === "string" ? third : "_entry";
-      educationErrors[entryId] ??= {};
-      educationErrors[entryId][field] ??= [];
-      educationErrors[entryId][field].push(issue.message);
-      continue;
-    }
-    if (root === "experienceEntries" && typeof second === "number") {
-      const entryId = values.experienceEntries[second]?.id ?? `index:${second}`;
-      const field = typeof third === "string" ? third : "_entry";
-      experienceErrors[entryId] ??= {};
-      experienceErrors[entryId][field] ??= [];
-      experienceErrors[entryId][field].push(issue.message);
-      continue;
-    }
-    if (typeof root === "string") {
-      fieldErrors[root] ??= [];
-      fieldErrors[root].push(issue.message);
-    }
-  }
-
-  return { fieldErrors, educationErrors, experienceErrors };
-}
+export type { ApplyJobActionState };
 
 export async function submitApplicationAction(
   input: { jobSlug: string; workspaceSlug?: string },
@@ -337,129 +257,9 @@ export async function submitApplicationAction(
     return { status: "error", message: t("botVerificationFailed") };
   }
 
-  const applicationFormSchema = createApplicationFormSchema(
-    jobContext.applicationConfig,
-    tValidation,
-  );
-  const values = {
-    firstName: formData.get("firstName"),
-    lastName: formData.get("lastName"),
-    email: formData.get("email"),
-    phone: formData.get("phone"),
-    address: formData.get("address"),
-    location: formData.get("location"),
-    headline: formData.get("headline"),
-    photoUrl: formData.get("photoUrl"),
-    linkedinUrl: formData.get("linkedinUrl"),
-    githubUrl: formData.get("githubUrl"),
-    websiteUrl: formData.get("websiteUrl"),
-    coverLetter: formData.get("coverLetter"),
-    educationEntries: parseEntryArray(
-      formData.get("educationEntries"),
-      createCandidateEducationEntrySchema(tValidation),
-    ),
-    experienceEntries: parseEntryArray(
-      formData.get("experienceEntries"),
-      createCandidateExperienceEntrySchema(tValidation),
-    ),
-    resumeUrl: formData.get("resumeUrl"),
-    resumeKey: formData.get("resumeKey"),
-    resumeFileName: formData.get("resumeFileName"),
-    resumeFileType: formData.get("resumeFileType"),
-    resumeFileSize: formData.get("resumeFileSize"),
-    questionAnswers: Object.fromEntries(
-      jobContext.applicationConfig.questions.map((question) => [
-        question.id,
-        String(formData.get(question.id) ?? ""),
-      ]),
-    ),
-    skills: (() => {
-      try {
-        const raw = formData.get("skills");
-        if (typeof raw === "string" && raw.startsWith("[")) {
-          return JSON.parse(raw) as string[];
-        }
-      } catch (error) {
-        aiParseLogger.warn({ err: error }, "Ignoring malformed skills field on application form");
-      }
-      return undefined;
-    })(),
-    experienceYears: (() => {
-      const raw = formData.get("experienceYears");
-      if (typeof raw === "string" && raw.trim()) {
-        const n = Number(raw);
-        if (!isNaN(n) && n >= 0) return n;
-      }
-      return undefined;
-    })(),
-  };
-  const parsed = applicationFormSchema.safeParse(values);
-
-  if (!parsed.success) {
-    const split = splitEntryErrors(parsed.error, values);
-    return {
-      status: "error",
-      message: t("reviewFields"),
-      fieldErrors: split.fieldErrors,
-      educationErrors: split.educationErrors,
-      experienceErrors: split.experienceErrors,
-    };
-  }
-
-  const questionErrors = validateApplicationQuestionAnswers(
-    parsed.data.questionAnswers,
-    jobContext.applicationConfig.questions,
-    tValidation,
-  );
-
-  if (Object.keys(questionErrors).length > 0) {
-    return {
-      status: "error",
-      message: t("reviewFields"),
-      questionErrors,
-    };
-  }
-
-  // Voluntary self-identification: stored apart from the application, and only
-  // read here so a bad answer is reported before anything is created.
-  const selfId = jobContext.selfIdForm
-    ? parseSelfIdAnswers(jobContext.selfIdForm, (field) => formData.get(field))
-    : null;
-  if (selfId && !selfId.ok) {
-    return {
-      status: "error",
-      message: t("reviewFields"),
-      selfIdErrors: {
-        [selfId.field ?? SELF_ID_CONSENT_FIELD]: [
-          selfId.error === "consentRequired" ? t("selfId.consentRequired") : t("selfId.invalidAnswer"),
-        ],
-      },
-    };
-  }
-
-  // Sent by the hosted form. A page opened before the job or the privacy text
-  // changed must not submit what was written for the old one.
-  const version = formData.get("formVersion");
-  if (
-    typeof version === "string" &&
-    version &&
-    version !== formVersion(jobContext.applicationConfig, jobContext.applicationConfig.consentText)
-  ) {
-    return { status: "error", message: t("formChanged") };
-  }
-
-  const consentGiven = formData.get("consentGiven") === "true";
-  const [settings] = await db
-    .select({ legalConfigured: workspaceSettings.legalConfigured })
-    .from(workspaceSettings)
-    .where(eq(workspaceSettings.organizationId, jobContext.workspaceId))
-    .limit(1);
-  if (settings?.legalConfigured && !consentGiven) {
-    return {
-      status: "error",
-      message: t("failures.consentRequired"),
-    };
-  }
+  const read = await readApplicationForm(formData, jobContext, { t, tValidation });
+  if (!read.ok) return read.state;
+  const { data, selfId, consentGiven } = read;
 
   // The challenge is checked last. A CAPTCHA token works once, so spending it
   // before the form was validated would leave the candidate with a dead
@@ -484,7 +284,7 @@ export async function submitApplicationAction(
     await enforceApplyThrottles(
       jobContext.workspaceId,
       input.jobSlug,
-      parsed.data.email,
+      data.email,
     );
   } catch {
     return { status: "error", message: t("tooManyAttempts") };
@@ -497,7 +297,7 @@ export async function submitApplicationAction(
       prefix: ATTRIBUTION_FIELD_PREFIX,
       siteHost: getHarlyPublicOrigin(),
     });
-    const result = await createPublicApplication(input, parsed.data, {
+    const result = await createPublicApplication(input, data, {
       channel: "public_form",
       source: resolveApplicationSource(attribution),
       attribution,
@@ -524,7 +324,7 @@ export async function submitApplicationAction(
     await clearDraftsAfterSubmit({
       workspaceId: jobContext.workspaceId,
       jobId: jobContext.id,
-      email: parsed.data.email,
+      email: data.email,
       handle: formData.get("draftHandle"),
       created: result.ok,
     });
