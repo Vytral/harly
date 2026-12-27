@@ -112,7 +112,7 @@ function sources(actor: WorkspaceSearchActor, timeZone: string, now: Date): Part
 async function bounded(source: Source, timeoutMs: number): Promise<Count> {
   let timer: NodeJS.Timeout | undefined;
   const query = db.transaction(async (tx) => {
-    await tx.execute(sql.raw(`set local statement_timeout = ${Math.floor(timeoutMs)}`));
+    await tx.execute(sql.raw(`set local statement_timeout = ${Math.max(1, Math.floor(timeoutMs))}`));
     // These are small reads: compiling them costs more than running them.
     await tx.execute(sql`set local jit = off`);
     return source.count(tx);
@@ -129,13 +129,33 @@ async function bounded(source: Source, timeoutMs: number): Promise<Count> {
   }
 }
 
+/** Of the pool's connections (10 unless configured), what one visit may hold. */
+export const WORK_CONNECTIONS = 3;
+
+/** Every count, a few at a time, so one person's Home does not make others wait. */
+async function countAll(wanted: Source[], timeoutMs: number): Promise<PromiseSettledResult<Count>[]> {
+  const results = new Array<PromiseSettledResult<Count>>(wanted.length);
+  const giveUpAt = performance.now() + 2 * timeoutMs;
+  let next = 0;
+  const lane = async () => {
+    while (next < wanted.length) {
+      const index = next++;
+      const left = giveUpAt - performance.now();
+      const count = left > 0 ? bounded(wanted[index]!, Math.min(timeoutMs, left)) : Promise.reject(new Error("Counts timed out"));
+      [results[index]] = (await Promise.allSettled([count])) as [PromiseSettledResult<Count>];
+    }
+  };
+  await Promise.all(Array.from({ length: WORK_CONNECTIONS }, lane));
+  return results;
+}
+
 export async function getWork(
   actor: WorkspaceSearchActor,
   { now = new Date(), timeoutMs = WORK_COUNT_TIMEOUT_MS }: { now?: Date; timeoutMs?: number } = {},
 ): Promise<Work> {
   const available = sources(actor, await personTimeZone(actor.workspaceId, actor.userId), now);
   const kinds = WORK_KINDS.filter((kind) => available[kind]);
-  const results = await Promise.allSettled(kinds.map((kind) => bounded(available[kind]!, timeoutMs)));
+  const results = await countAll(kinds.map((kind) => available[kind]!), timeoutMs);
   const work: Work = { available: kinds.length > 0, rows: [], failed: [] };
   results.forEach((result, index) => {
     const kind = kinds[index]!;
