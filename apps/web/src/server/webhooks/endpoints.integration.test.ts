@@ -8,6 +8,7 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { NEW_SIGNATURE_HEADER, REPLAY_HEADER, SIGNATURE_HEADER, verifyWebhookSignature } from "@harly/api";
 import {
   candidates,
+  cronRuns,
   db,
   domainEventOutbox,
   jobs,
@@ -136,6 +137,19 @@ describe.skipIf(!runPipelineIntegration)("webhook endpoints (database and a loca
   const signed = (request: Received, header: string, secret: string) =>
     verifyWebhookSignature({ secret, body: request.body, header: (request.headers[header] as string) ?? null });
 
+  /** Only this file's queue: the database is shared with the other files. */
+  async function sendDue() {
+    const due = await db
+      .select({ id: webhookDeliveries.id })
+      .from(webhookDeliveries)
+      .where(eq(webhookDeliveries.workspaceId, fx.workspaceId));
+    if (due.length === 0) return { processed: 0, success: 0, failed: 0 };
+    return dispatchDueWebhooks(50, due.map((d) => d.id));
+  }
+  /** Rebuilds from events put far in the past, where no other file has any. */
+  async function rebuild(batchSize?: number) {
+    await recoverWebhookDeliveries({ now: new Date("2001-01-01T01:00:00Z"), batchSize });
+  }
   async function row(
     endpointId: string,
     values: Partial<typeof webhookDeliveries.$inferInsert> = {},
@@ -159,7 +173,7 @@ describe.skipIf(!runPipelineIntegration)("webhook endpoints (database and a loca
   };
   async function emitAndSend(data?: Record<string, unknown>) {
     await emitWebhookEvent(fx.workspaceId, "candidate.created", data ?? (await candidateEvent()), { quiet: true });
-    await dispatchDueWebhooks(50);
+    await sendDue();
   }
   /** The immediate send of an emission runs beside the test. */
   const arrived = (count: number) => vi.waitFor(() => expect(received.length).toBe(count), { timeout: 3000 });
@@ -232,7 +246,7 @@ describe.skipIf(!runPipelineIntegration)("webhook endpoints (database and a loca
     onRequest = async () => {
       rotated ??= await rotateWebhookSecret({ caller, workspaceId: fx.workspaceId, id: hook.id });
     };
-    await dispatchDueWebhooks(50);
+    await sendDue();
     expect(received).toHaveLength(2);
     expect(received[0]!.headers[NEW_SIGNATURE_HEADER]).toBeUndefined();
     expect(signed(received[1]!, NEW_SIGNATURE_HEADER, rotated!.secret)).toBe(true);
@@ -245,7 +259,7 @@ describe.skipIf(!runPipelineIntegration)("webhook endpoints (database and a loca
     onRequest = async () => {
       await updateWebhookEndpoint({ caller, workspaceId: fx.workspaceId, id: hook.id, patch: { paused: true } });
     };
-    expect(await dispatchDueWebhooks(50)).toEqual({ processed: 1, success: 1, failed: 0 });
+    expect(await sendDue()).toEqual({ processed: 1, success: 1, failed: 0 });
     onRequest = async () => undefined;
 
     await emitAndSend();
@@ -261,7 +275,7 @@ describe.skipIf(!runPipelineIntegration)("webhook endpoints (database and a loca
     expect(received).toHaveLength(2);
 
     await updateWebhookEndpoint({ caller, workspaceId: fx.workspaceId, id: hook.id, patch: { paused: false } });
-    await dispatchDueWebhooks(50);
+    await sendDue();
     expect(received.slice(2).map((r) => r.headers["x-harly-delivery"])).toEqual([second.id, waiting[1]!.id]);
     expect(first.id).toBeDefined();
   });
@@ -293,11 +307,13 @@ describe.skipIf(!runPipelineIntegration)("webhook endpoints (database and a loca
     expect(await about(all.id)).toEqual([here.applicationId, there.applicationId, "no job"]);
 
     await db.delete(webhookDeliveries).where(eq(webhookDeliveries.workspaceId, fx.workspaceId));
-    await db.update(webhookEndpoints).set({ createdAt: new Date(Date.now() - 3_600_000) }).where(eq(webhookEndpoints.workspaceId, fx.workspaceId));
+    const then = new Date("2001-01-01T00:30:00Z");
+    await db.update(webhookEndpoints).set({ createdAt: new Date("2000-01-01T00:00:00Z") }).where(eq(webhookEndpoints.workspaceId, fx.workspaceId));
+    await db.update(domainEventOutbox).set({ createdAt: then }).where(eq(domainEventOutbox.workspaceId, fx.workspaceId));
     // A batch smaller than what is filtered out must not stall the rebuild.
-    await recoverWebhookDeliveries({ graceMs: -1000, batchSize: 1 });
-    await recoverWebhookDeliveries({ graceMs: -1000, batchSize: 1 });
-    await recoverWebhookDeliveries({ graceMs: -1000 });
+    await rebuild(1);
+    await rebuild(1);
+    await rebuild();
     expect((await about(mine.id)).sort()).toEqual([here.applicationId, "no job"].sort());
     expect((await about(bySales.id)).sort()).toEqual([there.applicationId, "no job"].sort());
 
@@ -337,7 +353,7 @@ describe.skipIf(!runPipelineIntegration)("webhook endpoints (database and a loca
     expect(pressed[0].id).toBe(pressed[1].id);
     expect(await log(hook.id)).toHaveLength(2);
     await updateWebhookEndpoint({ caller, workspaceId: fx.workspaceId, id: hook.id, patch: { paused: false } });
-    await dispatchDueWebhooks(50);
+    await sendDue();
     expect(received).toHaveLength(2);
     expect(received[1]!.body).toBe(received[0]!.body);
     expect(received[1]!.headers["x-harly-event-id"]).toBe(received[0]!.headers["x-harly-event-id"]);
@@ -367,8 +383,13 @@ describe.skipIf(!runPipelineIntegration)("webhook endpoints (database and a loca
     expect(replays).toHaveLength(5);
     expect(rows.find((d) => d.id === failed.id)).toMatchObject({ status: "dead_letter", nextRetryAt: null, deadLetteredAt: null });
 
-    // Six calls in ten minutes per endpoint; four were made.
-    await replayFailedWebhookDeliveries(input);
+    // Once the replays have arrived, the originals stay replayed.
+    await db
+      .update(webhookDeliveries)
+      .set({ status: "success" })
+      .where(and(eq(webhookDeliveries.endpointId, hook.id), sql`${webhookDeliveries.replayOfId} is not null`));
+    expect((await replayFailedWebhookDeliveries(input)).queued).toBe(0);
+    // Six calls in ten minutes per endpoint; five were made.
     await replayFailedWebhookDeliveries(input);
     await expect(replayFailedWebhookDeliveries(input)).rejects.toMatchObject({ code: "rate_limited" });
   });
@@ -407,7 +428,7 @@ describe.skipIf(!runPipelineIntegration)("webhook endpoints (database and a loca
     const replay = await replayWebhookDelivery(input);
     await db.update(candidates).set({ anonymizedAt: new Date() }).where(eq(candidates.id, candidateId));
     await updateWebhookEndpoint({ caller, workspaceId: fx.workspaceId, id: hook.id, patch: { paused: false } });
-    await dispatchDueWebhooks(50);
+    await sendDue();
     expect(received).toEqual([]);
     const after = (await log(hook.id)).find((d) => d.id === replay.id)!;
     expect(after.status).toBe("dead_letter");
@@ -441,6 +462,9 @@ describe.skipIf(!runPipelineIntegration)("webhook endpoints (database and a loca
     await row(healthy.id, { status: "success", deliveredAt: new Date(Date.now() - 3_600_000) });
     await giveUp(few.id, 19);
 
+    // A scheduler is running, so email can wait for the digest.
+    const beat = randomUUID();
+    await db.insert(cronRuns).values({ job: "email-outbox", runId: beat, status: "succeeded", durationMs: 1, counters: {} });
     const counts = await Promise.all([pauseFailingEndpoints(), pauseFailingEndpoints()]);
     expect(counts[0] + counts[1]).toBe(1);
     expect((await read(dead.id)).pausedAt).not.toBeNull();
@@ -459,6 +483,7 @@ describe.skipIf(!runPipelineIntegration)("webhook endpoints (database and a loca
       .from(teamEmailQueue)
       .where(and(eq(teamEmailQueue.workspaceId, fx.workspaceId), eq(teamEmailQueue.type, "webhook.paused")));
     expect(queued.map((q) => q.userId)).toEqual([boss]);
+    await db.delete(cronRuns).where(eq(cronRuns.runId, beat));
 
     // Resuming starts the count again.
     await updateWebhookEndpoint({ caller, workspaceId: fx.workspaceId, id: dead.id, patch: { paused: false } });
@@ -540,7 +565,7 @@ describe.skipIf(!runPipelineIntegration)("webhook endpoints (database and a loca
     net.strict = true;
     try {
       const replay = await replayWebhookDelivery({ caller, workspaceId: fx.workspaceId, endpointId: hook.id, deliveryId: delivery.id });
-      await dispatchDueWebhooks(50);
+      await sendDue();
       await vi.waitFor(async () => {
         const after = (await log(hook.id)).find((d) => d.id === replay.id)!;
         expect(after.attempts).toBe(1);
