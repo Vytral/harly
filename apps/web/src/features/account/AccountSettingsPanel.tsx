@@ -325,6 +325,7 @@ export function AccountSettingsPanel({
   securitySlot,
   preferencesSlot,
   interviewSlot,
+  notificationsSlot,
   sessions,
   demoLocked = false,
 }: {
@@ -334,10 +335,27 @@ export function AccountSettingsPanel({
   preferencesSlot?: React.ReactNode;
   /** Interview hours, under the public profile. */
   interviewSlot?: React.ReactNode;
+  /** The Notifications tab; emails link to `/account#notifications`. */
+  notificationsSlot?: React.ReactNode;
   sessions: SessionDevice[];
   demoLocked?: boolean;
 }) {
   const router = useRouter();
+  const [tab, setTab] = useState("profile");
+  useEffect(() => {
+    const followHash = () => {
+      if (window.location.hash === "#notifications") setTab("notifications");
+    };
+    followHash();
+    window.addEventListener("hashchange", followHash);
+    return () => window.removeEventListener("hashchange", followHash);
+  }, []);
+  function openTab(next: string) {
+    setTab(next);
+    const { pathname, search } = window.location;
+    const hash = next === "notifications" ? "#notifications" : "";
+    window.history.replaceState(window.history.state, "", `${pathname}${search}${hash}`);
+  }
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const t = useTranslations("features.account.accountSettingsPanel");
   const tStorage = useTranslations("labels.storageValidation");
@@ -713,13 +731,26 @@ export function AccountSettingsPanel({
         </div>
       </div>
 
-      <Tabs defaultValue="profile">
-        <TabsList>
+      <Tabs value={tab} onValueChange={openTab}>
+        <TabsList className="h-auto! max-w-full flex-wrap justify-start [&>button]:h-7">
           <TabsTrigger value="profile">{t("tabProfile")}</TabsTrigger>
           {preferencesSlot ? <TabsTrigger value="preferences">{t("tabPreferences")}</TabsTrigger> : null}
           <TabsTrigger value="security">{t("tabSecurity")}</TabsTrigger>
           <TabsTrigger value="session">{t("tabSession")}</TabsTrigger>
+          {notificationsSlot ? <TabsTrigger value="notifications">{t("tabNotifications")}</TabsTrigger> : null}
         </TabsList>
+
+        {/* Kept mounted so unsaved choices survive a tab switch. */}
+        {notificationsSlot ? (
+          <TabsContent
+            id="notifications"
+            value="notifications"
+            forceMount
+            className="mt-6 scroll-mt-24 data-[state=inactive]:hidden"
+          >
+            {notificationsSlot}
+          </TabsContent>
+        ) : null}
 
         {/* ─── PROFILE TAB ─── */}
         {/* Kept mounted so unsaved interview hours survive a tab switch. */}
