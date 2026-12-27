@@ -25,6 +25,7 @@ import {
   UserPlus,
   Users,
   XCircle,
+  ClipboardPlus,
 } from "lucide-react";
 import { AssignOwnerDialog } from "@/features/candidates/AssignOwnerDialog";
 import { toast } from "@/lib/notification-island/toast";
@@ -78,6 +79,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { StatusPill } from "@/components/ui/status-pill";
@@ -92,6 +94,9 @@ import {
 } from "@/components/ui/data-table";
 import { Filters, type FilterDef } from "@/components/ui/filters";
 import { useUrlFilters } from "@/components/ui/use-url-filters";
+import { useDeclaredShortcut } from "@/components/dashboard/shortcuts/useShortcut";
+import { FollowUpDialog } from "@/features/candidates/FollowUpDialog";
+import { onFollowUpKey } from "@/features/tasks/follow-up-key";
 import { BookmarkSimpleIcon } from "@/components/ui/icons/phosphor";
 import { bulkHireBlock } from "@/features/applications/next-steps";
 import { WithGateReason } from "@/features/applications/gate-ui";
@@ -293,6 +298,7 @@ export function CandidatesTable({
     canDelete?: boolean;
     canExport?: boolean;
     canAssignOwner?: boolean;
+    canFollowUp?: boolean;
     canReadTasks?: boolean;
   };
   rows: CandidateRow[];
@@ -325,6 +331,15 @@ export function CandidatesTable({
   const canDelete = access?.canDelete !== false;
   const canExport = access?.canExport !== false;
   const canAssignOwner = access?.canAssignOwner !== false;
+  const canFollowUp = access?.canFollowUp !== false;
+  const [followUp, setFollowUp] = useState<CandidateRow | null>(null);
+  useDeclaredShortcut("tasks.followUp");
+  const followUpApplication = (row: CandidateRow) =>
+    canFollowUp
+      ? row.applications.find(
+          (application) => application.applicationId === row.applicationId && application.status === "active",
+        )
+      : undefined;
   const tOwner = useTranslations("features.candidates.ownership");
   const tOwnership = useTranslations("features.pipeline.ownershipFilters");
   const [ownerOpen, setOwnerOpen] = useState(false);
@@ -761,6 +776,7 @@ export function CandidatesTable({
       onDelete={() => runDelete(row)}
       canReject={canReject}
       canDelete={canDelete}
+      onFollowUp={followUpApplication(row) ? () => setFollowUp(row) : undefined}
       onTogglePool={() => runTogglePool(row)}
     />
   );
@@ -825,6 +841,13 @@ export function CandidatesTable({
   return (
     <>
       <DataTableCard>
+        <div
+          onKeyDown={(event) => {
+            const index = (event.target as HTMLElement).closest("[data-row-index]")?.getAttribute("data-row-index");
+            const row = index == null ? undefined : rows[Number(index)];
+            if (row && followUpApplication(row)) onFollowUpKey(event, () => setFollowUp(row));
+          }}
+        >
         <Filters
           search={{ key: "q", label: t("searchLabel"), placeholder: t("searchPlaceholder"), debounceMs: 350 }}
           filters={filterDefs}
@@ -924,7 +947,24 @@ export function CandidatesTable({
             )
           }
         />
+        </div>
       </DataTableCard>
+
+      {followUp ? (
+        <FollowUpDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setFollowUp(null);
+          }}
+          name={followUp.fullName}
+          target={{
+            candidateId: followUp.id,
+            applicationId: followUp.applicationId,
+            jobId: null,
+            jobTitle: followUp.role,
+          }}
+        />
+      ) : null}
 
       <BulkActionBar count={selectedCount} onClear={selection.clear}>
         <BulkAction disabled={isPending} onClick={() => setBulkEmailOpen(true)}>
@@ -1034,7 +1074,9 @@ function RowActions({
   canReject,
   canDelete,
   onTogglePool,
+  onFollowUp,
 }: {
+  onFollowUp?: () => void;
   canReject: boolean;
   canDelete: boolean;
   row: CandidateRow;
@@ -1046,6 +1088,7 @@ function RowActions({
 }) {
   const t = useTranslations("candidates.table");
   const tGate = useTranslations("features.applications.gating");
+  const tFollowUp = useTranslations("features.followUps");
   // Only what the row's applications allow now (hired rows: no reject or reopen).
   const allows = (action: RowAction) => row.applications.some(ROW_ACTION_ELIGIBLE[action]);
   const decisions = (["hired", "hiredWithoutOffer", "rejected", "active"] as const).filter(
@@ -1069,6 +1112,13 @@ function RowActions({
           <User className="size-4" />
           {t("viewProfile")}
         </DropdownMenuItem>
+        {onFollowUp ? (
+          <DropdownMenuItem onSelect={onFollowUp}>
+            <ClipboardPlus className="size-4" />
+            {tFollowUp("menu")}
+            <DropdownMenuShortcut aria-hidden>F</DropdownMenuShortcut>
+          </DropdownMenuItem>
+        ) : null}
         {decisions.length > 0 ? <DropdownMenuSeparator /> : null}
         {allows("hired") ? (
           <DropdownMenuItem onSelect={() => onStatus("hired")}>

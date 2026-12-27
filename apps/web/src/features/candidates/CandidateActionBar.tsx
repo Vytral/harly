@@ -254,6 +254,7 @@ export function CandidateActionBar({
   const tGate = useTranslations("features.applications.gating");
   const tStep = useTranslations("features.applications.gating.nextStep");
   const tFeedback = useTranslations("features.candidates.requestFeedback");
+  const tFollowUp = useTranslations("features.followUps");
 
   // ONE application in focus for the whole page (the URL says which); the
   // header, the sticky bar, the summary strip and the tabs read the same one.
@@ -366,6 +367,9 @@ export function CandidateActionBar({
   useShortcut("candidate.reject", openReject, { enabled: owner && canReject });
   useShortcut("candidate.evaluate", openEvaluate, { enabled: owner && mayEvaluate });
   useShortcut("candidate.schedule", openSchedule, { enabled: owner && maySchedule });
+  useShortcut("candidate.followUp", () => setFollowUpOpen(true), {
+    enabled: owner && Boolean(focused),
+  });
 
   usePublishCandidateActions(
     {
@@ -374,6 +378,7 @@ export function CandidateActionBar({
       ...(mayEvaluate ? { evaluate: { label: t("evaluate"), run: openEvaluate } } : {}),
       ...(maySchedule ? { schedule: { label: t("scheduleInterview"), run: openSchedule } } : {}),
       email: { label: t("email"), run: openEmail },
+      ...(focused ? { followUp: { label: tFollowUp("menu"), run: () => setFollowUpOpen(true) } } : {}),
     },
     owner,
   );
@@ -740,7 +745,8 @@ export function CandidateActionBar({
               {focused ? (
                 <DropdownMenuItem onSelect={() => queueAfterMenu(() => setFollowUpOpen(true))}>
                   <ClipboardPlus className="size-4" />
-                  {t("addFollowUp")}
+                  {tFollowUp("menu")}
+                  <DropdownMenuShortcut aria-hidden>F</DropdownMenuShortcut>
                 </DropdownMenuItem>
               ) : null}
               {focused && mayAssignOwner ? (

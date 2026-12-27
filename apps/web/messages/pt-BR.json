@@ -260,7 +260,9 @@
         "review_undo": "Desfazer a última decisão",
         "review_profile": "Abrir o perfil completo",
         "review_exit": "Sair da revisão",
-        "form_save": "Salvar a seção em edição"
+        "form_save": "Salvar a seção em edição",
+        "candidate_followUp": "Acompanhar",
+        "tasks_followUp": "Acompanhar (em uma linha selecionada)"
       },
       "list": "Lista",
       "review": "Revisão",
@@ -2949,7 +2951,6 @@
       "edit": "Editar",
       "download": "Baixar",
       "resumePreviewFor": "Prévia do currículo de {name}",
-      "addFollowUp": "Adicionar acompanhamento",
       "viewHistory": "Ver histórico",
       "portalAccessLink": "Link de acesso ao portal"
     },
@@ -12270,6 +12271,45 @@
         "unverifiable": "Não foi possível verificar a citação."
       },
       "criteriaWithheld": "Estes critérios são privados. Você vê a pontuação, mas não cada veredito."
+    },
+    "followUps": {
+      "menu": "Acompanhar",
+      "title": "Acompanhar {name}",
+      "when": "Retomar em",
+      "presets": {
+        "tomorrow": "Amanhã",
+        "inThreeDays": "Em 3 dias",
+        "nextWeek": "Semana que vem"
+      },
+      "date": "Data",
+      "wake": "Retomar também assim que houver resposta",
+      "note": "Nota (só sua equipe vê)",
+      "owner": "Quem acompanha",
+      "me": "{name} (você)",
+      "effect": "Fora de “Sem movimentação” até {date}.",
+      "current": "Agendado para {date}.",
+      "overdue": "Vencido desde {date}.",
+      "save": "Agendar acompanhamento",
+      "update": "Salvar alterações",
+      "done": "Concluir",
+      "saving": "Salvando…",
+      "cancel": "Cancelar",
+      "saved": "Acompanhamento agendado para {date}.",
+      "finished": "Acompanhamento concluído.",
+      "loading": "Carregando…",
+      "section": "Acompanhamentos",
+      "change": "Alterar",
+      "wakes": "Ou assim que houver resposta",
+      "noDate": "Sem data",
+      "taskTitle": "Acompanhar {name}",
+      "errors": {
+        "notAllowed": "Sua função não permite gerenciar acompanhamentos.",
+        "notFound": "Você não tem acesso a esta candidatura.",
+        "closed": "Esta candidatura está encerrada; não há o que acompanhar.",
+        "ownerNoAccess": "Essa pessoa não pode ver esta candidatura.",
+        "pastDate": "Essa data já passou para quem é responsável.",
+        "failed": "Não foi possível salvar o acompanhamento."
+      }
     }
   },
   "labels": {
@@ -14311,6 +14351,10 @@
       "interviewRescheduleRequested": {
         "title": "{candidateName} pediu para remarcar",
         "body": "A pessoa não pode comparecer à entrevista de {job}."
+      },
+      "followUpReply": {
+        "title": "Acompanhar agora, houve resposta: {title}",
+        "body": "A resposta está na conversa."
       },
       "candidateMessage": {
         "title": "{candidateName} enviou uma mensagem pelo portal"

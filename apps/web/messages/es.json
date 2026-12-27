@@ -260,7 +260,9 @@
         "review_undo": "Deshacer la última decisión",
         "review_profile": "Abrir el perfil completo",
         "review_exit": "Salir de la revisión",
-        "form_save": "Guardar la sección que editas"
+        "form_save": "Guardar la sección que editas",
+        "candidate_followUp": "Seguimiento",
+        "tasks_followUp": "Seguimiento (en una fila seleccionada)"
       },
       "list": "Lista",
       "review": "Revisión",
@@ -2949,7 +2951,6 @@
       "edit": "Editar",
       "download": "Descargar",
       "resumePreviewFor": "Vista previa del currículum de {name}",
-      "addFollowUp": "Añadir seguimiento",
       "viewHistory": "Ver historial",
       "portalAccessLink": "Enlace de acceso al portal"
     },
@@ -12270,6 +12271,45 @@
         "unverifiable": "No se pudo comprobar la cita."
       },
       "criteriaWithheld": "Estos criterios son privados. Puedes ver la puntuación, pero no cada veredicto."
+    },
+    "followUps": {
+      "menu": "Seguimiento",
+      "title": "Seguimiento de {name}",
+      "when": "Retomarlo el",
+      "presets": {
+        "tomorrow": "Mañana",
+        "inThreeDays": "En 3 días",
+        "nextWeek": "La próxima semana"
+      },
+      "date": "Fecha",
+      "wake": "Retomarlo también en cuanto responda",
+      "note": "Nota (solo la ve tu equipo)",
+      "owner": "Quién hace el seguimiento",
+      "me": "{name} (tú)",
+      "effect": "Fuera de «Sin movimiento» hasta el {date}.",
+      "current": "Programado para el {date}.",
+      "overdue": "Vencido desde el {date}.",
+      "save": "Programar seguimiento",
+      "update": "Guardar cambios",
+      "done": "Hecho",
+      "saving": "Guardando…",
+      "cancel": "Cancelar",
+      "saved": "Seguimiento programado para el {date}.",
+      "finished": "Seguimiento hecho.",
+      "loading": "Cargando…",
+      "section": "Seguimientos",
+      "change": "Cambiar",
+      "wakes": "O en cuanto responda",
+      "noDate": "Sin fecha",
+      "taskTitle": "Hacer seguimiento de {name}",
+      "errors": {
+        "notAllowed": "Tu rol no permite gestionar seguimientos.",
+        "notFound": "No tienes acceso a esta candidatura.",
+        "closed": "Esta candidatura está cerrada: no hay nada que seguir.",
+        "ownerNoAccess": "Esa persona no puede ver esta candidatura.",
+        "pastDate": "Esa fecha ya pasó para la persona responsable.",
+        "failed": "No se pudo guardar el seguimiento."
+      }
     }
   },
   "labels": {
@@ -14311,6 +14351,10 @@
       "interviewRescheduleRequested": {
         "title": "{candidateName} pidió reprogramar",
         "body": "No puede asistir a la entrevista de {job}."
+      },
+      "followUpReply": {
+        "title": "Seguimiento pendiente, ha respondido: {title}",
+        "body": "Su respuesta está en la conversación."
       },
       "candidateMessage": {
         "title": "{candidateName} envió un mensaje desde el portal"

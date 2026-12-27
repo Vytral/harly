@@ -112,6 +112,8 @@ vi.mock("@/lib/storage", () => ({
 vi.mock("@/server/notify/inbox", () => ({
   notifyInboundEmail: mocks.notifyInboundEmail,
 }));
+// The processor alone; what the handlers do with a message has its own tests.
+vi.mock("@/features/candidate-messages/handlers", () => ({ inboundMessageHandlers: [] }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 import { db } from "@harly/db";

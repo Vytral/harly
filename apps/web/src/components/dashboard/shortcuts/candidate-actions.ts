@@ -8,7 +8,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
  * same buttons/dialogs the shortcuts use); the palette only renders and calls
  * them, so there is one implementation per action.
  */
-export type CandidateActionId = "move" | "reject" | "evaluate" | "schedule" | "email";
+export type CandidateActionId = "move" | "reject" | "evaluate" | "schedule" | "email" | "followUp";
 
 export type CandidateActionEntry = {
   label: string;

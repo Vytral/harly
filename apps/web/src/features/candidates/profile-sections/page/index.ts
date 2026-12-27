@@ -1,6 +1,7 @@
 import { activityRailSection } from "./activity-rail";
 import { demoPortalSection } from "./demo-portal";
 import { duplicatesSection } from "./duplicates";
+import { followUpsSection } from "./follow-ups";
 import { referSection } from "./refer";
 import { summarySection } from "./summary";
 import { tagsSection } from "./tags";
@@ -23,5 +24,6 @@ export const candidateProfilePageSections = [
   demoPortalSection,
   duplicatesSection,
   summarySection,
+  followUpsSection,
   activityRailSection,
 ];

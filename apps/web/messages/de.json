@@ -260,7 +260,9 @@
         "review_undo": "Letzte Entscheidung rückgängig machen",
         "review_profile": "Vollständiges Profil öffnen",
         "review_exit": "Prüfung beenden",
-        "form_save": "Bearbeiteten Abschnitt speichern"
+        "form_save": "Bearbeiteten Abschnitt speichern",
+        "candidate_followUp": "Wiedervorlage",
+        "tasks_followUp": "Wiedervorlage (auf einer ausgewählten Zeile)"
       },
       "list": "Liste",
       "review": "Prüfung",
@@ -2949,7 +2951,6 @@
       "edit": "Bearbeiten",
       "download": "Herunterladen",
       "resumePreviewFor": "Vorschau des Lebenslaufs von {name}",
-      "addFollowUp": "Wiedervorlage hinzufügen",
       "viewHistory": "Verlauf ansehen",
       "portalAccessLink": "Zugangslink zum Portal"
     },
@@ -12270,6 +12271,45 @@
         "unverifiable": "Das Zitat konnte nicht geprüft werden."
       },
       "criteriaWithheld": "Diese Kriterien sind privat. Du siehst die Bewertung, aber nicht die einzelnen Urteile."
+    },
+    "followUps": {
+      "menu": "Wiedervorlage",
+      "title": "Wiedervorlage für {name}",
+      "when": "Wieder vorlegen am",
+      "presets": {
+        "tomorrow": "Morgen",
+        "inThreeDays": "In 3 Tagen",
+        "nextWeek": "Nächste Woche"
+      },
+      "date": "Datum",
+      "wake": "Auch vorlegen, sobald eine Antwort kommt",
+      "note": "Notiz (nur für dein Team sichtbar)",
+      "owner": "Wer kümmert sich",
+      "me": "{name} (du)",
+      "effect": "Bis {date} nicht unter „Ohne Bewegung“.",
+      "current": "Geplant für {date}.",
+      "overdue": "Fällig seit {date}.",
+      "save": "Wiedervorlage setzen",
+      "update": "Änderungen speichern",
+      "done": "Erledigt",
+      "saving": "Wird gespeichert…",
+      "cancel": "Abbrechen",
+      "saved": "Wiedervorlage für {date} gesetzt.",
+      "finished": "Wiedervorlage erledigt.",
+      "loading": "Wird geladen…",
+      "section": "Wiedervorlagen",
+      "change": "Ändern",
+      "wakes": "Oder sobald eine Antwort kommt",
+      "noDate": "Ohne Datum",
+      "taskTitle": "Bei {name} nachfassen",
+      "errors": {
+        "notAllowed": "Deine Rolle erlaubt keine Wiedervorlagen.",
+        "notFound": "Auf diese Bewerbung hast du keinen Zugriff.",
+        "closed": "Diese Bewerbung ist abgeschlossen, es gibt nichts nachzufassen.",
+        "ownerNoAccess": "Diese Person kann die Bewerbung nicht sehen.",
+        "pastDate": "Dieses Datum ist für die zuständige Person schon vorbei.",
+        "failed": "Die Wiedervorlage konnte nicht gespeichert werden."
+      }
     }
   },
   "labels": {
@@ -14311,6 +14351,10 @@
       "interviewRescheduleRequested": {
         "title": "{candidateName} bat um einen neuen Termin",
         "body": "Er oder sie kann nicht am Interview für {job} teilnehmen."
+      },
+      "followUpReply": {
+        "title": "Wiedervorlage fällig, Antwort eingegangen: {title}",
+        "body": "Die Antwort steht in der Unterhaltung."
       },
       "candidateMessage": {
         "title": "{candidateName} hat eine Nachricht aus dem Portal gesendet"

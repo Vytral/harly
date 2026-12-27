@@ -13,9 +13,9 @@ A task is a piece of follow-up work tied to a candidate, application, or job —
 for example, "send the take-home" or "check references." Assign it to a
 teammate with a due date.
 
-- Tasks appear on the owner's list and on the related candidate. Create one from
-  a candidate with **Add follow-up**; it is linked to the application you are
-  working on.
+- Tasks appear on the owner's list and on the related candidate. To create one
+  from a candidate, or to come back to an application later, use
+  [**Follow up**](#follow-ups).
 - When a task's due day arrives, its owner gets one in-app notification (and
   another only if the due date changes). Tasks that fell due more than a week
   ago are not announced.
@@ -27,6 +27,56 @@ teammate with a due date.
   Use a task for anything with an owner and a deadline. Use a note for a decision
   or context. Keeping them distinct keeps the timeline readable.
 </Tip>
+
+## Follow-ups
+
+A follow-up says "not now, bring this back on a date". It is a task linked to
+one application, with a date, an optional note and, if you want, **wake me if
+they answer**. Each application has at most one open follow-up per owner:
+setting it again changes it.
+
+Open it with **Follow up** or the `f` key on the candidate page, on a focused
+row in **Candidates** or the pipeline list, on a focused card on the board, or
+in a review session. Pick **Tomorrow**, **In 3 days**, **Next week** (its
+Monday) or a date, and press **Done** when you have dealt with it. On an
+application that is already closed, the candidate page creates an ordinary task
+instead. Follow-ups added before 0.7 are ordinary tasks and stay that way.
+
+**Who can.** You need permission to manage tasks and to see the application.
+The owner must be able to see it too.
+
+**Dates** are calendar days in the owner's time zone: their notification
+settings, else their profile, else the workspace, else UTC. The owner gets one
+in-app notification when the day arrives.
+
+**Until then**, the application is left out of **No movement** on the dashboard,
+the pipeline's count and the **Over SLA** filter. Its own row or card still says
+it is over SLA. If the owner leaves the workspace, the follow-up no longer hides
+anything.
+
+**Wake me if they answer** makes the follow-up due the moment a reply from the
+candidate reaches Harly, and notifies the owner once. Limits:
+
+- A reply linked to an application wakes only that application's follow-ups; an
+  unlinked one wakes all of that person's.
+- Mail dated more than 15 minutes before the follow-up was first set does not
+  wake it, so importing old mail is quiet.
+- Automatic replies and bounces do not wake it when their headers declare what
+  they are (`Auto-Submitted`, `Precedence`, `X-Autoreply`, a delivery report,
+  a `mailer-daemon` or `postmaster` sender). An out-of-office answer that
+  declares nothing counts as a reply.
+
+**Closing the application** (reject, hire, withdraw) cancels its open
+follow-ups; reopening it, or undoing the decision, brings them back. Merging two
+profiles keeps them. Anonymizing or deleting the candidate closes or removes
+them.
+
+Follow-ups and their notes are only for your team. Setting one sends nothing to
+the candidate, changes nothing in their portal and does not start task
+automations.
+
+API clients use `PUT` and `DELETE /api/v1/applications/{id}/follow-up` with the
+`tasks:write` scope; MCP clients use `tasks_follow_up_set`.
 
 ## Scorecards
 

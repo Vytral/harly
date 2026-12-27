@@ -26,6 +26,8 @@ const ADDED_OPERATIONS = new Set<string>([
   "getJobCriteria",
   "saveJobCriteriaDraft",
   "publishJobCriteria",
+  "setFollowUp",
+  "deleteFollowUp",
 ]);
 
 function describeContract(contract: (typeof apiContracts)[number]) {

@@ -225,19 +225,28 @@ describe.skipIf(process.env.RUN_MAILBOX_INTEGRATION !== "1")("candidate mail (da
       }
     });
 
-    it.each(paths)("leave the message unstored for a retry when one fails ($channel)", async ({ receive }) => {
-      registry.inboundMessageHandlers.push(handler("a", { tx: true }));
-      await expect(receive()).rejects.toThrow("a failed");
-      expect(await stored()).toEqual([]);
-      expect(state.notify).not.toHaveBeenCalled();
+    it("says which mail a machine sent, from the headers of a synced message", async () => {
+      registry.inboundMessageHandlers.push(handler("a"));
+      const auto = synced(11);
+      auto.source = Buffer.from(auto.source.toString().replace("Subject:", "Auto-Submitted: auto-replied\r\nSubject:"));
+      state.messages = [synced(10), auto];
+      await syncMailbox(workspaceId);
 
-      registry.inboundMessageHandlers.length = 0;
-      registry.inboundMessageHandlers.push(handler("b"));
+      expect(calls.filter(([name]) => name === "a:tx").map(([, message]) => (message as { automatic?: boolean }).automatic)).toEqual([false, true]);
+    });
+
+    it.each(paths)("keep the message, and the other handlers, when one fails ($channel)", async ({ receive }) => {
+      registry.inboundMessageHandlers.push(handler("a", { tx: true }), handler("b"));
+      await receive();
+      expect(await stored()).toHaveLength(1);
+      expect(calls.map(([name]) => name)).toContain("b:tx");
+      expect(calls.map(([name]) => name)).toContain("b:after");
+
+      // Delivered again: stored once, and not handled twice.
       calls = [];
       await receive();
       expect(await stored()).toHaveLength(1);
-      expect(calls.map(([name]) => name)).toEqual(["b:tx", "b:after"]);
-      expect(await db.select().from(mailThreads).where(eq(mailThreads.workspaceId, workspaceId))).toHaveLength(1);
+      expect(calls).toEqual([]);
     });
 
     it.each(paths)("stay silent for a sender who is no candidate ($channel)", async ({ receive }) => {
