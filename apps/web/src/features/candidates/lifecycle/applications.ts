@@ -2,14 +2,9 @@ import "server-only";
 
 import { and, eq, inArray, sql } from "drizzle-orm";
 
-import {
-  applicationAnswers,
-  applicationQuestions,
-  db,
-} from "@harly/db";
+import { applicationAnswers, applicationQuestions, db } from "@harly/db";
 
-import { cascade, excluded, handled,
-  byRetention, type CandidateLifecycle } from "./contract";
+import { byRetention, cascade, excluded, handled, type CandidateLifecycle } from "./contract";
 
 const FOLLOWS = excluded("has no candidate column: it moves with its application");
 
