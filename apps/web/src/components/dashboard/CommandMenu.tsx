@@ -627,7 +627,7 @@ export function CommandMenu({
                       </CommandItem>
                       <CommandItem
                         value="action-import-candidates"
-                        onSelect={() => go("/dashboard/candidates?import=csv")}
+                        onSelect={() => go("/dashboard/candidates/import?source=csv")}
                         className="gap-3 rounded-2xl"
                       >
                         <FileUp className="size-4" strokeWidth={1.8} />

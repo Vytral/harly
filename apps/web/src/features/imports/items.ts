@@ -7,7 +7,7 @@ import { db, importItems, type ImportRun } from "@harly/db";
 import type { Tx } from "@/features/candidates/lifecycle/contract";
 
 import type { ItemData } from "./commit";
-import { importRowSchema } from "./rows";
+import { importRowSchema, INVALID_ROW_CODES } from "./rows";
 import type { SourcePerson } from "./sources/types";
 import type { ImportCounts } from "./types";
 
@@ -27,7 +27,10 @@ export function stagedItem(run: ImportRun, person: SourcePerson, rowNumber: numb
     ...base,
     status: parsed.success ? "pending" : "failed",
     errorCode: parsed.success ? null : (parsed.error.issues[0]?.message ?? "invalidRow"),
-    data: parsed.success ? (data as unknown as Record<string, unknown>) : null,
+    // A refused row keeps only its name, so that the preview can point at it.
+    data: (parsed.success
+      ? data
+      : { values: { firstName: person.values.firstName ?? "", lastName: person.values.lastName ?? "" }, personId: "" }) as unknown as Record<string, unknown>,
     candidateEmail: person.values.email?.trim().toLowerCase() || null,
   };
 }
@@ -67,6 +70,9 @@ export async function countRuns(
       filesFailed: count(sql`${decision}->>'file' = 'failed'`),
       removed: count(sql`${status} = 'removed'`),
       kept: count(sql`${status} <> 'removed' and ${undoAction} = 'keep'`),
+      retryable: count(sql`${decision}->>'file' = 'failed' or (${status} = 'failed'
+        and ((${importItems.data} is not null and coalesce(${errorCode}, '') not in (${sql.join(INVALID_ROW_CODES.map((code) => sql`${code}`), sql`, `)}))
+          or ${errorCode} = 'source_invalid'))`),
     })
     .from(importItems)
     .where(and(eq(importItems.workspaceId, workspaceId), sql`${importItems.runId} in (${sql.join(runIds.map((id) => sql`${id}`), sql`, `)})`))
@@ -89,6 +95,7 @@ export const EMPTY_COUNTS: ImportCounts = {
   filesFailed: 0,
   removed: 0,
   kept: 0,
+  retryable: 0,
 };
 
 /** The counts of one run, with the listed records that had no id. */
