@@ -65,8 +65,8 @@ test("a large selection is reviewed, moved in the background and undone", async 
     await expect(page).toHaveURL(/\/dashboard(?:\/|$)/);
 
     await page.goto(`/dashboard/pipeline?jobId=${jobId}&view=list`);
-    await page.getByRole("checkbox", { name: "Select all visible candidates (50)" }).click();
-    await page.getByRole("button", { name: /^Select all 120/ }).click();
+    await page.getByRole("checkbox", { name: "Select all rows shown" }).click();
+    await page.getByRole("button", { name: /^Select all 120 that match/ }).click();
     await expect(page.getByText("120 selected", { exact: true })).toBeVisible();
     // Keyboard from here: open the move dialog, choose, review and confirm.
     await page.getByRole("button", { name: "Move to stage", exact: true }).focus();
