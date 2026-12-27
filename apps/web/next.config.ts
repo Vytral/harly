@@ -112,6 +112,7 @@ const nextConfig: NextConfig = {
     "postgres", "unpdf",
     ...(workersBuild ? ["@pdf-lib/fontkit", "pdf-lib", "imapflow", "mailparser", "nodemailer", "mammoth"] : []),
   ],
+  typescript: { tsconfigPath: "tsconfig.build.json" },
   ...(workersBuild && {
     // Check types in a separate process so Webpack can release its heap first.
     typescript: { ignoreBuildErrors: true },

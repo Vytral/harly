@@ -14,6 +14,8 @@ export type SelectionAction =
   | { type: "toggle"; id: string; range?: boolean }
   | { type: "toggleAll" }
   | { type: "allMatching" }
+  /** Exactly these, such as every match once it has been loaded. */
+  | { type: "select"; ids: readonly string[] }
   | { type: "clear" }
   /** The rows changed: forget the ones that left. */
   | { type: "sync" };
@@ -41,6 +43,8 @@ export function selectionReducer(
       const all = ids.length > 0 && ids.every((id) => selected.has(id));
       return { selected: new Set(all ? [] : ids), anchor: null, allMatching: false };
     }
+    case "select":
+      return { selected: new Set(action.ids), anchor: null, allMatching: false };
     case "allMatching":
       return { selected: new Set(ids), anchor: null, allMatching: true };
     case "clear":
