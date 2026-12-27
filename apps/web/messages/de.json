@@ -10067,6 +10067,21 @@
           "webhooks_off": "Deaktivierte Webhooks",
           "retention_paused": "Angehaltene Datenaufbewahrung",
           "import_credentials_erased": "Gelöschte Import-Zugangsdaten"
+        },
+        "notices": {
+          "automationPaused": "Die Automatisierung „{name}“ bleibt bis zum erneuten Aktualisieren angehalten, weil 0.6 Folgendes nicht unterstützt: {kind, select, trigger {ihren Auslöser ({detail})} reentryLimit {ihre Wiedereintrittsgrenze} step {einen ihrer Schritte ({detail})} action {eine ihrer Aktionen ({detail})} actionVersion {diese Version einer Aktion ({detail})} waitMode {ihren Wartemodus ({detail})} waitKind {ihre Warteart ({detail})} waitEvent {das Ereignis, auf das sie wartet ({detail})} operator {einen Bedingungsoperator ({detail})} field {ein Bedingungsfeld ({detail})} other {{detail}}}.",
+          "importsCancelled": "{count, plural, one {# unvollendeter Import wird abgebrochen. Starte ihn nach dem erneuten Aktualisieren noch einmal: Nichts wird doppelt angelegt.} other {# unvollendete Importe werden abgebrochen. Starte sie nach dem erneuten Aktualisieren noch einmal: Nichts wird doppelt angelegt.}}",
+          "receivedEmail": "0.6 kann die Bestätigungs-E-Mail zur Bewerbung nicht abschalten: Neue Bewerbende erhalten sie wieder.",
+          "teamSender": "0.6 verschickt E-Mails an Kandidaten unter dem Namen des Teammitglieds, nicht unter dem Teamnamen.",
+          "preferences": "0.6 ignoriert persönliche Benachrichtigungseinstellungen: Teammitglieder können E-Mails erhalten, die sie abgeschaltet hatten.",
+          "bookingLinks": "{count, plural, one {# offener Buchungslink funktioniert erst nach dem erneuten Aktualisieren wieder.} other {# offene Buchungslinks funktionieren erst nach dem erneuten Aktualisieren wieder.}}",
+          "candidateLinks": "{count, plural, one {# per E-Mail verschickter Kandidatenlink funktioniert erst nach dem erneuten Aktualisieren wieder.} other {# per E-Mail verschickte Kandidatenlinks funktionieren erst nach dem erneuten Aktualisieren wieder.}}",
+          "bulkOperations": "{count, plural, one {# unvollendete Massenaktion ruht bis zum erneuten Aktualisieren.} other {# unvollendete Massenaktionen ruhen bis zum erneuten Aktualisieren.}}",
+          "recordsSetAside": "{count, plural, one {# Datensatz über Kandidaten wird im Datenbankschema harly_rollback zurückgestellt. Datenexporte von 0.6 enthalten ihn nicht. Wird eine Person gelöscht oder anonymisiert, verschwinden auch ihre Daten; er wird nach {days} Tagen gelöscht. Wenn du nicht wieder aktualisieren wirst, verwirf ihn jetzt (harly downgrade discard).} other {# Datensätze über Kandidaten werden im Datenbankschema harly_rollback zurückgestellt. Datenexporte von 0.6 enthalten sie nicht. Wird eine Person gelöscht oder anonymisiert, verschwinden auch ihre Daten; sie werden nach {days} Tagen gelöscht. Wenn du nicht wieder aktualisieren wirst, verwirf sie jetzt (harly downgrade discard).}}",
+          "skippedChanged": "{record}: unter 0.6 geändert oder entfernt",
+          "skippedErased": "{record}: die Person wurde gelöscht oder anonymisiert",
+          "skippedNewer": "{record}: eine neuere Zeile ist an ihre Stelle getreten",
+          "skippedParent": "{record}: der übergeordnete Datensatz wurde gelöscht"
         }
       }
     },

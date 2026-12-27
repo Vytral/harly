@@ -10067,6 +10067,21 @@
           "webhooks_off": "Webhooks désactivés",
           "retention_paused": "Conservation des données suspendue",
           "import_credentials_erased": "Identifiants d'importation effacés"
+        },
+        "notices": {
+          "automationPaused": "L’automatisation « {name} » est en pause jusqu’à la prochaine mise à niveau, car la version 0.6 ne prend pas en charge {kind, select, trigger {son déclencheur ({detail})} reentryLimit {sa limite de réentrée} step {l’une de ses étapes ({detail})} action {l’une de ses actions ({detail})} actionVersion {cette version d’une action ({detail})} waitMode {son mode d’attente ({detail})} waitKind {son type d’attente ({detail})} waitEvent {l’événement qu’elle attend ({detail})} operator {un opérateur de condition ({detail})} field {un champ de condition ({detail})} other {{detail}}}.",
+          "importsCancelled": "{count, plural, one {# importation inachevée est annulée. Après la nouvelle mise à niveau, relancez-la : rien n’est ajouté deux fois.} many {# importations inachevées sont annulées. Après la nouvelle mise à niveau, relancez-les : rien n’est ajouté deux fois.} other {# importations inachevées sont annulées. Après la nouvelle mise à niveau, relancez-les : rien n’est ajouté deux fois.}}",
+          "receivedEmail": "La version 0.6 ne peut pas désactiver l’e-mail de confirmation de candidature : les nouveaux candidats le recevront de nouveau.",
+          "teamSender": "La version 0.6 envoie les e-mails aux candidats sous le nom du membre, pas sous celui de l’équipe.",
+          "preferences": "La version 0.6 ignore les préférences personnelles de notification : des membres peuvent recevoir des e-mails qu’ils avaient désactivés.",
+          "bookingLinks": "{count, plural, one {# lien de réservation ouvert ne fonctionnera pas avant la nouvelle mise à niveau.} many {# liens de réservation ouverts ne fonctionneront pas avant la nouvelle mise à niveau.} other {# liens de réservation ouverts ne fonctionneront pas avant la nouvelle mise à niveau.}}",
+          "candidateLinks": "{count, plural, one {# lien envoyé par e-mail à un candidat ne fonctionnera pas avant la nouvelle mise à niveau.} many {# liens envoyés par e-mail aux candidats ne fonctionneront pas avant la nouvelle mise à niveau.} other {# liens envoyés par e-mail aux candidats ne fonctionneront pas avant la nouvelle mise à niveau.}}",
+          "bulkOperations": "{count, plural, one {# opération groupée inachevée est arrêtée jusqu’à la nouvelle mise à niveau.} many {# opérations groupées inachevées sont arrêtées jusqu’à la nouvelle mise à niveau.} other {# opérations groupées inachevées sont arrêtées jusqu’à la nouvelle mise à niveau.}}",
+          "recordsSetAside": "{count, plural, one {# enregistrement concernant des candidats est mis de côté dans le schéma de base de données harly_rollback. Les exports de données de la version 0.6 ne l’incluent pas. Effacer ou anonymiser une personne supprime les siens ; il est supprimé après {days} jours et, si vous ne remettez pas à niveau, abandonnez-le maintenant (harly downgrade discard).} many {# enregistrements concernant des candidats sont mis de côté dans le schéma de base de données harly_rollback. Les exports de données de la version 0.6 ne les incluent pas. Effacer ou anonymiser une personne supprime les siens ; ils sont supprimés après {days} jours et, si vous ne remettez pas à niveau, abandonnez-les maintenant (harly downgrade discard).} other {# enregistrements concernant des candidats sont mis de côté dans le schéma de base de données harly_rollback. Les exports de données de la version 0.6 ne les incluent pas. Effacer ou anonymiser une personne supprime les siens ; ils sont supprimés après {days} jours et, si vous ne remettez pas à niveau, abandonnez-les maintenant (harly downgrade discard).}}",
+          "skippedChanged": "{record} : modifié ou supprimé pendant l’usage de la version 0.6",
+          "skippedErased": "{record} : le candidat a été effacé ou anonymisé",
+          "skippedNewer": "{record} : une ligne plus récente a pris sa place",
+          "skippedParent": "{record} : l’élément parent a été supprimé"
         }
       }
     },

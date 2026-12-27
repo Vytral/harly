@@ -10067,6 +10067,21 @@
           "webhooks_off": "Uitgeschakelde webhooks",
           "retention_paused": "Gepauzeerde bewaartermijnen",
           "import_credentials_erased": "Gewiste inloggegevens voor import"
+        },
+        "notices": {
+          "automationPaused": "Automatisering “{name}” is gepauzeerd tot je weer bijwerkt, omdat 0.6 dit niet ondersteunt: {kind, select, trigger {de trigger ({detail})} reentryLimit {de herhaallimiet} step {een van de stappen ({detail})} action {een van de acties ({detail})} actionVersion {deze versie van een actie ({detail})} waitMode {de wachtmodus ({detail})} waitKind {het soort wachtstap ({detail})} waitEvent {de gebeurtenis waarop wordt gewacht ({detail})} operator {een voorwaardeoperator ({detail})} field {een voorwaardeveld ({detail})} other {{detail}}}.",
+          "importsCancelled": "{count, plural, one {# onvoltooide import wordt geannuleerd. Voer die opnieuw uit nadat je weer hebt bijgewerkt: niets wordt dubbel toegevoegd.} other {# onvoltooide imports worden geannuleerd. Voer ze opnieuw uit nadat je weer hebt bijgewerkt: niets wordt dubbel toegevoegd.}}",
+          "receivedEmail": "0.6 kan de bevestigingsmail voor sollicitaties niet uitzetten: nieuwe sollicitanten ontvangen die weer.",
+          "teamSender": "0.6 verstuurt e-mail aan kandidaten onder de naam van het teamlid, niet onder de teamnaam.",
+          "preferences": "0.6 negeert persoonlijke meldingsvoorkeuren: teamleden kunnen e-mail ontvangen die ze hadden uitgezet.",
+          "bookingLinks": "{count, plural, one {# openstaande boekingslink werkt pas weer nadat je hebt bijgewerkt.} other {# openstaande boekingslinks werken pas weer nadat je hebt bijgewerkt.}}",
+          "candidateLinks": "{count, plural, one {# gemailde kandidaatlink werkt pas weer nadat je hebt bijgewerkt.} other {# gemailde kandidaatlinks werken pas weer nadat je hebt bijgewerkt.}}",
+          "bulkOperations": "{count, plural, one {# onvoltooide bulkactie staat stil tot je weer bijwerkt.} other {# onvoltooide bulkacties staan stil tot je weer bijwerkt.}}",
+          "recordsSetAside": "{count, plural, one {# record over kandidaten wordt apart gezet in het databaseschema harly_rollback. Gegevensexports van 0.6 bevatten het niet. Als je een persoon wist of anonimiseert, verdwijnen ook diens gegevens; het wordt na {days} dagen verwijderd. Werk je niet meer bij, gooi het dan nu weg (harly downgrade discard).} other {# records over kandidaten worden apart gezet in het databaseschema harly_rollback. Gegevensexports van 0.6 bevatten ze niet. Als je een persoon wist of anonimiseert, verdwijnen ook diens gegevens; ze worden na {days} dagen verwijderd. Werk je niet meer bij, gooi ze dan nu weg (harly downgrade discard).}}",
+          "skippedChanged": "{record}: gewijzigd of verwijderd tijdens 0.6",
+          "skippedErased": "{record}: de kandidaat is gewist of geanonimiseerd",
+          "skippedNewer": "{record}: een nieuwere rij is ervoor in de plaats gekomen",
+          "skippedParent": "{record}: het bovenliggende item is verwijderd"
         }
       }
     },
