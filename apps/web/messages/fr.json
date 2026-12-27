@@ -870,8 +870,8 @@
             "keywords": "mentions légales, information IA, avertissement sur les offres, transparence salariale, Canada"
           },
           "blindFeedback": {
-            "title": "Avis à l’aveugle",
-            "keywords": "évaluations à l’aveugle, biais, masquer les avis des autres, avis indépendants"
+            "title": "Évaluation à l’aveugle",
+            "keywords": "masquer les autres évaluations, biais, évaluations anonymes, avis indépendants, évaluation à l’aveugle stricte, masquer le score"
           },
           "rejectionReasons": {
             "title": "Motifs de rejet",
@@ -11366,11 +11366,24 @@
         "connectZoom": "Connecter Zoom"
       },
       "blindFeedbackSettingsCard": {
-        "title": "Avis à l’aveugle",
-        "description": "Les intervieweurs ne voient les grilles d’évaluation des autres sur un candidat qu’après avoir soumis la leur, afin qu’un avis n’influence pas le suivant. Les propriétaires, les administrateurs et les rôles qui modifient les postes voient toujours tous les avis.",
-        "enabled": "Les avis à l’aveugle sont activés.",
-        "disabled": "Les avis à l’aveugle sont désactivés. Toutes les personnes ayant accès voient toutes les grilles d’évaluation.",
-        "updateFailed": "Impossible de mettre à jour le paramètre."
+        "title": "Évaluation à l’aveugle",
+        "description": "Choisissez qui doit donner son propre avis avant de voir les fiches des autres et le score automatique.",
+        "saved": "Réglage de l’évaluation à l’aveugle enregistré.",
+        "updateFailed": "Impossible de mettre à jour le réglage.",
+        "modes": {
+          "off": {
+            "title": "Désactivée",
+            "description": "Toutes les personnes ayant accès voient toutes les fiches et tous les scores."
+          },
+          "standard": {
+            "title": "Intervieweurs",
+            "description": "Les intervieweurs les voient après avoir envoyé la leur. Les propriétaires, les administrateurs et les rôles qui modifient les offres voient toujours tout."
+          },
+          "strict": {
+            "title": "Stricte",
+            "description": "Toute personne qui doit encore un avis sur une candidature, y compris les décideurs, ne les voit qu’après l’envoi."
+          }
+        }
       },
       "integrationSetupGuide": {
         "title": "Comment l’activer",
@@ -12788,6 +12801,27 @@
         "pastDate": "Cette date est déjà passée pour la personne responsable.",
         "failed": "Impossible d'enregistrer la relance."
       }
+    },
+    "scorecardCriteria": {
+      "heading": "Critères, version {version}",
+      "help": "Notez ce que vous avez observé pendant l’entretien. Ce que vous n’avez pas évalué ne compte ni pour ni contre.",
+      "withheld": "Certains critères de ce poste sont privés et ne figurent pas dans votre formulaire. Votre note globale et votre commentaire comptent comme d’habitude.",
+      "lookFor": "Ce qu’il faut observer",
+      "ratings": {
+        "0": "Non évalué",
+        "1": "Absent",
+        "2": "En dessous",
+        "3": "Conforme",
+        "4": "Solide"
+      },
+      "evidencePlaceholder": "Éléments observés, avec vos mots",
+      "evidenceFor": "Éléments pour {criterion}",
+      "editing": "Vous avez déjà envoyé cette évaluation. L’enregistrement la met à jour.",
+      "restored": "Votre brouillon non envoyé a été restauré. Vous seul pouvez le voir, dans ce navigateur.",
+      "stale": "Cette évaluation a été enregistrée ailleurs après le début de votre brouillon. L’enregistrement la remplace par ce que vous voyez ici.",
+      "discard": "Supprimer mon brouillon",
+      "conflict": "Cette évaluation a été enregistrée ailleurs entre-temps. Vérifiez votre texte et enregistrez de nouveau.",
+      "edited": "Modifié"
     },
     "portalSetup": {
       "stepLabel": "Portail candidat",

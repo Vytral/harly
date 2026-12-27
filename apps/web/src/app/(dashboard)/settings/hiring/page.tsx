@@ -1,4 +1,5 @@
 import { BlindFeedbackSettingsCard } from "@/features/workspaces/BlindFeedbackSettingsCard";
+import { blindFeedbackMode } from "@/features/scorecards/blind-mode";
 import { GravatarSettingsCard } from "@/features/workspaces/GravatarSettingsCard";
 import { ResumePhotoSettingsCard } from "@/features/workspaces/ResumePhotoSettingsCard";
 import { RejectionReasonsCard } from "@/features/rejection-reasons/RejectionReasonsCard";
@@ -44,7 +45,12 @@ export default async function HiringSettingsPage() {
 
   return (
     <div className="space-y-6">
-      <BlindFeedbackSettingsCard enabled={branding.blindFeedbackEnabled} />
+      <BlindFeedbackSettingsCard
+        mode={blindFeedbackMode({
+          enabled: branding.blindFeedbackEnabled,
+          strict: branding.blindFeedbackStrict,
+        })}
+      />
       <RejectionReasonsCard reasons={rejectionReasons} />
       <ReviewHoldSettingsCard minutes={reviewHoldMinutes} />
       <GravatarSettingsCard enabled={branding.gravatarEnabled} />

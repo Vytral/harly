@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useId,
   useImperativeHandle,
   useRef,
@@ -29,6 +30,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useAiEnabled } from "@/components/ai/AiAvailability";
 import { cn } from "@/lib/utils";
+
+import { CriteriaFields } from "./CriteriaFields";
+import { assessmentsOf, useScorecardValues, type Assessment } from "./use-scorecard-setup";
 
 const RATINGS = [
   { key: "strong", icon: ThumbsUp },
@@ -71,8 +75,24 @@ export function useScorecardDraft({
   onSaved,
 }: ScorecardTarget) {
   const t = useTranslations("features.candidates.EvaluationDrawer");
-  const [rating, setRating] = useState<RatingKey | null>(initial?.rating ?? null);
-  const [comment, setComment] = useState(initial?.comment ?? "");
+  const tCriteria = useTranslations("features.scorecardCriteria");
+  const store = useScorecardValues({ workspaceId, applicationId, stageId, interviewId }, initial);
+  const { values, change, setup } = store;
+  const { rating, comment, assessments } = values;
+  const setRating = (next: RatingKey) => change((current) => ({ ...current, rating: next }));
+  const setComment = (next: string | ((previous: string) => string)) =>
+    change((current) => ({
+      ...current,
+      comment: typeof next === "function" ? next(current.comment) : next,
+    }));
+  const assess = (key: string, next: Partial<Assessment>) =>
+    change((current) => ({
+      ...current,
+      assessments: {
+        ...current.assessments,
+        [key]: { ...(current.assessments[key] ?? { note: "" }), ...next },
+      },
+    }));
   const [isPending, startTransition] = useTransition();
 
   const [attributes, setAttributes] = useState<ScorecardAttribute[] | null>(
@@ -141,6 +161,7 @@ export function useScorecardDraft({
       toast.error(t("pickRating"));
       return;
     }
+    const criteria = setup?.criteria;
     startTransition(async () => {
       const result = await createScorecard({
         candidateId,
@@ -150,18 +171,51 @@ export function useScorecardDraft({
         interviewId,
         rating,
         comment: comment.trim() || undefined,
+        ...(criteria
+          ? {
+              rubricId: criteria.rubricId,
+              criteria: criteria.items.map(({ key, label }) => ({
+                key,
+                label,
+                rating: assessments[key]?.rating,
+                note: assessments[key]?.note.trim() || undefined,
+              })),
+            }
+          : {}),
+        ...(setup ? { expectedUpdatedAt: setup.saved?.updatedAt ?? null } : {}),
       });
       if (!result.success) {
+        if (result.conflict) {
+          await store.load();
+          toast.error(tCriteria("conflict"));
+          return;
+        }
         toast.error(result.error ?? t("saveError"));
         return;
       }
       // Keep what was saved: showing the form again has it ready to edit.
+      await store.saved();
       setAttributes(null);
       if (!onSaved?.()) toast.success(t("saved"));
     });
   }
 
+  const stored = assessmentsOf(setup?.saved ?? null);
+  const criteriaDirty = (setup?.criteria?.items ?? []).some(
+    ({ key }) =>
+      assessments[key]?.rating !== stored[key]?.rating ||
+      (assessments[key]?.note.trim() ?? "") !== (stored[key]?.note ?? ""),
+  );
+
   return {
+    setup,
+    assessments,
+    assess,
+    criteriaDirty,
+    stale: store.stale,
+    restored: store.restored,
+    load: store.load,
+    discardDraft: store.discardDraft,
     rating,
     setRating,
     comment,
@@ -220,7 +274,18 @@ export function ScorecardForm({ controller, footer, ref, ...target }: ScorecardF
     addAttribute,
     refine,
     submit,
+    setup,
+    assessments,
+    assess,
+    stale,
+    restored,
+    load,
+    discardDraft,
   } = draft;
+  const tCriteria = useTranslations("features.scorecardCriteria");
+  useEffect(() => {
+    void load();
+  }, [load]);
   const t = useTranslations("features.candidates.EvaluationDrawer");
   const aiEnabled = useAiEnabled();
   const ratingLabelId = useId();
@@ -239,6 +304,23 @@ export function ScorecardForm({ controller, footer, ref, ...target }: ScorecardF
   return (
     <>
     <div className="space-y-5">
+      {stale || restored || setup?.saved ? (
+        <div role="status" className="space-y-1 rounded-[var(--radius-inner)] bg-card-inset p-3 text-xs text-muted-foreground">
+          <p>{tCriteria(stale ? "stale" : restored ? "restored" : "editing")}</p>
+          {stale || restored ? (
+            <button
+              type="button"
+              onClick={discardDraft}
+              className="rounded font-medium text-near-ink underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-near-ink"
+            >
+              {tCriteria("discard")}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {setup?.criteria ? (
+        <CriteriaFields criteria={setup.criteria} assessments={assessments} onChange={assess} />
+      ) : null}
       <div className="space-y-2">
         <p id={ratingLabelId} className="text-small font-medium text-near-ink">{t("overallRating")}</p>
         <div ref={ratingRef} role="group" aria-labelledby={ratingLabelId} className="grid grid-cols-3 gap-2">

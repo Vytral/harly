@@ -870,8 +870,8 @@
             "keywords": "avisos legales, aviso de IA, texto en las ofertas, transparencia salarial, Canadá"
           },
           "blindFeedback": {
-            "title": "Feedback ciego",
-            "keywords": "ocultar evaluaciones de otros, sesgo, valoraciones a ciegas, opiniones independientes"
+            "title": "Valoración a ciegas",
+            "keywords": "ocultar otras evaluaciones, sesgo, evaluaciones anónimas, revisiones independientes, valoración a ciegas estricta, ocultar puntuación"
           },
           "rejectionReasons": {
             "title": "Motivos de rechazo",
@@ -11366,11 +11366,24 @@
         "connectZoom": "Conectar Zoom"
       },
       "blindFeedbackSettingsCard": {
-        "title": "Feedback ciego",
-        "description": "Los entrevistadores ven las evaluaciones de otras personas sobre un candidato solo después de enviar la suya, para que una opinión no influya en la siguiente. Los propietarios, los administradores y los roles que editan puestos siempre ven todo el feedback.",
-        "enabled": "El feedback ciego está activado.",
-        "disabled": "El feedback ciego está desactivado. Todos los que tienen acceso ven todas las evaluaciones.",
-        "updateFailed": "No se pudo actualizar el ajuste."
+        "title": "Valoración a ciegas",
+        "description": "Elige quién debe dar su propia valoración antes de ver las fichas de los demás y la puntuación automática.",
+        "saved": "Ajuste de valoración a ciegas guardado.",
+        "updateFailed": "No se pudo actualizar el ajuste.",
+        "modes": {
+          "off": {
+            "title": "Desactivada",
+            "description": "Todas las personas con acceso ven todas las fichas y puntuaciones."
+          },
+          "standard": {
+            "title": "Entrevistadores",
+            "description": "Los entrevistadores las ven después de enviar la suya. Propietarios, administradores y roles que editan empleos siempre lo ven todo."
+          },
+          "strict": {
+            "title": "Estricta",
+            "description": "Quien tenga pendiente valorar a una candidatura, incluidas las personas que deciden, solo las ve después de enviar la suya."
+          }
+        }
       },
       "integrationSetupGuide": {
         "title": "Cómo activarla",
@@ -12788,6 +12801,27 @@
         "pastDate": "Esa fecha ya pasó para la persona responsable.",
         "failed": "No se pudo guardar el seguimiento."
       }
+    },
+    "scorecardCriteria": {
+      "heading": "Criterios, versión {version}",
+      "help": "Valora lo que viste en la entrevista. Lo que no evalúes no cuenta ni a favor ni en contra.",
+      "withheld": "Algunos criterios de este empleo son privados y no forman parte de tu formulario. Tu valoración general y tu comentario cuentan como siempre.",
+      "lookFor": "Qué observar",
+      "ratings": {
+        "0": "No evaluado",
+        "1": "Ausente",
+        "2": "Por debajo",
+        "3": "Cumple",
+        "4": "Sólido"
+      },
+      "evidencePlaceholder": "Evidencia con tus palabras",
+      "evidenceFor": "Evidencia de {criterion}",
+      "editing": "Ya enviaste esta evaluación. Al guardar se actualiza.",
+      "restored": "Recuperamos tu borrador sin enviar. Solo tú puedes verlo, en este navegador.",
+      "stale": "Esta evaluación se guardó en otro lugar después de que empezaras tu borrador. Al guardar se sustituye por lo que ves aquí.",
+      "discard": "Descartar mi borrador",
+      "conflict": "Mientras tanto, esta evaluación se guardó en otro lugar. Revisa tu texto y vuelve a guardar.",
+      "edited": "Editado"
     },
     "portalSetup": {
       "stepLabel": "Portal del candidato",

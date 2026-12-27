@@ -68,6 +68,10 @@ import { prepareBulkEmail } from "./bulk-email";
 import { serializeCandidate } from "./service";
 import { EMAIL_DRAFT_TYPES, type EmailDraftType } from "./email-draft-types";
 import { createScorecardForApi } from "@/features/scorecards/service";
+import {
+  MAX_SCORECARD_NOTE_LENGTH,
+  type ScorecardEntry,
+} from "@/features/evaluations/scorecard-entries";
 import { ApiError } from "@harly/api";
 import {
   candidateExperienceEntrySchema,
@@ -1399,7 +1403,18 @@ const scorecardSchema = z.object({
   interviewId: z.string().uuid().nullable().optional(),
   rating: z.enum(["strong", "mixed", "weak"]),
   comment: z.string().max(5000).optional(),
-  criteria: scorecardCreateSchema.shape.criteria,
+  // Wider than the REST body: the form also answers the job's criteria.
+  criteria: z
+    .array(
+      scorecardCreateSchema.shape.criteria.unwrap().element.extend({
+        key: z.string().max(120).optional(),
+        rating: z.number().int().min(1).max(4).optional(),
+        note: z.string().max(MAX_SCORECARD_NOTE_LENGTH).optional(),
+      }),
+    )
+    .max(50)
+    .optional(),
+  rubricId: z.uuid().nullish(),
 });
 
 export async function createScorecard(input: {
@@ -1411,8 +1426,12 @@ export async function createScorecard(input: {
   interviewId?: string | null;
   rating: "strong" | "mixed" | "weak";
   comment?: string;
-  criteria?: { label: string; score?: number }[];
-}): Promise<{ success: boolean; error?: string }> {
+  criteria?: ScorecardEntry[];
+  /** The criteria version the entries answer. */
+  rubricId?: string | null;
+  /** See `createScorecardForApi`. */
+  expectedUpdatedAt?: string | null;
+}): Promise<{ success: boolean; error?: string; conflict?: boolean }> {
   const t = await getTranslations("server.candidates.actions");
   const parsed = scorecardSchema.safeParse(input);
   if (!parsed.success) {
@@ -1449,7 +1468,9 @@ export async function createScorecard(input: {
         rating: parsed.data.rating,
         comment: parsed.data.comment,
         criteria: parsed.data.criteria,
+        rubricId: parsed.data.rubricId,
       },
+      expectedUpdatedAt: input.expectedUpdatedAt,
     });
     revalidatePath(`/dashboard/candidates/${input.candidateId}`);
     return { success: true };
@@ -1461,6 +1482,9 @@ export async function createScorecard(input: {
       }
       if (code === "interview_not_held") {
         return { success: false, error: t("interviewFeedbackNotHeld") };
+      }
+      if (code === "scorecard_changed") {
+        return { success: false, conflict: true, error: error.message };
       }
       return { success: false, error: error.message };
     }

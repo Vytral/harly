@@ -871,7 +871,7 @@
           },
           "blindFeedback": {
             "title": "Blinde feedback",
-            "keywords": "blind beoordelen, vooroordelen, scorecards van anderen verbergen, onafhankelijke feedback"
+            "keywords": "andere beoordelingen verbergen, vooringenomenheid, anonieme beoordelingen, onafhankelijke beoordelingen, strenge blinde feedback, score verbergen"
           },
           "rejectionReasons": {
             "title": "Afwijzingsredenen",
@@ -11367,10 +11367,23 @@
       },
       "blindFeedbackSettingsCard": {
         "title": "Blinde feedback",
-        "description": "Interviewers zien de beoordelingsformulieren van anderen over een kandidaat pas nadat ze hun eigen hebben ingediend, zodat de ene mening de volgende niet beïnvloedt. Eigenaren, beheerders en rollen die vacatures bewerken, zien altijd alle feedback.",
-        "enabled": "Blinde feedback staat aan.",
-        "disabled": "Blinde feedback staat uit. Iedereen met toegang ziet alle beoordelingsformulieren.",
-        "updateFailed": "De instelling kon niet worden bijgewerkt."
+        "description": "Kies wie eerst eigen feedback moet geven voordat de beoordelingen van anderen en de automatische score zichtbaar worden.",
+        "saved": "Instelling voor blinde feedback opgeslagen.",
+        "updateFailed": "De instelling kon niet worden bijgewerkt.",
+        "modes": {
+          "off": {
+            "title": "Uit",
+            "description": "Iedereen met toegang ziet alle beoordelingen en scores."
+          },
+          "standard": {
+            "title": "Interviewers",
+            "description": "Interviewers zien ze nadat ze hun eigen beoordeling hebben ingediend. Eigenaren, beheerders en rollen die vacatures bewerken, zien altijd alles."
+          },
+          "strict": {
+            "title": "Streng",
+            "description": "Wie nog feedback over een kandidaat moet geven, ook beslissers, ziet ze pas na het indienen."
+          }
+        }
       },
       "integrationSetupGuide": {
         "title": "Zo schakel je het in",
@@ -12788,6 +12801,27 @@
         "pastDate": "Die datum is voor de verantwoordelijke al voorbij.",
         "failed": "De opvolging kon niet worden opgeslagen."
       }
+    },
+    "scorecardCriteria": {
+      "heading": "Criteria, versie {version}",
+      "help": "Beoordeel wat je in het gesprek hebt gezien. Wat je niet hebt beoordeeld, telt niet voor en niet tegen.",
+      "withheld": "Sommige criteria van deze vacature zijn privé en staan niet in je formulier. Je totaaloordeel en je opmerking tellen zoals altijd.",
+      "lookFor": "Waar je op let",
+      "ratings": {
+        "0": "Niet beoordeeld",
+        "1": "Ontbreekt",
+        "2": "Onder niveau",
+        "3": "Voldoet",
+        "4": "Sterk"
+      },
+      "evidencePlaceholder": "Onderbouwing in je eigen woorden",
+      "evidenceFor": "Onderbouwing voor {criterion}",
+      "editing": "Je hebt deze beoordeling al ingediend. Opslaan werkt haar bij.",
+      "restored": "Je niet-ingediende concept is hersteld. Alleen jij kunt het zien, in deze browser.",
+      "stale": "Deze beoordeling is ergens anders opgeslagen nadat je aan je concept begon. Opslaan vervangt haar door wat je hier ziet.",
+      "discard": "Mijn concept verwijderen",
+      "conflict": "Deze beoordeling is intussen ergens anders opgeslagen. Controleer je tekst en sla opnieuw op.",
+      "edited": "Bewerkt"
     },
     "portalSetup": {
       "stepLabel": "Kandidatenportaal",
