@@ -8175,8 +8175,6 @@
       "PipelineList": {
         "filterByStage": "Filtrar por etapa",
         "all": "Todos",
-        "searchPlaceholder": "Buscar candidatos…",
-        "searchLabel": "Buscar candidatos",
         "selectedCount": "{count, plural, one {# selecionado} other {# selecionados}}",
         "moveToStage": "Mover para etapa",
         "moveTo": "Mover para",
@@ -8223,14 +8221,6 @@
         "dragCancelled": "A movimentação de {name} foi cancelada.",
         "candidateFallback": "Candidato",
         "stageFallback": "etapa",
-        "searchPlaceholder": "Buscar candidatos…",
-        "searchLabel": "Buscar candidatos",
-        "allStatuses": "Todos os status",
-        "statusActive": "Ativo",
-        "statusHired": "Contratado",
-        "statusRejected": "Rejeitado",
-        "statusWithdrawn": "Desistiu",
-        "filterByStatus": "Filtrar por status",
         "hideEmpty": "Ocultar vazias",
         "selectedCount": "{count, plural, one {# selecionado} other {# selecionados}}",
         "moveToStage": "Mover para etapa",
@@ -8336,6 +8326,19 @@
         "confirm": "Mover",
         "confirmAndEmail": "Mover e enviar e-mail",
         "moving": "Movendo…"
+      },
+      "paging": {
+        "searchLabel": "Buscar candidatos",
+        "searchPlaceholder": "Buscar candidatos…",
+        "showMore": "Mostrar mais {count}",
+        "shownOf": "{shown} de {count} exibidos",
+        "loading": "Carregando candidatos…",
+        "couldNotLoad": "Não foi possível carregar mais candidatos. Tente novamente.",
+        "selectAllMatching": "Selecionar todos os {count} resultados",
+        "selectLimit": "{count} resultados. É possível selecionar até {max} por vez.",
+        "selectedShown": "Os {shown} exibidos foram selecionados. É possível selecionar até {max} por vez.",
+        "filteredDragHint": "Visão filtrada: um cartão solto sobre outro fica ao lado dele, e os candidatos ocultos mantêm a ordem. Um cartão solto no fim vai para o fim da coluna, ou para depois do último exibido se houver mais a carregar.",
+        "partialDragHint": "Há colunas carregadas em parte: um cartão solto no fim fica logo depois do último exibido."
       }
     },
     "pool": {

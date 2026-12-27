@@ -8175,8 +8175,6 @@
       "PipelineList": {
         "filterByStage": "Filtrer par étape",
         "all": "Tous",
-        "searchPlaceholder": "Rechercher des candidats…",
-        "searchLabel": "Rechercher des candidats",
         "selectedCount": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
         "moveToStage": "Déplacer vers l’étape",
         "moveTo": "Déplacer vers",
@@ -8223,14 +8221,6 @@
         "dragCancelled": "Le déplacement de {name} a été annulé.",
         "candidateFallback": "Candidat",
         "stageFallback": "étape",
-        "searchPlaceholder": "Rechercher des candidats…",
-        "searchLabel": "Rechercher des candidats",
-        "allStatuses": "Tous les statuts",
-        "statusActive": "Actif",
-        "statusHired": "Embauché",
-        "statusRejected": "Rejeté",
-        "statusWithdrawn": "Retiré",
-        "filterByStatus": "Filtrer par statut",
         "hideEmpty": "Masquer les vides",
         "selectedCount": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
         "moveToStage": "Déplacer vers l’étape",
@@ -8336,6 +8326,19 @@
         "confirm": "Déplacer",
         "confirmAndEmail": "Déplacer et envoyer l’e-mail",
         "moving": "Déplacement…"
+      },
+      "paging": {
+        "searchLabel": "Rechercher des candidats",
+        "searchPlaceholder": "Rechercher des candidats…",
+        "showMore": "Afficher {count} de plus",
+        "shownOf": "{shown} affichés sur {count}",
+        "loading": "Chargement des candidats…",
+        "couldNotLoad": "Impossible de charger plus de candidats. Réessayez.",
+        "selectAllMatching": "Sélectionner les {count} résultats",
+        "selectLimit": "{count} résultats. Vous pouvez en sélectionner jusqu’à {max} à la fois.",
+        "selectedShown": "Les {shown} affichés sont sélectionnés. Vous pouvez en sélectionner jusqu’à {max} à la fois.",
+        "filteredDragHint": "Vue filtrée : une carte déposée sur une autre se place à côté d’elle, et les candidats masqués gardent leur ordre. Une carte déposée en bas va à la fin de la colonne, ou après la dernière affichée s’il en reste à charger.",
+        "partialDragHint": "Des colonnes sont chargées en partie : une carte déposée en bas se place juste après la dernière affichée."
       }
     },
     "pool": {

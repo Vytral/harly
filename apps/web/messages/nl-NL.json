@@ -8175,8 +8175,6 @@
       "PipelineList": {
         "filterByStage": "Filteren op fase",
         "all": "Alles",
-        "searchPlaceholder": "Kandidaten zoeken…",
-        "searchLabel": "Kandidaten zoeken",
         "selectedCount": "{count, plural, one {# geselecteerd} other {# geselecteerd}}",
         "moveToStage": "Naar fase verplaatsen",
         "moveTo": "Verplaats naar",
@@ -8223,14 +8221,6 @@
         "dragCancelled": "Verplaatsen van {name} is geannuleerd.",
         "candidateFallback": "Kandidaat",
         "stageFallback": "fase",
-        "searchPlaceholder": "Kandidaten zoeken…",
-        "searchLabel": "Kandidaten zoeken",
-        "allStatuses": "Alle statussen",
-        "statusActive": "Actief",
-        "statusHired": "Aangenomen",
-        "statusRejected": "Afgewezen",
-        "statusWithdrawn": "Teruggetrokken",
-        "filterByStatus": "Filteren op status",
         "hideEmpty": "Lege verbergen",
         "selectedCount": "{count, plural, one {# geselecteerd} other {# geselecteerd}}",
         "moveToStage": "Naar fase verplaatsen",
@@ -8336,6 +8326,19 @@
         "confirm": "Verplaatsen",
         "confirmAndEmail": "Verplaatsen en mailen",
         "moving": "Bezig met verplaatsen…"
+      },
+      "paging": {
+        "searchLabel": "Kandidaten zoeken",
+        "searchPlaceholder": "Kandidaten zoeken…",
+        "showMore": "Nog {count} tonen",
+        "shownOf": "{shown} van {count} getoond",
+        "loading": "Kandidaten laden…",
+        "couldNotLoad": "Meer kandidaten laden is mislukt. Probeer het opnieuw.",
+        "selectAllMatching": "Alle {count} resultaten selecteren",
+        "selectLimit": "{count} resultaten. Je kunt er maximaal {max} tegelijk selecteren.",
+        "selectedShown": "De {shown} getoonde zijn geselecteerd. Je kunt er maximaal {max} tegelijk selecteren.",
+        "filteredDragHint": "Gefilterde weergave: een kaart die je op een andere neerzet, komt ernaast te staan. Verborgen kandidaten houden hun volgorde. Een kaart die je onderaan neerzet, komt aan het einde van de kolom, of na de laatste getoonde als er nog meer te laden zijn.",
+        "partialDragHint": "Kolommen zijn deels geladen: een kaart die je onderaan neerzet, komt direct na de laatste getoonde kaart."
       }
     },
     "pool": {

@@ -8175,8 +8175,6 @@
       "PipelineList": {
         "filterByStage": "Nach Phase filtern",
         "all": "Alle",
-        "searchPlaceholder": "Kandidaten suchen…",
-        "searchLabel": "Kandidaten suchen",
         "selectedCount": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
         "moveToStage": "In Phase verschieben",
         "moveTo": "Verschieben nach",
@@ -8223,14 +8221,6 @@
         "dragCancelled": "Das Verschieben von {name} wurde abgebrochen.",
         "candidateFallback": "Kandidat",
         "stageFallback": "Phase",
-        "searchPlaceholder": "Kandidaten suchen…",
-        "searchLabel": "Kandidaten suchen",
-        "allStatuses": "Alle Status",
-        "statusActive": "Aktiv",
-        "statusHired": "Eingestellt",
-        "statusRejected": "Abgelehnt",
-        "statusWithdrawn": "Zurückgezogen",
-        "filterByStatus": "Nach Status filtern",
         "hideEmpty": "Leere ausblenden",
         "selectedCount": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
         "moveToStage": "In Phase verschieben",
@@ -8336,6 +8326,19 @@
         "confirm": "Verschieben",
         "confirmAndEmail": "Verschieben und E-Mail senden",
         "moving": "Wird verschoben…"
+      },
+      "paging": {
+        "searchLabel": "Kandidaten suchen",
+        "searchPlaceholder": "Kandidaten suchen…",
+        "showMore": "{count} weitere anzeigen",
+        "shownOf": "{shown} von {count} angezeigt",
+        "loading": "Kandidaten werden geladen…",
+        "couldNotLoad": "Weitere Kandidaten konnten nicht geladen werden. Versuche es erneut.",
+        "selectAllMatching": "Alle {count} Treffer auswählen",
+        "selectLimit": "{count} Treffer. Bis zu {max} können gleichzeitig ausgewählt werden.",
+        "selectedShown": "Die {shown} angezeigten wurden ausgewählt. Bis zu {max} können gleichzeitig ausgewählt werden.",
+        "filteredDragHint": "Gefilterte Ansicht: Eine Karte, die du auf eine andere ziehst, landet direkt bei ihr. Ausgeblendete Kandidaten behalten ihre Reihenfolge. Eine unten abgelegte Karte landet am Ende der Spalte oder, wenn noch nicht alle geladen sind, nach der letzten angezeigten.",
+        "partialDragHint": "Spalten sind nur teilweise geladen: Eine unten abgelegte Karte landet direkt hinter der letzten angezeigten."
       }
     },
     "pool": {

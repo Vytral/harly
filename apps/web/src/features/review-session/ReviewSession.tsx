@@ -76,6 +76,8 @@ function returnHref(source: ReviewSource): string {
       return "/dashboard";
     case "ids":
       return "/dashboard/candidates";
+    case "filter":
+      return `/dashboard/candidates?${source.search}`;
   }
 }
 

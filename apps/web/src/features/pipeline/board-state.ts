@@ -7,7 +7,7 @@ import {
 
 import type { PipelineApplication, PipelineStage } from "@/features/pipeline/data";
 import { stageMoveOffersEmail } from "@/features/pipeline/stage-email-offer";
-import { textsMatchQuery } from "@/features/search/query";
+import type { Placement } from "@/features/pipeline/paging";
 import type { RejectionDecision } from "@/features/rejection-reasons/shared";
 
 /**
@@ -28,9 +28,6 @@ export type BoardColumns = Map<string, PipelineApplication[]>;
 export type BoardTranslator = ReturnType<typeof useTranslations>;
 
 export type ApplicationStatus = PipelineApplication["status"];
-
-/** Cards rendered per column before "Show more". */
-export const CARD_PAGE_SIZE = 50;
 
 export function buildColumns(
   stages: readonly PipelineStage[],
@@ -94,6 +91,15 @@ function insertApplication(
   columns.set(stageId, applications);
 }
 
+/** Where a placement falls in a column that no longer holds the moved card. */
+function placedIndex(column: readonly PipelineApplication[], placement: Placement) {
+  if (!placement) return column.length;
+  const anchorId = "before" in placement ? placement.before : placement.after;
+  const index = column.findIndex((item) => item.id === anchorId);
+  if (index < 0) return column.length;
+  return "before" in placement ? index : index + 1;
+}
+
 /** The stage a pointer or keyboard drop lands in, and the index it lands at. */
 export function getOverTarget(
   columns: BoardColumns,
@@ -121,23 +127,6 @@ export function getOverTarget(
   return null;
 }
 
-/**
- * Board and list search: every word of the query appears in the candidate's
- * name, email or the application's source, in any order. The candidate page's
- * previous / next (`queue-neighbors`) applies the same rule in SQL.
- */
-export function matchesSearch(application: PipelineApplication, query: string) {
-  return textsMatchQuery(
-    [
-      application.candidateFirstName,
-      application.candidateLastName,
-      application.candidateEmail,
-      application.source,
-    ],
-    query,
-  );
-}
-
 // ── Operations ──────────────────────────────────────────────────────────────
 
 type OperationBase = {
@@ -156,12 +145,10 @@ export type MoveOperation = OperationBase & {
   fromStageId: string;
   toStageId: string;
   toStageName: string;
-  /** Final index in the target column, after the source card is removed. */
-  index: number;
+  /** Next to which visible card it lands; what is sent to the server. */
+  placement: Placement;
   /** Status the application holds once it sits in the target stage. */
   outcome: ApplicationOutcome;
-  /** Target column order after the move, as sent to the server. */
-  orderedApplicationIds: string[];
   /** Whether the drag was started from the keyboard (focus is restored). */
   keyboard: boolean;
   /**
@@ -222,7 +209,10 @@ export function applyOperation(columns: BoardColumns, operation: BoardOperation)
             ? found.application.lastStageMovedAt
             : operation.issuedAt,
       },
-      operation.index,
+      placedIndex(
+        next.get(operation.toStageId) ?? [],
+        operation.placement,
+      ),
     );
     return next;
   }
@@ -268,11 +258,18 @@ export function applyOperation(columns: BoardColumns, operation: BoardOperation)
 /**
  * Work out the operation for a drop. Returns null when the drop does not change
  * anything (dropped back onto its own position), so no server write is made.
+ *
+ * The result matches what the sortable preview shows: a card dragged down its
+ * column ends up after the card it is dropped on, otherwise before it. A drop
+ * on the column itself goes to its end, or right after the last card shown
+ * when the column has more that are not loaded.
  */
 export function planDropOperation(input: {
   id: string;
   columns: BoardColumns;
   stages: readonly PipelineStage[];
+  /** Stages with cards below the ones loaded. */
+  partial?: ReadonlySet<string>;
   applicationId: string;
   overId: string;
   issuedAt: string;
@@ -285,15 +282,25 @@ export function planDropOperation(input: {
   if (!current || !target) return null;
 
   const sameStage = current.stageId === target.stageId;
-  const index =
-    sameStage && target.index > current.index ? target.index - 1 : target.index;
-
-  if (sameStage && index === current.index) return null;
-
   const toStage = stages.find((stage) => stage.id === target.stageId);
   if (!toStage) return null;
 
-  const operation: Omit<MoveOperation, "orderedApplicationIds"> = {
+  const column = columns.get(target.stageId) ?? [];
+  const others = column.filter((item) => item.id !== input.applicationId);
+  let placement: Placement;
+  if (input.overId === target.stageId) {
+    const last = others.at(-1);
+    placement = input.partial?.has(target.stageId) && last ? { after: last.id } : null;
+  } else if (input.overId === input.applicationId) {
+    return null;
+  } else {
+    placement =
+      sameStage && target.index > current.index ? { after: input.overId } : { before: input.overId };
+  }
+
+  if (sameStage && placedIndex(others, placement) === current.index) return null;
+
+  return {
     kind: "move",
     id: input.id,
     workspaceId: current.application.workspaceId,
@@ -303,7 +310,7 @@ export function planDropOperation(input: {
     fromStageId: current.stageId,
     toStageId: target.stageId,
     toStageName: toStage.name,
-    index,
+    placement,
     outcome: applicationStatusForStage(toStage),
     keyboard: input.keyboard,
     offersEmail: stageMoveOffersEmail({
@@ -313,15 +320,6 @@ export function planDropOperation(input: {
         candidateUpdatesEnabled: toStage.emailConfig.candidateUpdatesEnabled,
       },
     }),
-  };
-
-  const after = applyOperation(columns, { ...operation, orderedApplicationIds: [] });
-
-  return {
-    ...operation,
-    orderedApplicationIds: (after.get(target.stageId) ?? []).map(
-      (application) => application.id,
-    ),
   };
 }
 
@@ -565,27 +563,4 @@ export function settleWrite(
     handoffFocusApplicationId: null,
     cancelled: result.cancelled.length,
   };
-}
-
-// ── Column caps ─────────────────────────────────────────────────────────────
-
-/** The slice of a column that is rendered, given its current cap. */
-export function visibleApplications(
-  applications: readonly PipelineApplication[],
-  limit: number,
-) {
-  return applications.slice(0, limit);
-}
-
-/** How many more cards the "Show more" control will reveal. */
-export function nextPageSize(total: number, limit: number) {
-  return Math.min(CARD_PAGE_SIZE, Math.max(0, total - limit));
-}
-
-/**
- * The cap needed so a card at `index` is rendered. Rounds up to a whole page so
- * the column reveals in the same steps as "Show more".
- */
-export function limitToReveal(index: number) {
-  return Math.ceil((index + 1) / CARD_PAGE_SIZE) * CARD_PAGE_SIZE;
 }

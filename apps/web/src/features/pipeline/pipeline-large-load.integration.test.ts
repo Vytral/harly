@@ -102,7 +102,7 @@ describe.skipIf(!localFixture && process.env.VPS_PIPELINE_LOAD !== "1")(
       await db.delete(user).where(eq(user.id, userId));
     });
 
-    it("loads the complete 300-application pipeline without cross-tenant rows", async () => {
+    it("loads a 300-application pipeline as counts and first pages, without cross-tenant rows", async () => {
       expect(workspaceId).toBeTruthy();
 
       const startedAt = performance.now();
@@ -114,12 +114,15 @@ describe.skipIf(!localFixture && process.env.VPS_PIPELINE_LOAD !== "1")(
       expect(result.kind).toBe("ready");
       if (result.kind !== "ready") return;
 
-      expect(result.applications).toHaveLength(300);
+      expect(result.total).toBe(300);
+      expect(Object.values(result.counts)).toEqual([100, 100, 100]);
+      // 50 per column, in column order.
+      expect(result.applications).toHaveLength(150);
       expect(result.applications.every((row) => row.workspaceId === workspaceId)).toBe(
         true,
       );
-      expect(result.applications.map((row) => row.pipelineOrder)).toEqual(
-        Array.from({ length: 300 }, (_, index) => index),
+      expect(result.applications.slice(0, 50).map((row) => row.pipelineOrder)).toEqual(
+        Array.from({ length: 50 }, (_, index) => index * 3),
       );
       expect(durationMs).toBeLessThan(10_000);
     });

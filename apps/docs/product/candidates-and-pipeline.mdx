@@ -109,6 +109,27 @@ emailing candidates when they move here** on), Harly offers it:
 Stages without a suggested email, and moves backward, go straight through.
 Undoing or reopening an application doesn't email the candidate either.
 
+### Order within a column
+
+A column shows the first 50 applications of its stage, and **Show more** adds the
+next 50. The number in the header is the whole column. The list view pages the
+same way, with one **Show more** for the tab you are on.
+
+Dragging changes the order, and only of the card you move:
+
+- Dropped on another card, it goes next to it: below it when you drag down the
+  same column, above it otherwise.
+- Dropped at the bottom of a column that has more to load, it goes right after
+  the last card shown. In a fully loaded column it goes to the end.
+- With a filter on, the same rules apply to the cards you see. Hidden
+  candidates keep their order.
+- If someone else moved the card you dropped next to, nothing changes and the
+  board reloads so you can try again.
+
+With the keyboard, focus a card's drag handle, press Space, move with the arrow
+keys and press Space again. Moving a selection with **Move to stage** adds it to
+the end of that column.
+
 ### Stage email rule
 
 A workspace can have one rule for stage update emails, and a job or a stage can
@@ -194,7 +215,10 @@ answers and your scorecard, and one key per decision.
 Start one from:
 
 - **Start reviewing** on the Review queue (`g` then `r`, then Enter).
-- **Review this stage** in the menu of a pipeline column.
+- **Review this stage** in the menu of a pipeline column, or above a stage tab
+  of the pipeline list. It holds the active applications the current filters
+  show.
+- **Start reviewing** on **Candidates** when a filter is on.
 - **Prepare** on the Home card with today's interviews.
 - A list of applications: `/dashboard/review?source=ids&ids=<id>,<id>`.
 
@@ -392,6 +416,14 @@ current stage, no email sent since a date, follow-up (needs permission to see
 tasks), talent pool and referrals. The filters are kept in the page address, so
 a link or a saved view restores them, and links made before 0.7.0 still work.
 
+The pipeline board and list have the same filters except department, job and
+stage, which the job picker and the columns or tabs cover. They search name,
+email and application source. Counts on columns and tabs reflect the filters.
+
+On the pipeline, **Select all in this column** (board) and **Select all
+matching** (list) also select applications that are not loaded yet, up to 200.
+The limits of each [bulk action](#bulk-actions-and-search) still apply.
+
 The list loads 50 people at a time. **Load more** adds the next ones and keeps
 your selection. Totals above 1,000 show as **1,000+**. If nothing matches, Harly
 offers to remove the filter you added last. With the list focused, `j` and `k`
@@ -443,7 +475,8 @@ applications, longest overdue first, under **No movement**.
 ## Saved views
 
 The **Views** button on **Candidates** and on the pipeline saves the filters you
-have set (search, every candidate filter, sort, and the pipeline's job and view)
+have set (search, every candidate filter, sort, and the pipeline's job, view and stage
+tab)
 under a name. Apply,
 rename or delete a view from the same menu. Views are private to you and apply
 through your own permissions; to share a list with a colleague, send them its

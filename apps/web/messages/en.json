@@ -8306,8 +8306,6 @@
       "PipelineList": {
         "filterByStage": "Filter by stage",
         "all": "All",
-        "searchPlaceholder": "Search candidates…",
-        "searchLabel": "Search candidates",
         "selectedCount": "{count, plural, one {# selected} other {# selected}}",
         "moveToStage": "Move to stage",
         "moveTo": "Move to",
@@ -8354,14 +8352,6 @@
         "dragCancelled": "Moving {name} was cancelled.",
         "candidateFallback": "Candidate",
         "stageFallback": "stage",
-        "searchPlaceholder": "Search candidates…",
-        "searchLabel": "Search candidates",
-        "allStatuses": "All statuses",
-        "statusActive": "Active",
-        "statusHired": "Hired",
-        "statusRejected": "Rejected",
-        "statusWithdrawn": "Withdrawn",
-        "filterByStatus": "Filter by status",
         "hideEmpty": "Hide empty",
         "selectedCount": "{count, plural, one {# selected} other {# selected}}",
         "moveToStage": "Move to stage",
@@ -8467,6 +8457,19 @@
         "confirm": "Move",
         "confirmAndEmail": "Move and email",
         "moving": "Moving…"
+      },
+      "paging": {
+        "searchLabel": "Search candidates",
+        "searchPlaceholder": "Search candidates…",
+        "showMore": "Show {count} more",
+        "shownOf": "{shown} of {count} shown",
+        "loading": "Loading candidates…",
+        "couldNotLoad": "Could not load more candidates. Try again.",
+        "selectAllMatching": "Select all {count} matching",
+        "selectLimit": "{count} match. Up to {max} can be selected at a time.",
+        "selectedShown": "Selected the {shown} shown. Up to {max} can be selected at a time.",
+        "filteredDragHint": "Filtered view: a card you drop onto another goes next to it, and hidden candidates keep their order. A card dropped at the bottom goes to the end of the column, or after the last one shown if more are not loaded.",
+        "partialDragHint": "Columns are partly loaded: a card dropped at the bottom goes right after the last one shown."
       }
     },
     "pool": {

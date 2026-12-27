@@ -123,6 +123,13 @@ describe("review sources", () => {
     const params = Object.fromEntries(new URL(reviewSessionHref(source), "https://x.test").searchParams);
     expect(parseReviewSource(params)).toEqual(source);
     expect(parseReviewSource({})).toEqual({ kind: "queue" });
+    for (const source of [
+      { kind: "stage", jobId: id, stageId: id, search: "tag=priority&status=active" },
+      { kind: "filter", search: "q=ada&stage=Applied&stage=Screening" },
+    ] as const) {
+      const params = Object.fromEntries(new URL(reviewSessionHref(source), "https://app.example").searchParams);
+      expect(parseReviewSource(params)).toEqual(source);
+    }
     expect(parseReviewSource({ source: "ids", ids: `${id},${id},nope` })).toEqual({
       kind: "ids",
       applicationIds: [id],

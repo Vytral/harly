@@ -1383,6 +1383,8 @@ POSTGRES_PASSWORD=<secret>
 POSTGRES_DB=harly
 BETTER_AUTH_SECRET=<secret>
 AI_ENCRYPTION_KEY=<secret>
+# Set to off to skip the second AI call that checks evaluation quotes.
+HARLY_AI_SUPPORT_CHECK=
 STORAGE_UPLOAD_SECRET=<secret>
 CRON_SECRET=<secret>
 HARLY_SETUP_SECRET=<secret>

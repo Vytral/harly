@@ -97,6 +97,7 @@ import { getCandidateProfile } from "@/features/candidates/data";
 import { jobPostingJsonLd } from "@/features/career-page/seo";
 import { getPublicJobDetail } from "@/features/jobs/data";
 import { getPipelineData } from "@/features/pipeline/data";
+import { listRankedApplications } from "@/features/pipeline/ranking";
 import * as candidateExport from "@/features/privacy/candidate-export";
 import { loadReviewCard } from "@/features/review-session/card";
 import { resolveActorAccess } from "@/features/workspaces/actor-access";
@@ -444,7 +445,12 @@ describe.skipIf(!runPipelineIntegration)("private criteria never reach outward s
     }
     const card = await loadReviewCard(access, ids.applicationId);
     expect(card!.evaluation).toMatchObject({ evidenceCoverage: expect.any(Number) });
-    search({ ...outputs, reviewCard: card, board: await getPipelineData(ids.jobId) });
+    const board = await getPipelineData(ids.jobId);
+    expect(board).toMatchObject({ kind: "ready", total: expect.any(Number) });
+    expect(board.kind === "ready" && board.applications.length).toBeGreaterThan(0);
+    const ranking = await listRankedApplications(access, ids.jobId, { offset: 0, limit: 50 });
+    expect(ranking.length).toBeGreaterThan(0);
+    search({ ...outputs, reviewCard: card, board, ranking });
   });
 
   it("webhooks, events, notifications, emails, timeline, audit and logs", async () => {
