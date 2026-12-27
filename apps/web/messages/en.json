@@ -4716,7 +4716,8 @@
         "saving": "Saving…",
         "recordAndResume": "Record and resume",
         "cancel": "Cancel",
-        "unreadableDefinition": "This version of Harly cannot read the published automation, so it did not run. Publish it again, or upgrade Harly."
+        "unreadableDefinition": "This version of Harly cannot read the published automation, so it did not run. Publish it again, or upgrade Harly.",
+        "occurrenceGone": "Not run: what this was started for is no longer so, for example the application left the stage or the interview moved."
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -5084,7 +5085,8 @@
           "hideSecret": "I saved it. Hide the secret.",
           "defaultEndpointName": "Partner webhook",
           "onlyThisTag": "Only this tag",
-          "anyTag": "Any tag"
+          "anyTag": "Any tag",
+          "onTime": "On a schedule"
         },
         "action": {
           "action": "Action",
@@ -5208,6 +5210,54 @@
         "valueHelp": "At least {min} characters, on one line. You will not be able to read it again.",
         "cancel": "Cancel",
         "save": "Save"
+      },
+      "timeTrigger": {
+        "question": {
+          "applicationStageIdle": "How long in the same stage?",
+          "applicationAgeReached": "How long after applying?",
+          "interviewStartingSoon": "How long before the interview?",
+          "interviewTimePassed": "How long after the interview ends?",
+          "interviewFeedbackOverdue": "How long after the feedback is due?",
+          "offerExpiring": "How long before the offer expires?",
+          "taskOverdue": "How long after the task is due?",
+          "documentRequestOverdue": "How long after the documents are due?"
+        },
+        "measure": "What to measure",
+        "fixedTime": "A set number of days or hours",
+        "stageLimit": "The stage's own time limit",
+        "stageLimitHelp": "The limit that marks \"No movement\" on the board: each stage's own, or 14 days.",
+        "amount": "Amount",
+        "unit": "Unit",
+        "units": {
+          "hours": {
+            "after": "hours after",
+            "before": "hours before"
+          },
+          "days": {
+            "after": "days after",
+            "before": "days before"
+          }
+        },
+        "startsNow": "Only what comes due after you publish is acted on. A day counts as 24 hours.",
+        "stage": "Only in this stage",
+        "anyStage": "Any stage",
+        "runAgain": {
+          "label": "How often per application",
+          "always": "Every time",
+          "once": "Once per application",
+          "stage": "Once per stay in a stage",
+          "cooldown": "Again only after some days",
+          "days": "Days to wait"
+        },
+        "preview": {
+          "check": "See what is due now",
+          "checking": "Checking…",
+          "unavailable": "Finish the settings above to see a count. You also need permission to view candidates.",
+          "passed": "{count, plural, =0 {Nothing is past this moment today.} one {# application is already past it. Publishing will not run for it.} other {# applications are already past it. Publishing will not run for them.}}",
+          "upcoming": "{count, plural, =0 {Nothing comes due in the next 7 days.} one {# comes due in the next 7 days.} other {# come due in the next 7 days.}}",
+          "row": "{candidate}, {job}: {when}",
+          "nothingRan": "Nothing was sent or changed."
+        }
       }
     },
     "candidates": {
@@ -11634,9 +11684,42 @@
         "noteSent": "Sent. The team will get back to you.",
         "noteFailed": "Your message was not sent. Try again.",
         "bookedTitle": "Your interview is booked",
-        "bookedBody": "We have emailed you the confirmation. To change it, reply to that email.",
+        "bookedBody": "We have emailed you the confirmation. Keep that email: its link brings you back here.",
         "downloadCalendar": "Download calendar file",
-        "googleCalendar": "Add to Google Calendar"
+        "googleCalendar": "Add to Google Calendar",
+        "movedNotice": "Your interview was moved. We are emailing you the new time.",
+        "changed": "This interview changed meanwhile. This is how it stands now.",
+        "whereYouAre": "Where you are now: {date}",
+        "changeHeading": "Change or cancel",
+        "changeUntil": "You can change it until {date}.",
+        "movesLeft": "{count, plural, one {You can move it # more time.} other {You can move it # more times.}}",
+        "chooseAnother": "Choose another time",
+        "cancelInterview": "Cancel interview",
+        "askTeam": "Send the team a note",
+        "askLabel": "What should change?",
+        "moveBody": "Your current time stays booked until you confirm a new one. The team is told, and your calendar entry is updated.",
+        "noOtherTimes": "There are no other times right now. Your interview stays as it is.",
+        "keepTime": "Keep the current time",
+        "reasonLabel": "Reason (optional, only the hiring team sees it)",
+        "changeFailed": "Something went wrong. Nothing was changed. Try again.",
+        "cancelTitle": "Cancel this interview?",
+        "cancelBodyRebook": "Your time is freed and the team is told. You can then choose a new time on this page.",
+        "cancelBodyFinal": "Your time is freed and the team is told. You will not be able to choose a new time on this page; you can send the team a note.",
+        "cancelConfirm": "Yes, cancel the interview",
+        "cancelling": "Cancelling…",
+        "keepInterview": "Keep the interview",
+        "cancelledTitle": "Your interview is cancelled",
+        "cancelledBody": "To arrange another time, send the team a note.",
+        "cancelledChoose": "Your interview was cancelled. You can choose a new time below.",
+        "refused": {
+          "not_allowed": "The time cannot be changed on this page.",
+          "too_late": "It is too close to the interview to change the time here.",
+          "limit": "This link does not allow moving the interview again."
+        },
+        "cancelRefused": {
+          "not_allowed": "It cannot be cancelled on this page.",
+          "too_late": "It is too close to the interview to cancel it here."
+        }
       },
       "invitations": {
         "tabsLabel": "Calendar views",
@@ -11686,6 +11769,7 @@
           "revoked": "Revoked",
           "on_hold": "On hold (rejection pending)",
           "closed": "No longer open",
+          "canceled": "Cancelled by the candidate",
           "booked_by_team": "Booked by the team"
         },
         "fields": {
@@ -11723,6 +11807,7 @@
           "failed": "Something went wrong. Try again.",
           "slot_taken": "One of the chosen times is no longer free. Check the available times again."
         },
+        "movedByCandidate": "{count, plural, one {Moved by the candidate # time} other {Moved by the candidate # times}}",
         "bookForThem": "Book for them",
         "offeredHeld": "{count, plural, one {# time offered and held} other {# times offered and held}}",
         "offeredOnly": "{count, plural, one {# time offered} other {# times offered}}",
@@ -13497,6 +13582,46 @@
             "label": "Job closed",
             "blurb": "A job closes, by hand, because it was filled or because it expired.",
             "phrase": "a job is closed"
+          },
+          "applicationStageIdle": {
+            "label": "Time in a stage",
+            "blurb": "An application has stayed in the same stage for a while.",
+            "phrase": "an application stays in a stage"
+          },
+          "applicationAgeReached": {
+            "label": "Time since applying",
+            "blurb": "A set time has passed since the candidate applied.",
+            "phrase": "time passes after an application"
+          },
+          "interviewStartingSoon": {
+            "label": "Before an interview",
+            "blurb": "An interview is coming up.",
+            "phrase": "an interview is coming up"
+          },
+          "interviewTimePassed": {
+            "label": "After an interview",
+            "blurb": "Some time has passed since an interview ended.",
+            "phrase": "an interview has ended"
+          },
+          "interviewFeedbackOverdue": {
+            "label": "Feedback overdue",
+            "blurb": "An interviewer's feedback is past its due date.",
+            "phrase": "feedback is overdue"
+          },
+          "offerExpiring": {
+            "label": "Offer about to expire",
+            "blurb": "A sent offer is close to its respond-by date.",
+            "phrase": "an offer is about to expire"
+          },
+          "taskOverdue": {
+            "label": "Task overdue",
+            "blurb": "A task about an application is past its due date.",
+            "phrase": "a task is overdue"
+          },
+          "documentRequestOverdue": {
+            "label": "Document request overdue",
+            "blurb": "Requested documents have not arrived in time.",
+            "phrase": "a document request is overdue"
           }
         },
         "operators": {
@@ -13976,7 +14101,27 @@
         "approvalStep": "an approval",
         "eventWaitStep": "an event wait",
         "noConfiguredSteps": "no configured steps",
-        "chosen": "the selected one"
+        "chosen": "the selected one",
+        "time": {
+          "applicationStageIdle": "an application has been in its stage for {duration}",
+          "applicationAgeReached": "{duration} have passed since someone applied",
+          "interviewStartingSoon": "an interview starts in {duration}",
+          "interviewTimePassed": "{duration} have passed since an interview ended",
+          "interviewFeedbackOverdue": "feedback is {duration} overdue",
+          "offerExpiring": "a sent offer expires in {duration}",
+          "taskOverdue": "a task is {duration} overdue",
+          "documentRequestOverdue": "a document request is {duration} overdue",
+          "stageLimit": "an application reaches its stage's time limit"
+        },
+        "duration": {
+          "hours": "{count, plural, one {# hour} other {# hours}}",
+          "days": "{count, plural, one {# day} other {# days}}"
+        },
+        "runAgain": {
+          "once": "{trigger} (once per application)",
+          "stage": "{trigger} (once per stay in a stage)",
+          "cooldown": "{trigger} (again only after {days, plural, one {# day} other {# days}})"
+        }
       },
       "nodes": {
         "kind": {
@@ -14020,7 +14165,8 @@
           "waitForDocumentUpload": "Wait for document upload",
           "waitForEvent": "Wait for event",
           "stopAutomation": "Stop automation",
-          "completeAutomation": "Complete automation"
+          "completeAutomation": "Complete automation",
+          "triggerWhen": "When {sentence}"
         }
       },
       "bindings": {
@@ -14081,7 +14227,9 @@
       "validation": {
         "chooseEmailTemplate": "Choose an email template or write a subject and body.",
         "fillIn": "Fill in {field}.",
-        "automation": "Automation"
+        "automation": "Automation",
+        "timeThresholdRequired": "Choose how long before or after the date this starts.",
+        "runAgainInvalid": "Choose how often this can run again."
       },
       "graphDiff": {
         "onlyOnYourCopy": "Your copy has “{title}”; the server copy does not.",
@@ -14461,7 +14609,10 @@
         },
         "withdrewInPortal": "Withdrew in the portal",
         "withdrewInPortalBecause": "Withdrew in the portal ({reason})",
-        "emailChanged": "Changed their email in the portal"
+        "emailChanged": "Changed their email in the portal",
+        "interviewMovedByCandidate": "Candidate moved the interview",
+        "interviewCanceledByCandidate": "Candidate cancelled the interview",
+        "interviewMovedFromTo": "{from} to {to}"
       },
       "origin": {
         "review": "Review queue",
@@ -15412,6 +15563,18 @@
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} updated several applications for {jobTitle}"
+      },
+      "interviewMovedByCandidate": {
+        "title": "{candidateName} moved their interview",
+        "body": "For {job}. The new time is on their profile."
+      },
+      "interviewMovedRejectionPending": {
+        "title": "{candidateName} moved an interview while a rejection is pending",
+        "body": "For {job}. It is cancelled once they hear of the rejection. Check the time."
+      },
+      "interviewCanceledByCandidate": {
+        "title": "{candidateName} cancelled their interview",
+        "body": "For {job}. The time is free again."
       }
     },
     "onboarding": {

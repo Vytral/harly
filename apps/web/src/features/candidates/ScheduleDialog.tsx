@@ -11,7 +11,7 @@ import { UnsavedChangesDialog } from "@/components/focus-mode/UnsavedChangesDial
 import { useUnsavedChangesGuard } from "@/components/focus-mode/useUnsavedChangesGuard";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { scheduleInterview } from "@/features/interviews/actions";
-import { announceInvitationChange } from "@/features/scheduling/changes";
+import { announceInvitationChange } from "@/features/scheduling/invitation-events";
 import { FreeTimes } from "@/features/scheduling/FreeTimes";
 import { InviteForm } from "@/features/scheduling/InviteToInterviewDialog";
 import { unshownEmailWarning } from "@/lib/email/delivery-warning";

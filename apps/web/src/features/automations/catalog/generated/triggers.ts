@@ -23,20 +23,28 @@ import t18 from "../triggers/document.signature_changed";
 import t19 from "../triggers/document.signature_voided";
 import t20 from "../triggers/evaluation.completed";
 import t21 from "../triggers/webhook.received";
-import t22 from "../triggers/application.owner_changed";
-import t23 from "../triggers/candidate.note_added";
-import t24 from "../triggers/candidate.referred";
-import t25 from "../triggers/candidate.tag_added";
-import t26 from "../triggers/candidate.tag_removed";
-import t27 from "../triggers/interview.no_show";
-import t28 from "../triggers/job.closed";
-import t29 from "../triggers/job.updated";
-import t30 from "../triggers/offer.created";
-import t31 from "../triggers/offer.expired";
-import t32 from "../triggers/offer.sent";
-import t33 from "../triggers/offer.withdrawn";
-import t34 from "../triggers/task.created";
-import t35 from "../triggers/task.updated";
+import t22 from "../triggers/application.age_reached";
+import t23 from "../triggers/application.owner_changed";
+import t24 from "../triggers/application.stage_idle";
+import t25 from "../triggers/candidate.note_added";
+import t26 from "../triggers/candidate.referred";
+import t27 from "../triggers/candidate.tag_added";
+import t28 from "../triggers/candidate.tag_removed";
+import t29 from "../triggers/document_request.overdue";
+import t30 from "../triggers/interview.feedback_overdue";
+import t31 from "../triggers/interview.no_show";
+import t32 from "../triggers/interview.starting_soon";
+import t33 from "../triggers/interview.time_passed";
+import t34 from "../triggers/job.closed";
+import t35 from "../triggers/job.updated";
+import t36 from "../triggers/offer.created";
+import t37 from "../triggers/offer.expired";
+import t38 from "../triggers/offer.expiring";
+import t39 from "../triggers/offer.sent";
+import t40 from "../triggers/offer.withdrawn";
+import t41 from "../triggers/task.created";
+import t42 from "../triggers/task.overdue";
+import t43 from "../triggers/task.updated";
 
 import type { TriggerDefinition } from "../define";
 
@@ -78,5 +86,13 @@ export const TRIGGER_ENTRIES: ReadonlyMap<string, TriggerDefinition> = new Map(
     t33,
     t34,
     t35,
+    t36,
+    t37,
+    t38,
+    t39,
+    t40,
+    t41,
+    t42,
+    t43,
   ].map((entry) => [entry.id, entry]),
 );

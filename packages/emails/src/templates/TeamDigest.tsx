@@ -66,6 +66,8 @@ const TYPES = new Set([
   "webhook_received",
   "criteria_published",
   "interview_booked",
+  "interview_candidate_moved",
+  "interview_candidate_canceled",
   "bulk_completed",
   "import_finished",
   "feedback_requested",

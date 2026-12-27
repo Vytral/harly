@@ -19,6 +19,7 @@ import { daysInStage } from "@/features/pipeline/sla";
 import { stageEnteredAtSql } from "@/features/pipeline/sla-sql";
 
 import { fieldDefinition, parseDuration } from "./condition-fields";
+import { RUN_AGAIN_KEY, THRESHOLD_KEY } from "./time/config";
 
 import type {
   ConditionNode,
@@ -554,15 +555,24 @@ export function matchesTriggerFilter(
   filter: Record<string, unknown> | undefined,
   payload: Record<string, unknown>,
 ): boolean {
-  if (!filter) return true;
+  return mismatchedFilterKey(filter, payload) === null;
+}
+
+/** The first filter the payload does not meet, or null when all match. */
+export function mismatchedFilterKey(
+  filter: Record<string, unknown> | undefined,
+  payload: Record<string, unknown>,
+): string | null {
+  if (!filter) return null;
   for (const [key, expected] of Object.entries(filter)) {
     if (expected === undefined || expected === null || expected === "") continue;
+    if (key === THRESHOLD_KEY || key === RUN_AGAIN_KEY) continue;
     const actual = readTriggerFilterValue(payload, key);
     if (Array.isArray(expected)) {
-      if (!expected.some((item) => scalarEquals(actual, item))) return false;
+      if (!expected.some((item) => scalarEquals(actual, item))) return key;
     } else if (!scalarEquals(actual, expected)) {
-      return false;
+      return key;
     }
   }
-  return true;
+  return null;
 }

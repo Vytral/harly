@@ -20,7 +20,7 @@ import {
 import { getBrowserTimeZone } from "@/features/interviews/shared";
 import { toast } from "@/lib/notification-island/toast";
 
-import { announceInvitationChange } from "./changes";
+import { announceInvitationChange } from "./invitation-events";
 import { DaySlots } from "./DaySlots";
 import { defaultTemplateAction } from "./dialog-actions";
 import {

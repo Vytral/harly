@@ -12,6 +12,8 @@ export type InvitationStaffState =
   | "revoked"
   /** The team scheduled the interview themselves. */
   | "booked_by_team"
+  /** The candidate cancelled and may not book again on this link. */
+  | "canceled"
   /** A rejection is pending: the link still works for the candidate. */
   | "on_hold"
   /** Still open, but the application or job no longer takes bookings. */
@@ -28,6 +30,8 @@ export type InvitationView = {
   rules: BookingRules;
   sentAt: string;
   expiresAt: string;
+  /** Times the candidate moved or cancelled. */
+  rescheduleCount: number;
   /** Booked time. */
   startsAt: string | null;
   note: string | null;

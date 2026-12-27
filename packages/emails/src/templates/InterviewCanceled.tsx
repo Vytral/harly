@@ -2,6 +2,7 @@ import { Text } from "react-email";
 
 import { emailTranslator } from "../i18n";
 import { WorkspaceLayout } from "./WorkspaceLayout";
+import { ManageBookingLink } from "./InterviewMeeting";
 import type { SocialLink } from "./HarlyLayout";
 
 export type InterviewCanceledProps = {
@@ -18,6 +19,8 @@ export type InterviewCanceledProps = {
   reason?: string;
   /** False once the application is closed: there is no new time to look for. */
   offerNewTime?: boolean;
+  /** Self-booked only: where the candidate changes or cancels it. */
+  manageUrl?: string;
 };
 
 export function interviewCanceledSubject({
@@ -41,6 +44,7 @@ export function InterviewCanceled({
   when,
   reason,
   offerNewTime = true,
+  manageUrl,
 }: InterviewCanceledProps) {
   const t = emailTranslator(locale);
   const strong = (chunks: React.ReactNode) => <span className="text-fg font-semibold">{chunks}</span>;
@@ -66,6 +70,7 @@ export function InterviewCanceled({
       {reason ? (
         <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">{reason}</Text>
       ) : null}
+      <ManageBookingLink url={manageUrl} locale={locale} kind="rebook" />
       {offerNewTime ? (
         <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">
           {t("interviewCanceled.reschedule")}

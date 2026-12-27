@@ -1,4 +1,4 @@
-import { Button, Section } from "react-email";
+import { Button, Link, Section, Text } from "react-email";
 
 import { emailTranslator } from "../i18n";
 import { EmailFallbackLink } from "./EmailFallbackLink";
@@ -40,5 +40,27 @@ export function JoinMeetingButton({
       </Button>
       {showAddress ? <EmailFallbackLink url={url} locale={locale} /> : null}
     </Section>
+  );
+}
+
+/** For a self-booked interview: back to the page where the candidate changes or cancels it. */
+export function ManageBookingLink({
+  url,
+  locale,
+  kind = "manage",
+}: {
+  url?: string;
+  locale?: string | null;
+  /** `rebook`: it was cancelled and can be booked again. */
+  kind?: "manage" | "rebook";
+}) {
+  const t = emailTranslator(locale);
+  if (!url) return null;
+  return (
+    <Text className="text-[14px] leading-[1.5] font-inter text-fg-2 m-0 mb-4">
+      <Link href={url} className="text-fg underline">
+        {t(kind === "rebook" ? "interviewShared.rebook" : "interviewShared.manage")}
+      </Link>
+    </Text>
   );
 }

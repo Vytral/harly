@@ -162,7 +162,9 @@
     "duration": "Dauer",
     "join": "Am Meeting teilnehmen",
     "details": "Details zum Interview",
-    "message": "Nachricht von {company}"
+    "message": "Nachricht von {company}",
+    "manage": "Interview ändern oder absagen",
+    "rebook": "Neuen Termin wählen"
   },
   "signatureInvitation": {
     "subject": "{company} bittet dich, {document} zu unterschreiben",
@@ -366,6 +368,8 @@
       "webhook_received": "Webhook empfangen",
       "criteria_published": "Bewertungskriterien veröffentlicht",
       "interview_booked": "Interview selbst gebucht",
+      "interview_candidate_moved": "Interview selbst verschoben",
+      "interview_candidate_canceled": "Interview selbst abgesagt",
       "bulk_completed": "Sammelaktion abgeschlossen",
       "import_finished": "Import abgeschlossen",
       "interview_times_needed": "Interviewtermine benötigt",

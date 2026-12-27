@@ -4716,7 +4716,8 @@
         "saving": "Guardando…",
         "recordAndResume": "Registrar y reanudar",
         "cancel": "Cancelar",
-        "unreadableDefinition": "Esta versión de Harly no puede leer la automatización publicada, así que no se ejecutó. Vuelve a publicarla o actualiza Harly."
+        "unreadableDefinition": "Esta versión de Harly no puede leer la automatización publicada, así que no se ejecutó. Vuelve a publicarla o actualiza Harly.",
+        "occurrenceGone": "No se ejecutó: el motivo ya no se cumple, por ejemplo la candidatura salió de la etapa o la entrevista cambió de hora."
       },
       "dryRunPanel": {
         "triggerLabel": "Disparador:",
@@ -5084,7 +5085,8 @@
           "hideSecret": "Ya lo guardé. Ocultar el secreto.",
           "defaultEndpointName": "Webhook de socio",
           "onlyThisTag": "Solo esta etiqueta",
-          "anyTag": "Cualquier etiqueta"
+          "anyTag": "Cualquier etiqueta",
+          "onTime": "Según el tiempo"
         },
         "action": {
           "action": "Acción",
@@ -5208,6 +5210,54 @@
         "valueHelp": "Al menos {min} caracteres, en una sola línea. No podrás volver a leerlo.",
         "cancel": "Cancelar",
         "save": "Guardar"
+      },
+      "timeTrigger": {
+        "question": {
+          "applicationStageIdle": "¿Cuánto tiempo en la misma etapa?",
+          "applicationAgeReached": "¿Cuánto después de postularse?",
+          "interviewStartingSoon": "¿Cuánto antes de la entrevista?",
+          "interviewTimePassed": "¿Cuánto después de que termine la entrevista?",
+          "interviewFeedbackOverdue": "¿Cuánto después del plazo de la valoración?",
+          "offerExpiring": "¿Cuánto antes de que venza la oferta?",
+          "taskOverdue": "¿Cuánto después de la fecha de la tarea?",
+          "documentRequestOverdue": "¿Cuánto después del plazo de los documentos?"
+        },
+        "measure": "Qué medir",
+        "fixedTime": "Un número de días u horas",
+        "stageLimit": "El plazo propio de la etapa",
+        "stageLimitHelp": "El plazo que marca \"Sin movimiento\" en el tablero: el de cada etapa, o 14 días.",
+        "amount": "Cantidad",
+        "unit": "Unidad",
+        "units": {
+          "hours": {
+            "after": "horas después",
+            "before": "horas antes"
+          },
+          "days": {
+            "after": "días después",
+            "before": "días antes"
+          }
+        },
+        "startsNow": "Solo se actúa sobre lo que venza después de publicar. Un día son 24 horas.",
+        "stage": "Solo en esta etapa",
+        "anyStage": "Cualquier etapa",
+        "runAgain": {
+          "label": "Con qué frecuencia por candidatura",
+          "always": "Cada vez",
+          "once": "Una vez por candidatura",
+          "stage": "Una vez por paso por una etapa",
+          "cooldown": "De nuevo solo pasados unos días",
+          "days": "Días de espera"
+        },
+        "preview": {
+          "check": "Ver qué vence ahora",
+          "checking": "Comprobando…",
+          "unavailable": "Completa los ajustes de arriba para ver el recuento. También necesitas permiso para ver candidatos.",
+          "passed": "{count, plural, =0 {Hoy no hay nada que ya haya superado este momento.} one {# candidatura ya lo superó. Publicar no la ejecutará.} other {# candidaturas ya lo superaron. Publicar no las ejecutará.}}",
+          "upcoming": "{count, plural, =0 {Nada vence en los próximos 7 días.} one {# vence en los próximos 7 días.} other {# vencen en los próximos 7 días.}}",
+          "row": "{candidate}, {job}: {when}",
+          "nothingRan": "No se envió ni cambió nada."
+        }
       }
     },
     "candidates": {
@@ -11634,9 +11684,42 @@
         "noteSent": "Enviado. El equipo te responderá.",
         "noteFailed": "Tu mensaje no se ha enviado. Vuelve a intentarlo.",
         "bookedTitle": "Tu entrevista está reservada",
-        "bookedBody": "Te hemos enviado la confirmación por correo. Para cambiarla, responde a ese correo.",
+        "bookedBody": "Te hemos enviado la confirmación por correo. Guarda ese correo: su enlace te trae de vuelta aquí.",
         "downloadCalendar": "Descargar archivo de calendario",
-        "googleCalendar": "Añadir a Google Calendar"
+        "googleCalendar": "Añadir a Google Calendar",
+        "movedNotice": "Tu entrevista se ha cambiado. Te estamos enviando la nueva hora por correo.",
+        "changed": "La entrevista ha cambiado entretanto. Así está ahora.",
+        "whereYouAre": "Donde estás ahora: {date}",
+        "changeHeading": "Cambiar o cancelar",
+        "changeUntil": "Puedes cambiarla hasta el {date}.",
+        "movesLeft": "{count, plural, one {Puedes moverla # vez más.} other {Puedes moverla # veces más.}}",
+        "chooseAnother": "Elegir otra hora",
+        "cancelInterview": "Cancelar la entrevista",
+        "askTeam": "Enviar una nota al equipo",
+        "askLabel": "¿Qué habría que cambiar?",
+        "moveBody": "Tu hora actual sigue reservada hasta que confirmes otra. Avisamos al equipo y se actualiza el evento de tu calendario.",
+        "noOtherTimes": "Ahora mismo no hay otras horas. Tu entrevista se queda como está.",
+        "keepTime": "Mantener la hora actual",
+        "reasonLabel": "Motivo (opcional, solo lo ve el equipo de selección)",
+        "changeFailed": "Algo ha fallado. No se ha cambiado nada. Inténtalo de nuevo.",
+        "cancelTitle": "¿Cancelar esta entrevista?",
+        "cancelBodyRebook": "Se libera tu hora y avisamos al equipo. Después podrás elegir otra en esta página.",
+        "cancelBodyFinal": "Se libera tu hora y avisamos al equipo. No podrás elegir otra en esta página; puedes enviar una nota al equipo.",
+        "cancelConfirm": "Sí, cancelar la entrevista",
+        "cancelling": "Cancelando…",
+        "keepInterview": "Conservar la entrevista",
+        "cancelledTitle": "Tu entrevista está cancelada",
+        "cancelledBody": "Para quedar en otro momento, envía una nota al equipo.",
+        "cancelledChoose": "Tu entrevista se ha cancelado. Puedes elegir otra hora aquí abajo.",
+        "refused": {
+          "not_allowed": "La hora no se puede cambiar en esta página.",
+          "too_late": "Queda muy poco para la entrevista y ya no se puede cambiar la hora aquí.",
+          "limit": "Este enlace no permite mover la entrevista otra vez."
+        },
+        "cancelRefused": {
+          "not_allowed": "No se puede cancelar en esta página.",
+          "too_late": "Queda muy poco para la entrevista y ya no se puede cancelar aquí."
+        }
       },
       "invitations": {
         "tabsLabel": "Vistas del calendario",
@@ -11686,6 +11769,7 @@
           "revoked": "Revocada",
           "on_hold": "En espera (rechazo pendiente)",
           "closed": "Ya no está abierta",
+          "canceled": "Cancelada por el candidato",
           "booked_by_team": "Reservada por el equipo"
         },
         "fields": {
@@ -11723,6 +11807,7 @@
           "failed": "Algo ha fallado. Vuelve a intentarlo.",
           "slot_taken": "Una de las horas elegidas ya no está libre. Vuelve a comprobar las horas disponibles."
         },
+        "movedByCandidate": "{count, plural, one {Cambiada por el candidato # vez} other {Cambiada por el candidato # veces}}",
         "bookForThem": "Reservar en su nombre",
         "offeredHeld": "{count, plural, one {# hora ofrecida y reservada} other {# horas ofrecidas y reservadas}}",
         "offeredOnly": "{count, plural, one {# hora ofrecida} other {# horas ofrecidas}}",
@@ -13497,6 +13582,46 @@
             "label": "Vacante cerrada",
             "blurb": "Una vacante se cierra a mano, por estar cubierta o por vencimiento.",
             "phrase": "se cierra una vacante"
+          },
+          "applicationStageIdle": {
+            "label": "Tiempo en una etapa",
+            "blurb": "Una candidatura lleva un tiempo en la misma etapa.",
+            "phrase": "una candidatura se queda en una etapa"
+          },
+          "applicationAgeReached": {
+            "label": "Tiempo desde la postulación",
+            "blurb": "Ha pasado un tiempo desde que la persona se postuló.",
+            "phrase": "pasa un tiempo desde una postulación"
+          },
+          "interviewStartingSoon": {
+            "label": "Antes de una entrevista",
+            "blurb": "Se acerca una entrevista.",
+            "phrase": "se acerca una entrevista"
+          },
+          "interviewTimePassed": {
+            "label": "Después de una entrevista",
+            "blurb": "Ha pasado un tiempo desde que terminó una entrevista.",
+            "phrase": "termina una entrevista"
+          },
+          "interviewFeedbackOverdue": {
+            "label": "Valoración atrasada",
+            "blurb": "La valoración de un entrevistador ha superado su plazo.",
+            "phrase": "una valoración se atrasa"
+          },
+          "offerExpiring": {
+            "label": "Oferta a punto de vencer",
+            "blurb": "Una oferta enviada está cerca de su fecha límite.",
+            "phrase": "una oferta está a punto de vencer"
+          },
+          "taskOverdue": {
+            "label": "Tarea atrasada",
+            "blurb": "Una tarea de una candidatura ha superado su fecha.",
+            "phrase": "una tarea se atrasa"
+          },
+          "documentRequestOverdue": {
+            "label": "Solicitud de documentos atrasada",
+            "blurb": "Los documentos pedidos no han llegado a tiempo.",
+            "phrase": "una solicitud de documentos se atrasa"
           }
         },
         "operators": {
@@ -13976,7 +14101,27 @@
         "approvalStep": "una aprobación",
         "eventWaitStep": "una espera de evento",
         "noConfiguredSteps": "sin pasos configurados",
-        "chosen": "el elegido"
+        "chosen": "el elegido",
+        "time": {
+          "applicationStageIdle": "una candidatura lleva {duration} en su etapa",
+          "applicationAgeReached": "han pasado {duration} desde una postulación",
+          "interviewStartingSoon": "una entrevista empieza en {duration}",
+          "interviewTimePassed": "han pasado {duration} desde que terminó una entrevista",
+          "interviewFeedbackOverdue": "una valoración lleva {duration} de retraso",
+          "offerExpiring": "una oferta enviada vence en {duration}",
+          "taskOverdue": "una tarea lleva {duration} de retraso",
+          "documentRequestOverdue": "una solicitud de documentos lleva {duration} de retraso",
+          "stageLimit": "una candidatura alcanza el plazo de su etapa"
+        },
+        "duration": {
+          "hours": "{count, plural, one {# hora} other {# horas}}",
+          "days": "{count, plural, one {# día} other {# días}}"
+        },
+        "runAgain": {
+          "once": "{trigger} (una vez por candidatura)",
+          "stage": "{trigger} (una vez por paso por una etapa)",
+          "cooldown": "{trigger} (de nuevo solo tras {days, plural, one {# día} other {# días}})"
+        }
       },
       "nodes": {
         "kind": {
@@ -14020,7 +14165,8 @@
           "waitForDocumentUpload": "Esperar a que se suba el documento",
           "waitForEvent": "Esperar evento",
           "stopAutomation": "Detener automatización",
-          "completeAutomation": "Completar automatización"
+          "completeAutomation": "Completar automatización",
+          "triggerWhen": "Cuando {sentence}"
         }
       },
       "bindings": {
@@ -14081,7 +14227,9 @@
       "validation": {
         "chooseEmailTemplate": "Elige una plantilla de correo o escribe un asunto y un cuerpo.",
         "fillIn": "Completa {field}.",
-        "automation": "Automatización"
+        "automation": "Automatización",
+        "timeThresholdRequired": "Elige cuánto antes o después de la fecha empieza.",
+        "runAgainInvalid": "Elige cada cuánto puede volver a ejecutarse."
       },
       "graphDiff": {
         "onlyOnYourCopy": "Tu copia tiene “{title}”; la copia del servidor no.",
@@ -14461,7 +14609,10 @@
         },
         "withdrewInPortal": "Se retiró desde el portal",
         "withdrewInPortalBecause": "Se retiró desde el portal ({reason})",
-        "emailChanged": "Cambió su correo desde el portal"
+        "emailChanged": "Cambió su correo desde el portal",
+        "interviewMovedByCandidate": "El candidato cambió la entrevista",
+        "interviewCanceledByCandidate": "El candidato canceló la entrevista",
+        "interviewMovedFromTo": "De {from} a {to}"
       },
       "origin": {
         "review": "Cola de revisión",
@@ -15412,6 +15563,18 @@
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} actualizó varias candidaturas de {jobTitle}"
+      },
+      "interviewMovedByCandidate": {
+        "title": "{candidateName} ha cambiado su entrevista",
+        "body": "Para {job}. La nueva hora está en su perfil."
+      },
+      "interviewMovedRejectionPending": {
+        "title": "{candidateName} ha cambiado una entrevista con un rechazo pendiente",
+        "body": "Para {job}. Se cancelará cuando se le comunique el rechazo. Revisa la hora."
+      },
+      "interviewCanceledByCandidate": {
+        "title": "{candidateName} ha cancelado su entrevista",
+        "body": "Para {job}. La hora vuelve a estar libre."
       }
     },
     "onboarding": {

@@ -4716,7 +4716,8 @@
         "saving": "Opslaan…",
         "recordAndResume": "Vastleggen en hervatten",
         "cancel": "Annuleren",
-        "unreadableDefinition": "Deze versie van Harly kan de gepubliceerde automatisering niet lezen en heeft haar daarom niet uitgevoerd. Publiceer haar opnieuw of werk Harly bij."
+        "unreadableDefinition": "Deze versie van Harly kan de gepubliceerde automatisering niet lezen en heeft haar daarom niet uitgevoerd. Publiceer haar opnieuw of werk Harly bij.",
+        "occurrenceGone": "Niet uitgevoerd: de aanleiding geldt niet meer, bijvoorbeeld omdat de sollicitatie de fase heeft verlaten of het gesprek is verplaatst."
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -5084,7 +5085,8 @@
           "hideSecret": "Ik heb het opgeslagen. Verberg het geheim.",
           "defaultEndpointName": "Partner-webhook",
           "onlyThisTag": "Alleen dit label",
-          "anyTag": "Elk label"
+          "anyTag": "Elk label",
+          "onTime": "Op tijd"
         },
         "action": {
           "action": "Actie",
@@ -5208,6 +5210,54 @@
         "valueHelp": "Minimaal {min} tekens, op één regel. Je kunt de waarde later niet meer lezen.",
         "cancel": "Annuleren",
         "save": "Opslaan"
+      },
+      "timeTrigger": {
+        "question": {
+          "applicationStageIdle": "Hoe lang in dezelfde fase?",
+          "applicationAgeReached": "Hoe lang na de sollicitatie?",
+          "interviewStartingSoon": "Hoe lang vóór het gesprek?",
+          "interviewTimePassed": "Hoe lang na afloop van het gesprek?",
+          "interviewFeedbackOverdue": "Hoe lang na de termijn voor feedback?",
+          "offerExpiring": "Hoe lang voordat het aanbod verloopt?",
+          "taskOverdue": "Hoe lang na de einddatum van de taak?",
+          "documentRequestOverdue": "Hoe lang na de termijn voor de documenten?"
+        },
+        "measure": "Wat wordt gemeten",
+        "fixedTime": "Een vast aantal dagen of uren",
+        "stageLimit": "De tijdslimiet van de fase",
+        "stageLimitHelp": "De limiet die op het bord \"Geen beweging\" aangeeft: die van de fase, of 14 dagen.",
+        "amount": "Aantal",
+        "unit": "Eenheid",
+        "units": {
+          "hours": {
+            "after": "uur erna",
+            "before": "uur ervoor"
+          },
+          "days": {
+            "after": "dagen erna",
+            "before": "dagen ervoor"
+          }
+        },
+        "startsNow": "Alleen wat na publicatie vervalt, telt. Een dag is 24 uur.",
+        "stage": "Alleen in deze fase",
+        "anyStage": "Elke fase",
+        "runAgain": {
+          "label": "Hoe vaak per sollicitatie",
+          "always": "Elke keer",
+          "once": "Eén keer per sollicitatie",
+          "stage": "Eén keer per verblijf in een fase",
+          "cooldown": "Pas opnieuw na een aantal dagen",
+          "days": "Dagen wachten"
+        },
+        "preview": {
+          "check": "Bekijk wat nu vervalt",
+          "checking": "Controleren…",
+          "unavailable": "Vul de instellingen hierboven aan om een aantal te zien. Je hebt ook het recht nodig om kandidaten te bekijken.",
+          "passed": "{count, plural, =0 {Vandaag is niets dit moment al voorbij.} one {# sollicitatie is het al voorbij. Publiceren voert daar niets voor uit.} other {# sollicitaties zijn het al voorbij. Publiceren voert daar niets voor uit.}}",
+          "upcoming": "{count, plural, =0 {In de komende 7 dagen vervalt niets.} one {# vervalt in de komende 7 dagen.} other {# vervallen in de komende 7 dagen.}}",
+          "row": "{candidate}, {job}: {when}",
+          "nothingRan": "Er is niets verzonden of gewijzigd."
+        }
       }
     },
     "candidates": {
@@ -11634,9 +11684,42 @@
         "noteSent": "Verzonden. Het team neemt contact met je op.",
         "noteFailed": "Je bericht is niet verzonden. Probeer het opnieuw.",
         "bookedTitle": "Je gesprek is geboekt",
-        "bookedBody": "We hebben je de bevestiging gemaild. Wil je iets wijzigen, beantwoord dan die e-mail.",
+        "bookedBody": "We hebben je de bevestiging gemaild. Bewaar die e-mail: de link brengt je hier terug.",
         "downloadCalendar": "Agendabestand downloaden",
-        "googleCalendar": "Toevoegen aan Google Agenda"
+        "googleCalendar": "Toevoegen aan Google Agenda",
+        "movedNotice": "Je gesprek is verplaatst. We mailen je de nieuwe tijd.",
+        "changed": "Dit gesprek is intussen gewijzigd. Zo staat het er nu voor.",
+        "whereYouAre": "Waar je nu bent: {date}",
+        "changeHeading": "Wijzigen of annuleren",
+        "changeUntil": "Je kunt het wijzigen tot {date}.",
+        "movesLeft": "{count, plural, one {Je kunt het nog # keer verplaatsen.} other {Je kunt het nog # keer verplaatsen.}}",
+        "chooseAnother": "Andere tijd kiezen",
+        "cancelInterview": "Gesprek annuleren",
+        "askTeam": "Stuur het team een bericht",
+        "askLabel": "Wat moet er veranderen?",
+        "moveBody": "Je huidige tijd blijft geboekt tot je een nieuwe bevestigt. Het team krijgt bericht en je agenda-afspraak wordt bijgewerkt.",
+        "noOtherTimes": "Er zijn nu geen andere tijden. Je gesprek blijft zoals het is.",
+        "keepTime": "Huidige tijd houden",
+        "reasonLabel": "Reden (optioneel, alleen het wervingsteam ziet die)",
+        "changeFailed": "Er ging iets mis. Er is niets gewijzigd. Probeer het opnieuw.",
+        "cancelTitle": "Dit gesprek annuleren?",
+        "cancelBodyRebook": "Je tijd komt vrij en het team krijgt bericht. Daarna kun je op deze pagina een nieuwe tijd kiezen.",
+        "cancelBodyFinal": "Je tijd komt vrij en het team krijgt bericht. Op deze pagina kun je geen nieuwe tijd kiezen; je kunt het team een bericht sturen.",
+        "cancelConfirm": "Ja, gesprek annuleren",
+        "cancelling": "Bezig met annuleren…",
+        "keepInterview": "Gesprek behouden",
+        "cancelledTitle": "Je gesprek is geannuleerd",
+        "cancelledBody": "Stuur het team een bericht om een ander moment af te spreken.",
+        "cancelledChoose": "Je gesprek is geannuleerd. Hieronder kun je een nieuwe tijd kiezen.",
+        "refused": {
+          "not_allowed": "De tijd kan op deze pagina niet worden gewijzigd.",
+          "too_late": "Het gesprek is te dichtbij om de tijd hier nog te wijzigen.",
+          "limit": "Met deze link kun je het gesprek niet nog eens verplaatsen."
+        },
+        "cancelRefused": {
+          "not_allowed": "Het kan op deze pagina niet worden geannuleerd.",
+          "too_late": "Het gesprek is te dichtbij om het hier nog te annuleren."
+        }
       },
       "invitations": {
         "tabsLabel": "Agendaweergaven",
@@ -11686,6 +11769,7 @@
           "revoked": "Ingetrokken",
           "on_hold": "In de wacht (afwijzing volgt)",
           "closed": "Niet meer open",
+          "canceled": "Geannuleerd door de kandidaat",
           "booked_by_team": "Door het team geboekt"
         },
         "fields": {
@@ -11723,6 +11807,7 @@
           "failed": "Er ging iets mis. Probeer het opnieuw.",
           "slot_taken": "Een van de gekozen tijden is niet meer vrij. Bekijk de beschikbare tijden opnieuw."
         },
+        "movedByCandidate": "{count, plural, one {# keer verplaatst door de kandidaat} other {# keer verplaatst door de kandidaat}}",
         "bookForThem": "Namens kandidaat boeken",
         "offeredHeld": "{count, plural, one {# tijd voorgesteld en vastgehouden} other {# tijden voorgesteld en vastgehouden}}",
         "offeredOnly": "{count, plural, one {# tijd voorgesteld} other {# tijden voorgesteld}}",
@@ -13497,6 +13582,46 @@
             "label": "Vacature gesloten",
             "blurb": "Een vacature sluit: handmatig, omdat ze is ingevuld of verlopen.",
             "phrase": "een vacature wordt gesloten"
+          },
+          "applicationStageIdle": {
+            "label": "Tijd in een fase",
+            "blurb": "Een sollicitatie staat al een tijd in dezelfde fase.",
+            "phrase": "een sollicitatie in een fase blijft staan"
+          },
+          "applicationAgeReached": {
+            "label": "Tijd sinds de sollicitatie",
+            "blurb": "Er is een bepaalde tijd verstreken sinds de sollicitatie.",
+            "phrase": "er tijd verstrijkt na een sollicitatie"
+          },
+          "interviewStartingSoon": {
+            "label": "Vóór een gesprek",
+            "blurb": "Er komt een gesprek aan.",
+            "phrase": "een gesprek eraan komt"
+          },
+          "interviewTimePassed": {
+            "label": "Na een gesprek",
+            "blurb": "Er is tijd verstreken sinds een gesprek is afgelopen.",
+            "phrase": "een gesprek is afgelopen"
+          },
+          "interviewFeedbackOverdue": {
+            "label": "Feedback te laat",
+            "blurb": "De feedback van een interviewer is over de termijn.",
+            "phrase": "feedback te laat is"
+          },
+          "offerExpiring": {
+            "label": "Aanbod verloopt bijna",
+            "blurb": "De reactietermijn van een verstuurd aanbod nadert.",
+            "phrase": "een aanbod bijna verloopt"
+          },
+          "taskOverdue": {
+            "label": "Taak te laat",
+            "blurb": "Een taak bij een sollicitatie is over de einddatum.",
+            "phrase": "een taak te laat is"
+          },
+          "documentRequestOverdue": {
+            "label": "Documentverzoek te laat",
+            "blurb": "Gevraagde documenten zijn niet op tijd binnen.",
+            "phrase": "een documentverzoek te laat is"
           }
         },
         "operators": {
@@ -13976,7 +14101,27 @@
         "approvalStep": "een goedkeuring",
         "eventWaitStep": "wachten op een gebeurtenis",
         "noConfiguredSteps": "geen ingestelde stappen",
-        "chosen": "de gekozen waarde"
+        "chosen": "de gekozen waarde",
+        "time": {
+          "applicationStageIdle": "een sollicitatie {duration} in dezelfde fase staat",
+          "applicationAgeReached": "er {duration} zijn verstreken sinds een sollicitatie",
+          "interviewStartingSoon": "een gesprek over {duration} begint",
+          "interviewTimePassed": "er {duration} zijn verstreken sinds een gesprek afliep",
+          "interviewFeedbackOverdue": "feedback {duration} te laat is",
+          "offerExpiring": "een verstuurd aanbod over {duration} verloopt",
+          "taskOverdue": "een taak {duration} te laat is",
+          "documentRequestOverdue": "een documentverzoek {duration} te laat is",
+          "stageLimit": "een sollicitatie de tijdslimiet van de fase bereikt"
+        },
+        "duration": {
+          "hours": "{count, plural, one {# uur} other {# uur}}",
+          "days": "{count, plural, one {# dag} other {# dagen}}"
+        },
+        "runAgain": {
+          "once": "{trigger} (één keer per sollicitatie)",
+          "stage": "{trigger} (één keer per verblijf in een fase)",
+          "cooldown": "{trigger} (pas opnieuw na {days, plural, one {# dag} other {# dagen}})"
+        }
       },
       "nodes": {
         "kind": {
@@ -14020,7 +14165,8 @@
           "waitForDocumentUpload": "Wachten op document-upload",
           "waitForEvent": "Wachten op gebeurtenis",
           "stopAutomation": "Automatisering stoppen",
-          "completeAutomation": "Automatisering afronden"
+          "completeAutomation": "Automatisering afronden",
+          "triggerWhen": "Wanneer {sentence}"
         }
       },
       "bindings": {
@@ -14081,7 +14227,9 @@
       "validation": {
         "chooseEmailTemplate": "Kies een e-mailsjabloon of schrijf een onderwerp en tekst.",
         "fillIn": "Vul {field} in.",
-        "automation": "Automatisering"
+        "automation": "Automatisering",
+        "timeThresholdRequired": "Kies hoe lang voor of na de datum dit start.",
+        "runAgainInvalid": "Kies hoe vaak dit opnieuw mag draaien."
       },
       "graphDiff": {
         "onlyOnYourCopy": "Jouw kopie heeft “{title}”; de serverkopie niet.",
@@ -14461,7 +14609,10 @@
         },
         "withdrewInPortal": "Ingetrokken via het portaal",
         "withdrewInPortalBecause": "Ingetrokken via het portaal ({reason})",
-        "emailChanged": "E-mailadres gewijzigd via het portaal"
+        "emailChanged": "E-mailadres gewijzigd via het portaal",
+        "interviewMovedByCandidate": "Kandidaat heeft het gesprek verplaatst",
+        "interviewCanceledByCandidate": "Kandidaat heeft het gesprek geannuleerd",
+        "interviewMovedFromTo": "Van {from} naar {to}"
       },
       "origin": {
         "review": "Beoordelingswachtrij",
@@ -15412,6 +15563,18 @@
       },
       "bulkApplicationsUpdated": {
         "title": "{actorName} heeft meerdere sollicitaties voor {jobTitle} bijgewerkt"
+      },
+      "interviewMovedByCandidate": {
+        "title": "{candidateName} heeft het gesprek verplaatst",
+        "body": "Voor {job}. De nieuwe tijd staat op het profiel."
+      },
+      "interviewMovedRejectionPending": {
+        "title": "{candidateName} heeft een gesprek verplaatst terwijl een afwijzing wacht",
+        "body": "Voor {job}. Het wordt geannuleerd zodra de afwijzing is meegedeeld. Controleer de tijd."
+      },
+      "interviewCanceledByCandidate": {
+        "title": "{candidateName} heeft het gesprek geannuleerd",
+        "body": "Voor {job}. De tijd is weer vrij."
       }
     },
     "onboarding": {

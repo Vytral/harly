@@ -130,7 +130,7 @@ async function holding<T>(work: (tx: Tx) => Promise<T>): Promise<T> {
 }
 
 /** One writer at a time for an application's invitations. */
-async function lockApplication(tx: Tx, applicationId: string) {
+export async function lockApplication(tx: Tx, applicationId: string) {
   const key = `interview-invitation:${applicationId}`;
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${key}, 0))`);
 }
@@ -237,7 +237,7 @@ async function views(actor: ActorAccess, rows: InterviewInvitation[]): Promise<I
     const rules = bookingRulesSchema.safeParse(row.rules);
     if (!found || !rules.success) return [];
     let state: InvitationStaffState;
-    if (row.status === "booked") state = "booked";
+    if (row.status === "booked") state = row.closeReason === "manual" ? "canceled" : "booked";
     else if (row.status === "revoked") {
       state = row.closeReason === "booked_manually" ? "booked_by_team" : "revoked";
     }
@@ -256,6 +256,7 @@ async function views(actor: ActorAccess, rows: InterviewInvitation[]): Promise<I
         templateId: row.templateId,
         state,
         rules: rules.data,
+        rescheduleCount: row.rescheduleCount,
         sentAt: row.createdAt.toISOString(),
         expiresAt: row.expiresAt.toISOString(),
         startsAt:

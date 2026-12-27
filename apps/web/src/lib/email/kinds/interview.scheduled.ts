@@ -45,6 +45,7 @@ export default defineInterviewKind({
     interviewTypeLabel,
     interviewModeLabel,
     calendarAttachments,
+    manageUrl,
   }) {
     const custom = await renderActiveEmailTemplate(
       row.workspaceId,
@@ -83,6 +84,7 @@ export default defineInterviewKind({
                 when: whenLabel,
                 location: payload.location,
                 candidateMessage: payload.candidateMessage,
+                manageUrl,
               },
               companyName: payload.companyName,
               companyLogoUrl: branding.logoUrl ?? undefined,
@@ -113,6 +115,7 @@ export default defineInterviewKind({
               durationMins: payload.durationMins,
               candidateMessage: payload.candidateMessage,
               locale: recipientLocale,
+              manageUrl,
             }),
             ...(await candidateOptions({
               email: payload.candidateEmail,
