@@ -13,6 +13,20 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ## [Unreleased]
 
+This patch protects signed documents and completes the anonymization of candidates by data retention. It also stops automations from revealing a rejection early and repairs automation conditions that never matched. Upgrading from 0.6.4 requires no new database migrations. **Back up your database and file storage before upgrading if data retention is, or ever was, turned on.**
+
+### Changed
+
+- **Data retention no longer deletes signed documents.** A document that anyone signed, or that belongs to an accepted offer, is kept with its files and signature record and renamed "Retained document". It still identifies the person. Unsigned documents are deleted, and signature requests still open are closed. Signed documents that an earlier version already deleted cannot be recovered.
+- Data retention removes much more about an anonymized candidate: what your team wrote about them, their tags, AI chats and automation data. In AI chats about several people, only the messages that may concern them are removed. Scores, ratings, criterion names, offer title, salary and equity, dates, outcomes and authors are kept. This cannot be undone. Candidates that earlier versions already anonymized are cleaned after the upgrade, also where retention has since been turned off.
+- Consent records, the audit log, signature records, data request notes and the email suppression list are not cleared by data retention.
+
+### Fixed
+
+- While a rejection email is waiting to be sent, automations started by that rejection hold every action the candidate could notice until the email is out.
+- Automation conditions on the stage, tags, source and job level work. The builder's presets and one starter template used fields that no record had, so they never matched. **Published automations keep behaving as before:** open the ones the builder marks, accept the replacement and publish them again.
+- The screening starter template acts on the stage's type, so it also works with renamed stages.
+
 ## [0.6.4] - 2026-12-26
 
 This patch is about reliability: it repairs imports, candidate and interview emails, the candidate portal, offer documents, DocuSeal and Slack delivery, and automations. Upgrading from 0.6.3 requires no new database migrations. Read **Changed** before upgrading if you use automations that reject on a score, or data retention.
