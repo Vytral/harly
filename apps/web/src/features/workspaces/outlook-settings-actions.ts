@@ -8,6 +8,7 @@ import { db, workspaceSettings } from "@harly/db";
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { assertNotDemo } from "@/features/demo/assert-not-demo";
 import { encryptSecret, isEncryptionConfigured } from "@/lib/crypto";
+import { clearAccountCache } from "@/lib/calendar/accounts";
 import { OUTLOOK_WRITER_MARK } from "@/lib/calendar/writer";
 import { createLogger } from "@/lib/logger";
 import {
@@ -171,6 +172,7 @@ export async function disconnectOutlookAction(): Promise<OutlookActionResult> {
     .where(eq(workspaceSettings.organizationId, context.organization.id));
 
   await clearIntegrationHealth(context.organization.id, "outlook");
+  await clearAccountCache(context.organization.id, "outlook");
   await abandonProviderSyncs({
     workspaceId: context.organization.id,
     provider: "outlook_calendar",

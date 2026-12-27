@@ -61,12 +61,24 @@ Do not add a trailing slash or path prefix.
   </Step>
 </Steps>
 
+## Interviewers' busy time
+
+Harly asks Google for the free/busy of each interviewer by the email address of
+their Harly account, with the permission already granted (no new consent). Only
+start and end times are kept. A calendar is readable when Google lets the
+connected account see its free/busy: in Google Workspace that is normally every
+colleague in the same domain. Personal Gmail calendars, people outside the
+domain and calendars that are not shared are shown as **not readable**, never as
+free. They can share free/busy with the connected account or add a
+[calendar feed](/integrations/calendar-feeds).
+
 ## Google and Outlook both connected
 
 Interview events are written to one calendar. It is Google Calendar unless
 someone turned on **Write interview events to this calendar** in the
 [Outlook settings](/integrations/microsoft#interview-events-in-outlook). Events
-already in Google are still updated and removed there. Google Meet links need the event in Google Calendar, so they are not
+already in Google are still updated and removed there, and busy time is read from
+both. Google Meet links need the event in Google Calendar, so they are not
 created for interviews written to Outlook.
 
 ## Candidate portal sign-in

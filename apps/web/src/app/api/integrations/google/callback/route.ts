@@ -6,6 +6,7 @@ import { db, workspaceSettings } from "@harly/db";
 import { auth } from "@/lib/auth";
 import { encryptSecret } from "@/lib/crypto";
 import { createOAuth2Client } from "@/lib/gcal/config";
+import { clearAccountCache } from "@/lib/calendar/accounts";
 import { createLogger } from "@/lib/logger";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { requirePermission } from "@/features/workspaces/permissions-server";
@@ -126,6 +127,7 @@ export async function GET(req: NextRequest) {
     .values({ organizationId: wsId, ...set })
     .onConflictDoUpdate({ target: workspaceSettings.organizationId, set });
   await recordIntegrationSuccess(wsId, "gcal");
+  await clearAccountCache(wsId, "google");
 
   const appUrl = getAppUrl();
   return NextResponse.redirect(

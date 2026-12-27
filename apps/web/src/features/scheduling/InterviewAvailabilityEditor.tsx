@@ -386,7 +386,20 @@ export function InterviewAvailabilityEditor({
         )}
       </div>
 
-      <p className="text-small text-soft-ink">{t(`calendar.${base.calendar}`)}</p>
+      {base.calendars.length === 0 ? (
+        <p className="text-small text-soft-ink">{t("calendar.not_connected")}</p>
+      ) : (
+        <ul className="space-y-1 text-small text-soft-ink">
+          {base.calendars.map(({ source, status }) => (
+            <li key={source}>
+              {t(`calendar.status.${status}`, { source: t(`calendar.source.${source}`) })}
+              {status === "unreadable"
+                ? ` ${t(`calendar.fix.${source === "ics_feed" ? "feed" : "account"}`)}`
+                : ""}
+            </li>
+          ))}
+        </ul>
+      )}
       <p className="text-small text-soft-ink">{t("existingUnchanged")}</p>
     </FormSection>
   );

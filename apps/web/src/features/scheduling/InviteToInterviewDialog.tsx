@@ -295,7 +295,7 @@ export function InviteForm({
       <RulesFields form={form} update={update} members={data?.members ?? []} />
 
       <div className="space-y-2 rounded-[var(--radius-inner)] bg-card-inset p-3 text-sm">
-        <p className="text-soft-ink">{t("calendarUnknown")}</p>
+        <p className="text-soft-ink">{t("calendarNote")}</p>
         <Button type="button" variant="outline" size="sm" className="h-auto min-h-9 whitespace-normal" disabled={!hasPeople || busy} onClick={check}>
           {t("checkTimes")}
         </Button>
@@ -319,6 +319,7 @@ export function InviteForm({
                 {preview.people.map((person) => {
                   const notes = [
                     person.reason ? t(`reasons.${person.reason}`) : null,
+                    person.calendar ? t(`calendarUse.${person.calendar}`) : null,
                     person.usingDefaultHours ? t("defaultHours") : null,
                   ].filter(Boolean);
                   return notes.length ? (

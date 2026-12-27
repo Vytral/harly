@@ -38,7 +38,7 @@ raw token to the browser.
    written to Outlook, the calendar event.
 
 <Warning>
-  Outlook events have been tested against a simulation of
+  Outlook events and free/busy have been tested against a simulation of
   Microsoft Graph only, **not against a real Microsoft 365 or Outlook.com
   tenant**. Schedule, move and cancel a test interview before relying on them,
   and report what differs.
@@ -74,6 +74,23 @@ Microsoft. Its location is the join link.
 If Microsoft is unavailable, Harly keeps the interview, shows a sync warning and
 retries. Harly honors the wait Microsoft asks for when it throttles.
 
+## Interviewers' busy time
+
+With the permissions above (no new consent), Harly reads the free/busy of each
+interviewer by the email address of their Harly account, for self-booking,
+rescheduling, previews and manual scheduling. Only start and end times are kept.
+Busy, tentative and out of office block a time; free and working elsewhere do
+not.
+
+- **Work or school account:** colleagues in the organization are readable when
+  their free/busy is shared with the connected account (usually the default).
+  Addresses outside the organization are not.
+- **Personal Microsoft account** (Outlook.com, Hotmail, Live): Microsoft does not
+  offer other people's free/busy, only the account's own calendar. Teams meetings
+  are not available either. The settings page says so when it detects one.
+
+See [who Harly can read](/product/interviews-and-scheduling#whose-calendar-harly-reads).
+
 ## Notifications by email
 
 The **Notify on** events are emailed to the connected account. Earlier versions
@@ -86,5 +103,8 @@ addressed them to the calendar's identifier, so they never arrived.
 - Consent failure: ask a tenant administrator to grant the delegated scopes.
 - Redirect failure: register the exact `HARLY_URL` origin and remove a trailing
   slash from the callback.
+- Interviewer shown as "calendar not readable": check that their Harly email is
+  their Microsoft address and that free/busy is shared within the organization,
+  or have them add a [calendar feed](/integrations/calendar-feeds).
 - No Teams link: confirm online meeting permission and select Teams as the
   interview provider rather than entering a generic location.

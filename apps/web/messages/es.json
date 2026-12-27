@@ -12176,8 +12176,20 @@
         },
         "calendar": {
           "not_connected": "No se consulta ningún calendario. Harly usa este horario y las entrevistas registradas en Harly.",
-          "feed": "No se ofrecen las horas ocupadas en el calendario conectado.",
-          "feed_unreadable": "No se pudo leer el calendario conectado, así que cuenta como sin comprobar."
+          "status": {
+            "ok": "{source}: las horas ocupadas no se ofrecen.",
+            "stale": "{source}: no se ha leído hace poco; se usan las últimas horas ocupadas.",
+            "unreadable": "{source}: no se pudo leer, así que ese tiempo está sin comprobar."
+          },
+          "source": {
+            "google": "Google Calendar",
+            "outlook": "Calendario de Outlook",
+            "ics_feed": "Calendario por dirección privada"
+          },
+          "fix": {
+            "account": "Comparte tu disponibilidad con la cuenta que conectó tu espacio de trabajo, o añade abajo un calendario por dirección privada.",
+            "feed": "Abre el calendario por dirección privada, abajo, y prueba la dirección."
+          }
         }
       },
       "public": {
@@ -12259,7 +12271,7 @@
         "everyone": "Asisten todos estos",
         "oneOf": "Además, uno de estos",
         "noTemplate": "Sin tipo de entrevista",
-        "calendarUnknown": "Harly no conoce la ocupación fuera de Harly: no lee ningún calendario externo. Las horas salen de los horarios de entrevista y de las entrevistas de Harly.",
+        "calendarNote": "La ocupación sale del calendario de cada persona cuando la conexión del espacio de trabajo puede leerlo o cuando ha añadido una dirección privada. Si no, las horas salen solo de los horarios de entrevista y de las entrevistas de Harly.",
         "checkTimes": "Ver horas disponibles",
         "previewCount": "{count, plural, one {# hora disponible para el candidato} other {# horas disponibles para el candidato}}",
         "previewNone": "No hay horas disponibles. Amplía el plazo, añade entrevistadores o reduce la antelación. Puedes enviarla igualmente.",
@@ -12340,7 +12352,14 @@
         "offeredOnly": "{count, plural, one {# hora ofrecida} other {# horas ofrecidas}}",
         "peopleGone": "Ya no están en el equipo o están suspendidas: {names}. Cambia o revoca la invitación.",
         "onHoldNote": "Hay un rechazo que aún no se ha enviado. El enlace sigue funcionando hasta que se comunique.",
-        "revokeOnHold": "El rechazo de esta persona aún no se ha enviado. Si revocas ahora, el enlace se cierra antes de que se entere y puede notarlo. Las horas reservadas se liberan."
+        "revokeOnHold": "El rechazo de esta persona aún no se ha enviado. Si revocas ahora, el enlace se cierra antes de que se entere y puede notarlo. Las horas reservadas se liberan.",
+        "calendarUse": {
+          "calendar": "calendario comprobado",
+          "stale_calendar": "calendario sin leer recientemente",
+          "harly_only_not_connected": "no se consulta ningún calendario: pídele que añada su dirección privada en su cuenta",
+          "harly_only_unreadable": "calendario ilegible: pídele que comparta su disponibilidad con la cuenta conectada o que añada una dirección privada",
+          "held_back": "no se ofrecen horas hasta que se pueda volver a leer el calendario"
+        }
       },
       "dialog": {
         "tabsLabel": "Cómo programar",
@@ -16649,6 +16668,10 @@
       "calendarFeedUnreadable": {
         "title": "Harly no puede leer tu calendario",
         "body": "Tus horas cuentan como sin comprobar hasta que pueda. Abre tu cuenta para probar la dirección."
+      },
+      "calendarAccountUnreadable": {
+        "title": "Harly no puede leer tu calendario",
+        "body": "Tus horas cuentan como sin comprobar hasta que pueda. Comparte tu disponibilidad con la cuenta conectada o añade una dirección privada en tu cuenta."
       }
     },
     "onboarding": {

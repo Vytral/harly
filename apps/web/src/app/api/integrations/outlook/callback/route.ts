@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 
 import { auth } from "@/lib/auth";
 import { encryptSecret } from "@/lib/crypto";
+import { clearAccountCache } from "@/lib/calendar/accounts";
 import { hasWriterMark, OUTLOOK_WRITER_MARK } from "@/lib/calendar/writer";
 import { createLogger } from "@/lib/logger";
 import { getWorkspaceOutlookCredentials } from "@/lib/outlook/config";
@@ -173,6 +174,7 @@ export async function GET(req: NextRequest) {
     .values({ organizationId: wsId, ...set })
     .onConflictDoUpdate({ target: workspaceSettings.organizationId, set });
   await recordIntegrationSuccess(wsId, "outlook");
+  await clearAccountCache(wsId, "outlook");
 
   return NextResponse.redirect(
     `${appUrl}/settings/integrations?outlook=connected`,

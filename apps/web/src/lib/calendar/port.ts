@@ -17,14 +17,14 @@ import {
 
 import { cancelInterviewOutlookEvent, upsertInterviewOutlookEvent } from "@/lib/outlook/events";
 
-import { readFeeds } from "./feeds";
+import { readCalendars, combineCalendars } from "./busy";
 import type { Busy } from "./ics";
 import { calendarWriter, connectedAccounts, type CalendarProvider } from "./writer";
 
 /**
  * One calendar contract for every provider. `workspace` is the calendar the
- * workspace connected; a `member` is their own calendar, today their private
- * feed address.
+ * workspace connected; a `member` is their own calendar: what the workspace
+ * connection may read of it, and their private feed address.
  */
 
 export type { Busy, CalendarProvider };
@@ -76,15 +76,18 @@ export async function getFreeBusy(input: {
 }): Promise<BusyResult[]> {
   const { workspaceId, subjects, from, to } = input;
   const userIds = subjects.flatMap((subject) => (subject.kind === "member" ? [subject.userId] : []));
-  const feeds = readFeeds({ workspaceId, userIds, from, to }).catch(() => null);
+  const calendars = readCalendars({ workspaceId, userIds, from, to }).catch(() => null);
   return Promise.all(
     subjects.map(async (subject): Promise<BusyResult> => {
       if (subject.kind === "workspace") return workspaceBusy(workspaceId, from, to);
-      const states = await feeds;
-      if (!states) return { subject, status: "unreadable", wasReadable: false, busy: [] };
-      const state = states.get(subject.userId);
-      if (!state) return { subject, status: "not_connected", busy: [] };
-      return state.status === "unreadable" ? { subject, ...state, busy: [] } : { subject, ...state };
+      const all = await calendars;
+      if (!all) return { subject, status: "unreadable", wasReadable: false, busy: [] };
+      const state = combineCalendars(all.get(subject.userId) ?? []);
+      if (state.status === "not_connected") return { subject, status: "not_connected", busy: [] };
+      if (state.status === "unreadable") {
+        return { subject, status: "unreadable", wasReadable: state.wasReadable, busy: [...(state.busy ?? [])] };
+      }
+      return { subject, status: state.status, busy: [...state.busy] };
     }),
   );
 }
@@ -253,8 +256,9 @@ export async function calendarCapabilities(workspaceId: string): Promise<{
   write: CalendarProvider | null;
   busySources: ("google" | "outlook" | "ics_feed" | "harly")[];
 }> {
-  const [{ write, google }, [feed]] = await Promise.all([
+  const [{ write, google }, accounts, [feed]] = await Promise.all([
     calendarWriter(workspaceId),
+    connectedAccounts(db, workspaceId),
     db
       .select({ id: calendarFeeds.id })
       .from(calendarFeeds)
@@ -266,6 +270,7 @@ export async function calendarCapabilities(workspaceId: string): Promise<{
     busySources: [
       "harly",
       ...(google ? (["google"] as const) : []),
+      ...(accounts.outlook ? (["outlook"] as const) : []),
       ...(feed ? (["ics_feed"] as const) : []),
     ],
   };

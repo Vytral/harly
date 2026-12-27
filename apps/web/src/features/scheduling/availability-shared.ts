@@ -200,7 +200,8 @@ export type AvailabilityView = {
   inheritedHours: { weekly: WeeklyAvailability; source: HoursSource };
   inheritedZone: { timeZone: string; source: TimeZoneSource };
   /** The member's own calendar, as far as the last read of it says. */
-  calendar: "not_connected" | "feed" | "feed_unreadable";
+  /** What is read of their calendars; empty: nothing is checked. */
+  calendars: { source: "google" | "outlook" | "ics_feed"; status: "ok" | "stale" | "unreadable" }[];
   /** Bookable spans for the preview interview, from what is saved. ISO instants. */
   preview: { startsAt: string; endsAt: string }[];
 };

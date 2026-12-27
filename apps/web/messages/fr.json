@@ -3048,7 +3048,7 @@
       "notifyCandidate": "Informer le candidat des modifications",
       "notifyCandidateHint": "Seuls un nouvel horaire, format, lieu ou lien de réunion sont envoyés. Les autres modifications restent internes.",
       "stale": "Une autre personne a modifié cet entretien pendant que vous l’éditiez : rien n’a été enregistré. Le formulaire affiche les informations actuelles ; refaites votre modification.",
-      "feedUnchecked": "{count, plural, one {Le flux d'agenda de # intervieweur n'a pas pu être lu : son horaire n'est pas vérifié.} other {Les flux d'agenda de # intervieweurs n'ont pas pu être lus : leurs horaires ne sont pas vérifiés.}}"
+      "feedUnchecked": "{count, plural, one {L’agenda de # intervieweur n’a pas pu être lu : son horaire n’est pas vérifié.} other {Les agendas de # intervieweurs n’ont pas pu être lus : leurs horaires ne sont pas vérifiés.}}"
     },
     "duplicates": {
       "tab": "Doublons",
@@ -6081,7 +6081,7 @@
         "sectionPeople": "Intervieweurs",
         "sectionWhere": "Où",
         "sectionMessages": "Messages",
-        "feedUnchecked": "{count, plural, one {Le flux d'agenda de # intervieweur n'a pas pu être lu : son horaire n'est pas vérifié.} other {Les flux d'agenda de # intervieweurs n'ont pas pu être lus : leurs horaires ne sont pas vérifiés.}}"
+        "feedUnchecked": "{count, plural, one {L’agenda de # intervieweur n’a pas pu être lu : son horaire n’est pas vérifié.} other {Les agendas de # intervieweurs n’ont pas pu être lus : leurs horaires ne sont pas vérifiés.}}"
       },
       "scheduleDrawer": {
         "types": {
@@ -12176,8 +12176,20 @@
         },
         "calendar": {
           "not_connected": "Aucun agenda n’est consulté. Harly utilise ces horaires et les entretiens enregistrés dans Harly.",
-          "feed": "Les horaires occupés dans le flux d'agenda connecté ne sont pas proposés.",
-          "feed_unreadable": "Le flux d'agenda connecté n'a pas pu être lu : il compte comme non vérifié."
+          "status": {
+            "ok": "{source} : les créneaux occupés ne sont pas proposés.",
+            "stale": "{source} : pas lu récemment, les derniers créneaux occupés sont utilisés.",
+            "unreadable": "{source} : lecture impossible, ce créneau n’est pas vérifié."
+          },
+          "source": {
+            "google": "Google Agenda",
+            "outlook": "Calendrier Outlook",
+            "ics_feed": "Flux d’agenda"
+          },
+          "fix": {
+            "account": "Partagez vos disponibilités avec le compte connecté à votre espace de travail, ou ajoutez un flux d’agenda ci-dessous.",
+            "feed": "Ouvrez le flux d’agenda ci-dessous et testez l’adresse."
+          }
         }
       },
       "public": {
@@ -12259,7 +12271,7 @@
         "everyone": "Toutes ces personnes participent",
         "oneOf": "Plus une de ces personnes",
         "noTemplate": "Aucun type d’entretien",
-        "calendarUnknown": "Les créneaux occupés hors de Harly ne sont pas connus : aucun agenda externe n’est lu. Les horaires viennent des heures d’entretien et des entretiens dans Harly.",
+        "calendarNote": "Les créneaux occupés viennent de l’agenda de chaque personne lorsque la connexion de l’espace de travail peut le lire ou qu’elle a ajouté un flux d’agenda. Sinon, les horaires viennent uniquement des heures d’entretien et des entretiens dans Harly.",
         "checkTimes": "Vérifier les horaires disponibles",
         "previewCount": "{count, plural, one {# horaire disponible pour le candidat} other {# horaires disponibles pour le candidat}}",
         "previewNone": "Aucun horaire disponible. Élargissez la période, ajoutez des intervieweurs ou réduisez le préavis. Vous pouvez tout de même l’envoyer.",
@@ -12340,7 +12352,14 @@
         "offeredOnly": "{count, plural, one {# créneau proposé} other {# créneaux proposés}}",
         "peopleGone": "Plus dans l’équipe ou suspendus : {names}. Modifiez ou révoquez l’invitation.",
         "onHoldNote": "Un refus n’a pas encore été envoyé. Le lien reste actif tant que le candidat n’est pas informé.",
-        "revokeOnHold": "Le refus n’a pas encore été envoyé à ce candidat. Révoquer maintenant ferme le lien avant qu’il soit informé, ce qu’il peut remarquer. Les créneaux réservés sont libérés."
+        "revokeOnHold": "Le refus n’a pas encore été envoyé à ce candidat. Révoquer maintenant ferme le lien avant qu’il soit informé, ce qu’il peut remarquer. Les créneaux réservés sont libérés.",
+        "calendarUse": {
+          "calendar": "agenda vérifié",
+          "stale_calendar": "agenda pas lu récemment",
+          "harly_only_not_connected": "aucun agenda consulté : demandez à la personne d’ajouter un flux d’agenda dans son compte",
+          "harly_only_unreadable": "agenda illisible : demandez à la personne de partager ses disponibilités avec le compte connecté ou d’ajouter un flux d’agenda",
+          "held_back": "aucun créneau tant que l’agenda reste illisible"
+        }
       },
       "dialog": {
         "tabsLabel": "Mode de planification",
@@ -16649,6 +16668,10 @@
       "calendarFeedUnreadable": {
         "title": "Harly ne peut pas lire votre flux d'agenda",
         "body": "En attendant, vos horaires comptent comme non vérifiés. Ouvrez votre compte pour tester l'adresse."
+      },
+      "calendarAccountUnreadable": {
+        "title": "Harly ne peut pas lire votre agenda",
+        "body": "En attendant, vos horaires comptent comme non vérifiés. Partagez vos disponibilités avec le compte connecté ou ajoutez un flux d’agenda dans votre compte."
       }
     },
     "onboarding": {

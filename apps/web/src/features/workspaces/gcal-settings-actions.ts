@@ -18,6 +18,7 @@ import {
   recordGCalCallFailure,
 } from "@/lib/gcal/config";
 import { listCalendars } from "@/lib/gcal/client";
+import { clearAccountCache } from "@/lib/calendar/accounts";
 import { createLogger } from "@/lib/logger";
 import { abandonProviderSyncs } from "@/lib/interviews/sync-ledger";
 import { getTranslations } from "@/i18n/server";
@@ -152,6 +153,7 @@ export async function disconnectGCalAction(): Promise<GCalActionResult> {
     .where(eq(workspaceSettings.organizationId, context.organization.id));
 
   await clearIntegrationHealth(context.organization.id, "gcal");
+  await clearAccountCache(context.organization.id, "google");
   await abandonProviderSyncs({
     workspaceId: context.organization.id,
     provider: "google_calendar",
