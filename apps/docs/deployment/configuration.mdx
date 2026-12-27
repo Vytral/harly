@@ -261,6 +261,13 @@ Slack delivery history is retained for 90 days by default. Operators may set
 webhooks-dispatch cron purges completed and dead-lettered records outside that
 window.
 
+`WEBHOOK_DELIVERY_RETENTION_DAYS` (default 90) is how long the body of an old
+[webhook delivery](/developers/webhooks#how-long-deliveries-are-kept) is kept.
+Older deliveries stay in the log without their event data or the receiver's
+answer, and anything still waiting on a paused endpoint is given up. `0` keeps
+everything; other values are held between 7 and 3650 days. The protected
+webhooks-dispatch cron does this.
+
 ID and secret must always be set together — configuring only one causes a
 startup validation error.
 

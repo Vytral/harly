@@ -26,9 +26,9 @@ import {
   assertDeveloperAccess,
   createApiKey,
   deleteWebhookEndpoint,
-  replayWebhookDelivery,
   revokeApiKey,
 } from "./data";
+import { replayWebhookDelivery } from "./delivery-log";
 
 const key = (over: Record<string, unknown> = {}) => ({
   workspaceId: "ws-1",

@@ -9,7 +9,7 @@ import type { useTranslations } from "next-intl";
 /** Translator for the `labels.developers.webhooks` catalog namespace. */
 export type WebhookTranslator = ReturnType<typeof useTranslations>;
 
-export type EventOption = { value: string; label: string };
+export type EventOption = { value: string; label: string; sample?: string };
 
 export type EventGroup = {
   key: string;
@@ -30,6 +30,9 @@ const GROUP_KEYS = [
   "evaluation",
   "webhook",
 ] as const;
+
+/** Event prefixes that belong to another group. */
+const GROUP_ALIASES: Record<string, string> = { criteria: "evaluation", evaluation_run: "evaluation" };
 
 /** Catalog key under `eventDescriptions` for each known event name. */
 const EVENT_DESCRIPTION_KEYS: Record<string, string> = {
@@ -70,6 +73,9 @@ const EVENT_DESCRIPTION_KEYS: Record<string, string> = {
   "job.closed": "jobClosed",
   "evaluation.completed": "evaluationCompleted",
   "webhook.received": "webhookReceived",
+  "criteria.published": "criteriaPublished",
+  "evaluation.reviewed": "evaluationReviewed",
+  "evaluation_run.completed": "evaluationRunCompleted",
 };
 
 /** Group a flat event list by its prefix (`application.created` -> Applications). */
@@ -95,7 +101,8 @@ export function groupWebhookEvents(
     events: [],
   };
   for (const event of events) {
-    const group = known.get(event.value.split(".")[0]) ?? other;
+    const prefix = event.value.split(".")[0]!;
+    const group = known.get(GROUP_ALIASES[prefix] ?? prefix) ?? other;
     const descriptionKey = EVENT_DESCRIPTION_KEYS[event.value];
     group.events.push({
       ...event,
@@ -131,14 +138,16 @@ export type DeliveryLike = {
   createdAt: string;
 } | null;
 
-export type EndpointHealth = "active" | "paused" | "failing" | "new";
+export type EndpointHealth = "active" | "paused" | "off" | "failing" | "new";
 
 /** `failing` means the latest delivery did not succeed (retries may be queued). */
 export function endpointHealth(
   enabled: boolean,
   last: DeliveryLike,
+  paused = false,
 ): EndpointHealth {
-  if (!enabled) return "paused";
+  if (!enabled) return "off";
+  if (paused) return "paused";
   if (!last) return "new";
   if (last.status === "failed" || last.status === "dead_letter") return "failing";
   return "active";
