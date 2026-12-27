@@ -11077,6 +11077,41 @@
         "reviewStage": "Deze fase beoordelen",
         "prepare": "Voorbereiden"
       }
+    },
+    "evaluationSupport": {
+      "reasons": {
+        "states_criterion": "Het citaat noemt het in een opsomming. Verder is niets gecontroleerd.",
+        "meets_minimum": "Het citaat noemt een duur of niveau dat het minimum haalt. Harly controleert niet of het klopt.",
+        "shows_shortfall": "Het citaat zegt zelf dat het ontbreekt of onder het minimum ligt.",
+        "second_check_agrees": "Een tweede AI-aanvraag las het citaat in zijn context en kwam tot hetzelfde resultaat. Die kan zich nog steeds vergissen.",
+        "engine_match": "Overeenkomst van trefwoorden volgens de regels van Harly. Niemand heeft de betekenis van de zin beoordeeld.",
+        "negated": "De zin rond het citaat ontkent het.",
+        "below_minimum": "Het laat minder zien dan het gevraagde minimum.",
+        "second_check_contradicts": "Een tweede AI-aanvraag las in het citaat het tegenovergestelde.",
+        "hypothetical": "Het is een wens, een plan of een opleiding die nog niet is afgerond.",
+        "third_party": "Het gaat over iemand anders.",
+        "job_posting_text": "Het leest als een vacaturetekst, niet als informatie over deze sollicitatie.",
+        "too_short": "Het citaat is te kort om iets aan te tonen.",
+        "reused_quote": "Hetzelfde citaat is voor meerdere losstaande criteria aangevoerd.",
+        "flagged_content": "Het staat in tekst die geschreven lijkt om de beoordeling te beïnvloeden.",
+        "duration_not_shown": "Het laat niet zien hoe lang.",
+        "level_not_stated": "Het niveau staat er niet bij.",
+        "subject_not_mentioned": "Het wordt niet genoemd.",
+        "second_check_disagrees": "Een tweede AI-aanvraag vond niet dat het citaat het aantoont.",
+        "needs_judgement": "De regels van Harly kunnen niet bepalen of het citaat genoeg is.",
+        "second_check_unavailable": "De tweede AI-aanvraag gaf geen bruikbaar antwoord."
+      },
+      "notCounted": "Citaat niet meegeteld: “{quote}”",
+      "warnings": {
+        "title": "Controleer deze tekst voordat u op de beoordeling vertrouwt",
+        "kinds": {
+          "instruction": "Tekst gericht aan wie, of wat, hem leest",
+          "template_token": "Besturingstokens van AI-modellen",
+          "hidden_characters": "Onzichtbare tekens of tekens die de schrijfrichting veranderen",
+          "lookalike_letters": "Letters uit een ander alfabet die Latijns lijken",
+          "keyword_stuffing": "Eén woord dat heel vaak wordt herhaald"
+        }
+      }
     }
   },
   "labels": {

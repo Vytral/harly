@@ -11077,6 +11077,41 @@
         "reviewStage": "Revisar esta etapa",
         "prepare": "Preparar"
       }
+    },
+    "evaluationSupport": {
+      "reasons": {
+        "states_criterion": "La cita lo enumera. No se comprobó nada más.",
+        "meets_minimum": "La cita indica una duración o un nivel que alcanza el mínimo. Harly no comprueba que sea cierto.",
+        "shows_shortfall": "La propia cita dice que falta o que no llega al mínimo.",
+        "second_check_agrees": "Una segunda consulta a la IA leyó la cita en su contexto y llegó al mismo resultado. Aún puede equivocarse.",
+        "engine_match": "Coincidencia de palabras según las reglas de Harly. Nadie ha valorado lo que significa la frase.",
+        "negated": "La frase que rodea la cita lo niega.",
+        "below_minimum": "Muestra menos que el mínimo pedido.",
+        "second_check_contradicts": "Una segunda consulta a la IA entendió que la cita dice lo contrario.",
+        "hypothetical": "Es un deseo, un plan o unos estudios sin terminar.",
+        "third_party": "Se refiere a otra persona.",
+        "job_posting_text": "Parece el texto de una oferta de empleo, no algo sobre esta candidatura.",
+        "too_short": "La cita es demasiado corta para demostrar nada.",
+        "reused_quote": "Se ofreció la misma cita para varios criterios sin relación.",
+        "flagged_content": "Está en un texto que parece escrito para influir en la evaluación.",
+        "duration_not_shown": "No muestra durante cuánto tiempo.",
+        "level_not_stated": "No indica el nivel.",
+        "subject_not_mentioned": "No lo menciona.",
+        "second_check_disagrees": "Una segunda consulta a la IA no vio que la cita lo demuestre.",
+        "needs_judgement": "Las reglas de Harly no pueden saber si la cita basta.",
+        "second_check_unavailable": "La segunda consulta a la IA no dio una respuesta utilizable."
+      },
+      "notCounted": "Cita no contabilizada: “{quote}”",
+      "warnings": {
+        "title": "Revisa este texto antes de fiarte de la evaluación",
+        "kinds": {
+          "instruction": "Texto dirigido a quien lo lea, sea una persona o una máquina",
+          "template_token": "Marcas de control de modelos de IA",
+          "hidden_characters": "Caracteres invisibles o que cambian la dirección del texto",
+          "lookalike_letters": "Letras de otro alfabeto que parecen latinas",
+          "keyword_stuffing": "Una palabra repetida muchas veces"
+        }
+      }
     }
   },
   "labels": {
