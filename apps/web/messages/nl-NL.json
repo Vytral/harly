@@ -9504,9 +9504,7 @@
           "syncs_held": "Vastgehouden agendasynchronisaties",
           "webhooks_off": "Uitgeschakelde webhooks",
           "retention_paused": "Gepauzeerde bewaartermijnen",
-          "import_credentials_erased": "Gewiste inloggegevens voor import",
-          "erased_application_drafts": "Verwijderde concepten van gewiste personen",
-          "erased_job_alert_subscriptions": "Verwijderde vacaturemeldingen van gewiste personen"
+          "import_credentials_erased": "Gewiste inloggegevens voor import"
         }
       }
     },

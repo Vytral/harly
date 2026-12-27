@@ -9504,9 +9504,7 @@
           "syncs_held": "Sincronizações de calendário retidas",
           "webhooks_off": "Webhooks desativados",
           "retention_paused": "Retenção de dados pausada",
-          "import_credentials_erased": "Credenciais de importação apagadas",
-          "erased_application_drafts": "Rascunhos de pessoas apagadas removidos",
-          "erased_job_alert_subscriptions": "Alertas de vagas de pessoas apagadas removidos"
+          "import_credentials_erased": "Credenciais de importação apagadas"
         }
       }
     },
