@@ -243,6 +243,30 @@ describe.skipIf(!runPipelineIntegration)("follow-ups", () => {
     expect((await notices(followUp.id)).map((row) => row.userId)).toEqual([recruiter]);
   });
 
+  it("keeps the candidate's message when a handler fails, and undoes only the handler", async () => {
+    const { applicationId, candidateId } = await application();
+    const { followUp } = await set(applicationId);
+    const { inboundMessageHandlers } = await import("@/features/candidate-messages/handlers");
+    const [wake] = inboundMessageHandlers;
+    const original = wake!.inTransaction!;
+    const failing = vi.spyOn(wake!, "inTransaction").mockImplementationOnce(async (tx, message) => {
+      await original.call(wake, tx, message);
+      await tx.execute(sql`select 1 / 0`);
+    });
+    const marker = randomUUID();
+    await db.transaction(async (tx) => {
+      await onInboundCandidateMessage(
+        { workspaceId: fx.workspaceId, candidateId, applicationId, threadId: randomUUID(), messageId: randomUUID(), channel: "portal", receivedAt: new Date() },
+        tx,
+      );
+      // Stands for the rest of the transaction that stores the message.
+      await tx.update(tasks).set({ description: marker }).where(eq(tasks.id, followUp.id));
+    });
+    failing.mockRestore();
+    expect(await task(followUp.id)).toMatchObject({ description: marker, wakeOn: "candidate_reply" });
+    expect(await notices(followUp.id)).toEqual([]);
+  });
+
   it("tells someone who lost access nothing", async () => {
     const { applicationId, candidateId } = await application();
     await db.insert(jobHiringTeam).values({ workspaceId: fx.workspaceId, jobId: fx.jobId, userId: outsider, role: "interviewer" });
