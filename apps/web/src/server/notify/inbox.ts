@@ -15,6 +15,9 @@ import {
   withNotificationCopy,
   type NotificationCopy,
 } from "@/features/notifications/copy";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("notify-inbox");
 
 type NotifyParams = {
   database?: typeof db;
@@ -179,10 +182,7 @@ export async function notifyInboundEmail(params: {
       dedupeKey: params.messageId ? `email:${params.messageId}` : undefined,
     });
   } catch (error) {
-    console.error("[notify] inbound email notify failed", {
-      workspaceId: params.workspaceId,
-      error,
-    });
+    log.error({ workspaceId: params.workspaceId, error }, "inbound email notify failed");
   }
 }
 
@@ -210,10 +210,7 @@ export async function notifyPrivacyRequest(params: {
       dedupeKey: `privacy-request:${params.requestId}`,
     });
   } catch (error) {
-    console.error("[notify] privacy request notify failed", {
-      workspaceId: params.workspaceId,
-      error,
-    });
+    log.error({ workspaceId: params.workspaceId, error }, "privacy request notify failed");
   }
 }
 
@@ -260,10 +257,7 @@ export async function notifyEmailDeliveryProblem(params: {
       dedupeKey: `email-${params.problem}:${params.outboxId}`,
     });
   } catch (error) {
-    console.error("[notify] email delivery problem notify failed", {
-      workspaceId: params.workspaceId,
-      error,
-    });
+    log.error({ workspaceId: params.workspaceId, error }, "email delivery problem notify failed");
   }
 }
 
@@ -501,10 +495,6 @@ export async function notifyInboxEvent(
       dedupeKey: eventId ? `event:${eventId}` : undefined,
     });
   } catch (error) {
-    console.error("[notify] inbox notify failed", {
-      workspaceId,
-      event,
-      error,
-    });
+    log.error({ workspaceId, event, error }, "inbox notify failed");
   }
 }

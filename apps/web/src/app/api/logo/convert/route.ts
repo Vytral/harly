@@ -5,6 +5,9 @@ import { storage } from "@/lib/storage";
 import { convertAndStoreLogo } from "@/lib/logo-convert";
 import { getWorkspaceContextOrNull } from "@/features/workspaces/context";
 import { requirePermission } from "@/features/workspaces/permissions-server";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("logo-convert");
 
 export const runtime = "nodejs";
 
@@ -60,7 +63,7 @@ export async function POST(request: NextRequest) {
       format: result.format,
     });
   } catch (error) {
-    console.error("[Logo Convert] Error:", error);
+    log.error({ error }, "logo conversion failed");
     return NextResponse.json(
       { error: "Failed to convert logo." },
       { status: 500 },

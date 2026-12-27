@@ -1,4 +1,5 @@
 import { APIError } from "better-auth/api";
+import { safeErrorText } from "@harly/config";
 import { resolveEmailLocale } from "@harly/config/email-locale";
 import {
   getResetPasswordSubject,
@@ -224,7 +225,7 @@ export async function sendAuthEmail(options: {
   try {
     await options.sender.send({ to: options.to, subject: options.subject });
   } catch (error) {
-    console.error(`[Harly] Failed to send "${options.subject}":`, error);
+    console.error(`[Harly] Failed to send "${options.subject}":`, safeErrorText(error));
     console.log(options.fallbackLog);
   }
 }
@@ -275,7 +276,7 @@ export async function sendMagicLinkEmail(options: {
       });
     }
   } catch (error) {
-    console.error("[Harly] Failed to send magic link email:", error);
+    console.error("[Harly] Failed to send magic link email:", safeErrorText(error));
     console.log(`Magic link for ${email}: ${url}`);
   }
 }
