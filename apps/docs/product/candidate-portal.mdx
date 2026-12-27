@@ -16,6 +16,32 @@ data. It is optional and disabled until you enable it.
 
 ## Enable the portal
 
+The owner who sets a workspace up is asked during onboarding. The step lists
+what candidates get, what it asks of your team, which sign-in methods will work,
+the portal address and what does not work without email. **Yes** turns the
+portal on and changes no other setting. **No** leaves it off. **Decide later**,
+the default, changes nothing: Home keeps a notice for owners and administrators
+until one of them turns the portal on or selects **No, thanks**. Invited members
+are not asked, and nothing turns the portal on for you: not the installer,
+`harly init`, an environment variable or an upgrade. The demo does not ask.
+
+Workspaces that existed before 0.7.0 see the same notice on Home while their
+portal is off.
+
+<Note>
+  Only one workspace per installation can have the portal on, because the
+  sign-in pages serve one company. Turning it on in a second workspace is
+  refused, in Settings, in onboarding and over MCP. Installations that already
+  had two keep both switches, and Settings warns that candidates who are not
+  signed in cannot reach either sign-in page until one is turned off.
+</Note>
+
+Without email sending, candidates get no confirmation or sign-in email and
+cannot change their address. Keep **Access code** on and share a one-time link
+from the candidate's record.
+
+To turn it on later:
+
 <Steps>
   <Step title="Open portal settings">
     Go to **Settings → Candidate portal** and toggle **Enable portal** on.

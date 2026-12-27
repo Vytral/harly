@@ -10396,7 +10396,7 @@
         "on": "On",
         "off": "Off",
         "enablePortalAria": "Enable portal",
-        "portalTitle": "Candidate Portal",
+        "portalTitle": "Candidate portal",
         "portalDescription": "A self-service portal where candidates can sign in, track their applications, and update their profile.",
         "portalUrlLabel": "Portal URL:",
         "authenticationLabel": "Authentication",
@@ -10436,7 +10436,8 @@
         "responseDaysSaved": "Response time saved",
         "responseDaysInvalid": "Enter a whole number of days from 1 to 365.",
         "withdrawTitle": "Withdraw an application",
-        "withdrawDescription": "Candidates can close their own application from the portal. Upcoming interviews are cancelled, an open offer is closed and you are told."
+        "withdrawDescription": "Candidates can close their own application from the portal. Upcoming interviews are cancelled, an open offer is closed and your team is told.",
+        "optionsWhenOff": "These options apply once the portal is on."
       },
       "captchaConnectPanel": {
         "providers": {
@@ -12704,6 +12705,74 @@
         "pastDate": "That date is already past for the owner.",
         "failed": "Could not save the follow-up."
       }
+    },
+    "portalSetup": {
+      "stepLabel": "Candidate portal",
+      "stepDesc": "Yes, no or later",
+      "heading": "Should candidates have a portal?",
+      "intro": "A private page where candidates follow their applications. We recommend it, and nothing is turned on unless you choose yes.",
+      "loading": "Checking what your portal would offer",
+      "loadFailed": "This step could not be loaded. You can also decide later in Settings → Candidate portal.",
+      "retry": "Try again",
+      "candidatesTitle": "What candidates get",
+      "getStatus": "The stage each application is in, interviews, documents and offers",
+      "getApplications": "Their applications, interviews, documents and offers",
+      "getSelfService": "Their own profile, resume, availability and privacy requests",
+      "getEmailLink": "A button in the confirmation email that signs them in",
+      "getMessages": "A place to ask your team questions about an application",
+      "getWithdraw": "A way to withdraw an application themselves",
+      "teamTitle": "What it asks of your team",
+      "teamMessages": "Answer candidates' questions",
+      "teamWithdraw": "Follow up when a candidate withdraws: interviews are cancelled and your team is told",
+      "teamStages": "Name pipeline stages so candidates can read them",
+      "teamPrivacy": "Handle requests for a copy or deletion of personal data",
+      "needsTitle": "What it needs",
+      "signIn": "Candidates sign in with:",
+      "address": "Address:",
+      "oneWorkspace": "Only one workspace per installation can have the portal.",
+      "emailReady": "Email sending is set up.",
+      "noEmailTitle": "Email sending is not set up",
+      "noEmailLoses": "Candidates get no confirmation or sign-in email and cannot change their email address.",
+      "noEmailAccessCode": "To let someone in, create a one-time link on their candidate record and send it to them yourself.",
+      "noEmailProvider": "New candidates can get in only with the sign-in provider you connected.",
+      "noEmailNoWayIn": "New candidates would have no way in. Turn on access codes under sign-in methods.",
+      "noEmailReplies": "Your replies to their questions appear only in the portal.",
+      "noEmailSettings": "Candidates get no email from this workspace.",
+      "localAddress": "This address only works on your own machine or network. Candidates cannot open it until Harly has a public address (HARLY_URL).",
+      "offNote": "Not included for now: {features}. You can turn this on in Settings → Candidate portal.",
+      "offMessages": "questions to the team",
+      "offWithdraw": "withdrawing an application",
+      "choiceLegend": "Turn on the candidate portal?",
+      "recommended": "Recommended",
+      "choice": {
+        "yes": {
+          "title": "Yes, turn it on",
+          "description": "Candidates can sign in as described above, starting now."
+        },
+        "no": {
+          "title": "No",
+          "description": "The portal stays off. You can turn it on in Settings."
+        },
+        "later": {
+          "title": "Decide later",
+          "description": "Nothing changes. Home reminds owners and administrators until one of them answers."
+        }
+      },
+      "onTitle": "The candidate portal is on",
+      "onBody": "You can change or turn it off in Settings → Candidate portal.",
+      "taken": "Another workspace on this installation already has the candidate portal. Only one can have it at a time, so it stays off here.",
+      "twoPortals": "The portal is on in another workspace too. Candidates who are not signed in cannot reach either sign-in page until only one workspace has it.",
+      "alreadyOn": "The candidate portal was turned on in the meantime. Turn it off in Settings if you do not want it.",
+      "saveFailed": "Your answer could not be saved. Try again.",
+      "setUpEmail": "Set up email sending",
+      "setUpEmailHelp": "So candidates get confirmations and sign-in links",
+      "invitation": {
+        "title": "Let candidates follow their applications",
+        "body": "The candidate portal is off. See what it offers and what it needs before you decide.",
+        "review": "See the details",
+        "dismiss": "No, thanks"
+      },
+      "offNoteSettings": "Not included for now: {features}. You can turn these on under Portal options below."
     }
   },
   "labels": {

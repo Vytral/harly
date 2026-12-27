@@ -29,10 +29,27 @@ test("a new installation goes from the setup token to a first published job", as
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Make it yours" })).toBeVisible();
     await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Should candidates have a portal?" })).toBeVisible();
+    // Recommended, never preselected: nothing turns on unless the owner says so.
+    await expect(page.getByRole("radio", { name: /^Decide later/ })).toBeChecked();
+    await page.getByRole("radio", { name: /^Yes, turn it on/ }).check();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Put a face to the name" })).toBeVisible();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(page.getByText("The candidate portal is on")).toBeVisible();
+    await expect(page.getByRole("radio")).toHaveCount(0);
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Put a face to the name" })).toBeVisible();
     await page.getByRole("button", { name: "Finish setup", exact: true }).click();
     await expect(page.getByRole("heading", { name: "First Install Inc is ready" })).toBeVisible();
     await expect(page).toHaveURL(/\/onboarding$/);
+  });
+
+  await test.step("Settings shows the same choice", async () => {
+    const settings = await page.context().newPage();
+    await settings.goto("/settings/portal");
+    await expect(settings.getByRole("switch", { name: "Enable portal" })).toBeChecked();
+    await settings.close();
   });
 
   await test.step("publish the first job", async () => {

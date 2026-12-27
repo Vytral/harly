@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
@@ -14,6 +14,9 @@ import {
   saveOnboardingBrandingAction,
   saveUserRoleAction,
 } from "@/features/onboarding/actions";
+import { answerPortalQuestionAction, getPortalOverviewAction } from "@/features/portal-setup/actions";
+import { PortalQuestion, PortalQuestionLoading } from "@/features/portal-setup/PortalQuestion";
+import type { PortalChoice, PortalOverview } from "@/features/portal-setup/overview-model";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,6 +26,8 @@ import {
   CaretRightIcon,
   CheckIcon,
   DownloadDuotoneIcon,
+  EnvelopeSimpleDuotoneIcon,
+  GlobeIcon,
   MegaphoneDuotoneIcon,
   PaletteDuotoneIcon,
   RobotDuotoneIcon,
@@ -61,6 +66,7 @@ export function OwnerOnboarding({
   initialAvatar,
   aiConfigured = false,
   suggestedCompanyName,
+  askPortal = false,
 }: {
   userName: string;
   /** Set when the workspace already exists (created by setup or a resumed
@@ -79,12 +85,19 @@ export function OwnerOnboarding({
   /** Name the operator gave at install (HARLY_ORG_NAME). When set, the company
    *  step is skipped and the workspace is created with it. */
   suggestedCompanyName?: string | null;
+  /** Only the person setting the workspace up is asked, never in the demo. */
+  askPortal?: boolean;
 }) {
   const t = useTranslations("accessOwnerOnboarding");
+  const tPortal = useTranslations("features.portalSetup");
   const router = useRouter();
+  // Fixed on arrival: saving a step re-renders the page, which by then knows the
+  // workspace, and dropping its step would shift the list under the index.
+  const [has] = useState(() => ({ company: !initialOrg && !suggestedCompanyName, portal: askPortal }));
   const steps: OnboardingStepMeta[] = [
-    ...(!initialOrg && !suggestedCompanyName ? [{key: "workspace", label: t("company"), desc: t("companyDesc"), icon: BuildingsIcon}] : []),
+    ...(has.company ? [{key: "workspace", label: t("company"), desc: t("companyDesc"), icon: BuildingsIcon}] : []),
     {key: "branding", label: t("branding"), desc: t("brandingDesc"), icon: PaletteDuotoneIcon},
+    ...(has.portal ? [{key: "portal", label: tPortal("stepLabel"), desc: tPortal("stepDesc"), icon: GlobeIcon}] : []),
     {key: "profile", label: t("you"), desc: t("youDesc"), icon: UserCircleIcon},
   ];
   const [step, setStep] = useState(0);
@@ -103,8 +116,29 @@ export function OwnerOnboarding({
   const [jobTitle, setJobTitle] = useState("");
   const [avatar, setAvatar] = useState(initialAvatar ?? "");
 
+  const [portal, setPortal] = useState<PortalOverview | null>(null);
+  const [portalChoice, setPortalChoice] = useState<PortalChoice | null>(null);
+  const [portalFailed, setPortalFailed] = useState(false);
+
   const key = steps[step]?.key;
   const isLast = step === steps.length - 1;
+
+  // Read on every visit to the step: another tab or Settings may have answered.
+  const loadPortal = useCallback(
+    () =>
+      getPortalOverviewAction()
+        .catch(() => null)
+        .then((next) => {
+          setPortal(next);
+          setPortalFailed(!next);
+        }),
+    [],
+  );
+  useEffect(() => {
+    if (key === "portal") void loadPortal();
+  }, [key, loadPortal]);
+
+  const choice = portalChoice ?? (portal?.answered ? "no" : "later");
 
   // Create the org as soon as the company step is confirmed (or skipped), so
   // later steps persist against it. The slug is derived silently from the name.
@@ -142,6 +176,17 @@ export function OwnerOnboarding({
       const res = await saveOnboardingBrandingAction({ logoUrl, tagline, primaryColor: color });
       if (!res.ok) { setError(res.error ?? t("brandingFailed")); return false; }
       setSaved((s) => ({ ...s, branding: true }));
+    }
+    if (key === "portal") {
+      // Unread, on already, taken, or "later": there is nothing to write.
+      if (!portal || portal.enabled || portal.takenByAnother || choice === "later") return true;
+      const res = await answerPortalQuestionAction(choice);
+      if (!res.ok) {
+        setError(res.error);
+        if (res.stale) await loadPortal();
+        return false;
+      }
+      setPortal({ ...portal, answered: true, enabled: choice === "yes" });
     }
     if (key === "profile") {
       const title = jobTitle.trim();
@@ -187,6 +232,8 @@ export function OwnerOnboarding({
         workspaceName={name}
         brandingSaved={saved.branding}
         profileSaved={saved.profile}
+        portalOn={Boolean(portal?.enabled)}
+        emailMissing={Boolean(portal?.enabled && !portal.emailReady)}
         aiConfigured={aiConfigured}
         onEnter={() => { router.replace("/dashboard"); router.refresh(); }}
       />
@@ -205,7 +252,8 @@ export function OwnerOnboarding({
       isLast={isLast}
       onBack={() => { setStep((s) => s - 1); setError(null); }}
       onNext={() => advance(true)}
-      onSkip={() => advance(false)}
+      // "Decide later" is one of the portal step's own answers.
+      onSkip={key === "portal" ? undefined : () => advance(false)}
       nextLabel={isLast ? t("finish") : t("continue")}
       minHeight="min-h-[28rem]"
     >
@@ -221,6 +269,27 @@ export function OwnerOnboarding({
           color={color}
           onColor={setColor}
         />
+      )}
+      {key === "portal" && (
+        <StepStagger>
+          <StepField>
+            <StepHeading title={tPortal("heading")} subtitle={tPortal("intro")} />
+          </StepField>
+          <StepField className="mt-6">
+            {portal ? (
+              <PortalQuestion overview={portal} choice={choice} onChoice={setPortalChoice} />
+            ) : portalFailed ? (
+              <div className="space-y-3 text-sm text-muted-foreground" role="alert">
+                <p>{tPortal("loadFailed")}</p>
+                <Button type="button" variant="outline" size="sm" onClick={() => void loadPortal()}>
+                  {tPortal("retry")}
+                </Button>
+              </div>
+            ) : (
+              <PortalQuestionLoading />
+            )}
+          </StepField>
+        </StepStagger>
       )}
       {key === "profile" && (
         <StepProfile
@@ -383,16 +452,21 @@ function Launchpad({
   workspaceName,
   brandingSaved,
   profileSaved,
+  portalOn,
+  emailMissing,
   aiConfigured,
   onEnter,
 }: {
   workspaceName: string;
   brandingSaved: boolean;
   profileSaved: boolean;
+  portalOn: boolean;
+  emailMissing: boolean;
   aiConfigured: boolean;
   onEnter: () => void;
 }) {
   const t = useTranslations("accessOwnerOnboarding");
+  const tPortal = useTranslations("features.portalSetup");
   const reduceMotion = useReducedMotion();
   // The first hour starts with a job. AI is offered last, only when it is not
   // configured, and is plainly optional.
@@ -402,15 +476,19 @@ function Launchpad({
       { icon: UsersThreeDuotoneIcon, label: t("invite"), hint: t("inviteHelp"), href: "/settings/members" as Route, primary: false },
       { icon: DownloadDuotoneIcon, label: t("import"), hint: t("importHelp"), href: "/dashboard/candidates" as Route, primary: false },
     ];
+    if (emailMissing) {
+      list.push({ icon: EnvelopeSimpleDuotoneIcon, label: tPortal("setUpEmail"), hint: tPortal("setUpEmailHelp"), href: "/settings/email" as Route, primary: false });
+    }
     if (!aiConfigured) {
       list.push({ icon: RobotDuotoneIcon, label: t("connectAi"), hint: t("connectAiHelp"), href: "/settings/ai" as Route, primary: false });
     }
     return list;
-  }, [aiConfigured, t]);
+  }, [aiConfigured, emailMissing, t, tPortal]);
   const doneItems = [
     t("workspaceCreated"),
     brandingSaved ? t("brandingSaved") : null,
     profileSaved ? t("profileSaved") : null,
+    portalOn ? tPortal("onTitle") : null,
   ].filter(Boolean) as string[];
 
   return (
