@@ -788,6 +788,7 @@
       "periodYear": "/ jaar",
       "periodMonth": "/ maand",
       "contextChanged": "Nu over {name}",
+      "removedByRetention": "Dit bericht is verwijderd vanwege de bewaartermijn voor gegevens.",
       "mentionCandidate": "Kandidaat vermelden",
       "moreToolStatusesWithIssues": "{label} · {count} meer ({issues} met problemen)",
       "stepLine": "{step}: {title}",

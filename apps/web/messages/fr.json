@@ -788,6 +788,7 @@
       "periodYear": "/ an",
       "periodMonth": "/ mois",
       "contextChanged": "Désormais sur {name}",
+      "removedByRetention": "Ce message a été supprimé au titre de la conservation des données.",
       "mentionCandidate": "Mentionner le candidat",
       "moreToolStatusesWithIssues": "{label} · {count} de plus ({issues} avec un problème)",
       "stepLine": "{step} : {title}",
