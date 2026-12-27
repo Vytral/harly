@@ -94,7 +94,7 @@ export function ReplyHandlingSettingsCard({
   );
 
   return (
-    <Card className="gap-0 overflow-hidden p-0">
+    <Card id="email-replies" className="gap-0 overflow-hidden p-0">
       <div className="p-6">
         <SectionHeader
           icon={ReplyIcon}

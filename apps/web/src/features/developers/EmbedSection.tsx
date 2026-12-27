@@ -98,7 +98,7 @@ export function EmbedSection({
   const previewHeight = Math.min(options.height, 440);
 
   return (
-    <Card className="gap-6 p-6">
+    <Card id="embed" className="gap-6 p-6">
       <SectionHeader
         icon={CodeIcon}
         title={t("title")}

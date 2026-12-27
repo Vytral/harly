@@ -34,7 +34,7 @@ export function BlindFeedbackSettingsCard({ enabled }: { enabled: boolean }) {
   }
 
   return (
-    <Card className="gap-0 p-0">
+    <Card id="blind-feedback" className="gap-0 p-0">
       <SettingRow
         icon={<EyeOffIcon />}
         htmlFor="blind-feedback-toggle"

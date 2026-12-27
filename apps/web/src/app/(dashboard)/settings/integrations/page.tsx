@@ -145,6 +145,7 @@ export default async function IntegrationsSettingsPage() {
 
   const marketplaceGroups: MarketplaceGroup[] = CATEGORY_ORDER.map(
     (category) => ({
+      anchor: `integrations-${category}`,
       label: CATEGORY_LABELS[category],
       integrations: INTEGRATIONS.filter(
         (i) => i.category === category,
@@ -178,6 +179,7 @@ export default async function IntegrationsSettingsPage() {
 
   const importerGroups: MarketplaceGroup[] = [
     {
+      anchor: "integrations-import",
       label: t("groups.sources"),
       integrations: IMPORTERS.map<MarketplaceIntegration>((i) => ({
         id: i.id,
@@ -193,7 +195,7 @@ export default async function IntegrationsSettingsPage() {
   ];
 
   return (
-    <Card className="gap-10 p-6 sm:p-8">
+    <Card id="integrations" className="gap-10 p-6 sm:p-8">
       <OAuthFeedback />
 
       <div className="border-b border-hairline pb-5">

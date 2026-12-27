@@ -275,7 +275,7 @@ export function CompanyBrandingSection({
           </div>
 
           {/* Sidebar logo */}
-          <div className="space-y-3 border-t pt-6">
+          <div id="company-sidebar-logo" className="space-y-3 border-t pt-6">
             <div className="space-y-1">
               <Label>{t("sidebarLogo")}</Label>
               <p className="text-xs text-muted-foreground">

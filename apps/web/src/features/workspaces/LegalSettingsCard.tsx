@@ -273,7 +273,7 @@ export function LegalSettings({
       </div>
 
       {/* Entity Information */}
-      <Card className="gap-3 p-5">
+      <Card id="legal-entity" className="gap-3 p-5">
         <h2 className="m-0 text-sm font-semibold text-foreground">{t("legalEntity")}</h2>
         <p className="-mt-2 text-xs text-muted-foreground">
           {t("legalEntityDescription")}
@@ -354,7 +354,7 @@ export function LegalSettings({
       </Card>
 
       {/* Data Retention */}
-      <Card className="gap-3 p-5">
+      <Card id="data-retention" className="gap-3 p-5">
         <h2 className="m-0 text-sm font-semibold text-foreground">{t("dataRetention")}</h2>
         <p className="-mt-2 text-xs text-muted-foreground">
           {t("dataRetentionDescription")}
@@ -426,7 +426,7 @@ export function LegalSettings({
       </Card>
 
       {/* Consent */}
-      <Card className="gap-3 p-5">
+      <Card id="legal-consent" className="gap-3 p-5">
         <h2 className="m-0 text-sm font-semibold text-foreground">{t("consent")}</h2>
         <p className="-mt-2 text-xs text-muted-foreground">
           {t("consentDescription")}
@@ -448,7 +448,7 @@ export function LegalSettings({
       </Card>
 
       {/* Legal Pages Editor */}
-      <Card className="p-0 overflow-hidden">
+      <Card id="legal-pages" className="p-0 overflow-hidden">
         <div className="flex flex-col gap-3 border-b p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-sm font-semibold text-foreground">{t("legalPages")}</h2>

@@ -109,7 +109,7 @@ export function AiSettingsCard({
       {!status.encryptionReady ? <EncryptionWarning /> : null}
 
       {/* Provider config card */}
-      <Card className="gap-0 overflow-hidden p-0">
+      <Card id="ai-model-provider" className="gap-0 overflow-hidden p-0">
         <div className="p-6">
           <SectionHeader
             icon={BotIcon}
@@ -180,7 +180,7 @@ export function AiSettingsCard({
       </Card>
 
       {/* AI features: one card of rows, icon + one line each. */}
-      <Card className="gap-0 py-0">
+      <Card id="ai-features" className="gap-0 py-0">
         <div className="px-5 pt-5 pb-1">
           <h2 className="text-[15px] font-semibold tracking-[-0.01em] text-near-ink">
             {t("aiFeatures")}
@@ -206,7 +206,7 @@ export function AiSettingsCard({
       </Card>
 
       {/* Supported providers */}
-      <Card className="gap-4">
+      <Card id="ai-providers" className="gap-4">
         <div className="px-6">
           <h3 className="text-sm font-semibold tracking-tight">
             {t("worksWithProvider")}
@@ -348,7 +348,7 @@ function AutoScoreFeatureCard({
         title={t("autoScore")}
         description={t("autoScoreDescription")}
         control={
-          <Switch
+          <Switch id="ai-auto-score"
           checked={optimistic}
               onCheckedChange={toggle}
               disabled={disabled || pending}
@@ -397,7 +397,7 @@ function DuplicateCheckFeatureCard({
         title={t("duplicateDetection")}
         description={t("duplicateDetectionDescription")}
         control={
-          <Switch
+          <Switch id="ai-duplicates"
           checked={optimistic}
               onCheckedChange={toggle}
               disabled={disabled || pending}
@@ -448,7 +448,7 @@ function ResumeAnonymizationFeatureCard({
         title={t("resumeAnonymization")}
         description={t("resumeAnonymizationDescription")}
         control={
-          <Switch
+          <Switch id="ai-resume-anonymization"
           checked={optimistic}
               onCheckedChange={toggle}
               disabled={disabled || pending}

@@ -43,9 +43,14 @@ export default async function SettingsLayout({
         <SettingsSectionHeading />
         <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[232px_minmax(0,1fr)] xl:grid-cols-[264px_minmax(0,1fr)] xl:gap-8">
           <aside className="min-w-0 lg:sticky lg:top-[88px] lg:max-h-[calc(100dvh-112px)] lg:self-start">
-            <SettingsNav deniedHrefs={deniedHrefs} />
+            <SettingsNav
+              deniedHrefs={deniedHrefs}
+              permissions={permissions}
+              isOwner={context?.roleKey === "owner"}
+              isDemo={isDemoMode()}
+            />
           </aside>
-          <div className="min-w-0">{children}</div>
+          <div className="min-w-0" data-settings-content>{children}</div>
         </div>
       </div>
     </UnsavedChangesProvider>

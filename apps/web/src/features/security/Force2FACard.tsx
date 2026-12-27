@@ -46,7 +46,7 @@ export function Force2FACard({
   }
 
   return (
-    <Card className="gap-5 p-6">
+    <Card id="require-2fa" className="gap-5 p-6">
       <SectionHeader
         icon={ShieldUserIcon}
         title={t("title")}

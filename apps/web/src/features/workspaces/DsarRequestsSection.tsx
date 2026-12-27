@@ -23,7 +23,7 @@ export async function DsarRequestsSection({
   ).length;
 
   return (
-    <section aria-labelledby="dsar-requests-heading">
+    <section id="dsar-requests" aria-labelledby="dsar-requests-heading">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2

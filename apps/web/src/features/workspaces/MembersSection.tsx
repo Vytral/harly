@@ -155,7 +155,7 @@ export function MembersAndRoles({
             {t("tabMembers")}
           </TabsTrigger>
           {canManageRoles ? (
-            <TabsTrigger value="roles" count={roles.length}>
+            <TabsTrigger value="roles" count={roles.length} data-reveals="roles">
               <ShieldCheckIcon aria-hidden className="size-4" />
               {t("tabRoles")}
             </TabsTrigger>
@@ -193,7 +193,9 @@ export function MembersAndRoles({
 
       {canManageRoles ? (
         <TabsContent value="roles">
-          <RolesManager roles={roles} />
+          <div id="roles">
+            <RolesManager roles={roles} />
+          </div>
         </TabsContent>
       ) : null}
     </Tabs>
@@ -352,7 +354,7 @@ function MembersPanel({
             </SelectContent>
           </Select>
           {canInviteMembers || canManageInviteLinks ? (
-            <>
+            <div id="member-invite" className="flex flex-wrap items-center gap-2">
               {canManageInviteLinks ? (
                 <InviteLinkButton
                   inviteLink={inviteLink}
@@ -374,12 +376,12 @@ function MembersPanel({
                   }
                 />
               ) : null}
-            </>
+            </div>
           ) : null}
         </div>
       </div>
 
-      <Card className="gap-0 overflow-hidden py-0">
+      <Card id="members" className="gap-0 overflow-hidden py-0">
         {/* The count lives in the tab; the band only names the columns. */}
         <div className="flex items-center justify-between border-b border-hairline bg-card-inset px-5 py-2.5">
           <p className="text-caption font-medium text-soft-ink">{t("memberColumn")}</p>

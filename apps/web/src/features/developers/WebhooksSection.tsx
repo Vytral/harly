@@ -196,7 +196,7 @@ export function WebhooksSection({
   }
 
   return (
-    <Card className="gap-5 p-6">
+    <Card id="webhooks" className="gap-5 p-6">
       <SectionHeader
         icon={WebhookIcon}
         title={t("webhooksTitle")}

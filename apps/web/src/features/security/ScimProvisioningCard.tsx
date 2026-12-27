@@ -53,7 +53,7 @@ export function ScimProvisioningCard({ tokens, workspaceId, isOwner }: { tokens:
     });
   }
   return (
-    <Card className="gap-5 p-6">
+    <Card id="scim" className="gap-5 p-6">
       <SectionHeader icon={UserCogIcon} title={t("title")} description={t("description")} badge={<StatusPill tone={tokens.some((token) => !token.revokedAt) ? "success" : "neutral"}>{tokens.some((token) => !token.revokedAt) ? t("configured") : t("notConfigured")}</StatusPill>} />
       <div className="rounded-xl border border-border/70 bg-muted/20 p-4 text-sm text-muted-foreground">
         {t.rich("endpoint", { workspaceId, code: (chunks) => <code className="text-foreground">{chunks}</code> })}

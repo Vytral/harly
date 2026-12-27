@@ -94,7 +94,7 @@ export function EmailSettingsCard({
   return (
     <div className="space-y-5">
       {!status.encryptionReady ? <EncryptionWarning /> : null}
-      <Card className="gap-0 overflow-hidden p-0">
+      <Card id="email-delivery" className="gap-0 overflow-hidden p-0">
         <div className="p-6">
           <SectionHeader
             icon={MailIcon}

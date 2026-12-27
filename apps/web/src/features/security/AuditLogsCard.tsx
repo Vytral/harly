@@ -130,7 +130,7 @@ export function AuditLogsCard({
   const jsonExportHref = `/api/security/audit-logs/export?${jsonExportParams.toString()}`;
 
   return (
-    <Card className="gap-5 p-6">
+    <Card id="audit-log" className="gap-5 p-6">
       <SectionHeader
         icon={ScrollTextIcon}
         title={t("title")}

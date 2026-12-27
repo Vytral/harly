@@ -96,7 +96,7 @@ export function PortalAuthMethodsSection({
       <p className="mb-3 text-xs text-muted-foreground">
         {t("description")}
       </p>
-      <Card className="gap-0 p-0">
+      <Card id="portal-sign-in" className="gap-0 p-0">
         <SettingRows>
           {PORTAL_METHOD_KEYS.map((key) => {
             const missing = unmetRequirement(key, requirements);

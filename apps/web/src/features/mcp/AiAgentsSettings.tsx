@@ -268,7 +268,7 @@ export function AiAgentsSettings(props: {
 
   return (
     <div className="space-y-6">
-      <Card className="gap-5 p-6">
+      <Card id="ai-agents" className="gap-5 p-6">
         <SectionHeader
           icon={BotIcon}
           title={t("title")}
@@ -312,7 +312,7 @@ export function AiAgentsSettings(props: {
       </Card>
 
       {props.canUse ? (
-        <Card className="gap-4 p-6">
+        <Card id="ai-agents-apps" className="gap-4 p-6">
           <SectionHeader
             icon={PlugZapIcon}
             title={props.canManage ? t("connectedAppsTitle") : t("yourConnectedAppsTitle")}
@@ -341,7 +341,7 @@ export function AiAgentsSettings(props: {
       ) : null}
 
       {props.canManage ? (
-        <Card className="gap-0 overflow-hidden p-0">
+        <Card id="ai-agents-controls" className="gap-0 overflow-hidden p-0">
           <div className="px-6 pt-6 pb-2">
             <SectionHeader
               icon={SlidersHorizontalIcon}

@@ -137,10 +137,7 @@
       "updates": "Updates",
       "updatesHint": "Harly version, one-click and automatic updates.",
       "allSettings": "All Settings",
-      "searchSettings": "Search settings",
-      "searchPlaceholder": "Search setting",
       "settings": "Settings",
-      "noMatches": "No settings match “{query}”.",
       "hiring": "Hiring",
       "hiringHint": "Blind feedback, rejection reasons and candidate profile pictures."
     },
@@ -209,7 +206,8 @@
       "accountSettings": "Account settings",
       "navigateAction": "navigate",
       "select": "select",
-      "close": "close"
+      "close": "close",
+      "settings": "Settings"
     },
     "shortcuts": {
       "title": "Keyboard shortcuts",
@@ -859,15 +857,373 @@
         "hiring": {
           "defaultInterviewHours": {
             "title": "Default interview hours",
-            "keywords": "interview availability, working hours, scheduling, schedule"
+            "keywords": "interview availability, working hours, scheduling, schedule, office hours"
+          },
+          "selfIdentification": {
+            "title": "Voluntary self-identification",
+            "keywords": "EEO, diversity survey, gender, ethnicity, veteran, disability"
+          },
+          "notices": {
+            "title": "Notices on job posts",
+            "keywords": "legal notices, AI disclosure, job ad disclaimer, pay transparency, Canada"
+          },
+          "blindFeedback": {
+            "title": "Blind feedback",
+            "keywords": "hide other scorecards, bias, anonymous evaluations, independent reviews"
+          },
+          "rejectionReasons": {
+            "title": "Rejection reasons",
+            "keywords": "reject, decline, disqualify, why candidates are rejected, archive reason"
+          },
+          "reviewHold": {
+            "title": "Undo time for rejections in review sessions",
+            "keywords": "delay rejection email, grace period, cancel rejection, review queue"
+          },
+          "gravatar": {
+            "title": "Gravatar profile pictures",
+            "keywords": "avatar, candidate photo, profile image"
+          },
+          "resumePhoto": {
+            "title": "Use the photo in the resume",
+            "keywords": "CV picture, avatar from CV, candidate photo"
+          }
+        },
+        "portal": {
+          "enable": {
+            "title": "Candidate Portal",
+            "keywords": "turn on portal, candidate login, self service, application tracking for candidates"
+          },
+          "signIn": {
+            "title": "Candidate sign-in methods",
+            "keywords": "magic link, email code, password login, passkey for candidates, portal authentication"
+          },
+          "oauth": {
+            "title": "OAuth provider credentials",
+            "keywords": "Google sign-in, GitHub, LinkedIn, social login, client ID, client secret"
+          },
+          "showStatus": {
+            "title": "Show application status",
+            "keywords": "candidate sees stage, pipeline progress, portal visibility"
+          },
+          "showTeam": {
+            "title": "Show hiring team",
+            "keywords": "interviewers visible to candidates, recruiter names, who is hiring"
+          },
+          "messages": {
+            "title": "Questions to the team",
+            "keywords": "messages, chat, ask, contact, inbox, conversation"
+          },
+          "responseTime": {
+            "title": "Default response time",
+            "keywords": "days, reply, deadline, when they will hear, expectations"
           }
         },
         "email": {
           "candidateEmails": {
             "title": "Candidate emails",
             "keywords": "stage email, notify candidates, never send, sender name, hiring team, preview"
+          },
+          "delivery": {
+            "title": "Email delivery",
+            "keywords": "SMTP, Resend, sender address, from address, outgoing mail, API key, mail server"
+          },
+          "replies": {
+            "title": "Reply handling",
+            "keywords": "inbound email, reply domain, IMAP, shared mailbox, candidate replies, inbox"
+          },
+          "log": {
+            "title": "Delivery log",
+            "keywords": "sent emails, failed emails, bounces, retry, outbox, was the email sent"
+          },
+          "suppressions": {
+            "title": "Suppressed addresses",
+            "keywords": "bounced, blocked recipients, spam complaint, unsubscribe list"
+          }
+        },
+        "signature": {
+          "settings": {
+            "title": "Harly Signature",
+            "keywords": "e-signature, sign documents, offers, native signing, evidence timeline"
+          },
+          "otp": {
+            "title": "Require email OTP for remote signing",
+            "keywords": "one-time code, two step signing, verify signer"
+          },
+          "expiration": {
+            "title": "Link lifetime (days)",
+            "keywords": "signing link expiry, expiration, deadline to sign"
+          },
+          "reminders": {
+            "title": "Signature reminders",
+            "keywords": "follow up, remind signers, reminder frequency, maximum reminders, nudge"
+          }
+        },
+        "ai": {
+          "provider": {
+            "title": "AI provider and model",
+            "keywords": "OpenAI, Anthropic, Claude, Gemini, OpenRouter, Ollama, API key, LLM, artificial intelligence"
+          },
+          "features": {
+            "title": "AI features",
+            "keywords": "resume parsing, job description drafting, turn AI on or off"
+          },
+          "autoScore": {
+            "title": "Auto-score applications",
+            "keywords": "scoring, ranking candidates, match score, automatic evaluation"
+          },
+          "duplicates": {
+            "title": "Duplicate detection",
+            "keywords": "duplicate candidates, repeated applications, merge"
+          },
+          "anonymization": {
+            "title": "Resume anonymization",
+            "keywords": "blind screening, hide names, anonymize CV, identity masking"
+          },
+          "providers": {
+            "title": "Works with your provider",
+            "keywords": "supported providers, local model, self-hosted, compatible endpoint"
+          },
+          "assistant": {
+            "title": "Assistant",
+            "keywords": "assistant name, chatbot avatar, Harly AI, powered by"
+          }
+        },
+        "integrations": {
+          "catalog": {
+            "title": "All integrations",
+            "keywords": "apps, connections, connect tools, marketplace, plugins, add-ons"
+          },
+          "calendar": {
+            "title": "Calendar and video integrations",
+            "keywords": "calendars, meetings, video calls, interview booking"
+          },
+          "communication": {
+            "title": "Chat and mail integrations",
+            "keywords": "notifications, team alerts, messaging, channels"
+          },
+          "signing": {
+            "title": "E-signature integrations",
+            "keywords": "signing provider, offer letters, sign contracts"
+          },
+          "security": {
+            "title": "Spam protection integrations",
+            "keywords": "captcha, bots, application form protection"
+          },
+          "automation": {
+            "title": "Automation integrations",
+            "keywords": "Zapier, outgoing webhooks, connect workflows"
+          },
+          "import": {
+            "title": "Import from another system",
+            "keywords": "migration, Greenhouse, Lever, CSV, move data, switch ATS"
+          },
+          "cal": {
+            "title": "Cal.com",
+            "keywords": "self scheduling, booking link, interview calendar"
+          },
+          "google-calendar": {
+            "title": "Google Calendar",
+            "keywords": "sync calendar, availability, gcal"
+          },
+          "google-meet": {
+            "title": "Google Meet",
+            "keywords": "video link, video call, online interview"
+          },
+          "zoom": {
+            "title": "Zoom",
+            "keywords": "video link, video call, online interview"
+          },
+          "outlook-calendar": {
+            "title": "Outlook Calendar",
+            "keywords": "Microsoft 365, Office calendar, availability"
+          },
+          "microsoft-teams": {
+            "title": "Microsoft Teams",
+            "keywords": "video link, video call, Office meetings"
+          },
+          "jitsi": {
+            "title": "Jitsi Meet",
+            "keywords": "open source video, self-hosted video call, meeting link"
+          },
+          "slack": {
+            "title": "Slack",
+            "keywords": "team notifications, chat messages, channel alerts"
+          },
+          "outlook": {
+            "title": "Microsoft Outlook",
+            "keywords": "send candidate email, Office mail, inbox sync"
+          },
+          "discord": {
+            "title": "Discord",
+            "keywords": "team notifications, chat webhook, channel alerts"
+          },
+          "telegram": {
+            "title": "Telegram",
+            "keywords": "team notifications, bot, chat alerts"
+          },
+          "harly-sign": {
+            "title": "Harly Sign",
+            "keywords": "built-in e-signature, native signing, sign offers"
+          },
+          "docuseal": {
+            "title": "DocuSeal",
+            "keywords": "external e-signature, signing provider, contracts"
+          },
+          "turnstile": {
+            "title": "Cloudflare Turnstile",
+            "keywords": "captcha, bot protection, spam"
+          },
+          "recaptcha": {
+            "title": "Google reCAPTCHA",
+            "keywords": "captcha, bot protection, spam"
+          },
+          "hcaptcha": {
+            "title": "hCaptcha",
+            "keywords": "captcha, bot protection, spam"
+          }
+        },
+        "agents": {
+          "connect": {
+            "title": "Connect an AI agent",
+            "keywords": "MCP server, Claude, ChatGPT, Cursor, server URL, connect assistant"
+          },
+          "apps": {
+            "title": "Connected AI apps",
+            "keywords": "revoke access, authorized clients, disconnect agent"
+          },
+          "controls": {
+            "title": "Workspace controls",
+            "keywords": "turn off MCP, allow connections, dynamic client registration, DCR"
+          }
+        },
+        "developers": {
+          "apiKeys": {
+            "title": "API keys",
+            "keywords": "token, REST API, secret key, publishable key, integration credentials"
+          },
+          "webhooks": {
+            "title": "Webhooks",
+            "keywords": "events, HTTP callback, endpoint, signing secret, deliveries"
+          },
+          "embed": {
+            "title": "Embed widget",
+            "keywords": "careers widget, iframe, show jobs on your website, snippet"
+          },
+          "secrets": {
+            "title": "Automation secrets",
+            "keywords": "credentials for automations, stored tokens, HTTP request secret"
+          }
+        },
+        "security": {
+          "force2fa": {
+            "title": "Enforce 2FA for all members",
+            "keywords": "two-factor authentication, MFA, TOTP, authenticator app, require 2FA"
+          },
+          "access": {
+            "title": "Enterprise access controls",
+            "keywords": "passkey requirement, suspicious sessions, login protection, session security"
+          },
+          "sso": {
+            "title": "Single Sign-On",
+            "keywords": "SSO, SAML, OIDC, Okta, Entra ID, Azure AD, Google Workspace"
+          },
+          "loginMethods": {
+            "title": "Team sign-in methods",
+            "keywords": "password login, passkey, social login, staff authentication"
+          },
+          "scim": {
+            "title": "SCIM provisioning",
+            "keywords": "user provisioning, directory sync, deprovisioning, identity provider"
+          },
+          "auditLog": {
+            "title": "Audit log",
+            "keywords": "activity history, who did what, events, export logs"
+          }
+        },
+        "legal": {
+          "entity": {
+            "title": "Legal Entity",
+            "keywords": "company address, DPO, data protection officer, legal name, jurisdiction"
+          },
+          "retention": {
+            "title": "Data Retention",
+            "keywords": "GDPR, delete old candidates, anonymize, how long data is kept"
+          },
+          "consent": {
+            "title": "Consent text",
+            "keywords": "application checkbox, GDPR consent, privacy acceptance"
+          },
+          "pages": {
+            "title": "Legal Pages",
+            "keywords": "privacy policy, terms of service, cookie policy, legal templates"
+          },
+          "dsar": {
+            "title": "Data requests",
+            "keywords": "DSAR, export my data, erasure request, right to be forgotten"
+          }
+        },
+        "updates": {
+          "version": {
+            "title": "Harly version",
+            "keywords": "upgrade, new release, changelog, update now"
+          },
+          "rollback": {
+            "title": "Going back to 0.6",
+            "keywords": "rollback, downgrade, previous version, revert update"
+          },
+          "auto": {
+            "title": "Install updates automatically outside working hours",
+            "keywords": "auto update, maintenance window, scheduled upgrades"
+          }
+        },
+        "company": {
+          "identity": {
+            "title": "Company name and logo",
+            "keywords": "company name, workspace name, organization, upload logo, rename, avatar"
+          },
+          "timezone": {
+            "title": "Reporting time zone",
+            "keywords": "timezone, time zone, clock, reporting dates, hours, UTC"
+          },
+          "sidebarLogo": {
+            "title": "Sidebar logo",
+            "keywords": "navigation logo, header logo, dark mode logo, wide logo, icon"
+          },
+          "brand": {
+            "title": "Brand & links",
+            "keywords": "brand colour, primary color, website, tagline, cover banner, careers page look"
+          },
+          "harlyBranding": {
+            "title": "Remove Harly branding",
+            "keywords": "powered by Harly, white label, hide Harly logo, watermark"
+          }
+        },
+        "members": {
+          "list": {
+            "title": "Members",
+            "keywords": "team, users, teammates, staff, remove user, change role, reset password, sender address"
+          },
+          "invite": {
+            "title": "Invite teammates",
+            "keywords": "add user, new member, create account, invitation email, onboard colleague"
+          },
+          "inviteLink": {
+            "title": "Invite link",
+            "keywords": "share link, join link, self signup"
+          },
+          "roles": {
+            "title": "Roles",
+            "keywords": "permissions, access control, custom role, admin, recruiter, hiring manager, scope"
           }
         }
+      },
+      "ui": {
+        "label": "Search settings",
+        "placeholder": "Search settings",
+        "results": "Settings results",
+        "count": "{count, plural, one {# setting found} other {# settings found}}",
+        "noMatches": "No settings match “{query}”. Try another word.",
+        "current": "Settings: {section}"
       }
     }
   },

@@ -74,7 +74,7 @@ export function DeliveryLog({ initial }: { initial: DeliveryLogPage }) {
   }
 
   return (
-    <Card className="flex flex-col gap-4 p-5">
+    <Card id="email-log" className="flex flex-col gap-4 p-5">
       <div className="flex flex-col gap-1">
         <h2 className="text-base font-medium">{t("title")}</h2>
         <p className="text-sm text-muted-foreground">
