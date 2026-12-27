@@ -2656,6 +2656,29 @@
       "noDescription": "Aucune description pour l’instant.",
       "applicationHint": "Les questions auxquelles les candidats répondent en postulant, et les champs obligatoires.",
       "advancedHint": "Mots-clés, photos du bureau et autres paramètres de la page du poste."
+    },
+    "duplicateDialog": {
+      "title": "Dupliquer « {title} »",
+      "description": "Vous obtenez un nouveau brouillon. Le poste d’origine ne change pas.",
+      "copiedTitle": "Copié",
+      "notCopiedTitle": "Non copié",
+      "copied": {
+        "posting": "Texte de l’annonce et réglages du poste, y compris la règle d’e-mails d’étape",
+        "stages": "Étapes du pipeline avec leurs délais, règles d’e-mail, avis à l’équipe et type d’entretien",
+        "form": "Formulaire de candidature et questions",
+        "documents": "Documents demandés",
+        "kits": "Guides d’entretien",
+        "criteria": "Critères d’évaluation, en brouillon non publié. Les critères privés restent privés."
+      },
+      "notCopied": {
+        "people": "Les personnes : candidats, candidatures et équipe de recrutement. Vous en devenez le recruteur.",
+        "links": "Adresse publique, liens de réservation et tout ce qui a déjà été envoyé",
+        "history": "L’historique : entretiens, scores, offres, tâches et validations",
+        "publication": "Publication et date de clôture",
+        "automations": "Les automatisations configurées pour le poste d’origine"
+      },
+      "cancel": "Annuler",
+      "confirm": "Dupliquer le poste"
     }
   },
   "emailPreference": {
@@ -3025,6 +3048,21 @@
       "notifyCandidate": "Informer le candidat des modifications",
       "notifyCandidateHint": "Seuls un nouvel horaire, format, lieu ou lien de réunion sont envoyés. Les autres modifications restent internes.",
       "stale": "Une autre personne a modifié cet entretien pendant que vous l’éditiez : rien n’a été enregistré. Le formulaire affiche les informations actuelles ; refaites votre modification."
+    },
+    "duplicates": {
+      "tab": "Doublons",
+      "title": "Doublons possibles",
+      "description": "Fiches qui partagent un e-mail, un téléphone, un lien de profil ou un nom complet.",
+      "count": "{count, plural, one {# paire à examiner} other {# paires à examiner}}",
+      "countMore": "Les {count} paires les plus probables. D’autres apparaissent à mesure que vous traitez celles-ci.",
+      "notSame": "Pas la même personne",
+      "notSameFor": "Pas la même personne : {first} et {second}",
+      "review": "Examiner la fusion",
+      "reviewFor": "Examiner la fusion de {first} et {second}",
+      "dismissed": "Cette paire ne sera plus proposée.",
+      "emptyTitle": "Aucun doublon à examiner",
+      "emptyDescription": "Les nouvelles paires apparaissent ici lorsque deux fiches partagent des données d’identité.",
+      "added": "Ajouté le {date}"
     }
   },
   "candidateEmailPreference": {
@@ -6466,6 +6504,30 @@
           "experienceYears": "Années d’expérience",
           "educationEntries": "Formation",
           "experienceEntries": "Expérience professionnelle"
+        },
+        "blockers": {
+          "sameCandidate": "Choisissez deux candidats différents.",
+          "anonymized": "Un candidat dont les données ont été anonymisées ne peut pas être fusionné.",
+          "openPrivacyRequest": "L’un d’eux a une demande de confidentialité ou une suppression en cours. Terminez-la avant de fusionner.",
+          "sameJob": "Les deux ont une candidature en cours pour {job}. Refusez-en ou retirez-en une d’abord.",
+          "outOfScope": "L’un d’eux a des candidatures sur des postes auxquels vous n’avez pas accès : vous ne pouvez pas les fusionner.",
+          "legalHold": "Des documents de l’un d’eux sont sous conservation légale. Levez-la avant de fusionner.",
+          "bulkRunning": "Une action en arrière-plan traite encore l’un d’eux. Attendez qu’elle se termine ou arrêtez-la.",
+          "rejectionPending": "Un e-mail de refus destiné à l’un d’eux n’est pas encore parti. Fusionnez après son envoi.",
+          "alreadyMerged": "Ces fiches ont déjà été fusionnées. Rechargez la page."
+        },
+        "stays": "Conservé",
+        "goes": "Fusionné dedans",
+        "noApplications": "Aucune candidature",
+        "lostTitle": "Ce qui est perdu",
+        "losses": {
+          "profile": "La fiche distincte de {name} ({email}) et les informations non conservées ci-dessous",
+          "sessions": "{count, plural, one {# session du portail est fermée} other {# sessions du portail sont fermées}}",
+          "password": "Son mot de passe du portail : celui de la fiche conservée reste",
+          "links": "{count, plural, one {# lien envoyé par e-mail ne fonctionne plus} other {# liens envoyés par e-mail ne fonctionnent plus}}",
+          "invitations": "{count, plural, one {# invitation de réservation ouverte est retirée. Envoyez-en une nouvelle.} other {# invitations de réservation ouvertes sont retirées. Envoyez-en de nouvelles.}}",
+          "tags": "{count, plural, one {# étiquette en double} other {# étiquettes en double}}",
+          "poolEntry": "Son entrée dans le vivier : l’autre est conservée"
         }
       },
       "availabilityCard": {
@@ -9134,12 +9196,9 @@
         },
         "couldNotRemove": "Impossible de retirer du vivier.",
         "removed": "Retiré du vivier.",
-        "couldNotRemoveCandidates": "Impossible de retirer les candidats.",
-        "bulkRemoved": "{count, plural, one {# candidat retiré} other {# candidats retirés}} du vivier.",
         "emptyTitle": "Aucun candidat dans le vivier",
         "emptyDescription": "Ajoutez des candidats au vivier depuis leur profil ou la liste des candidats pour les garder disponibles pour de futurs postes.",
         "notScored": "Non noté",
-        "addedOn": "Ajouté le {date}",
         "actionsFor": "Actions pour {name}",
         "viewProfile": "Voir le profil",
         "assignToJob": "Affecter à un poste",
@@ -9150,8 +9209,6 @@
         "noMatchTitle": "Aucun candidat ne correspond à ces filtres",
         "noMatchDescription": "Essayez un autre nom, un autre e-mail, une autre compétence ou une autre source.",
         "clearFilters": "Effacer les filtres",
-        "selectAll": "Sélectionner tous les candidats",
-        "selectCandidate": "Sélectionner {name}",
         "headers": {
           "candidate": "Candidat",
           "skills": "Compétences",
@@ -9161,15 +9218,20 @@
           "actions": "Actions"
         },
         "remove": "Retirer",
-        "nounSingular": "candidat",
-        "nounPlural": "candidats",
         "bulkCandidates": "{count, plural, one {# candidat} other {# candidats}}",
-        "browseCandidates": "Parcourir les candidats",
         "tagFilter": "Étiquette",
         "skillFilter": "Compétence",
         "loadMore": "Charger plus",
         "loading": "Chargement…",
-        "couldNotLoad": "Impossible de charger d’autres candidats."
+        "couldNotLoad": "Impossible de charger d’autres candidats.",
+        "tableLabel": "Vivier de talents",
+        "consentEnded": "Consentement terminé",
+        "consentFilter": "Consentement",
+        "consents": {
+          "live": "En cours",
+          "ended": "Expiré ou retiré",
+          "none": "Jamais demandé"
+        }
       }
     },
     "portal": {
@@ -13894,7 +13956,8 @@
         "owner": "Attribuer",
         "tag": "Ajouter une étiquette",
         "pool": "Ajouter au vivier",
-        "email": "Écrire"
+        "email": "Écrire",
+        "poolRemove": "Retirer du vivier"
       },
       "dialog": {
         "chooseHint": "Rien ne change avant votre vérification.",
@@ -13939,7 +14002,8 @@
           "owner": "Attribuer un responsable",
           "tag": "Ajouter une étiquette",
           "pool": "Ajouter au vivier",
-          "email": "Écrire aux candidats"
+          "email": "Écrire aux candidats",
+          "poolRemove": "Retirer du vivier"
         },
         "confirm": {
           "move": "Déplacer {count, plural, one {# candidature} other {# candidatures}}",
@@ -13947,7 +14011,8 @@
           "owner": "Attribuer {count, plural, one {# candidature} other {# candidatures}}",
           "tag": "Étiqueter {count, plural, one {# personne} other {# personnes}}",
           "pool": "Ajouter {count, plural, one {# personne} other {# personnes}}",
-          "email": "Écrire à {count, plural, one {# personne} other {# personnes}}"
+          "email": "Écrire à {count, plural, one {# personne} other {# personnes}}",
+          "poolRemove": "Retirer {count, plural, one {# personne} other {# personnes}}"
         },
         "moveNeedsOneJob": "Ces personnes ne relèvent pas toutes du même poste. Filtrez la liste par poste, ou déplacez-les depuis le pipeline de ce poste."
       },
@@ -13988,7 +14053,9 @@
         "invalidStage": "cette étape n’est plus disponible",
         "emailRule": "les e-mails d’étape sont désactivés",
         "conflict": "modifié au même moment par quelqu’un d’autre",
-        "error": "n’a pas pu aboutir"
+        "error": "n’a pas pu aboutir",
+        "notInPool": "absent du vivier",
+        "consentEnded": "consentement au contact expiré ou retiré"
       },
       "runs": {
         "region": "Actions en arrière-plan",
@@ -13999,7 +14066,8 @@
           "tag": "Ajout d’une étiquette",
           "pool": "Ajout au vivier",
           "email": "Envoi aux candidats",
-          "undo": "Annulation"
+          "undo": "Annulation",
+          "poolRemove": "Retrait du vivier"
         },
         "finished": "{done, number} faits, {skipped, number} écartés, {failed, number} en échec",
         "stopped": "Arrêtée. {done, number} faits, {skipped, number} écartés, {failed, number} en échec",

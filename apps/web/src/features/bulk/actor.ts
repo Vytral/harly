@@ -17,6 +17,7 @@ const PERMISSION: Record<BulkOperationAction, Permission> = {
   owner: "candidates:edit",
   tag: "candidates:edit",
   pool: "candidates:edit",
+  poolRemove: "candidates:edit",
   email: "collab:write",
   undo: "candidates:edit",
 };

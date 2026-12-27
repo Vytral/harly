@@ -33,7 +33,7 @@ import { createApplicationForApi } from "@/features/applications/service";
 import { generateJobMatchesAction } from "@/features/matching/actions";
 import { bulkMoveApplications, moveApplicationStage, updateApplicationStatus } from "@/features/pipeline/actions";
 import { addToPoolAction, removeFromPoolAction } from "@/features/pool/actions";
-import { getPoolStats, listPoolCandidates } from "@/features/pool/data";
+import { countPoolCandidates, getPoolStats, listPoolCandidates } from "@/features/pool/data";
 import { ACTIVE_POOL_ENTRY_CONFLICT_MESSAGE } from "@/features/pool/errors";
 import { listRejectionReasons, listRejectionTemplates } from "@/features/rejection-reasons/data";
 import { getReviewQueue } from "@/features/review/queue";
@@ -777,28 +777,27 @@ const poolList = defineMcpTool({
     offset: offsetField,
   }),
   async run(input, ctx) {
-    const [entries, stats] = await Promise.all([
-      guard(() =>
-        listPoolCandidates({
-          search: input.search,
-          source: input.source,
-          tags: input.tags,
-          skills: input.skills,
-          minExperience: input.minExperienceYears,
-          maxExperience: input.maxExperienceYears,
-        }),
-      ),
+    const filters = {
+      search: input.search,
+      source: input.source,
+      tags: input.tags,
+      skills: input.skills,
+      minExperience: input.minExperienceYears,
+      maxExperience: input.maxExperienceYears,
+    };
+    const limit = clampLimit(input.limit);
+    const [page, matching, stats] = await Promise.all([
+      guard(() => listPoolCandidates(filters, { limit, offset: input.offset })),
+      guard(() => countPoolCandidates(filters)),
       guard(() => getPoolStats()),
     ]);
-    const limit = clampLimit(input.limit);
-    const page = entries.slice(input.offset, input.offset + limit);
     return {
       poolTotal: stats.total,
       bySource: stats.bySource,
-      matching: entries.length,
+      matching,
       limit,
       offset: input.offset,
-      nextOffset: input.offset + limit < entries.length ? input.offset + limit : null,
+      nextOffset: input.offset + limit < matching ? input.offset + limit : null,
       url: talentPoolUrl(ctx.appOrigin),
       entries: page.map((entry) => ({
         candidateId: entry.candidateId,

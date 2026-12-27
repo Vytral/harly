@@ -2656,6 +2656,29 @@
       "noDescription": "No description yet.",
       "applicationHint": "The questions candidates answer when they apply, and which fields are required.",
       "advancedHint": "Keywords, office photos and other settings for the job page."
+    },
+    "duplicateDialog": {
+      "title": "Duplicate “{title}”",
+      "description": "You get a new draft. The original job stays as it is.",
+      "copiedTitle": "Copied",
+      "notCopiedTitle": "Not copied",
+      "copied": {
+        "posting": "Posting text and job settings, including its stage email rule",
+        "stages": "Pipeline stages with their time limits, email rules, team notices and interview type",
+        "form": "Application form and questions",
+        "documents": "Document requirements",
+        "kits": "Interview kits",
+        "criteria": "Evaluation criteria, as an unpublished draft. Private criteria stay private."
+      },
+      "notCopied": {
+        "people": "People: candidates, applications and the hiring team. You become its recruiter.",
+        "links": "Public address, booking links and anything already sent",
+        "history": "History: interviews, scores, offers, tasks and approvals",
+        "publication": "Publication and closing date",
+        "automations": "Automations set up for the original job"
+      },
+      "cancel": "Cancel",
+      "confirm": "Duplicate job"
     }
   },
   "emailPreference": {
@@ -3025,6 +3048,21 @@
       "notifyCandidate": "Tell the candidate about changes",
       "notifyCandidateHint": "Only a new time, format, place or meeting link is sent. Other edits stay internal.",
       "stale": "Someone else changed this interview while you were editing, so nothing was saved. The form now shows the current details; make your change again."
+    },
+    "duplicates": {
+      "tab": "Duplicates",
+      "title": "Possible duplicates",
+      "description": "Profiles that share an email, phone, profile link or full name.",
+      "count": "{count, plural, one {# pair to review} other {# pairs to review}}",
+      "countMore": "The {count} strongest pairs. More appear as you resolve these.",
+      "notSame": "Not the same person",
+      "notSameFor": "Not the same person: {first} and {second}",
+      "review": "Review merge",
+      "reviewFor": "Review merge of {first} and {second}",
+      "dismissed": "This pair will not be suggested again.",
+      "emptyTitle": "No duplicates to review",
+      "emptyDescription": "New pairs show up here when two profiles share an identity.",
+      "added": "Added {date}"
     }
   },
   "candidateEmailPreference": {
@@ -6466,6 +6504,30 @@
           "experienceYears": "Years of experience",
           "educationEntries": "Education",
           "experienceEntries": "Work experience"
+        },
+        "blockers": {
+          "sameCandidate": "Choose two different candidates.",
+          "anonymized": "A candidate whose data was anonymized cannot be merged.",
+          "openPrivacyRequest": "One of them has an open privacy request or deletion. Finish it before merging.",
+          "sameJob": "Both have an application in progress for {job}. Reject or withdraw one first.",
+          "outOfScope": "One of them has applications on jobs you cannot access, so you cannot merge them.",
+          "legalHold": "Documents of one of them are under a legal hold. Release it before merging.",
+          "bulkRunning": "A background action is still working on one of them. Wait for it to finish, or stop it.",
+          "rejectionPending": "A rejection email for one of them has not been sent yet. Merge after it is sent.",
+          "alreadyMerged": "These records were already merged. Reload the page."
+        },
+        "stays": "Stays",
+        "goes": "Merged into it",
+        "noApplications": "No applications",
+        "lostTitle": "What is lost",
+        "losses": {
+          "profile": "The separate record of {name} ({email}) and the details you do not keep below",
+          "sessions": "{count, plural, one {# portal session is signed out} other {# portal sessions are signed out}}",
+          "password": "Its portal password: the one of the record that stays is kept",
+          "links": "{count, plural, one {# emailed link stops working} other {# emailed links stop working}}",
+          "invitations": "{count, plural, one {# open booking invitation is withdrawn. Send a new one.} other {# open booking invitations are withdrawn. Send new ones.}}",
+          "tags": "{count, plural, one {# repeated tag} other {# repeated tags}}",
+          "poolEntry": "Its talent pool entry: the other one stays"
         }
       },
       "availabilityCard": {
@@ -9265,12 +9327,9 @@
         },
         "couldNotRemove": "Could not remove from pool.",
         "removed": "Removed from pool.",
-        "couldNotRemoveCandidates": "Could not remove candidates.",
-        "bulkRemoved": "Removed {count, plural, one {# candidate} other {# candidates}} from pool.",
         "emptyTitle": "No candidates in pool",
         "emptyDescription": "Add candidates to the pool from their profile or the candidates list to keep them available for future jobs.",
         "notScored": "Not scored",
-        "addedOn": "Added {date}",
         "actionsFor": "Actions for {name}",
         "viewProfile": "View profile",
         "assignToJob": "Assign to Job",
@@ -9281,8 +9340,6 @@
         "noMatchTitle": "No candidates match these filters",
         "noMatchDescription": "Try a different name, email, skill, or source.",
         "clearFilters": "Clear filters",
-        "selectAll": "Select all candidates",
-        "selectCandidate": "Select {name}",
         "headers": {
           "candidate": "Candidate",
           "skills": "Skills",
@@ -9292,15 +9349,20 @@
           "actions": "Actions"
         },
         "remove": "Remove",
-        "nounSingular": "candidate",
-        "nounPlural": "candidates",
         "bulkCandidates": "{count, plural, one {# candidate} other {# candidates}}",
-        "browseCandidates": "Browse candidates",
         "tagFilter": "Tag",
         "skillFilter": "Skill",
         "loadMore": "Load more",
         "loading": "Loading…",
-        "couldNotLoad": "Couldn't load more candidates."
+        "couldNotLoad": "Couldn't load more candidates.",
+        "tableLabel": "Talent pool",
+        "consentEnded": "Consent ended",
+        "consentFilter": "Consent",
+        "consents": {
+          "live": "Current",
+          "ended": "Expired or withdrawn",
+          "none": "Never asked"
+        }
       }
     },
     "portal": {
@@ -13894,7 +13956,8 @@
         "owner": "Set owner",
         "tag": "Add tag",
         "pool": "Add to talent pool",
-        "email": "Email"
+        "email": "Email",
+        "poolRemove": "Remove from talent pool"
       },
       "dialog": {
         "chooseHint": "Nothing changes until you have reviewed it.",
@@ -13939,7 +14002,8 @@
           "owner": "Set owner",
           "tag": "Add a tag",
           "pool": "Add to talent pool",
-          "email": "Email candidates"
+          "email": "Email candidates",
+          "poolRemove": "Remove from talent pool"
         },
         "confirm": {
           "move": "Move {count, plural, one {# application} other {# applications}}",
@@ -13947,7 +14011,8 @@
           "owner": "Set owner on {count, plural, one {# application} other {# applications}}",
           "tag": "Tag {count, plural, one {# person} other {# people}}",
           "pool": "Add {count, plural, one {# person} other {# people}}",
-          "email": "Email {count, plural, one {# person} other {# people}}"
+          "email": "Email {count, plural, one {# person} other {# people}}",
+          "poolRemove": "Remove {count, plural, one {# person} other {# people}}"
         },
         "moveNeedsOneJob": "These people are not all in one job. Filter the list by job, or move them from that job's pipeline."
       },
@@ -13988,7 +14053,9 @@
         "invalidStage": "that stage is no longer available",
         "emailRule": "stage emails are turned off",
         "conflict": "changed at the same moment by someone else",
-        "error": "could not be completed"
+        "error": "could not be completed",
+        "notInPool": "not in the talent pool",
+        "consentEnded": "consent to be contacted expired or withdrawn"
       },
       "runs": {
         "region": "Background actions",
@@ -13999,7 +14066,8 @@
           "tag": "Adding a tag",
           "pool": "Adding to talent pool",
           "email": "Emailing candidates",
-          "undo": "Undoing"
+          "undo": "Undoing",
+          "poolRemove": "Removing from talent pool"
         },
         "finished": "{done, number} done, {skipped, number} left out, {failed, number} failed",
         "stopped": "Stopped. {done, number} done, {skipped, number} left out, {failed, number} failed",

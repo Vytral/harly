@@ -17,13 +17,14 @@ type TalentPoolPageProps = {
 export default async function TalentPoolPage({ searchParams }: TalentPoolPageProps) {
   await requirePagePermission("candidates:view");
   const params = await searchParams;
-  const [page, facets, openJobs, savedViews, canShare] = await Promise.all([
+  const [page, facets, openJobs, savedViews, canEdit, canEmail] = await Promise.all([
     listPoolPage(parsePoolFilter(params)),
     getPoolFacets(),
     // Assigning to a job needs the job list; without jobs:view the picker is empty.
     (await can("jobs:view")) ? listOpenJobs() : Promise.resolve([]),
     listMySavedViews("pool"),
     can("candidates:edit"),
+    can("collab:write"),
   ]);
 
   return (
@@ -33,7 +34,9 @@ export default async function TalentPoolPage({ searchParams }: TalentPoolPagePro
         facets={facets}
         openJobs={openJobs}
         savedViews={savedViews}
-        canShare={canShare}
+        canShare={canEdit}
+        canEdit={canEdit}
+        canEmail={canEmail}
       />
     </div>
   );

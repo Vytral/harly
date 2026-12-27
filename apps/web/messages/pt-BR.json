@@ -2656,6 +2656,29 @@
       "noDescription": "Ainda não há descrição.",
       "applicationHint": "As perguntas que os candidatos respondem ao se candidatar e quais campos são obrigatórios.",
       "advancedHint": "Palavras-chave, fotos do escritório e outras configurações da página da vaga."
+    },
+    "duplicateDialog": {
+      "title": "Duplicar “{title}”",
+      "description": "Você recebe um novo rascunho. A vaga original não muda.",
+      "copiedTitle": "É copiado",
+      "notCopiedTitle": "Não é copiado",
+      "copied": {
+        "posting": "Texto do anúncio e configurações da vaga, incluindo a regra de e-mails por etapa",
+        "stages": "Etapas do funil com prazos, regras de e-mail, avisos à equipe e tipo de entrevista",
+        "form": "Formulário de candidatura e perguntas",
+        "documents": "Documentos exigidos",
+        "kits": "Roteiros de entrevista",
+        "criteria": "Critérios de avaliação, como rascunho não publicado. Os critérios privados continuam privados."
+      },
+      "notCopied": {
+        "people": "Pessoas: candidatos, candidaturas e a equipe de contratação. Você passa a ser o recrutador.",
+        "links": "Endereço público, links de agendamento e tudo o que já foi enviado",
+        "history": "Histórico: entrevistas, pontuações, propostas, tarefas e aprovações",
+        "publication": "Publicação e data de encerramento",
+        "automations": "Automações configuradas para a vaga original"
+      },
+      "cancel": "Cancelar",
+      "confirm": "Duplicar vaga"
     }
   },
   "emailPreference": {
@@ -3025,6 +3048,21 @@
       "notifyCandidate": "Avisar o candidato sobre as alterações",
       "notifyCandidateHint": "Somente um novo horário, formato, local ou link da reunião é enviado. As outras edições ficam internas.",
       "stale": "Outra pessoa alterou esta entrevista enquanto você editava, por isso nada foi salvo. O formulário mostra os dados atuais; faça sua alteração novamente."
+    },
+    "duplicates": {
+      "tab": "Duplicados",
+      "title": "Possíveis duplicados",
+      "description": "Perfis com o mesmo e-mail, telefone, link de perfil ou nome completo.",
+      "count": "{count, plural, one {# par para revisar} other {# pares para revisar}}",
+      "countMore": "Os {count} pares mais prováveis. Outros aparecem conforme você resolve estes.",
+      "notSame": "Não é a mesma pessoa",
+      "notSameFor": "Não é a mesma pessoa: {first} e {second}",
+      "review": "Revisar mesclagem",
+      "reviewFor": "Revisar a mesclagem de {first} e {second}",
+      "dismissed": "Este par não será sugerido novamente.",
+      "emptyTitle": "Nenhum duplicado para revisar",
+      "emptyDescription": "Novos pares aparecem aqui quando dois perfis têm dados de identidade em comum.",
+      "added": "Adicionado em {date}"
     }
   },
   "candidateEmailPreference": {
@@ -6466,6 +6504,30 @@
           "experienceYears": "Anos de experiência",
           "educationEntries": "Formação",
           "experienceEntries": "Experiência profissional"
+        },
+        "blockers": {
+          "sameCandidate": "Escolha dois candidatos diferentes.",
+          "anonymized": "Não é possível mesclar um candidato cujos dados foram anonimizados.",
+          "openPrivacyRequest": "Um deles tem uma solicitação de privacidade ou exclusão em andamento. Conclua antes de mesclar.",
+          "sameJob": "Os dois têm uma candidatura em andamento para {job}. Primeiro rejeite ou retire uma delas.",
+          "outOfScope": "Um deles tem candidaturas em vagas a que você não tem acesso, então não é possível mesclá-los.",
+          "legalHold": "Há documentos de um deles sob retenção legal. Libere antes de mesclar.",
+          "bulkRunning": "Uma ação em segundo plano ainda está processando um deles. Espere terminar ou interrompa-a.",
+          "rejectionPending": "Um e-mail de rejeição para um deles ainda não foi enviado. Mescle depois do envio.",
+          "alreadyMerged": "Esses perfis já foram mesclados. Recarregue a página."
+        },
+        "stays": "Permanece",
+        "goes": "É mesclado nele",
+        "noApplications": "Sem candidaturas",
+        "lostTitle": "O que se perde",
+        "losses": {
+          "profile": "O perfil separado de {name} ({email}) e os dados que você não mantiver abaixo",
+          "sessions": "{count, plural, one {# sessão do portal é encerrada} other {# sessões do portal são encerradas}}",
+          "password": "A senha do portal: vale a do perfil que permanece",
+          "links": "{count, plural, one {# link enviado por e-mail deixa de funcionar} other {# links enviados por e-mail deixam de funcionar}}",
+          "invitations": "{count, plural, one {# convite de agendamento aberto é retirado. Envie um novo.} other {# convites de agendamento abertos são retirados. Envie novos.}}",
+          "tags": "{count, plural, one {# tag repetida} other {# tags repetidas}}",
+          "poolEntry": "A entrada no banco de talentos: a outra permanece"
         }
       },
       "availabilityCard": {
@@ -9134,12 +9196,9 @@
         },
         "couldNotRemove": "Não foi possível remover do banco de talentos.",
         "removed": "Removido do banco de talentos.",
-        "couldNotRemoveCandidates": "Não foi possível remover os candidatos.",
-        "bulkRemoved": "{count, plural, one {# candidato removido do banco de talentos.} other {# candidatos removidos do banco de talentos.}}",
         "emptyTitle": "Nenhum candidato no banco de talentos",
         "emptyDescription": "Adicione candidatos ao banco pelo perfil deles ou pela lista de candidatos para mantê-los disponíveis para vagas futuras.",
         "notScored": "Não avaliado",
-        "addedOn": "Adicionado em {date}",
         "actionsFor": "Ações para {name}",
         "viewProfile": "Ver perfil",
         "assignToJob": "Atribuir à vaga",
@@ -9150,8 +9209,6 @@
         "noMatchTitle": "Nenhum candidato corresponde a estes filtros",
         "noMatchDescription": "Tente outro nome, e-mail, habilidade ou origem.",
         "clearFilters": "Limpar filtros",
-        "selectAll": "Selecionar todos os candidatos",
-        "selectCandidate": "Selecionar {name}",
         "headers": {
           "candidate": "Candidato",
           "skills": "Habilidades",
@@ -9161,15 +9218,20 @@
           "actions": "Ações"
         },
         "remove": "Remover",
-        "nounSingular": "candidato",
-        "nounPlural": "candidatos",
         "bulkCandidates": "{count, plural, one {# candidato} other {# candidatos}}",
-        "browseCandidates": "Explorar candidatos",
         "tagFilter": "Etiqueta",
         "skillFilter": "Habilidade",
         "loadMore": "Carregar mais",
         "loading": "Carregando…",
-        "couldNotLoad": "Não foi possível carregar mais candidatos."
+        "couldNotLoad": "Não foi possível carregar mais candidatos.",
+        "tableLabel": "Banco de talentos",
+        "consentEnded": "Consentimento encerrado",
+        "consentFilter": "Consentimento",
+        "consents": {
+          "live": "Vigente",
+          "ended": "Expirado ou retirado",
+          "none": "Nunca solicitado"
+        }
       }
     },
     "portal": {
@@ -13894,7 +13956,8 @@
         "owner": "Definir responsável",
         "tag": "Adicionar etiqueta",
         "pool": "Adicionar ao banco de talentos",
-        "email": "Enviar e-mail"
+        "email": "Enviar e-mail",
+        "poolRemove": "Remover do banco de talentos"
       },
       "dialog": {
         "chooseHint": "Nada muda antes da sua revisão.",
@@ -13939,7 +14002,8 @@
           "owner": "Definir responsável",
           "tag": "Adicionar uma etiqueta",
           "pool": "Adicionar ao banco de talentos",
-          "email": "Enviar e-mail aos candidatos"
+          "email": "Enviar e-mail aos candidatos",
+          "poolRemove": "Remover do banco de talentos"
         },
         "confirm": {
           "move": "Mover {count, plural, one {# candidatura} other {# candidaturas}}",
@@ -13947,7 +14011,8 @@
           "owner": "Definir responsável em {count, plural, one {# candidatura} other {# candidaturas}}",
           "tag": "Etiquetar {count, plural, one {# pessoa} other {# pessoas}}",
           "pool": "Adicionar {count, plural, one {# pessoa} other {# pessoas}}",
-          "email": "Enviar e-mail a {count, plural, one {# pessoa} other {# pessoas}}"
+          "email": "Enviar e-mail a {count, plural, one {# pessoa} other {# pessoas}}",
+          "poolRemove": "Remover {count, plural, one {# pessoa} other {# pessoas}}"
         },
         "moveNeedsOneJob": "Essas pessoas não são todas da mesma vaga. Filtre a lista por vaga ou mova-as pelo pipeline dessa vaga."
       },
@@ -13988,7 +14053,9 @@
         "invalidStage": "essa etapa não está mais disponível",
         "emailRule": "os e-mails de etapa estão desativados",
         "conflict": "alterado ao mesmo tempo por outra pessoa",
-        "error": "não foi possível concluir"
+        "error": "não foi possível concluir",
+        "notInPool": "não está no banco de talentos",
+        "consentEnded": "consentimento para contato expirado ou retirado"
       },
       "runs": {
         "region": "Ações em segundo plano",
@@ -13999,7 +14066,8 @@
           "tag": "Adicionando etiqueta",
           "pool": "Adicionando ao banco de talentos",
           "email": "Enviando e-mails",
-          "undo": "Desfazendo"
+          "undo": "Desfazendo",
+          "poolRemove": "Removendo do banco de talentos"
         },
         "finished": "{done, number} feitos, {skipped, number} de fora, {failed, number} com falha",
         "stopped": "Interrompida. {done, number} feitos, {skipped, number} de fora, {failed, number} com falha",
