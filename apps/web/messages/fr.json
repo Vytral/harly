@@ -4780,13 +4780,6 @@
           "no": "Défavorable",
           "needsInformation": "Informations manquantes"
         },
-        "criterionStatuses": {
-          "met": "Satisfait",
-          "partiallyMet": "Partiellement satisfait",
-          "notMet": "Non satisfait",
-          "noEvidence": "Aucun élément",
-          "notApplicable": "Sans objet"
-        },
         "scoredWithRules": "Score calculé avec les règles intégrées de Harly, car le fournisseur d’IA n’a pas renvoyé de réponse exploitable.",
         "aiEvaluationReady": "Évaluation IA prête",
         "automaticEvaluationReady": "Évaluation automatique prête",
@@ -4808,8 +4801,7 @@
         "updated": "Mis à jour <time></time>",
         "criteriaWithEvidence": "{backed} sur {total} critères étayés par des éléments",
         "evaluationUpToDate": "Déjà à jour : le profil et le poste n’ont pas changé depuis la dernière évaluation.",
-        "disqualifier": "Critère éliminatoire",
-        "notEnoughToScore": "Pas assez d’informations pour attribuer une note"
+        "disqualifier": "Critère éliminatoire"
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Envoyer un e-mail à # candidat} other {Envoyer un e-mail à # candidats}}",
@@ -8106,7 +8098,7 @@
         "fitPossible": "Adaptation possible",
         "fitWeak": "Peu adapté",
         "scored": "Noté",
-        "fitTooltip": "{engine} attribue une adéquation de {score}/100. Il s’agit d’une suggestion, pas d’une décision.",
+        "fitTooltip": "{engine} a calculé cette note d’adéquation. Il s’agit d’une suggestion, pas d’une décision.",
         "stuckDays": "Délai dépassé : {days} j",
         "days": "{days} j",
         "openProfile": "Ouvrir le profil de {name}",
@@ -8138,11 +8130,6 @@
         "hideSuggestedOrder": "Masquer l’ordre suggéré",
         "showSuggestedOrder": "Afficher l’ordre suggéré",
         "notEvaluated": "Non évalué",
-        "scoreSourceRules": "Algorithme Harly {version}",
-        "automaticEvaluation": "Évaluation automatique",
-        "scoreTitle": "{source}. {basis}",
-        "basedOnResume": "Fondé sur le CV et le profil",
-        "profileOnly": "Profil uniquement. Aucun CV lisible",
         "basisNote": "Fondé sur le CV et les réponses de chaque candidat pour ce poste. Harly peut se tromper. C’est vous qui décidez.",
         "dismiss": "Masquer jusqu’à ce que d’autres candidats aient besoin d’une évaluation",
         "recommendationNeedsInformation": "Informations manquantes"
@@ -11148,7 +11135,6 @@
         "noAnswers": "Aucune réponse ni lettre de motivation.",
         "coverLetter": "Lettre de motivation",
         "evaluation": "Évaluation automatique",
-        "evaluationScore": "Score {score}/100",
         "evaluationNote": "Générée à partir de la candidature. Elle ne décide rien.",
         "scorecard": "Mon évaluation"
       },
@@ -11297,6 +11283,98 @@
           "keyword_stuffing": "Un mot répété de nombreuses fois"
         }
       }
+    },
+    "evaluationView": {
+      "score": "Note {score} sur 100",
+      "noScore": "Pas de note",
+      "coveragePublished": "Éléments probants pour {percent} % du poids des critères",
+      "coverageJob": "Éléments probants pour {percent} % du poids des critères tirés de l’offre",
+      "coverageQuotes": "Citations à l’appui pour {percent} % des critères",
+      "coverageNone": "Couverture des éléments probants non enregistrée",
+      "compactScore": "Note {score}",
+      "compactCoverage": "Preuves {percent} %",
+      "compactQuotes": "Citations {percent} %",
+      "compactReviewed": "Revue {score}",
+      "reviewedScore": "Note après relecture {score} sur 100",
+      "reviewedNoScore": "Pas de note après relecture",
+      "reviewedBy": "Relu par {name} le {date}",
+      "formerMember": "un ancien membre",
+      "whyNoScore": "Une note exige des éléments probants pour au moins 50 % du poids des critères.",
+      "missingFor": "Sans élément probant : {list}",
+      "hidden": "La note et les verdicts sont masqués jusqu’à l’envoi de votre avis.",
+      "hiddenShort": "Masqué jusqu’à votre avis",
+      "notPublished": "Cette évaluation n’a pas utilisé de critères publiés : il n’y a pas de verdict à relire.",
+      "verdicts": {
+        "met": "Rempli",
+        "partial": "Partiellement rempli",
+        "notMet": "Non rempli",
+        "insufficient": "Éléments insuffisants",
+        "notApplicable": "Sans objet"
+      },
+      "mustHave": "Indispensable",
+      "disqualifier": "Éliminatoire",
+      "disqualifierFound": "La condition éliminatoire s’applique.",
+      "private": "Privé",
+      "sources": {
+        "resume": "Tiré du CV",
+        "application_answer": "Tiré d’une réponse à la candidature",
+        "profile": "Tiré du profil",
+        "unknown": "Source non enregistrée"
+      },
+      "quoteNotFound": "Cette citation est introuvable dans les documents.",
+      "context": "Afficher le texte autour",
+      "missing": "Il manque : {reason}",
+      "confidence": {
+        "high": "Confiance : élevée",
+        "medium": "Confiance : moyenne",
+        "low": "Confiance : faible",
+        "unknown": "Confiance : non précisée"
+      },
+      "changedBy": "Modifié par {name} le {date}, auparavant : {from}",
+      "confirmedBy": "Confirmé par {name} le {date}",
+      "machineVerdict": "Verdict automatique : {verdict}",
+      "stale": {
+        "criterionChanged": "Faite sur la version {version} ; le critère a changé depuis. À revérifier.",
+        "otherVersion": "Faite sur la version {version} des critères.",
+        "reevaluated": "L’évaluation a été relancée après cette relecture. À revérifier."
+      },
+      "earlierReviews": "{count, plural, one {# relecture antérieure} other {# relectures antérieures}}",
+      "confirm": "Confirmer",
+      "changeVerdict": "Modifier le verdict",
+      "newVerdict": "Nouveau verdict",
+      "note": "Note (obligatoire)",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "confirmed": "Verdict confirmé",
+      "changed": "Verdict modifié",
+      "errors": {
+        "noteRequired": "Ajoutez une note expliquant la modification.",
+        "noChange": "Choisissez un verdict différent.",
+        "conflict": "Quelqu’un d’autre a relu ceci, ou l’évaluation a été relancée. La dernière version est affichée ; vérifiez puis réessayez.",
+        "unavailable": "Ce verdict ne peut plus être relu.",
+        "failed": "Enregistrement impossible. Votre note est toujours là ; réessayez."
+      },
+      "groups": {
+        "required": "Indispensables",
+        "other": "Autres critères",
+        "disqualifier": "Critères éliminatoires"
+      },
+      "keyboardHint": "Sur un critère : J et K pour se déplacer, C confirme, E modifie le verdict.",
+      "criteriaVersion": "Critères version {version}",
+      "olderCriteria": "Noté avant la version {version} des critères",
+      "needsReview": "Relecture nécessaire",
+      "resumeWarning": "Vérifiez ce CV",
+      "history": "{count, plural, one {Historique des évaluations (# exécution)} other {Historique des évaluations (# exécutions)}}",
+      "currentRun": "actuelle",
+      "noCriteriaVersion": "Aucun critère publié",
+      "engine": "moteur {engine}",
+      "support": {
+        "supported": "La citation étaye le verdict.",
+        "contradicted": "La citation dit le contraire.",
+        "unsupported": "La citation n’étaye pas le verdict.",
+        "unverifiable": "La citation n’a pas pu être vérifiée."
+      },
+      "criteriaWithheld": "Ces critères sont privés. Vous voyez la note, mais pas chaque verdict."
     }
   },
   "labels": {
@@ -12266,7 +12344,8 @@
         "criteriaPublished": "Critères d’évaluation publiés",
         "applicationOwnerChanged": "Responsable de la candidature modifié",
         "candidateTagAdded": "Étiquette ajoutée au candidat",
-        "candidateTagRemoved": "Étiquette retirée du candidat"
+        "candidateTagRemoved": "Étiquette retirée du candidat",
+        "evaluationReviewed": "Évaluation relue"
       }
     },
     "esign": {

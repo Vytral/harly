@@ -45,7 +45,7 @@ import {
 import { StatusPill, type StatusPillTone } from "@/components/ui/status-pill";
 import { UserAvatar } from "@/components/ui/UserAvatar";
 import { cn } from "@/lib/utils";
-import { scoreBand } from "@/lib/evaluation/score-band";
+import { CompactScore, HiddenScore } from "@/features/evaluations/ui/ScoreSummary";
 
 const SOURCE_TONE: Record<string, StatusPillTone> = {
   applied: "info",
@@ -76,19 +76,6 @@ function recommendationLabel(t: PoolT, recommendation: string): string | undefin
   return hasKey(RECOMMENDATION_CLASS, recommendation)
     ? t(`recommendations.${recommendation}`)
     : undefined;
-}
-
-function scoreTone(score: number) {
-  switch (scoreBand(score)) {
-    case "strong":
-      return "text-success-olive";
-    case "good":
-      return "text-primary";
-    case "mixed":
-      return "text-warning";
-    default:
-      return "text-destructive";
-  }
 }
 
 type PoolViewProps = {
@@ -218,18 +205,27 @@ export function PoolView({ candidates, openJobs = [] }: PoolViewProps) {
   }
 
   function renderScore(candidate: PoolCandidate) {
+    if (candidate.evaluationHidden) {
+      return (
+        <span className="text-[13px]">
+          <HiddenScore compact />
+        </span>
+      );
+    }
     if (candidate.bestScore == null && !candidate.bestRecommendation) {
       return <span className="text-[13px] text-quiet-mist">{t("notScored")}</span>;
     }
     return (
-      <div className="flex items-center gap-1.5">
-        {candidate.bestScore == null ? (
-          <span className="text-quiet-mist">—</span>
-        ) : (
-          <span className={cn("font-medium", scoreTone(candidate.bestScore))}>
-            {candidate.bestScore}
-          </span>
-        )}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <CompactScore
+          facts={
+            candidate.scoreFacts ?? {
+              score: candidate.bestScore,
+              evidenceCoverage: null,
+              evidenceCoverageBasis: null,
+            }
+          }
+        />
         {candidate.bestRecommendation ? (
           <Badge
             className={cn(

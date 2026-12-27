@@ -15,6 +15,9 @@ import {
   jobScopeSql,
   poolEntryScopeSql,
 } from "@/features/search/scope";
+import { hiddenScoreApplicationIds } from "@/features/evaluations/blind";
+import { loadScoreFacts } from "@/features/evaluations/score-facts";
+import type { ScoreFacts } from "@/lib/evaluation/score-facts";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { requirePermission } from "@/features/workspaces/permissions-server";
 
@@ -36,6 +39,10 @@ export type PoolCandidate = {
   tags: string[];
   bestScore: number | null;
   bestRecommendation: string | null;
+  /** Score with its evidence coverage, when there is an evaluation. */
+  scoreFacts?: ScoreFacts | null;
+  /** Blind feedback: the viewer owes feedback on the application behind it. */
+  evaluationHidden?: boolean;
 };
 
 export async function listPoolCandidates(filters?: {
@@ -124,6 +131,7 @@ export async function listPoolCandidates(filters?: {
     .select({
       candidateId: aiEvaluations.candidateId,
       jobId: aiEvaluations.jobId,
+      applicationId: aiEvaluations.applicationId,
       score: aiEvaluations.score,
       recommendation: aiEvaluations.recommendation,
     })
@@ -144,19 +152,25 @@ export async function listPoolCandidates(filters?: {
       ),
     );
 
-  const evaluationByPoolContext = new Map<
-    string,
-    { score: number | null; recommendation: string }
-  >();
+  const hidden = await hiddenScoreApplicationIds(
+    actor,
+    evalRows.map((row) => row.applicationId),
+  );
+  const scoreFacts = await loadScoreFacts(
+    workspace.id,
+    evalRows.map((row) => row.applicationId).filter((id) => !hidden.has(id)),
+  );
+  const evaluationByPoolContext = new Map<string, (typeof evalRows)[number]>();
   for (const ev of evalRows) {
     const key = `${ev.candidateId}:${ev.jobId}`;
     const existing = evaluationByPoolContext.get(key);
-    // Any score outranks none.
-    if (!existing || (ev.score ?? -1) > (existing.score ?? -1)) {
-      evaluationByPoolContext.set(key, {
-        score: ev.score,
-        recommendation: ev.recommendation,
-      });
+    // Any score outranks none; a withheld one wins, so nothing about it leaks.
+    if (
+      !existing ||
+      hidden.has(ev.applicationId) ||
+      (!hidden.has(existing.applicationId) && (ev.score ?? -1) > (existing.score ?? -1))
+    ) {
+      evaluationByPoolContext.set(key, ev);
     }
   }
 
@@ -176,11 +190,17 @@ export async function listPoolCandidates(filters?: {
     reason: row.reason,
     addedAt: row.addedAt,
     tags: tagsByCandidate.get(row.candidateId) ?? [],
-    bestScore:
-      evaluationByPoolContext.get(`${row.candidateId}:${row.jobId}`)?.score ?? null,
-    bestRecommendation:
-      evaluationByPoolContext.get(`${row.candidateId}:${row.jobId}`)?.recommendation ??
-      null,
+    ...(() => {
+      const best = evaluationByPoolContext.get(`${row.candidateId}:${row.jobId}`);
+      if (best && hidden.has(best.applicationId)) {
+        return { bestScore: null, bestRecommendation: null, evaluationHidden: true };
+      }
+      return {
+        bestScore: best?.score ?? null,
+        bestRecommendation: best?.recommendation ?? null,
+        scoreFacts: best ? (scoreFacts.get(best.applicationId) ?? null) : null,
+      };
+    })(),
   }));
 
   // Client-side filters for fields not easy to filter in SQL

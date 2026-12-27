@@ -21,6 +21,9 @@ const READERS: Record<string, string> = {
   "features/candidates/data.ts": "blanks text for members without jobs:view",
   "features/candidates/merge.ts": "moves rows, returns nothing",
   "features/candidates/retention.ts": "deletes rows, returns nothing",
+  "features/evaluations/reviews.ts": "writes reviews; refuses a member who cannot read the criteria",
+  "features/evaluations/score-facts.ts": "scores, coverage and verdict weights only, no text",
+  "features/evaluations/view.ts": "evidence view: no criteria for members without jobs:view",
   "features/evaluations/criteria.ts": "editor: needs jobs:view or jobs:edit on the job",
   "features/evaluations/published-criteria.ts": "public view drops private fields and disqualifiers",
   "features/evaluations/service.ts": "writes evaluations; criteria go to the scoring engines",
@@ -59,6 +62,8 @@ const REACHABLE = new Set([
   // Applying and signing run the pipeline and automations; no text comes back.
   "features/automations/conditions.ts",
   "features/evaluations/service.ts",
+  // Recomputes a reviewed score inside the pipeline: numbers only.
+  "features/evaluations/score-facts.ts",
   "features/evaluations/shareable-text.ts",
   "features/privacy/candidate-export.ts",
   // The REST criteria routes, for secret keys with access to the job.

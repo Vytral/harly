@@ -35,6 +35,7 @@ import { pipelineFilter } from "@/features/pipeline/filter";
 import { loadPipelinePage } from "@/features/pipeline/pages";
 import { ALL_STAGES, PIPELINE_PAGE_SIZE } from "@/features/pipeline/paging";
 import { getRankingCounts } from "@/features/pipeline/ranking";
+import type { ScoreFacts } from "@/lib/evaluation/score-facts";
 import { resolveSearchActor } from "@/features/search/workspace-search";
 import { overSlaSql } from "@/features/pipeline/sla-sql";
 import type { JobStageOption } from "@/features/pipeline/stage-options";
@@ -84,6 +85,10 @@ export type PipelineApplication = {
   ownerName: string | null;
   ownerImage?: string | null;
   aiScore: number | null;
+  /** Score with its evidence coverage; null when there is no evaluation. */
+  scoreFacts?: ScoreFacts | null;
+  /** Blind feedback: the viewer owes feedback, so the evaluation is withheld. */
+  evaluationHidden?: boolean;
   /** Share of the criteria weight with evidence (0-100). */
   evidenceCoverage: number | null;
   evaluationSource: "ai" | "rules" | null;

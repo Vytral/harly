@@ -16,6 +16,8 @@ export default defineAction<z.infer<typeof aiScoreSchema>>({
   output: z.object({
         applicationId: id,
         score: z.number().nullable(),
+        evidenceCoverage: z.number().nullable().optional(),
+        evidenceCoverageBasis: z.string().nullable().optional(),
         recommendation: z.string(),
         evaluationId: id.optional(),
       }).passthrough(),
@@ -24,13 +26,15 @@ export default defineAction<z.infer<typeof aiScoreSchema>>({
   effect: "internal_write",
   candidateVisible: false,
   targetFields: ["applicationId"],
-  outputFields: ["applicationId", "score", "recommendation", "evaluationId"],
+  outputFields: ["applicationId", "score", "evidenceCoverage", "evidenceCoverageBasis", "recommendation", "evaluationId"],
   integrationRequirements: [],
   simulation: {
     mode: "fixture",
     scenarios: ["success"],
     fixture: { applicationId: "sim-application-1",
         score: 85,
+        evidenceCoverage: 80,
+        evidenceCoverageBasis: "published_criteria_weight",
         recommendation: "strong_yes",
         evaluationId: "sim-eval-00000000-0000-4000-8000-000000000001" },
   },
@@ -51,6 +55,8 @@ export default defineAction<z.infer<typeof aiScoreSchema>>({
     outputs: [
       { path: "applicationId", type: "string", nullable: false, description: "Target application ID" },
       { path: "score", type: "number", nullable: true, description: "Candidate match score. Null when there is too little evidence to score." },
+      { path: "evidenceCoverage", type: "number", nullable: true, description: "Share (0-100) with evidence. A separate metric from the score; see evidenceCoverageBasis for what it counts." },
+      { path: "evidenceCoverageBasis", type: "string", nullable: true, description: "published_criteria_weight, job_criteria_weight or criteria_with_quotes." },
       { path: "recommendation", type: "string", nullable: false, description: "Hiring recommendation" },
       { path: "evaluationId", type: "string", nullable: true, description: "ID of the saved evaluation" },
     ],
@@ -96,6 +102,8 @@ export default defineAction<z.infer<typeof aiScoreSchema>>({
       data: {
         applicationId,
         score: evaluation.score ?? null,
+        evidenceCoverage: evaluation.evidenceCoverage ?? null,
+        evidenceCoverageBasis: evaluation.evidenceCoverageBasis ?? null,
         recommendation: evaluation.recommendation ?? "neutral",
         evaluationId: evaluation.evaluationId,
       },

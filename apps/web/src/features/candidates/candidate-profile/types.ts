@@ -137,6 +137,8 @@ export type CandidateProfileTabsProps = {
   interviews: CandidateInterviewItem[];
   members: NoteMention[];
   aiEvaluations: CandidateAiEvaluationItem[];
+  /** Applications whose evaluation blind feedback keeps from this viewer. */
+  hiddenEvaluationApplicationIds?: string[];
   aiConfigured: boolean;
   offers: CandidateOfferItem[];
   /** What the viewer may do with offers; omitted means everything. */

@@ -13,6 +13,8 @@ import {
   evaluationJobs,
   evaluationRubrics,
 } from "@harly/db";
+import { refreshReviewedScore } from "@/features/evaluations/score-facts";
+import { coverageOfCriteria } from "@/lib/evaluation/score-facts";
 import type { CandidateScore } from "@/lib/ai/schemas";
 import type { VerdictResult, EvaluationCriterion } from "@/lib/evaluation/verdicts";
 import type {
@@ -404,6 +406,8 @@ export async function persistCandidateEvaluation(
     if (criterionRows.length > 0) {
       await tx.insert(evaluationCriterionResults).values(criterionRows);
     }
+    // A person's verdicts outlive this run: project them over the new ones.
+    await refreshReviewedScore(tx, evaluation.id);
 
     if (input.activity) {
       await tx.insert(activityEvents).values({
@@ -414,6 +418,7 @@ export async function persistCandidateEvaluation(
         type: input.source === "ai" ? "evaluation.ai_generated" : "evaluation.rules_generated",
         metadata: {
           score: values.score,
+          ...coverageOfCriteria(values.source, values.evidenceCoverage, values.criteria),
           recommendation: values.recommendation,
           jobTitle: input.activity.jobTitle,
           source: input.source,

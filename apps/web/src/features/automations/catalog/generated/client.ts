@@ -1087,6 +1087,8 @@ export const CATALOG: CatalogDto = {
       "fixture": {
         "applicationId": "sim-application-1",
         "score": 85,
+        "evidenceCoverage": 80,
+        "evidenceCoverageBasis": "published_criteria_weight",
         "recommendation": "strong_yes",
         "evaluationId": "sim-eval-00000000-0000-4000-8000-000000000001"
       }

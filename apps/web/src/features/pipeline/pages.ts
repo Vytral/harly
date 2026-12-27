@@ -16,6 +16,8 @@ import {
   user as authUsers,
 } from "@harly/db";
 
+import { hiddenScoreApplicationIds } from "@/features/evaluations/blind";
+import { loadScoreFacts } from "@/features/evaluations/score-facts";
 import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
 import type { CandidateFilter } from "@/features/filters/candidate-filter";
 import { applicationJoins } from "@/features/filters/candidate-sql";
@@ -144,11 +146,42 @@ async function readWindows(
   });
 }
 
-/** Drops the criteria version once the text guard has used it. */
-export function withoutRubric<T extends { rubricId: string | null }>(row: T): Omit<T, "rubricId"> {
-  const { rubricId, ...card } = row;
-  void rubricId;
-  return card;
+type EvaluationColumns = {
+  id: string;
+  rubricId: string | null;
+  aiScore: number | null;
+  aiRecommendation: PipelineApplication["aiRecommendation"];
+  aiSummary: string | null;
+  evidenceCoverage: number | null;
+};
+
+/**
+ * What the actor may read of each row's evaluation. Every pipeline read goes
+ * through here: the summary can repeat private criteria, and blind feedback
+ * keeps the whole evaluation from a panelist who has not submitted theirs.
+ */
+export async function readableEvaluations<T extends EvaluationColumns>(
+  actor: WorkspaceSearchActor,
+  rows: T[],
+) {
+  const ids = rows.map((row) => row.id);
+  const hidden = await hiddenScoreApplicationIds(actor, ids);
+  const [facts, shareable] = await Promise.all([
+    loadScoreFacts(actor.workspaceId, ids.filter((id) => !hidden.has(id))),
+    shareableEvaluationText(rows, actor),
+  ]);
+  return shareable.map(({ rubricId, ...row }) => {
+    void rubricId;
+    const blank = hidden.has(row.id)
+      ? { aiScore: null, aiRecommendation: null, aiSummary: null, evidenceCoverage: null }
+      : {};
+    return {
+      ...row,
+      ...blank,
+      scoreFacts: facts.get(row.id) ?? null,
+      evaluationHidden: hidden.has(row.id),
+    };
+  });
 }
 
 /** The cards for `ids`, in no particular order. */
@@ -239,14 +272,13 @@ async function readCards(
     getWorkspaceGravatarEnabled(workspaceId),
   ]);
   const featuredIds = new Set(featured.map((row) => row.applicationId));
-  // The summary can repeat private criteria: not everyone on the board may read it.
-  const shareable = await shareableEvaluationText(rows, actor);
+  const readable = await readableEvaluations(actor, rows);
 
   return new Map(
-    shareable.map(({ candidateGithubUrl, stageSlaDays, ...row }) => [
+    readable.map(({ candidateGithubUrl, stageSlaDays, ...row }) => [
       row.id,
       {
-        ...withoutRubric(row),
+        ...row,
         isFeaturedReferral: featuredIds.has(row.id),
         slaDays: effectiveSlaDays(stageSlaDays),
         evaluationSource:

@@ -4780,13 +4780,6 @@
           "no": "Não",
           "needsInformation": "Faltam informações"
         },
-        "criterionStatuses": {
-          "met": "Atendido",
-          "partiallyMet": "Atendido parcialmente",
-          "notMet": "Não atendido",
-          "noEvidence": "Sem evidência",
-          "notApplicable": "Não se aplica"
-        },
         "scoredWithRules": "Pontuado com as regras integradas da Harly porque o provedor de IA não retornou uma resposta utilizável.",
         "aiEvaluationReady": "Avaliação por IA pronta",
         "automaticEvaluationReady": "Avaliação automática pronta",
@@ -4808,8 +4801,7 @@
         "updated": "Atualizado <time></time>",
         "criteriaWithEvidence": "{backed} de {total} critérios com evidências",
         "evaluationUpToDate": "Já está atualizada: o perfil e a vaga não mudaram desde a última avaliação.",
-        "disqualifier": "Eliminatório",
-        "notEnoughToScore": "Não há informações suficientes para pontuar"
+        "disqualifier": "Eliminatório"
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Enviar e-mail para # candidato} other {Enviar e-mail para # candidatos}}",
@@ -8106,7 +8098,7 @@
         "fitPossible": "Aderência possível",
         "fitWeak": "Baixa aderência",
         "scored": "Avaliado",
-        "fitTooltip": "{engine} atribui a este candidato uma aderência de {score}/100. É uma sugestão, não uma decisão.",
+        "fitTooltip": "{engine} calculou esta pontuação de aderência. É uma sugestão, não uma decisão.",
         "stuckDays": "Acima do prazo: {days} d",
         "days": "{days}d",
         "openProfile": "Abrir perfil de {name}",
@@ -8138,11 +8130,6 @@
         "hideSuggestedOrder": "Ocultar ordem sugerida",
         "showSuggestedOrder": "Mostrar ordem sugerida",
         "notEvaluated": "Não avaliado",
-        "scoreSourceRules": "Algoritmo Harly {version}",
-        "automaticEvaluation": "Avaliação automática",
-        "scoreTitle": "{source}. {basis}",
-        "basedOnResume": "Com base no currículo e no perfil",
-        "profileOnly": "Somente perfil. Sem currículo legível",
         "basisNote": "Com base no currículo de cada candidato e nas respostas dadas para esta vaga. A Harly pode errar. A decisão é sua.",
         "dismiss": "Ocultar até que mais candidatos precisem de avaliação",
         "recommendationNeedsInformation": "Faltam informações"
@@ -11148,7 +11135,6 @@
         "noAnswers": "Sem respostas nem carta de apresentação.",
         "coverLetter": "Carta de apresentação",
         "evaluation": "Avaliação automática",
-        "evaluationScore": "Pontuação {score}/100",
         "evaluationNote": "Gerada a partir da candidatura. Ela não decide.",
         "scorecard": "Minha avaliação"
       },
@@ -11297,6 +11283,98 @@
           "keyword_stuffing": "Uma palavra repetida muitas vezes"
         }
       }
+    },
+    "evaluationView": {
+      "score": "Pontuação {score} de 100",
+      "noScore": "Sem pontuação",
+      "coveragePublished": "Evidência para {percent} % do peso dos critérios",
+      "coverageJob": "Evidência para {percent} % do peso dos critérios extraídos da vaga",
+      "coverageQuotes": "Evidência citada para {percent} % dos critérios",
+      "coverageNone": "Cobertura de evidências não registrada",
+      "compactScore": "Pontuação {score}",
+      "compactCoverage": "Evidência {percent} %",
+      "compactQuotes": "Citações {percent} %",
+      "compactReviewed": "Revisada {score}",
+      "reviewedScore": "Pontuação revisada {score} de 100",
+      "reviewedNoScore": "Sem pontuação após a revisão",
+      "reviewedBy": "Revisado por {name} em {date}",
+      "formerMember": "um ex-integrante",
+      "whyNoScore": "Para pontuar é preciso evidência de pelo menos 50 % do peso dos critérios.",
+      "missingFor": "Sem evidência: {list}",
+      "hidden": "A pontuação e os vereditos ficam ocultos até você enviar seu parecer.",
+      "hiddenShort": "Oculto até o seu parecer",
+      "notPublished": "Esta avaliação não usou critérios publicados, então não há vereditos para revisar.",
+      "verdicts": {
+        "met": "Atende",
+        "partial": "Atende em parte",
+        "notMet": "Não atende",
+        "insufficient": "Evidência insuficiente",
+        "notApplicable": "Não se aplica"
+      },
+      "mustHave": "Obrigatório",
+      "disqualifier": "Desclassificatório",
+      "disqualifierFound": "A condição desclassificatória se aplica.",
+      "private": "Privado",
+      "sources": {
+        "resume": "Do currículo",
+        "application_answer": "De uma resposta da candidatura",
+        "profile": "Do perfil",
+        "unknown": "Fonte não registrada"
+      },
+      "quoteNotFound": "Esta citação não foi encontrada no material.",
+      "context": "Mostrar o texto ao redor",
+      "missing": "Falta: {reason}",
+      "confidence": {
+        "high": "Confiança: alta",
+        "medium": "Confiança: média",
+        "low": "Confiança: baixa",
+        "unknown": "Confiança: não informada"
+      },
+      "changedBy": "Alterado por {name} em {date}, antes: {from}",
+      "confirmedBy": "Confirmado por {name} em {date}",
+      "machineVerdict": "Veredito automático: {verdict}",
+      "stale": {
+        "criterionChanged": "Feita na versão {version}; o critério mudou desde então. Confira novamente.",
+        "otherVersion": "Feita na versão {version} dos critérios.",
+        "reevaluated": "A avaliação foi executada de novo depois desta revisão. Confira novamente."
+      },
+      "earlierReviews": "{count, plural, one {# revisão anterior} other {# revisões anteriores}}",
+      "confirm": "Confirmar",
+      "changeVerdict": "Alterar veredito",
+      "newVerdict": "Novo veredito",
+      "note": "Nota (obrigatória)",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "confirmed": "Veredito confirmado",
+      "changed": "Veredito alterado",
+      "errors": {
+        "noteRequired": "Adicione uma nota explicando a alteração.",
+        "noChange": "Escolha um veredito diferente.",
+        "conflict": "Outra pessoa revisou isto, ou houve nova avaliação. A versão mais recente está na tela; confira e tente de novo.",
+        "unavailable": "Este veredito não pode mais ser revisado.",
+        "failed": "Não foi possível salvar. Sua nota continua aqui; tente de novo."
+      },
+      "groups": {
+        "required": "Obrigatórios",
+        "other": "Outros critérios",
+        "disqualifier": "Desclassificatórios"
+      },
+      "keyboardHint": "Em um critério: J e K movem, C confirma, E altera o veredito.",
+      "criteriaVersion": "Critérios versão {version}",
+      "olderCriteria": "Pontuado antes da versão {version} dos critérios",
+      "needsReview": "Precisa de revisão",
+      "resumeWarning": "Confira este currículo",
+      "history": "{count, plural, one {Histórico de avaliações (# execução)} other {Histórico de avaliações (# execuções)}}",
+      "currentRun": "atual",
+      "noCriteriaVersion": "Sem critérios publicados",
+      "engine": "motor {engine}",
+      "support": {
+        "supported": "A citação sustenta o veredito.",
+        "contradicted": "A citação diz o contrário.",
+        "unsupported": "A citação não sustenta o veredito.",
+        "unverifiable": "Não foi possível verificar a citação."
+      },
+      "criteriaWithheld": "Estes critérios são privados. Você vê a pontuação, mas não cada veredito."
     }
   },
   "labels": {
@@ -12266,7 +12344,8 @@
         "criteriaPublished": "Critérios de avaliação publicados",
         "applicationOwnerChanged": "Responsável pela candidatura alterado",
         "candidateTagAdded": "Tag adicionada ao candidato",
-        "candidateTagRemoved": "Tag removida do candidato"
+        "candidateTagRemoved": "Tag removida do candidato",
+        "evaluationReviewed": "Avaliação revisada"
       }
     },
     "esign": {

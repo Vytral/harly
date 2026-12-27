@@ -1,5 +1,8 @@
 "use server";
 
+import { hiddenScoreApplicationIds } from "@/features/evaluations/blind";
+import { loadScoreFacts } from "@/features/evaluations/score-facts";
+import { describeCoverage } from "@/lib/evaluation/score-facts";
 import { randomUUID } from "node:crypto";
 
 import { revalidatePath } from "next/cache";
@@ -1908,9 +1911,17 @@ export async function generateEmailDraftAction(input: {
     return { ok: false, error: t("candidateNotFound") };
   }
 
-  // Also grab latest AI evaluation for context.
+  // Also grab latest AI evaluation for context, unless blind feedback keeps it
+  // from this author.
   const { aiEvaluations } = await import("@harly/db");
-  const [storedEvaluation] = row.applicationId
+  const evaluationHidden = row.applicationId
+    ? (await hiddenScoreApplicationIds(await resolveSearchActor(), [row.applicationId])).has(row.applicationId)
+    : false;
+  const evalFacts =
+    row.applicationId && !evaluationHidden
+      ? (await loadScoreFacts(workspace.id, [row.applicationId])).get(row.applicationId)
+      : undefined;
+  const [storedEvaluation] = row.applicationId && !evaluationHidden
     ? await db
         .select({
           rubricId: aiEvaluations.rubricId,
@@ -2004,6 +2015,7 @@ export async function generateEmailDraftAction(input: {
       companyName: workspace.name,
       senderName: user.name,
       aiScore: evalRow?.score ?? null,
+      aiEvidenceCoverage: evalFacts ? describeCoverage(evalFacts) : null,
       aiRecommendation: evalRow?.recommendation ?? null,
       aiEvaluationSummary: evalRow?.summary || null,
       additionalInstructions: parsed.data.additionalInstructions ?? null,

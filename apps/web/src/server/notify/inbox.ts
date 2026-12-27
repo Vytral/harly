@@ -412,6 +412,8 @@ const QUIET_EVENTS: ReadonlySet<WebhookEvent> = new Set([
   "candidate.tag_removed",
   // A new version of the scoring criteria is news for integrations.
   "criteria.published",
+  // Nor is a verdict review.
+  "evaluation.reviewed",
 ]);
 
 /**

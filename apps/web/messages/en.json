@@ -4780,13 +4780,6 @@
           "no": "No",
           "needsInformation": "Needs information"
         },
-        "criterionStatuses": {
-          "met": "Met",
-          "partiallyMet": "Partially met",
-          "notMet": "Not met",
-          "noEvidence": "No evidence",
-          "notApplicable": "Not applicable"
-        },
         "scoredWithRules": "Scored with Harly's built-in rules because the AI provider didn't return a usable answer.",
         "aiEvaluationReady": "AI evaluation ready",
         "automaticEvaluationReady": "Automatic evaluation ready",
@@ -4808,8 +4801,7 @@
         "updated": "Updated <time></time>",
         "criteriaWithEvidence": "{backed} of {total} criteria backed by evidence",
         "evaluationUpToDate": "Already up to date: the profile and job haven't changed since the last evaluation.",
-        "disqualifier": "Disqualifier",
-        "notEnoughToScore": "Not enough information to score"
+        "disqualifier": "Disqualifier"
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Email # candidate} other {Email # candidates}}",
@@ -8237,7 +8229,7 @@
         "fitPossible": "Possible fit",
         "fitWeak": "Weak fit",
         "scored": "Scored",
-        "fitTooltip": "{engine} gives this a {score}/100 fit. It is a suggestion, not a decision.",
+        "fitTooltip": "{engine} produced this fit score. It is a suggestion, not a decision.",
         "stuckDays": "Over SLA: {days}d",
         "days": "{days}d",
         "openProfile": "Open {name} profile",
@@ -8269,11 +8261,6 @@
         "hideSuggestedOrder": "Hide suggested order",
         "showSuggestedOrder": "Show suggested order",
         "notEvaluated": "Not evaluated",
-        "scoreSourceRules": "Harly Algorithm {version}",
-        "automaticEvaluation": "Automatic evaluation",
-        "scoreTitle": "{source}. {basis}",
-        "basedOnResume": "Based on resume + profile",
-        "profileOnly": "Profile only. No readable resume",
         "basisNote": "Based on each candidate's resume and answers against this job. Harly can be wrong. You decide.",
         "dismiss": "Hide until more candidates need a rating",
         "recommendationNeedsInformation": "Needs information"
@@ -11148,7 +11135,6 @@
         "noAnswers": "No answers or cover letter.",
         "coverLetter": "Cover letter",
         "evaluation": "Automatic evaluation",
-        "evaluationScore": "Score {score}/100",
         "evaluationNote": "Generated from the application. It does not decide.",
         "scorecard": "My scorecard"
       },
@@ -11297,6 +11283,98 @@
           "keyword_stuffing": "One word repeated many times"
         }
       }
+    },
+    "evaluationView": {
+      "score": "Score {score} of 100",
+      "noScore": "No score",
+      "coveragePublished": "Evidence for {percent} % of the criteria weight",
+      "coverageJob": "Evidence for {percent} % of the weight of the criteria taken from the job",
+      "coverageQuotes": "Quoted evidence for {percent} % of the criteria",
+      "coverageNone": "Evidence coverage not recorded",
+      "compactScore": "Score {score}",
+      "compactCoverage": "Evidence {percent} %",
+      "compactQuotes": "Quotes {percent} %",
+      "compactReviewed": "Reviewed {score}",
+      "reviewedScore": "Reviewed score {score} of 100",
+      "reviewedNoScore": "No score after review",
+      "reviewedBy": "Reviewed by {name} on {date}",
+      "formerMember": "a former member",
+      "whyNoScore": "A score needs evidence for at least 50 % of the criteria weight.",
+      "missingFor": "Without evidence: {list}",
+      "hidden": "Score and verdicts are hidden until you submit your feedback.",
+      "hiddenShort": "Hidden until your feedback",
+      "notPublished": "This evaluation did not use published criteria, so there are no verdicts to review.",
+      "verdicts": {
+        "met": "Met",
+        "partial": "Partly met",
+        "notMet": "Not met",
+        "insufficient": "Not enough evidence",
+        "notApplicable": "Does not apply"
+      },
+      "mustHave": "Must-have",
+      "disqualifier": "Disqualifier",
+      "disqualifierFound": "The disqualifying condition applies.",
+      "private": "Private",
+      "sources": {
+        "resume": "From the resume",
+        "application_answer": "From an application answer",
+        "profile": "From the profile",
+        "unknown": "Source not recorded"
+      },
+      "quoteNotFound": "This quote was not found in the material.",
+      "context": "Show the surrounding text",
+      "missing": "Missing: {reason}",
+      "confidence": {
+        "high": "Confidence: high",
+        "medium": "Confidence: medium",
+        "low": "Confidence: low",
+        "unknown": "Confidence: not stated"
+      },
+      "changedBy": "Changed by {name} on {date}, from {from}",
+      "confirmedBy": "Confirmed by {name} on {date}",
+      "machineVerdict": "Automatic verdict: {verdict}",
+      "stale": {
+        "criterionChanged": "Made on version {version}; the criterion has changed since. Check it again.",
+        "otherVersion": "Made on criteria version {version}.",
+        "reevaluated": "The evaluation ran again after this review. Check it again."
+      },
+      "earlierReviews": "{count, plural, one {# earlier review} other {# earlier reviews}}",
+      "confirm": "Confirm",
+      "changeVerdict": "Change verdict",
+      "newVerdict": "New verdict",
+      "note": "Note (required)",
+      "save": "Save",
+      "cancel": "Cancel",
+      "confirmed": "Verdict confirmed",
+      "changed": "Verdict changed",
+      "errors": {
+        "noteRequired": "Add a note explaining the change.",
+        "noChange": "Choose a different verdict.",
+        "conflict": "Someone else reviewed this, or it was evaluated again. The latest version is shown; check it and try again.",
+        "unavailable": "This verdict can no longer be reviewed.",
+        "failed": "That could not be saved. Your note is still here; try again."
+      },
+      "groups": {
+        "required": "Must-have",
+        "other": "Other criteria",
+        "disqualifier": "Disqualifiers"
+      },
+      "keyboardHint": "On a criterion: J and K move, C confirms, E changes the verdict.",
+      "criteriaVersion": "Criteria version {version}",
+      "olderCriteria": "Scored before criteria version {version}",
+      "needsReview": "Needs review",
+      "resumeWarning": "Check this resume",
+      "history": "{count, plural, one {Evaluation history (# run)} other {Evaluation history (# runs)}}",
+      "currentRun": "current",
+      "noCriteriaVersion": "No published criteria",
+      "engine": "engine {engine}",
+      "support": {
+        "supported": "The quote supports the verdict.",
+        "contradicted": "The quote says the opposite.",
+        "unsupported": "The quote does not support the verdict.",
+        "unverifiable": "The quote could not be checked."
+      },
+      "criteriaWithheld": "These criteria are private. You can see the score, but not each verdict."
     }
   },
   "labels": {
@@ -12266,7 +12344,8 @@
         "criteriaPublished": "Evaluation criteria published",
         "applicationOwnerChanged": "Application owner changed",
         "candidateTagAdded": "Candidate tag added",
-        "candidateTagRemoved": "Candidate tag removed"
+        "candidateTagRemoved": "Candidate tag removed",
+        "evaluationReviewed": "Evaluation reviewed"
       }
     },
     "esign": {
