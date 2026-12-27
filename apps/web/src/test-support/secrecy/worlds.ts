@@ -1,0 +1,390 @@
+/** Twin worlds: the same candidate, job and history in two workspaces. */
+
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+
+import { and, eq, sql } from "drizzle-orm";
+
+import {
+  activityEvents,
+  applicationStageHistory,
+  applications,
+  candidatePortalNotifications,
+  candidates,
+  consentRecords,
+  db,
+  defaultStageRows,
+  documentAssociations,
+  documentRequests,
+  documents,
+  emailOutbox,
+  interviews,
+  jobStages,
+  jobs,
+  mailMessages,
+  mailThreads,
+  member,
+  offers,
+  organization,
+  signatureEnvelopes,
+  signatureRecipients,
+  workspaceSettings,
+} from "@harly/db";
+
+import { createPortalSession } from "@/lib/portal-auth";
+
+import { toData } from "./compare";
+import { host } from "./host";
+
+export type WorldOptions = {
+  showStatus?: boolean;
+  /** Hours until the upcoming interview. */
+  interviewInHours?: number;
+  /** The candidate also has an open application for the other job. */
+  secondApplication?: boolean;
+};
+
+export type World = {
+  workspaceId: string;
+  slug: string;
+  jobSlug: string;
+  userId: string;
+  email: string;
+  ip: string;
+  signingToken: string;
+  ids: {
+    candidate: string;
+    job: string;
+    otherJob: string;
+    application: string;
+    interview: string;
+    offer: string;
+    uploadRequest: string;
+    signatureRequest: string;
+    notification: string;
+  };
+  /** Every id of the world, by a name both twins share. */
+  labels: Map<string, string>;
+  /** Makes this world's candidate the signed-in one. */
+  enter(): void;
+  /** Runs the jobs behind the candidate and returns every email they received so far. */
+  deliver(): Promise<unknown[]>;
+};
+
+const DAY = 86_400_000;
+const sha = (value: string) => createHash("sha256").update(value).digest("hex");
+
+export async function buildWorld(input: {
+  base: Date;
+  userId: string;
+  tag: string;
+  options?: WorldOptions;
+}): Promise<World> {
+  const { base, userId, tag, options = {} } = input;
+  const at = (days: number) => new Date(base.getTime() + days * DAY);
+  const labels = new Map<string, string>();
+  const id = (label: string, value: string = randomUUID()) => {
+    labels.set(value, label);
+    return value;
+  };
+  const workspaceId = id("workspace", `secrecy-${tag}`);
+  const slug = id("workspace slug", `secrecy-board-${tag}`);
+  const email = `casey@example.test`;
+
+  await db.insert(organization).values({ id: workspaceId, name: "Northwind", slug, createdAt: at(-60) });
+  await db.insert(member).values({ id: id("member"), organizationId: workspaceId, userId, role: "admin", createdAt: at(-60) });
+  await db.insert(workspaceSettings).values({
+    organizationId: workspaceId,
+    portalShowApplicationStatus: options.showStatus ?? true,
+    portalShowHiringTeam: true,
+  });
+
+  async function addJob(label: string, title: string, jobSlug: string) {
+    const jobId = id(label);
+    await db.insert(jobs).values({
+      id: jobId,
+      workspaceId,
+      title,
+      slug: jobSlug,
+      employmentType: "full_time",
+      workplaceType: "remote",
+      description: "Synthetic role",
+      applicationConfig: { sections: { profile: { resume: { visibility: "disabled" } } } } as never,
+      status: "open",
+      publishedAt: at(-30),
+      createdAt: at(-30),
+      updatedAt: at(-30),
+      createdById: userId,
+    });
+    const rows = await db.insert(jobStages).values(defaultStageRows({ workspaceId, jobId })).returning();
+    for (const row of rows) id(`${label} stage ${row.kind ?? row.order}`, row.id);
+    return { jobId, stages: Object.fromEntries(rows.map((row) => [row.kind, row.id])) as Record<string, string> };
+  }
+  const main = await addJob("job", "Backend Engineer", "backend-engineer");
+  const other = await addJob("other job", "Data Analyst", "data-analyst");
+
+  const candidateId = id("candidate");
+  await db.insert(candidates).values({
+    id: candidateId,
+    workspaceId,
+    firstName: "Casey",
+    lastName: "Doe",
+    email,
+    createdAt: at(-20),
+    updatedAt: at(-20),
+  });
+
+  async function apply(label: string, job: typeof main, stage: string, appliedAt: Date, updatedAt: Date) {
+    const applicationId = id(label);
+    await db.insert(applications).values({
+      id: applicationId,
+      workspaceId,
+      candidateId,
+      jobId: job.jobId,
+      currentStageId: job.stages[stage]!,
+      status: "active",
+      appliedAt,
+      createdAt: appliedAt,
+      updatedAt,
+    });
+    await db.insert(applicationStageHistory).values([
+      { workspaceId, applicationId, fromStageId: null, toStageId: job.stages.applied!, movedById: userId, createdAt: appliedAt },
+      { workspaceId, applicationId, fromStageId: job.stages.applied!, toStageId: job.stages[stage]!, movedById: userId, createdAt: updatedAt },
+    ]);
+    return applicationId;
+  }
+  const applicationId = await apply("application", main, "interview", at(-10), at(-3));
+  if (options.secondApplication) await apply("other application", other, "screening", at(-8), at(-5));
+
+  async function addInterview(label: string, scheduledAt: Date, status: "scheduled" | "completed" | "canceled") {
+    const interviewId = id(label);
+    await db.insert(interviews).values({
+      id: interviewId,
+      workspaceId,
+      applicationId,
+      candidateId,
+      jobId: main.jobId,
+      title: label,
+      scheduledAt,
+      status,
+      interviewerId: userId,
+      // Only the upcoming one may be due a reminder.
+      reminderSentAt: status === "scheduled" ? null : at(-9),
+      createdAt: at(-9),
+      updatedAt: at(-7),
+    });
+    return interviewId;
+  }
+  const interviewHours = options.interviewInHours ?? 24 * 5;
+  const interviewId = await addInterview("upcoming interview", new Date(base.getTime() + interviewHours * 3_600_000), "scheduled");
+  await addInterview("completed interview", at(-4), "completed");
+  await addInterview("canceled interview", at(-6), "canceled");
+
+  const offerId = id("offer");
+  await db.insert(offers).values({
+    id: offerId,
+    workspaceId,
+    applicationId,
+    candidateId,
+    jobId: main.jobId,
+    title: "Earlier offer",
+    status: "declined",
+    decidedAt: at(-4),
+    createdById: userId,
+    createdAt: at(-5),
+    updatedAt: at(-4),
+  });
+
+  const uploadRequest = id("upload request");
+  await db.insert(documentRequests).values({
+    id: uploadRequest,
+    workspaceId,
+    applicationId,
+    candidateId,
+    title: "Proof of address",
+    status: "pending",
+    dueAt: at(9),
+    createdAt: at(-2),
+    updatedAt: at(-2),
+  });
+
+  // An accepted document that still waits for the candidate's signature.
+  const signingToken = id("signing token", randomBytes(32).toString("base64url"));
+  const [envelope] = await db
+    .insert(signatureEnvelopes)
+    .values({
+      id: id("envelope"),
+      workspaceId,
+      provider: "native",
+      providerEnvelopeId: id("provider envelope", `native:${randomUUID()}`),
+      kind: "document",
+      status: "sent",
+      createdById: userId,
+      createdAt: at(-2),
+      updatedAt: at(-2),
+    })
+    .returning({ id: signatureEnvelopes.id });
+  await db.insert(signatureRecipients).values({
+    id: id("signer"),
+    workspaceId,
+    envelopeId: envelope!.id,
+    providerRecipientId: `native-token:${sha(signingToken)}`,
+    email,
+    name: "Casey Doe",
+    routingOrder: 1,
+    status: "sent",
+    linkExpiresAt: at(10),
+  });
+  const documentId = id("document");
+  await db.insert(documents).values({
+    id: documentId,
+    workspaceId,
+    name: "Agreement",
+    originalName: "agreement.pdf",
+    mimeType: "application/pdf",
+    sizeBytes: 1,
+    checksum: "0".repeat(64),
+    storageKey: id("document key", `tests/secrecy/${randomUUID()}.pdf`),
+    signatureStatus: "pending",
+    signatureProvider: "native",
+    signatureEnvelopeRefId: envelope!.id,
+    createdAt: at(-2),
+    updatedAt: at(-2),
+  });
+  const signatureRequest = id("signature request");
+  await db.insert(documentRequests).values({
+    id: signatureRequest,
+    workspaceId,
+    applicationId,
+    candidateId,
+    title: "Signed agreement",
+    status: "accepted",
+    documentId,
+    createdAt: at(-3),
+    updatedAt: at(-2),
+  });
+  await db.insert(documentAssociations).values({ workspaceId, documentId, targetType: "application", targetId: applicationId });
+
+  const notification = id("notification");
+  await db.insert(candidatePortalNotifications).values({
+    id: notification,
+    workspaceId,
+    candidateId,
+    type: "interview_scheduled",
+    title: "Interview booked",
+    createdAt: at(-9),
+  });
+  const [thread] = await db
+    .insert(mailThreads)
+    .values({ id: id("mail thread"), workspaceId, candidateId, source: "provider", subject: "Welcome", normalizedSubject: "welcome", participantEmail: email, lastMessageAt: at(-9) })
+    .returning({ id: mailThreads.id });
+  await db.insert(mailMessages).values({
+    workspaceId,
+    threadId: thread!.id,
+    candidateId,
+    direction: "outbound",
+    fromEmail: "team@example.test",
+    toEmails: [email],
+    subject: "Welcome",
+    textBody: "Hello Casey",
+    messageId: `<${randomUUID()}@example.test>`,
+    receivedAt: at(-9),
+  });
+  await db.insert(consentRecords).values({
+    workspaceId,
+    candidateId,
+    consentType: "data_processing",
+    consentText: "I agree",
+    granted: true,
+    createdAt: at(-10),
+  });
+
+  const sessionToken = await createPortalSession(candidateId, workspaceId);
+  const enter = () => {
+    host.sessionToken = sessionToken;
+  };
+
+  return {
+    workspaceId,
+    slug,
+    jobSlug: "backend-engineer",
+    userId,
+    email,
+    ip: `10.${randomBytes(3).join(".")}`,
+    signingToken,
+    labels,
+    enter,
+    ids: {
+      candidate: candidateId,
+      job: main.jobId,
+      otherJob: other.jobId,
+      application: applicationId,
+      interview: interviewId,
+      offer: offerId,
+      uploadRequest,
+      signatureRequest,
+      notification,
+    },
+    deliver: () => deliver(workspaceId, email),
+  };
+}
+
+export async function settle() {
+  while (host.pending.length > 0) await host.pending.shift();
+}
+
+async function deliver(workspaceId: string, email: string) {
+  const { cancelInterviewsAfterRejectionNotice } = await import("@/features/interviews/closed-applications");
+  const { sendInterviewReminders } = await import("@/features/interviews/reminders");
+  const { processEmailOutbox } = await import("@/lib/email/outbox-processor");
+  await settle();
+  await cancelInterviewsAfterRejectionNotice(db, { workspaceId });
+  await sendInterviewReminders(new Date(), 100, { workspaceId });
+  await processEmailOutbox({ workspaceId });
+  await settle();
+
+  const received = host.mailbox.filter((mail) => mail.workspaceId === workspaceId && mail.options.to === email);
+  const mails = await Promise.all(
+    received.map(async ({ options }) => {
+      const { react, attachments, ...rest } = options as { react?: unknown; attachments?: Array<Record<string, unknown>> };
+      return {
+        ...rest,
+        body: await toData(react),
+        attachments: attachments?.map((file) => ({
+          ...file,
+          // The revision and the stamp are the moment the file was built.
+          content: String(file.content).replace(/^(DTSTAMP|SEQUENCE):.*$/gm, "$1:<now>"),
+        })),
+      };
+    }),
+  );
+  // Which of two emails queued together leaves first is not promised.
+  return mails.sort((a, b) => JSON.stringify([(a as { subject?: string }).subject]).localeCompare(JSON.stringify([(b as { subject?: string }).subject])));
+}
+
+/** Moves the moment the candidate is due to hear, and the rows dated by it. */
+export async function moveNotice(world: World, due: Date) {
+  const before = new Date(due.getTime() - 60_000);
+  await db
+    .update(activityEvents)
+    .set({ metadata: sql`${activityEvents.metadata} || jsonb_build_object('candidateNoticeAt', ${due.toISOString()}::text)` })
+    .where(
+      and(
+        eq(activityEvents.workspaceId, world.workspaceId),
+        eq(activityEvents.type, "application.rejected"),
+        sql`${activityEvents.metadata}->>'candidateNoticeAt' is not null`,
+      ),
+    );
+  const held = and(eq(emailOutbox.workspaceId, world.workspaceId), eq(emailOutbox.kind, "pipeline.rejected"));
+  await db.update(emailOutbox).set({ sendAt: due }).where(and(held, eq(emailOutbox.status, "pending")));
+  // What happened to the email so far happened before it was due.
+  await db.update(emailOutbox).set({ updatedAt: before }).where(held);
+  await db
+    .update(candidatePortalNotifications)
+    .set({ createdAt: due })
+    .where(
+      and(
+        eq(candidatePortalNotifications.workspaceId, world.workspaceId),
+        eq(candidatePortalNotifications.type, "application_rejected"),
+      ),
+    );
+}

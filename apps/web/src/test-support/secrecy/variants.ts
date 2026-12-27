@@ -1,0 +1,208 @@
+/** The ways a rejection can be on hold, and what may differ in each. */
+
+import { and, eq } from "drizzle-orm";
+
+import { db, emailOutbox } from "@harly/db";
+
+import type { ApplicationTransition } from "@/features/applications/transitions";
+import { allowAllActor } from "@/test-support/transition-actor";
+
+import type { Reveals } from "./surface";
+
+import { moveNotice, settle, type World, type WorldOptions } from "./worlds";
+
+/**
+ * `held`: as the hold left it. `before`: a minute before the notice is due.
+ * `after`: the notice is due. `swept`: the jobs that follow it have run.
+ */
+export type Phase = "held" | "before" | "after" | "swept";
+
+export type Variant = {
+  name: string;
+  world?: WorldOptions;
+  /** Done to both worlds before the rejection. */
+  both?: (world: World) => Promise<void>;
+  active?: (world: World) => Promise<void>;
+  rejected: (world: World) => Promise<void>;
+  /** Whether the candidate ever hears of the rejection. */
+  told: boolean;
+  phases: Phase[];
+  /** What a recruiter does to the active world when a phase starts. */
+  activeAt?: Partial<Record<Phase, (world: World) => Promise<void>>>;
+  /** Surfaces that start to differ later here than they do by default. */
+  later?: Record<string, Reveals>;
+  /**
+   * Differences that are intended or accepted. Each needs a reason, and fails
+   * the variant when it stops happening so the list cannot go stale.
+   */
+  known?: Array<{ surface: string; phases: Phase[]; path: RegExp; reason: string }>;
+};
+
+export const PHASE_ORDER: Phase[] = ["held", "before", "after", "swept"];
+
+export async function transition(world: World, change: ApplicationTransition) {
+  const { transitionApplications } = await import("@/features/applications/transitions");
+  await transitionApplications({
+    workspaceId: world.workspaceId,
+    actor: allowAllActor(world.userId),
+    applicationIds: [world.ids.application],
+    transition: change,
+  });
+  await settle();
+}
+
+const reject = (world: World, emailDelayHours: 1 | 4 | 24 = 24) =>
+  transition(world, {
+    kind: "reject",
+    rejection: { reasonCode: "other", templateId: null, sendEmail: true, emailDelayHours },
+  });
+
+const pipelineRejection = (world: World) =>
+  and(eq(emailOutbox.workspaceId, world.workspaceId), eq(emailOutbox.kind, "pipeline.rejected"));
+
+export async function applyPhase(world: World, phase: Phase) {
+  if (phase === "before") await moveNotice(world, new Date(Date.now() + 60_000));
+  if (phase === "after") await moveNotice(world, new Date(Date.now() - 10_000));
+  // Past the grace the sweeps give the rejection email to leave first.
+  if (phase === "swept") await moveNotice(world, new Date(Date.now() - 6 * 60_000));
+}
+
+const TOLD: Phase[] = ["held", "before", "after", "swept"];
+
+async function cancelInterview(world: World) {
+  const { closeInterview } = await import("@/features/interviews/lifecycle");
+  await closeInterview({ workspaceId: world.workspaceId, actorUserId: world.userId, via: "system" }, world.ids.interview, "canceled");
+  await settle();
+}
+
+export const variants: Variant[] = [
+  { name: "held by hours", rejected: (world) => reject(world), told: true, phases: TOLD },
+  {
+    // A review session holds minutes, which the transition cannot ask for yet.
+    name: "held by minutes",
+    rejected: async (world) => {
+      await reject(world, 1);
+      await moveNotice(world, new Date(Date.now() + 8 * 60_000));
+    },
+    told: true,
+    phases: TOLD,
+  },
+  {
+    name: "email failed",
+    rejected: async (world) => {
+      await reject(world);
+      await db.update(emailOutbox).set({ status: "failed", attempts: 5 }).where(pipelineRejection(world));
+    },
+    told: true,
+    phases: TOLD,
+    // No rejection email: only the pages tell, and the cron jobs after them.
+    later: {
+      "candidate emails and calendar files": "swept",
+      "automations started by the rejection": "swept",
+    },
+  },
+  {
+    name: "email cancelled",
+    rejected: async (world) => {
+      await reject(world);
+      const [row] = await db.select({ id: emailOutbox.id }).from(emailOutbox).where(pipelineRejection(world));
+      const { cancelDelivery } = await import("@/features/email-outbox/service");
+      await cancelDelivery({ workspaceId: world.workspaceId, id: row!.id });
+    },
+    // The sweep still takes the interview off; to the candidate that is a
+    // recruiter cancelling one.
+    activeAt: { swept: cancelInterview },
+    told: false,
+    phases: ["held", "before", "swept"],
+    // Accepted: waiting ends when the notice was due, so that a cancelled email
+    // does not keep the candidate from ever applying again, although the portal
+    // goes on showing the first application.
+    known: [
+      { surface: "apply again from the portal", phases: ["swept"], path: /^\$\.(ok|error)$/, reason: "re-applying opens up once the notice was due" },
+      { surface: "apply again from the public API", phases: ["swept"], path: /^\$\.mail/, reason: "the second application is confirmed by email" },
+    ],
+  },
+  {
+    name: "rejection undone",
+    rejected: async (world) => {
+      await reject(world);
+      await transition(world, { kind: "reactivate", sendEmail: false });
+    },
+    told: false,
+    phases: ["held", "swept"],
+  },
+  {
+    name: "second application",
+    world: { secondApplication: true },
+    rejected: (world) => reject(world),
+    told: true,
+    phases: TOLD,
+  },
+  {
+    name: "withdrawn while held",
+    active: (world) => transition(world, { kind: "withdraw" }),
+    rejected: async (world) => {
+      await reject(world);
+      await transition(world, { kind: "withdraw" });
+    },
+    told: false,
+    phases: ["held", "swept"],
+  },
+  {
+    name: "application status hidden from the portal",
+    world: { showStatus: false },
+    rejected: (world) => reject(world),
+    told: true,
+    phases: TOLD,
+    // No rejection notice is written, only the cancelled interview's.
+    later: { "portal notifications page": "swept", "portal profile": "swept", "notification actions": "swept" },
+  },
+  {
+    // Cancelled with the decision, so that nobody turns up. A recruiter
+    // cancelling the same interview is what it has to look like.
+    name: "interview before the notice",
+    world: { interviewInHours: 2 },
+    active: cancelInterview,
+    rejected: (world) => reject(world, 4),
+    told: true,
+    phases: TOLD,
+    // Both interviews are cancelled, so answering them looks the same for good.
+    later: {
+      "confirm interview attendance": "never",
+      "ask to reschedule an interview": "never",
+      "document actions": "never",
+    },
+  },
+  {
+    name: "reminder due while held",
+    world: { interviewInHours: 20 },
+    rejected: (world) => reject(world, 4),
+    told: true,
+    phases: ["held", "before", "after"],
+  },
+  {
+    name: "stage email still queued",
+    both: async (world) => {
+      const { enqueueEmailOutbox } = await import("@/lib/email/outbox-processor");
+      await enqueueEmailOutbox(
+        world.workspaceId,
+        "pipeline.stage",
+        {
+          candidateEmail: world.email,
+          candidateName: "Casey Doe",
+          applicationId: world.ids.application,
+          jobTitle: "Backend Engineer",
+          stageId: [...world.labels].find(([, label]) => label === "job stage interview")![0],
+          stageName: "Interview",
+          workspaceName: "Northwind",
+          type: "stage",
+        },
+        `pipeline:queued-${world.workspaceId}`,
+        world.userId,
+      );
+    },
+    rejected: (world) => reject(world),
+    told: true,
+    phases: ["held", "before"],
+  },
+];
