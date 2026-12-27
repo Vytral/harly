@@ -40,6 +40,8 @@ import {
 } from "./lifecycle";
 import { InterviewServiceError, type InterviewErrorCode } from "./errors";
 import type { DeliveryResult } from "./delivery";
+import { SchedulingError } from "@/features/scheduling/access";
+import { closingInvitation } from "@/features/scheduling/on-behalf";
 import { operationPermission } from "@/features/workspaces/operation-permissions";
 
 const log = createLogger("interviews");
@@ -165,6 +167,8 @@ function buildScheduleSchema(t: Translate) {
     candidateMessage: optionalText(2000),
     meetingProvider: z.enum(meetingProviders).default("auto"),
     sendEmail: z.boolean().default(true),
+    /** An open booking invitation this interview replaces. */
+    invitationId: z.uuid().optional(),
   });
 }
 
@@ -190,6 +194,7 @@ export type ScheduleInterviewInput = {
   meetingProvider?: MeetingProvider | null;
   timeZone?: string | null;
   sendEmail?: boolean;
+  invitationId?: string;
 };
 
 type ActionResult = {
@@ -267,6 +272,15 @@ export async function scheduleInterview(
         meetingProvider: data.meetingProvider,
         notifyCandidate: data.sendEmail,
         timeZone: data.timeZone,
+        ...(data.invitationId
+          ? {
+              closing: await closingInvitation(
+                { workspaceId: workspace.id, actorUserId: user.id },
+                data.invitationId,
+                data.applicationId,
+              ),
+            }
+          : {}),
       },
     );
 
@@ -282,6 +296,9 @@ export async function scheduleInterview(
   } catch (error) {
     const refused = refusalMessage(t, error);
     if (refused) return { success: false, error: refused };
+    if (error instanceof SchedulingError && error.code === "not_open") {
+      return { success: false, error: t("invitationNotOpen") };
+    }
     log.error(error, "scheduleInterview failed");
     return { success: false, error: t("unableToSchedule") };
   }

@@ -122,6 +122,11 @@ export type SlotGuard = {
 
 export type CreateInterviewOptions = {
   slotGuard?: SlotGuard;
+  /** Something the new interview settles, in the same transaction. Either step may throw to refuse. */
+  closing?: {
+    claim(tx: Tx): Promise<void>;
+    commit(tx: Tx): Promise<PersistedDomainEvent[]>;
+  };
   source?: InterviewSource;
   meetingProvider?: MeetingProvider;
   /** Default true. */
@@ -366,6 +371,7 @@ export async function createInterview(
   const pending: PendingEvents = { events: [] };
   const { created, existing, candidateOverlap } = await database.transaction(async (tx) => {
     const claim = await guard?.claim(tx);
+    await options.closing?.claim(tx);
     if (claim?.existing) {
       return { created: claim.existing, existing: true, candidateOverlap: false };
     }
@@ -488,6 +494,7 @@ export async function createInterview(
       }),
     );
     if (guard) pending.events.push(...(await guard.commit(tx, interview)));
+    if (options.closing) pending.events.push(...(await options.closing.commit(tx)));
     return { created: interview, existing: false, candidateOverlap };
   });
 
