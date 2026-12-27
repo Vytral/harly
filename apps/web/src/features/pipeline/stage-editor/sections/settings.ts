@@ -1,4 +1,9 @@
+import type { jobStages } from "@harly/db";
+
+import type { StageEmailSetting } from "@/features/comms/policy";
+
 import { emailSetting, type StageEmailConfig } from "./email";
+import { emailRuleSetting, type StageEmailRuleChange } from "./email-rule";
 import { publicNameSetting } from "./public-name";
 import { slaSetting } from "./sla";
 
@@ -13,11 +18,12 @@ import { slaSetting } from "./sla";
  * fields to `./index.ts`, and the column to `features/pipeline/stage-copy.ts`.
  * The public API patch (`features/pipeline/service.ts`) is opt-in.
  */
-export const stageSettings = [emailSetting, publicNameSetting, slaSetting] as const;
+export const stageSettings = [emailSetting, emailRuleSetting, publicNameSetting, slaSetting] as const;
 
 /** What the editor holds for each section. */
 export type StageSettingValues = {
   emailConfig: StageEmailConfig;
+  emailMode: StageEmailSetting | null;
   publicName: string | null;
   slaDays: number | null;
 };
@@ -25,6 +31,7 @@ export type StageSettingValues = {
 /** What one save may change. */
 export type StageSettingPatch = {
   emailConfig?: StageEmailConfig;
+  emailMode?: StageEmailRuleChange;
   publicName?: string | null;
   slaDays?: number | null;
 };
@@ -36,7 +43,7 @@ type Def = {
   fromInput: (value: unknown) => unknown;
   fromStage: (stored: unknown) => unknown;
   isSame: (a: never, b: never) => boolean;
-  toColumn: (value: never, stored: unknown) => { column: unknown; changed: boolean };
+  toColumn: (value: never, stored: unknown) => { column: unknown; changed: boolean; conflict?: boolean };
 };
 const defs: readonly Def[] = stageSettings;
 
@@ -44,6 +51,7 @@ const defs: readonly Def[] = stageSettings;
 export function stageSettingInputShape() {
   return Object.fromEntries(defs.map((def) => [def.key, def.input])) as {
     emailConfig: (typeof emailSetting)["input"];
+    emailMode: (typeof emailRuleSetting)["input"];
     publicName: (typeof publicNameSetting)["input"];
     slaDays: (typeof slaSetting)["input"];
   };
@@ -65,12 +73,15 @@ export function sameStageSettings(a: StageSettingValues, b: StageSettingValues):
 export function stageSettingWrites(patch: StageSettingPatch, stored: Partial<Record<Key, unknown>>) {
   const columns: Partial<Record<Key, unknown>> = {};
   const changes: Key[] = [];
+  let conflict = false;
   for (const def of defs) {
     const value = patch[def.key];
     if (value === undefined) continue;
     const write = def.toColumn(value as never, stored[def.key]);
     columns[def.key] = write.column;
     if (write.changed) changes.push(def.key);
+    conflict ||= write.conflict === true;
   }
-  return { columns: columns as StageSettingPatch, changes };
+  // `columns` holds what goes to the database: the rule's column takes the new value alone.
+  return { columns: columns as Partial<typeof jobStages.$inferInsert>, changes, conflict };
 }

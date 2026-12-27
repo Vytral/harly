@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import type { Job } from "@harly/db";
 
+import { setJobStageEmailRule } from "@/features/comms/email-rules";
 import { copyPublishedCriteriaAsDraft } from "@/features/evaluations/criteria";
 import { requirePermission } from "@/features/workspaces/permissions-server";
 import { logAuditEvent } from "@/lib/audit-log";
@@ -45,6 +46,16 @@ export async function duplicateJob(input: {
   if (!scope.ok) return scope;
 
   const job = await createJob(values, { source: input.source });
+  // The job's own stage-email rule travels with it: a copy of a job that never
+  // emails must not start emailing.
+  if (source.job.stageEmailMode) {
+    await setJobStageEmailRule({
+      workspaceId: context.organization.id,
+      jobId: job.id,
+      from: null,
+      to: source.job.stageEmailMode,
+    });
+  }
   await logAuditEvent({
     workspaceId: context.organization.id,
     actorId: context.user.id,

@@ -861,6 +861,12 @@
             "title": "Standardzeiten für Interviews",
             "keywords": "Verfügbarkeit, Interview, Arbeitszeiten, Terminplanung"
           }
+        },
+        "email": {
+          "candidateEmails": {
+            "title": "E-Mails an Kandidaten",
+            "keywords": "Phasen-E-Mail, Kandidaten benachrichtigen, nie senden, Absendername, Recruiting-Team, Vorschau"
+          }
         }
       }
     }
@@ -8272,7 +8278,7 @@
         "slaPlaceholder": "14",
         "slaUnit": "Tage",
         "slaHelp": "Ein aktiver Kandidat, der so lange hier bleibt, wird als „keine Bewegung“ markiert. Lass das Feld leer für den Standard von 14 Tagen.",
-        "emailCandidatesHelp": "Verschieben sendet nie von selbst eine E-Mail. Wechselt jemand hierher, kann die verschiebende Person dieses Phasen-Update senden."
+        "emailCandidatesHelp": "Aus: Diese Phase sendet nie ein Update. An: Die E-Mail-Regel legt fest, wann eines gesendet wird."
       },
       "PipelineSummaryCard": {
         "active": "aktiv",
@@ -11281,6 +11287,143 @@
           "hidden_characters": "Unsichtbare oder richtungsändernde Zeichen",
           "lookalike_letters": "Buchstaben aus einem anderen Alphabet, die lateinisch aussehen",
           "keyword_stuffing": "Ein Wort, das sehr oft wiederholt wird"
+        }
+      }
+    },
+    "comms": {
+      "rules": {
+        "legacy": "Wie bisher",
+        "ask": "Jedes Mal fragen",
+        "automatic": "Automatisch senden",
+        "never": "Nie senden"
+      },
+      "candidateEmails": {
+        "title": "E-Mails an Kandidaten",
+        "description": "Wenn jemand in der Pipeline weiterrückt, kann Harly eine kurze Nachricht zum Stand der Bewerbung senden. Diese Regel legt fest, wann.",
+        "noProvider": "Es ist kein E-Mail-Anbieter eingerichtet, daher wird noch nichts gesendet. Die Regel kannst du trotzdem wählen.",
+        "statusHidden": "Dieser Arbeitsbereich blendet den Bewerbungsstatus für Kandidaten aus (Einstellungen, Kandidatenportal). Phasen-Updates werden deshalb nicht gesendet, egal was die Regel sagt.",
+        "ruleLegend": "E-Mails bei Phasenwechsel",
+        "summary": {
+          "legacy": "Es hängt davon ab, wo verschoben wird. So arbeitet dein Arbeitsbereich heute.",
+          "ask": "Ein Update wird nur gesendet, wenn jemand sich dafür entscheidet.",
+          "automatic": "Verschiebungen senden das Update nach kurzer Wartezeit.",
+          "never": "Es wird kein Phasen-Update gesendet."
+        },
+        "legacyNotice": "Für diesen Arbeitsbereich wurde noch keine Regel gewählt. Nichts ändert sich, bis du eine wählst und speicherst. Danach ist „Wie bisher“ nicht mehr wählbar.",
+        "delayLabel": "Wartezeit vor dem Senden",
+        "delayOption": "{minutes, plural, =0 {Sofort} one {# Minute} other {# Minuten}}",
+        "delayHelp": "Wird die Person während der Wartezeit erneut verschoben, wird das wartende Update nicht gesendet.",
+        "meaningTitle": "Was „{rule}“ bedeutet",
+        "meaning": {
+          "single": "Eine Person verschieben",
+          "bulk": "Sammelverschiebungen",
+          "automations": "Automatisierungen",
+          "api": "API und MCP"
+        },
+        "legacy": {
+          "single": "Auf der Kandidatenseite, in der Pipeline-Liste und auf dem Board bietet Harly die E-Mail an und sendet sie nur, wenn du zustimmst.",
+          "bulk": "Die Bestätigung bietet die E-Mail an die Kandidaten an, anfangs ausgeschaltet.",
+          "automations": "Ein Schritt, der jemanden verschiebt, sendet das Phasen-Update.",
+          "api": "Eine Verschiebung sendet das Phasen-Update."
+        },
+        "ask": {
+          "single": "Auf der Kandidatenseite, in der Pipeline-Liste und auf dem Board bietet Harly die E-Mail an und sendet sie nur, wenn du zustimmst.",
+          "bulk": "Die Bestätigung bietet die E-Mail an die Kandidaten an, anfangs ausgeschaltet.",
+          "automations": "Verschiebungen senden nichts.",
+          "api": "Verschiebungen senden nichts."
+        },
+        "automatic": {
+          "single": "Das Ziehen einer Karte auf dem Board sendet das Update nach der Wartezeit. Wo eine Bestätigung die E-Mail anbietet (Kandidatenseite, Pipeline-Liste), ist sie anfangs ausgeschaltet und deine Wahl gilt.",
+          "bulk": "Die Bestätigung bietet die E-Mail an die Kandidaten an, anfangs ausgeschaltet: Deine Wahl gilt.",
+          "automations": "Ein Schritt, der jemanden verschiebt, sendet das Update nach der Wartezeit.",
+          "api": "Eine Verschiebung sendet das Update nach der Wartezeit."
+        },
+        "never": {
+          "single": "Es wird nichts gesendet. Bietet eine Ansicht die E-Mail noch an, wird diese Wahl abgelehnt.",
+          "bulk": "Es wird nichts gesendet. Eine Anforderung zum Senden wird abgelehnt und niemand wird verschoben.",
+          "automations": "Verschiebungen senden nichts, und ein Verschiebeschritt kann das nicht umgehen.",
+          "api": "Verschiebungen senden nichts. Eine Anfrage, das Update zu senden, wird abgelehnt."
+        },
+        "always": {
+          "forwardOnly": "Eine Verschiebung zurück sendet nichts.",
+          "offer": "Eine Verschiebung in eine Angebotsphase sendet von sich aus nichts, solange kein Angebot verschickt wurde.",
+          "stageSwitch": "Eine Phase, in der „E-Mail an Kandidaten vorschlagen“ ausgeschaltet ist, sendet nie ein Update.",
+          "reopen": "Das Wiedereröffnen einer Bewerbung sendet nichts, außer jemand wählt es aus.",
+          "assistant": "Verschiebungen durch den integrierten Assistenten senden von sich aus nichts.",
+          "sendStep": "Ein Schritt „E-Mail senden“ in einem Workflow ist eine eigene Nachricht: Diese Regel hält ihn nicht auf.",
+          "scheduled": "Ein Update, das bereits auf den Versand wartet, geht auch dann raus, wenn du die Regel änderst."
+        },
+        "rejections": {
+          "title": "Absagen",
+          "separate": "Absage-E-Mails gehören nicht zu dieser Regel. Ob eine gesendet wird, wird bei jeder Absage entschieden, und „Nie senden“ verhindert sie nicht.",
+          "hold": "Eine Absage-E-Mail kann verzögert werden. Bis sie fällig ist, zeigt das Portal die Bewerbung unverändert an, und E-Mails aus Workflows dazu warten ebenfalls. Wird die Bewerbung in dieser Zeit wiedereröffnet, entfällt die Absage-E-Mail.",
+          "review": "{minutes, plural, =0 {Absage-E-Mails aus einer Prüfsitzung werden sofort gesendet.} one {Absage-E-Mails aus einer Prüfsitzung werden # Minute zurückgehalten.} other {Absage-E-Mails aus einer Prüfsitzung werden # Minuten zurückgehalten.}}",
+          "notHeld": "Von Personen geschriebene Nachrichten sowie E-Mails zu Gesprächen, Angeboten und Signaturen werden nicht zurückgehalten. Webhooks und Chat-Benachrichtigungen an dein Team werden nicht verzögert.",
+          "reviewLink": "Wartezeit der Prüfsitzung ändern"
+        },
+        "overrides": {
+          "title": "Stellen und Phasen mit eigener Regel",
+          "summary": "Eigene Regel: {stages, plural, =0 {keine Phase} one {# Phase} other {# Phasen}} und {jobs, plural, =0 {keine Stelle} one {# Stelle} other {# Stellen}}.",
+          "precedence": "Die Regel einer Phase hat Vorrang vor der ihrer Stelle, die der Stelle vor dieser hier, auch wenn hier „Nie senden“ gewählt ist. Eingestellt werden sie in den Pipeline-Phasen der Stelle.",
+          "job": "Ganze Stelle: {rule}",
+          "stage": "Phase {stage}: {rule}"
+        },
+        "sender": {
+          "title": "Absender der E-Mails an Kandidaten",
+          "description": "Gilt für automatische E-Mails. Von Personen geschriebene Nachrichten, auch Sammel-E-Mails, behalten diese Person als Absender.",
+          "member": "Die handelnde Person",
+          "memberHelp": "Ihr Name erscheint, wenn dein Arbeitsbereich eine eigene Versanddomain hat. Sonst wird die Adresse des Arbeitsbereichs verwendet.",
+          "workspace": "Ein Teamname",
+          "workspaceHelp": "Ein neutraler Name mit der Adresse des Arbeitsbereichs, egal wer gehandelt hat.",
+          "nameLabel": "Teamname",
+          "namePlaceholder": "Recruiting-Team",
+          "nameHelp": "Leer lassen, um „Recruiting-Team“ in der Sprache der jeweiligen Person zu verwenden. Eine eigene Vorlage mit der Variable sender_name zeigt weiterhin die Person."
+        },
+        "preview": {
+          "title": "Was Kandidaten erhalten",
+          "description": "Das Phasen-Update in der gewählten Sprache, mit erfundener Person und Stelle. Es wird nichts gesendet.",
+          "notSent": "Mit dieser Einstellung versendet der Arbeitsbereich die E-Mail nicht.",
+          "language": "Sprache des Kandidaten",
+          "show": "Vorschau anzeigen",
+          "loading": "Wird geladen…",
+          "failed": "Die Vorschau konnte nicht geladen werden. Versuch es erneut.",
+          "from": "Von",
+          "fromPerson": "Die handelnde Person oder die Adresse des Arbeitsbereichs",
+          "subject": "Betreff",
+          "customTemplate": "Mit deiner aktiven Vorlage „Phasenwechsel“ erstellt.",
+          "frameTitle": "E-Mail-Vorschau"
+        },
+        "sample": {
+          "jobTitle": "Produktdesign"
+        },
+        "leaveLegacy": {
+          "title": "Ab jetzt „{rule}“ verwenden?",
+          "ask": "Verschiebungen über API, MCP und Automatisierungen senden dann keine E-Mails mehr an Kandidaten. „Wie bisher“ ist danach nicht mehr wählbar.",
+          "automatic": "Das Ziehen auf dem Board sendet dann ohne Rückfrage E-Mails. Verschiebungen über API, MCP und Automatisierungen senden nach der Wartezeit. „Wie bisher“ ist danach nicht mehr wählbar.",
+          "never": "Von nirgendwo wird mehr ein Phasen-Update gesendet, außer eine Stelle oder Phase hat eine eigene Regel. „Wie bisher“ ist danach nicht mehr wählbar.",
+          "confirm": "Regel ändern"
+        },
+        "saved": "Einstellungen für Kandidaten-E-Mails gespeichert.",
+        "conflict": "Jemand anderes hat diese Einstellungen geändert. Die aktuellen Werte werden angezeigt; nimm deine Änderung erneut vor.",
+        "invalid": "Prüf die Werte und versuch es erneut."
+      },
+      "stageRule": {
+        "jobLabel": "Phasen-E-Mails für diese Stelle",
+        "stageLabel": "E-Mail-Regel der Phase",
+        "inheritWorkspace": "Einstellung des Arbeitsbereichs ({rule})",
+        "inheritJob": "Einstellung der Stelle ({rule})",
+        "inForce": "Gültig: {rule}, festgelegt durch {source}.",
+        "switchedOff": "Gültig: wird nie gesendet, weil der Schalter oben aus ist.",
+        "offerNote": "Von sich aus wird nichts gesendet, solange kein Angebot verschickt wurde.",
+        "source": {
+          "stage": "die Phase",
+          "job": "die Stelle",
+          "workspace": "den Arbeitsbereich"
+        },
+        "errors": {
+          "load": "Die E-Mail-Regeln der Phasen konnten nicht geladen werden.",
+          "save": "Die Regel konnte nicht gespeichert werden. Versuch es erneut.",
+          "conflict": "Jemand anderes hat diese Regel geändert. Die aktuelle wird angezeigt."
         }
       }
     },
@@ -14981,7 +15124,8 @@
         "archiveReferenced": "Diese Phase wird noch referenziert. Archiviere sie stattdessen.",
         "kindChangeHistory": "Bewerbungen haben diese Phase bereits durchlaufen, und Berichte leiten Einstellungen und Absagen aus diesem Verlauf ab. Eine Änderung des Typs zu einem Endergebnis oder davon weg würde diesen Verlauf umschreiben. Lege eine neue Phase mit dem gewünschten Typ an und archiviere stattdessen diese.",
         "shapeNoActiveStage": "Die Pipeline braucht mindestens eine aktive Phase, die weder eingestellt, abgelehnt noch zurückgezogen ist, damit neue Bewerber einen Einstieg haben.",
-        "shapeEmptyName": "Phasennamen dürfen nicht leer sein."
+        "shapeEmptyName": "Phasennamen dürfen nicht leer sein.",
+        "emailRuleChanged": "Die E-Mail-Regel der Phase wurde während der Bearbeitung geändert. Prüf sie und versuch es erneut."
       }
     },
     "mailbox": {

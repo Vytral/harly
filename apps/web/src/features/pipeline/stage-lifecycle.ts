@@ -549,6 +549,9 @@ export async function updateStage(
     ]);
 
     const settings = stageSettingWrites(patch, stage);
+    if (settings.conflict) {
+      throw ApiError.conflict("The stage email rule changed while you were editing. Review it and try again.");
+    }
     const changes: string[] = [];
     if (nextName !== stage.name) changes.push("name");
     if (patch.color !== undefined && patch.color !== stage.color) changes.push("color");

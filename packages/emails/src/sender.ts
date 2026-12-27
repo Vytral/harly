@@ -28,6 +28,12 @@ export type SendEmailResult = {
   text?: string;
 };
 
+/** The HTML of an email, for showing one without sending it. */
+export async function renderEmailHtml(react: React.ReactElement): Promise<string> {
+  const { render } = await import("@react-email/render");
+  return render(react);
+}
+
 /** Plain-text version of an email, the same content a recipient without HTML sees. */
 export async function renderEmailText(react: React.ReactElement): Promise<string> {
   const { render } = await import("@react-email/render");

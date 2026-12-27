@@ -861,6 +861,12 @@
             "title": "Default interview hours",
             "keywords": "interview availability, working hours, scheduling, schedule"
           }
+        },
+        "email": {
+          "candidateEmails": {
+            "title": "Candidate emails",
+            "keywords": "stage email, notify candidates, never send, sender name, hiring team, preview"
+          }
         }
       }
     }
@@ -8403,7 +8409,7 @@
         "slaPlaceholder": "14",
         "slaUnit": "days",
         "slaHelp": "An active candidate who stays here this long is flagged as no movement. Leave it empty for the default of 14 days.",
-        "emailCandidatesHelp": "Moves never email on their own. When someone moves here, the recruiter can choose to send this stage update."
+        "emailCandidatesHelp": "Off: this stage never sends a stage update. On: the stage email rule decides when one is sent."
       },
       "PipelineSummaryCard": {
         "active": "active",
@@ -11281,6 +11287,143 @@
           "hidden_characters": "Invisible or direction-changing characters",
           "lookalike_letters": "Letters from another alphabet that look Latin",
           "keyword_stuffing": "One word repeated many times"
+        }
+      }
+    },
+    "comms": {
+      "rules": {
+        "legacy": "As before",
+        "ask": "Ask each time",
+        "automatic": "Send automatically",
+        "never": "Never send"
+      },
+      "candidateEmails": {
+        "title": "Candidate emails",
+        "description": "When a candidate moves forward in the pipeline, Harly can email them a short update about their application. This rule decides when.",
+        "noProvider": "No email provider is set up, so nothing is sent yet. You can still choose the rule.",
+        "statusHidden": "This workspace hides application status from candidates (Settings, Candidate portal), so stage updates are not sent, whatever the rule says.",
+        "ruleLegend": "Stage update emails",
+        "summary": {
+          "legacy": "It depends on where the move is made. This is how your workspace works today.",
+          "ask": "An update is sent only when someone chooses to send it.",
+          "automatic": "Moves send the update after a short wait.",
+          "never": "No stage update is sent."
+        },
+        "legacyNotice": "No rule has been chosen for this workspace. Nothing changes until you pick one and save. After that you cannot go back to “As before”.",
+        "delayLabel": "Wait before sending",
+        "delayOption": "{minutes, plural, =0 {Right away} one {# minute} other {# minutes}}",
+        "delayHelp": "If the candidate is moved again during the wait, the waiting update is not sent.",
+        "meaningTitle": "What “{rule}” means",
+        "meaning": {
+          "single": "Moving one candidate",
+          "bulk": "Bulk moves",
+          "automations": "Automations",
+          "api": "API and MCP"
+        },
+        "legacy": {
+          "single": "On the candidate page, the pipeline list and the board, Harly offers the email and sends it only if you say yes.",
+          "bulk": "The confirmation offers to email the candidates, switched off to start with.",
+          "automations": "A step that moves a candidate sends the stage update.",
+          "api": "A move sends the stage update."
+        },
+        "ask": {
+          "single": "On the candidate page, the pipeline list and the board, Harly offers the email and sends it only if you say yes.",
+          "bulk": "The confirmation offers to email the candidates, switched off to start with.",
+          "automations": "Moves send nothing.",
+          "api": "Moves send nothing."
+        },
+        "automatic": {
+          "single": "Dragging a card on the board sends the update after the wait. Where a confirmation offers the email (candidate page, pipeline list), it is switched off to start with and your choice applies.",
+          "bulk": "The confirmation offers to email the candidates, switched off to start with: your choice applies.",
+          "automations": "A step that moves a candidate sends the update after the wait.",
+          "api": "A move sends the update after the wait."
+        },
+        "never": {
+          "single": "Nothing is sent. If a screen still offers the email, choosing it is refused.",
+          "bulk": "Nothing is sent. Asking to send is refused and no candidate is moved.",
+          "automations": "Moves send nothing, and a move step cannot override this.",
+          "api": "Moves send nothing. A request to email the update is refused."
+        },
+        "always": {
+          "forwardOnly": "Moving a candidate backwards sends nothing.",
+          "offer": "A move into an offer stage sends nothing by itself until an offer has been sent.",
+          "stageSwitch": "A stage with “Suggest emailing candidates” switched off never sends an update.",
+          "reopen": "Reopening an application sends nothing unless someone chooses it.",
+          "assistant": "Moves made by the built-in assistant send nothing by themselves.",
+          "sendStep": "A “Send email” step in a workflow is a separate message: this rule does not stop it.",
+          "scheduled": "An update that is already waiting to be sent still goes out if you change the rule."
+        },
+        "rejections": {
+          "title": "Rejections",
+          "separate": "Rejection emails are not part of this rule. Whether one is sent is decided with each rejection, and “Never send” does not stop it.",
+          "hold": "A rejection email can be delayed. Until it is due, the candidate's portal shows the application as before and emails from workflows about it wait too. Reopening the application in that time cancels the rejection email.",
+          "review": "{minutes, plural, =0 {Rejection emails from a review session are sent at once.} one {Rejection emails from a review session are held for # minute.} other {Rejection emails from a review session are held for # minutes.}}",
+          "notHeld": "Messages a person writes, and interview, offer and signature emails, are not held. Webhooks and chat notifications to your team are not delayed.",
+          "reviewLink": "Change the review session wait"
+        },
+        "overrides": {
+          "title": "Jobs and stages with their own rule",
+          "summary": "{stages, plural, =0 {No stages} one {# stage} other {# stages}} and {jobs, plural, =0 {no jobs} one {# job} other {# jobs}} use their own rule.",
+          "precedence": "A stage's rule wins over its job's, and a job's over this one, also when this one is “Never send”. Set them in the job's pipeline stages.",
+          "job": "Whole job: {rule}",
+          "stage": "Stage {stage}: {rule}"
+        },
+        "sender": {
+          "title": "Who candidate emails come from",
+          "description": "Applies to automated email. Messages a person writes, including bulk email, keep that person as sender.",
+          "member": "The person who acted",
+          "memberHelp": "Their name appears when your workspace has its own sending domain. Otherwise your workspace address is used.",
+          "workspace": "A team name",
+          "workspaceHelp": "One neutral name on your workspace address, whoever acted.",
+          "nameLabel": "Team name",
+          "namePlaceholder": "Hiring team",
+          "nameHelp": "Leave it empty to use “Hiring team” in each candidate's language. A custom template that uses the sender_name variable still shows the person."
+        },
+        "preview": {
+          "title": "What a candidate receives",
+          "description": "The stage update in the language you pick, with an invented candidate and job. Nothing is sent.",
+          "notSent": "With this setting the workspace does not send it.",
+          "language": "Candidate's language",
+          "show": "Show preview",
+          "loading": "Loading…",
+          "failed": "The preview could not be loaded. Try again.",
+          "from": "From",
+          "fromPerson": "The person who acted, or your workspace address",
+          "subject": "Subject",
+          "customTemplate": "Written with your active “stage change” template.",
+          "frameTitle": "Email preview"
+        },
+        "sample": {
+          "jobTitle": "Product Designer"
+        },
+        "leaveLegacy": {
+          "title": "Use “{rule}” from now on?",
+          "ask": "Moves by the API, MCP and automations will stop emailing candidates. You cannot go back to “As before”.",
+          "automatic": "Board drags will start emailing candidates without asking. Moves by the API, MCP and automations will send after the wait. You cannot go back to “As before”.",
+          "never": "No stage update will be sent from anywhere unless a job or stage has its own rule. You cannot go back to “As before”.",
+          "confirm": "Change the rule"
+        },
+        "saved": "Candidate email settings saved.",
+        "conflict": "Someone else changed these settings. The current values are shown; make your change again.",
+        "invalid": "Check the values and try again."
+      },
+      "stageRule": {
+        "jobLabel": "Stage emails for this job",
+        "stageLabel": "Stage email rule",
+        "inheritWorkspace": "Workspace setting ({rule})",
+        "inheritJob": "Job setting ({rule})",
+        "inForce": "In force: {rule}, set by the {source}.",
+        "switchedOff": "In force: never sent, because the switch above is off.",
+        "offerNote": "Nothing is sent by itself until an offer has been sent.",
+        "source": {
+          "stage": "stage",
+          "job": "job",
+          "workspace": "workspace"
+        },
+        "errors": {
+          "load": "The stage email rules could not be loaded.",
+          "save": "The rule could not be saved. Try again.",
+          "conflict": "Someone else changed this rule. The current one is shown."
         }
       }
     },
@@ -14981,7 +15124,8 @@
         "archiveReferenced": "This stage is still referenced. Archive it instead.",
         "kindChangeHistory": "Applications have already moved through this stage, and reports use that history to date hires and rejections. Changing its kind to or from an outcome would rewrite it. Create a new stage of the kind you want and archive this one instead.",
         "shapeNoActiveStage": "The pipeline needs at least one active stage that is not hired, rejected or withdrawn, so new applicants have somewhere to enter.",
-        "shapeEmptyName": "Stage names can't be empty."
+        "shapeEmptyName": "Stage names can't be empty.",
+        "emailRuleChanged": "The stage email rule changed while you were editing. Review it and try again."
       }
     },
     "mailbox": {

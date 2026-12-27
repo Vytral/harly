@@ -861,6 +861,12 @@
             "title": "Horário padrão de entrevistas",
             "keywords": "disponibilidade, entrevista, horário de trabalho, agendamento, agenda"
           }
+        },
+        "email": {
+          "candidateEmails": {
+            "title": "E-mails para candidatos",
+            "keywords": "e-mail de etapa, avisar candidatos, nunca enviar, remetente, equipe de recrutamento, prévia"
+          }
         }
       }
     }
@@ -8272,7 +8278,7 @@
         "slaPlaceholder": "14",
         "slaUnit": "dias",
         "slaHelp": "Um candidato ativo que fica aqui por esse tempo é sinalizado como sem movimentação. Deixe em branco para usar o padrão de 14 dias.",
-        "emailCandidatesHelp": "Mover nunca envia e-mails sozinho. Quando alguém chega aqui, quem fez a movimentação pode optar por enviar esta atualização de etapa."
+        "emailCandidatesHelp": "Desligado: esta etapa nunca envia atualização. Ligado: a regra de e-mail de etapa decide quando enviar."
       },
       "PipelineSummaryCard": {
         "active": "ativos",
@@ -11281,6 +11287,143 @@
           "hidden_characters": "Caracteres invisíveis ou que mudam a direção do texto",
           "lookalike_letters": "Letras de outro alfabeto que parecem latinas",
           "keyword_stuffing": "Uma palavra repetida muitas vezes"
+        }
+      }
+    },
+    "comms": {
+      "rules": {
+        "legacy": "Como antes",
+        "ask": "Perguntar sempre",
+        "automatic": "Enviar automaticamente",
+        "never": "Nunca enviar"
+      },
+      "candidateEmails": {
+        "title": "E-mails para candidatos",
+        "description": "Quando um candidato avança no pipeline, o Harly pode enviar um e-mail curto sobre a candidatura. Esta regra decide quando.",
+        "noProvider": "Nenhum provedor de e-mail está configurado, então nada é enviado ainda. Você pode escolher a regra mesmo assim.",
+        "statusHidden": "Este espaço de trabalho oculta dos candidatos o status da candidatura (Configurações, Portal do candidato), então as atualizações de etapa não são enviadas, seja qual for a regra.",
+        "ruleLegend": "E-mails de atualização de etapa",
+        "summary": {
+          "legacy": "Depende de onde a movimentação é feita. É assim que seu espaço de trabalho funciona hoje.",
+          "ask": "Uma atualização só é enviada quando alguém escolhe enviar.",
+          "automatic": "As movimentações enviam a atualização após uma breve espera.",
+          "never": "Nenhuma atualização de etapa é enviada."
+        },
+        "legacyNotice": "Nenhuma regra foi escolhida para este espaço de trabalho. Nada muda até você escolher uma e salvar. Depois não será possível voltar para “Como antes”.",
+        "delayLabel": "Esperar antes de enviar",
+        "delayOption": "{minutes, plural, =0 {Imediatamente} one {# minuto} other {# minutos}}",
+        "delayHelp": "Se o candidato for movido de novo durante a espera, a atualização pendente não é enviada.",
+        "meaningTitle": "O que significa “{rule}”",
+        "meaning": {
+          "single": "Mover um candidato",
+          "bulk": "Movimentações em massa",
+          "automations": "Automações",
+          "api": "API e MCP"
+        },
+        "legacy": {
+          "single": "Na página do candidato, na lista do pipeline e no quadro, o Harly oferece o e-mail e só envia se você aceitar.",
+          "bulk": "A confirmação oferece enviar e-mail aos candidatos, desligado no início.",
+          "automations": "Uma etapa que move um candidato envia a atualização.",
+          "api": "Uma movimentação envia a atualização de etapa."
+        },
+        "ask": {
+          "single": "Na página do candidato, na lista do pipeline e no quadro, o Harly oferece o e-mail e só envia se você aceitar.",
+          "bulk": "A confirmação oferece enviar e-mail aos candidatos, desligado no início.",
+          "automations": "As movimentações não enviam nada.",
+          "api": "As movimentações não enviam nada."
+        },
+        "automatic": {
+          "single": "Arrastar um cartão no quadro envia a atualização após a espera. Onde uma confirmação oferece o e-mail (página do candidato, lista do pipeline), ele começa desligado e vale a sua escolha.",
+          "bulk": "A confirmação oferece enviar e-mail aos candidatos, desligado no início: vale a sua escolha.",
+          "automations": "Uma etapa que move um candidato envia a atualização após a espera.",
+          "api": "Uma movimentação envia a atualização após a espera."
+        },
+        "never": {
+          "single": "Nada é enviado. Se uma tela ainda oferecer o e-mail, essa escolha é recusada.",
+          "bulk": "Nada é enviado. Um pedido de envio é recusado e nenhum candidato é movido.",
+          "automations": "As movimentações não enviam nada, e uma etapa de movimentação não pode contornar a regra.",
+          "api": "As movimentações não enviam nada. Um pedido para enviar a atualização é recusado."
+        },
+        "always": {
+          "forwardOnly": "Voltar um candidato para uma etapa anterior não envia nada.",
+          "offer": "Mover para uma etapa de proposta não envia nada sozinho até que uma proposta tenha sido enviada.",
+          "stageSwitch": "Uma etapa com “Sugerir e-mail aos candidatos” desligado nunca envia atualização.",
+          "reopen": "Reabrir uma candidatura não envia nada, a menos que alguém escolha.",
+          "assistant": "Movimentações feitas pelo assistente integrado não enviam nada sozinhas.",
+          "sendStep": "Uma etapa “Enviar e-mail” de um fluxo é uma mensagem separada: esta regra não a impede.",
+          "scheduled": "Uma atualização que já aguarda envio sai mesmo que você mude a regra."
+        },
+        "rejections": {
+          "title": "Reprovações",
+          "separate": "E-mails de reprovação não fazem parte desta regra. O envio é decidido em cada reprovação, e “Nunca enviar” não o impede.",
+          "hold": "Um e-mail de reprovação pode ser adiado. Até o prazo, o portal do candidato mostra a candidatura como antes e os e-mails de fluxos sobre ela também esperam. Reabrir a candidatura nesse período cancela o e-mail de reprovação.",
+          "review": "{minutes, plural, =0 {E-mails de reprovação de uma sessão de avaliação são enviados na hora.} one {E-mails de reprovação de uma sessão de avaliação são retidos por # minuto.} other {E-mails de reprovação de uma sessão de avaliação são retidos por # minutos.}}",
+          "notHeld": "Mensagens escritas por uma pessoa e e-mails de entrevista, proposta e assinatura não são retidos. Webhooks e notificações de chat para sua equipe não são adiados.",
+          "reviewLink": "Alterar a espera das sessões de avaliação"
+        },
+        "overrides": {
+          "title": "Vagas e etapas com regra própria",
+          "summary": "Usam regra própria: {stages, plural, =0 {nenhuma etapa} one {# etapa} other {# etapas}} e {jobs, plural, =0 {nenhuma vaga} one {# vaga} other {# vagas}}.",
+          "precedence": "A regra de uma etapa prevalece sobre a da vaga, e a da vaga sobre esta, inclusive quando esta é “Nunca enviar”. Elas são definidas nas etapas do pipeline da vaga.",
+          "job": "Vaga inteira: {rule}",
+          "stage": "Etapa {stage}: {rule}"
+        },
+        "sender": {
+          "title": "Remetente dos e-mails para candidatos",
+          "description": "Vale para e-mails automáticos. Mensagens escritas por uma pessoa, inclusive em massa, mantêm essa pessoa como remetente.",
+          "member": "A pessoa que agiu",
+          "memberHelp": "O nome aparece quando seu espaço de trabalho tem domínio de envio próprio. Caso contrário, usa-se o endereço do espaço de trabalho.",
+          "workspace": "Um nome de equipe",
+          "workspaceHelp": "Um nome neutro com o endereço do espaço de trabalho, seja quem for que agiu.",
+          "nameLabel": "Nome da equipe",
+          "namePlaceholder": "Equipe de recrutamento",
+          "nameHelp": "Deixe vazio para usar “Equipe de recrutamento” no idioma de cada candidato. Um modelo próprio que use a variável sender_name continua mostrando a pessoa."
+        },
+        "preview": {
+          "title": "O que o candidato recebe",
+          "description": "A atualização de etapa no idioma escolhido, com candidato e vaga inventados. Nada é enviado.",
+          "notSent": "Com esta configuração o espaço de trabalho não o envia.",
+          "language": "Idioma do candidato",
+          "show": "Ver prévia",
+          "loading": "Carregando…",
+          "failed": "Não foi possível carregar a prévia. Tente de novo.",
+          "from": "De",
+          "fromPerson": "A pessoa que agiu, ou o endereço do espaço de trabalho",
+          "subject": "Assunto",
+          "customTemplate": "Escrito com seu modelo ativo de “mudança de etapa”.",
+          "frameTitle": "Prévia do e-mail"
+        },
+        "sample": {
+          "jobTitle": "Design de produto"
+        },
+        "leaveLegacy": {
+          "title": "Usar “{rule}” daqui em diante?",
+          "ask": "Movimentações por API, MCP e automações deixarão de enviar e-mail aos candidatos. Não será possível voltar para “Como antes”.",
+          "automatic": "Arrastar no quadro passará a enviar e-mails sem perguntar. Movimentações por API, MCP e automações enviarão após a espera. Não será possível voltar para “Como antes”.",
+          "never": "Nenhuma atualização de etapa será enviada de lugar algum, a menos que uma vaga ou etapa tenha regra própria. Não será possível voltar para “Como antes”.",
+          "confirm": "Mudar a regra"
+        },
+        "saved": "Configurações de e-mail para candidatos salvas.",
+        "conflict": "Outra pessoa alterou estas configurações. Os valores atuais são mostrados; faça sua alteração novamente.",
+        "invalid": "Confira os valores e tente de novo."
+      },
+      "stageRule": {
+        "jobLabel": "E-mails de etapa nesta vaga",
+        "stageLabel": "Regra de e-mail da etapa",
+        "inheritWorkspace": "Configuração do espaço de trabalho ({rule})",
+        "inheritJob": "Configuração da vaga ({rule})",
+        "inForce": "Em vigor: {rule}, definida por {source}.",
+        "switchedOff": "Em vigor: nunca é enviado, porque a chave acima está desligada.",
+        "offerNote": "Nada é enviado sozinho até que uma proposta tenha sido enviada.",
+        "source": {
+          "stage": "a etapa",
+          "job": "a vaga",
+          "workspace": "o espaço de trabalho"
+        },
+        "errors": {
+          "load": "Não foi possível carregar as regras de e-mail das etapas.",
+          "save": "Não foi possível salvar a regra. Tente de novo.",
+          "conflict": "Outra pessoa alterou esta regra. A atual é mostrada."
         }
       }
     },
@@ -14981,7 +15124,8 @@
         "archiveReferenced": "Esta etapa ainda é referenciada. Arquive-a.",
         "kindChangeHistory": "As candidaturas já passaram por esta etapa, e os relatórios usam esse histórico para registrar contratações e rejeições. Mudar o tipo para um resultado final, ou dele, reescreveria esse histórico. Crie uma nova etapa do tipo desejado e arquive esta.",
         "shapeNoActiveStage": "O pipeline precisa de pelo menos uma etapa ativa que não seja contratação, rejeição ou desistência, para que novos candidatos tenham onde entrar.",
-        "shapeEmptyName": "Nomes de etapa não podem ficar vazios."
+        "shapeEmptyName": "Nomes de etapa não podem ficar vazios.",
+        "emailRuleChanged": "A regra de e-mail da etapa mudou enquanto você editava. Confira e tente de novo."
       }
     },
     "mailbox": {
