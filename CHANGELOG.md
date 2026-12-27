@@ -17,6 +17,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 **Candidates**
 
+- Settings, Integrations shows the status of every integration, what to do when one fails, a Test button that writes to nobody, and recent activity.
+- The people who can repair an integration get one notice when it starts failing, not one per failure. An integration that is already broken when you upgrade produces one.
 - Candidates can choose their interview time in the portal, from a task on the home page or from the application, and move or cancel an interview they booked themselves within the invitation's rules.
 - Members can add their calendar's private ICS address in their account, so Harly does not offer times when they are busy, without connecting Google or Microsoft. Only the start and end of events are read, and the address is stored encrypted. Not available on Cloudflare Workers. `HARLY_ALLOW_PRIVATE_CALENDAR_FEEDS` allows calendar servers on a private network.
 - Candidates can choose their interview time from a link, in their own time zone, with no account or calendar provider needed. Invitations can be resent, changed, extended and revoked. No external calendar is read yet: only interviews in Harly and each person's availability block a time.
@@ -90,6 +92,8 @@ operators. How to cut a release is in [RELEASING.md](RELEASING.md). The
 
 ### Changed
 
+- Email sending, mailbox and Discord problems now appear with the other integration problems on the dashboard, in the health API and in MCP.
+- Connecting, changing, testing and disconnecting integrations are recorded in the audit log.
 - The portal's "Last update" date reflects only what the candidate can see, so assigning an owner or other internal work no longer moves it. It can show an older date than before. `updatedAt` in the API and webhooks is unchanged.
 - Scheduling an interview by hand warns when an interviewer's calendar address shows them busy or cannot be read.
 - **Schedulers of your own need changes.** Add `POST /api/cron/imports` every 30 seconds, `bulk-operations` every 10 seconds, `team-digests` every 5 minutes and `candidate-care`, and allow `evaluation-jobs` 8 minutes. The bundled scheduler already does this.
