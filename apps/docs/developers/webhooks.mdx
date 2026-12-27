@@ -110,10 +110,13 @@ app.post(
 | `application.hired` | Application marked as hired. When it was hired without an accepted offer, the payload carries `hiredWithoutOffer.reason` |
 | `application.rejected` | Application rejected, with the `rejection.reasonCode` |
 | `application.withdrawn` | Application withdrawn, by the candidate, a recruiter or because the candidate was hired for another role |
+| `application.owner_changed` | An owner was assigned, replaced or removed (`application.id`, `fromOwnerId`, `toOwnerId`) |
 | `candidate.created` | Candidate record created |
 | `candidate.updated` | Candidate profile updated |
 | `candidate.referred` | A candidate was referred |
 | `candidate.referral_deleted` | A referral was removed |
+| `candidate.tag_added` | A tag was added to a candidate (`candidate.id`, `tagId`) |
+| `candidate.tag_removed` | A tag was removed from a candidate (`candidate.id`, `tagId`) |
 | `interview.scheduled` | Interview created |
 | `interview.rescheduled` | Interview time or details changed |
 | `interview.canceled` | Interview canceled |

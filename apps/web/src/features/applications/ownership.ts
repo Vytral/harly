@@ -20,6 +20,8 @@ import {
 import { withNotificationCopy } from "@/features/notifications/copy";
 import { MAX_OWNER_BULK } from "@/features/pipeline/bulk-limits";
 import { logAuditEvent } from "@/lib/audit-log";
+import type { PersistedDomainEvent } from "@/server/events/emit";
+import { persistOwnerChangedEvent, publishRecordEvents } from "@/server/events/record-events";
 
 import { getApplicationForApi } from "./service";
 
@@ -38,6 +40,8 @@ export type AssignOwnerInput = {
   applicationIds: readonly string[];
   /** The new owner, or null to clear it. */
   ownerId: string | null;
+  /** Set when a workflow step makes the change. */
+  automationParentRunId?: string;
 };
 
 export type AssignOwnerResult = {
@@ -129,12 +133,31 @@ export async function assignApplicationOwners(
     ownerName = owner?.name ?? null;
   }
 
-  const changing = rows.filter((row) => row.ownerId !== input.ownerId);
-  const unchanged = rows.filter((row) => row.ownerId === input.ownerId);
-
-  if (changing.length > 0) {
+  let changing: typeof rows = [];
+  const events: PersistedDomainEvent[] = [];
+  if (rows.some((row) => row.ownerId !== input.ownerId)) {
     await db.transaction(async (tx) => {
-      const updated = await tx
+      // Read again under a lock, so two concurrent assignments record each
+      // change once and with the owner it really replaced.
+      const locked = await tx
+        .select({ id: applications.id, ownerId: applications.ownerId })
+        .from(applications)
+        .where(
+          and(
+            eq(applications.workspaceId, input.workspaceId),
+            inArray(applications.id, ids),
+          ),
+        )
+        .orderBy(applications.id)
+        .for("update");
+      if (locked.length !== ids.length) throw notFound();
+      const previous = new Map(locked.map((row) => [row.id, row.ownerId]));
+      changing = rows
+        .filter((row) => previous.get(row.id) !== input.ownerId)
+        .map((row) => ({ ...row, ownerId: previous.get(row.id) ?? null }));
+      if (changing.length === 0) return;
+
+      await tx
         .update(applications)
         .set({ ownerId: input.ownerId, updatedAt: new Date() })
         .where(
@@ -145,9 +168,19 @@ export async function assignApplicationOwners(
               changing.map((row) => row.id),
             ),
           ),
-        )
-        .returning({ id: applications.id });
-      if (updated.length !== changing.length) throw notFound();
+        );
+      for (const row of changing) {
+        events.push(
+          await persistOwnerChangedEvent(tx, {
+            workspaceId: input.workspaceId,
+            actorId: input.actorUserId,
+            automationParentRunId: input.automationParentRunId,
+            applicationId: row.id,
+            fromOwnerId: row.ownerId,
+            toOwnerId: input.ownerId,
+          }),
+        );
+      }
 
       await tx.insert(activityEvents).values(
         changing.map((row) => ({
@@ -204,7 +237,12 @@ export async function assignApplicationOwners(
           .onConflictDoNothing();
       }
     });
+  }
 
+  if (changing.length > 0) {
+    await publishRecordEvents(events, {
+      automationParentRunId: input.automationParentRunId,
+    });
     await logAuditEvent({
       workspaceId: input.workspaceId,
       actorId: input.actorUserId,
@@ -219,9 +257,10 @@ export async function assignApplicationOwners(
     });
   }
 
+  const changed = new Set(changing.map((row) => row.id));
   return {
-    changed: changing.map((row) => row.id),
-    unchanged: unchanged.map((row) => row.id),
+    changed: [...changed],
+    unchanged: rows.filter((row) => !changed.has(row.id)).map((row) => row.id),
   };
 }
 

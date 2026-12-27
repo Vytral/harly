@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
-import { applications, candidates, db } from "@harly/db";
+import { applications, candidates, db, domainEventOutbox } from "@harly/db";
 
 import {
   createPipelineFixture,
@@ -83,5 +83,17 @@ describe.skipIf(!runPipelineIntegration)("ATS import batches (database)", () => 
       errors: [],
     });
     expect(await counts()).toEqual({ candidates: 501, applications: 501 });
+    // An import is silent: nothing for tag, note or owner automations.
+    expect(
+      await db
+        .select({ name: domainEventOutbox.eventName })
+        .from(domainEventOutbox)
+        .where(
+          and(
+            eq(domainEventOutbox.workspaceId, fx.workspaceId),
+            inArray(domainEventOutbox.eventName, ["candidate.tag_added", "candidate.note_added", "application.owner_changed"]),
+          ),
+        ),
+    ).toEqual([]);
   }, 120_000);
 });

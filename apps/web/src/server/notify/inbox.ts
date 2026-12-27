@@ -462,6 +462,17 @@ async function resolveRecipients(
 }
 
 /**
+ * Not news for the whole team: editing a job (publishing and closing are), and
+ * tagging or assigning (the new owner is told where the assignment is made).
+ */
+const QUIET_EVENTS: ReadonlySet<WebhookEvent> = new Set([
+  "job.updated",
+  "application.owner_changed",
+  "candidate.tag_added",
+  "candidate.tag_removed",
+]);
+
+/**
  * Create in-app notifications for a webhook event.
  * Fire-and-forget , never throws.
  */
@@ -472,8 +483,7 @@ export async function notifyInboxEvent(
   actorId?: string,
   eventId?: string,
 ): Promise<void> {
-  // Editing a job is not news for the team; publishing and closing are.
-  if (event === "job.updated") return;
+  if (QUIET_EVENTS.has(event)) return;
   try {
     const recipientIds = await resolveRecipients(
       workspaceId,

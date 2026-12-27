@@ -83,15 +83,31 @@ export default defineAction<z.infer<typeof tagSchema>>({
       .limit(1);
     if (!candidate) return { success: false, error: "Candidate not found." };
 
-    await database
-      .delete(candidateTags)
-      .where(
-        and(
-          eq(candidateTags.workspaceId, ctx.workspaceId),
-          eq(candidateTags.candidateId, candidateId),
-          eq(candidateTags.label, input.label),
+    const { persistTagEvent, publishRecordEvents } = await import("@/server/events/record-events");
+    const events = await database.transaction(async (tx) => {
+      const removed = await tx
+        .delete(candidateTags)
+        .where(
+          and(
+            eq(candidateTags.workspaceId, ctx.workspaceId),
+            eq(candidateTags.candidateId, candidateId),
+            eq(candidateTags.label, input.label),
+          ),
+        )
+        .returning({ id: candidateTags.id });
+      return Promise.all(
+        removed.map((tag) =>
+          persistTagEvent(tx, "candidate.tag_removed", {
+            workspaceId: ctx.workspaceId,
+            actorId: ctx.actorUserId,
+            automationParentRunId: ctx.runId,
+            candidateId,
+            tagId: tag.id,
+          }),
         ),
       );
+    });
+    await publishRecordEvents(events, { database, automationParentRunId: ctx.runId });
 
     return { success: true, data: { candidateId, label: input.label } };
   },

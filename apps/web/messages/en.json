@@ -4242,7 +4242,8 @@
         "reconcileFailed": "Could not reconcile action.",
         "saving": "Saving…",
         "recordAndResume": "Record and resume",
-        "cancel": "Cancel"
+        "cancel": "Cancel",
+        "unreadableDefinition": "This version of Harly cannot read the published automation, so it did not run. Publish it again, or upgrade Harly."
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -4608,7 +4609,9 @@
           "urlLabel": "URL",
           "copy": "Copy",
           "hideSecret": "I saved it. Hide the secret.",
-          "defaultEndpointName": "Partner webhook"
+          "defaultEndpointName": "Partner webhook",
+          "onlyThisTag": "Only this tag",
+          "anyTag": "Any tag"
         },
         "action": {
           "action": "Action",
@@ -11028,6 +11031,76 @@
             "label": "Feedback submitted",
             "blurb": "Someone submits or updates interview feedback.",
             "phrase": "interview feedback is submitted"
+          },
+          "applicationOwnerChanged": {
+            "label": "Owner changes",
+            "blurb": "An application gets a new owner, or loses it.",
+            "phrase": "an application owner changes"
+          },
+          "candidateTagAdded": {
+            "label": "Tag added",
+            "blurb": "A tag is added to a candidate.",
+            "phrase": "a tag is added to a candidate"
+          },
+          "candidateTagRemoved": {
+            "label": "Tag removed",
+            "blurb": "A tag is removed from a candidate.",
+            "phrase": "a tag is removed from a candidate"
+          },
+          "candidateNoteAdded": {
+            "label": "Note added",
+            "blurb": "A note is written on a candidate. The text is not passed on.",
+            "phrase": "a note is added to a candidate"
+          },
+          "candidateReferred": {
+            "label": "Candidate referred",
+            "blurb": "A team member refers a candidate.",
+            "phrase": "a candidate is referred"
+          },
+          "interviewNoShow": {
+            "label": "Candidate did not show up",
+            "blurb": "An interview is marked as a no-show.",
+            "phrase": "a candidate misses an interview"
+          },
+          "offerCreated": {
+            "label": "Offer created",
+            "blurb": "An offer is drafted for a candidate.",
+            "phrase": "an offer is created"
+          },
+          "offerSent": {
+            "label": "Offer sent",
+            "blurb": "An offer reaches the candidate.",
+            "phrase": "an offer is sent"
+          },
+          "offerWithdrawn": {
+            "label": "Offer withdrawn",
+            "blurb": "An offer is taken back, by hand or because the application closed.",
+            "phrase": "an offer is withdrawn"
+          },
+          "offerExpired": {
+            "label": "Offer expired",
+            "blurb": "A sent offer passes its deadline without an answer.",
+            "phrase": "an offer expires"
+          },
+          "taskCreated": {
+            "label": "Task created",
+            "blurb": "A person or an integration creates a task.",
+            "phrase": "a task is created"
+          },
+          "taskUpdated": {
+            "label": "Task updated",
+            "blurb": "A task is edited or reassigned, without being completed.",
+            "phrase": "a task is updated"
+          },
+          "jobUpdated": {
+            "label": "Job updated",
+            "blurb": "A job is edited, unpublished or restored.",
+            "phrase": "a job is updated"
+          },
+          "jobClosed": {
+            "label": "Job closed",
+            "blurb": "A job closes, by hand, because it was filled or because it expired.",
+            "phrase": "a job is closed"
           }
         },
         "operators": {
@@ -11808,7 +11881,10 @@
         "offerWithdrawn": "Offer withdrawn",
         "offerExpired": "Offer expired",
         "scorecardSubmitted": "Scorecard submitted",
-        "interviewNoShow": "Candidate did not show up"
+        "interviewNoShow": "Candidate did not show up",
+        "applicationOwnerChanged": "Application owner changed",
+        "candidateTagAdded": "Candidate tag added",
+        "candidateTagRemoved": "Candidate tag removed"
       }
     },
     "esign": {
@@ -12526,7 +12602,10 @@
           "offerDeclined": "A candidate declines an offer.",
           "offerWithdrawn": "An offer is withdrawn.",
           "offerExpired": "An offer passes its respond-by date unanswered.",
-          "scorecardSubmitted": "Someone submits or updates interview feedback."
+          "scorecardSubmitted": "Someone submits or updates interview feedback.",
+          "applicationOwnerChanged": "An application is assigned to another owner or unassigned.",
+          "candidateTagAdded": "A tag is added to a candidate. The event carries ids only.",
+          "candidateTagRemoved": "A tag is removed from a candidate. The event carries ids only."
         }
       }
     },

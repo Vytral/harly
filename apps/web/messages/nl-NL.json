@@ -4242,7 +4242,8 @@
         "reconcileFailed": "Kon de actie niet afstemmen.",
         "saving": "Opslaan…",
         "recordAndResume": "Vastleggen en hervatten",
-        "cancel": "Annuleren"
+        "cancel": "Annuleren",
+        "unreadableDefinition": "Deze versie van Harly kan de gepubliceerde automatisering niet lezen en heeft haar daarom niet uitgevoerd. Publiceer haar opnieuw of werk Harly bij."
       },
       "dryRunPanel": {
         "triggerLabel": "Trigger:",
@@ -4608,7 +4609,9 @@
           "urlLabel": "URL",
           "copy": "Kopiëren",
           "hideSecret": "Ik heb het opgeslagen. Verberg het geheim.",
-          "defaultEndpointName": "Partner-webhook"
+          "defaultEndpointName": "Partner-webhook",
+          "onlyThisTag": "Alleen dit label",
+          "anyTag": "Elk label"
         },
         "action": {
           "action": "Actie",
@@ -11028,6 +11031,76 @@
             "label": "Feedback ingediend",
             "blurb": "Iemand dient gespreksfeedback in of werkt die bij.",
             "phrase": "gespreksfeedback wordt ingediend"
+          },
+          "applicationOwnerChanged": {
+            "label": "Eigenaar verandert",
+            "blurb": "Een sollicitatie krijgt een andere eigenaar of heeft er geen meer.",
+            "phrase": "de eigenaar van een sollicitatie verandert"
+          },
+          "candidateTagAdded": {
+            "label": "Label toegevoegd",
+            "blurb": "Er wordt een label aan een kandidaat toegevoegd.",
+            "phrase": "een label aan een kandidaat wordt toegevoegd"
+          },
+          "candidateTagRemoved": {
+            "label": "Label verwijderd",
+            "blurb": "Er wordt een label van een kandidaat verwijderd.",
+            "phrase": "een label van een kandidaat wordt verwijderd"
+          },
+          "candidateNoteAdded": {
+            "label": "Notitie toegevoegd",
+            "blurb": "Er wordt een notitie over een kandidaat geschreven. De tekst wordt niet doorgegeven.",
+            "phrase": "een notitie aan een kandidaat wordt toegevoegd"
+          },
+          "candidateReferred": {
+            "label": "Kandidaat aanbevolen",
+            "blurb": "Een teamlid beveelt een kandidaat aan.",
+            "phrase": "een kandidaat wordt aanbevolen"
+          },
+          "interviewNoShow": {
+            "label": "Kandidaat niet verschenen",
+            "blurb": "Een gesprek wordt als niet verschenen gemarkeerd.",
+            "phrase": "een kandidaat niet op een gesprek verschijnt"
+          },
+          "offerCreated": {
+            "label": "Aanbod aangemaakt",
+            "blurb": "Er wordt een aanbod voor een kandidaat opgesteld.",
+            "phrase": "een aanbod wordt aangemaakt"
+          },
+          "offerSent": {
+            "label": "Aanbod verzonden",
+            "blurb": "Een aanbod bereikt de kandidaat.",
+            "phrase": "een aanbod wordt verzonden"
+          },
+          "offerWithdrawn": {
+            "label": "Aanbod ingetrokken",
+            "blurb": "Een aanbod wordt ingetrokken, handmatig of omdat de sollicitatie is gesloten.",
+            "phrase": "een aanbod wordt ingetrokken"
+          },
+          "offerExpired": {
+            "label": "Aanbod verlopen",
+            "blurb": "Een verzonden aanbod verstrijkt zonder antwoord.",
+            "phrase": "een aanbod verloopt"
+          },
+          "taskCreated": {
+            "label": "Taak aangemaakt",
+            "blurb": "Een persoon of integratie maakt een taak aan.",
+            "phrase": "een taak wordt aangemaakt"
+          },
+          "taskUpdated": {
+            "label": "Taak bijgewerkt",
+            "blurb": "Een taak wordt bewerkt of opnieuw toegewezen, zonder te worden voltooid.",
+            "phrase": "een taak wordt bijgewerkt"
+          },
+          "jobUpdated": {
+            "label": "Vacature bijgewerkt",
+            "blurb": "Een vacature wordt bewerkt, offline gehaald of hersteld.",
+            "phrase": "een vacature wordt bijgewerkt"
+          },
+          "jobClosed": {
+            "label": "Vacature gesloten",
+            "blurb": "Een vacature sluit: handmatig, omdat ze is ingevuld of verlopen.",
+            "phrase": "een vacature wordt gesloten"
           }
         },
         "operators": {
@@ -11808,7 +11881,10 @@
         "offerWithdrawn": "Aanbod ingetrokken",
         "offerExpired": "Aanbod verlopen",
         "scorecardSubmitted": "Beoordelingsformulier ingediend",
-        "interviewNoShow": "Kandidaat is niet verschenen"
+        "interviewNoShow": "Kandidaat is niet verschenen",
+        "applicationOwnerChanged": "Eigenaar van sollicitatie gewijzigd",
+        "candidateTagAdded": "Label aan kandidaat toegevoegd",
+        "candidateTagRemoved": "Label van kandidaat verwijderd"
       }
     },
     "esign": {
@@ -12526,7 +12602,10 @@
           "offerDeclined": "Een kandidaat wijst een aanbod af.",
           "offerWithdrawn": "Een aanbod wordt ingetrokken.",
           "offerExpired": "Een aanbod verloopt zonder antwoord voorbij de uiterste reactiedatum.",
-          "scorecardSubmitted": "Iemand dient gespreksfeedback in of werkt die bij."
+          "scorecardSubmitted": "Iemand dient gespreksfeedback in of werkt die bij.",
+          "applicationOwnerChanged": "Een sollicitatie krijgt een andere eigenaar of geen eigenaar.",
+          "candidateTagAdded": "Er wordt een label toegevoegd. De gebeurtenis bevat alleen id's.",
+          "candidateTagRemoved": "Er wordt een label verwijderd. De gebeurtenis bevat alleen id's."
         }
       }
     },
