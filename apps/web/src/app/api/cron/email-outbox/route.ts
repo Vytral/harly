@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { eq, sql } from "drizzle-orm";
 import { db, emailOutbox } from "@harly/db";
+import { teamEmailDeliveryStatus } from "@/features/comms/delivery-status";
+import { flushTeamEmails } from "@/features/comms/digest";
 import { processEmailOutbox } from "@/lib/email/outbox-processor";
 import { authorizeCron } from "@/server/cron-auth";
 import { startCronRun } from "@/server/cron-runs";
@@ -27,6 +29,11 @@ export async function POST(request: NextRequest) {
   const run = startCronRun(CRON_KEY);
   const deadlineAt = Date.now() + RUN_BUDGET_MS;
   try {
+    // A scheduler without the team-digests job would leave batched mail queued
+    // forever, so this run sends it instead.
+    if (!(await teamEmailDeliveryStatus()).scheduled) {
+      await flushTeamEmails({ deadlineAt });
+    }
     const [pending] = await db
       .select({ count: sql<number>`count(*)::int` })
       .from(emailOutbox)

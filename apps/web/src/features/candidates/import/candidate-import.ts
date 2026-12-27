@@ -1,3 +1,4 @@
+import { IMPORT_MAX_PEOPLE } from "@/features/imports/types";
 import { parseCsv } from "@/lib/csv";
 
 import {
@@ -5,8 +6,8 @@ import {
   type ImportMapping,
 } from "./mapping";
 
-export const MAX_IMPORT_ROWS = 500;
-export const MAX_IMPORT_FILE_BYTES = 5 * 1024 * 1024;
+export const MAX_IMPORT_ROWS = IMPORT_MAX_PEOPLE;
+export const MAX_IMPORT_FILE_BYTES = 20 * 1024 * 1024;
 
 export type CandidateImportValues = Record<Exclude<ImportFieldKey, "fullName">, string>;
 
@@ -15,7 +16,7 @@ export type CandidateImportRow = {
   values: CandidateImportValues;
 };
 
-/** Stable failure codes; the drawer translates them, so no user copy lives here. */
+/** Stable failure codes; the import screen translates them, so no user copy lives here. */
 export type CandidateImportFileError =
   | { code: "needsHeaderAndRow" }
   | { code: "noCandidateRows" }

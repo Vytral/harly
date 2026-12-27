@@ -1,0 +1,56 @@
+---
+title: "Team email: batches, digests and quiet hours"
+description: "What Harly emails your team, when it is held or grouped, who is left out, and what the scheduler needs for it to arrive."
+---
+
+Harly emails members about hiring work. Each member's preference for a category
+decides when that email leaves. A member who has chosen nothing, in a workspace
+with no team default, gets what they got before: new applications and interview
+mail at once, and nothing else.
+
+## When email leaves
+
+| Choice | What happens |
+| --- | --- |
+| Right away | Sent at once, or at the end of the member's quiet hours. A mention waits 5 minutes and is not sent if it was read meanwhile. |
+| Batched hourly | One email about an hour after the first item, with everything about the same job that arrived since. New workspaces use this for new applications. |
+| Daily digest | One email at the member's digest time (08:00 by default) on the days they chose. One day makes it weekly. |
+| Off | No email. |
+
+When there is nothing to say, nothing is sent.
+
+Choosing email for a category that had none, such as mentions or stage changes,
+adds it. Interview invitations and changes are always sent right away, with their
+calendar file.
+
+## Time zones and quiet hours
+
+Times are read in the time zone of the member's notification preferences, then
+their profile, then the workspace, then UTC. They follow daylight saving: a
+digest set for 08:00 stays at 08:00. A time the clocks skip moves forward.
+
+Quiet hours are off until a member sets them. Held email leaves when they end.
+Email about an interview that starts within 24 hours is never held.
+
+## What a digest contains
+
+Each line says what happened, to whom and on which job, with a link. It never
+contains note text, scores, feedback, rejection reasons, salaries or candidate
+contact details. With **candidate anonymization** on in Settings → AI, candidates
+are not named.
+
+Access is checked again when the email is written, not when the event happened.
+A digest leaves out records the member can no longer open, candidates who have
+been deleted or anonymized, and the member's own application. A member who has
+left or been suspended gets nothing. Each workspace sends its own email.
+
+An email lists up to 50 lines and counts the rest.
+
+## The scheduler
+
+The [`team-digests` job](/self-hosting/operations#scheduler-and-queue-runbook)
+sends what is due, every 5 minutes. If it has not succeeded for 30 minutes, the
+`email-outbox` job sends it instead. If neither has run, email is not held at all.
+
+After an outage, each member gets one email with what is waiting. Items more
+than 7 days overdue are dropped, and the number dropped is logged.

@@ -85,7 +85,7 @@ export function persistOwnerChangedEvent(
  */
 export async function publishRecordEvents(
   events: readonly PersistedDomainEvent[],
-  options: { database?: typeof db; automationParentRunId?: string } = {},
+  options: { database?: typeof db; automationParentRunId?: string; quiet?: boolean } = {},
 ): Promise<void> {
   if (events.length === 0) return;
   try {
@@ -105,6 +105,7 @@ export async function publishRecordEvents(
           actorId: event.actorId,
           parentRunId: options.automationParentRunId,
           database: options.database,
+          quiet: options.quiet,
         },
       );
     }

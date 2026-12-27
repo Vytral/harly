@@ -57,6 +57,9 @@ work:
 | `candidate-reconciliation` | daily |
 | `mail-reconciliation` | 1 minute |
 | `scheduled-reports` | 1 minute |
+| `bulk-operations` | 10 seconds (runs background actions on many people, at most 20 seconds a round; a run whose app stops resumes after two minutes) |
+
+| `team-digests` | 5 minutes (sends the team's [batched and digest email](/product/team-email)) |
 | `mailbox-sync` | 2 minutes |
 | `imports` | 30 seconds; advances candidate imports for about 22 seconds, erases import credentials past 72 hours and staged import data a week after a run ends |
 | `demo-reset` | 2 hours, only when `DEMO_MODE=true` |
@@ -64,6 +67,17 @@ work:
 Each job is a `POST` to `/api/cron/<job>` (`webhooks-dispatch` is
 `/api/cron/webhooks/dispatch`) with `Authorization: Bearer $CRON_SECRET`. The
 bundled scheduler calls them all.
+
+If you run your own scheduler, add `team-digests`:
+
+```bash
+curl -fsS -X POST https://ats.example.com/api/cron/team-digests \
+  -H "Authorization: Bearer $CRON_SECRET"
+```
+
+Without it, batched and digest email still leaves through `email-outbox`, which
+sends it when `team-digests` has not succeeded for 30 minutes. If neither job
+has run in that time, nothing is held back: team email is sent at once.
 
 Queue rows left `processing` by a crash become eligible again after five minutes.
 Mail deliveries left `sending` beyond the reconciliation lease become

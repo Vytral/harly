@@ -19,6 +19,7 @@ import {
   tasks,
   user,
 } from "@harly/db";
+import { applicantSql } from "@/features/applications/imported";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 import {
   getDailySeries,
@@ -391,7 +392,7 @@ export const getJobsAtRisk = cache(async () => {
         publishedAt: jobs.publishedAt,
         createdAt: jobs.createdAt,
         total: count(applications.id),
-        lastAppliedAt: sql<string | null>`max(${applications.appliedAt})`,
+        lastAppliedAt: sql<string | null>`max(${applications.appliedAt}) filter (where ${applicantSql()})`,
       })
       .from(jobs)
       .leftJoin(

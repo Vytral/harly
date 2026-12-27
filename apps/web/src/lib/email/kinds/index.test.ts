@@ -34,6 +34,8 @@ describe("outbox kind registry", () => {
       "offer.extended",
       "offer.reminder",
       "report.scheduled",
+      // Resolves the member at delivery and checks there.
+      "team.digest",
     ]);
   });
 });

@@ -37,6 +37,7 @@ export const OUTBOX_SENDER_CLASS: Readonly<Record<string, "automated" | "person"
   "portal.email.change": "automated",
   "privacy.request.received": "automated",
   "report.scheduled": "staff",
+  "team.digest": "staff",
 };
 
 /** The send option marking a row as mail to a candidate that nobody wrote. */
