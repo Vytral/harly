@@ -1,14 +1,15 @@
 import "server-only";
 
-import type { db } from "@harly/db";
+import { and, eq, inArray, or } from "drizzle-orm";
+
+import { notificationPreferences, subscriptions, workspaceSettings, type db } from "@harly/db";
 
 import type { EmailMode, NotificationCategory } from "./kinds";
 import type { StageEmailSetting } from "./policy";
 
 /**
- * The only place comms reads rules and preferences. Their columns and tables do
- * not exist yet, so every workspace reads as 0.6.4; the packages that add them
- * change this file and nothing else.
+ * The only place comms reads rules and preferences. The candidate-email rules
+ * are not read yet, so every workspace gets the 0.6.4 values for them.
  */
 
 export type CategoryPreference = { inApp?: boolean; email?: EmailMode };
@@ -27,19 +28,88 @@ export type CommsSettings = {
   teamDefaults: CategoryPreferences;
   /** By user id; a member's choice wins over the team default. */
   preferences: Map<string, CategoryPreferences>;
+  /** By user id: what they follow or mute among the records asked about. */
+  subscriptions: Map<string, Subscribed>;
+};
+
+export type SubscriptionState = "following" | "muted";
+export type Subscribed = {
+  jobs: Map<string, SubscriptionState>;
+  candidates: Map<string, SubscriptionState>;
 };
 
 type Read = (
-  input: { workspaceId: string; stageIds: readonly string[]; userIds: readonly string[] },
+  input: {
+    workspaceId: string;
+    stageIds: readonly string[];
+    userIds: readonly string[];
+    candidateIds: readonly string[];
+    jobIds: readonly string[];
+  },
   database: typeof db,
 ) => Promise<CommsSettings>;
 
-export const readCommsSettings: Read = async () => ({
-  stageEmailPolicy: null,
-  stageEmailDelayMinutes: 2,
-  candidateSenderMode: "member",
-  reviewRejectionHoldMinutes: 10,
-  stageModes: new Map(),
-  teamDefaults: {},
-  preferences: new Map(),
-});
+export const readCommsSettings: Read = async (input, database) => {
+  const { workspaceId } = input;
+  const settings: CommsSettings = {
+    stageEmailPolicy: null,
+    stageEmailDelayMinutes: 2,
+    candidateSenderMode: "member",
+    reviewRejectionHoldMinutes: 10,
+    stageModes: new Map(),
+    teamDefaults: {},
+    preferences: new Map(),
+    subscriptions: new Map(),
+  };
+  if (input.userIds.length === 0) return settings;
+
+  const [workspace] = await database
+    .select({ teamDefaults: workspaceSettings.teamNotificationDefaults })
+    .from(workspaceSettings)
+    .where(eq(workspaceSettings.organizationId, workspaceId))
+    .limit(1);
+  settings.teamDefaults = (workspace?.teamDefaults ?? {}) as CategoryPreferences;
+
+  const stored = await database
+    .select({
+      userId: notificationPreferences.userId,
+      categories: notificationPreferences.categories,
+    })
+    .from(notificationPreferences)
+    .where(
+      and(
+        eq(notificationPreferences.workspaceId, workspaceId),
+        inArray(notificationPreferences.userId, [...input.userIds]),
+      ),
+    );
+  settings.preferences = new Map(
+    stored.map((row) => [row.userId, row.categories as CategoryPreferences]),
+  );
+
+  const targets = [
+    input.jobIds.length ? inArray(subscriptions.jobId, [...input.jobIds]) : undefined,
+    input.candidateIds.length
+      ? inArray(subscriptions.candidateId, [...input.candidateIds])
+      : undefined,
+  ].filter((target) => target !== undefined);
+  if (targets.length === 0) return settings;
+  const rows = await database
+    .select({
+      userId: subscriptions.userId,
+      jobId: subscriptions.jobId,
+      candidateId: subscriptions.candidateId,
+      state: subscriptions.state,
+    })
+    .from(subscriptions)
+    .where(and(eq(subscriptions.workspaceId, workspaceId), or(...targets)));
+  for (const row of rows) {
+    const of = settings.subscriptions.get(row.userId) ?? {
+      jobs: new Map(),
+      candidates: new Map(),
+    };
+    if (row.jobId) of.jobs.set(row.jobId, row.state);
+    if (row.candidateId) of.candidates.set(row.candidateId, row.state);
+    settings.subscriptions.set(row.userId, of);
+  }
+  return settings;
+};

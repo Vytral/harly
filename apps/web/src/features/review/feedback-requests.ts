@@ -10,9 +10,9 @@ import {
   db,
   interviewFeedbackRequests,
   jobs,
-  notifications,
   user,
 } from "@harly/db";
+import { notify } from "@/features/comms/notify";
 
 import {
   feedbackRequestBlock,
@@ -25,7 +25,6 @@ import {
   loadJobAccessTargets,
   type EligibleMember,
 } from "@/features/jobs/member-access";
-import { withNotificationCopy } from "@/features/notifications/copy";
 import { logAuditEvent } from "@/lib/audit-log";
 
 /**
@@ -253,30 +252,34 @@ export async function requestApplicationFeedback(
               .returning({ id: interviewFeedbackRequests.id })
           )[0]!.id;
 
-      await tx
-        .insert(notifications)
-        .values({
+      await notify(
+        {
           workspaceId: input.workspaceId,
-          userId: reviewerId,
-          actorId: input.actorUserId,
-          type: "feedback.requested",
+          actorUserId: input.actorUserId,
+          surface: "dashboard",
+          event: {
+            kind: "team",
+            type: "feedback.due",
+            applicationId: application.id,
+            recipients: [reviewerId],
+          },
+          notificationType: "feedback.requested",
           title: `${actorName} asked for your feedback on ${application.candidateName}`,
           body: note ?? application.jobTitle,
           href: `/dashboard/candidates/${application.candidateId}?application=${application.id}`,
-          metadata: withNotificationCopy(
-            { applicationId: application.id, requestId },
-            {
-              key: "feedbackRequested",
-              values: {
-                actor: actorName,
-                candidateName: application.candidateName,
-                job: application.jobTitle,
-              },
+          metadata: { applicationId: application.id, requestId },
+          copy: {
+            key: "feedbackRequested",
+            values: {
+              actor: actorName,
+              candidateName: application.candidateName,
+              job: application.jobTitle,
             },
-          ),
+          },
           dedupeKey: `feedback-request:${requestId}:${now.getTime()}`,
-        })
-        .onConflictDoNothing();
+        },
+        tx,
+      );
     }
 
     await tx.insert(activityEvents).values({

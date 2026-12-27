@@ -14,9 +14,10 @@ import {
 
 import { resolveCandidateReplyTo } from "@/lib/email/reply-to";
 import {
-  enqueueEmailOutbox,
   processEmailOutbox,
 } from "@/lib/email/outbox-processor";
+import { decide } from "@/features/comms/decide";
+import { enqueueTeamEmail } from "@/features/comms/enqueue-team-email";
 import {
   cancelInterviewGCalEvent,
   syncInterviewToGCal,
@@ -671,6 +672,8 @@ export type InterviewerEmailAction = "scheduled" | "rescheduled" | "canceled";
 
 /** Queue one email to one interviewer; the calendar entry travels as an ICS. */
 async function queueInterviewerEmail(input: {
+  /** The people on this change who may be told about it. */
+  allowed: ReadonlySet<string>;
   workspaceId: string;
   actorUserId: string | null;
   person: InterviewPerson;
@@ -682,14 +685,16 @@ async function queueInterviewerEmail(input: {
   database: Database;
 }): Promise<void> {
   const { person, interview, context } = input;
-  if (!person.email) return;
+  if (!person.email || !input.allowed.has(person.userId)) return;
   try {
     const tl = await getTranslationsLabels();
     const revision = interview.updatedAt.getTime();
-    const outboxId = await enqueueEmailOutbox(
-      input.workspaceId,
-      "interview.interviewer",
-      {
+    const outboxId = await enqueueTeamEmail({
+      workspaceId: input.workspaceId,
+      userId: person.userId,
+      mode: "now",
+      kind: "interview.interviewer",
+      payload: {
         recipientEmail: person.email,
         recipientName: person.name ?? undefined,
         recipientRole: person.role,
@@ -711,10 +716,10 @@ async function queueInterviewerEmail(input: {
         revision,
         candidateUrl: `${getHarlyPublicOrigin()}/dashboard/candidates/${context.candidateId}?application=${context.applicationId}`,
       },
-      `interview:${interview.id}:interviewer:${person.userId}:${input.action}:${interview.scheduledAt.toISOString()}:${revision}`,
-      input.actorUserId ?? undefined,
-      input.database,
-    );
+      dedupeKey: `interview:${interview.id}:interviewer:${person.userId}:${input.action}:${interview.scheduledAt.toISOString()}:${revision}`,
+      actorId: input.actorUserId,
+      database: input.database,
+    });
     await processEmailOutbox({
       ids: [outboxId],
       workspaceId: input.workspaceId,
@@ -897,12 +902,31 @@ export async function runInterviewEffects(
       input.action === "canceled"
         ? (input.previousPeople ?? people)
         : people;
+    const concerned = [...people, ...(input.previousPeople ?? [])].map((p) => p.userId);
+    const { team } = await decide(
+      {
+        workspaceId: input.workspaceId,
+        // The person scheduling keeps their calendar entry.
+        actorUserId: null,
+        surface: "system",
+        event: {
+          kind: "team",
+          type: "interview.invite",
+          applicationId: row.applicationId,
+          recipients: concerned,
+          panel: concerned,
+        },
+      },
+      database,
+    );
+    const allowed = new Set(team.map((member) => member.userId));
     for (const person of recipients) {
       const isNew =
         input.action === "updated" &&
         input.previousPeople !== undefined &&
         !input.previousPeople.some((p) => p.userId === person.userId);
       await queueInterviewerEmail({
+        allowed,
         workspaceId: input.workspaceId,
         actorUserId: input.actorUserId,
         person,
@@ -920,6 +944,7 @@ export async function runInterviewEffects(
       );
       for (const person of removed) {
         await queueInterviewerEmail({
+          allowed,
           workspaceId: input.workspaceId,
           actorUserId: input.actorUserId,
           person,

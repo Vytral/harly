@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import {
   applications,
@@ -84,6 +84,21 @@ export type CommsEvent =
       applicationId?: string;
       /** Named people (a mention, an assignee); replaces the kind's audience. */
       recipients?: string[];
+      /** Changes who the kind's audience is. Followers and mute still apply. */
+      audience?: {
+        /** Owners and admins too, whatever the kind says. */
+        admins?: boolean;
+        /** Every member, whatever the job's hiring team. */
+        everyone?: boolean;
+        /** A list the caller computed, instead of the job's hiring team. */
+        members?: string[];
+        /** Extra people on top of the audience (a thread's owner). */
+        also?: string[];
+      };
+      /** People on the interview: being on it counts as assigned for role scope. */
+      panel?: string[];
+      /** The recipients can already open the thing itself (their own task). */
+      ownRecord?: boolean;
     };
 
 export type DecideInput = {
@@ -116,6 +131,9 @@ export type CandidateDecision =
       queue?: { sendAt: Date | null };
     };
 
+/** Either the shared connection or an open transaction. */
+export type CommsDatabase = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 export type TeamRecipient = {
   userId: string;
   because: "explicit" | "owner" | "team" | "follower" | "admin" | "stage_rule";
@@ -134,14 +152,15 @@ export type Decision = {
   channels: Array<"slack" | "discord" | "telegram" | "outlook">;
 };
 
-export async function decide(input: DecideInput, database: typeof db = db): Promise<Decision> {
+export async function decide(input: DecideInput, database: CommsDatabase = db): Promise<Decision> {
   return (await decideMany([input], database))[0]!;
 }
 
 /**
  * `decide()` for many events of one workspace, without side effects and with a
- * query count that does not grow with them: at most 8 for the candidate side
- * and, for the team, 4 more plus up to two per distinct non-owner member role.
+ * query count that grows with neither the events nor the members: at most 8 for
+ * the candidate side and, for the team, 8 more plus up to two per distinct
+ * non-owner member role.
  *
  * Moves into the same stage count as one bulk move: in a workspace with no rule,
  * a default move into an offer stage is silent for all of them when any lacks a
@@ -149,14 +168,14 @@ export async function decide(input: DecideInput, database: typeof db = db): Prom
  */
 export async function decideMany(
   inputs: readonly DecideInput[],
-  database: typeof db = db,
+  database: CommsDatabase = db,
 ): Promise<Decision[]> {
   if (inputs.length === 0) return [];
   const workspaceId = inputs[0]!.workspaceId;
   if (inputs.some((input) => input.workspaceId !== workspaceId)) {
     throw new Error("decideMany takes the events of one workspace.");
   }
-  const facts = await loadFacts(workspaceId, inputs, database);
+  const facts = await loadFacts(workspaceId, inputs, database as typeof db);
   return inputs.map((input) => decideOne(input, facts));
 }
 
@@ -166,6 +185,8 @@ type ApplicationFacts = {
   jobId: string;
   status: ApplicationStatus;
   ownerId: string | null;
+  /** The address they applied with, which may differ from the profile's today. */
+  appliedWith: string | null;
 };
 
 type StageFacts = {
@@ -192,11 +213,26 @@ type Facts = {
   members: ActiveMember[];
   teams: Map<string, Set<string>>;
   visibility: Visibility;
+  /** The same, for people whose assignment to the record widens `assigned`. */
+  panelVisibility: Visibility;
+  /** Candidate id to the mailboxes that are theirs. */
+  identities: Map<string, Set<string>>;
 };
 
 const unique = <T>(values: readonly (T | null | undefined)[]): T[] => [
   ...new Set(values.filter((value): value is T => value !== null && value !== undefined)),
 ];
+
+/**
+ * One mailbox, however it is written: case, surrounding space and a `+tag` do
+ * not make a different person.
+ */
+export function mailboxKey(address: string): string {
+  const normal = address.normalize("NFC").trim().toLowerCase();
+  const at = normal.lastIndexOf("@");
+  const plus = normal.indexOf("+");
+  return plus > 0 && plus < at ? normal.slice(0, plus) + normal.slice(at) : normal;
+}
 
 /** Events that may notify the team. */
 const hasTeam = (event: CommsEvent) => event.kind !== "candidate_message";
@@ -218,6 +254,7 @@ async function loadFacts(
           jobId: applications.jobId,
           status: applications.status,
           ownerId: applications.ownerId,
+          appliedWith: sql<string | null>`${applications.snapshot} ->> 'email'`,
         })
         .from(applications)
         .where(
@@ -352,22 +389,67 @@ async function loadFacts(
         .limit(1)
     : [];
 
+  const teamEvents = events.filter(
+    (event): event is Extract<CommsEvent, { kind: "team" }> => event.kind === "team",
+  );
   const members = events.some(hasTeam) ? await activeMembers(workspaceId, database) : [];
   const jobIds = unique([
     ...applicationRows.map((row) => row.jobId),
-    ...events.map((event) => (event.kind === "team" ? event.jobId : null)),
+    ...teamEvents.map((event) => event.jobId),
   ]);
   const teams = members.length
     ? await hiringTeams(workspaceId, jobIds, database)
     : new Map<string, Set<string>>();
+  // A job named with a candidate is judged as part of their application, a job
+  // on its own by the permission to see jobs.
+  const aboutCandidate = (event: CommsEvent) =>
+    event.kind !== "team" || Boolean(event.candidateId ?? event.applicationId);
+  const jobOf = (event: CommsEvent) =>
+    ("applicationId" in event && event.applicationId
+      ? byId.get(event.applicationId)?.jobId
+      : null) ?? (event.kind === "team" ? event.jobId : null);
   const visibility = await visibleRecords(
-    { workspaceId, members, candidateIds: members.length ? candidateIds : [], jobIds },
+    {
+      workspaceId,
+      members,
+      candidateIds: members.length ? candidateIds : [],
+      jobIds: unique(events.filter((event) => !aboutCandidate(event)).map(jobOf)),
+      applicationJobIds: unique(events.filter(aboutCandidate).map(jobOf)),
+    },
     database,
   );
+  const panel = new Set(teamEvents.flatMap((event) => event.panel ?? []));
+  const panelVisibility = panel.size
+    ? await visibleRecords(
+        {
+          workspaceId,
+          members: members.filter((row) => panel.has(row.userId)),
+          candidateIds,
+          jobIds: unique(teamEvents.filter((event) => !aboutCandidate(event)).map(jobOf)),
+          applicationJobIds: unique(teamEvents.filter(aboutCandidate).map(jobOf)),
+          assigned: true,
+        },
+        database,
+      )
+    : visibility;
+
+  const identities = new Map<string, Set<string>>();
+  const know = (candidateId: string, address: string | null) => {
+    if (!address) return;
+    identities.set(candidateId, (identities.get(candidateId) ?? new Set()).add(mailboxKey(address)));
+  };
+  for (const row of candidateRows) know(row.id, row.email);
+  for (const row of applicationRows) know(row.candidateId, row.appliedWith);
 
   return {
     settings: await readCommsSettings(
-      { workspaceId, stageIds, userIds: members.map((row) => row.userId) },
+      {
+        workspaceId,
+        stageIds,
+        userIds: members.map((row) => row.userId),
+        candidateIds,
+        jobIds,
+      },
       database,
     ),
     applications: byId,
@@ -383,6 +465,8 @@ async function loadFacts(
     members,
     teams,
     visibility,
+    panelVisibility,
+    identities,
   };
 }
 
@@ -557,12 +641,7 @@ function candidateDecision(
 function teamFor(
   input: DecideInput,
   kindKey: NotificationKindKey,
-  subject: {
-    jobId?: string;
-    candidateId?: string;
-    applicationId?: string;
-    recipients?: string[];
-  },
+  subject: Omit<Extract<CommsEvent, { kind: "team" }>, "kind" | "type">,
   facts: Facts,
 ): TeamRecipient[] {
   const kind: NotificationKind = NOTIFICATION_KINDS[kindKey];
@@ -573,43 +652,80 @@ function teamFor(
   const candidateId = application?.candidateId ?? subject.candidateId;
   const jobId = application?.jobId ?? subject.jobId;
   const team = jobId ? facts.teams.get(jobId) : undefined;
+  const activeTeam = facts.members.some((row) => team?.has(row.userId));
   const isAdmin = (row: ActiveMember) => row.role === "owner" || row.role === "admin";
+  const { recipients: named, audience = {}, panel, ownRecord } = subject;
+  const admins = audience.admins ?? kind.admins;
+  const identities = candidateId ? facts.identities.get(candidateId) : undefined;
 
-  const why = (row: ActiveMember): TeamRecipient["because"] | null => {
-    if (subject.recipients) return subject.recipients.includes(row.userId) ? "explicit" : null;
-    if (kind.audience === "explicit") return null;
-    // With no job to go by, mail-like kinds go to whoever triages.
-    if (kind.audience === "admins" || (!jobId && !kind.admins)) {
-      return isAdmin(row) ? "admin" : null;
-    }
-    if (application?.ownerId === row.userId) return "owner";
-    if (team?.has(row.userId)) return "team";
-    if (kind.admins && isAdmin(row)) return "admin";
-    // A job with no hiring team is everybody's, as before.
-    return team ? null : "team";
+  const subscription = (userId: string) => {
+    const rows = facts.settings.subscriptions.get(userId);
+    // What someone said about this candidate beats what they said about the job.
+    return (
+      (candidateId ? rows?.candidates.get(candidateId) : undefined) ??
+      (jobId ? rows?.jobs.get(jobId) : undefined)
+    );
   };
 
-  const candidateEmail = candidateId ? facts.addresses.get(candidateId)?.toLowerCase() : undefined;
+  const fromAudience = (row: ActiveMember): TeamRecipient["because"] | null => {
+    if (kind.audience === "explicit") return null;
+    const own = application?.ownerId === row.userId;
+    if (audience.members) return audience.members.includes(row.userId) ? "team" : null;
+    if (audience.everyone) return own ? "owner" : "team";
+    // With no job to go by, mail-like kinds go to whoever triages.
+    if (kind.audience === "admins" || (!jobId && !admins)) return isAdmin(row) ? "admin" : null;
+    if (team?.has(row.userId)) return own ? "owner" : "team";
+    if (admins && isAdmin(row)) return own ? "owner" : "admin";
+    // A job with no hiring team is everybody's, as before.
+    return team ? null : own ? "owner" : "team";
+  };
+
+  const why = (row: ActiveMember): TeamRecipient["because"] | null => {
+    if (named) return named.includes(row.userId) ? "explicit" : null;
+    const because = fromAudience(row);
+    if (because) return because;
+    if (audience.also?.includes(row.userId)) return "explicit";
+    if (kind.audience !== "job") return null;
+    if (subscription(row.userId) === "following") return "follower";
+    // Owning the application adds nobody until they say they want the kind.
+    return application?.ownerId === row.userId &&
+      facts.settings.preferences.get(row.userId)?.[kind.category]
+      ? "owner"
+      : null;
+  };
+
+  // Muting silences what reaches someone as an audience, never what names them.
+  const mutable = kind.audience !== "explicit" && !kind.inAppLocked && !kind.emailLocked && !named;
+
   return facts.members.flatMap((row): TeamRecipient[] => {
     const because = why(row);
     if (!because || row.userId === input.actorUserId) return [];
     // An internal applicant hears nothing about their own application.
-    if (candidateEmail && row.email.toLowerCase() === candidateEmail) return [];
-    if (candidateId && !facts.visibility.candidates.get(candidateId)?.has(row.userId)) return [];
-    if (jobId && !facts.visibility.jobs.get(jobId)?.has(row.userId)) return [];
+    if (identities?.has(mailboxKey(row.email))) return [];
+    if (mutable && subscription(row.userId) === "muted") return [];
+    if (!ownRecord) {
+      const visibility = panel?.includes(row.userId) ? facts.panelVisibility : facts.visibility;
+      if (candidateId && !visibility.candidates.get(candidateId)?.has(row.userId)) return [];
+      const jobs = candidateId ? visibility.applicationJobs : visibility.jobs;
+      if (jobId && !jobs.get(jobId)?.has(row.userId)) return [];
+    }
 
     const own = facts.settings.preferences.get(row.userId)?.[kind.category];
     const shared = facts.settings.teamDefaults[kind.category];
-    // Without a preference only those 0.6.4 emailed are: named people, the
-    // hiring team, or the owners of a job without one.
-    const emailedBefore =
-      because === "explicit" || Boolean(team?.has(row.userId)) || (!team && row.role === "owner");
-    const chosen = own?.email ?? shared?.email;
+    // Without a preference only those 0.6.4 emailed are (named people, the
+    // hiring team, or the owners of a job without one) and followers. A
+    // workspace default changes how they are emailed, not who is.
+    const emailed =
+      because === "explicit" ||
+      because === "follower" ||
+      Boolean(team?.has(row.userId)) ||
+      (!activeTeam && row.role === "owner");
+    const chosen = own?.email ?? (emailed ? shared?.email : undefined);
     const mode = kind.emailLocked
       ? kind.defaultEmail
       : chosen && kind.emailModes.includes(chosen)
         ? chosen
-        : emailedBefore
+        : emailed
           ? kind.defaultEmail
           : "off";
     return [

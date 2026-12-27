@@ -19,6 +19,7 @@ import {
   suppressionNote,
   type SuppressionReason,
 } from "@/lib/email/suppression";
+import { mayStillEmailMember, TEAM_EMAIL_KINDS } from "@/features/comms/team-email-access";
 import { unsubscribeHeaders } from "@/lib/email/unsubscribe-token";
 import { notifyEmailDeliveryProblem } from "@/server/notify/inbox";
 
@@ -564,7 +565,11 @@ async function deliverRowOnce(
       );
       if (blocked) return failSuppressed(row, blocked.reason, database);
     }
-    return await definition.run(outboxContext(row, database, definition));
+    const context = outboxContext(row, database, definition);
+    if (TEAM_EMAIL_KINDS.has(row.kind) && !(await mayStillEmailMember(row, database))) {
+      return await context.cancel("The member may no longer receive it.");
+    }
+    return await definition.run(context);
   } catch (error) {
     log.error(error, "email_outbox delivery threw");
     if (acceptedInFlight.has(row.id)) {

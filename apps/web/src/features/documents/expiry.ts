@@ -2,18 +2,18 @@ import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
 
-import { withNotificationCopy } from "@/features/notifications/copy";
 import { processEmailOutbox } from "@/lib/email/outbox-processor";
 import { insertNativeNotice, loadEnvelopeSender, loadEnvelopeSigners } from "@/lib/esign/native/notices";
 
 import {
   activityEvents,
   db,
-  notifications,
   signatureEnvelopes,
   signatureEvents,
   signatureRecipients,
 } from "@harly/db";
+import { notify } from "@/features/comms/notify";
+import { documentAutomationContext } from "@/lib/esign/document-automation-context";
 
 const BATCH_SIZE = 200;
 
@@ -55,25 +55,28 @@ async function recordDocumentLapsed(
 
   const recipientId = doc.ownerId ?? doc.createdById;
   if (!recipientId) return;
-  await tx
-    .insert(notifications)
-    .values({
+  const about = await documentAutomationContext(tx, doc.workspaceId, doc.id);
+  await notify(
+    {
       workspaceId: doc.workspaceId,
-      userId: recipientId,
-      actorId: null,
-      type: "document.expired",
+      actorUserId: null,
+      surface: "system",
+      event: {
+        kind: "team",
+        type: "documents_offers",
+        candidateId: (about.candidate as { id: string } | undefined)?.id,
+        audience: { members: [recipientId] },
+      },
+      notificationType: "document.expired",
       title: "Document expired",
       body: `"${doc.name}" passed its expiration date and needs review.`,
       href: `/dashboard/documents/${doc.id}`,
-      metadata: withNotificationCopy(
-        { documentId: doc.id, reason },
-        { key: "documentExpired", values: { documentName: doc.name } },
-      ),
+      metadata: { documentId: doc.id, reason },
+      copy: { key: "documentExpired", values: { documentName: doc.name } },
       dedupeKey: `doc-expired-${doc.id}-${doc.expiresAtMs}`,
-    })
-    .onConflictDoNothing({
-      target: [notifications.workspaceId, notifications.userId, notifications.dedupeKey],
-    });
+    },
+    tx,
+  );
 }
 
 /**

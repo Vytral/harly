@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
@@ -102,7 +104,7 @@ export default defineAction<z.infer<typeof sendInAppAlertSchema>>({
     const { db, member: workspaceMembers } = await import("@harly/db");
     const { effectiveTarget, loadTemplateValues } = await import("../support/runtime");
     const { candidateMentionRecipients } = await import("@/features/candidates/mention-visibility");
-    const { createNotification } = await import("@/server/notify/inbox");
+    const { notify } = await import("@/features/comms/notify");
     const database = ctx.database ?? db;
     const target = effectiveTarget(ctx);
     const { values } = await loadTemplateValues(ctx, target);
@@ -136,18 +138,28 @@ export default defineAction<z.infer<typeof sendInAppAlertSchema>>({
       return { success: false, error: "Alert links must resolve to an internal Harly path.", errorCode: "ALERT_INVALID_HREF" };
     }
 
-    await createNotification({
+    const { team } = await notify(
+      {
+        workspaceId: ctx.workspaceId,
+        // A workflow may alert the person it runs as, so nobody is left out as the actor.
+        actorUserId: null,
+        actorId: ctx.actorUserId,
+        surface: "automation",
+        event: {
+          kind: "team",
+          type: "automation.alert",
+          candidateId: target.candidateId ?? undefined,
+          recipients: [recipient.userId],
+        },
+        notificationType: "workflow.alert",
+        title: interpolateTemplate(input.title, values),
+        body: input.body === undefined ? undefined : interpolateTemplate(input.body, values),
+        href,
+        metadata: { source: "workflow", runId: ctx.runId },
+        dedupeKey: ctx.effectKey ?? randomUUID(),
+      },
       database,
-      workspaceId: ctx.workspaceId,
-      recipientIds: [recipient.userId],
-      actorId: ctx.actorUserId,
-      type: "workflow.alert",
-      title: interpolateTemplate(input.title, values),
-      body: input.body === undefined ? undefined : interpolateTemplate(input.body, values),
-      href,
-      metadata: { source: "workflow", runId: ctx.runId },
-      dedupeKey: ctx.effectKey,
-    });
-    return { success: true, data: { recipientUserId: recipient.userId, notified: true } };
+    );
+    return { success: true, data: { recipientUserId: recipient.userId, notified: team.length > 0 } };
   },
 });
