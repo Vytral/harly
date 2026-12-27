@@ -2,7 +2,7 @@ import "server-only";
 
 import { and, eq, sql } from "drizzle-orm";
 
-import { db, interviews, member, user } from "@harly/db";
+import { applications, candidates, db, interviews, member, user } from "@harly/db";
 
 import { decide } from "./decide";
 
@@ -14,7 +14,8 @@ export const TEAM_EMAIL_KINDS: ReadonlySet<string> = new Set([
 
 /**
  * Asked again when a queued team email is about to leave: the member may have
- * been removed, lost access to the candidate, or turned out to be the candidate.
+ * been removed, lost access to the candidate, or turned out to be the candidate,
+ * and the candidate may have been erased while it was held.
  */
 export async function mayStillEmailMember(
   row: { workspaceId: string; kind: string; payload: unknown },
@@ -59,6 +60,32 @@ export async function mayStillEmailMember(
     : text("applicationId")
       ? { applicationId: text("applicationId")! }
       : null;
+  // The payload names the candidate, so it must not outlive them.
+  const candidateId =
+    interview?.candidateId ??
+    text("candidateId") ??
+    (text("applicationId")
+      ? (
+          await database
+            .select({ id: applications.candidateId })
+            .from(applications)
+            .where(
+              and(
+                eq(applications.workspaceId, row.workspaceId),
+                eq(applications.id, text("applicationId")!),
+              ),
+            )
+            .limit(1)
+        )[0]?.id
+      : null);
+  if (candidateId) {
+    const [candidate] = await database
+      .select({ anonymizedAt: candidates.anonymizedAt, deletedAt: candidates.deletedAt })
+      .from(candidates)
+      .where(and(eq(candidates.workspaceId, row.workspaceId), eq(candidates.id, candidateId)))
+      .limit(1);
+    if (!candidate || candidate.anonymizedAt || candidate.deletedAt) return false;
+  }
   // The record is gone: nothing left to protect beyond membership.
   if (!subject) return true;
 

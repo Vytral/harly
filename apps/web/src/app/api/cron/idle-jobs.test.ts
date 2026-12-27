@@ -24,13 +24,11 @@ vi.mock("@/server/cron-runs", () => ({
 import { POST as bulkOperations } from "./bulk-operations/route";
 import { POST as candidateCare } from "./candidate-care/route";
 import { POST as imports } from "./imports/route";
-import { POST as teamDigests } from "./team-digests/route";
 
 const routes = {
   "bulk-operations": bulkOperations,
   "candidate-care": candidateCare,
   imports,
-  "team-digests": teamDigests,
 };
 
 function call(job: keyof typeof routes, authorization?: string) {

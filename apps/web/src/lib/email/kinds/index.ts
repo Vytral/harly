@@ -17,6 +17,7 @@ import reportScheduled from "./report.scheduled";
 import automationEmail from "./automation.email";
 import candidateBulk from "./candidate.bulk";
 import privacyRequestReceived from "./privacy.request.received";
+import teamDigest from "./team.digest";
 import type { OutboxKind } from "./define";
 
 /** Every email the outbox can deliver. A new kind is a new file and one line here. */
@@ -41,5 +42,6 @@ export const OUTBOX_KINDS: ReadonlyMap<string, OutboxKind> = new Map(
     automationEmail,
     candidateBulk,
     privacyRequestReceived,
+    teamDigest,
   ].map((definition) => [definition.kind, definition]),
 );

@@ -1,0 +1,277 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`team digest in de > names the mention and the applications in the subject 1`] = `
+[
+  "Sam Sender hat dich erwähnt: Ana Sample",
+  "2 neue Bewerbungen für Product Designer",
+  "Neue Bewerbung für Product Designer",
+]
+`;
+
+exports[`team digest in de > reads as recorded > subject 1`] = `"8 Neuigkeiten bei Golden Co"`;
+
+exports[`team digest in de > reads as recorded > text 1`] = `
+"NEUES AUS DEINEM RECRUITING
+
+Das ist bei Golden Co passiert.
+
+
+DU BIST GEFRAGT
+
+Sam Sender hat dich erwähnt: Ana Sample https://ats.example.test/dashboard/candidates/1
+
+
+DEINE STELLEN
+
+Neue Bewerbung: Ana Sample https://ats.example.test/dashboard/candidates/1 · Product Designer · 3 Mal
+
+
+DU FOLGST
+
+Neues zu einem Angebot: Eine Person aus dem Bewerbungsverfahren https://ats.example.test/dashboard/candidates/2 · Product Designer
+
+
+AUSSERDEM
+
+Antrag auf Datenlöschung https://ats.example.test/dashboard
+
+Und 2 weitere.
+
+Harly öffnen https://ats.example.test/dashboard
+
+Die Schaltfläche funktioniert nicht? Kopiere diesen Link und füge ihn in deinen Browser ein: https://ats.example.test/dashboard
+
+Ändern, was du erhältst https://ats.example.test/account#notifications
+
+Bereitgestellt von Harly https://harly.dev"
+`;
+
+exports[`team digest in en > names the mention and the applications in the subject 1`] = `
+[
+  "Sam Sender mentioned you on Ana Sample",
+  "2 new applications for Product Designer",
+  "New application for Product Designer",
+]
+`;
+
+exports[`team digest in en > reads as recorded > subject 1`] = `"8 updates at Golden Co"`;
+
+exports[`team digest in en > reads as recorded > text 1`] = `
+"YOUR HIRING UPDATES
+
+What happened at Golden Co.
+
+
+NEEDS YOU
+
+Sam Sender mentioned you: Ana Sample https://ats.example.test/dashboard/candidates/1
+
+
+YOUR JOBS
+
+New application: Ana Sample https://ats.example.test/dashboard/candidates/1 · Product Designer · 3 times
+
+
+FOLLOWING
+
+Offer update: A candidate https://ats.example.test/dashboard/candidates/2 · Product Designer
+
+
+ALSO
+
+Request to erase data https://ats.example.test/dashboard
+
+And 2 more.
+
+Open Harly https://ats.example.test/dashboard
+
+Button not working? Copy and paste this link into your browser: https://ats.example.test/dashboard
+
+Change what you get https://ats.example.test/account#notifications
+
+Powered by Harly https://harly.dev"
+`;
+
+exports[`team digest in es > names the mention and the applications in the subject 1`] = `
+[
+  "Sam Sender te ha mencionado en Ana Sample",
+  "2 candidaturas nuevas para Product Designer",
+  "Nueva candidatura para Product Designer",
+]
+`;
+
+exports[`team digest in es > reads as recorded > subject 1`] = `"8 novedades en Golden Co"`;
+
+exports[`team digest in es > reads as recorded > text 1`] = `
+"NOVEDADES DE TU SELECCIÓN
+
+Lo que ha pasado en Golden Co.
+
+
+REQUIERE TU ATENCIÓN
+
+Sam Sender te ha mencionado: Ana Sample https://ats.example.test/dashboard/candidates/1
+
+
+TUS PUESTOS
+
+Nueva candidatura: Ana Sample https://ats.example.test/dashboard/candidates/1 · Product Designer · 3 veces
+
+
+LO QUE SIGUES
+
+Novedad en una propuesta: Una persona candidata https://ats.example.test/dashboard/candidates/2 · Product Designer
+
+
+ADEMÁS
+
+Solicitud de borrado de datos https://ats.example.test/dashboard
+
+Y 2 más.
+
+Abrir Harly https://ats.example.test/dashboard
+
+¿No funciona el botón? Copia y pega este enlace en tu navegador: https://ats.example.test/dashboard
+
+Cambiar lo que recibes https://ats.example.test/account#notifications
+
+Con tecnología de Harly https://harly.dev"
+`;
+
+exports[`team digest in fr > names the mention and the applications in the subject 1`] = `
+[
+  "Sam Sender vous a mentionné à propos de Ana Sample",
+  "2 nouvelles candidatures pour Product Designer",
+  "Nouvelle candidature pour Product Designer",
+]
+`;
+
+exports[`team digest in fr > reads as recorded > subject 1`] = `"8 nouveautés chez Golden Co"`;
+
+exports[`team digest in fr > reads as recorded > text 1`] = `
+"VOS NOUVELLES DU RECRUTEMENT
+
+Ce qui s’est passé chez Golden Co.
+
+
+À TRAITER
+
+Sam Sender vous a mentionné: Ana Sample https://ats.example.test/dashboard/candidates/1
+
+
+VOS POSTES
+
+Nouvelle candidature: Ana Sample https://ats.example.test/dashboard/candidates/1 · Product Designer · 3 fois
+
+
+VOS SUIVIS
+
+Nouveauté sur une proposition: Une personne candidate https://ats.example.test/dashboard/candidates/2 · Product Designer
+
+
+ET AUSSI
+
+Demande d’effacement des données https://ats.example.test/dashboard
+
+Et 2 autres.
+
+Ouvrir Harly https://ats.example.test/dashboard
+
+Le bouton ne fonctionne pas ? Copiez et collez ce lien dans votre navigateur : https://ats.example.test/dashboard
+
+Choisir ce que vous recevez https://ats.example.test/account#notifications
+
+Propulsé par Harly https://harly.dev"
+`;
+
+exports[`team digest in nl-NL > names the mention and the applications in the subject 1`] = `
+[
+  "Sam Sender heeft je genoemd bij Ana Sample",
+  "2 nieuwe sollicitaties voor Product Designer",
+  "Nieuwe sollicitatie voor Product Designer",
+]
+`;
+
+exports[`team digest in nl-NL > reads as recorded > subject 1`] = `"8 nieuwtjes bij Golden Co"`;
+
+exports[`team digest in nl-NL > reads as recorded > text 1`] = `
+"NIEUWS UIT JE WERVING
+
+Dit is er gebeurd bij Golden Co.
+
+
+ACTIE VAN JOU NODIG
+
+Sam Sender heeft je genoemd: Ana Sample https://ats.example.test/dashboard/candidates/1
+
+
+JOUW VACATURES
+
+Nieuwe sollicitatie: Ana Sample https://ats.example.test/dashboard/candidates/1 · Product Designer · 3 keer
+
+
+WAT JE VOLGT
+
+Nieuws over een aanbod: Een kandidaat https://ats.example.test/dashboard/candidates/2 · Product Designer
+
+
+VERDER
+
+Verzoek om gegevens te wissen https://ats.example.test/dashboard
+
+En nog 2.
+
+Harly openen https://ats.example.test/dashboard
+
+Werkt de knop niet? Kopieer en plak deze link in je browser: https://ats.example.test/dashboard
+
+Wijzig wat je ontvangt https://ats.example.test/account#notifications
+
+Mogelijk gemaakt door Harly https://harly.dev"
+`;
+
+exports[`team digest in pt-BR > names the mention and the applications in the subject 1`] = `
+[
+  "Sam Sender mencionou você em Ana Sample",
+  "2 novas candidaturas para Product Designer",
+  "Nova candidatura para Product Designer",
+]
+`;
+
+exports[`team digest in pt-BR > reads as recorded > subject 1`] = `"8 novidades em Golden Co"`;
+
+exports[`team digest in pt-BR > reads as recorded > text 1`] = `
+"NOVIDADES DA SUA SELEÇÃO
+
+O que aconteceu em Golden Co.
+
+
+PRECISA DE VOCÊ
+
+Sam Sender mencionou você: Ana Sample https://ats.example.test/dashboard/candidates/1
+
+
+SUAS VAGAS
+
+Nova candidatura: Ana Sample https://ats.example.test/dashboard/candidates/1 · Product Designer · 3 vezes
+
+
+O QUE VOCÊ ACOMPANHA
+
+Novidade em uma proposta: Uma pessoa candidata https://ats.example.test/dashboard/candidates/2 · Product Designer
+
+
+TAMBÉM
+
+Pedido de exclusão de dados https://ats.example.test/dashboard
+
+E mais 2.
+
+Abrir o Harly https://ats.example.test/dashboard
+
+O botão não funciona? Copie e cole este link no navegador: https://ats.example.test/dashboard
+
+Alterar o que você recebe https://ats.example.test/account#notifications
+
+Tecnologia Harly https://harly.dev"
+`;
