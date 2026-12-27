@@ -169,6 +169,7 @@ export const interviewSyncProviderEnum = pgEnum("interview_sync_provider", [
   "zoom",
   "microsoft_teams",
   "jitsi",
+  "outlook_calendar",
 ]);
 
 export const interviewSyncOperationEnum = pgEnum("interview_sync_operation", [
@@ -1251,6 +1252,9 @@ export const integrationHealth = pgTable(
     lastErrorAt: timestamp("last_error_at", { withTimezone: true }),
     lastError: text("last_error"),
     consecutiveFailures: integer("consecutive_failures").default(0).notNull(),
+    stateChangedAt: timestamp("state_changed_at", { withTimezone: true }),
+    // NULL = 0.
+    remindedCount: integer("reminded_count"),
     ...timestamps(),
   },
   (table) => [
@@ -4694,6 +4698,7 @@ export const interviews = pgTable(
     // with a Cal.com booking. Lets the webhook upsert instead of duplicating.
     calBookingUid: text("cal_booking_uid"),
     gcalEventId: text("gcal_event_id"),
+    outlookEventId: text("outlook_event_id"),
     meetLink: text("meet_link"),
     teamsMeetingId: text("teams_meeting_id"),
     zoomMeetingId: text("zoom_meeting_id"),
@@ -4790,7 +4795,11 @@ export const interviewSyncs = pgTable(
     interviewId: uuid("interview_id")
       .notNull()
       .references(() => interviews.id, { onDelete: "cascade" }),
-    provider: interviewSyncProviderEnum("provider").notNull(),
+    // The type leaves out `outlook_calendar`, which the database accepts, until
+    // the sync code handles it. Remove `$type` then.
+    provider: interviewSyncProviderEnum("provider")
+      .$type<"google_calendar" | "zoom" | "microsoft_teams" | "jitsi">()
+      .notNull(),
     operation: interviewSyncOperationEnum("operation")
       .default("upsert")
       .notNull(),
@@ -5193,9 +5202,27 @@ export const webhookEndpoints = pgTable(
     createdById: text("created_by_id").references(() => user.id, {
       onDelete: "set null",
     }),
+    // NULL = every subscribed event.
+    filters: jsonb("filters").$type<{
+      jobIds?: string[];
+      departments?: string[];
+    }>(),
+    // Set when delivery stopped after repeated failures; events still queue.
+    pausedAt: timestamp("paused_at", { withTimezone: true }),
+    // The outgoing secret during a rotation, until `secret_switch_at`.
+    previousSecretCiphertext: text("previous_secret_ciphertext"),
+    previousSecretIv: text("previous_secret_iv"),
+    previousSecretTag: text("previous_secret_tag"),
+    secretSwitchAt: timestamp("secret_switch_at", { withTimezone: true }),
     ...timestamps(),
   },
-  (table) => [index("webhook_endpoints_workspace_idx").on(table.workspaceId)],
+  (table) => [
+    check(
+      "webhook_endpoints_previous_secret_check",
+      sql`num_nulls(${table.previousSecretCiphertext}, ${table.previousSecretIv}, ${table.previousSecretTag}) in (0, 3)`,
+    ),
+    index("webhook_endpoints_workspace_idx").on(table.workspaceId),
+  ],
 );
 
 /**
@@ -5229,6 +5256,9 @@ export const webhookDeliveries = pgTable(
     deliveredAt: timestamp("delivered_at", { withTimezone: true }),
     deadLetteredAt: timestamp("dead_lettered_at", { withTimezone: true }),
     replayOfId: uuid("replay_of_id"),
+    // Marks replays queued in bulk. Only those are limited to one open replay
+    // per delivery: older rows may already hold several.
+    bulkReplay: boolean("bulk_replay"),
     ...timestamps(),
   },
   (table) => [
@@ -5242,6 +5272,11 @@ export const webhookDeliveries = pgTable(
       table.createdAt,
     ),
     index("webhook_deliveries_workspace_idx").on(table.workspaceId),
+    uniqueIndex("webhook_deliveries_open_bulk_replay_uidx")
+      .on(table.replayOfId)
+      .where(
+        sql`${table.bulkReplay} and ${table.status} in ('pending', 'processing')`,
+      ),
   ],
 );
 
@@ -8474,3 +8509,241 @@ export const workflowRotationCursors = pgTable(
 export type WorkflowTriggerLogRow = typeof workflowTriggerLog.$inferSelect;
 export type WorkflowRotationCursor =
   typeof workflowRotationCursors.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Imports and calendar feeds (0.7.0)
+// ---------------------------------------------------------------------------
+
+export type ImportRunStatus =
+  | "draft"
+  | "connected"
+  | "mapping"
+  | "fetching"
+  | "ready"
+  | "committing"
+  | "files"
+  | "completed"
+  | "completed_with_errors"
+  | "paused"
+  | "needs_auth"
+  | "failed"
+  | "cancelled"
+  | "undoing"
+  | "undone";
+
+export const importRuns = pgTable(
+  "import_runs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    source: text("source").notNull(),
+    status: text("status").$type<ImportRunStatus>().default("draft").notNull(),
+    phase: text("phase"),
+    createdById: text("created_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    // Never credentials, and no personal data in `counts`.
+    options: jsonb("options")
+      .$type<Record<string, unknown>>()
+      .default(sql`'{}'::jsonb`)
+      .notNull(),
+    mapping: jsonb("mapping")
+      .$type<Record<string, unknown>>()
+      .default(sql`'{}'::jsonb`)
+      .notNull(),
+    cursor: jsonb("cursor").$type<Record<string, unknown>>(),
+    counts: jsonb("counts")
+      .$type<Record<string, unknown>>()
+      .default(sql`'{}'::jsonb`)
+      .notNull(),
+    triggerAutomations: boolean("trigger_automations").default(false).notNull(),
+    // Encrypted source credential, held for 72 hours at most. All four are
+    // cleared in the transaction that finishes, fails or cancels the run, on
+    // "Forget now" and on expiry; readers treat an expired one as absent.
+    credentialsCiphertext: text("credentials_ciphertext"),
+    credentialsIv: text("credentials_iv"),
+    credentialsTag: text("credentials_tag"),
+    credentialsExpireAt: timestamp("credentials_expire_at", {
+      withTimezone: true,
+    }),
+    lockedAt: timestamp("locked_at", { withTimezone: true }),
+    lockedBy: text("locked_by"),
+    nextRunAt: timestamp("next_run_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    finishedAt: timestamp("finished_at", { withTimezone: true }),
+    undoneAt: timestamp("undone_at", { withTimezone: true }),
+    ...timestamps(),
+  },
+  (table) => [
+    check(
+      "import_runs_status_check",
+      sql`${table.status} in ('draft', 'connected', 'mapping', 'fetching', 'ready', 'committing', 'files', 'completed', 'completed_with_errors', 'paused', 'needs_auth', 'failed', 'cancelled', 'undoing', 'undone')`,
+    ),
+    check(
+      "import_runs_credentials_check",
+      sql`num_nulls(${table.credentialsCiphertext}, ${table.credentialsIv}, ${table.credentialsTag}, ${table.credentialsExpireAt}) in (0, 4)`,
+    ),
+    check(
+      "import_runs_last_error_check",
+      sql`char_length(${table.lastError}) <= 300`,
+    ),
+    unique("import_runs_workspace_id_uq").on(table.workspaceId, table.id),
+    // One active run per workspace and source.
+    uniqueIndex("import_runs_active_source_uidx")
+      .on(table.workspaceId, table.source)
+      .where(
+        sql`${table.status} not in ('completed', 'completed_with_errors', 'failed', 'cancelled', 'undone')`,
+      ),
+    index("import_runs_workspace_created_idx").on(
+      table.workspaceId,
+      table.createdAt,
+    ),
+    index("import_runs_due_idx").on(table.status, table.nextRunAt),
+  ],
+);
+
+/**
+ * Staged and committed records of a run. `data` and `candidate_email` are
+ * personal data: cleared 7 days after the run ends and on erasure.
+ */
+export const importItems = pgTable(
+  "import_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    runId: uuid("run_id").notNull(),
+    entity: text("entity").notNull(),
+    externalId: text("external_id").notNull(),
+    parentExternalId: text("parent_external_id"),
+    candidateEmail: text("candidate_email"),
+    data: jsonb("data").$type<Record<string, unknown>>(),
+    // What committing does: create, link, update or skip.
+    action: text("action").$type<"create" | "link" | "update" | "skip">(),
+    decision: jsonb("decision").$type<Record<string, unknown>>(),
+    status: text("status").default("pending").notNull(),
+    errorCode: text("error_code"),
+    // The Harly record, of the type `entity` maps to. No foreign key.
+    recordId: uuid("record_id"),
+    // The record as imported, to tell whether someone touched it since.
+    recordFingerprint: jsonb("record_fingerprint").$type<
+      Record<string, unknown>
+    >(),
+    // Undo: what the preview announced, then what happened, and why.
+    undoAction: text("undo_action").$type<"delete" | "unlink" | "keep">(),
+    undoReasonCode: text("undo_reason_code"),
+    undoFingerprint: jsonb("undo_fingerprint").$type<
+      Record<string, unknown>
+    >(),
+    undoneAt: timestamp("undone_at", { withTimezone: true }),
+    ...timestamps(),
+  },
+  (table) => [
+    foreignKey({
+      name: "import_items_run_fk",
+      columns: [table.workspaceId, table.runId],
+      foreignColumns: [importRuns.workspaceId, importRuns.id],
+    }).onDelete("cascade"),
+    check(
+      "import_items_action_check",
+      sql`${table.action} in ('create', 'link', 'update', 'skip')`,
+    ),
+    check(
+      "import_items_undo_action_check",
+      sql`${table.undoAction} in ('delete', 'unlink', 'keep')`,
+    ),
+    uniqueIndex("import_items_external_uidx").on(
+      table.workspaceId,
+      table.runId,
+      table.entity,
+      table.externalId,
+    ),
+    index("import_items_status_idx").on(
+      table.workspaceId,
+      table.runId,
+      table.status,
+    ),
+    index("import_items_email_idx").on(
+      table.workspaceId,
+      table.candidateEmail,
+    ),
+    index("import_items_record_idx")
+      .on(table.workspaceId, table.recordId)
+      .where(sql`${table.recordId} is not null`),
+  ],
+);
+
+/** Which Harly record came from which record of a source. Outlives runs. */
+export const externalRefs = pgTable(
+  "external_refs",
+  {
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    source: text("source").notNull(),
+    entity: text("entity").notNull(),
+    externalId: text("external_id").notNull(),
+    recordType: text("record_type").notNull(),
+    // Polymorphic: removed by the code that deletes the record.
+    recordId: uuid("record_id").notNull(),
+    runId: uuid("run_id").references(() => importRuns.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    primaryKey({
+      name: "external_refs_pk",
+      columns: [
+        table.workspaceId,
+        table.source,
+        table.entity,
+        table.externalId,
+      ],
+    }),
+    index("external_refs_record_idx").on(
+      table.workspaceId,
+      table.recordType,
+      table.recordId,
+    ),
+    index("external_refs_run_idx").on(table.runId),
+  ],
+);
+
+/** A member's read-only ICS busy feed. The URL is a secret. */
+export const calendarFeeds = pgTable(
+  "calendar_feeds",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    urlCiphertext: text("url_ciphertext").notNull(),
+    urlIv: text("url_iv").notNull(),
+    urlTag: text("url_tag").notNull(),
+    lastOkAt: timestamp("last_ok_at", { withTimezone: true }),
+    lastError: text("last_error"),
+    ...timestamps(),
+  },
+  (table) => [
+    uniqueIndex("calendar_feeds_user_uidx").on(table.workspaceId, table.userId),
+    check(
+      "calendar_feeds_last_error_check",
+      sql`char_length(${table.lastError}) <= 300`,
+    ),
+  ],
+);
+
+export type ImportRun = typeof importRuns.$inferSelect;
+export type ImportItem = typeof importItems.$inferSelect;
+export type ExternalRef = typeof externalRefs.$inferSelect;
+export type CalendarFeed = typeof calendarFeeds.$inferSelect;
