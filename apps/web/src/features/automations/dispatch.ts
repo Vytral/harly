@@ -94,6 +94,8 @@ export type WorkflowDispatchOptions = {
   sourceEventId?: string;
   /** Monotonic outbox identity, used to order event-wait registration. */
   sourceEventSequence?: number;
+  /** When it happened, for an event that waited in the outbox. */
+  occurredAt?: Date;
   parentRunId?: string | null;
   /** Explicit database boundary for worker-originated domain events. */
   database?: typeof db;
@@ -185,6 +187,7 @@ export async function dispatchWorkflowEvent(
     circuitOpenUntil: Date | null;
     engineVersion: number;
     publishedVersionId: string | null;
+    listeningSince: string | null;
   }>;
   try {
     workflows = await database
@@ -206,6 +209,11 @@ export async function dispatchWorkflowEvent(
         circuitOpenUntil: workflowDefinitions.circuitOpenUntil,
         engineVersion: workflowDefinitions.engineVersion,
         publishedVersionId: workflowDefinitions.publishedVersionId,
+        // Its first publication: publishing a change must not lose what
+        // happened while the version before was listening.
+        listeningSince: sql<string | null>`coalesce(
+          (select min(v."published_at") from "workflow_definition_versions" v where v."workflow_id" = "workflow_definitions"."id"),
+          ${workflowDefinitions.publishedAt}, ${workflowDefinitions.createdAt})`,
       })
       .from(workflowDefinitions)
       .where(
@@ -225,6 +233,13 @@ export async function dispatchWorkflowEvent(
     return false;
   }
 
+  // An event still waiting in the outbox may be older than the workflow.
+  const { occurredAt } = options;
+  if (occurredAt) {
+    workflows = workflows.filter(
+      ({ listeningSince }) => !listeningSince || occurredAt >= new Date(listeningSince),
+    );
+  }
   if (workflows.length === 0) return true;
 
   for (const workflow of workflows) {
@@ -523,6 +538,7 @@ export async function dispatchWorkflowEventsFromOutbox(
       {
         sourceEventId: row.eventId,
         sourceEventSequence: row.id,
+        occurredAt: row.createdAt,
         parentRunId: row.automationParentRunId,
       },
     );

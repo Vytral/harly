@@ -25,6 +25,7 @@ This patch protects signed documents and completes the anonymization of candidat
 
 ### Fixed
 
+- An automation no longer acts on something that happened shortly before it was published. Events wait up to a minute for the scheduler, so publishing "when a candidate is rejected, send an email" could write to somebody rejected just before.
 - **Data retention now keeps a signed document through every pass when its signature request was voided on 0.2.x.** Before, a second pass could delete the document and its file.
 - **Data retention now archives an anonymized candidate's open DocuSeal requests, including offers,** and retries while DocuSeal cannot be reached. A request voided or withdrawn in Harly is no longer marked pending again by what DocuSeal reports. If it was signed before the archive, the signed copy is saved. Requests for documents that 0.6.4 or earlier already deleted must be [archived by hand](https://docs.harly.dev/security/privacy#signed-documents).
 - **Privacy: anonymization now also clears copies that carry the id of a duplicate merged into the candidate,** which kept the duplicate's name and email. Candidates already anonymized are cleaned after the upgrade.

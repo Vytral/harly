@@ -819,7 +819,8 @@ export async function publishDraft(input: {
         approvedById: def.approvedById,
         approvedAt: def.approvedAt,
         publishedById: input.publisherId,
-        publishedAt,
+        // The database clock, as the events it is compared with.
+        publishedAt: sql`now()`,
         maxRunsPerMinute: def.maxRunsPerMinute,
         maxExternalActionsPerMinute: def.maxExternalActionsPerMinute,
         circuitBreakerThreshold: def.circuitBreakerThreshold,
@@ -849,7 +850,8 @@ export async function publishDraft(input: {
         definitionVersion: versionRow.version,
         publishedVersionId: versionRow.id,
         publishedById: input.publisherId,
-        publishedAt,
+        // The database clock, as the events it is compared with.
+        publishedAt: sql`now()`,
         // Every publish stores an immutable graph version consumed by worker v2.
         engineVersion: 2,
         triggerGeneration: triggerChanged
