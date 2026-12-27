@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 
-import { candidates, db } from "@harly/db";
+import { applications, candidates, db, talentConsents } from "@harly/db";
 
 import {
   createPipelineFixture,
@@ -51,7 +51,7 @@ describe.skipIf(!runPipelineIntegration)("bulk email preparation", () => {
       senderName: "Rae Recruiter",
     });
 
-    expect(prepared.skipped).toEqual({ sample: 0, suppressed: 0, missingValue: 0 });
+    expect(prepared.skipped).toEqual({ sample: 0, suppressed: 0, consentEnded: 0, missingValue: 0 });
     const forAva = prepared.recipients.find((r) => r.candidateId === ava)!;
     expect(forAva.subject).toMatch(/^Ava, an update on Fixture job/);
     expect(forAva.bodyText).toContain("From Rae Recruiter at Acme.");
@@ -59,6 +59,46 @@ describe.skipIf(!runPipelineIntegration)("bulk email preparation", () => {
     const forEve = prepared.recipients.find((r) => r.candidateId === evil)!;
     expect(forEve.bodyHtml).not.toContain("<b>Eve</b>");
     expect(forEve.bodyHtml).toContain("Hi");
+  });
+
+  it("skips people whose consent ended, unless an application of theirs is active", async () => {
+    const hour = 3_600_000;
+    const ids: Record<string, string> = {};
+    for (const [name, kind, status] of [
+      ["expired", "granted", "rejected"],
+      ["withdrawn", "withdrawn", "rejected"],
+      ["live", "live", "rejected"],
+      ["active", "withdrawn", "active"],
+      ["neverasked", null, "rejected"],
+    ] as const) {
+      const id = await candidateWithApplication(name, `${name}-consent@example.test`);
+      ids[name] = id;
+      await db.update(applications).set({ status }).where(eq(applications.candidateId, id));
+      if (!kind) continue;
+      await db.insert(talentConsents).values({
+        workspaceId: fx.workspaceId,
+        candidateId: id,
+        grantedAt: new Date(Date.now() - 2 * hour),
+        expiresAt: new Date(Date.now() + (kind === "granted" ? -hour : hour)),
+        withdrawnAt: kind === "withdrawn" ? new Date() : null,
+        source: "portal",
+        purpose: "talent_pool",
+        textVersion: "1",
+        textHash: "hash",
+        locale: "en",
+      });
+    }
+    const prepared = await prepareBulkEmail({
+      workspaceId: fx.workspaceId,
+      actor,
+      candidateIds: Object.values(ids),
+      subject: "Hello",
+      body: "A new role",
+      companyName: "Acme",
+      senderName: "Rae",
+    });
+    expect(prepared.skippedIds.consentEnded.sort()).toEqual([ids.expired, ids.withdrawn].sort());
+    expect(prepared.recipients.map((row) => row.candidateId).sort()).toEqual([ids.live, ids.active, ids.neverasked].sort());
   });
 
   it("skips sample data, suppressed addresses and candidates a variable cannot be filled for", async () => {
@@ -83,7 +123,7 @@ describe.skipIf(!runPipelineIntegration)("bulk email preparation", () => {
     });
 
     expect(prepared.recipients).toHaveLength(0);
-    expect(prepared.skipped).toEqual({ sample: 1, suppressed: 2, missingValue: 1 });
+    expect(prepared.skipped).toEqual({ sample: 1, suppressed: 2, consentEnded: 0, missingValue: 1 });
   });
 
   it("never reaches a candidate of another workspace", async () => {

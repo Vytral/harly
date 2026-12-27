@@ -99,26 +99,33 @@ describe.skipIf(!runPipelineIntegration)("export of an evaluation against privat
     expect(exported.evaluationEvidence![0]).toMatchObject({ status: "partially_met", missingReason: text });
   });
 
-  it("exports a review's criterion and result, and keeps it without the note after anonymization", async () => {
+  it("leaves out what the team assessed, and keeps a review without its note after anonymization", async () => {
     const { exported, fx, candidateId, applicationId, rubricId, evaluationId } = await evaluated(true);
     const [review] = await db
       .insert(t.evaluationReviews)
       .values({ workspaceId: fx.workspaceId, applicationId, evaluationId, rubricId, criterionKey: "craft", action: "override", fromStatus: "partial", toStatus: "met", note: `${GUIDANCE} confirmed`, reviewerId: fx.userId })
       .returning();
-    expect(exported.criterionReviews).toEqual([]);
+    await db.update(t.aiEvaluations).set({ reviewedScore: 91, reviewedAt: new Date() }).where(eq(t.aiEvaluations.id, evaluationId));
+    await db
+      .update(t.aiEvaluationRevisions)
+      .set({ snapshot: { reviewedScore: 91, reviewedAt: "2026-01-01", reviewedById: fx.userId, engine: "own-engine" } })
+      .where(eq(t.aiEvaluationRevisions.evaluationId, evaluationId));
+    await db.insert(t.hiringDecisions).values({ workspaceId: fx.workspaceId, applicationId, outcome: "advance", decidedById: fx.userId, rationale: "TEAM-RATIONALE" });
+    await db.insert(t.scorecards).values({ workspaceId: fx.workspaceId, candidateId, applicationId, authorId: fx.userId, rating: "strong", comment: "TEAM-SCORECARD" });
     const after = await buildCandidateDataExport({ candidateId, workspaceId: fx.workspaceId });
-    expect(JSON.stringify(after)).not.toContain(GUIDANCE);
-    expect(after!.criterionReviews).toEqual([
-      { applicationId, previousResult: "partial", result: "met", createdAt: review!.createdAt, criterion: "Craft", reviewer: "team member" },
-    ]);
+    const json = JSON.stringify(after);
+    expect(json).not.toContain(GUIDANCE);
+    expect(json).not.toContain("TEAM-");
+    expect(json).not.toMatch(/reviewedScore|reviewedAt|reviewedById/);
+    expect(json).toContain("own-engine");
+    for (const key of ["scorecards", "criterionReviews", "decisions"]) expect(after).not.toHaveProperty(key);
+    expect(Object.keys(after!).sort()).toEqual(Object.keys(exported).sort());
 
     await db.update(t.applications).set({ status: "rejected" }).where(eq(t.applications.id, applicationId));
     expect(await anonymizeCandidateForRetention(candidateId, fx.workspaceId, 12)).toBe("anonymized");
     expect(await db.select().from(t.aiEvaluations).where(eq(t.aiEvaluations.id, evaluationId))).toEqual([]);
     const [kept] = await db.select().from(t.evaluationReviews).where(eq(t.evaluationReviews.id, review!.id));
     expect(kept).toEqual({ ...review, note: null, evaluationId: null });
-    const later = await buildCandidateDataExport({ candidateId, workspaceId: fx.workspaceId });
-    expect(later!.criterionReviews).toMatchObject([{ criterion: "Craft", result: "met" }]);
 
     await db.update(t.candidates).set({ deletedAt: new Date() }).where(eq(t.candidates.id, candidateId));
     expect((await permanentlyDeleteCandidate(candidateId, "system", fx.workspaceId)).ok).toBe(true);
