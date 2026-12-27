@@ -41,11 +41,16 @@ not present here, Harly AI must not claim it can build or run that capability.
 | --- | --- |
 | `application.created` | application, candidate, job |
 | `application.hired` | application, candidate, job |
+| `application.owner_changed` | application, candidate, job |
 | `application.rejected` | application, candidate, job |
 | `application.stage_changed` | application, candidate, job |
 | `application.status_changed` | application, candidate, job |
 | `application.withdrawn` | application, candidate, job |
 | `candidate.created` | candidate |
+| `candidate.note_added` | candidate |
+| `candidate.referred` | candidate |
+| `candidate.tag_added` | candidate |
+| `candidate.tag_removed` | candidate |
 | `candidate.updated` | candidate |
 | `document.signature_changed` | — |
 | `document.signature_sent` | — |
@@ -53,13 +58,22 @@ not present here, Harly AI must not claim it can build or run that capability.
 | `evaluation.completed` | application, candidate, job |
 | `interview.canceled` | interview, application, candidate, job |
 | `interview.completed` | interview, application, candidate, job |
+| `interview.no_show` | interview, application, candidate, job |
 | `interview.rescheduled` | interview, application, candidate, job |
 | `interview.scheduled` | interview, application, candidate, job |
+| `job.closed` | job |
 | `job.published` | job |
+| `job.updated` | job |
 | `offer.accepted` | application, candidate, job |
+| `offer.created` | application, candidate, job |
 | `offer.declined` | application, candidate, job |
+| `offer.expired` | application, candidate, job |
+| `offer.sent` | application, candidate, job |
+| `offer.withdrawn` | application, candidate, job |
 | `scorecard.submitted` | candidate |
 | `task.completed` | — |
+| `task.created` | — |
+| `task.updated` | — |
 | `webhook.received` | — |
 
 ## Condition fields

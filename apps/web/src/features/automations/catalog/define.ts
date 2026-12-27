@@ -203,6 +203,28 @@ export type ReservedActionDefinition = {
   ui: ActionUi;
 };
 
+/** Filter keys the builder offers for a trigger. */
+export type TriggerFilterKey = "jobId" | "tagLabel";
+
+/** What the builder's preview knows about the chosen candidate, within the editor's scope. */
+export type TriggerSampleRecords = {
+  candidateId: string;
+  applicationId: string | null;
+  jobId: string | null;
+  jobTitle: string | null;
+  /** The editor, standing in for "some team member". */
+  actorUserId: string;
+  /** The candidate's tags. */
+  tags: ReadonlyArray<{ id: string; label: string }>;
+  filter: Readonly<Record<string, unknown>>;
+};
+
+export type TriggerLookup = {
+  workspaceId: string;
+  payload: Record<string, unknown>;
+  database: typeof db;
+};
+
 export type TriggerDefinition = {
   /** The domain event name. */
   id: string;
@@ -210,6 +232,21 @@ export type TriggerDefinition = {
   tone: "apply" | "stage" | "outcome" | "candidate" | "interview" | "job";
   /** Records every payload of this event carries. */
   provides: readonly TriggerContext[];
+  /** Omit for the job filter only. */
+  filters?: readonly TriggerFilterKey[];
+  /** Never started by an event that its own chain of runs caused. */
+  noSelfTrigger?: boolean;
+  /**
+   * What the event payload does not carry itself. `payload` is added to the
+   * run's trigger payload (ids only); `match` is only compared with the filter.
+   */
+  context?: (
+    event: TriggerLookup,
+  ) => Promise<{ payload?: Record<string, string>; match?: Record<string, string> }>;
+  /** The record the 30 second loop guard compares; omit for the default. */
+  identity?: (payload: Record<string, unknown>) => string | null;
+  /** A preview payload shaped like the real event, plus what `context` adds. */
+  sample?: (records: TriggerSampleRecords) => Record<string, unknown>;
 };
 
 export type FieldDefinition = {

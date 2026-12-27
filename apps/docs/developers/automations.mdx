@@ -37,30 +37,50 @@ Typical examples:
   <Step title="Choose a trigger">
     Select a supported trigger event:
 
-    | Trigger | When it fires |
-    | --- | --- |
-    | `application.created` | Application submitted |
-    | `application.stage_changed` | Application moves to a different stage |
-    | `application.status_changed` | Application status changes |
-    | `application.hired` | Application marked as hired |
-    | `application.rejected` | Application rejected |
-    | `application.withdrawn` | Application withdrawn |
-    | `offer.accepted` | A candidate accepts an offer |
-    | `offer.declined` | A candidate declines an offer |
-    | `scorecard.submitted` | Interview feedback is submitted or updated |
-    | `candidate.created` | Candidate record created |
-    | `candidate.updated` | Candidate profile updated |
-    | `interview.scheduled` | Interview created |
-    | `interview.rescheduled` | Interview rescheduled |
-    | `interview.canceled` | Interview canceled |
-    | `interview.completed` | Interview marked complete |
-    | `task.completed` | A recruiting task is completed |
-    | `job.published` | Job published to career page |
-    | `document.signature_sent` | A document signature request is sent |
-    | `document.signature_changed` | A document signature status changes |
-    | `document.signature_voided` | A document signature request is voided |
-    | `evaluation.completed` | An AI candidate evaluation is completed |
-    | `webhook.received` | A validated inbound webhook is received |
+    | Trigger | When it fires | Records a step can use |
+    | --- | --- | --- |
+    | `application.created` | Application submitted | application, candidate, job |
+    | `application.stage_changed` | Application moves to a different stage | application, candidate, job |
+    | `application.status_changed` | Application status changes | application, candidate, job |
+    | `application.hired` | Application marked as hired | application, candidate, job |
+    | `application.rejected` | Application rejected | application, candidate, job |
+    | `application.withdrawn` | Application withdrawn | application, candidate, job |
+    | `application.owner_changed` | An owner is assigned, replaced or removed | application, candidate, job |
+    | `offer.created` | An offer is drafted | application, candidate, job |
+    | `offer.sent` | An offer reaches the candidate | application, candidate, job |
+    | `offer.accepted` | A candidate accepts an offer | application, candidate, job |
+    | `offer.declined` | A candidate declines an offer | application, candidate, job |
+    | `offer.withdrawn` | An offer is withdrawn, by hand or because the application closed | application, candidate, job |
+    | `offer.expired` | A sent offer passes its deadline | application, candidate, job |
+    | `scorecard.submitted` | Interview feedback is submitted or updated | candidate |
+    | `candidate.created` | Candidate record created | candidate |
+    | `candidate.updated` | Candidate profile updated | candidate |
+    | `candidate.referred` | A team member refers a candidate | candidate; job if the referral names one |
+    | `candidate.tag_added` | A tag is added to a candidate | candidate |
+    | `candidate.tag_removed` | A tag is removed from a candidate | candidate |
+    | `candidate.note_added` | A note is written on a candidate | candidate |
+    | `interview.scheduled` | Interview created | interview, application, candidate, job |
+    | `interview.rescheduled` | Interview rescheduled | interview, application, candidate, job |
+    | `interview.canceled` | Interview canceled | interview, application, candidate, job |
+    | `interview.completed` | Interview marked complete | interview, application, candidate, job |
+    | `interview.no_show` | Interview marked as a no-show | interview, application, candidate, job |
+    | `task.created` | A person or the API creates a task | whatever the task is linked to |
+    | `task.updated` | A task is edited or reassigned without being completed | whatever the task is linked to |
+    | `task.completed` | A recruiting task is completed | none |
+    | `job.published` | Job published to career page | job |
+    | `job.updated` | A job is edited, unpublished or restored | job |
+    | `job.closed` | A job is closed, filled, expired or moved to the trash | job |
+    | `document.signature_sent` | A document signature request is sent | none guaranteed |
+    | `document.signature_changed` | A document signature status changes | none guaranteed |
+    | `document.signature_voided` | A document signature request is voided | none guaranteed |
+    | `evaluation.completed` | An AI candidate evaluation is completed | application, candidate, job |
+    | `webhook.received` | A validated inbound webhook is received | none |
+
+    Every trigger that names a job can be limited to one job. `candidate.tag_added`
+    can be limited to one tag (filter key `tagLabel`). `candidate.tag_removed`
+    cannot: the event carries the id of a tag that no longer exists, so its name
+    cannot be looked up. The candidate tag and note events name no job, so a job
+    filter on them never matches.
   </Step>
   <Step title="Add conditions">
     Narrow the trigger with conditions:
@@ -144,6 +164,32 @@ Publishing refuses a new condition on a missing field, or one without a chosen
 value. Clauses that are already live can be published again unchanged. Drafts,
 MCP and AI proposals are still saved, and report the problem as a validation
 issue; a proposal cannot be applied until it is fixed.
+
+## Tag, note and owner events
+
+These events carry ids only, never a tag's name or the text of a note. They are
+emitted for changes made in the dashboard, through the API and MCP, by
+automations, and for tags a candidate merge moves to the kept profile. Adding a
+tag that is already there, or assigning the current owner again, emits nothing.
+Imports, sample data and retention clean-up are silent.
+
+A task created by an automation's **Create task** step does not start
+`task.created`.
+
+## Loops
+
+A trigger added in 0.7.0 (offer created, sent, withdrawn and expired, no-show,
+task created and updated, job updated and closed, referral, and the owner, tag
+and note events) never starts a workflow again from an event that its own chain
+of runs caused. A workflow that adds a tag when a tag is added runs once. The
+other limits still apply to every trigger: a chain stops after 12 runs, and one
+workflow is started once by each run.
+
+## A version that cannot be read
+
+If a published workflow cannot be read, typically after going back to an older
+release, it does not run: its history shows a failed run that says so, and the
+other workflows on the same event run as usual. Publish it again or upgrade.
 
 ## Reliability and run history
 

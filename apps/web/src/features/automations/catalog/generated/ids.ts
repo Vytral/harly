@@ -53,5 +53,19 @@ export const TRIGGER_IDS = [
   "document.signature_changed",
   "document.signature_voided",
   "evaluation.completed",
-  "webhook.received"
+  "webhook.received",
+  "application.owner_changed",
+  "candidate.note_added",
+  "candidate.referred",
+  "candidate.tag_added",
+  "candidate.tag_removed",
+  "interview.no_show",
+  "job.closed",
+  "job.updated",
+  "offer.created",
+  "offer.expired",
+  "offer.sent",
+  "offer.withdrawn",
+  "task.created",
+  "task.updated"
 ] as const;

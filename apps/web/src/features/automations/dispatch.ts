@@ -24,12 +24,14 @@ import {
 } from "@harly/db";
 
 import { createLogger } from "@/lib/logger";
-import type { WebhookEvent } from "@/server/webhooks/events";
+import type { DomainEventName } from "@/server/events/registry";
+
+import { TRIGGER_ENTRIES } from "./catalog/generated/triggers";
 
 import { isWorkflowEvent, WORKFLOW_EVENTS, type WorkflowEvent } from "./schema";
 import { runWorkflow } from "./engine";
 import { resumeWorkflowEventWaits, runWorkflowV2 } from "./runtime/worker";
-import { jsonValueSchema, parseGraph } from "./definition/schema-v2";
+import { jsonValueSchema, workflowGraphV2Schema } from "./definition/schema-v2";
 import { matchesTriggerFilter } from "./conditions";
 import { AUTOMATIONS_ENABLED, legacyWorkflowDispatchDisabled } from "./status";
 import { findDueWorkflowRuns } from "./runtime/due-runs";
@@ -63,6 +65,43 @@ const ANTI_LOOP_WINDOW_MS = 30_000;
 const ANTI_LOOP_MAX_RUNS = 200;
 const WORKFLOW_RETRY_DELAY_MS = 60_000;
 const MAX_LINEAGE_DEPTH = 12;
+/** Run error of a published graph this release cannot read; the timeline translates it. */
+export const UNREADABLE_DEFINITION_CODE = "WORKFLOW_DEFINITION_UNREADABLE";
+
+/*
+ * A running step holds a pooled transaction (the workspace's effect permit)
+ * while it queries through the same pool, and admission waits for that row. A
+ * burst of events (a bulk change) could take every connection that way and hang
+ * the process, so starts and admissions are bounded. Not in Workers, where
+ * requests cannot share promises and each has its own pool.
+ */
+const MAX_CONCURRENT_STARTS = 4;
+let starting = 0;
+const queuedStarts: Array<() => void> = [];
+let admissions: Promise<unknown> = Promise.resolve();
+
+const sharesProcess = () => !("Cloudflare" in globalThis);
+
+/** A queued run that the process loses is still picked up by the scheduler. */
+function startWhenFree(run: () => Promise<unknown>) {
+  if (!sharesProcess()) return void run();
+  const go = () => {
+    starting += 1;
+    void new Promise((resolve) => resolve(run())).finally(() => {
+      starting -= 1;
+      queuedStarts.shift()?.();
+    });
+  };
+  if (starting < MAX_CONCURRENT_STARTS) go();
+  else queuedStarts.push(go);
+}
+
+function oneAdmissionAtATime<T>(admit: () => Promise<T>): Promise<T> {
+  if (!sharesProcess()) return admit();
+  const result = admissions.then(admit, admit);
+  admissions = result.catch(() => {});
+  return result;
+}
 
 function scheduleWorkflowRun(
   runId: string,
@@ -70,15 +109,15 @@ function scheduleWorkflowRun(
   engineVersion: number,
   database: typeof db = db,
 ) {
-  const task = () => {
-    void (
-      engineVersion === 2
+  const task = () =>
+    startWhenFree(() =>
+      (engineVersion === 2
         ? runWorkflowV2(runId, { database })
         : runWorkflow(runId)
-    ).catch((error) => {
-      log.error(error, "[automations] runWorkflow failed", meta);
-    });
-  };
+      )?.catch((error) => {
+        log.error(error, "[automations] runWorkflow failed", meta);
+      }),
+    );
   try {
     after(task);
   } catch {
@@ -98,7 +137,7 @@ export type WorkflowDispatchOptions = {
 
 export async function dispatchWorkflowEvent(
   workspaceId: string,
-  event: WebhookEvent,
+  event: DomainEventName,
   data: Record<string, unknown>,
   options: WorkflowDispatchOptions = {},
 ): Promise<boolean> {
@@ -106,7 +145,7 @@ export async function dispatchWorkflowEvent(
   const database = options.database ?? db;
   if (!AUTOMATIONS_ENABLED) return true;
 
-  // Only a subset of webhook events are valid workflow triggers.
+  // Only a subset of domain events are valid workflow triggers.
   if (!isWorkflowEvent(event)) return true;
 
   const triggerEvent = event as WorkflowEvent;
@@ -224,13 +263,42 @@ export async function dispatchWorkflowEvent(
 
   if (workflows.length === 0) return true;
 
+  const entry = TRIGGER_ENTRIES.get(triggerEvent);
+  let payload = data;
+  let matchData = data;
+  // Workflows that are already part of the chain behind this event.
+  let ancestors: ReadonlySet<string> = new Set();
+  try {
+    if (entry?.context) {
+      const found = await entry.context({ workspaceId, payload: data, database });
+      payload = { ...data, ...found.payload };
+      matchData = { ...payload, ...found.match };
+    }
+    if (entry?.noSelfTrigger && options.parentRunId) {
+      ancestors = await loadChainWorkflowIds(workspaceId, options.parentRunId, database);
+    }
+  } catch (error) {
+    log.error(error, "[automations] trigger lookup failed; deferring dispatch", {
+      workspaceId,
+      event,
+    });
+    return false;
+  }
+
   for (const workflow of workflows) {
     const trigger = workflow.trigger as {
       filter?: Record<string, unknown>;
     } | null;
     // Cheap filter check BEFORE creating the run row — avoid noise for
     // workflows scoped to a specific job/stage that this event doesn't match.
-    if (trigger?.filter && !matchesTriggerFilter(trigger.filter, data)) {
+    if (trigger?.filter && !matchesTriggerFilter(trigger.filter, matchData)) {
+      continue;
+    }
+    if (ancestors.has(workflow.id)) {
+      log.warn(
+        { workspaceId, workflowId: workflow.id, event },
+        "[automations] anti-loop: the workflow caused this event itself",
+      );
       continue;
     }
 
@@ -266,8 +334,9 @@ export async function dispatchWorkflowEvent(
             workspaceId,
             workflow.id,
             triggerEvent,
-            data,
+            payload,
             database,
+            entry?.identity,
           );
     } catch (error) {
       log.error(error, "[automations] anti-loop check failed; deferring dispatch", {
@@ -287,13 +356,15 @@ export async function dispatchWorkflowEvent(
 
     let deferUntil: Date | null = null;
     try {
-      const admission = await reserveRunAdmissionPolicy({
-        workspaceId,
-        workflowId: workflow.id,
-        maxRunsPerMinute: workflow.maxRunsPerMinute,
-        circuitOpenUntil: workflow.circuitOpenUntil,
-        database,
-      });
+      const admission = await oneAdmissionAtATime(() =>
+        reserveRunAdmissionPolicy({
+          workspaceId,
+          workflowId: workflow.id,
+          maxRunsPerMinute: workflow.maxRunsPerMinute,
+          circuitOpenUntil: workflow.circuitOpenUntil,
+          database,
+        }),
+      );
       if (!admission.ok) {
         deferUntil = admission.deferUntil;
         log.warn(
@@ -323,41 +394,54 @@ export async function dispatchWorkflowEvent(
 
     try {
       let v2Version: { id: string; entryNodeId: string } | null = null;
-      if (workflow.engineVersion === 2) {
-        if (!workflow.publishedVersionId) {
-          log.error(
-            new Error("Published v2 workflow has no version pointer"),
-            "[automations] invalid v2 pointer",
-            { workflowId: workflow.id },
-          );
-          return false;
-        }
-        const [version] = await database
-          .select({
-            id: workflowDefinitionVersions.id,
-            graph: workflowDefinitionVersions.graph,
-            schemaVersion: workflowDefinitionVersions.schemaVersion,
-            publishedAt: workflowDefinitionVersions.publishedAt,
-          })
-          .from(workflowDefinitionVersions)
-          .where(
-            and(
-              eq(workflowDefinitionVersions.id, workflow.publishedVersionId),
-              eq(workflowDefinitionVersions.workspaceId, workspaceId),
-              eq(workflowDefinitionVersions.workflowId, workflow.id),
-            ),
-          )
-          .limit(1);
+      if (workflow.engineVersion !== 1) {
+        const published = workflow.publishedVersionId
+          ? (
+              await database
+                .select({
+                  id: workflowDefinitionVersions.id,
+                  graph: workflowDefinitionVersions.graph,
+                  schemaVersion: workflowDefinitionVersions.schemaVersion,
+                  publishedAt: workflowDefinitionVersions.publishedAt,
+                })
+                .from(workflowDefinitionVersions)
+                .where(
+                  and(
+                    eq(workflowDefinitionVersions.id, workflow.publishedVersionId),
+                    eq(workflowDefinitionVersions.workspaceId, workspaceId),
+                    eq(workflowDefinitionVersions.workflowId, workflow.id),
+                  ),
+                )
+                .limit(1)
+            )[0]
+          : undefined;
         const graph =
-          version && version.schemaVersion === 2 && version.publishedAt
-            ? parseGraph(version.graph)
+          workflow.engineVersion === 2 && published?.schemaVersion === 2 && published.publishedAt
+            ? workflowGraphV2Schema.safeParse(published.graph)
             : null;
-        if (!version || !graph)
-          throw new Error("Published v2 graph is unavailable");
-        v2Version = { id: version.id, entryNodeId: graph.entryNodeId };
+        if (!published || !graph?.success) {
+          // Retrying cannot fix it (typically written by a newer release), and
+          // would hold the event back from every other workflow. Say so on this
+          // workflow's history and carry on.
+          await recordUnreadableRun(database, {
+            workspaceId,
+            workflow,
+            versionId: published?.id ?? null,
+            triggerEvent,
+            payload,
+            sourceEventId,
+          });
+          log.error(
+            new Error("Published workflow definition cannot be read"),
+            "[automations] workflow skipped",
+            { workspaceId, workflowId: workflow.id, event },
+          );
+          continue;
+        }
+        v2Version = { id: published.id, entryNodeId: graph.data.entryNodeId };
       }
       const contextSnapshot =
-        workflow.engineVersion === 2 ? jsonValueSchema.parse(data) : undefined;
+        workflow.engineVersion === 2 ? jsonValueSchema.parse(payload) : undefined;
       const runId = randomUUID();
       const [run] = await database
         .insert(workflowRuns)
@@ -366,7 +450,7 @@ export async function dispatchWorkflowEvent(
           workspaceId,
           workflowId: workflow.id,
           triggerEvent,
-          triggerPayload: data,
+          triggerPayload: payload,
           definitionVersion: workflow.definitionVersion,
           definitionSnapshot: {
             name: workflow.name,
@@ -455,6 +539,61 @@ async function loadParentLineage(
 }
 
 
+async function recordUnreadableRun(
+  database: typeof db,
+  input: {
+    workspaceId: string;
+    workflow: { id: string; definitionVersion: number; name: string };
+    versionId: string | null;
+    triggerEvent: WorkflowEvent;
+    payload: Record<string, unknown>;
+    sourceEventId: string | null;
+  },
+): Promise<void> {
+  const id = randomUUID();
+  await database
+    .insert(workflowRuns)
+    .values({
+      id,
+      workspaceId: input.workspaceId,
+      workflowId: input.workflow.id,
+      triggerEvent: input.triggerEvent,
+      triggerPayload: input.payload,
+      definitionVersion: input.workflow.definitionVersion,
+      definitionSnapshot: { name: input.workflow.name },
+      sourceEventId: input.sourceEventId,
+      status: "failed",
+      error: UNREADABLE_DEFINITION_CODE,
+      finishedAt: new Date(),
+      rootRunId: id,
+      ...(input.versionId
+        ? { engineVersion: 2, versionId: input.versionId, logicalStatus: "failed" }
+        : {}),
+    })
+    .onConflictDoNothing();
+}
+
+/** The workflows of the runs that led to an event. Depth is bounded by dispatch. */
+async function loadChainWorkflowIds(
+  workspaceId: string,
+  parentRunId: string,
+  database: typeof db,
+): Promise<Set<string>> {
+  const found = new Set<string>();
+  let runId: string | null = parentRunId;
+  for (let depth = 0; runId && depth <= MAX_LINEAGE_DEPTH; depth += 1) {
+    const [run]: { workflowId: string; parentRunId: string | null }[] = await database
+      .select({ workflowId: workflowRuns.workflowId, parentRunId: workflowRuns.parentRunId })
+      .from(workflowRuns)
+      .where(and(eq(workflowRuns.workspaceId, workspaceId), eq(workflowRuns.id, runId)))
+      .limit(1);
+    if (!run) break;
+    found.add(run.workflowId);
+    runId = run.parentRunId;
+  }
+  return found;
+}
+
 /** Deterministic loop guard for events emitted by a workflow action. */
 async function hasChildRun(
   workspaceId: string,
@@ -512,17 +651,20 @@ export async function dispatchWorkflowEventsFromOutbox(
   let processed = 0;
   let failed = 0;
   for (const row of rows) {
-    const event = row.eventName as WebhookEvent;
+    // One event that throws must not stop the ones behind it.
     const ok = await dispatchWorkflowEvent(
       row.workspaceId,
-      event,
+      row.eventName as DomainEventName,
       row.payload as Record<string, unknown>,
       {
         sourceEventId: row.eventId,
         sourceEventSequence: row.id,
         parentRunId: row.automationParentRunId,
       },
-    );
+    ).catch((error) => {
+      log.error(error, "[automations] dispatch threw", { eventId: row.eventId });
+      return false;
+    });
     if (!ok) {
       failed += 1;
       await db
@@ -564,6 +706,7 @@ async function hasRecentRunningRun(
   triggerEvent: WorkflowEvent,
   payload: Record<string, unknown>,
   database: typeof db = db,
+  identity: (payload: Record<string, unknown>) => string | null = eventIdentity,
 ): Promise<boolean> {
   const since = new Date(Date.now() - ANTI_LOOP_WINDOW_MS);
   const recent = await database
@@ -584,11 +727,11 @@ async function hasRecentRunningRun(
     .orderBy(desc(workflowRuns.startedAt))
     .limit(ANTI_LOOP_MAX_RUNS);
   if (recent.length === 0) return false;
-  const currentIdentity = eventIdentity(payload);
+  const currentIdentity = identity(payload);
   if (!currentIdentity) return false;
   return recent.some(
     (run) =>
-      eventIdentity((run.triggerPayload ?? {}) as Record<string, unknown>) ===
+      identity((run.triggerPayload ?? {}) as Record<string, unknown>) ===
       currentIdentity,
   );
 }
