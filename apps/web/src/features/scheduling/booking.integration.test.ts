@@ -148,7 +148,8 @@ describe.skipIf(!runPipelineIntegration)("interview invitations and booking (dat
     fx = await createInterviewFixture();
     ana = await fx.addMember();
     bo = await fx.addMember();
-    await db.execute(sql`delete from "rate_limit_buckets" where "key" like 'portal:schedule-%'`);
+    // Only the shared visitor's counters: the suites running beside this one are counting their own links.
+    await db.execute(sql`delete from "rate_limit_buckets" where "key" like 'portal:schedule-%' and "key" !~ '[0-9a-f]{8}-[0-9a-f]{4}-'`);
   });
   afterEach(async () => {
     await fx.cleanup();
@@ -457,8 +458,7 @@ describe.skipIf(!runPipelineIntegration)("interview invitations and booking (dat
       expect(sent).toHaveLength(0);
     });
 
-    // The other booking suites empty the same counters while this one fills them.
-    it("limits how often a link can be pressed", { retry: 3 }, async () => {
+    it("limits how often a link can be pressed", async () => {
       const invitation = await invite();
       const statuses: string[] = [];
       for (let attempt = 0; attempt < 11; attempt += 1) {
