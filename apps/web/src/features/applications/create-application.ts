@@ -42,6 +42,11 @@ import { resolveApplicationConsentText } from "@/features/applications/consent";
 import { sendApplicationReceivedEmails } from "@/features/applications/notifications";
 import { runApplicationIntakeJobs } from "@/features/applications/intake-jobs";
 import { buildApplicationEventPayload } from "@/features/applications/application-events";
+import {
+  runHooksAfterCommit,
+  runHooksInTransaction,
+} from "@/features/applications/hooks/run";
+import type { ApplicationCreatedContext } from "@/features/applications/hooks/types";
 import { createLogger } from "@/lib/logger";
 import type { ApplicationFormValues } from "@/lib/validations/applications";
 import {
@@ -62,7 +67,8 @@ import { resolveDefaultApplicationOwner } from "./default-owner";
  * `application.created` event is emitted, and the same follow-up work (resume
  * parse, duplicate check, auto-score) is scheduled.
  *
- * What differs between paths is explicit, in `APPLICATION_CHANNELS`.
+ * What differs between paths is explicit, in `APPLICATION_CHANNELS`. What other
+ * features do on a new application lives in `features/applications/hooks`.
  */
 
 const log = createLogger("create-application");
@@ -402,24 +408,21 @@ export async function createApplicationInTx(
     return { ok: false, code: "consentRequired" };
   }
 
-  const resolved = await resolveCandidate(tx, input, policy);
+  const resolved = await resolveApplicationCandidate(tx, {
+    workspaceId,
+    jobId: job.id,
+    candidate: input.candidate,
+    locale: input.locale,
+    trashedProfile: policy.trashedProfile,
+  });
   if (!resolved.ok) return resolved;
   const { candidate } = resolved;
 
-  // A candidate can have one live application per job. A rejected or withdrawn
-  // one does not block applying again; an active or hired one does.
-  const [duplicate] = await tx
-    .select({ id: applications.id })
-    .from(applications)
-    .where(
-      and(
-        eq(applications.workspaceId, workspaceId),
-        eq(applications.candidateId, candidate.id),
-        eq(applications.jobId, job.id),
-        inArray(applications.status, ["active", "hired"]),
-      ),
-    )
-    .limit(1);
+  const duplicate = await findLiveApplicationId(tx, {
+    workspaceId,
+    candidateId: candidate.id,
+    jobId: job.id,
+  });
   if (duplicate) return { ok: false, code: "alreadyApplied" };
 
   // To the candidate, an application whose rejection still waits for its email
@@ -443,18 +446,7 @@ export async function createApplicationInTx(
   const firstStage = await resolveEntryStage(tx, { workspaceId, jobId: job.id });
   if (!firstStage) return { ok: false, code: "notAccepting" };
 
-  await lockApplicationPipelineOrder(tx, workspaceId, firstStage.id);
-  const [nextOrder] = await tx
-    .select({
-      value: sql<number>`coalesce(max(${applications.pipelineOrder}), 0) + 1`,
-    })
-    .from(applications)
-    .where(
-      and(
-        eq(applications.workspaceId, workspaceId),
-        eq(applications.currentStageId, firstStage.id),
-      ),
-    );
+  const pipelineOrder = await lockNextPipelineOrder(tx, workspaceId, firstStage.id);
 
   const values = input.candidate.kind === "profile" ? input.candidate.values : null;
   const educationEntries = values
@@ -481,7 +473,7 @@ export async function createApplicationInTx(
       jobId: job.id,
       ownerId,
       currentStageId: firstStage.id,
-      pipelineOrder: nextOrder?.value ?? 1,
+      pipelineOrder,
       source,
       status: "active",
       appliedAt: now,
@@ -622,6 +614,20 @@ export async function createApplicationInTx(
     ownerRecipients: recipients,
   };
 
+  const created: ApplicationCreatedContext = {
+    workspaceId,
+    application,
+    candidate,
+    job: { id: job.id, title: job.title },
+    channel: input.channel,
+    source,
+    selfServe: policy.selfServe,
+    actorUserId: input.actorUserId ?? null,
+    occurredAt: now,
+    received: email,
+  };
+  await runHooksInTransaction("created", tx, created);
+
   return {
     ok: true,
     application,
@@ -632,10 +638,8 @@ export async function createApplicationInTx(
         deliverApplicationCreated({
           domainEvent,
           payload,
-          selfServe: policy.selfServe,
           followUps: policy.followUps,
-          email,
-          actorUserId: input.actorUserId ?? null,
+          created,
         }),
     },
   };
@@ -644,26 +648,25 @@ export async function createApplicationInTx(
 async function deliverApplicationCreated(input: {
   domainEvent: PersistedDomainEvent;
   payload: Record<string, unknown>;
-  selfServe: boolean;
   followUps: boolean;
-  email: ApplicationReceivedEmail;
-  actorUserId: string | null;
+  created: ApplicationCreatedContext;
 }) {
-  const { email } = input;
+  const { received: email, actorUserId, selfServe } = input.created;
   await publishPersistedDomainEvents([input.domainEvent]);
   await emitWebhookEvent(
     email.workspaceId,
     "application.created",
     { ...input.payload, eventId: input.domainEvent.eventId },
     {
-      actorId: input.actorUserId ?? undefined,
+      actorId: actorUserId ?? undefined,
       skipDomainEvent: true,
       eventId: input.domainEvent.eventId,
     },
   );
   // The helper awaits durable outbox inserts before returning, so serverless
   // runtimes cannot finish the response before the emails are queued.
-  if (input.selfServe) await sendApplicationReceivedEmails(email);
+  if (selfServe) await sendApplicationReceivedEmails(email);
+  await runHooksAfterCommit("created", input.created, db);
 
   if (!input.followUps) return;
   const candidateId = (input.payload.candidate as { id: string }).id;
@@ -676,10 +679,25 @@ async function deliverApplicationCreated(input: {
   );
 }
 
-async function resolveCandidate(
+// ---------------------------------------------------------------------------
+// Internal API for writers that create applications their own way (a historical
+// import). Each runs in the caller's transaction and checks no permission.
+// ---------------------------------------------------------------------------
+
+/**
+ * The candidate an application is for: the given one, the live profile with the
+ * submitted email, or a new one.
+ */
+export async function resolveApplicationCandidate(
   tx: Tx,
-  input: CreateApplicationInput,
-  policy: ChannelPolicy,
+  input: {
+    workspaceId: string;
+    /** A profile that already applies to this job is refused (`alreadyApplied`). */
+    jobId: string;
+    candidate: CreateApplicationInput["candidate"];
+    locale?: string | null;
+    trashedProfile: ChannelPolicy["trashedProfile"];
+  },
 ): Promise<
   | { ok: true; candidate: Candidate }
   | { ok: false; code: "candidateNotFound" | "alreadyApplied" | "candidateBeingCreated" }
@@ -717,7 +735,7 @@ async function resolveCandidate(
     .orderBy(sql`${candidates.deletedAt} is not null`, asc(candidates.createdAt))
     .limit(1);
 
-  if (found?.deletedAt && policy.trashedProfile === "refuse") {
+  if (found?.deletedAt && input.trashedProfile === "refuse") {
     return { ok: false, code: "candidateNotFound" };
   }
   // A trashed profile is never revived or updated from a self-service form.
@@ -742,18 +760,11 @@ async function resolveCandidate(
       .limit(1);
     if (deletionJob) return { ok: false, code: "candidateNotFound" };
 
-    const [live] = await tx
-      .select({ id: applications.id })
-      .from(applications)
-      .where(
-        and(
-          eq(applications.workspaceId, workspaceId),
-          eq(applications.candidateId, existing.id),
-          eq(applications.jobId, input.jobId),
-          inArray(applications.status, ["active", "hired"]),
-        ),
-      )
-      .limit(1);
+    const live = await findLiveApplicationId(tx, {
+      workspaceId,
+      candidateId: existing.id,
+      jobId: input.jobId,
+    });
     if (live) return { ok: false, code: "alreadyApplied" };
 
     return { ok: true, candidate: await fillLocale(tx, existing, locale) };
@@ -782,6 +793,53 @@ async function resolveCandidate(
     .returning();
   if (!created) throw new Error("Candidate could not be created.");
   return { ok: true, candidate: created };
+}
+
+/**
+ * A candidate can have one live application per job. A rejected or withdrawn
+ * one does not block applying again; an active or hired one does.
+ */
+export async function findLiveApplicationId(
+  tx: Tx,
+  input: { workspaceId: string; candidateId: string; jobId: string },
+): Promise<string | null> {
+  const [row] = await tx
+    .select({ id: applications.id })
+    .from(applications)
+    .where(
+      and(
+        eq(applications.workspaceId, input.workspaceId),
+        eq(applications.candidateId, input.candidateId),
+        eq(applications.jobId, input.jobId),
+        inArray(applications.status, ["active", "hired"]),
+      ),
+    )
+    .limit(1);
+  return row?.id ?? null;
+}
+
+/**
+ * The position at the end of a stage's column. The lock is held until the
+ * transaction ends, so insert the application before it does.
+ */
+export async function lockNextPipelineOrder(
+  tx: Tx,
+  workspaceId: string,
+  stageId: string,
+): Promise<number> {
+  await lockApplicationPipelineOrder(tx, workspaceId, stageId);
+  const [row] = await tx
+    .select({
+      value: sql<number>`coalesce(max(${applications.pipelineOrder}), 0) + 1`,
+    })
+    .from(applications)
+    .where(
+      and(
+        eq(applications.workspaceId, workspaceId),
+        eq(applications.currentStageId, stageId),
+      ),
+    );
+  return row?.value ?? 1;
 }
 
 /** Record the candidate's language on first contact, never overriding a choice. */
