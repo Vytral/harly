@@ -16,6 +16,16 @@ resumed. New time triggers need no new scheduled job: the existing `automations`
 job starts them. Going back to 0.6 pauses the automations that use them; after
 upgrading again they count from the moment they are restored.
 
+### Automation failures and retries
+
+**Needs attention** starts with every failed and uncertain run already in your
+history. Mark the old ones as dealt with.
+
+Retrying a run that already happened twice is no longer possible: a failed run
+is retried once, and a replay of it is refused when a later step already ran.
+Members whose role is limited to some jobs no longer see names in the run history
+of automations for records outside that limit, and cannot act on those runs.
+
 ### Stage email rule
 
 Existing workspaces have no rule and send stage emails as before. New
