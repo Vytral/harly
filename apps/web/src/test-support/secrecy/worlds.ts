@@ -207,7 +207,12 @@ export async function buildWorld(input: {
   await addInterview("completed interview", at(-4), "completed");
   await addInterview("canceled interview", at(-6), "canceled");
 
+  // Start times lie on the half hour. The notice ends between two of them, so the
+  // first time offered neither disappears nor enters the 24 hour reminder while
+  // the twins are compared one after the other.
+  const minNoticeMins = 24 * 60 + ((45 - (base.getUTCMinutes() % 30)) % 30);
   const rules = {
+    minNoticeMins,
     v: 1 as const,
     type: "technical",
     mode: "video",
