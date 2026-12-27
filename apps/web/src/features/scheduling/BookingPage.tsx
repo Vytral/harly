@@ -279,6 +279,8 @@ function Booked({
   const timeZone = invitation.timeZone ?? browserZone;
   const { header, change } = invitation;
   const [panel, setPanel] = useState<"move" | "cancel" | "ask">();
+  // Until the page shows the new state, its buttons would name the old time.
+  const [refreshing, startRefresh] = useTransition();
   const [notice, setNotice] = useState<"moved" | "changed">();
   const noticeRef = useRef<HTMLParagraphElement>(null);
   const triggers = useRef<Partial<Record<"move" | "cancel" | "ask", HTMLButtonElement | null>>>({});
@@ -323,7 +325,7 @@ function Booked({
   function done(outcome: "moved" | "changed" | "cancelled") {
     setPanel(undefined);
     if (outcome !== "cancelled") setNotice(outcome);
-    router.refresh();
+    startRefresh(() => router.refresh());
   }
 
   function download() {
@@ -398,17 +400,17 @@ function Booked({
             ))}
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               {change.reschedule === "ok" ? (
-                <Button ref={(node) => { triggers.current.move = node; }} variant="outline" className={button} onClick={() => open("move")}>
+                <Button ref={(node) => { triggers.current.move = node; }} variant="outline" className={button} disabled={refreshing} onClick={() => open("move")}>
                   {t("chooseAnother")}
                 </Button>
               ) : null}
               {change.cancel === "ok" ? (
-                <Button ref={(node) => { triggers.current.cancel = node; }} variant="ghost" className={button} onClick={() => open("cancel")}>
+                <Button ref={(node) => { triggers.current.cancel = node; }} variant="ghost" className={button} disabled={refreshing} onClick={() => open("cancel")}>
                   {t("cancelInterview")}
                 </Button>
               ) : null}
               {refusals.length > 0 && panel !== "ask" ? (
-                <Button ref={(node) => { triggers.current.ask = node; }} variant="outline" className={button} onClick={() => open("ask")}>
+                <Button ref={(node) => { triggers.current.ask = node; }} variant="outline" className={button} disabled={refreshing} onClick={() => open("ask")}>
                   {t("askTeam")}
                 </Button>
               ) : null}
