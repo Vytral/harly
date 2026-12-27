@@ -16,6 +16,25 @@ resumed. New time triggers need no new scheduled job: the existing `automations`
 job starts them. Going back to 0.6 pauses the automations that use them; after
 upgrading again they count from the moment they are restored.
 
+### Webhooks
+
+Existing endpoints keep their events, secret and signatures. Two things now
+happen without being configured:
+
+- The body of a [delivery older than 90 days](/developers/webhooks#how-long-deliveries-are-kept)
+  is removed, including history recorded before the upgrade. Set
+  `WEBHOOK_DELIVERY_RETENTION_DAYS=0` before upgrading to keep it.
+- An endpoint with 20 deliveries given up in a row and no success for 72 hours
+  is paused, and members who manage integrations are told. This also applies to
+  endpoints that were already failing.
+
+"Pause deliveries" now keeps events for later; what it used to do (stop and
+discard) is **Turn off**.
+
+**Rolling back.** 0.6 cannot pause or filter, so `downgrade prepare` turns those
+endpoints off: events that happen on 0.6 are not queued for them. It makes a
+secret rotation that is half way sign with the old secret.
+
 ### Stage email rule
 
 Existing workspaces have no rule and send stage emails as before. New

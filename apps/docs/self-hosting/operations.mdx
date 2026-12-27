@@ -268,6 +268,10 @@ exports. Erasing or anonymising a candidate, or deleting a workspace, removes th
 after 180 days. If you will not return to 0.7, run `harly downgrade discard`, or on a managed database
 `drop schema harly_rollback cascade;`. Backups taken in the meantime contain it too.
 
+Paused or job-filtered webhook endpoints are turned off while on 0.6, which would otherwise send them everything:
+events that happen meanwhile are not queued for them. An endpoint in the middle of a secret rotation signs with the old
+secret until you upgrade again.
+
 Interview booking links do not work on 0.6: the candidate gets a page not found. Interviews already booked through them
 stay as ordinary interviews, and invitation emails still in the queue are held with the rest. After upgrading again the
 links work as before, unless they expired meanwhile. Tell candidates with an open invitation, or schedule by hand.
