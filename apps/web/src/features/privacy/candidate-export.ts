@@ -9,7 +9,7 @@ import {
   dsarRequests,
   jobs,
 } from "@harly/db";
-import { addressesOf } from "@/features/candidates/lifecycle/context";
+import { addressesWithOwn } from "@/features/candidates/lifecycle/context";
 import { exportDomains } from "@/features/candidates/lifecycle/registry";
 import { neutralizeSpreadsheetFormula } from "@/lib/csv";
 import { asCandidateSees } from "@/features/portal/rejection-visibility";
@@ -78,7 +78,7 @@ export async function buildCandidateDataExport(input: {
   const sections = await exportDomains({
     ...ref,
     email: candidate.email,
-    addresses: await addressesOf(db, ref, { includeOwn: true }),
+    addresses: await addressesWithOwn(db, ref),
     applicationIds: candidateApplications.map((application) => application.id),
     heldApplicationIds: new Set(
       storedApplications

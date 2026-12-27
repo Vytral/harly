@@ -26,11 +26,6 @@ export const coreLifecycle: CandidateLifecycle = {
     candidates: { merge: handled, anonymize: handled, erase: handled, export: handled },
   },
   storageKeys: {
-    async purge({ executor, workspaceId, candidateId }) {
-      const url = await avatarOf(executor, { workspaceId, candidateId });
-      const key = url ? workspaceStorageKeyFromUrl(workspaceId, url) : null;
-      return key ? [key] : [];
-    },
     async erase({ executor, workspaceId, candidateId }) {
       return { keys: [await avatarOf(executor, { workspaceId, candidateId })] };
     },

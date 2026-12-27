@@ -14,7 +14,6 @@ import {
 vi.mock("server-only", () => ({}));
 
 import { buildCandidateDataExport } from "../../privacy/candidate-export";
-import { OMITTED_TEXT_NOTE } from "./evaluation-export";
 
 const GUIDANCE = "zebraguidance";
 
@@ -48,6 +47,7 @@ describe.skipIf(!runPipelineIntegration)("export of an evaluation against privat
       summary: text,
       strengths: [text],
       gaps: [text],
+      inputWarnings: [{ kind: "instructions", excerpt: "ignore the rules", source: "resume" }],
       criteria: [criterion],
       criterionDetailsSnapshot: [criterion] as never,
       rubricSnapshot: { criteria: [{ key: "craft", label: "Craft", description }] } as never,
@@ -59,27 +59,25 @@ describe.skipIf(!runPipelineIntegration)("export of an evaluation against privat
     return { exported: exported as Record<string, Array<Record<string, unknown>>>, userId: fx.userId };
   }
 
-  const result = { label: "Craft", status: "partial", score: null, evidence: "I built the thing" };
-
   it.each([true, false])(
-    "keeps names, results and the candidate's words, and nothing written from the guidance (private: %s)",
+    "keeps names and results, and nothing written from the guidance (private: %s)",
     async (isPrivate) => {
       // Guidance is internal whether or not the criterion itself is private.
       const { exported, userId } = await evaluated(isPrivate);
       const json = JSON.stringify(exported);
       expect(json).not.toContain(GUIDANCE);
       expect(json).not.toContain(userId);
-      expect(exported.aiEvaluations![0]).toMatchObject({ summary: "", strengths: [], gaps: [], criteria: [result], textOmitted: OMITTED_TEXT_NOTE });
+      const result = { key: "craft", label: "Craft", status: "partially_met", score: null };
+      expect(exported.aiEvaluations![0]).toMatchObject({ summary: "", strengths: [], gaps: [], criteria: [result] });
       expect(exported.aiEvaluationRevisions![0]!.snapshot).toMatchObject({ summary: "", criteria: [result] });
-      expect(exported.evaluationEvidence![0]).toMatchObject({ label: "Craft", status: "partial", evidence: "I built the thing", missingReason: null });
+      expect(exported.evaluationEvidence![0]).toMatchObject({ label: "Craft", evidence: "I built the thing", missingReason: null });
     },
   );
 
   it("keeps today's fields when the version has no private criteria or guidance", async () => {
     const { exported } = await evaluated(false, null);
     const text = `Lacks the ${GUIDANCE}`;
-    expect(exported.aiEvaluations![0]).toMatchObject({ summary: text, strengths: [text], gaps: [text] });
-    expect(exported.aiEvaluations![0]).not.toHaveProperty("textOmitted");
+    expect(exported.aiEvaluations![0]).toMatchObject({ summary: text, strengths: [text], gaps: [text], inputWarnings: [{ excerpt: "ignore the rules" }] });
     expect(exported.evaluationEvidence![0]).toMatchObject({ status: "partially_met", missingReason: text });
   });
 });

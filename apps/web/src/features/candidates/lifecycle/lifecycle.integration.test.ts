@@ -184,6 +184,8 @@ describe.skipIf(!runPipelineIntegration)("candidate lifecycle (database)", { tim
     await merge(fx, keep.candidateId, gone.candidateId);
     await anonymize(fx, mine.candidateId);
     await erase(fx, erased.candidateId);
+    // The second pass retention makes some minutes later.
+    await cleanAnonymizedCandidate(mine.candidateId, fx.workspaceId);
     const settled = await rowsOf(fx.workspaceId);
 
     await expect(merge(fx, keep.candidateId, gone.candidateId)).rejects.toThrow("Candidate not found.");
@@ -213,20 +215,7 @@ describe.skipIf(!runPipelineIntegration)("candidate lifecycle (database)", { tim
     ).toBeNull();
   });
 
-  it("finds in the batch search what was queued long before, by id or by address", async () => {
-    const fx = await fixture();
-    const mine = await seedCandidate(fx, word());
-    await db.update(t.emailOutbox).set({ updatedAt: LONG_AGO, createdAt: LONG_AGO }).where(eq(t.emailOutbox.workspaceId, fx.workspaceId));
-    await db.update(t.webhookDeliveries).set({ updatedAt: LONG_AGO }).where(eq(t.webhookDeliveries.workspaceId, fx.workspaceId));
-    const found = await findCandidatePayloads([{ candidateId: mine.candidateId, workspaceId: fx.workspaceId }]);
-    expect(found.get(mine.candidateId)!.rows.emailOutbox).toHaveLength(2);
-    expect(found.get(mine.candidateId)!.rows.webhookDeliveries).toHaveLength(1);
-    expect(await anonymizeCandidateForRetention(mine.candidateId, fx.workspaceId, 12, found.get(mine.candidateId))).toBe("anonymized");
-    expect(await db.select().from(t.emailOutbox).where(eq(t.emailOutbox.workspaceId, fx.workspaceId))).toEqual([]);
-    expect(await db.select().from(t.webhookDeliveries).where(eq(t.webhookDeliveries.workspaceId, fx.workspaceId))).toEqual([]);
-  });
-
-  it("catches a run and an email queued between the batch search and the candidate's transaction", async () => {
+  it("clears a run and an email that only their subject columns tie to the candidate", async () => {
     const fx = await fixture();
     const mine = await seedCandidate(fx, word());
     const found = await findCandidatePayloads([{ candidateId: mine.candidateId, workspaceId: fx.workspaceId }]);
@@ -234,8 +223,8 @@ describe.skipIf(!runPipelineIntegration)("candidate lifecycle (database)", { tim
       .insert(t.workflowRuns)
       .values({ workspaceId: fx.workspaceId, workflowId: mine.ids.workflow!, triggerEvent: "application.rejected", candidateId: mine.candidateId, triggerPayload: { late: mine.word }, status: "succeeded" })
       .returning();
-    await db.insert(t.emailOutbox).values({ workspaceId: fx.workspaceId, kind: "pipeline.rejected", payload: { to: mine.email } });
-    await anonymizeCandidateForRetention(mine.candidateId, fx.workspaceId, 12, found.get(mine.candidateId));
+    await db.insert(t.emailOutbox).values({ workspaceId: fx.workspaceId, kind: "pipeline.rejected", payload: { subject: mine.word }, candidateId: mine.candidateId });
+    expect(await anonymizeCandidateForRetention(mine.candidateId, fx.workspaceId, 12, found.get(mine.candidateId))).toBe("anonymized");
     const [after] = await db.select().from(t.workflowRuns).where(eq(t.workflowRuns.id, run!.id));
     expect(after!.triggerPayload).toEqual({});
     expect(await db.select().from(t.emailOutbox).where(eq(t.emailOutbox.workspaceId, fx.workspaceId))).toEqual([]);

@@ -15,10 +15,8 @@ import {
   signatureRecipients,
 } from "@harly/db";
 
-import { associatedDocumentIds, candidateDocumentIds } from "./context";
-import { cascade, excluded, handled, keptAsEvidence, type CandidateLifecycle, type CandidateRef, type Executor } from "./contract";
-import { workspaceStorageKeyFromUrl } from "./storage-key";
-import { keep, REDACTED } from "./values";
+import { candidateDocumentIds } from "./context";
+import { byRetention, cascade, excluded, handled, keptAsEvidence, type CandidateLifecycle, type CandidateRef, type Executor } from "./contract";
 
 const BY_DOCUMENT = excluded("belongs to a document, which is handled");
 
@@ -48,7 +46,7 @@ export const documentsLifecycle: CandidateLifecycle = {
   tables: {
     candidate_files: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: cascade("candidate_files_candidate_id_candidates_id_fk"),
       export: handled,
     },
@@ -60,7 +58,7 @@ export const documentsLifecycle: CandidateLifecycle = {
     },
     documents: {
       merge: BY_DOCUMENT,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: handled,
       export: excluded("the candidate's files are exported"),
     },
@@ -72,7 +70,7 @@ export const documentsLifecycle: CandidateLifecycle = {
     },
     document_requests: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: cascade("document_requests_candidate_id_candidates_id_fk"),
       export: excluded("internal checklist"),
     },
@@ -84,7 +82,7 @@ export const documentsLifecycle: CandidateLifecycle = {
     },
     saved_signatures: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: handled,
       export: excluded("the signature image itself"),
     },
@@ -96,32 +94,6 @@ export const documentsLifecycle: CandidateLifecycle = {
     },
   },
   storageKeys: {
-    async purge({ executor, workspaceId, candidateId, applicationIds }) {
-      const ids = await associatedDocumentIds(executor, { workspaceId, candidateId }, applicationIds);
-      const [current, versions, files] = await Promise.all([
-        ids.length > 0
-          ? executor.select({ storageKey: documents.storageKey }).from(documents).where(inArray(documents.id, ids))
-          : [],
-        ids.length > 0
-          ? executor
-              .select({ storageKey: documentVersions.storageKey })
-              .from(documentVersions)
-              .where(inArray(documentVersions.documentId, ids))
-          : [],
-        executor.select({ fileUrl: candidateFiles.fileUrl }).from(candidateFiles).where(eq(candidateFiles.candidateId, candidateId)),
-      ]);
-      return [
-        ...current.map((row) => row.storageKey),
-        ...versions.map((row) => row.storageKey),
-        ...files.map((row) => workspaceStorageKeyFromUrl(workspaceId, row.fileUrl)),
-      ].filter((key): key is string => Boolean(key));
-    },
-    async anonymizeExtended({ executor, workspaceId, candidateId }) {
-      const signatures = await signatureKeys(executor, { workspaceId, candidateId });
-      return signatures
-        .map((row) => row.storageKey)
-        .filter((key) => key.startsWith(`workspaces/${workspaceId}/`) || key.startsWith(`mailboxes/${workspaceId}/`));
-    },
     async erase({ executor, workspaceId, candidateId, applicationIds }) {
       const ref = { workspaceId, candidateId };
       const ids = await candidateDocumentIds(executor, ref, applicationIds);
@@ -211,25 +183,6 @@ export const documentsLifecycle: CandidateLifecycle = {
           eq(signatureRecipients.clientUserId, duplicateId),
         ),
       );
-  },
-  async purge({ tx, workspaceId, candidateId, documentIds }) {
-    if (documentIds.length > 0) {
-      await tx.delete(documents).where(and(eq(documents.workspaceId, workspaceId), inArray(documents.id, documentIds)));
-    }
-    await tx.delete(candidateFiles).where(and(eq(candidateFiles.workspaceId, workspaceId), eq(candidateFiles.candidateId, candidateId)));
-  },
-  async anonymizeExtended({ tx, workspaceId, candidateId }) {
-    await tx
-      .update(documentRequests)
-      .set({
-        title: REDACTED,
-        instructions: null,
-        reviewNote: null,
-        updatedAt: keep(documentRequests.updatedAt),
-      })
-      .where(and(eq(documentRequests.workspaceId, workspaceId), eq(documentRequests.candidateId, candidateId)));
-    // The reusable signature image. Signature evidence is kept elsewhere.
-    await tx.delete(savedSignatures).where(candidateSignatures({ workspaceId, candidateId }));
   },
   async erase({ tx, workspaceId, candidateId, applicationIds }) {
     const ids = await candidateDocumentIds(tx, { workspaceId, candidateId }, applicationIds);

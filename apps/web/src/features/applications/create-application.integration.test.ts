@@ -100,6 +100,27 @@ describe.skipIf(!runPipelineIntegration)("createApplication (database)", () => {
       ...extra,
     });
 
+  it("starts a new profile when retention anonymizes the matching one meanwhile", async () => {
+    const jobId = await openJob();
+    const [before] = await db
+      .insert(candidates)
+      .values({ workspaceId: fx.workspaceId, firstName: "Old", lastName: "Profile", email: email("returning") })
+      .returning();
+    let pending: ReturnType<typeof submit> | undefined;
+    await db.transaction(async (tx) => {
+      await tx.select().from(candidates).where(eq(candidates.id, before!.id)).for("update");
+      pending = submit(jobId, email("returning"));
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await tx
+        .update(candidates)
+        .set({ email: `redacted+${before!.id}@anonymized.invalid`, anonymizedAt: new Date() })
+        .where(eq(candidates.id, before!.id));
+    });
+    const outcome = await pending!;
+    expect(outcome.ok).toBe(true);
+    if (outcome.ok) expect(outcome.application.candidateId).not.toBe(before!.id);
+  });
+
   it("stores one canonical application with the same event payload on every channel", async () => {
     const jobId = await openJob();
     const [person] = await db

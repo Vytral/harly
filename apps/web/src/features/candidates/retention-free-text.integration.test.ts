@@ -27,6 +27,8 @@ import {
 import { findCandidatePayloads } from "./retention-copies";
 
 const LONG_AGO = new Date(Date.now() - 400 * 24 * 60 * 60 * 1000);
+/** Queue rows are seeded where no worker of another suite, on the same database, takes them. */
+const LATER = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000);
 
 /** Columns that keep the words on purpose. Each one is for the maintainer to decide. */
 const RETAINED: Record<string, string> = {
@@ -48,6 +50,10 @@ const RETAINED: Record<string, string> = {
   "signature_recipients.declined_reason": "signature evidence",
   "signature_events.payload": "signature evidence",
   "signature_evidence_events.payload": "signature evidence (hash chain)",
+  "documents.storage_key": "where the signed file is",
+  "documents.manual_signature_note": "the attestation that it was signed",
+  "document_versions.storage_key": "where the signed file is",
+  "signature_artifacts.storage_key": "where the signing certificate is",
 };
 
 /** `clearAssessmentText` removes these. */
@@ -143,6 +149,7 @@ const EARLIER_COVERAGE = [
   "webhook_deliveries.payload",
   "webhook_delivery_attempts.error",
   "webhook_delivery_attempts.response_body",
+  "workflow_webhook_receipts.external_event_id",
 ];
 
 /** Only seeded where the candidate still has files. */
@@ -153,7 +160,6 @@ const FILES = [
   "candidate_files.parsed_summary",
   "documents.name",
   "documents.original_name",
-  "documents.storage_key",
 ];
 
 /** Every text and jsonb column of the database that holds `needle`. */
@@ -291,13 +297,14 @@ describe.skipIf(!runPipelineIntegration)("retention removes what the team wrote 
       })
       .returning();
     const interviewId = interview!.id;
-    await db.insert(t.interviewSyncs).values({ workspaceId, interviewId, provider: "zoom", lastError: text });
+    await db.insert(t.interviewSyncs).values({ workspaceId, interviewId, provider: "zoom", status: "abandoned", lastError: text });
     await db.insert(t.interviewFeedbackRequests).values({
       workspaceId,
       interviewId,
       userId,
       note: text,
-      dueAt: LONG_AGO,
+      status: "waived",
+      dueAt: LATER,
     });
     const [scorecard] = await db
       .insert(t.scorecards)
@@ -418,6 +425,7 @@ describe.skipIf(!runPipelineIntegration)("retention removes what the team wrote 
       idempotencyKey: randomUUID(),
       messageId: randomUUID(),
       candidateId,
+      status: "sent",
       payloadHash: "x",
       error: text,
     });
@@ -442,10 +450,10 @@ describe.skipIf(!runPipelineIntegration)("retention removes what the team wrote 
       .returning();
     const [delivery] = await db
       .insert(t.webhookDeliveries)
-      .values({ workspaceId, endpointId: endpoint!.id, event: "scorecard.created", payload: { candidateId, text }, lastError: text })
+      .values({ workspaceId, endpointId: endpoint!.id, event: "scorecard.created", status: "success", payload: { candidateId, text }, lastError: text })
       .returning();
     await db.insert(t.webhookDeliveryAttempts).values({ workspaceId, deliveryId: delivery!.id, attempt: 1, status: "failed", responseBody: text, error: text, startedAt: LONG_AGO, finishedAt: LONG_AGO });
-    await db.insert(t.slackDeliveries).values({ workspaceId, event: "interview.scheduled", channelId: "c", payload: { interviewId, text } });
+    await db.insert(t.slackDeliveries).values({ workspaceId, event: "interview.scheduled", channelId: "c", status: "success", payload: { interviewId, text } });
     await db.insert(t.domainEventOutbox).values({
       workspaceId,
       eventName: "note.added",
@@ -454,8 +462,10 @@ describe.skipIf(!runPipelineIntegration)("retention removes what the team wrote 
       aggregateType: "candidate",
       aggregateId: candidateId,
       payload: json,
+      publishedAt: LONG_AGO,
+      automationsDispatchedAt: LONG_AGO,
     });
-    await db.insert(t.automationAiJobs).values({ workspaceId, actorId: userId, kind: "simulation", input: { applicationId, text }, result: json, error: text });
+    await db.insert(t.automationAiJobs).values({ workspaceId, actorId: userId, kind: "simulation", status: "succeeded", input: { applicationId, text }, result: json, error: text });
     await db.insert(t.automationAiProposals).values({
       workspaceId,
       actorId: userId,
@@ -471,6 +481,19 @@ describe.skipIf(!runPipelineIntegration)("retention removes what the team wrote 
       .insert(t.workflowDefinitions)
       .values({ workspaceId, name: "Follow up", triggerEvent: "application.rejected", trigger: {}, conditions: [], actions: [], createdById: userId })
       .returning();
+    const [hook] = await db
+      .insert(t.workflowWebhookEndpoints)
+      .values({ workspaceId, workflowId: workflow!.id, name: "Inbound", tokenHash: randomUUID(), secretCiphertext: "x", secretIv: "x", secretTag: "x", payloadSchema: {}, createdById: userId })
+      .returning();
+    await db.insert(t.workflowWebhookReceipts).values({
+      workspaceId,
+      endpointId: hook!.id,
+      externalEventId: email,
+      eventId: randomUUID(),
+      payloadHash: randomUUID(),
+      receivedAt: LONG_AGO,
+    });
+
     const runIds: string[] = [];
     for (const status of ["succeeded", "running"] as const) {
       const [run] = await db
@@ -484,6 +507,7 @@ describe.skipIf(!runPipelineIntegration)("retention removes what the team wrote 
           conditionResult: json,
           error: text,
           status,
+          nextAttemptAt: LATER,
           updatedAt: LONG_AGO,
         })
         .returning();
@@ -521,7 +545,7 @@ describe.skipIf(!runPipelineIntegration)("retention removes what the team wrote 
     await db.insert(t.emailSuppressions).values({ workspaceId, email, reason: "manual", detail: text });
     const [envelope] = await db
       .insert(t.signatureEnvelopes)
-      .values({ workspaceId, providerEnvelopeId: randomUUID(), subject: text, message: text, voidReason: text, documentName: text, offerId })
+      .values({ workspaceId, provider: "native", providerEnvelopeId: randomUUID(), subject: text, message: text, voidReason: text, documentName: text, offerId })
       .returning();
     await db.insert(t.signatureRecipients).values({ workspaceId, envelopeId: envelope!.id, providerRecipientId: "1", email, name: word, declinedReason: text });
     await db.insert(t.signatureEvents).values({ workspaceId, envelopeId: envelope!.id, eventKey: randomUUID(), eventType: "sent", payload: json });
@@ -534,6 +558,35 @@ describe.skipIf(!runPipelineIntegration)("retention removes what the team wrote 
         .values({ workspaceId, name: text, originalName: text, mimeType: "application/pdf", sizeBytes: 1, checksum: "x", storageKey: `workspaces/${workspaceId}/documents/${word}` })
         .returning();
       await db.insert(t.documentAssociations).values({ workspaceId, documentId: document!.id, targetType: "candidate", targetId: candidateId });
+      const signedKey = `workspaces/${workspaceId}/documents/signed-${word}`;
+      const [signed] = await db
+        .insert(t.documents)
+        .values({
+          workspaceId,
+          name: `${word} contract`,
+          originalName: `${word} contract.pdf`,
+          mimeType: "application/pdf",
+          sizeBytes: 1,
+          checksum: "y",
+          storageKey: signedKey,
+          signatureStatus: "signed",
+          manualSignedById: userId,
+          manualSignedAt: LONG_AGO,
+          manualSignatureNote: text,
+        })
+        .returning();
+      await db.insert(t.documentAssociations).values({ workspaceId, documentId: signed!.id, targetType: "candidate", targetId: candidateId });
+      await db.insert(t.documentVersions).values({ workspaceId, documentId: signed!.id, versionNumber: 1, storageKey: signedKey, sizeBytes: 1, checksum: "y" });
+      await db.insert(t.signatureArtifacts).values({
+        workspaceId,
+        envelopeId: envelope!.id,
+        documentId: signed!.id,
+        kind: "completion_certificate",
+        storageKey: `workspaces/${workspaceId}/documents/certificate-${word}`,
+        mimeType: "application/pdf",
+        sizeBytes: 1,
+        checksum: "y",
+      });
       await db.insert(t.activityEvents).values({ workspaceId, entityType: "document", entityId: document!.id, type: "document.signature_voided", metadata: { reason: text, name: text } });
     }
 
@@ -597,18 +650,20 @@ describe.skipIf(!runPipelineIntegration)("retention removes what the team wrote 
     const found = await findCandidatePayloads(
       [mine, neighbour].map(({ candidateId }) => ({ candidateId, workspaceId: fx.workspaceId })),
     );
-    expect(found.get(mine.candidateId)!.rows.workflowRuns!.sort()).toEqual([...mine.runIds].sort());
+    expect(found.get(mine.candidateId)!.workflowRuns.sort()).toEqual([...mine.runIds].sort());
     expect(
       await anonymizeCandidateForRetention(mine.candidateId, fx.workspaceId, 12, found.get(mine.candidateId)),
     ).toBe("anonymized");
 
-    expect(await columnsHolding(word)).toEqual(Object.keys(RETAINED).sort());
+    const left = await columnsHolding(word);
+    expect({ unexplained: left.filter((c) => !(c in RETAINED)), missing: Object.keys(RETAINED).filter((c) => !left.includes(c)) }).toEqual({ unexplained: [], missing: [] });
     expect(await bystanders()).toEqual(before);
     await expectMetrics(mine.candidateId, fx.userId, word);
     await expectRuns(mine.runIds);
     expect(storageDelete).toHaveBeenCalledWith(`workspaces/${fx.workspaceId}/signatures/${word}.png`);
 
-    // Running the clean-up again changes nothing at all.
+    // The second pass only marks the candidate done; running it again changes nothing at all.
+    expect(await cleanAnonymizedCandidate(mine.candidateId, fx.workspaceId)).toBe("cleaned");
     const settled = await rowsMentioning([fx.workspaceId]);
     expect(await cleanAnonymizedCandidate(mine.candidateId, fx.workspaceId)).toBe("cleaned");
     expect(await rowsMentioning([fx.workspaceId])).toEqual(settled);

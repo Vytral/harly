@@ -13,6 +13,7 @@ import {
 } from "@harly/db";
 
 import {
+  byRetention,
   cascade,
   excluded,
   handled,
@@ -25,7 +26,7 @@ const SECRET = excluded("sign-in secrets");
 
 const access = (foreignKey: string, exported = SECRET): TableTreatments => ({
   merge: handled,
-  anonymize: handled,
+  anonymize: byRetention,
   erase: cascade(foreignKey),
   export: exported,
 });
@@ -57,7 +58,7 @@ export const portalLifecycle: CandidateLifecycle = {
     ),
     candidate_portal_magic_links: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: handled,
       export: SECRET,
     },
@@ -77,22 +78,6 @@ export const portalLifecycle: CandidateLifecycle = {
     await tx.delete(candidatePortalCodes).where(and(eq(candidatePortalCodes.workspaceId, workspaceId), eq(candidatePortalCodes.candidateId, duplicateId)));
     await tx.delete(candidatePortalChallenges).where(eq(candidatePortalChallenges.candidateId, duplicateId));
     await tx.delete(candidatePortalMagicLinks).where(and(eq(candidatePortalMagicLinks.workspaceId, workspaceId), sql`lower(${candidatePortalMagicLinks.email}) = lower(${duplicateEmail})`));
-  },
-  async anonymize(context) {
-    const { tx, workspaceId, candidateId } = context;
-    for (const table of [
-      candidatePortalSessions,
-      candidatePortalCredentials,
-      candidatePortalCodes,
-      candidatePortalPasskeys,
-      candidatePortalChallenges,
-      candidatePortalNotifications,
-    ]) {
-      await tx
-        .delete(table)
-        .where(and(eq(table.workspaceId, workspaceId), eq(table.candidateId, candidateId)));
-    }
-    await deleteMagicLinks(context);
   },
   erase: deleteMagicLinks,
 };

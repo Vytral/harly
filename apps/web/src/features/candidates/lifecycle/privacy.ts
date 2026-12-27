@@ -7,6 +7,7 @@ import { activityEvents, candidateDemographics, consentRecords, db, dsarRequests
 import { deleteSelfIdentification } from "@/features/compliance/self-id-store";
 
 import {
+  byRetention,
   cascade,
   excluded,
   excludedFromAll,
@@ -15,69 +16,6 @@ import {
   type CandidateLifecycle,
   type TableTreatments,
 } from "./contract";
-import { keep } from "./values";
-
-/**
- * Activity metadata that survives anonymization: ids, codes, dates, scores and
- * the names of teammates and jobs. An allowlist, so a new event type that
- * stores a name, a note or a file name is cleared by default.
- */
-const RETAINED_ACTIVITY_METADATA_KEYS = [
-  "acceptedAgreements",
-  "applicationId",
-  "auto",
-  "bulk",
-  "changed",
-  "count",
-  "decision",
-  "delivery",
-  "documentId",
-  "documentsDeleted",
-  "dueAt",
-  "emailSent",
-  "featured",
-  "from",
-  "fromOwnerId",
-  "fromStageId",
-  "hiredApplicationId",
-  "hiredJobId",
-  "interviewId",
-  "jobId",
-  "jobTitle",
-  "mentionedName",
-  "mentionedUserId",
-  "mode",
-  "noteId",
-  "offerId",
-  "packageId",
-  "reason",
-  "reasonCode",
-  "reasonLabel",
-  "recommendation",
-  "redactionVersion",
-  "referralId",
-  "referredById",
-  "requestId",
-  "reviewerIds",
-  "reviewerNames",
-  "scheduledAt",
-  "score",
-  "source",
-  "stageId",
-  "status",
-  "supersedesOfferId",
-  "taskId",
-  "templateId",
-  "thresholdMonths",
-  "to",
-  "toOwnerId",
-  "toOwnerName",
-  "toStageId",
-  "type",
-  "versionNumber",
-  "via",
-  "workflow",
-] as const;
 
 const EVIDENCE: TableTreatments = {
   merge: excluded("signature evidence is never rewritten"),
@@ -107,13 +45,13 @@ export const privacyLifecycle: CandidateLifecycle = {
     ),
     activity_events: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: handled,
       export: excluded("internal timeline"),
     },
     candidate_demographics: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: handled,
       export: excluded("voluntary self-identification, only reported in aggregate"),
     },
@@ -168,51 +106,6 @@ export const privacyLifecycle: CandidateLifecycle = {
       where dup.candidate_id = ${duplicateId} and kept.candidate_id = ${survivorId}
     `);
     await tx.update(candidateDemographics).set({ candidateId: survivorId }).where(and(eq(candidateDemographics.workspaceId, workspaceId), eq(candidateDemographics.candidateId, duplicateId)));
-  },
-  // Self-identification is special-category data: once the retention period
-  // ends it goes, even though anonymized pipeline metrics stay.
-  async purge({ tx, workspaceId, candidateId }) {
-    await deleteSelfIdentification({ workspaceId, candidateId }, tx);
-  },
-  async anonymize({ tx, workspaceId, candidateId, applicationIds, documentIds }) {
-    // The timeline stays (who moved what, when); names, notes and file names go.
-    const retained = sql.join(
-      RETAINED_ACTIVITY_METADATA_KEYS.map((key) => sql`${key}`),
-      sql`, `,
-    );
-    await tx
-      .update(activityEvents)
-      .set({
-        metadata: sql`(
-          select coalesce(jsonb_object_agg(entry.key, entry.value), '{}'::jsonb)
-          from jsonb_each(${activityEvents.metadata}) entry
-          where entry.key in (${retained})
-            -- On a document, the reason is what a signer or teammate typed.
-            and not (${activityEvents.entityType} = 'document' and entry.key = 'reason')
-        )`,
-        updatedAt: keep(activityEvents.updatedAt),
-      })
-      .where(
-        and(
-          eq(activityEvents.workspaceId, workspaceId),
-          sql`jsonb_typeof(${activityEvents.metadata}) = 'object'`,
-          or(
-            and(eq(activityEvents.entityType, "candidate"), eq(activityEvents.entityId, candidateId)),
-            applicationIds.length > 0
-              ? and(
-                  eq(activityEvents.entityType, "application"),
-                  inArray(activityEvents.entityId, applicationIds),
-                )
-              : undefined,
-            documentIds.length > 0
-              ? and(
-                  eq(activityEvents.entityType, "document"),
-                  inArray(activityEvents.entityId, documentIds),
-                )
-              : undefined,
-          ),
-        ),
-      );
   },
   async erase({ tx, workspaceId, candidateId, applicationIds, documentIds, processedBy, now }) {
     // Voluntary self-identification answers go explicitly (the FK would also

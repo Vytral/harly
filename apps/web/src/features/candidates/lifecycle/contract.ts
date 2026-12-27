@@ -1,9 +1,8 @@
-import type { SQL } from "drizzle-orm";
-import type { AnyPgColumn } from "drizzle-orm/pg-core";
-
 import type { db } from "@harly/db";
 
 import type { PersistedDomainEvent } from "@/server/events/emit";
+
+import type { PayloadMatches, teamRecordIds } from "../retention-team-text";
 
 /**
  * The candidate lifecycle registry. Each domain declares, in its own file,
@@ -22,6 +21,8 @@ export type LifecycleProcess = (typeof LIFECYCLE_PROCESSES)[number];
 export type Treatment =
   /** A hook of this domain (or the process itself, for `candidates`) does it. */
   | "handled"
+  /** The retention modules do it: `retention.ts` and those it calls. */
+  | "retention"
   /** The database does it, through this foreign key constraint. */
   | { cascade: string }
   /** Deliberately left in place as evidence, for the reason given. */
@@ -31,6 +32,7 @@ export type Treatment =
 export type TableTreatments = Record<LifecycleProcess, Treatment>;
 
 export const handled = "handled" as const;
+export const byRetention = "retention" as const;
 export const cascade = (foreignKey: string) => ({ cascade: foreignKey });
 export const keptAsEvidence = (reason: string) => ({ evidence: reason });
 export const excluded = (reason: string) => ({ excluded: reason });
@@ -61,45 +63,25 @@ export type MergeContext = {
   events: PersistedDomainEvent[];
 };
 
-/** Stored rows with no subject column, found by reading them. */
-export type PayloadSource = {
-  name: string;
-  table: { id: AnyPgColumn; workspaceId: AnyPgColumn; updatedAt: AnyPgColumn };
-  columns: readonly AnyPgColumn[];
-  /** Also match the candidate's addresses, as quoted JSON strings. */
-  addresses?: boolean;
-};
-
-/** The rows of each payload source that refer to one candidate. */
-export type PayloadMatches = { searchedAt: Date; rows: Record<string, string[]> };
-
-/** Ids of the team's records about a candidate. */
-export type TeamRecords = {
-  interviewIds: string[];
-  offerIds: string[];
-  tasks: { id: string; title: string }[];
-  all: string[];
-};
-
 /**
- * Runs inside the anonymization (or erasure) transaction, before anything is
- * changed: every field was read while the data was still there.
+ * What anonymization and erasure read before changing anything, while the data
+ * was still there.
  */
 export type RemovalContext = CandidateRef & {
   tx: Tx;
   applicationIds: string[];
   /** Addresses that are this candidate's alone, lowercased. */
   addresses: string[];
-  /** Documents associated with the candidate or their applications, and ones already deleted. */
-  documentIds: string[];
-  records: TeamRecords;
   /** Every id a stored copy may use for this candidate. */
   relatedIds: string[];
-  /** Condition for the rows of a payload source that are still about them. */
-  mentions: (source: PayloadSource) => SQL;
 };
 
 export type EraseContext = RemovalContext & {
+  records: Awaited<ReturnType<typeof teamRecordIds>>;
+  /** Documents associated with the candidate or their applications, and ones already deleted. */
+  documentIds: string[];
+  /** Stored payloads with no subject column, found before the transaction. */
+  payloads: PayloadMatches;
   /** Records merged into this one, now empty stubs. */
   mergedIds: string[];
   processedBy: string;
@@ -136,27 +118,15 @@ export type CandidateLifecycle = {
   domain: string;
   /** Keyed by the table's name in the database. */
   tables: Record<string, TableTreatments>;
-  payloads?: readonly PayloadSource[];
   merge?: (context: MergeContext) => Promise<void>;
-  /** Deletes done once, when the candidate is first anonymized. */
-  purge?: (context: RemovalContext) => Promise<void>;
-  /** Idempotent: runs again when an older anonymization is completed. */
+  /** Idempotent: runs again when an anonymization is gone over once more. */
   anonymize?: (context: RemovalContext) => Promise<void>;
-  /**
-   * The extended group of anonymization (tags, tasks, notes on offers and
-   * requests, pool and referral reasons, signature image, assistant chats, and
-   * the automation, AI and API copies). Also idempotent.
-   */
-  anonymizeExtended?: (context: RemovalContext) => Promise<void>;
   erase?: (context: EraseContext) => Promise<void>;
   /** Top level sections of the candidate's data export. */
   export?: (context: ExportContext) => Promise<Record<string, unknown>>;
   storageKeys?: {
-    /** Originals, removed when the candidate is first anonymized. */
-    purge?: (context: StorageContext) => Promise<string[]>;
-    /** Copies; delete them before the rows, or nothing references them. */
+    /** Files only these rows point at; anonymization deletes them. */
     anonymize?: (context: StorageContext) => Promise<string[]>;
-    anonymizeExtended?: (context: StorageContext) => Promise<string[]>;
     erase?: (context: StorageContext) => Promise<EraseKeys>;
   };
 };

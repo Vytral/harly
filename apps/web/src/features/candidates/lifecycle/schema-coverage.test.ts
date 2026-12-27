@@ -16,7 +16,7 @@ const drizzleTables = (Object.values(schema) as PgTable[])
 
 const HOOKS: Record<LifecycleProcess, readonly string[]> = {
   merge: ["merge"],
-  anonymize: ["purge", "anonymize", "anonymizeExtended"],
+  anonymize: ["anonymize"],
   erase: ["erase"],
   export: ["export"],
 };
@@ -50,7 +50,7 @@ describe("candidate lifecycle registry", () => {
     for (const [name, treatments] of declaredTables()) {
       expect(Object.keys(treatments).sort(), name).toEqual([...LIFECYCLE_PROCESSES].sort());
       for (const treatment of Object.values(treatments)) {
-        if (treatment === "handled") continue;
+        if (typeof treatment === "string") continue;
         expect(Object.values(treatment)[0]!.length, name).toBeGreaterThan(5);
       }
     }

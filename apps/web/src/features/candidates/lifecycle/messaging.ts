@@ -1,6 +1,6 @@
 import "server-only";
 
-import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, or } from "drizzle-orm";
 
 import {
   candidateMessages,
@@ -16,11 +16,12 @@ import {
   cascade,
   excluded,
   handled,
+  byRetention,
   type CandidateLifecycle,
   type CandidateRef,
   type Executor,
 } from "./contract";
-import { keep, stringField } from "./values";
+import { stringField } from "./values";
 
 function linkedMessages(ref: CandidateRef, applicationIds: readonly string[]) {
   return and(
@@ -30,22 +31,6 @@ function linkedMessages(ref: CandidateRef, applicationIds: readonly string[]) {
       applicationIds.length > 0
         ? inArray(mailMessages.applicationId, [...applicationIds])
         : undefined,
-    ),
-  );
-}
-
-/** The candidate's own mail threads; a thread filed under someone else is left alone. */
-function linkedThreads(ref: CandidateRef, applicationIds: readonly string[]) {
-  return and(
-    eq(mailThreads.workspaceId, ref.workspaceId),
-    or(
-      eq(mailThreads.candidateId, ref.candidateId),
-      and(
-        isNull(mailThreads.candidateId),
-        applicationIds.length > 0
-          ? inArray(mailThreads.applicationId, [...applicationIds])
-          : sql`false`,
-      ),
     ),
   );
 }
@@ -101,13 +86,13 @@ export const messagingLifecycle: CandidateLifecycle = {
   tables: {
     mail_threads: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: handled,
       export: excluded("thread headers; the messages are exported"),
     },
     mail_messages: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: handled,
       export: handled,
     },
@@ -119,7 +104,7 @@ export const messagingLifecycle: CandidateLifecycle = {
     },
     mail_idempotency_keys: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: handled,
       export: excluded("send bookkeeping"),
     },
@@ -131,33 +116,12 @@ export const messagingLifecycle: CandidateLifecycle = {
     },
     candidate_messages: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: cascade("candidate_messages_candidate_id_candidates_id_fk"),
       export: excluded("earlier message store, migrated into mail messages"),
     },
   },
   storageKeys: {
-    async anonymize({ executor, workspaceId, candidateId, applicationIds }) {
-      const ref = { workspaceId, candidateId };
-      const attachments = await executor
-        .select({ storageKey: mailAttachments.storageKey })
-        .from(mailAttachments)
-        .innerJoin(mailMessages, eq(mailMessages.id, mailAttachments.messageId))
-        .innerJoin(mailThreads, eq(mailThreads.id, mailMessages.threadId))
-        .where(
-          and(
-            eq(mailAttachments.workspaceId, workspaceId),
-            or(linkedMessages(ref, applicationIds), linkedThreads(ref, applicationIds)),
-          ),
-        );
-      return [
-        ...attachments.map((row) => row.storageKey),
-        ...attachmentKeys(await legacyMessages(executor, ref)),
-      ].filter(
-        (key): key is string =>
-          Boolean(key?.startsWith(`workspaces/${workspaceId}/`) || key?.startsWith(`mailboxes/${workspaceId}/`)),
-      );
-    },
     async erase({ executor, workspaceId, candidateId, applicationIds }) {
       const ref = { workspaceId, candidateId };
       const attachments = await executor
@@ -189,35 +153,6 @@ export const messagingLifecycle: CandidateLifecycle = {
     await tx.update(mailThreads).set({ candidateId: survivorId }).where(and(eq(mailThreads.workspaceId, workspaceId), eq(mailThreads.candidateId, duplicateId)));
     await tx.update(mailMessages).set({ candidateId: survivorId }).where(and(eq(mailMessages.workspaceId, workspaceId), eq(mailMessages.candidateId, duplicateId)));
     await tx.update(mailIdempotencyKeys).set({ candidateId: survivorId }).where(and(eq(mailIdempotencyKeys.workspaceId, workspaceId), eq(mailIdempotencyKeys.candidateId, duplicateId)));
-  },
-  async anonymize({ tx, workspaceId, candidateId, applicationIds }) {
-    const ref = { workspaceId, candidateId };
-    await tx.delete(mailMessages).where(linkedMessages(ref, applicationIds));
-    await tx.delete(mailThreads).where(linkedThreads(ref, applicationIds));
-    await tx
-      .delete(candidateMessages)
-      .where(
-        and(
-          eq(candidateMessages.workspaceId, workspaceId),
-          eq(candidateMessages.candidateId, candidateId),
-        ),
-      );
-  },
-  async anonymizeExtended({ tx, workspaceId, candidateId, applicationIds }) {
-    await tx
-      .update(mailIdempotencyKeys)
-      .set({ error: null, updatedAt: keep(mailIdempotencyKeys.updatedAt) })
-      .where(
-        and(
-          eq(mailIdempotencyKeys.workspaceId, workspaceId),
-          or(
-            eq(mailIdempotencyKeys.candidateId, candidateId),
-            applicationIds.length > 0
-              ? inArray(mailIdempotencyKeys.applicationId, applicationIds)
-              : undefined,
-          ),
-        ),
-      );
   },
   async erase({ tx, workspaceId, candidateId, applicationIds }) {
     const ref = { workspaceId, candidateId };

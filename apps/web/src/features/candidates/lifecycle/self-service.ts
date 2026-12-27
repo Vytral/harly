@@ -19,7 +19,6 @@ import {
   excludedFromAll,
   handled,
   type CandidateLifecycle,
-  type EraseContext,
   type Executor,
   type MergeContext,
   type RemovalContext,
@@ -219,7 +218,7 @@ export const selfServiceLifecycle: CandidateLifecycle = {
     }
     await deleteByAddress(context);
   },
-  async erase(context: EraseContext) {
+  async erase(context) {
     const { tx, workspaceId, candidateId, applicationIds } = context;
     await tx.delete(candidateLinks).where(linksOf(workspaceId, [candidateId], applicationIds));
     await deleteByAddress(context);

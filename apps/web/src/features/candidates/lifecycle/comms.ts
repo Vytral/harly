@@ -7,22 +7,15 @@ import { emailOutbox, notifications, subscriptions, teamEmailQueue } from "@harl
 import {
   cascade,
   excluded,
+  byRetention,
   handled,
   type CandidateLifecycle,
-  type PayloadSource,
   type RemovalContext,
 } from "./contract";
 import { keep } from "./values";
 
-const OUTBOX: PayloadSource = {
-  name: "emailOutbox",
-  table: emailOutbox,
-  columns: [emailOutbox.payload],
-  addresses: true,
-};
-
-/** Queued and sent email about the candidate: by its subject columns and by its content. */
-async function deleteOutbox({ tx, workspaceId, candidateId, applicationIds, mentions }: RemovalContext) {
+/** Email queued about the candidate that says so in its subject columns. */
+async function deleteOutboxOfSubject({ tx, workspaceId, candidateId, applicationIds }: RemovalContext) {
   await tx.delete(emailOutbox).where(
     and(
       eq(emailOutbox.workspaceId, workspaceId),
@@ -30,16 +23,6 @@ async function deleteOutbox({ tx, workspaceId, candidateId, applicationIds, ment
         eq(emailOutbox.candidateId, candidateId),
         applicationIds.length > 0 ? inArray(emailOutbox.applicationId, applicationIds) : undefined,
       ),
-    ),
-  );
-  await tx.delete(emailOutbox).where(mentions(OUTBOX));
-}
-
-async function deleteNotifications({ tx, workspaceId, relatedIds }: RemovalContext) {
-  await tx.delete(notifications).where(
-    and(
-      eq(notifications.workspaceId, workspaceId),
-      sql`(coalesce(${notifications.metadata}::text, '') || ' ' || coalesce(${notifications.href}, '')) ~ ${relatedIds.join("|")}`,
     ),
   );
 }
@@ -56,7 +39,7 @@ export const commsLifecycle: CandidateLifecycle = {
     },
     notifications: {
       merge: excluded("staff notices; a link to the merged record redirects"),
-      anonymize: handled,
+      anonymize: byRetention,
       erase: handled,
       export: excluded("staff notices"),
     },
@@ -73,7 +56,6 @@ export const commsLifecycle: CandidateLifecycle = {
       export: excluded("teammates' follow settings"),
     },
   },
-  payloads: [OUTBOX],
   async merge({ tx, workspaceId, survivorId, duplicateId }) {
     await tx
       .update(emailOutbox)
@@ -99,11 +81,29 @@ export const commsLifecycle: CandidateLifecycle = {
     await tx
       .delete(teamEmailQueue)
       .where(and(eq(teamEmailQueue.workspaceId, workspaceId), eq(teamEmailQueue.candidateId, candidateId)));
-    await deleteOutbox(context);
-    await deleteNotifications(context);
+    await deleteOutboxOfSubject(context);
   },
   async erase(context) {
-    await deleteOutbox(context);
-    await deleteNotifications(context);
+    const { tx, workspaceId, addresses, relatedIds, payloads } = context;
+    await deleteOutboxOfSubject(context);
+    await tx.delete(emailOutbox).where(
+      and(
+        eq(emailOutbox.workspaceId, workspaceId),
+        or(
+          sql`${emailOutbox.payload}::text ~ ${relatedIds.join("|")}`,
+          // Quoted, so "ann@x.test" never matches "joann@x.test".
+          ...addresses.map(
+            (address) => sql`position(${JSON.stringify(address)} in lower(${emailOutbox.payload}::text)) > 0`,
+          ),
+        ),
+      ),
+    );
+    await tx.delete(notifications).where(
+      and(
+        eq(notifications.workspaceId, workspaceId),
+        // A workflow alert can name them and carry only its run's id.
+        sql`(coalesce(${notifications.metadata}::text, '') || ' ' || coalesce(${notifications.href}, '')) ~ ${[...relatedIds, ...payloads.workflowRuns].join("|")}`,
+      ),
+    );
   },
 };

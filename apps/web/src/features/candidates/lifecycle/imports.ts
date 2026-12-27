@@ -9,7 +9,6 @@ import {
   excludedFromAll,
   handled,
   type CandidateLifecycle,
-  type EraseContext,
   type RemovalContext,
 } from "./contract";
 
@@ -66,7 +65,7 @@ export const importsLifecycle: CandidateLifecycle = {
   async anonymize(context) {
     await forget(context, context.relatedIds.concat(context.candidateId));
   },
-  async erase(context: EraseContext) {
+  async erase(context) {
     await forget(context, context.relatedIds.concat(context.mergedIds));
   },
   async export({ workspaceId, candidateId, applicationIds }) {

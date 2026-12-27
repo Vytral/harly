@@ -13,8 +13,10 @@ import {
   hiringDecisions,
 } from "@harly/db";
 
-import { cascade, excluded, handled, type CandidateLifecycle } from "./contract";
-import { exportedEvaluations, exportedSnapshots } from "./evaluation-export";
+import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
+
+import { cascade, excluded, handled,
+  byRetention, type CandidateLifecycle } from "./contract";
 
 const FOLLOWS = excluded("has no candidate column: it moves with its application");
 
@@ -24,7 +26,7 @@ export const evaluationsLifecycle: CandidateLifecycle = {
   tables: {
     ai_evaluations: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: cascade("ai_evaluations_candidate_id_candidates_id_fk"),
       export: handled,
     },
@@ -42,13 +44,13 @@ export const evaluationsLifecycle: CandidateLifecycle = {
     },
     evaluation_jobs: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: cascade("evaluation_jobs_candidate_id_candidates_id_fk"),
       export: excluded("work queue"),
     },
     candidate_embeddings: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: cascade("candidate_embeddings_candidate_id_candidates_id_fk"),
       export: excluded("derived search vector of data already exported"),
     },
@@ -70,13 +72,6 @@ export const evaluationsLifecycle: CandidateLifecycle = {
     await tx.update(evaluationJobs).set({ candidateId: survivorId }).where(and(eq(evaluationJobs.workspaceId, workspaceId), eq(evaluationJobs.candidateId, duplicateId)));
     // The embedding follows the profile that survives.
     await tx.delete(candidateEmbeddings).where(and(eq(candidateEmbeddings.workspaceId, workspaceId), eq(candidateEmbeddings.candidateId, duplicateId)));
-  },
-  // Derived artifacts can retain candidate data even after the raw resume is
-  // removed. They are not needed for anonymized historical metrics.
-  async purge({ tx, workspaceId, candidateId }) {
-    await tx.delete(aiEvaluations).where(and(eq(aiEvaluations.workspaceId, workspaceId), eq(aiEvaluations.candidateId, candidateId)));
-    await tx.delete(candidateEmbeddings).where(and(eq(candidateEmbeddings.workspaceId, workspaceId), eq(candidateEmbeddings.candidateId, candidateId)));
-    await tx.delete(evaluationJobs).where(and(eq(evaluationJobs.workspaceId, workspaceId), eq(evaluationJobs.candidateId, candidateId)));
   },
   async anonymize({ tx, workspaceId, applicationIds }) {
     if (applicationIds.length === 0) return;
@@ -119,6 +114,8 @@ export const evaluationsLifecycle: CandidateLifecycle = {
           gaps: aiEvaluations.gaps,
           criteria: aiEvaluations.criteria,
           usedResume: aiEvaluations.usedResume,
+          // Excerpts of the candidate's own text that were flagged.
+          inputWarnings: aiEvaluations.inputWarnings,
           createdAt: aiEvaluations.createdAt,
           updatedAt: aiEvaluations.updatedAt,
         })
@@ -203,11 +200,23 @@ export const evaluationsLifecycle: CandidateLifecycle = {
             )
             .orderBy(asc(hiringDecisions.createdAt), asc(hiringDecisions.id)),
     ]);
-    const snapshots = await exportedSnapshots(revisions.map((row) => row.snapshot));
+    // Free text from an evaluation can repeat private guidance.
+    const viewer = "candidate_export";
+    const shared = await shareableEvaluationText(evaluations, viewer);
+    const snapshots = await shareableEvaluationText(
+      revisions.map((row) => {
+        // A stored revision is a whole evaluation row: never with who ran it.
+        const { generatedById, ...snapshot } = row.snapshot as Record<string, unknown>;
+        void generatedById;
+        return snapshot as { rubricId: string | null };
+      }),
+      viewer,
+    );
+    const sharedEvidence = await shareableEvaluationText(evidence, viewer);
     return {
-      aiEvaluations: await exportedEvaluations(evaluations),
+      aiEvaluations: shared.map((row) => ({ ...row, rubricId: undefined })),
       aiEvaluationRevisions: revisions.map((row, index) => ({ ...row, snapshot: snapshots[index] })),
-      evaluationEvidence: await exportedEvaluations(evidence),
+      evaluationEvidence: sharedEvidence.map((row) => ({ ...row, rubricId: undefined })),
       // The criterion and its result: no notes, guidance or reviewer names.
       criterionReviews: reviews.map(({ criterionKey, label, ...review }) => ({
         ...review,

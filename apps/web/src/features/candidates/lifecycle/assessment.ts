@@ -7,7 +7,6 @@ import {
   candidateReferrals,
   candidateTags,
   db,
-  notifications,
   poolEntries,
   scorecards,
   tasks,
@@ -15,46 +14,10 @@ import {
 
 import { persistTagEvent } from "@/server/events/record-events";
 
-import { cascade, excluded, handled, type CandidateLifecycle, type RemovalContext } from "./contract";
-import { keep, REDACTED } from "./values";
+import { cascade, excluded, handled,
+  byRetention, type CandidateLifecycle } from "./contract";
 
 const INTERNAL = "written by the team about the candidate, not exported";
-
-/**
- * "New task: <title>" carries no id. Only titles no other task uses, so nobody
- * else's notification goes with them.
- */
-async function deleteTaskNotifications({ tx, workspaceId, records }: RemovalContext) {
-  const taskIds = records.tasks.map((row) => row.id);
-  const titles = records.tasks.map((row) => row.title).filter((title) => title !== REDACTED);
-  if (titles.length === 0) return;
-  await tx.delete(notifications).where(
-    and(
-      eq(notifications.workspaceId, workspaceId),
-      eq(notifications.type, "task.assigned"),
-      inArray(
-        notifications.title,
-        titles.map((title) => `New task: ${title}`),
-      ),
-      sql`not exists (
-        select 1 from "tasks" other
-        where other."workspace_id" = ${workspaceId}
-          and 'New task: ' || other."title" = ${notifications.title}
-          and other."id" not in (${sql.join(taskIds.map((id) => sql`${id}::uuid`), sql`, `)})
-      )`,
-    ),
-  );
-}
-
-async function redactTasks(context: RemovalContext) {
-  const taskIds = context.records.tasks.map((row) => row.id);
-  if (taskIds.length === 0) return;
-  await deleteTaskNotifications(context);
-  await context.tx
-    .update(tasks)
-    .set({ title: REDACTED, description: null, updatedAt: keep(tasks.updatedAt) })
-    .where(inArray(tasks.id, taskIds));
-}
 
 /** What the team records about a candidate: notes, scorecards, tags, tasks, referrals, pool. */
 export const assessmentLifecycle: CandidateLifecycle = {
@@ -62,37 +25,37 @@ export const assessmentLifecycle: CandidateLifecycle = {
   tables: {
     candidate_notes: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: cascade("candidate_notes_candidate_id_candidates_id_fk"),
       export: excluded(INTERNAL),
     },
     scorecards: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: cascade("scorecards_candidate_id_candidates_id_fk"),
       export: handled,
     },
     candidate_tags: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: cascade("candidate_tags_candidate_id_candidates_id_fk"),
       export: handled,
     },
     tasks: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: handled,
       export: excluded(INTERNAL),
     },
     candidate_referrals: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: cascade("candidate_referrals_candidate_id_candidates_id_fk"),
       export: excluded(INTERNAL),
     },
     pool_entries: {
       merge: handled,
-      anonymize: handled,
+      anonymize: byRetention,
       erase: cascade("pool_entries_candidate_id_candidates_id_fk"),
       export: excluded(INTERNAL),
     },
@@ -132,53 +95,7 @@ export const assessmentLifecycle: CandidateLifecycle = {
     `);
     await tx.update(poolEntries).set({ candidateId: survivorId }).where(and(eq(poolEntries.workspaceId, workspaceId), eq(poolEntries.candidateId, duplicateId)));
   },
-  async anonymize({ tx, workspaceId, candidateId }) {
-    await tx
-      .update(candidateNotes)
-      .set({ body: REDACTED, mentions: [], updatedAt: keep(candidateNotes.updatedAt) })
-      .where(and(eq(candidateNotes.workspaceId, workspaceId), eq(candidateNotes.candidateId, candidateId)));
-    // A criterion keeps its name and figures; notes and other text in it go.
-    await tx
-      .update(scorecards)
-      .set({
-        comment: null,
-        criteria: sql`(
-          select coalesce(jsonb_agg(
-            case jsonb_typeof(entry.value)
-              when 'object' then (
-                select coalesce(jsonb_object_agg(field.key, field.value), '{}'::jsonb)
-                from jsonb_each(entry.value) field
-                where field.key = 'label' or jsonb_typeof(field.value) in ('number', 'boolean', 'null')
-              )
-              when 'number' then entry.value
-              else '{}'::jsonb
-            end
-            order by entry.position), '[]'::jsonb)
-          from jsonb_array_elements(
-            case when jsonb_typeof(${scorecards.criteria}) = 'array' then ${scorecards.criteria} else '[]'::jsonb end
-          ) with ordinality as entry(value, position)
-        )`,
-        updatedAt: keep(scorecards.updatedAt),
-      })
-      .where(and(eq(scorecards.workspaceId, workspaceId), eq(scorecards.candidateId, candidateId)));
-  },
-  async anonymizeExtended(context) {
-    const { tx, workspaceId, candidateId } = context;
-    await tx.delete(candidateTags).where(and(eq(candidateTags.workspaceId, workspaceId), eq(candidateTags.candidateId, candidateId)));
-    await tx
-      .update(candidateReferrals)
-      .set({ note: null, updatedAt: keep(candidateReferrals.updatedAt) })
-      .where(and(eq(candidateReferrals.workspaceId, workspaceId), eq(candidateReferrals.candidateId, candidateId)));
-    await tx
-      .update(poolEntries)
-      .set({ reason: null, updatedAt: keep(poolEntries.updatedAt) })
-      .where(and(eq(poolEntries.workspaceId, workspaceId), eq(poolEntries.candidateId, candidateId)));
-
-    await redactTasks(context);
-  },
-  async erase(context) {
-    const { tx, workspaceId, candidateId, applicationIds, records } = context;
-    await deleteTaskNotifications(context);
+  async erase({ tx, workspaceId, candidateId, applicationIds, records }) {
     const taskIds = records.tasks.map((row) => row.id);
     await tx.delete(tasks).where(
       and(

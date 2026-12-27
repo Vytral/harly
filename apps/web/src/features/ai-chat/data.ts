@@ -1,9 +1,14 @@
 import "server-only";
 
-import { and, asc, desc, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 
 import { db, aiConversationCandidates, aiConversations, aiMessages, candidates } from "@harly/db";
 
+import {
+  isRemoved,
+  messagesConcerning,
+  withoutPerson,
+} from "@/features/candidates/retention-chats";
 import { getWorkspaceContext } from "@/features/workspaces/context";
 
 export type ConversationListItem = {
@@ -252,7 +257,7 @@ export async function persistConversation(input: PersistInput): Promise<void> {
   ];
   const verifiedCandidates = referencedIds.length
     ? await db
-        .select({ id: candidates.id })
+        .select({ id: candidates.id, anonymizedAt: candidates.anonymizedAt })
         .from(candidates)
         .where(
           and(
@@ -262,7 +267,9 @@ export async function persistConversation(input: PersistInput): Promise<void> {
           ),
         )
     : [];
-  const verifiedCandidateIds = verifiedCandidates.map((c) => c.id);
+  const verifiedCandidateIds = verifiedCandidates
+    .filter((candidate) => !candidate.anonymizedAt)
+    .map((c) => c.id);
   const verifiedActiveCandidateId = candidateId && verifiedCandidateIds.includes(candidateId)
     ? candidateId
     : undefined;
@@ -303,11 +310,43 @@ export async function persistConversation(input: PersistInput): Promise<void> {
         .where(eq(aiConversations.id, conversationId));
     }
 
+    // An open tab still holds what retention removed, and would save it back.
+    // The lock waits for a retention run that is working on one of them.
+    const anonymized = referencedIds.length
+      ? (
+          await tx
+            .select({ id: candidates.id, anonymizedAt: candidates.anonymizedAt })
+            .from(candidates)
+            .where(and(inArray(candidates.id, referencedIds), eq(candidates.workspaceId, workspaceId)))
+            .for("share")
+        ).filter((candidate) => candidate.anonymizedAt)
+      : [];
+    const stored = existing
+      ? await tx
+          .select({ role: aiMessages.role, parts: aiMessages.parts })
+          .from(aiMessages)
+          .where(eq(aiMessages.conversationId, conversationId))
+          .orderBy(asc(aiMessages.createdAt), sql`ctid`)
+      : [];
+    let kept = messages.map((message, index) => {
+      const before = stored[index];
+      return before && before.role === message.role && isRemoved(before)
+        ? { ...message, parts: before.parts as unknown[] }
+        : message;
+    });
+    if (anonymized.length > 0) {
+      const person = { ids: anonymized.map((row) => row.id), emails: [], phones: [], names: [] };
+      const others = verifiedCandidateIds.map((id) => ({ ids: [id], emails: [], phones: [], names: [] }));
+      const fromProfile = Boolean(candidateId && person.ids.includes(candidateId));
+      kept = withoutPerson(kept, messagesConcerning(kept, person, others, fromProfile));
+      await tx.update(aiConversations).set({ title: null }).where(eq(aiConversations.id, conversationId));
+    }
+
     // Replace the message set with the current list.
     await tx.delete(aiMessages).where(eq(aiMessages.conversationId, conversationId));
-    if (messages.length > 0) {
+    if (kept.length > 0) {
       await tx.insert(aiMessages).values(
-        messages.map((m) => ({
+        kept.map((m) => ({
           workspaceId,
           conversationId,
           role: m.role,

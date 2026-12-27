@@ -739,7 +739,7 @@ export async function resolveApplicationCandidate(
     )
     // A live profile wins over a trashed one with the same email.
     .orderBy(sql`${candidates.deletedAt} is not null`, asc(candidates.createdAt))
-    // Waits for a merge or anonymization of that record, then reads it again.
+    // Waits for a merge or a retention run on this profile, then reads it again.
     .for("key share")
     .limit(1);
 

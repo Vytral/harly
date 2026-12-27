@@ -104,8 +104,10 @@ import { storage } from "@/lib/storage";
 import { workspaceStorageKeyFromUrl } from "./lifecycle/storage-key";
 
 export { workspaceStorageKeyFromUrl };
-import { addressesOf, candidateDocumentIds } from "./lifecycle/context";
-import { eraseDomains, eraseStorageKeys, findCandidatePayloads } from "./lifecycle/registry";
+import { addressesWithOwn, candidateDocumentIds } from "./lifecycle/context";
+import { eraseDomains, eraseStorageKeys } from "./lifecycle/registry";
+import { findCandidatePayloads } from "./retention-copies";
+import { CandidateBusyError } from "./retention-team-text";
 
 export type CandidateApplicationStatus =
   | "active"
@@ -2308,7 +2310,7 @@ export async function permanentlyDeleteCandidate(
     ...ref,
     executor: db,
     applicationIds,
-    addresses: await addressesOf(db, ref, { includeOwn: true }),
+    addresses: await addressesWithOwn(db, ref),
   });
   const storageKeys = new Set(
     owned.keys
@@ -2428,10 +2430,10 @@ export async function permanentlyDeleteCandidate(
     }
   }
 
-  const payloads = (await findCandidatePayloads([ref], { includeOwnAddress: true })).get(candidateId)!;
+  const payloads = (await findCandidatePayloads([ref])).get(candidateId)!;
 
   const now = new Date();
-  const [deleted] = await db.transaction(async (tx) => {
+  const purge = db.transaction(async (tx) => {
     const trashed = and(
       eq(candidates.id, candidateId),
       eq(candidates.workspaceId, workspace.id),
@@ -2443,6 +2445,11 @@ export async function permanentlyDeleteCandidate(
     await eraseDomains(tx, ref, payloads, { processedBy, now });
     return tx.delete(candidates).where(trashed).returning({ id: candidates.id });
   });
+  const [deleted] = await purge.catch((error: unknown) => {
+    if (error instanceof CandidateBusyError) return [null];
+    throw error;
+  });
+  if (deleted === null) return { ok: false, error: t("eraseBusy") } as const;
 
   if (deleted) {
     const externalInterviewResources = linkedInterviews.reduce(
