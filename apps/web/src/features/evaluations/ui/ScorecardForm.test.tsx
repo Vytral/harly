@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 const ai = vi.hoisted(() => ({ on: true }));
 vi.mock("@/components/ai/AiAvailability", () => ({ useAiEnabled: () => ai.on }));
 vi.mock("@/features/candidates/actions", () => ({}));
+vi.mock("@/features/evaluations/scorecard-actions", () => ({}));
 
 import en from "../../../../messages/en.json";
 
