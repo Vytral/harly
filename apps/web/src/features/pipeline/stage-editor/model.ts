@@ -9,6 +9,9 @@ import {
   type TerminalStageKind,
 } from "@harly/db/stage-kind";
 
+import { emailSetting } from "./sections/email";
+import { readStageSettings, sameStageSettings, type StageSettingValues } from "./sections/settings";
+
 /** Translator for the `labels.pipeline.stageEditor` namespace. */
 export type EditorTranslator = ReturnType<typeof useTranslations>;
 
@@ -20,42 +23,24 @@ export type EditorTranslator = ReturnType<typeof useTranslations>;
  */
 
 /** A stage as the editor sees it: the server summary, with a real `kind`. */
-export type EditorStage = {
+export type EditorStage = StageSettingValues & {
   id: string;
   name: string;
-  /** What candidates see instead of `name`; null shows `name`. */
-  publicName: string | null;
-  /** Days before an active application counts as over SLA; null uses the default. */
-  slaDays: number | null;
   color: string | null;
   kind: StageKind;
   order: number;
   archivedAt: Date | string | null;
   applicationCount: number;
-  emailConfig: { candidateUpdatesEnabled: boolean };
 };
 
 export const STAGE_NAME_MAX_LENGTH = 120;
 
-/**
- * Mirror of `normalizeStageEmailConfig` in `features/pipeline/data.ts`, which is
- * server-only. Keep the two in step: a missing or malformed value means enabled.
- */
-export function normalizeEmailConfig(value: unknown): { candidateUpdatesEnabled: boolean } {
-  if (
-    typeof value === "object" &&
-    value !== null &&
-    "candidateUpdatesEnabled" in value &&
-    typeof value.candidateUpdatesEnabled === "boolean"
-  ) {
-    return { candidateUpdatesEnabled: value.candidateUpdatesEnabled };
-  }
-  return { candidateUpdatesEnabled: true };
-}
+/** A missing or malformed value means enabled. */
+export const normalizeEmailConfig: (value: unknown) => EditorStage["emailConfig"] = emailSetting.fromStage;
 
 /** Converts a server stage summary (its email config is loosely typed) into the editor shape. */
 export function toEditorStage(stage: Omit<EditorStage, "emailConfig"> & { emailConfig: unknown }): EditorStage {
-  return { ...stage, emailConfig: normalizeEmailConfig(stage.emailConfig) };
+  return { ...stage, ...readStageSettings(stage) };
 }
 
 /**
@@ -391,14 +376,12 @@ export function sameStageState(a: readonly EditorStage[], b: readonly EditorStag
     return (
       other !== undefined &&
       other.name === stage.name &&
-      other.publicName === stage.publicName &&
-      other.slaDays === stage.slaDays &&
       other.color === stage.color &&
       other.kind === stage.kind &&
       other.order === stage.order &&
       timeOf(other.archivedAt) === timeOf(stage.archivedAt) &&
       other.applicationCount === stage.applicationCount &&
-      other.emailConfig.candidateUpdatesEnabled === stage.emailConfig.candidateUpdatesEnabled
+      sameStageSettings(other, stage)
     );
   });
 }

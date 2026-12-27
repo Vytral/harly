@@ -78,6 +78,24 @@ describe.skipIf(!runPipelineIntegration)("updateStageEmailSettings", () => {
     expect(await emailConfigOf(stage.id)).toEqual({ candidateUpdatesEnabled: true });
   });
 
+  it("keeps stored settings it does not know about", async () => {
+    const job = await fx.addJob();
+    const stage = job.stages.screening!;
+    await db
+      .update(jobStages)
+      .set({ emailConfig: { candidateUpdatesEnabled: true, somethingNewer: 1 } })
+      .where(eq(jobStages.id, stage.id));
+
+    await updateStageEmailSettings({
+      workspaceId: fx.workspaceId,
+      jobId: job.jobId,
+      stageId: stage.id,
+      candidateUpdatesEnabled: false,
+    });
+
+    expect(await emailConfigOf(stage.id)).toEqual({ candidateUpdatesEnabled: false, somethingNewer: 1 });
+  });
+
   it("refuses a user who cannot edit this job, even with workspace settings access", async () => {
     const job = await fx.addJob();
     const stage = job.stages.screening!;

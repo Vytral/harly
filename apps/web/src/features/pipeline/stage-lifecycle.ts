@@ -24,6 +24,14 @@ import {
   type PipelineShapeIssue,
   type StageKind,
 } from "@harly/db";
+import {
+  parseStageEmailConfig,
+  type StageEmailConfig,
+} from "@/features/pipeline/stage-editor/sections/email";
+import {
+  stageSettingWrites,
+  type StageSettingPatch,
+} from "@/features/pipeline/stage-editor/sections/settings";
 
 /**
  * Stage lifecycle for a single job after creation: add, rename or recolor,
@@ -40,7 +48,8 @@ import {
 const TEMP_REORDER_BASE = 1_000_000;
 const TEMP_INSERT_ORDER = 1_000_000_000;
 
-export type StageEmailConfig = { candidateUpdatesEnabled: boolean };
+export type { StageEmailConfig };
+export { parseStageEmailConfig };
 
 /** A stage with its effective kind resolved and its application count. */
 export type JobStageSummary = Omit<JobStage, "kind"> & {
@@ -48,15 +57,11 @@ export type JobStageSummary = Omit<JobStage, "kind"> & {
   applicationCount: number;
 };
 
-export type StagePatch = {
+/** Name, colour and kind, plus what the stage editor's sections save. */
+export type StagePatch = StageSettingPatch & {
   name?: string;
-  /** What candidates see in the portal and in email. Null or blank clears it. */
-  publicName?: string | null;
   color?: string | null;
   kind?: StageKind;
-  emailConfig?: StageEmailConfig;
-  /** Days before an active application in this stage counts as over SLA. Null clears it. */
-  slaDays?: number | null;
 };
 
 export type ArchiveStageResult = {
@@ -68,19 +73,6 @@ type JobScope = { workspaceId: string; jobId: string };
 type ActorScope = JobScope & { actorUserId: string };
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = typeof db | Tx;
-
-/** Accepts the loose stored shape and returns a valid email config, or undefined. */
-export function parseStageEmailConfig(value: unknown): StageEmailConfig | undefined {
-  if (
-    typeof value === "object" &&
-    value !== null &&
-    "candidateUpdatesEnabled" in value &&
-    typeof value.candidateUpdatesEnabled === "boolean"
-  ) {
-    return { candidateUpdatesEnabled: value.candidateUpdatesEnabled };
-  }
-  return undefined;
-}
 
 function toSummary(stage: JobStage, applicationCount: number): JobStageSummary {
   return { ...stage, kind: effectiveStageKind(stage), applicationCount };
@@ -504,14 +496,7 @@ export async function updateStage(
   input: ActorScope & { stageId: string; patch: StagePatch },
 ): Promise<JobStageSummary> {
   const { patch } = input;
-  if (
-    patch.name === undefined &&
-    patch.publicName === undefined &&
-    patch.color === undefined &&
-    patch.kind === undefined &&
-    patch.emailConfig === undefined &&
-    patch.slaDays === undefined
-  ) {
+  if (Object.values(patch).every((value) => value === undefined)) {
     throw ApiError.badRequest("Provide at least one stage field to update.");
   }
 
@@ -563,17 +548,12 @@ export async function updateStage(
       { ...stage, name: nextName, kind: nextKind, archivedAt: null },
     ]);
 
-    const nextPublicName =
-      patch.publicName === undefined ? undefined : patch.publicName?.trim() || null;
+    const settings = stageSettingWrites(patch, stage);
     const changes: string[] = [];
     if (nextName !== stage.name) changes.push("name");
-    if (nextPublicName !== undefined && nextPublicName !== stage.publicName) {
-      changes.push("publicName");
-    }
     if (patch.color !== undefined && patch.color !== stage.color) changes.push("color");
     if (nextKind !== currentKind) changes.push("kind");
-    if (patch.emailConfig !== undefined) changes.push("emailConfig");
-    if (patch.slaDays !== undefined && patch.slaDays !== stage.slaDays) changes.push("slaDays");
+    changes.push(...settings.changes);
 
     await tx
       .update(jobStages)
@@ -583,11 +563,7 @@ export async function updateStage(
         // a rename instead of depending on its name afterwards.
         kind: nextKind,
         ...(patch.color !== undefined ? { color: patch.color } : {}),
-        ...(nextPublicName !== undefined ? { publicName: nextPublicName } : {}),
-        ...(patch.slaDays !== undefined ? { slaDays: patch.slaDays } : {}),
-        ...(patch.emailConfig !== undefined
-          ? { emailConfig: patch.emailConfig }
-          : {}),
+        ...settings.columns,
       })
       .where(eq(jobStages.id, stage.id));
 
