@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { WebhookEvent } from "@/server/webhooks/events";
+
 import { interpolateTemplate } from "@/features/email-templates/interpolate";
 
 import { defineAction } from "../define";
@@ -84,7 +86,7 @@ export default defineAction<z.infer<typeof chatMessageSchema>>({
       eventId: ctx.effectKey,
     };
     try {
-      const delivery = await sendWorkflowChatMessage(ctx.workspaceId, ctx.triggerEvent, data, { signal: ctx.signal, database: ctx.database });
+      const delivery = await sendWorkflowChatMessage(ctx.workspaceId, ctx.triggerEvent as WebhookEvent, data, { signal: ctx.signal, database: ctx.database });
       return { success: true, data: delivery };
     } catch (error) {
       const { createLogger } = await import("@/lib/logger");

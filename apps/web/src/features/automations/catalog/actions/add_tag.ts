@@ -83,16 +83,31 @@ export default defineAction<z.infer<typeof tagSchema>>({
       .limit(1);
     if (!candidate) return { success: false, error: "Candidate not found." };
 
-    await database
-      .insert(candidateTags)
-      .values({
-        workspaceId: ctx.workspaceId,
-        candidateId,
-        label: input.label,
-        createdById: ctx.actorUserId,
-        workflowEffectId: ctx.effectKey,
-      })
-      .onConflictDoNothing();
+    const { persistTagEvent, publishRecordEvents } = await import("@/server/events/record-events");
+    const events = await database.transaction(async (tx) => {
+      const [added] = await tx
+        .insert(candidateTags)
+        .values({
+          workspaceId: ctx.workspaceId,
+          candidateId,
+          label: input.label,
+          createdById: ctx.actorUserId,
+          workflowEffectId: ctx.effectKey,
+        })
+        .onConflictDoNothing()
+        .returning({ id: candidateTags.id });
+      if (!added) return [];
+      return [
+        await persistTagEvent(tx, "candidate.tag_added", {
+          workspaceId: ctx.workspaceId,
+          actorId: ctx.actorUserId,
+          automationParentRunId: ctx.runId,
+          candidateId,
+          tagId: added.id,
+        }),
+      ];
+    });
+    await publishRecordEvents(events, { database, automationParentRunId: ctx.runId });
 
     return { success: true, data: { candidateId, label: input.label } };
   },

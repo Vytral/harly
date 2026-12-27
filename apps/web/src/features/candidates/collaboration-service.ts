@@ -13,6 +13,8 @@ import {
   user,
 } from "@harly/db";
 import { notify } from "@/features/comms/notify";
+import type { PersistedDomainEvent } from "@/server/events/emit";
+import { persistNoteAddedEvent, persistTagEvent, publishRecordEvents } from "@/server/events/record-events";
 
 import { candidateMentionRecipients } from "./mention-visibility";
 
@@ -193,7 +195,8 @@ export async function createCandidateNoteForApi(input: {
     throw ApiError.unprocessable("A note can mention up to 20 workspace members.");
   }
 
-  return db.transaction(async (tx) => {
+  const events: PersistedDomainEvent[] = [];
+  const created = await db.transaction(async (tx) => {
     const [candidate, actor] = await Promise.all([
       requireCandidate(tx, input.workspaceId, input.candidateId),
       requireWorkspaceActor(tx, input.workspaceId, input.actorId),
@@ -230,6 +233,15 @@ export async function createCandidateNoteForApi(input: {
         mentions: candidateNotes.mentions,
       });
     if (!note) throw ApiError.unprocessable("Note could not be created.");
+    events.push(
+      await persistNoteAddedEvent(tx, {
+        workspaceId: input.workspaceId,
+        actorId: actor.id,
+        candidateId: input.candidateId,
+        noteId: note.id,
+        mentionedUserIds: mentions.map((mention) => mention.userId),
+      }),
+    );
 
     await tx.insert(activityEvents).values({
       workspaceId: input.workspaceId,
@@ -300,6 +312,8 @@ export async function createCandidateNoteForApi(input: {
       authorName: actor.name,
     });
   });
+  await publishRecordEvents(events);
+  return created;
 }
 
 export async function listCandidateTagsForApi(input: {
@@ -332,7 +346,8 @@ export async function createCandidateTagForApi(input: {
 }): Promise<{ tag: CandidateTagApi; created: boolean }> {
   const label = normalizeTag(input.label);
 
-  return db.transaction(async (tx) => {
+  const events: PersistedDomainEvent[] = [];
+  const result = await db.transaction(async (tx) => {
     await Promise.all([
       requireCandidate(tx, input.workspaceId, input.candidateId),
       requireWorkspaceActor(tx, input.workspaceId, input.actorId),
@@ -351,7 +366,17 @@ export async function createCandidateTagForApi(input: {
         label: candidateTags.label,
         createdAt: candidateTags.createdAt,
       });
-    if (created) return { tag: serializeTag(created), created: true };
+    if (created) {
+      events.push(
+        await persistTagEvent(tx, "candidate.tag_added", {
+          workspaceId: input.workspaceId,
+          actorId: input.actorId,
+          candidateId: input.candidateId,
+          tagId: created.id,
+        }),
+      );
+      return { tag: serializeTag(created), created: true };
+    }
 
     const [existing] = await tx
       .select({
@@ -371,6 +396,8 @@ export async function createCandidateTagForApi(input: {
     if (!existing) throw ApiError.conflict("Tag already exists.");
     return { tag: serializeTag(existing), created: false };
   });
+  await publishRecordEvents(events);
+  return result;
 }
 
 export async function deleteCandidateTagForApi(input: {
@@ -379,6 +406,7 @@ export async function deleteCandidateTagForApi(input: {
   tagId: string;
   actorId: string;
 }): Promise<void> {
+  const events: PersistedDomainEvent[] = [];
   await db.transaction(async (tx) => {
     await Promise.all([
       requireCandidate(tx, input.workspaceId, input.candidateId),
@@ -395,5 +423,14 @@ export async function deleteCandidateTagForApi(input: {
       )
       .returning({ id: candidateTags.id });
     if (!deleted) throw ApiError.notFound("Tag not found.");
+    events.push(
+      await persistTagEvent(tx, "candidate.tag_removed", {
+        workspaceId: input.workspaceId,
+        actorId: input.actorId,
+        candidateId: input.candidateId,
+        tagId: deleted.id,
+      }),
+    );
   });
+  await publishRecordEvents(events);
 }

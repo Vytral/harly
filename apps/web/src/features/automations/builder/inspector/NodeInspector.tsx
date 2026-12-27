@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
 import { patchTriggerFilter, WORKFLOW_EVENTS, type WorkflowEvent } from "../../schema";
+import { CATALOG } from "../../catalog/generated/client";
 import type { Binding, WorkflowNode } from "../../definition/schema-v2";
 import { cn, copyText } from "@/lib/utils";
 import { ConditionPanel } from "../ConditionPanel";
@@ -471,6 +472,8 @@ function TriggerFields({
     : [];
   const showStage = node.event === "application.stage_changed";
   const showWebhook = node.event === "webhook.received";
+  const filters = CATALOG.triggers.find((entry) => entry.id === node.event)?.filters ?? ["jobId"];
+  const tagLabel = typeof node.filter?.tagLabel === "string" ? node.filter.tagLabel : "";
 
   const endpoints = [
     ...builderData.webhookEndpoints,
@@ -571,22 +574,39 @@ function TriggerFields({
           ))}
         </BuilderSelect>
       </label>
-      <div>
-        <span className="mb-1 block text-xs font-medium text-foreground">{t("onlyThisJob")}</span>
-        <ScopedSearchSelect
-          kind="jobs"
-          value={jobId}
-          placeholder={t("anyJob")}
-          emptyLabel={t("anyJob")}
-          initialItems={builderData.jobs.map((job) => ({ id: job.id, label: job.title }))}
-          onChange={(id) =>
-            onChangeNode({
-              ...node,
-              filter: patchTriggerFilter(node.filter, { jobId: id, toStageId: "", toStageName: "" }),
-            })
-          }
-        />
-      </div>
+      {filters.includes("jobId") ? (
+        <div>
+          <span className="mb-1 block text-xs font-medium text-foreground">{t("onlyThisJob")}</span>
+          <ScopedSearchSelect
+            kind="jobs"
+            value={jobId}
+            placeholder={t("anyJob")}
+            emptyLabel={t("anyJob")}
+            initialItems={builderData.jobs.map((job) => ({ id: job.id, label: job.title }))}
+            onChange={(id) =>
+              onChangeNode({
+                ...node,
+                filter: patchTriggerFilter(node.filter, { jobId: id, toStageId: "", toStageName: "" }),
+              })
+            }
+          />
+        </div>
+      ) : null}
+      {filters.includes("tagLabel") ? (
+        <div>
+          <span className="mb-1 block text-xs font-medium text-foreground">{t("onlyThisTag")}</span>
+          <ScopedSearchSelect
+            kind="tags"
+            value={tagLabel}
+            placeholder={t("anyTag")}
+            emptyLabel={t("anyTag")}
+            initialItems={builderData.tags.map((tag) => ({ id: tag, label: tag }))}
+            onChange={(id) =>
+              onChangeNode({ ...node, filter: patchTriggerFilter(node.filter, { tagLabel: id }) })
+            }
+          />
+        </div>
+      ) : null}
       {showStage ? (
         <div>
           <span className="mb-1 block text-xs font-medium text-foreground">{t("whenTheyReach")}</span>

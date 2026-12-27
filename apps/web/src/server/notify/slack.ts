@@ -23,7 +23,7 @@ import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { createLogger } from "@/lib/logger";
 import { recordSlackDelivery } from "@/server/observability/metrics";
 import { inTurns } from "@/server/queue-turns";
-import { WEBHOOK_EVENT_LABELS, type WebhookEvent } from "@/server/webhooks/events";
+import { eventTitle, type WebhookEvent } from "@/server/webhooks/events";
 
 const log = createLogger("slack-notifications");
 const APP_URL = getHarlyPublicOrigin();
@@ -91,7 +91,7 @@ export function buildSlackPayload(event: WebhookEvent, data: Record<string, unkn
   const rawRole = (job?.title as string) || (application?.jobTitle as string) || null;
   const who = rawWho ? escapeSlackText(rawWho) : null;
   const role = rawRole ? escapeSlackText(rawRole) : null;
-  const title = WEBHOOK_EVENT_LABELS[event] ?? event;
+  const title = eventTitle(event);
   const detail = event === "job.published"
     ? role ? `“${role}” is now live` : null
     : who && role ? `${who} → ${role}` : who ?? role;

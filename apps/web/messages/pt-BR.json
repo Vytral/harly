@@ -4275,7 +4275,8 @@
         "reconcileFailed": "Não foi possível conciliar a ação.",
         "saving": "Salvando…",
         "recordAndResume": "Registrar e retomar",
-        "cancel": "Cancelar"
+        "cancel": "Cancelar",
+        "unreadableDefinition": "Esta versão do Harly não consegue ler a automação publicada, por isso ela não foi executada. Publique-a novamente ou atualize o Harly."
       },
       "dryRunPanel": {
         "triggerLabel": "Gatilho:",
@@ -4641,7 +4642,9 @@
           "urlLabel": "URL",
           "copy": "Copiar",
           "hideSecret": "Já salvei. Ocultar segredo.",
-          "defaultEndpointName": "Webhook de parceiro"
+          "defaultEndpointName": "Webhook de parceiro",
+          "onlyThisTag": "Somente esta tag",
+          "anyTag": "Qualquer tag"
         },
         "action": {
           "action": "Ação",
@@ -11345,6 +11348,76 @@
             "label": "Feedback enviado",
             "blurb": "Alguém envia ou atualiza o feedback de uma entrevista.",
             "phrase": "o feedback de uma entrevista é enviado"
+          },
+          "applicationOwnerChanged": {
+            "label": "Responsável muda",
+            "blurb": "Uma candidatura recebe um novo responsável ou fica sem um.",
+            "phrase": "o responsável por uma candidatura muda"
+          },
+          "candidateTagAdded": {
+            "label": "Tag adicionada",
+            "blurb": "Uma tag é adicionada a um candidato.",
+            "phrase": "uma tag é adicionada a um candidato"
+          },
+          "candidateTagRemoved": {
+            "label": "Tag removida",
+            "blurb": "Uma tag é removida de um candidato.",
+            "phrase": "uma tag é removida de um candidato"
+          },
+          "candidateNoteAdded": {
+            "label": "Nota adicionada",
+            "blurb": "Uma nota é escrita sobre um candidato. O texto não é repassado.",
+            "phrase": "uma nota é adicionada a um candidato"
+          },
+          "candidateReferred": {
+            "label": "Candidato indicado",
+            "blurb": "Alguém da equipe indica um candidato.",
+            "phrase": "um candidato é indicado"
+          },
+          "interviewNoShow": {
+            "label": "Candidato não compareceu",
+            "blurb": "Uma entrevista é marcada como ausência.",
+            "phrase": "um candidato não comparece a uma entrevista"
+          },
+          "offerCreated": {
+            "label": "Proposta criada",
+            "blurb": "Uma proposta é redigida para um candidato.",
+            "phrase": "uma proposta é criada"
+          },
+          "offerSent": {
+            "label": "Proposta enviada",
+            "blurb": "Uma proposta chega ao candidato.",
+            "phrase": "uma proposta é enviada"
+          },
+          "offerWithdrawn": {
+            "label": "Proposta retirada",
+            "blurb": "Uma proposta é retirada, manualmente ou porque a candidatura foi encerrada.",
+            "phrase": "uma proposta é retirada"
+          },
+          "offerExpired": {
+            "label": "Proposta expirada",
+            "blurb": "Uma proposta enviada passa do prazo sem resposta.",
+            "phrase": "uma proposta expira"
+          },
+          "taskCreated": {
+            "label": "Tarefa criada",
+            "blurb": "Uma pessoa ou integração cria uma tarefa.",
+            "phrase": "uma tarefa é criada"
+          },
+          "taskUpdated": {
+            "label": "Tarefa atualizada",
+            "blurb": "Uma tarefa é editada ou reatribuída, sem ser concluída.",
+            "phrase": "uma tarefa é atualizada"
+          },
+          "jobUpdated": {
+            "label": "Vaga atualizada",
+            "blurb": "Uma vaga é editada, despublicada ou restaurada.",
+            "phrase": "uma vaga é atualizada"
+          },
+          "jobClosed": {
+            "label": "Vaga encerrada",
+            "blurb": "Uma vaga é encerrada manualmente, por ter sido preenchida ou por expirar.",
+            "phrase": "uma vaga é encerrada"
           }
         },
         "operators": {
@@ -12125,7 +12198,10 @@
         "offerWithdrawn": "Proposta retirada",
         "offerExpired": "Proposta expirada",
         "scorecardSubmitted": "Ficha de avaliação enviada",
-        "interviewNoShow": "O candidato não compareceu"
+        "interviewNoShow": "O candidato não compareceu",
+        "applicationOwnerChanged": "Responsável pela candidatura alterado",
+        "candidateTagAdded": "Tag adicionada ao candidato",
+        "candidateTagRemoved": "Tag removida do candidato"
       }
     },
     "esign": {
@@ -12843,7 +12919,10 @@
           "offerDeclined": "Um candidato recusa uma proposta.",
           "offerWithdrawn": "Uma proposta é retirada.",
           "offerExpired": "Uma proposta passa da data limite de resposta sem resposta.",
-          "scorecardSubmitted": "Alguém envia ou atualiza o feedback de uma entrevista."
+          "scorecardSubmitted": "Alguém envia ou atualiza o feedback de uma entrevista.",
+          "applicationOwnerChanged": "Uma candidatura é atribuída a outro responsável ou fica sem responsável.",
+          "candidateTagAdded": "Uma tag é adicionada a um candidato. O evento leva apenas identificadores.",
+          "candidateTagRemoved": "Uma tag é removida de um candidato. O evento leva apenas identificadores."
         }
       }
     },

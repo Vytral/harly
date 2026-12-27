@@ -21,7 +21,10 @@ export type ClientAction = ActionUi & {
   rejects?: ActionDefinition["rejects"];
 };
 
-export type ClientTrigger = Omit<TriggerDefinition, "id"> & { id: WorkflowEvent };
+/** Functions stay on the server: `generated/client.ts` is plain data. */
+export type ClientTrigger = Omit<TriggerDefinition, "id" | "context" | "identity" | "sample"> & {
+  id: WorkflowEvent;
+};
 
 export type ClientField = FieldDefinition;
 

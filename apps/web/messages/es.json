@@ -4275,7 +4275,8 @@
         "reconcileFailed": "No se pudo reconciliar la acción.",
         "saving": "Guardando…",
         "recordAndResume": "Registrar y reanudar",
-        "cancel": "Cancelar"
+        "cancel": "Cancelar",
+        "unreadableDefinition": "Esta versión de Harly no puede leer la automatización publicada, así que no se ejecutó. Vuelve a publicarla o actualiza Harly."
       },
       "dryRunPanel": {
         "triggerLabel": "Disparador:",
@@ -4641,7 +4642,9 @@
           "urlLabel": "URL",
           "copy": "Copiar",
           "hideSecret": "Ya lo guardé. Ocultar el secreto.",
-          "defaultEndpointName": "Webhook de socio"
+          "defaultEndpointName": "Webhook de socio",
+          "onlyThisTag": "Solo esta etiqueta",
+          "anyTag": "Cualquier etiqueta"
         },
         "action": {
           "action": "Acción",
@@ -11345,6 +11348,76 @@
             "label": "Feedback enviado",
             "blurb": "Alguien envía o actualiza el feedback de una entrevista.",
             "phrase": "se envía el feedback de una entrevista"
+          },
+          "applicationOwnerChanged": {
+            "label": "Cambia el responsable",
+            "blurb": "Una postulación recibe un nuevo responsable o se queda sin él.",
+            "phrase": "cambia el responsable de una postulación"
+          },
+          "candidateTagAdded": {
+            "label": "Etiqueta añadida",
+            "blurb": "Se añade una etiqueta a un candidato.",
+            "phrase": "se añade una etiqueta a un candidato"
+          },
+          "candidateTagRemoved": {
+            "label": "Etiqueta quitada",
+            "blurb": "Se quita una etiqueta a un candidato.",
+            "phrase": "se quita una etiqueta a un candidato"
+          },
+          "candidateNoteAdded": {
+            "label": "Nota añadida",
+            "blurb": "Se escribe una nota sobre un candidato. El texto no se transmite.",
+            "phrase": "se añade una nota a un candidato"
+          },
+          "candidateReferred": {
+            "label": "Candidato recomendado",
+            "blurb": "Alguien del equipo recomienda a un candidato.",
+            "phrase": "se recomienda a un candidato"
+          },
+          "interviewNoShow": {
+            "label": "El candidato no se presentó",
+            "blurb": "Una entrevista se marca como inasistencia.",
+            "phrase": "un candidato no se presenta a una entrevista"
+          },
+          "offerCreated": {
+            "label": "Oferta creada",
+            "blurb": "Se redacta una oferta para un candidato.",
+            "phrase": "se crea una oferta"
+          },
+          "offerSent": {
+            "label": "Oferta enviada",
+            "blurb": "Una oferta llega al candidato.",
+            "phrase": "se envía una oferta"
+          },
+          "offerWithdrawn": {
+            "label": "Oferta retirada",
+            "blurb": "Se retira una oferta, a mano o porque la postulación se cerró.",
+            "phrase": "se retira una oferta"
+          },
+          "offerExpired": {
+            "label": "Oferta vencida",
+            "blurb": "Una oferta enviada supera su plazo sin respuesta.",
+            "phrase": "vence una oferta"
+          },
+          "taskCreated": {
+            "label": "Tarea creada",
+            "blurb": "Una persona o una integración crea una tarea.",
+            "phrase": "se crea una tarea"
+          },
+          "taskUpdated": {
+            "label": "Tarea actualizada",
+            "blurb": "Se edita o reasigna una tarea, sin completarla.",
+            "phrase": "se actualiza una tarea"
+          },
+          "jobUpdated": {
+            "label": "Vacante actualizada",
+            "blurb": "Se edita, despublica o restaura una vacante.",
+            "phrase": "se actualiza una vacante"
+          },
+          "jobClosed": {
+            "label": "Vacante cerrada",
+            "blurb": "Una vacante se cierra a mano, por estar cubierta o por vencimiento.",
+            "phrase": "se cierra una vacante"
           }
         },
         "operators": {
@@ -12125,7 +12198,10 @@
         "offerWithdrawn": "Oferta retirada",
         "offerExpired": "Oferta vencida",
         "scorecardSubmitted": "Evaluación enviada",
-        "interviewNoShow": "El candidato no se presentó"
+        "interviewNoShow": "El candidato no se presentó",
+        "applicationOwnerChanged": "Responsable de la postulación cambiado",
+        "candidateTagAdded": "Etiqueta de candidato añadida",
+        "candidateTagRemoved": "Etiqueta de candidato quitada"
       }
     },
     "esign": {
@@ -12843,7 +12919,10 @@
           "offerDeclined": "Un candidato rechaza una oferta.",
           "offerWithdrawn": "Se retira una oferta.",
           "offerExpired": "Una oferta pasa su fecha límite sin respuesta.",
-          "scorecardSubmitted": "Alguien envía o actualiza el feedback de una entrevista."
+          "scorecardSubmitted": "Alguien envía o actualiza el feedback de una entrevista.",
+          "applicationOwnerChanged": "Una postulación se asigna a otro responsable o queda sin asignar.",
+          "candidateTagAdded": "Se añade una etiqueta a un candidato. El evento solo lleva identificadores.",
+          "candidateTagRemoved": "Se quita una etiqueta a un candidato. El evento solo lleva identificadores."
         }
       }
     },

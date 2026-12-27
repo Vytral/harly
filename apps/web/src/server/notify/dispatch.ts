@@ -10,7 +10,7 @@ import { sendTelegramMessage } from "@/lib/telegram/client";
 import { getHarlyPublicOrigin } from "@/lib/public-origin";
 import { isDemoMode } from "@harly/config";
 
-import { WEBHOOK_EVENT_LABELS, type WebhookEvent } from "@/server/webhooks/events";
+import { eventTitle, type WebhookEvent } from "@/server/webhooks/events";
 
 /**
  * Chat notifications (Slack / Discord). Fire-and-forget: a broken or slow chat
@@ -239,7 +239,7 @@ function normalize(
 
   return {
     emoji: EVENT_EMOJI[event] ?? "🔔",
-    title: WEBHOOK_EVENT_LABELS[event] ?? event,
+    title: eventTitle(event),
     detail: describe(event, data),
     message: customMessage,
     href: buildHref(event, data),

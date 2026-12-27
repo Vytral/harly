@@ -4275,7 +4275,8 @@
         "reconcileFailed": "Aktion konnte nicht abgeglichen werden.",
         "saving": "Wird gespeichert…",
         "recordAndResume": "Erfassen und fortsetzen",
-        "cancel": "Abbrechen"
+        "cancel": "Abbrechen",
+        "unreadableDefinition": "Diese Harly-Version kann die veröffentlichte Automatisierung nicht lesen, daher wurde sie nicht ausgeführt. Veröffentliche sie erneut oder aktualisiere Harly."
       },
       "dryRunPanel": {
         "triggerLabel": "Auslöser:",
@@ -4641,7 +4642,9 @@
           "urlLabel": "URL",
           "copy": "Kopieren",
           "hideSecret": "Ich habe es gespeichert. Secret ausblenden.",
-          "defaultEndpointName": "Partner-Webhook"
+          "defaultEndpointName": "Partner-Webhook",
+          "onlyThisTag": "Nur dieses Tag",
+          "anyTag": "Beliebiges Tag"
         },
         "action": {
           "action": "Aktion",
@@ -11345,6 +11348,76 @@
             "label": "Feedback abgegeben",
             "blurb": "Jemand gibt Interview-Feedback ab oder aktualisiert es.",
             "phrase": "Interview-Feedback abgegeben wird"
+          },
+          "applicationOwnerChanged": {
+            "label": "Zuständigkeit ändert sich",
+            "blurb": "Eine Bewerbung bekommt eine neue zuständige Person oder verliert sie.",
+            "phrase": "sich die Zuständigkeit für eine Bewerbung ändert"
+          },
+          "candidateTagAdded": {
+            "label": "Tag hinzugefügt",
+            "blurb": "Ein Tag wird einer Person hinzugefügt.",
+            "phrase": "einer Person ein Tag hinzugefügt wird"
+          },
+          "candidateTagRemoved": {
+            "label": "Tag entfernt",
+            "blurb": "Ein Tag wird von einer Person entfernt.",
+            "phrase": "von einer Person ein Tag entfernt wird"
+          },
+          "candidateNoteAdded": {
+            "label": "Notiz hinzugefügt",
+            "blurb": "Zu einer Person wird eine Notiz geschrieben. Der Text wird nicht weitergegeben.",
+            "phrase": "zu einer Person eine Notiz hinzugefügt wird"
+          },
+          "candidateReferred": {
+            "label": "Empfehlung erhalten",
+            "blurb": "Ein Teammitglied empfiehlt eine Person.",
+            "phrase": "eine Person empfohlen wird"
+          },
+          "interviewNoShow": {
+            "label": "Nicht erschienen",
+            "blurb": "Ein Interview wird als nicht wahrgenommen markiert.",
+            "phrase": "jemand nicht zum Interview erscheint"
+          },
+          "offerCreated": {
+            "label": "Angebot erstellt",
+            "blurb": "Ein Angebot wird für eine Person entworfen.",
+            "phrase": "ein Angebot erstellt wird"
+          },
+          "offerSent": {
+            "label": "Angebot versendet",
+            "blurb": "Ein Angebot geht an die Person.",
+            "phrase": "ein Angebot versendet wird"
+          },
+          "offerWithdrawn": {
+            "label": "Angebot zurückgezogen",
+            "blurb": "Ein Angebot wird zurückgenommen, manuell oder weil die Bewerbung endete.",
+            "phrase": "ein Angebot zurückgezogen wird"
+          },
+          "offerExpired": {
+            "label": "Angebot abgelaufen",
+            "blurb": "Ein versendetes Angebot bleibt bis zum Fristende unbeantwortet.",
+            "phrase": "ein Angebot abläuft"
+          },
+          "taskCreated": {
+            "label": "Aufgabe erstellt",
+            "blurb": "Eine Person oder Integration erstellt eine Aufgabe.",
+            "phrase": "eine Aufgabe erstellt wird"
+          },
+          "taskUpdated": {
+            "label": "Aufgabe geändert",
+            "blurb": "Eine Aufgabe wird bearbeitet oder neu zugewiesen, aber nicht erledigt.",
+            "phrase": "eine Aufgabe geändert wird"
+          },
+          "jobUpdated": {
+            "label": "Stelle geändert",
+            "blurb": "Eine Stelle wird bearbeitet, zurückgezogen oder wiederhergestellt.",
+            "phrase": "eine Stelle geändert wird"
+          },
+          "jobClosed": {
+            "label": "Stelle geschlossen",
+            "blurb": "Eine Stelle wird geschlossen: manuell, weil sie besetzt ist oder abgelaufen ist.",
+            "phrase": "eine Stelle geschlossen wird"
           }
         },
         "operators": {
@@ -12125,7 +12198,10 @@
         "offerWithdrawn": "Angebot zurückgezogen",
         "offerExpired": "Angebot abgelaufen",
         "scorecardSubmitted": "Bewertungsbogen abgegeben",
-        "interviewNoShow": "Kandidat nicht erschienen"
+        "interviewNoShow": "Kandidat nicht erschienen",
+        "applicationOwnerChanged": "Zuständigkeit geändert",
+        "candidateTagAdded": "Tag hinzugefügt",
+        "candidateTagRemoved": "Tag entfernt"
       }
     },
     "esign": {
@@ -12843,7 +12919,10 @@
           "offerDeclined": "Ein Kandidat lehnt ein Angebot ab.",
           "offerWithdrawn": "Ein Angebot wird zurückgezogen.",
           "offerExpired": "Ein Angebot überschreitet sein Antwortdatum unbeantwortet.",
-          "scorecardSubmitted": "Jemand gibt Interview-Feedback ab oder aktualisiert es."
+          "scorecardSubmitted": "Jemand gibt Interview-Feedback ab oder aktualisiert es.",
+          "applicationOwnerChanged": "Eine Bewerbung wird einer anderen Person zugewiesen oder die Zuweisung entfernt.",
+          "candidateTagAdded": "Ein Tag wird hinzugefügt. Das Ereignis enthält nur IDs.",
+          "candidateTagRemoved": "Ein Tag wird entfernt. Das Ereignis enthält nur IDs."
         }
       }
     },

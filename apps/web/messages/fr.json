@@ -4275,7 +4275,8 @@
         "reconcileFailed": "Impossible de réconcilier l’action.",
         "saving": "Enregistrement…",
         "recordAndResume": "Enregistrer et reprendre",
-        "cancel": "Annuler"
+        "cancel": "Annuler",
+        "unreadableDefinition": "Cette version de Harly ne peut pas lire l'automatisation publiée, elle n'a donc pas été exécutée. Publiez-la de nouveau ou mettez Harly à jour."
       },
       "dryRunPanel": {
         "triggerLabel": "Déclencheur :",
@@ -4641,7 +4642,9 @@
           "urlLabel": "URL",
           "copy": "Copier",
           "hideSecret": "Je l’ai enregistré. Masquer le secret.",
-          "defaultEndpointName": "Webhook partenaire"
+          "defaultEndpointName": "Webhook partenaire",
+          "onlyThisTag": "Seulement cette étiquette",
+          "anyTag": "Toute étiquette"
         },
         "action": {
           "action": "Action",
@@ -11345,6 +11348,76 @@
             "label": "Avis soumis",
             "blurb": "Quelqu’un soumet ou met à jour un avis d’entretien.",
             "phrase": "un avis d’entretien est soumis"
+          },
+          "applicationOwnerChanged": {
+            "label": "Le responsable change",
+            "blurb": "Une candidature change de responsable ou n'en a plus.",
+            "phrase": "le responsable d'une candidature change"
+          },
+          "candidateTagAdded": {
+            "label": "Étiquette ajoutée",
+            "blurb": "Une étiquette est ajoutée à un candidat.",
+            "phrase": "une étiquette est ajoutée à un candidat"
+          },
+          "candidateTagRemoved": {
+            "label": "Étiquette retirée",
+            "blurb": "Une étiquette est retirée d'un candidat.",
+            "phrase": "une étiquette est retirée d'un candidat"
+          },
+          "candidateNoteAdded": {
+            "label": "Note ajoutée",
+            "blurb": "Une note est écrite sur un candidat. Son texte n'est pas transmis.",
+            "phrase": "une note est ajoutée à un candidat"
+          },
+          "candidateReferred": {
+            "label": "Candidat recommandé",
+            "blurb": "Un membre de l'équipe recommande un candidat.",
+            "phrase": "un candidat est recommandé"
+          },
+          "interviewNoShow": {
+            "label": "Candidat absent",
+            "blurb": "Un entretien est marqué comme non honoré.",
+            "phrase": "un candidat ne se présente pas à un entretien"
+          },
+          "offerCreated": {
+            "label": "Offre créée",
+            "blurb": "Une offre est rédigée pour un candidat.",
+            "phrase": "une offre est créée"
+          },
+          "offerSent": {
+            "label": "Offre envoyée",
+            "blurb": "Une offre parvient au candidat.",
+            "phrase": "une offre est envoyée"
+          },
+          "offerWithdrawn": {
+            "label": "Offre retirée",
+            "blurb": "Une offre est retirée, manuellement ou parce que la candidature est close.",
+            "phrase": "une offre est retirée"
+          },
+          "offerExpired": {
+            "label": "Offre expirée",
+            "blurb": "Une offre envoyée dépasse son délai sans réponse.",
+            "phrase": "une offre expire"
+          },
+          "taskCreated": {
+            "label": "Tâche créée",
+            "blurb": "Une personne ou une intégration crée une tâche.",
+            "phrase": "une tâche est créée"
+          },
+          "taskUpdated": {
+            "label": "Tâche modifiée",
+            "blurb": "Une tâche est modifiée ou réattribuée, sans être terminée.",
+            "phrase": "une tâche est modifiée"
+          },
+          "jobUpdated": {
+            "label": "Offre d'emploi modifiée",
+            "blurb": "Un poste est modifié, dépublié ou restauré.",
+            "phrase": "un poste est modifié"
+          },
+          "jobClosed": {
+            "label": "Poste clôturé",
+            "blurb": "Un poste est clôturé, manuellement, parce qu'il est pourvu ou expiré.",
+            "phrase": "un poste est clôturé"
           }
         },
         "operators": {
@@ -12125,7 +12198,10 @@
         "offerWithdrawn": "Offre retirée",
         "offerExpired": "Offre expirée",
         "scorecardSubmitted": "Grille d’évaluation soumise",
-        "interviewNoShow": "Le candidat ne s’est pas présenté"
+        "interviewNoShow": "Le candidat ne s’est pas présenté",
+        "applicationOwnerChanged": "Responsable de la candidature modifié",
+        "candidateTagAdded": "Étiquette ajoutée au candidat",
+        "candidateTagRemoved": "Étiquette retirée du candidat"
       }
     },
     "esign": {
@@ -12843,7 +12919,10 @@
           "offerDeclined": "Un candidat décline une offre.",
           "offerWithdrawn": "Une offre est retirée.",
           "offerExpired": "Une offre dépasse sa date limite de réponse sans réponse.",
-          "scorecardSubmitted": "Quelqu’un soumet ou met à jour un avis d’entretien."
+          "scorecardSubmitted": "Quelqu’un soumet ou met à jour un avis d’entretien.",
+          "applicationOwnerChanged": "Une candidature est attribuée à un autre responsable ou désattribuée.",
+          "candidateTagAdded": "Une étiquette est ajoutée à un candidat. L'événement ne contient que des identifiants.",
+          "candidateTagRemoved": "Une étiquette est retirée d'un candidat. L'événement ne contient que des identifiants."
         }
       }
     },

@@ -9,7 +9,7 @@ import type { DomainEventName } from "@/server/events/registry";
  * translations.
  */
 export const ADDED_WEBHOOK_EVENTS = {
-  "application.owner_changed": { status: "planned", label: "Application owner changed" },
+  "application.owner_changed": { status: "live", label: "Application owner changed" },
   "automation.paused": { status: "planned", label: "Automation paused" },
   "automation.run_failed": { status: "planned", label: "Automation run failed" },
   "candidate.merged": { status: "planned", label: "Candidates merged" },
@@ -17,8 +17,8 @@ export const ADDED_WEBHOOK_EVENTS = {
   "candidate.request_created": { status: "planned", label: "Candidate request created" },
   "candidate.request_decided": { status: "planned", label: "Candidate request decided" },
   "candidate.resume_updated": { status: "planned", label: "Candidate resume updated" },
-  "candidate.tag_added": { status: "planned", label: "Candidate tag added" },
-  "candidate.tag_removed": { status: "planned", label: "Candidate tag removed" },
+  "candidate.tag_added": { status: "live", label: "Candidate tag added" },
+  "candidate.tag_removed": { status: "live", label: "Candidate tag removed" },
   "candidate.talent_consent_changed": { status: "planned", label: "Talent pool consent changed" },
   "criteria.published": { status: "planned", label: "Evaluation criteria published" },
   "document_request.completed": { status: "planned", label: "Document request completed" },
@@ -148,6 +148,14 @@ export const WEBHOOK_EVENT_LABELS = {
   ...ESTABLISHED_LABELS,
   ...Object.fromEntries(liveAddedEvents.map(([name, event]) => [name, event.label])),
 } as Record<WebhookEvent, string>;
+
+/** English title of an event; automations also post for events webhooks never get. */
+export function eventTitle(event: string): string {
+  const known = (WEBHOOK_EVENT_LABELS as Record<string, string>)[event];
+  if (known) return known;
+  const words = event.replace(/[._]/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 /**
  * camelCase key under `labels.webhooks.events` for an event id, so UI can show
