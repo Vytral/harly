@@ -12104,7 +12104,8 @@
         "skipped": "{count} skipped",
         "changed": "{count} changed by others",
         "reviewSkipped": "Review skipped",
-        "done": "Done"
+        "done": "Done",
+        "secondOpinion": "Ask for a second opinion"
       },
       "holdSetting": {
         "title": "Undo time for rejections in review sessions",
@@ -13564,6 +13565,104 @@
         "undoEmailSent": "Undo is not possible because an email has already been sent.",
         "startedBy": "{action} (started by {name})",
         "formerMember": "a former member"
+      }
+    },
+    "feedback": {
+      "title": "Feedback",
+      "sections": {
+        "label": "Tasks sections",
+        "tasks": "Tasks",
+        "feedback": "Feedback"
+      },
+      "views": {
+        "label": "Whose requests",
+        "owed": "I owe",
+        "asked": "I asked for",
+        "all": "Everyone"
+      },
+      "filters": {
+        "due": "Due",
+        "overdue": "Overdue",
+        "job": "Job",
+        "reviewer": "Reviewer"
+      },
+      "summary": "{total, plural, one {# request} other {# requests}}, {overdue, plural, one {# overdue} other {# overdue}}",
+      "empty": {
+        "owed": "You owe no feedback.",
+        "asked": "Nothing you asked for is waiting.",
+        "all": "No feedback is waiting.",
+        "filtered": "No requests match these filters.",
+        "clear": "Clear filters",
+        "hint": "A request leaves this list when the scorecard is submitted or the application closes.",
+        "filteredHint": "Change or clear the filters to see more."
+      },
+      "reviewAll": "{count, plural, one {Review # application} other {Review # applications}}",
+      "loadMore": "Load more",
+      "loading": "Loading…",
+      "loadFailed": "Could not load more requests.",
+      "row": {
+        "overdue": "{days, plural, =0 {Overdue} one {# day overdue} other {# days overdue}}",
+        "interview": "Interview",
+        "request": "Application review",
+        "due": "due {date}",
+        "askedBy": "Asked by {name}",
+        "onPanel": "You were on the interview panel",
+        "waitingOn": "Waiting on {name}",
+        "waitingOnYou": "Waiting on you",
+        "reminders": "{count, plural, one {# reminder sent} other {# reminders sent}}",
+        "give": "Give feedback",
+        "openKit": "Open interview kit",
+        "giveFor": "Give feedback on {name}",
+        "remind": "Remind now",
+        "remindFor": "Remind {name} about {candidate}",
+        "reminded": "{name} was reminded.",
+        "remindedAt": "Reminded {when}",
+        "justReminded": "Reminded in the last 24 hours",
+        "spent": "No reminders left",
+        "failed": {
+          "recently": "{name} was already reminded in the last 24 hours.",
+          "spent": "{name} has had every reminder.",
+          "unreachable": "{name} can no longer see this candidate.",
+          "notFound": "This request is no longer open.",
+          "notAllowed": "You do not have permission to remind.",
+          "error": "The reminder could not be sent."
+        },
+        "cancel": "Cancel request",
+        "cancelFor": "Cancel the request to {name} about {candidate}",
+        "cancelTitle": "Cancel this request?",
+        "cancelDescription": "{name} will no longer owe feedback on {candidate}.",
+        "cancelConfirm": "Cancel request"
+      },
+      "selection": {
+        "ask": "Ask for feedback",
+        "copyLink": "Copy review link"
+      },
+      "share": {
+        "copyLink": "Copy review link",
+        "copied": "Review link copied.",
+        "accessHint": "The link gives no access: each person sees only what their role allows.",
+        "tooMany": "A review link holds at most {max} people.",
+        "copyFailed": "Could not copy the link."
+      },
+      "bulk": {
+        "title": "{count, plural, one {Ask for feedback on # application} other {Ask for feedback on # applications}}",
+        "description": "Each person you choose gets one notice for all of them.",
+        "tooMany": "Choose at most {max} applications.",
+        "who": "Who should answer",
+        "loading": "Loading…",
+        "nobodyToAsk": "Nobody else can give feedback on these applications.",
+        "note": "Note (optional)",
+        "notePlaceholder": "Should we interview them?",
+        "due": "Due date",
+        "cancel": "Cancel",
+        "send": "Send request",
+        "resultTitle": "Asked about {done} of {requested}",
+        "reason": {
+          "notFound": "Not found or outside your access.",
+          "closed": "The application is closed.",
+          "nobody": "None of the people you chose can give feedback on it.",
+          "partly": "Not asked: {names}"
+        }
       }
     }
   },
@@ -15754,6 +15853,14 @@
       "interviewCanceledByCandidate": {
         "title": "{candidateName} cancelled their interview",
         "body": "For {job}. The time is free again."
+      },
+      "feedbackRequestedMany": {
+        "title": "{actor} asked for your feedback on {count, plural, one {# candidate} other {# candidates}}",
+        "body": "Open them as one review."
+      },
+      "feedbackReminder": {
+        "title": "{actor} is waiting for your feedback on {candidateName}",
+        "body": "{job}"
       }
     },
     "onboarding": {

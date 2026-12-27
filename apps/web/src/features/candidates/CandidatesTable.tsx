@@ -29,6 +29,8 @@ import {
   Users,
   XCircle,
   ClipboardPlus,
+  MessageSquare,
+  Link2,
 } from "lucide-react";
 import { AssignOwnerDialog } from "@/features/candidates/AssignOwnerDialog";
 import { toast } from "@/lib/notification-island/toast";
@@ -63,6 +65,8 @@ import { toSafeCsv } from "@/lib/csv";
 import { candidateHref, directoryOrigin } from "@/features/candidates/origin";
 import { BulkEmailDrawer } from "@/features/candidates/BulkEmailDrawer";
 import { BulkDialog, type BulkRequest } from "@/features/bulk/BulkDialog";
+import { BulkFeedbackDialog } from "@/features/feedback/BulkFeedbackDialog";
+import { useCopyReviewLink } from "@/features/feedback/ShareReviewButton";
 import { BulkRuns } from "@/features/bulk/BulkRuns";
 import { APPLICATION_ACTIONS, type BulkActionKind } from "@/features/bulk/types";
 import { MAX_BULK_APPLICATIONS, MAX_OWNER_BULK } from "@/features/pipeline/bulk-limits";
@@ -307,6 +311,7 @@ export function CandidatesTable({
     canExport?: boolean;
     canAssignOwner?: boolean;
     canFollowUp?: boolean;
+    canAskFeedback?: boolean;
     canReadTasks?: boolean;
   };
   rows: CandidateRow[];
@@ -338,6 +343,10 @@ export function CandidatesTable({
   const canExport = access?.canExport !== false;
   const canAssignOwner = access?.canAssignOwner !== false;
   const canFollowUp = access?.canFollowUp !== false;
+  const canAskFeedback = access?.canAskFeedback === true;
+  const [asking, setAsking] = useState<string[] | null>(null);
+  const tFeedback = useTranslations("features.feedback.selection");
+  const copyReviewLink = useCopyReviewLink();
   const [followUp, setFollowUp] = useState<CandidateRow | null>(null);
   useDeclaredShortcut("tasks.followUp");
   const followUpApplication = (row: CandidateRow) =>
@@ -1003,6 +1012,23 @@ export function CandidatesTable({
           <Mail />
           {t("email")}
         </BulkAction>
+        {everyMatch ? null : (
+          <>
+            {canAskFeedback ? (
+              <BulkAction disabled={isPending} onClick={() => setAsking(selectedRows.flatMap((row) => row.applicationId ?? []))}>
+                <MessageSquare />
+                {tFeedback("ask")}
+              </BulkAction>
+            ) : null}
+            <BulkAction
+              disabled={isPending}
+              onClick={() => void copyReviewLink(selectedRows.flatMap((row) => row.applicationId ?? []))}
+            >
+              <Link2 />
+              {tFeedback("copyLink")}
+            </BulkAction>
+          </>
+        )}
         {canAssignOwner ? (
           <>
             <BulkAction
@@ -1074,6 +1100,7 @@ export function CandidatesTable({
         ) : null}
       </BulkActionBar>
 
+      <BulkFeedbackDialog applicationIds={asking} onClose={() => setAsking(null)} />
       <BulkDialog
         request={bulkRequest}
         onClose={() => setBulkRequest(null)}

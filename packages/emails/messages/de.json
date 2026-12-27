@@ -331,6 +331,8 @@
       "email_received": "Antwort erhalten",
       "evaluation_completed": "KI-Bewertung liegt vor",
       "feedback_requested": "Feedback angefragt",
+      "feedback_requested_many": "Feedback zu mehreren Bewerbungen angefragt",
+      "feedback_reminder": "Erinnerung: Dein Feedback fehlt noch",
       "interview_feedback_due": "Feedback überfällig",
       "interview_scheduled": "Interview geplant",
       "interview_rescheduled": "Interview verlegt",

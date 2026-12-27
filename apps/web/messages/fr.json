@@ -12104,7 +12104,8 @@
         "skipped": "{count} passés",
         "changed": "{count} modifiés par d’autres",
         "reviewSkipped": "Examiner les passés",
-        "done": "Terminé"
+        "done": "Terminé",
+        "secondOpinion": "Demander un deuxième avis"
       },
       "holdSetting": {
         "title": "Délai d’annulation des refus en session d’examen",
@@ -13564,6 +13565,104 @@
         "undoEmailSent": "Impossible d’annuler car un e-mail a déjà été envoyé.",
         "startedBy": "{action} (lancée par {name})",
         "formerMember": "un ancien membre"
+      }
+    },
+    "feedback": {
+      "title": "Avis",
+      "sections": {
+        "label": "Sections des tâches",
+        "tasks": "Tâches",
+        "feedback": "Avis"
+      },
+      "views": {
+        "label": "Quelles demandes",
+        "owed": "À donner",
+        "asked": "Mes demandes",
+        "all": "Tout le monde"
+      },
+      "filters": {
+        "due": "Échéance",
+        "overdue": "En retard",
+        "job": "Poste",
+        "reviewer": "Évaluateur"
+      },
+      "summary": "{total, plural, one {# demande} other {# demandes}}, {overdue, plural, one {dont # en retard} other {dont # en retard}}",
+      "empty": {
+        "owed": "Vous n’avez aucun avis à donner.",
+        "asked": "Aucune de vos demandes n’est en attente.",
+        "all": "Aucun avis n’est en attente.",
+        "filtered": "Aucune demande ne correspond à ces filtres.",
+        "clear": "Effacer les filtres",
+        "hint": "Une demande quitte cette liste dès que l’évaluation est envoyée ou que la candidature est close.",
+        "filteredHint": "Modifiez ou effacez les filtres pour en voir davantage."
+      },
+      "reviewAll": "{count, plural, one {Examiner # candidature} other {Examiner # candidatures}}",
+      "loadMore": "Charger plus",
+      "loading": "Chargement…",
+      "loadFailed": "Impossible de charger d’autres demandes.",
+      "row": {
+        "overdue": "{days, plural, =0 {En retard} one {# jour de retard} other {# jours de retard}}",
+        "interview": "Entretien",
+        "request": "Examen de la candidature",
+        "due": "échéance le {date}",
+        "askedBy": "Demandé par {name}",
+        "onPanel": "Vous faisiez partie du jury",
+        "waitingOn": "En attente de {name}",
+        "waitingOnYou": "En attente de vous",
+        "reminders": "{count, plural, one {# rappel envoyé} other {# rappels envoyés}}",
+        "give": "Donner un avis",
+        "openKit": "Ouvrir le kit d’entretien",
+        "giveFor": "Donner un avis sur {name}",
+        "remind": "Relancer",
+        "remindFor": "Relancer {name} au sujet de {candidate}",
+        "reminded": "{name} a été relancé.",
+        "remindedAt": "Relancé {when}",
+        "justReminded": "Relancé ces dernières 24 heures",
+        "spent": "Plus de relance possible",
+        "failed": {
+          "recently": "{name} a déjà été relancé ces dernières 24 heures.",
+          "spent": "{name} a reçu toutes les relances.",
+          "unreachable": "{name} ne peut plus voir cette personne.",
+          "notFound": "Cette demande n’est plus ouverte.",
+          "notAllowed": "Vous n’avez pas le droit de relancer.",
+          "error": "La relance n’a pas pu être envoyée."
+        },
+        "cancel": "Annuler la demande",
+        "cancelFor": "Annuler la demande à {name} au sujet de {candidate}",
+        "cancelTitle": "Annuler cette demande ?",
+        "cancelDescription": "{name} n’aura plus d’avis à donner sur {candidate}.",
+        "cancelConfirm": "Annuler la demande"
+      },
+      "selection": {
+        "ask": "Demander un avis",
+        "copyLink": "Copier le lien d’examen"
+      },
+      "share": {
+        "copyLink": "Copier le lien d’examen",
+        "copied": "Lien d’examen copié.",
+        "accessHint": "Le lien ne donne aucun accès : chacun ne voit que ce que son rôle permet.",
+        "tooMany": "Un lien d’examen contient au plus {max} personnes.",
+        "copyFailed": "Impossible de copier le lien."
+      },
+      "bulk": {
+        "title": "{count, plural, one {Demander un avis sur # candidature} other {Demander un avis sur # candidatures}}",
+        "description": "Chaque personne choisie reçoit une seule notification pour l’ensemble.",
+        "tooMany": "Choisissez au plus {max} candidatures.",
+        "who": "Qui doit répondre",
+        "loading": "Chargement…",
+        "nobodyToAsk": "Personne d’autre ne peut donner d’avis sur ces candidatures.",
+        "note": "Note (facultative)",
+        "notePlaceholder": "Faut-il les recevoir en entretien ?",
+        "due": "Échéance",
+        "cancel": "Annuler",
+        "send": "Envoyer la demande",
+        "resultTitle": "Demandé pour {done} sur {requested}",
+        "reason": {
+          "notFound": "Introuvable ou hors de votre accès.",
+          "closed": "La candidature est close.",
+          "nobody": "Aucune des personnes choisies ne peut donner d’avis dessus.",
+          "partly": "Sans demande pour : {names}"
+        }
       }
     }
   },
@@ -15754,6 +15853,14 @@
       "interviewCanceledByCandidate": {
         "title": "{candidateName} a annulé son entretien",
         "body": "Pour {job}. Le créneau est de nouveau libre."
+      },
+      "feedbackRequestedMany": {
+        "title": "{actor} a demandé votre avis sur {count, plural, one {# candidature} other {# candidatures}}",
+        "body": "Ouvrez-les dans un même examen."
+      },
+      "feedbackReminder": {
+        "title": "{actor} attend votre avis sur {candidateName}",
+        "body": "{job}"
       }
     },
     "onboarding": {

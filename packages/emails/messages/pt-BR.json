@@ -331,6 +331,8 @@
       "email_received": "Respondeu",
       "evaluation_completed": "Avaliação da IA pronta",
       "feedback_requested": "Pediram seu parecer",
+      "feedback_requested_many": "Pediram feedback sobre várias candidaturas",
+      "feedback_reminder": "Lembrete: falta o seu feedback",
       "interview_feedback_due": "Parecer atrasado",
       "interview_scheduled": "Entrevista agendada",
       "interview_rescheduled": "Entrevista remarcada",

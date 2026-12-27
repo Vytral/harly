@@ -99,6 +99,8 @@ export type ReviewSessionData = {
     defaultTemplateId: string;
   } | null;
   members: { userId: string; name: string }[];
+  /** The viewer may ask colleagues for their feedback. */
+  canAskFeedback: boolean;
 };
 
 export type ReviewStage = { id: string; name: string; kind: StageKind };

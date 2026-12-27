@@ -331,6 +331,8 @@
       "email_received": "Réponse reçue",
       "evaluation_completed": "Évaluation par l’IA disponible",
       "feedback_requested": "Avis demandé",
+      "feedback_requested_many": "Avis demandé sur plusieurs candidatures",
+      "feedback_reminder": "Rappel : votre avis est attendu",
       "interview_feedback_due": "Avis en retard",
       "interview_scheduled": "Entretien planifié",
       "interview_rescheduled": "Entretien reporté",

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronLeft, ChevronRight, Keyboard, MoreHorizontal, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Keyboard, Link2, MoreHorizontal, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
@@ -27,6 +27,9 @@ import {
 } from "@/components/dashboard/shortcuts";
 import { displayKey, shortcutKeys } from "@/components/dashboard/shortcuts/catalog";
 import { FollowUpDialog } from "@/features/candidates/FollowUpDialog";
+import { BulkFeedbackDialog } from "@/features/feedback/BulkFeedbackDialog";
+import { useCopyReviewLink } from "@/features/feedback/ShareReviewButton";
+import { MAX_BULK_FEEDBACK } from "@/features/feedback/shared";
 import type { ScorecardFormHandle, ScorecardRating } from "@/features/evaluations/ui/ScorecardForm";
 import { stageLabel } from "@/features/pipeline/stage-label";
 import { BUILT_IN_REJECTION_TEMPLATE } from "@/features/rejection-reasons/shared";
@@ -187,6 +190,9 @@ function ActiveSession({
   const tStages = useTranslations("labels.pipeline.stages");
   const tStatus = useTranslations("features.reviewSession.status");
   const locale = useLocale();
+  const tFeedback = useTranslations("features.feedback.selection");
+  const copyReviewLink = useCopyReviewLink();
+  const [asking, setAsking] = useState<string[] | null>(null);
 
   const item = session.items[session.index] ?? null;
   const done = item === null;
@@ -471,6 +477,15 @@ function ActiveSession({
         <Button
           variant="ghost"
           size="icon"
+          aria-label={tFeedback("copyLink")}
+          title={tFeedback("copyLink")}
+          onClick={() => void copyReviewLink(session.items.map((entry) => entry.applicationId))}
+        >
+          <Link2 className="size-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
           className="hidden sm:inline-flex"
           aria-label={t("shortcuts")}
           onClick={openShortcutsHelp}
@@ -538,7 +553,13 @@ function ActiveSession({
             summary={sessionSummary(session)}
             onReviewSkipped={() => dispatch({ type: "reviewSkipped" })}
             onExit={onExit}
+            onAskFeedback={
+              data.canAskFeedback
+                ? () => setAsking(session.items.slice(0, MAX_BULK_FEEDBACK).map((entry) => entry.applicationId))
+                : undefined
+            }
           />
+          <BulkFeedbackDialog applicationIds={asking} onClose={() => setAsking(null)} />
         </div>
       ) : !card ? (
         entry.status === "loading" ? (
