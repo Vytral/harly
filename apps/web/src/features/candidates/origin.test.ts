@@ -113,6 +113,16 @@ describe("candidate origin: board filters", () => {
 });
 
 describe("candidate origin: pipeline", () => {
+  it("keeps every pipeline filter across the profile and back, several statuses included", () => {
+    const origin = pipelineOrigin({ jobId: JOB, filters: "status=rejected&status=hired&source=referral&mine=1&q=ana" });
+    expect(origin).toMatchObject({ q: "ana", mine: true, filters: { status: ["rejected", "hired"], source: "referral" } });
+    expect(originHref(origin)).toBe(
+      `/dashboard/pipeline?jobId=${JOB}&q=ana&mine=1&status=rejected&status=hired&source=referral`,
+    );
+    const href = candidateHref(CANDIDATE, origin);
+    expect(parseCandidateNavigation(new URL(href, "https://app.example").searchParams).origin).toEqual(origin);
+  });
+
   it("round-trips job, stage, search and view", () => {
     const origin = pipelineOrigin({ jobId: JOB, stage: STAGE, q: "ana", view: "board" });
     const href = candidateHref(CANDIDATE, origin, APP);

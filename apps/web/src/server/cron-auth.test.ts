@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   lockResult: true,
+  prepared: false,
   queries: [] as string[],
   release: vi.fn(),
   scopes: [] as string[],
@@ -20,7 +21,7 @@ vi.mock("@harly/db", () => ({
       state.scopes.push(scope);
       const connection = async (strings: TemplateStringsArray) => {
         state.queries.push(strings.join(" "));
-        return [{ locked: state.lockResult }];
+        return [{ locked: state.lockResult, prepared: state.prepared }];
       };
       connection.release = state.release;
       return connection;
@@ -45,6 +46,7 @@ function request(headers: Record<string, string> = {}) {
 beforeEach(() => {
   vi.stubEnv("CRON_SECRET", "cron-secret");
   state.lockResult = true;
+  state.prepared = false;
   state.queries.length = 0;
   state.release.mockReset();
   state.scopes.length = 0;
@@ -97,6 +99,13 @@ describe("authorizeCron", () => {
     expect(state.release).toHaveBeenCalledOnce();
     // Cron locks live in their own scope, apart from the nested mailbox lock.
     expect(state.scopes).toEqual(["cron"]);
+  });
+
+  it("runs no job while the installation is prepared for a downgrade", async () => {
+    state.prepared = true;
+    const result = await authorizeCron(request({ authorization: "Bearer cron-secret" }), "email-outbox");
+    expect(result).toMatchObject({ ok: false, response: expect.objectContaining({ status: 503 }) });
+    expect(state.release).toHaveBeenCalledOnce();
   });
 
   it("fails closed when the cron secret is not configured", async () => {

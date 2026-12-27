@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock("@/features/evaluations/review-actions", () => ({ submitReviewAction: vi.fn() }));
 vi.mock("@/features/candidates/ai-actions", () => ({
   generateAiEvaluationAction: vi.fn(),
   bulkGenerateAiEvaluationsForJobAction: vi.fn(),
@@ -34,6 +35,11 @@ describe("an evaluation without a score", () => {
             engineVersion: "rules-v6:balanced",
             rubricVersion: "job-rubric-v1",
             evidenceCoverage: 0,
+            evidenceCoverageBasis: "published_criteria_weight",
+            reviewedAt: null,
+            reviewedByName: null,
+            reviewedScore: null,
+            reviewedEvidenceCoverage: null,
             confidence: 0,
             requiresHumanReview: true,
             provider: "harly",
@@ -54,7 +60,7 @@ describe("an evaluation without a score", () => {
         ],
       }),
     );
-    for (const text of ["Needs information", "Not enough information to score", "No evidence", "Not applicable", "Disqualifier"]) {
+    for (const text of ["Needs information", "No score", "Evidence for 0", "Not enough evidence", "Does not apply", "Disqualifier"]) {
       expect(html).toContain(text);
     }
     expect(html).not.toMatch(/>0</);
@@ -67,15 +73,8 @@ describe("an evaluation without a score", () => {
         jobTitle: "Backend Engineer",
         aiConfigured: true,
         stages: [],
-        applications: [
-          {
-            id: "a",
-            status: "active",
-            aiScore: null,
-            aiRecommendation: "needs_information",
-            evaluationSource: "ai",
-          } as never,
-        ],
+        // The server counts an evaluation without a score as rated.
+        counts: { active: 1, unrated: 0 },
       }),
     );
     expect(html).toContain("All 1 active applicant rated");

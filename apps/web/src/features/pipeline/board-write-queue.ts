@@ -58,7 +58,7 @@ export async function runBoardWrite(operation: BoardOperation): Promise<WriteOut
           fromStageId: operation.fromStageId,
           toStageId: operation.toStageId,
           workspaceId: operation.workspaceId,
-          orderedApplicationIds: operation.orderedApplicationIds,
+          placement: operation.placement,
           // Nobody was asked: the toast offers the email afterwards.
         }),
       );

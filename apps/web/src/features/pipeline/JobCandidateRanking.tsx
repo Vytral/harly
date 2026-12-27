@@ -1,21 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown as CaretDown, FileText, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/notification-island/toast";
 
 import { bulkGenerateAiEvaluationsForJobAction } from "@/features/candidates/ai-actions";
-import type { PipelineApplication, PipelineStage } from "@/features/pipeline/data";
+import type { PipelineStage } from "@/features/pipeline/data";
+import { loadRankingAction } from "@/features/pipeline/load-actions";
+import { PIPELINE_PAGE_SIZE } from "@/features/pipeline/paging";
+import type { RankedApplication } from "@/features/pipeline/ranking";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { UserAvatar } from "@/components/ui/UserAvatar";
-import { RULES_EVALUATION_VERSION } from "@/lib/evaluation/version";
 import { cn } from "@/lib/utils";
-import { scoreBand } from "@/lib/evaluation/score-band";
+import { CompactScore, HiddenScore } from "@/features/evaluations/ui/ScoreSummary";
 
 const RECOMMENDATION_META = {
   strong_yes: { labelKey: "recommendationStrongYes", className: "bg-sage-wash text-success-olive" },
@@ -25,32 +27,17 @@ const RECOMMENDATION_META = {
   needs_information: { labelKey: "recommendationNeedsInformation", className: "bg-muted text-muted-foreground" },
 } as const;
 
-function needsEvaluation(application: PipelineApplication) {
-  return (
-    // An evaluation without a score is still an evaluation.
-    application.aiRecommendation == null ||
-    (application.evaluationSource === "rules" &&
-      application.evaluationEngineVersion?.split(":")[0] !== RULES_EVALUATION_VERSION)
-  );
-}
-
-function scoreTone(score: number) {
-  switch (scoreBand(score)) {
-    case "strong":
-      return "text-success-olive";
-    case "good":
-      return "text-[color-mix(in_oklab,var(--success-olive)_70%,var(--warning-clay))]";
-    case "mixed":
-      return "text-warning-clay";
-    default:
-      return "text-destructive";
-  }
+/** The score on screen, which the order follows: a review replaces the automatic one. */
+function visibleScore({ needsEvaluation, scoreFacts }: RankedApplication): number | null {
+  if (needsEvaluation || !scoreFacts) return null;
+  return scoreFacts.reviewedAt ? scoreFacts.reviewedScore : scoreFacts.score;
 }
 
 type JobCandidateRankingProps = {
   jobId: string;
   jobTitle: string;
-  applications: PipelineApplication[];
+  /** Active applications of the job, and how many are not rated yet. */
+  counts: { active: number; unrated: number };
   stages: PipelineStage[];
   aiConfigured: boolean;
 };
@@ -58,43 +45,51 @@ type JobCandidateRankingProps = {
 export function JobCandidateRanking({
   jobId,
   jobTitle,
-  applications,
+  counts,
   stages,
   aiConfigured,
 }: JobCandidateRankingProps) {
   const router = useRouter();
   const t = useTranslations("features.pipeline.JobCandidateRanking");
+  const tPaging = useTranslations("features.pipeline.paging");
   const [ranking, setRanking] = useState(false);
   const [showOrder, setShowOrder] = useState(false);
   const stageNameById = useMemo(
     () => new Map(stages.map((stage) => [stage.id, stage.name])),
     [stages],
   );
-  const activeApplications = useMemo(
-    () =>
-      applications
-        .filter((application) => application.status === "active")
-        .slice()
-        // No score is not a low score: those follow the scored ones, unranked.
-        .sort((first, second) => {
-          if (first.aiScore == null || second.aiScore == null) {
-            return Number(first.aiScore == null) - Number(second.aiScore == null);
-          }
-          return second.aiScore - first.aiScore;
-        }),
-    [applications],
+  const [rows, setRows] = useState<RankedApplication[]>([]);
+  const [loadingRows, startLoading] = useTransition();
+  const scored = counts.active - counts.unrated;
+  const unscored = counts.unrated;
+  const scoredRankById = new Map(
+    rows
+      .filter((application) => visibleScore(application) != null)
+      .map((application, index) => [application.id, index + 1]),
   );
-  const scored = activeApplications.filter((application) => !needsEvaluation(application)).length;
-  const unscored = activeApplications.filter(needsEvaluation).length;
-  const scoredRankById = useMemo(
-    () =>
-      new Map(
-        activeApplications
-          .filter((application) => !needsEvaluation(application) && application.aiScore != null)
-          .map((application, index) => [application.id, index + 1]),
-      ),
-    [activeApplications],
-  );
+
+  /** Reads `pages` pages from the top, keeping the old rows meanwhile. */
+  function loadRows(pages: number) {
+    startLoading(async () => {
+      try {
+        const read = await Promise.all(
+          Array.from({ length: pages }, (_, page) =>
+            loadRankingAction({ jobId, offset: page * PIPELINE_PAGE_SIZE }),
+          ),
+        );
+        setRows(read.flat());
+      } catch {
+        toast.error(t("rankFailedRetry"));
+      }
+    });
+  }
+
+  // Read when opened, and again when the server data changed under it.
+  const loadedPages = () => Math.max(1, Math.ceil(rows.length / PIPELINE_PAGE_SIZE));
+  const reload = useEffectEvent(() => loadRows(loadedPages()));
+  useEffect(() => {
+    if (showOrder) reload();
+  }, [showOrder, counts]);
 
   async function rankUnscored() {
     if (unscored === 0) return;
@@ -150,7 +145,7 @@ export function JobCandidateRanking({
    * The pipeline already says the funnel is empty; AI staying silent is the
    * whole point of "optional guidance inside flows".
    */
-  if (activeApplications.length === 0) return null;
+  if (counts.active === 0) return null;
 
   return (
     <Card className="bg-lime-wash/70 py-4 dark:bg-card">
@@ -164,7 +159,7 @@ export function JobCandidateRanking({
             <p className="truncate text-[12px] text-soft-ink">
               {unscored === 0
                 ? t("allRated", { count: scored })
-                : t("notRatedYet", { unscored, total: activeApplications.length, jobTitle })}
+                : t("notRatedYet", { unscored, total: counts.active, jobTitle })}
             </p>
           </div>
           {unscored === 0 ? null : (
@@ -208,12 +203,12 @@ export function JobCandidateRanking({
 
         {showOrder ? (
           <div className="divide-y divide-hairline overflow-hidden rounded-[var(--radius-inner)] bg-pure-snow">
-            {activeApplications.map((application) => {
+            {rows.map((application) => {
               const recommendation = application.aiRecommendation;
               const meta = recommendation
                 ? RECOMMENDATION_META[recommendation]
                 : null;
-              const hasEvaluation = !needsEvaluation(application);
+              const hasEvaluation = !application.needsEvaluation;
 
               return (
                 <div
@@ -252,22 +247,27 @@ export function JobCandidateRanking({
                   ) : null}
 
                   <div className="flex shrink-0 items-center gap-2">
-                    {hasEvaluation ? (
+                    {application.evaluationHidden ? (
+                      <span className="text-xs">
+                        <HiddenScore compact />
+                      </span>
+                    ) : hasEvaluation ? (
                       <>
                         {meta ? (
                           <Badge className={cn("hidden text-[11px] sm:inline-flex", meta.className)}>
                             {t(meta.labelKey)}
                           </Badge>
                         ) : null}
-                        <span
-                          className={cn(
-                            "text-base font-semibold tabular-nums",
-                            application.aiScore == null ? "text-muted-foreground" : scoreTone(application.aiScore),
-                          )}
-                          title={t("scoreTitle", { source: application.evaluationSource === "rules" ? t("scoreSourceRules", { version: application.evaluationEngineVersion ?? "rules" }) : t("automaticEvaluation"), basis: application.aiUsedResume ? t("basedOnResume") : t("profileOnly") })}
-                        >
-                          {application.aiScore ?? "—"}
-                        </span>
+                        <CompactScore
+                          facts={
+                            application.scoreFacts ?? {
+                              score: application.aiScore,
+                              evidenceCoverage: null,
+                              evidenceCoverageBasis: null,
+                            }
+                          }
+                          className="max-w-[7rem] flex-col items-end justify-end text-right text-sm sm:max-w-none sm:flex-row sm:items-baseline"
+                        />
                       </>
                     ) : (
                       <Badge variant="outline" className="font-normal text-muted-foreground">
@@ -278,6 +278,19 @@ export function JobCandidateRanking({
                 </div>
               );
             })}
+            {rows.length < counts.active ? (
+              <div className="flex justify-center px-3 py-2">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={loadingRows}
+                  aria-busy={loadingRows || undefined}
+                  onClick={() => loadRows(loadedPages() + 1)}
+                >
+                  {tPaging("showMore", { count: Math.min(PIPELINE_PAGE_SIZE, counts.active - rows.length) })}
+                </Button>
+              </div>
+            ) : null}
           </div>
         ) : null}
 

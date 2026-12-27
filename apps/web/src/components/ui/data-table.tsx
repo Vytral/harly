@@ -229,7 +229,7 @@ export function ToggleChip({
       aria-pressed={pressed}
       onClick={() => onPressedChange(!pressed)}
       className={cn(
-        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border bg-card px-3 text-small font-medium outline-none transition-colors",
+        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border bg-card px-3 text-[13px] leading-[18px] font-medium outline-none transition-colors",
         "hover:bg-card-inset focus-visible:ring-2 focus-visible:ring-near-ink/30",
         pressed ? "border-near-ink text-near-ink" : "border-mist-border text-soft-ink",
       )}

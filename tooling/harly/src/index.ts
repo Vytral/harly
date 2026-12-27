@@ -80,7 +80,15 @@ import {
   type Row,
 } from "./theme.js";
 import {
+  assertPreparedForDowngrade,
+  describeDowngrade,
+  downgradeActions,
+  runDowngrade,
+  type DowngradeAction,
+} from "./downgrade.js";
+import {
   compareSemver,
+  crossesDowngradeBoundary,
   describeImage,
   envVersion,
   isReleaseVersion,
@@ -419,6 +427,7 @@ const commandHelp: HelpEntry[] = [
   ["harly backup [directory] [--encrypt]", "Write a private rollback archive (`backup prune --keep N` removes old ones)"],
   ["harly restore <archive> [directory] --force", "Restore from an archive"],
   ["harly update [directory] [--to version]", "Update the install here to the current stable release"],
+  ["harly downgrade <status|check|prepare|restore> [directory]", "Make the data safe for 0.6 before going back, and undo it"],
   ...updaterHelp,
   ["harly uninstall [directory] [--remove-data]", "Stop and remove Harly"],
   ["harly deploy <railway|fly|digitalocean>", "Generate a cloud-platform config"],
@@ -1374,6 +1383,8 @@ POSTGRES_PASSWORD=<secret>
 POSTGRES_DB=harly
 BETTER_AUTH_SECRET=<secret>
 AI_ENCRYPTION_KEY=<secret>
+# Set to off to skip the second AI call that checks evaluation quotes.
+HARLY_AI_SUPPORT_CHECK=
 STORAGE_UPLOAD_SECRET=<secret>
 CRON_SECRET=<secret>
 HARLY_SETUP_SECRET=<secret>
@@ -2946,6 +2957,31 @@ async function resolveInstallDirectory(explicitDirectory?: string): Promise<stri
   );
 }
 
+async function downgradeCommand() {
+  const action = (positionals[0] ?? "status") as DowngradeAction;
+  if (!downgradeActions.includes(action)) {
+    throw new CliError(`${cliCommand("downgrade")} takes one of: ${downgradeActions.join(", ")}.`, 2);
+  }
+  const directory = await resolveInstallDirectory(positionals[1]);
+  if (action === "prepare") {
+    if (!yes && !(await confirm("Stop Harly and prepare the data for 0.6?"))) {
+      throw new CliError(interactive ? "Cancelled." : "--yes is required in non-interactive mode.", 2);
+    }
+    // Nothing may write 0.7 data between preparing and starting the old release.
+    await backup(directory, false, false, true);
+    compose(directory, ["stop", "app", "scheduler"]);
+  }
+  const report = runDowngrade(directory, action);
+  if (action === "restore") compose(directory, ["up", "-d", "app", "scheduler"]);
+  if (json) writeResult(resultOk("downgrade", action, { ...report }));
+  else process.stdout.write(`${describeDowngrade(report)}\n`);
+  if (action === "prepare" && !json) {
+    process.stdout.write(
+      `Harly is stopped. Now run ${cliCommand("update --to 0.6.x")}. To stay on this release instead, run ${cliCommand("downgrade restore")}.\n`,
+    );
+  }
+}
+
 async function upgrade(explicitDirectory?: string) {
   const directory = await resolveInstallDirectory(explicitDirectory);
   const config = await readConfig(directory);
@@ -3013,6 +3049,9 @@ async function upgrade(explicitDirectory?: string) {
     );
   }
   await preflight(config.proxyMode, false);
+  if (currentVersion && targetVersion && crossesDowngradeBoundary(currentVersion, targetVersion)) {
+    assertPreparedForDowngrade(directory, currentVersion, targetVersion);
+  }
   if (
     !yes &&
     !(await confirm(
@@ -4074,6 +4113,8 @@ async function main() {
     case "upgrade":
     case "update":
       return upgrade();
+    case "downgrade":
+      return downgradeCommand();
     case "updater": {
       const result = await updaterCommand({ positionals, flags, values: parsed.values, cliVersion });
       if (result) writeResult(result);

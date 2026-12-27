@@ -42,8 +42,11 @@ import {
   parseCandidateFilter,
   type CandidateFilterKey,
 } from "@/features/filters/candidate-filter";
-import { loadCandidateFacetAction, loadCandidateRowsAction } from "@/features/filters/actions";
-import { FACET_KEYS, type FacetKey, type FacetOption } from "@/features/filters/facet-keys";
+import { loadCandidateRowsAction } from "@/features/filters/actions";
+import { useFacets } from "@/features/filters/use-facets";
+import { useEnumLabels } from "@/lib/enum-labels";
+import { reviewSessionHref } from "@/features/review-session/shared";
+import type { FacetKey, FacetOption } from "@/features/filters/facet-keys";
 import { mergeRows } from "@/features/filters/merge-rows";
 import { decisionConfirmCopy } from "@/features/pipeline/confirmation";
 import { useApplicationStatusLabel, useStageLabel } from "@/features/pipeline/use-labels";
@@ -276,29 +279,6 @@ function useCandidateRows(first: CandidateRow[], firstCursor: string | null, sea
   return { rows: state.rows, hasMore: state.cursor !== null, loading, loadMore };
 }
 
-/** Options of the filters that read the database, fetched when first needed. */
-function useFacets(active: FacetKey[]) {
-  const [facets, setFacets] = useState<Partial<Record<FacetKey, FacetOption[] | "loading">>>({});
-
-  function load(key: CandidateFilterKey) {
-    const facet = FACET_KEYS.find((item) => item === key);
-    if (!facet || facets[facet]) return;
-    setFacets((current) => ({ ...current, [facet]: "loading" }));
-    loadCandidateFacetAction(facet).then(
-      (options) => setFacets((current) => ({ ...current, [facet]: options })),
-      // Forgotten, so opening the filter again retries.
-      () => setFacets((current) => ({ ...current, [facet]: undefined })),
-    );
-  }
-
-  // A filter arriving in the URL needs its options to name its value.
-  const loadActive = useEffectEvent(() => active.forEach(load));
-  const wanted = active.join();
-  useEffect(() => loadActive(), [wanted]);
-
-  return { facets, load };
-}
-
 export function CandidatesTable({
   rows: firstRows,
   nextCursor = null,
@@ -334,9 +314,11 @@ export function CandidatesTable({
   const tConfirm = useTranslations("labels.pipeline.confirmation");
   const tx = useTranslations("features.candidates.candidatesTable");
   const tFilter = useTranslations("features.candidateFilters");
+  const tReview = useTranslations("features.reviewSession.entry");
   const tChoice = useTranslations("features.candidates.applicationFocus");
   const stageLabel = useStageLabel();
   const statusLabel = useApplicationStatusLabel();
+  const labels = useEnumLabels();
   const router = useRouter();
   const locale = useLocale();
   const canReject = access?.canReject !== false;
@@ -410,7 +392,10 @@ export function CandidatesTable({
         t(value as "active" | "hired" | "rejected" | "withdrawn"),
       ),
     }),
-    select("source", t("source"), fromFacet("source")),
+    select("source", t("source"), {
+      ...fromFacet("source"),
+      options: fromFacet("source").options.map(({ value }) => ({ value, label: labels.applicationSource(value) })),
+    }),
     select("tag", t("tag"), fromFacet("tag")),
     { key: "mine", label: tOwnership("mine"), kind: "toggle" },
     { key: "stalled", label: tOwnership("overSla"), kind: "toggle" },
@@ -862,6 +847,11 @@ export function CandidatesTable({
                 }}
                 allValue="recent"
               />
+              {url.activeCount > 0 && rows.length > 0 ? (
+                <Button asChild variant="soft" className="h-8 rounded-full">
+                  <Link href={reviewSessionHref({ kind: "filter", search }) as Route}>{tReview("start")}</Link>
+                </Button>
+              ) : null}
               {canExport ? (
                 <Button variant="soft" className="h-8 rounded-full" onClick={exportCsv} disabled={isPending}>
                   <Download className="size-4" />

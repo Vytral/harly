@@ -137,6 +137,7 @@ export default async function CandidateDetailPage({
     messages: profileMessages,
     tags,
     aiEvaluations: profileAiEvaluations,
+    hiddenEvaluationApplicationIds,
     inPool,
     privacyRequests,
     referrals,
@@ -537,6 +538,7 @@ export default async function CandidateDetailPage({
               interviews={interviews}
               members={members}
               aiEvaluations={aiEvaluations}
+              hiddenEvaluationApplicationIds={hiddenEvaluationApplicationIds}
               scheduleApplications={scheduleApplications}
               scheduleMembers={members}
               scheduleCal={{

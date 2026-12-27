@@ -29,6 +29,8 @@ export type EmailDraftInput = {
   senderName?: string | null;
   /** Optional: include score context for more tailored rejections / strong invites. */
   aiScore?: number | null;
+  /** A separate metric, stated next to the score. */
+  aiEvidenceCoverage?: string | null;
   aiRecommendation?: string | null;
   aiEvaluationSummary?: string | null;
   /** User-provided purpose or wording that must be preserved in the draft. */
@@ -84,7 +86,7 @@ export async function draftEmailWithAI(
   assertAnonymizationAllows(config, ANONYMIZATION_BLOCKED_MESSAGES.emailDraft);
   const scoreContext =
     input.aiScore != null
-      ? `\nAI fit score: ${input.aiScore}/100 (${input.aiRecommendation ?? "unknown recommendation"})`
+      ? `\nAI fit score: ${input.aiScore}/100 (${input.aiRecommendation ?? "unknown recommendation"})${input.aiEvidenceCoverage ? `\n${input.aiEvidenceCoverage}` : ""}`
       : "";
   const privateEvaluationContext = input.aiEvaluationSummary?.trim()
     ? `\nPrivate recruiter-only evaluation context (never expose it to the candidate): ${input.aiEvaluationSummary.trim()}`

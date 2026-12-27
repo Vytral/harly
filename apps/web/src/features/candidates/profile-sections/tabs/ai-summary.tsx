@@ -5,7 +5,7 @@ import { AiScoreCard } from "@/features/candidates/AiScoreCard";
 import type { ProfileSectionProps, ProfileTabSection } from "./types";
 
 function AiSummarySection({ context }: ProfileSectionProps) {
-  const { jobOptions, aiEvaluations, aiConfigured, canCollaborate, changeTab } = context;
+  const { jobOptions, aiEvaluations, aiConfigured, canCollaborate, hiddenEvaluationApplicationIds, changeTab } = context;
 
   return (
     <AiScoreCard
@@ -13,6 +13,7 @@ function AiSummarySection({ context }: ProfileSectionProps) {
       evaluations={aiEvaluations}
       aiConfigured={aiConfigured}
       canGenerate={canCollaborate}
+      hiddenApplicationIds={hiddenEvaluationApplicationIds}
       variant="condensed"
       onViewDetailsAction={() => changeTab("evaluation")}
     />

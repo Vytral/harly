@@ -1,5 +1,9 @@
 "use server";
 
+import { HIDDEN_EVALUATION_NOTE, hiddenScoreApplicationIds } from "@/features/evaluations/blind";
+import { loadScoreFacts } from "@/features/evaluations/score-facts";
+import { resolveSearchActor } from "@/features/search/workspace-search";
+import { coverageFields } from "@/lib/evaluation/score-facts";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { and, desc, eq, isNull } from "drizzle-orm";
@@ -1649,6 +1653,17 @@ const HANDLERS = {
       }
 
       const context = await requirePermission("collab:write");
+      const viewer = await resolveSearchActor();
+      if ((await hiddenScoreApplicationIds(viewer, [input.applicationId])).has(input.applicationId)) {
+        return {
+          success: true,
+          message: `AI evaluation generated for ${input.candidateName}. ${HIDDEN_EVALUATION_NOTE}`,
+          targets: recordTargets({ applicationId: input.applicationId }),
+        };
+      }
+      const facts = (await loadScoreFacts(context.organization.id, [input.applicationId])).get(
+        input.applicationId,
+      );
       const stored = await db
         .select({
           rubricId: aiEvaluations.rubricId,
@@ -1685,7 +1700,7 @@ const HANDLERS = {
           candidateName: input.candidateName,
           jobTitle: input.jobTitle,
           score: evaluation.score,
-          evidenceCoverage: evaluation.evidenceCoverage,
+          ...coverageFields(facts),
           recommendation: evaluation.recommendation,
           summary: evaluation.summary,
           strengths: evaluation.strengths,

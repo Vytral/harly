@@ -28,7 +28,8 @@ const id = z.string().uuid();
 const sourceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("queue") }),
   z.object({ kind: z.literal("today") }),
-  z.object({ kind: z.literal("stage"), jobId: id, stageId: id }),
+  z.object({ kind: z.literal("stage"), jobId: id, stageId: id, search: z.string().max(4000).optional() }),
+  z.object({ kind: z.literal("filter"), search: z.string().max(4000) }),
   z.object({ kind: z.literal("ids"), applicationIds: z.array(id).min(1).max(REVIEW_SESSION_LIMIT) }),
 ]);
 

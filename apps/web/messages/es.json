@@ -4780,13 +4780,6 @@
           "no": "No recomendable",
           "needsInformation": "Falta información"
         },
-        "criterionStatuses": {
-          "met": "Cumplido",
-          "partiallyMet": "Cumplido parcialmente",
-          "notMet": "No cumplido",
-          "noEvidence": "Sin evidencia",
-          "notApplicable": "No aplica"
-        },
         "scoredWithRules": "Puntuado con las reglas integradas de Harly porque el proveedor de IA no devolvió una respuesta utilizable.",
         "aiEvaluationReady": "Evaluación con IA lista",
         "automaticEvaluationReady": "Evaluación automática lista",
@@ -4808,8 +4801,7 @@
         "updated": "Actualizado <time></time>",
         "criteriaWithEvidence": "{backed} de {total} criterios respaldados con evidencia",
         "evaluationUpToDate": "Ya está al día: el perfil y el puesto no han cambiado desde la última evaluación.",
-        "disqualifier": "Descalificador",
-        "notEnoughToScore": "No hay información suficiente para puntuar"
+        "disqualifier": "Descalificador"
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {Enviar correo a # candidato} other {Enviar correo a # candidatos}}",
@@ -8106,7 +8098,7 @@
         "fitPossible": "Encaje posible",
         "fitWeak": "Encaje bajo",
         "scored": "Puntuado",
-        "fitTooltip": "{engine} da a este candidato un encaje de {score}/100. Es una sugerencia, no una decisión.",
+        "fitTooltip": "{engine} calculó esta puntuación de encaje. Es una sugerencia, no una decisión.",
         "stuckDays": "Fuera de plazo: {days} d",
         "days": "{days} d",
         "openProfile": "Abrir perfil de {name}",
@@ -8138,11 +8130,6 @@
         "hideSuggestedOrder": "Ocultar orden sugerido",
         "showSuggestedOrder": "Mostrar orden sugerido",
         "notEvaluated": "Sin evaluar",
-        "scoreSourceRules": "Algoritmo de Harly {version}",
-        "automaticEvaluation": "Evaluación automática",
-        "scoreTitle": "{source}. {basis}",
-        "basedOnResume": "Basada en el CV y el perfil",
-        "profileOnly": "Solo perfil. No hay CV legible",
         "basisNote": "Basada en el CV y las respuestas de cada candidato para este puesto. Harly puede equivocarse. La decisión es tuya.",
         "dismiss": "Ocultar hasta que haya más candidatos por valorar",
         "recommendationNeedsInformation": "Falta información"
@@ -8175,8 +8162,6 @@
       "PipelineList": {
         "filterByStage": "Filtrar por etapa",
         "all": "Todos",
-        "searchPlaceholder": "Buscar candidatos…",
-        "searchLabel": "Buscar candidatos",
         "selectedCount": "{count, plural, one {# seleccionado} other {# seleccionados}}",
         "moveToStage": "Mover a etapa",
         "moveTo": "Mover a",
@@ -8223,14 +8208,6 @@
         "dragCancelled": "Se ha cancelado el movimiento de {name}.",
         "candidateFallback": "Candidato",
         "stageFallback": "etapa",
-        "searchPlaceholder": "Buscar candidatos…",
-        "searchLabel": "Buscar candidatos",
-        "allStatuses": "Todos los estados",
-        "statusActive": "Activo",
-        "statusHired": "Contratado",
-        "statusRejected": "Rechazado",
-        "statusWithdrawn": "Retirado",
-        "filterByStatus": "Filtrar por estado",
         "hideEmpty": "Ocultar vacías",
         "selectedCount": "{count, plural, one {# seleccionado} other {# seleccionados}}",
         "moveToStage": "Mover a etapa",
@@ -8336,6 +8313,19 @@
         "confirm": "Mover",
         "confirmAndEmail": "Mover y enviar correo",
         "moving": "Moviendo…"
+      },
+      "paging": {
+        "searchLabel": "Buscar candidatos",
+        "searchPlaceholder": "Buscar candidatos…",
+        "showMore": "Mostrar {count} más",
+        "shownOf": "{shown} de {count} a la vista",
+        "loading": "Cargando candidatos…",
+        "couldNotLoad": "No se pudieron cargar más candidatos. Inténtalo de nuevo.",
+        "selectAllMatching": "Seleccionar las {count} coincidencias",
+        "selectLimit": "Hay {count} coincidencias. Se pueden seleccionar hasta {max} a la vez.",
+        "selectedShown": "Se seleccionaron las {shown} a la vista. Se pueden seleccionar hasta {max} a la vez.",
+        "filteredDragHint": "Vista filtrada: la tarjeta que sueltes sobre otra queda junto a ella y los candidatos ocultos conservan su orden. Una tarjeta soltada al final va al final de la columna, o después de la última a la vista si quedan más por cargar.",
+        "partialDragHint": "Hay columnas cargadas en parte: una tarjeta soltada al final queda justo después de la última a la vista."
       }
     },
     "pool": {
@@ -9493,6 +9483,31 @@
         "activeRequested": "{message} Solicitado {when}.",
         "activeDowntime": "{message} Solicitado {when}. Harly no estará disponible durante unos minutos; esta página se vuelve a conectar sola.",
         "cancelRequest": "Cancelar solicitud"
+      },
+      "downgradeCard": {
+        "title": "Volver a 0.6",
+        "description": "Prepara los datos antes de instalar una versión 0.6. Solo se borran las credenciales de importación y, al volver a actualizar, todo se restaura.",
+        "prepared": "Preparado para 0.6. Las tareas programadas están en pausa. Instala ahora la versión anterior o deshaz la preparación para seguir en esta.",
+        "check": "Ver qué cambiaría",
+        "prepare": "Preparar para 0.6",
+        "confirm": "Confirmar: pausar tareas y preparar",
+        "restore": "Deshacer la preparación",
+        "change": "{rule}: {count}",
+        "rules": {
+          "automations_paused": "Automatizaciones en pausa",
+          "runs_parked": "Ejecuciones en espera",
+          "stage_emails_off": "Correos de etapa desactivados",
+          "emails_held": "Correos en cola retenidos",
+          "events_held": "Eventos retenidos",
+          "evaluations_held": "Evaluaciones sin puntuación retenidas",
+          "evaluation_jobs_held": "Reevaluaciones retenidas",
+          "syncs_held": "Sincronizaciones de calendario retenidas",
+          "webhooks_off": "Webhooks desactivados",
+          "retention_paused": "Retención de datos en pausa",
+          "import_credentials_erased": "Credenciales de importación borradas",
+          "erased_application_drafts": "Borradores de personas eliminadas retirados",
+          "erased_job_alert_subscriptions": "Alertas de personas eliminadas retiradas"
+        }
       }
     },
     "workspaces": {
@@ -11120,7 +11135,6 @@
         "noAnswers": "Sin respuestas ni carta de presentación.",
         "coverLetter": "Carta de presentación",
         "evaluation": "Evaluación automática",
-        "evaluationScore": "Puntaje {score}/100",
         "evaluationNote": "Generada a partir de la postulación. No decide nada.",
         "scorecard": "Mi evaluación"
       },
@@ -11269,6 +11283,98 @@
           "keyword_stuffing": "Una palabra repetida muchas veces"
         }
       }
+    },
+    "evaluationView": {
+      "score": "Puntuación {score} de 100",
+      "noScore": "Sin puntuación",
+      "coveragePublished": "Evidencia para el {percent} % del peso de los criterios",
+      "coverageJob": "Evidencia para el {percent} % del peso de los criterios tomados de la oferta",
+      "coverageQuotes": "Evidencia citada para el {percent} % de los criterios",
+      "coverageNone": "Cobertura de evidencia no registrada",
+      "compactScore": "Puntuación {score}",
+      "compactCoverage": "Evidencia {percent} %",
+      "compactQuotes": "Citas {percent} %",
+      "compactReviewed": "Revisada {score}",
+      "reviewedScore": "Puntuación revisada {score} de 100",
+      "reviewedNoScore": "Sin puntuación tras la revisión",
+      "reviewedBy": "Revisado por {name} el {date}",
+      "formerMember": "un antiguo miembro",
+      "whyNoScore": "Para puntuar hace falta evidencia de al menos el 50 % del peso de los criterios.",
+      "missingFor": "Sin evidencia: {list}",
+      "hidden": "La puntuación y los veredictos se ocultan hasta que envíes tu valoración.",
+      "hiddenShort": "Oculto hasta tu valoración",
+      "notPublished": "Esta evaluación no usó criterios publicados, así que no hay veredictos que revisar.",
+      "verdicts": {
+        "met": "Cumple",
+        "partial": "Cumple en parte",
+        "notMet": "No cumple",
+        "insufficient": "Sin evidencia suficiente",
+        "notApplicable": "No aplica"
+      },
+      "mustHave": "Imprescindible",
+      "disqualifier": "Descalificador",
+      "disqualifierFound": "Se da la condición descalificadora.",
+      "private": "Privado",
+      "sources": {
+        "resume": "Del currículum",
+        "application_answer": "De una respuesta de la solicitud",
+        "profile": "Del perfil",
+        "unknown": "Fuente no registrada"
+      },
+      "quoteNotFound": "Esta cita no se encontró en el material.",
+      "context": "Ver el texto que la rodea",
+      "missing": "Falta: {reason}",
+      "confidence": {
+        "high": "Confianza: alta",
+        "medium": "Confianza: media",
+        "low": "Confianza: baja",
+        "unknown": "Confianza: no indicada"
+      },
+      "changedBy": "Cambiado por {name} el {date}, antes: {from}",
+      "confirmedBy": "Confirmado por {name} el {date}",
+      "machineVerdict": "Veredicto automático: {verdict}",
+      "stale": {
+        "criterionChanged": "Hecha sobre la versión {version}; el criterio ha cambiado desde entonces. Vuelve a comprobarla.",
+        "otherVersion": "Hecha sobre la versión {version} de los criterios.",
+        "reevaluated": "La evaluación se volvió a ejecutar después de esta revisión. Vuelve a comprobarla."
+      },
+      "earlierReviews": "{count, plural, one {# revisión anterior} other {# revisiones anteriores}}",
+      "confirm": "Confirmar",
+      "changeVerdict": "Cambiar veredicto",
+      "newVerdict": "Nuevo veredicto",
+      "note": "Nota (obligatoria)",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "confirmed": "Veredicto confirmado",
+      "changed": "Veredicto cambiado",
+      "errors": {
+        "noteRequired": "Añade una nota que explique el cambio.",
+        "noChange": "Elige un veredicto distinto.",
+        "conflict": "Otra persona revisó esto o se volvió a evaluar. Se muestra la última versión; compruébala y vuelve a intentarlo.",
+        "unavailable": "Este veredicto ya no se puede revisar.",
+        "failed": "No se pudo guardar. Tu nota sigue aquí; vuelve a intentarlo."
+      },
+      "groups": {
+        "required": "Imprescindibles",
+        "other": "Otros criterios",
+        "disqualifier": "Descalificadores"
+      },
+      "keyboardHint": "Sobre un criterio: J y K para moverte, C confirma, E cambia el veredicto.",
+      "criteriaVersion": "Criterios versión {version}",
+      "olderCriteria": "Puntuado antes de la versión {version} de los criterios",
+      "needsReview": "Requiere revisión",
+      "resumeWarning": "Revisa este currículum",
+      "history": "{count, plural, one {Historial de evaluaciones (# ejecución)} other {Historial de evaluaciones (# ejecuciones)}}",
+      "currentRun": "actual",
+      "noCriteriaVersion": "Sin criterios publicados",
+      "engine": "motor {engine}",
+      "support": {
+        "supported": "La cita respalda el veredicto.",
+        "contradicted": "La cita dice lo contrario.",
+        "unsupported": "La cita no respalda el veredicto.",
+        "unverifiable": "No se pudo comprobar la cita."
+      },
+      "criteriaWithheld": "Estos criterios son privados. Puedes ver la puntuación, pero no cada veredicto."
     }
   },
   "labels": {
@@ -12238,7 +12344,8 @@
         "criteriaPublished": "Criterios de evaluación publicados",
         "applicationOwnerChanged": "Responsable de la postulación cambiado",
         "candidateTagAdded": "Etiqueta de candidato añadida",
-        "candidateTagRemoved": "Etiqueta de candidato quitada"
+        "candidateTagRemoved": "Etiqueta de candidato quitada",
+        "evaluationReviewed": "Evaluación revisada"
       }
     },
     "esign": {
@@ -15068,6 +15175,10 @@
           "sameHours": "La franja necesita una hora de inicio distinta de la hora de fin.",
           "timezone": "Zona horaria desconocida."
         }
+      },
+      "downgrade": {
+        "onlyOwners": "Solo los propietarios del espacio pueden hacer esto.",
+        "failed": "La acción falló. No se cambió nada."
       }
     },
     "people": {

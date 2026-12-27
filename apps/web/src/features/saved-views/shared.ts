@@ -5,6 +5,7 @@
  */
 
 import { CANDIDATE_FILTER_KEYS } from "@/features/filters/candidate-filter";
+import { PIPELINE_FILTER_KEYS } from "@/features/pipeline/filter";
 
 export const SAVED_VIEW_SURFACES = ["candidates", "pipeline"] as const;
 export type SavedViewSurface = (typeof SAVED_VIEW_SURFACES)[number];
@@ -24,7 +25,20 @@ const MAX_VALUE_LENGTH = 100;
  */
 const VIEW_PARAMS: Record<SavedViewSurface, readonly string[]> = {
   candidates: CANDIDATE_FILTER_KEYS,
-  pipeline: ["job", "jobId", "view", "q", "stage", "status", "hideEmpty", "mine", "stalled"],
+  pipeline: [
+    ...new Set([
+      "job",
+      "jobId",
+      "view",
+      "q",
+      "stage",
+      "status",
+      "hideEmpty",
+      "mine",
+      "stalled",
+      ...PIPELINE_FILTER_KEYS,
+    ]),
+  ],
 };
 
 /** The filter part of a query string for a surface, in a canonical order. */

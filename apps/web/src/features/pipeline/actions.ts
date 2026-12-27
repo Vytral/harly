@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getTranslations } from "@/i18n/server";
 import { and, eq, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
 
 import { db, jobStages } from "@harly/db";
 import { getWorkspaceContext } from "@/features/workspaces/context";
@@ -25,6 +26,8 @@ import {
   type RejectionInput,
   type TransitionResult,
 } from "@/features/applications/transitions";
+import type { Placement } from "@/features/pipeline/paging";
+import { placeInColumn } from "@/features/pipeline/placement";
 import { createLogger } from "@/lib/logger";
 import { MAX_BULK_APPLICATIONS } from "@/features/pipeline/bulk-limits";
 import { ConcurrencyConflictError } from "@/lib/concurrent";
@@ -50,7 +53,8 @@ type MoveApplicationStageInput = {
 type ActionSurface = "dashboard" | "mcp" | "ai_chat";
 
 type MoveApplicationInPipelineInput = MoveApplicationStageInput & {
-  orderedApplicationIds: string[];
+  /** Next to which card it goes; without it, the end of the column. */
+  placement?: Placement;
 };
 
 type BulkMoveApplicationsInput = {
@@ -210,6 +214,7 @@ async function runTransition(
     applicationIds: string[];
     transition: ApplicationTransition;
     surface?: ActionSurface;
+    placement?: Placement;
   },
   fallback: PipelineActionFailureKey,
   context: string,
@@ -219,6 +224,7 @@ async function runTransition(
     if (workspace.id !== input.workspaceId) {
       return failure("workspaceAccessDenied", { code: "permissionDenied" });
     }
+    const placement = parsePlacement(input.placement);
     const result: TransitionResult = await transitionApplications({
       workspaceId: input.workspaceId,
       actor: await sessionTransitionActor(),
@@ -229,6 +235,15 @@ async function runTransition(
         surface:
           input.surface === "mcp" || input.surface === "ai_chat" ? input.surface : "dashboard",
       },
+      ...(placement
+        ? {
+            inTransaction: async (tx, [moved]) => {
+              if (moved?.application.status === "active") {
+                await placeInColumn(tx, input.workspaceId, moved, placement);
+              }
+            },
+          }
+        : {}),
     });
     revalidatePath("/dashboard/pipeline");
     return { success: true, emailWarning: result.emailWarning };
@@ -237,9 +252,20 @@ async function runTransition(
   }
 }
 
+/** A server action takes anything from its caller: anything odd means "at the end". */
+function parsePlacement(value: unknown): Placement {
+  const parsed = placementSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+const placementSchema = z.union([
+  z.strictObject({ before: z.uuid() }),
+  z.strictObject({ after: z.uuid() }),
+]);
+
 /**
  * Board drag or menu move of one application to a non-terminal stage.
- * `orderedApplicationIds` is the destination column order; without it the
+ * `placement` names the card it goes before or after; without it the
  * application goes to the end of the column. A hired or rejected destination
  * fails with `decisionRequired`.
  */
@@ -251,14 +277,11 @@ export async function moveApplicationInPipeline(
       workspaceId: input.workspaceId,
       applicationIds: [input.applicationId],
       surface: input.surface,
+      placement: input.placement,
       transition: {
         kind: "move",
         toStageId: input.toStageId,
         fromStageId: input.fromStageId,
-        orderedApplicationIds:
-          input.orderedApplicationIds.length > 0
-            ? input.orderedApplicationIds
-            : undefined,
         ...(input.notifyCandidate !== undefined
           ? { notifyCandidate: input.notifyCandidate }
           : {}),
@@ -272,10 +295,7 @@ export async function moveApplicationInPipeline(
 export async function moveApplicationStage(
   input: MoveApplicationStageInput,
 ): Promise<PipelineActionResult> {
-  return moveApplicationInPipeline({
-    ...input,
-    orderedApplicationIds: [],
-  });
+  return moveApplicationInPipeline(input);
 }
 
 /** Move up to MAX_BULK_APPLICATIONS applications of one job to a non-terminal stage, atomically. */

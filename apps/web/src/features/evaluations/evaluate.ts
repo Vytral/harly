@@ -32,6 +32,7 @@ import {
 } from "@/lib/ai/surfaces/score-candidate";
 import { checkContent, type InputWarning } from "@/lib/evaluation/content-checks";
 import type { EvaluationMode } from "@/lib/evaluation/mode";
+import { coverageOfCriteria, type CoverageBasis } from "@/lib/evaluation/score-facts";
 import type { Recommendation, Verdict } from "@/lib/evaluation/projection";
 import {
   evaluateCandidateWithRulesAsync,
@@ -84,6 +85,9 @@ export type EvaluationOutcome = {
   score: number | null;
   recommendation: Recommendation;
   requiresHumanReview: boolean;
+  /** Stated next to the score wherever it travels. */
+  evidenceCoverage: number | null;
+  evidenceCoverageBasis: CoverageBasis | null;
   /** Published version used; null when the job has none. */
   rubric: { id: string; version: number } | null;
   /** Per criterion, only with a version. */
@@ -259,6 +263,13 @@ export async function evaluateApplication(
     score: result.score,
     recommendation: result.recommendation,
     requiresHumanReview,
+    ...coverageOfCriteria(
+      source,
+      judged
+        ? judged.projection.coverage
+        : sourceScopedEvaluationFields(source, rules, legacy!.result).evidenceCoverage,
+      result.criteria,
+    ),
     rubric: rubric ? { id: rubric.id, version: rubric.version } : null,
     verdicts: judged?.verdicts ?? null,
     summary: result.summary,
@@ -333,6 +344,8 @@ export async function evaluateApplication(
         evaluation: {
           id: persisted.id,
           score: result.score,
+          evidenceCoverage: outcome.evidenceCoverage,
+          evidenceCoverageBasis: outcome.evidenceCoverageBasis,
           recommendation: result.recommendation,
           source,
           ...(outcome.rubric ? { rubric: outcome.rubric, requiresHumanReview } : {}),

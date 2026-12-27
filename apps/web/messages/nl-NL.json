@@ -4780,13 +4780,6 @@
           "no": "Nee",
           "needsInformation": "Informatie ontbreekt"
         },
-        "criterionStatuses": {
-          "met": "Voldaan",
-          "partiallyMet": "Deels voldaan",
-          "notMet": "Niet voldaan",
-          "noEvidence": "Geen bewijs",
-          "notApplicable": "Niet van toepassing"
-        },
         "scoredWithRules": "Gescoord met de ingebouwde regels van Harly, omdat de AI-provider geen bruikbaar antwoord gaf.",
         "aiEvaluationReady": "AI-beoordeling klaar",
         "automaticEvaluationReady": "Automatische beoordeling klaar",
@@ -4808,8 +4801,7 @@
         "updated": "Bijgewerkt <time></time>",
         "criteriaWithEvidence": "{backed} van {total} criteria onderbouwd met bewijs",
         "evaluationUpToDate": "Al up-to-date: het profiel en de vacature zijn sinds de laatste beoordeling niet gewijzigd.",
-        "disqualifier": "Uitsluitingscriterium",
-        "notEnoughToScore": "Niet genoeg informatie om te scoren"
+        "disqualifier": "Uitsluitingscriterium"
       },
       "BulkEmailDrawer": {
         "title": "{count, plural, one {E-mail naar # kandidaat} other {E-mail naar # kandidaten}}",
@@ -8106,7 +8098,7 @@
         "fitPossible": "Mogelijke match",
         "fitWeak": "Zwakke match",
         "scored": "Beoordeeld",
-        "fitTooltip": "{engine} geeft dit een match van {score}/100. Dat is een suggestie, geen beslissing.",
+        "fitTooltip": "{engine} heeft deze matchscore berekend. Dat is een suggestie, geen beslissing.",
         "stuckDays": "Over de termijn: {days} d",
         "days": "{days} d",
         "openProfile": "Profiel van {name} openen",
@@ -8138,11 +8130,6 @@
         "hideSuggestedOrder": "Voorgestelde volgorde verbergen",
         "showSuggestedOrder": "Voorgestelde volgorde tonen",
         "notEvaluated": "Niet beoordeeld",
-        "scoreSourceRules": "Harly-algoritme {version}",
-        "automaticEvaluation": "Automatische beoordeling",
-        "scoreTitle": "{source}. {basis}",
-        "basedOnResume": "Gebaseerd op cv en profiel",
-        "profileOnly": "Alleen profiel. Geen leesbaar cv",
         "basisNote": "Gebaseerd op het cv van elke kandidaat en de antwoorden op deze vacature. Harly kan zich vergissen. Jij beslist.",
         "dismiss": "Verbergen tot meer kandidaten een beoordeling nodig hebben",
         "recommendationNeedsInformation": "Informatie ontbreekt"
@@ -8175,8 +8162,6 @@
       "PipelineList": {
         "filterByStage": "Filteren op fase",
         "all": "Alles",
-        "searchPlaceholder": "Kandidaten zoeken…",
-        "searchLabel": "Kandidaten zoeken",
         "selectedCount": "{count, plural, one {# geselecteerd} other {# geselecteerd}}",
         "moveToStage": "Naar fase verplaatsen",
         "moveTo": "Verplaats naar",
@@ -8223,14 +8208,6 @@
         "dragCancelled": "Verplaatsen van {name} is geannuleerd.",
         "candidateFallback": "Kandidaat",
         "stageFallback": "fase",
-        "searchPlaceholder": "Kandidaten zoeken…",
-        "searchLabel": "Kandidaten zoeken",
-        "allStatuses": "Alle statussen",
-        "statusActive": "Actief",
-        "statusHired": "Aangenomen",
-        "statusRejected": "Afgewezen",
-        "statusWithdrawn": "Teruggetrokken",
-        "filterByStatus": "Filteren op status",
         "hideEmpty": "Lege verbergen",
         "selectedCount": "{count, plural, one {# geselecteerd} other {# geselecteerd}}",
         "moveToStage": "Naar fase verplaatsen",
@@ -8336,6 +8313,19 @@
         "confirm": "Verplaatsen",
         "confirmAndEmail": "Verplaatsen en mailen",
         "moving": "Bezig met verplaatsen…"
+      },
+      "paging": {
+        "searchLabel": "Kandidaten zoeken",
+        "searchPlaceholder": "Kandidaten zoeken…",
+        "showMore": "Nog {count} tonen",
+        "shownOf": "{shown} van {count} getoond",
+        "loading": "Kandidaten laden…",
+        "couldNotLoad": "Meer kandidaten laden is mislukt. Probeer het opnieuw.",
+        "selectAllMatching": "Alle {count} resultaten selecteren",
+        "selectLimit": "{count} resultaten. Je kunt er maximaal {max} tegelijk selecteren.",
+        "selectedShown": "De {shown} getoonde zijn geselecteerd. Je kunt er maximaal {max} tegelijk selecteren.",
+        "filteredDragHint": "Gefilterde weergave: een kaart die je op een andere neerzet, komt ernaast te staan. Verborgen kandidaten houden hun volgorde. Een kaart die je onderaan neerzet, komt aan het einde van de kolom, of na de laatste getoonde als er nog meer te laden zijn.",
+        "partialDragHint": "Kolommen zijn deels geladen: een kaart die je onderaan neerzet, komt direct na de laatste getoonde kaart."
       }
     },
     "pool": {
@@ -9493,6 +9483,31 @@
         "activeRequested": "{message} Aangevraagd {when}.",
         "activeDowntime": "{message} Aangevraagd {when}. Harly is een paar minuten niet beschikbaar. Deze pagina maakt zelf weer verbinding.",
         "cancelRequest": "Verzoek annuleren"
+      },
+      "downgradeCard": {
+        "title": "Terug naar 0.6",
+        "description": "Maak de gegevens klaar voordat je een 0.6-versie installeert. Alleen de inloggegevens voor import worden gewist; na opnieuw bijwerken wordt alles hersteld.",
+        "prepared": "Klaargemaakt voor 0.6. Geplande taken zijn gepauzeerd. Installeer nu de oudere versie of maak de voorbereiding ongedaan om op deze versie te blijven.",
+        "check": "Bekijk wat er verandert",
+        "prepare": "Klaarmaken voor 0.6",
+        "confirm": "Bevestigen: taken pauzeren en klaarmaken",
+        "restore": "Voorbereiding ongedaan maken",
+        "change": "{rule}: {count}",
+        "rules": {
+          "automations_paused": "Gepauzeerde automatiseringen",
+          "runs_parked": "Wachtende automatiseringsruns",
+          "stage_emails_off": "Uitgeschakelde fase-e-mails",
+          "emails_held": "Vastgehouden e-mails",
+          "events_held": "Vastgehouden gebeurtenissen",
+          "evaluations_held": "Vastgehouden beoordelingen zonder score",
+          "evaluation_jobs_held": "Vastgehouden herbeoordelingen",
+          "syncs_held": "Vastgehouden agendasynchronisaties",
+          "webhooks_off": "Uitgeschakelde webhooks",
+          "retention_paused": "Gepauzeerde bewaartermijnen",
+          "import_credentials_erased": "Gewiste inloggegevens voor import",
+          "erased_application_drafts": "Verwijderde concepten van gewiste personen",
+          "erased_job_alert_subscriptions": "Verwijderde vacaturemeldingen van gewiste personen"
+        }
       }
     },
     "workspaces": {
@@ -11120,7 +11135,6 @@
         "noAnswers": "Geen antwoorden of motivatiebrief.",
         "coverLetter": "Motivatiebrief",
         "evaluation": "Automatische beoordeling",
-        "evaluationScore": "Score {score}/100",
         "evaluationNote": "Gemaakt op basis van de sollicitatie. Ze beslist niets.",
         "scorecard": "Mijn scorekaart"
       },
@@ -11269,6 +11283,98 @@
           "keyword_stuffing": "Eén woord dat heel vaak wordt herhaald"
         }
       }
+    },
+    "evaluationView": {
+      "score": "Score {score} van 100",
+      "noScore": "Geen score",
+      "coveragePublished": "Bewijs voor {percent} % van het criteriumgewicht",
+      "coverageJob": "Bewijs voor {percent} % van het gewicht van de criteria uit de vacature",
+      "coverageQuotes": "Geciteerd bewijs voor {percent} % van de criteria",
+      "coverageNone": "Bewijsdekking niet vastgelegd",
+      "compactScore": "Score {score}",
+      "compactCoverage": "Bewijs {percent} %",
+      "compactQuotes": "Citaten {percent} %",
+      "compactReviewed": "Beoordeeld {score}",
+      "reviewedScore": "Score na beoordeling {score} van 100",
+      "reviewedNoScore": "Geen score na beoordeling",
+      "reviewedBy": "Beoordeeld door {name} op {date}",
+      "formerMember": "een voormalig lid",
+      "whyNoScore": "Voor een score is bewijs nodig voor minstens 50 % van het criteriumgewicht.",
+      "missingFor": "Zonder bewijs: {list}",
+      "hidden": "Score en oordelen zijn verborgen tot je je feedback hebt ingediend.",
+      "hiddenShort": "Verborgen tot je feedback",
+      "notPublished": "Deze evaluatie gebruikte geen gepubliceerde criteria, dus er zijn geen oordelen om te beoordelen.",
+      "verdicts": {
+        "met": "Voldaan",
+        "partial": "Deels voldaan",
+        "notMet": "Niet voldaan",
+        "insufficient": "Onvoldoende bewijs",
+        "notApplicable": "Niet van toepassing"
+      },
+      "mustHave": "Vereiste",
+      "disqualifier": "Uitsluitingscriterium",
+      "disqualifierFound": "De uitsluitende voorwaarde is van toepassing.",
+      "private": "Privé",
+      "sources": {
+        "resume": "Uit het cv",
+        "application_answer": "Uit een antwoord in de sollicitatie",
+        "profile": "Uit het profiel",
+        "unknown": "Bron niet vastgelegd"
+      },
+      "quoteNotFound": "Dit citaat is niet in het materiaal gevonden.",
+      "context": "Omliggende tekst tonen",
+      "missing": "Ontbreekt: {reason}",
+      "confidence": {
+        "high": "Zekerheid: hoog",
+        "medium": "Zekerheid: gemiddeld",
+        "low": "Zekerheid: laag",
+        "unknown": "Zekerheid: niet vermeld"
+      },
+      "changedBy": "Gewijzigd door {name} op {date}, eerder: {from}",
+      "confirmedBy": "Bevestigd door {name} op {date}",
+      "machineVerdict": "Automatisch oordeel: {verdict}",
+      "stale": {
+        "criterionChanged": "Gegeven op versie {version}; het criterium is sindsdien gewijzigd. Controleer opnieuw.",
+        "otherVersion": "Gegeven op criteriaversie {version}.",
+        "reevaluated": "De evaluatie is na deze beoordeling opnieuw uitgevoerd. Controleer opnieuw."
+      },
+      "earlierReviews": "{count, plural, one {# eerdere beoordeling} other {# eerdere beoordelingen}}",
+      "confirm": "Bevestigen",
+      "changeVerdict": "Oordeel wijzigen",
+      "newVerdict": "Nieuw oordeel",
+      "note": "Notitie (verplicht)",
+      "save": "Opslaan",
+      "cancel": "Annuleren",
+      "confirmed": "Oordeel bevestigd",
+      "changed": "Oordeel gewijzigd",
+      "errors": {
+        "noteRequired": "Licht de wijziging toe in een notitie.",
+        "noChange": "Kies een ander oordeel.",
+        "conflict": "Iemand anders heeft dit beoordeeld, of er is opnieuw geëvalueerd. De nieuwste versie staat er; controleer en probeer opnieuw.",
+        "unavailable": "Dit oordeel kan niet meer worden beoordeeld.",
+        "failed": "Opslaan is niet gelukt. Je notitie staat er nog; probeer opnieuw."
+      },
+      "groups": {
+        "required": "Vereisten",
+        "other": "Overige criteria",
+        "disqualifier": "Uitsluitingscriteria"
+      },
+      "keyboardHint": "Op een criterium: J en K verplaatsen, C bevestigt, E wijzigt het oordeel.",
+      "criteriaVersion": "Criteriaversie {version}",
+      "olderCriteria": "Gescoord vóór criteriaversie {version}",
+      "needsReview": "Controle nodig",
+      "resumeWarning": "Controleer dit cv",
+      "history": "{count, plural, one {Evaluatiegeschiedenis (# run)} other {Evaluatiegeschiedenis (# runs)}}",
+      "currentRun": "huidig",
+      "noCriteriaVersion": "Geen gepubliceerde criteria",
+      "engine": "engine {engine}",
+      "support": {
+        "supported": "Het citaat ondersteunt het oordeel.",
+        "contradicted": "Het citaat zegt het tegendeel.",
+        "unsupported": "Het citaat ondersteunt het oordeel niet.",
+        "unverifiable": "Het citaat kon niet worden gecontroleerd."
+      },
+      "criteriaWithheld": "Deze criteria zijn privé. Je ziet de score, maar niet elk oordeel."
     }
   },
   "labels": {
@@ -12238,7 +12344,8 @@
         "criteriaPublished": "Beoordelingscriteria gepubliceerd",
         "applicationOwnerChanged": "Eigenaar van sollicitatie gewijzigd",
         "candidateTagAdded": "Label aan kandidaat toegevoegd",
-        "candidateTagRemoved": "Label van kandidaat verwijderd"
+        "candidateTagRemoved": "Label van kandidaat verwijderd",
+        "evaluationReviewed": "Evaluatie beoordeeld"
       }
     },
     "esign": {
@@ -15068,6 +15175,10 @@
           "sameHours": "Het venster heeft een starttijd nodig die anders is dan de eindtijd.",
           "timezone": "Onbekende tijdzone."
         }
+      },
+      "downgrade": {
+        "onlyOwners": "Alleen eigenaren van de werkruimte kunnen dit doen.",
+        "failed": "De actie is mislukt. Er is niets gewijzigd."
       }
     },
     "people": {

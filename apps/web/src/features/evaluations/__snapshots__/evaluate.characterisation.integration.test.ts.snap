@@ -7,6 +7,8 @@ exports[`evaluations of jobs without published criteria > auto entry, AI 1`] = `
       "byActor": false,
       "metadata": {
         "auto": true,
+        "evidenceCoverage": 50,
+        "evidenceCoverageBasis": "criteria_with_quotes",
         "inputHash": "69a283f28460819db0861f6f146248ad343c92372baeda32c1503dc995abde46",
         "jobTitle": "Backend Engineer",
         "recommendation": "maybe",
@@ -89,6 +91,8 @@ exports[`evaluations of jobs without published criteria > auto entry, rules 1`] 
       "byActor": false,
       "metadata": {
         "auto": true,
+        "evidenceCoverage": 67,
+        "evidenceCoverageBasis": "job_criteria_weight",
         "inputHash": "69a283f28460819db0861f6f146248ad343c92372baeda32c1503dc995abde46",
         "jobTitle": "Backend Engineer",
         "recommendation": "maybe",
@@ -220,6 +224,8 @@ exports[`evaluations of jobs without published criteria > falls back to the rule
     {
       "byActor": true,
       "metadata": {
+        "evidenceCoverage": 67,
+        "evidenceCoverageBasis": "job_criteria_weight",
         "inputHash": "69a283f28460819db0861f6f146248ad343c92372baeda32c1503dc995abde46",
         "jobTitle": "Backend Engineer",
         "recommendation": "maybe",
@@ -351,6 +357,8 @@ exports[`evaluations of jobs without published criteria > manual entry, AI: same
     {
       "byActor": true,
       "metadata": {
+        "evidenceCoverage": 50,
+        "evidenceCoverageBasis": "criteria_with_quotes",
         "inputHash": "69a283f28460819db0861f6f146248ad343c92372baeda32c1503dc995abde46",
         "jobTitle": "Backend Engineer",
         "recommendation": "maybe",
@@ -450,6 +458,8 @@ exports[`evaluations of jobs without published criteria > manual entry, rules: s
     {
       "byActor": true,
       "metadata": {
+        "evidenceCoverage": 67,
+        "evidenceCoverageBasis": "job_criteria_weight",
         "inputHash": "69a283f28460819db0861f6f146248ad343c92372baeda32c1503dc995abde46",
         "jobTitle": "Backend Engineer",
         "recommendation": "maybe",
@@ -643,6 +653,8 @@ exports[`evaluations of jobs without published criteria > workflow entry, AI 2`]
     {
       "byActor": true,
       "metadata": {
+        "evidenceCoverage": 50,
+        "evidenceCoverageBasis": "criteria_with_quotes",
         "inputHash": "69a283f28460819db0861f6f146248ad343c92372baeda32c1503dc995abde46",
         "jobTitle": "Backend Engineer",
         "recommendation": "maybe",
@@ -660,6 +672,8 @@ exports[`evaluations of jobs without published criteria > workflow entry, AI 2`]
   "events": [
     {
       "evaluation": {
+        "evidenceCoverage": 50,
+        "evidenceCoverageBasis": "criteria_with_quotes",
         "id": true,
         "recommendation": "maybe",
         "score": 79,
@@ -748,6 +762,8 @@ exports[`evaluations of jobs without published criteria > workflow entry, rules 
     {
       "byActor": true,
       "metadata": {
+        "evidenceCoverage": 67,
+        "evidenceCoverageBasis": "job_criteria_weight",
         "inputHash": "69a283f28460819db0861f6f146248ad343c92372baeda32c1503dc995abde46",
         "jobTitle": "Backend Engineer",
         "recommendation": "maybe",
@@ -765,6 +781,8 @@ exports[`evaluations of jobs without published criteria > workflow entry, rules 
   "events": [
     {
       "evaluation": {
+        "evidenceCoverage": 67,
+        "evidenceCoverageBasis": "job_criteria_weight",
         "id": true,
         "recommendation": "maybe",
         "score": 47,
