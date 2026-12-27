@@ -146,7 +146,7 @@ export function validateConditionFields(
       } else if (problem === "operator") {
         issue(
           "conditionOperatorUnsupported",
-          `${field} is a list. Use includes, match_any, is_set or is_empty.`,
+          `${field} cannot be compared with ${leaf.op}. Choose another operator.`,
           { field },
         );
       }

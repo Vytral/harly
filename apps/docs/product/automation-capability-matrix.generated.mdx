@@ -78,35 +78,42 @@ not present here, Harly AI must not claim it can build or run that capability.
 
 ## Condition fields
 
-| Field |
-| --- |
-| `ai.recommendation` |
-| `ai.score` |
-| `ai.summary` |
-| `application.currentStageId` |
-| `application.jobId` |
-| `application.source` |
-| `application.stageKind` |
-| `application.status` |
-| `candidate.email` |
-| `candidate.firstName` |
-| `candidate.headline` |
-| `candidate.lastName` |
-| `candidate.location` |
-| `candidate.tagLabels` |
-| `job.department` |
-| `job.employmentType` |
-| `job.experienceLevel` |
-| `job.location` |
-| `job.title` |
-| `job.workplaceType` |
-| `trigger.applicationId` |
-| `trigger.candidateId` |
-| `trigger.interview.id` |
-| `trigger.jobId` |
-| `trigger.toStageId` |
-| `trigger.toStageKind` |
-| `trigger.toStageName` |
+| Field | Type | Operators | Value picker | Supplied by | Example |
+| --- | --- | --- | --- | --- | --- |
+| `ai.evidenceCoverage` | number | gte, gt, lte, lt, eq, ne, is_set, is_empty | — | triggers with an application | `lt 50` |
+| `ai.recommendation` | choice | eq, ne, in, not_in, is_set, is_empty | recommendations | triggers with an application | `eq "yes"` |
+| `ai.score` | number | gte, gt, lte, lt, eq, ne, is_set, is_empty | — | triggers with an application | `gte 75` |
+| `ai.scoreStatus` | choice | eq, ne, in, not_in, is_set, is_empty | scoreStatuses | triggers with an application | `eq "insufficient_evidence"` |
+| `ai.summary` | text | eq, ne, contains, starts_with, ends_with, in, not_in, is_set, is_empty | — | triggers with an application | `contains "TypeScript"` |
+| `application.appliedAt` | date | within_last, before_now_by, is_set, is_empty | — | triggers with an application | `before_now_by "7d"` |
+| `application.currentStageId` | id | eq, ne, in, not_in, is_set, is_empty | stages | triggers with an application | `eq "<stage id>"` |
+| `application.daysInStage` | number | gte, gt, lte, lt, eq, ne, is_set, is_empty | — | triggers with an application | `gte 5` |
+| `application.hasUpcomingInterview` | flag | eq | yesNo | triggers with an application | `eq false` |
+| `application.jobId` | id | eq, ne, in, not_in, is_set, is_empty | jobs | triggers with an application | `eq "<job id>"` |
+| `application.ownerId` | id | eq, ne, in, not_in, is_set, is_empty | members | triggers with an application | `is_empty null` |
+| `application.source` | text | eq, ne, contains, starts_with, ends_with, in, not_in, is_set, is_empty | sources | triggers with an application | `eq "public_form"` |
+| `application.stageKind` | choice | eq, ne, in, not_in, is_set, is_empty | stageKinds | triggers with an application | `eq "interview"` |
+| `application.status` | choice | eq, ne, in, not_in, is_set, is_empty | applicationStatuses | triggers with an application | `eq "active"` |
+| `candidate.email` | text | eq, ne, contains, starts_with, ends_with, in, not_in, is_set, is_empty | — | triggers with a candidate or an application | `contains "@example.com"` |
+| `candidate.firstName` | text | eq, ne, contains, starts_with, ends_with, in, not_in, is_set, is_empty | — | triggers with a candidate or an application | `contains "Ada"` |
+| `candidate.headline` | text | eq, ne, contains, starts_with, ends_with, in, not_in, is_set, is_empty | — | triggers with a candidate or an application | `contains "Engineer"` |
+| `candidate.lastName` | text | eq, ne, contains, starts_with, ends_with, in, not_in, is_set, is_empty | — | triggers with a candidate or an application | `contains "Example"` |
+| `candidate.location` | text | eq, ne, contains, starts_with, ends_with, in, not_in, is_set, is_empty | — | triggers with a candidate or an application | `contains "Berlin"` |
+| `candidate.preferredEmailLocale` | choice | eq, ne, in, not_in, is_set, is_empty | locales | triggers with a candidate or an application | `eq "es"` |
+| `candidate.tagLabels` | labels | includes, match_any, is_set, is_empty | tags | triggers with a candidate or an application | `includes "vip"` |
+| `job.department` | text | eq, ne, contains, starts_with, ends_with, in, not_in, is_set, is_empty | — | triggers with a job or an application | `contains "Product"` |
+| `job.employmentType` | choice | eq, ne, in, not_in, is_set, is_empty | employmentTypes | triggers with a job or an application | `eq "full_time"` |
+| `job.experienceLevel` | text | eq, ne, contains, starts_with, ends_with, in, not_in, is_set, is_empty | experienceLevels | triggers with a job or an application | `contains "junior"` |
+| `job.location` | text | eq, ne, contains, starts_with, ends_with, in, not_in, is_set, is_empty | — | triggers with a job or an application | `contains "Berlin"` |
+| `job.title` | text | eq, ne, contains, starts_with, ends_with, in, not_in, is_set, is_empty | — | triggers with a job or an application | `contains "Engineer"` |
+| `job.workplaceType` | choice | eq, ne, in, not_in, is_set, is_empty | workplaceTypes | triggers with a job or an application | `eq "remote"` |
+| `trigger.applicationId` | id | eq, ne, in, not_in, is_set, is_empty | — | `task.created`, `task.updated` | `is_set null` |
+| `trigger.candidateId` | id | eq, ne, in, not_in, is_set, is_empty | — | `application.owner_changed`, `candidate.referred`, `task.created`, `task.updated` | `is_set null` |
+| `trigger.interview.id` | id | binding only | — | — | `is_set null` |
+| `trigger.jobId` | id | eq, ne, in, not_in, is_set, is_empty | jobs | `application.owner_changed`, `candidate.referred`, `task.created`, `task.updated` | `eq "<job id>"` |
+| `trigger.toStageId` | id | eq, ne, in, not_in, is_set, is_empty | stages | `application.stage_changed` | `eq "<stage id>"` |
+| `trigger.toStageKind` | choice | eq, ne, in, not_in, is_set, is_empty | stageKinds | `application.stage_changed` | `eq "interview"` |
+| `trigger.toStageName` | text | eq, ne, contains, starts_with, ends_with, in, not_in, is_set, is_empty | — | `application.stage_changed` | `eq "Phone screen"` |
 
 ## Contract checks
 

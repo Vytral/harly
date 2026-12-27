@@ -338,6 +338,8 @@ function InspectorForm({
           <ConditionPanel
             value={node.tree ?? []}
             onChange={(tree) => onChangeNode({ ...node, tree })}
+            trigger={state.graph.nodes.find((entry) => entry.type === "trigger")?.event}
+            members={builderData.members}
             stages={builderData.stages}
             sources={builderData.sources}
             experienceLevels={builderData.experienceLevels}

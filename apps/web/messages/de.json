@@ -4124,28 +4124,11 @@
         "conditionField": "Bedingungsfeld",
         "conditionOperator": "Bedingungsoperator",
         "removeCondition": "Bedingung entfernen",
-        "presets": {
-          "source": "Kandidatenquelle",
-          "job": "Beworbene Stelle",
-          "stage": "Aktuelle Phase",
-          "tag": "Kandidaten-Tag",
-          "aiScore": "KI-Match-Score",
-          "location": "Standort",
-          "custom": "Benutzerdefiniertes Feld…"
-        },
         "customFieldLabel": "Feld:",
         "customFieldSource": "Quelle des benutzerdefinierten Feldes",
         "propertyPlaceholder": "Eigenschaft (z. B. Titel)",
-        "noValueRequired": "Kein Wert erforderlich",
-        "selectJob": "Stelle auswählen…",
-        "jobValue": "Wert für Stellenbedingung",
         "selectStage": "Phase auswählen…",
         "stageValue": "Wert für Phasenbedingung",
-        "tagPlaceholder": "Tag-Name (z. B. vip)",
-        "candidateTag": "Kandidaten-Tag",
-        "sourcePlaceholder": "Quelle (z. B. LinkedIn, Empfehlung)",
-        "candidateSource": "Kandidatenquelle",
-        "scorePlaceholder": "Score (0–100)",
         "listPlaceholder": "eins, zwei, drei",
         "valuePlaceholder": "Wert",
         "stageKinds": {
@@ -4169,6 +4152,47 @@
           "remove": "Kein Feld enthält diese Information. Entferne die Bedingung oder wähle ein anderes Feld.",
           "banner": "Einige Bedingungen verwenden Felder, die es nicht gibt: {fields}.",
           "review": "Prüfen"
+        },
+        "customField": "Eigenes Feld…",
+        "notWithTrigger": "Mit diesem Auslöser nicht verfügbar",
+        "selectValue": "Wert wählen…",
+        "yes": "Ja",
+        "no": "Nein",
+        "days": "Tage",
+        "hours": "Stunden",
+        "durationAmount": "Zeitdauer",
+        "durationUnit": "Zeiteinheit",
+        "statuses": {
+          "active": "Aktiv",
+          "hired": "Eingestellt",
+          "rejected": "Abgelehnt",
+          "withdrawn": "Zurückgezogen"
+        },
+        "recommendations": {
+          "strong_yes": "Klares Ja",
+          "yes": "Ja",
+          "maybe": "Vielleicht",
+          "no": "Nein",
+          "needs_information": "Informationen fehlen"
+        },
+        "scoreStatuses": {
+          "scored": "Hat einen Score",
+          "insufficient_evidence": "Kein Score: nicht genug Belege",
+          "not_evaluated": "Nicht bewertet"
+        },
+        "unsupplied": {
+          "record": "Diese Bedingung kann nicht zutreffen: „{trigger}“ hat {record, select, application {keine Bewerbung} candidate {keine Person} job {keine Stelle} interview {kein Gespräch} other {keinen Datensatz}}.",
+          "payload": "Diese Bedingung kann nicht zutreffen: „{trigger}“ sendet „{field}“ nicht.",
+          "never": "Sie trifft nie zu.",
+          "always": "Der Wert ist immer leer, daher trifft sie immer zu.",
+          "choose": "Wähle ein anderes Feld oder einen anderen Auslöser.",
+          "banner": "{count, plural, one {# Bedingung kann mit diesem Auslöser nicht zutreffen.} other {# Bedingungen können mit diesem Auslöser nicht zutreffen.}}"
+        },
+        "missing": {
+          "plain": "Ohne Wert trifft sie nicht zu und der Lauf nimmt den „Nein“-Pfad.",
+          "excluded": "Innerhalb von „Ausschließen“ trifft sie ohne Wert zu.",
+          "score": "Kein Score ist nicht null: Unbewertete oder Personen ohne genug Belege treffen nicht zu. Nutze dafür „Status des Scores“.",
+          "scoreEmpty": "Hier gelten „nicht bewertet“ und „nicht genug Belege“ gleich. „Status des Scores“ unterscheidet sie."
         }
       },
       "documentItemsEditor": {
@@ -11721,7 +11745,9 @@
           "isSet": "ist gesetzt",
           "isEmpty": "ist leer",
           "matchAny": "entspricht einem von",
-          "regex": "entspricht Regex"
+          "regex": "entspricht Regex",
+          "beforeNowBy": "liegt länger zurück als",
+          "withinLast": "liegt innerhalb der letzten"
         },
         "fieldKinds": {
           "candidate": {
@@ -12095,6 +12121,41 @@
             "label": "KI: entscheiden",
             "blurb": "Nicht verfügbar. Einstellungsentscheidungen erfordern eine ausdrückliche menschliche Entscheidung."
           }
+        },
+        "fields": {
+          "candidateFirstName": "Vorname",
+          "candidateLastName": "Nachname",
+          "candidateEmail": "E-Mail",
+          "candidateLocation": "Standort der Person",
+          "candidateHeadline": "Kurzprofil",
+          "candidateTagLabels": "Tags der Person",
+          "candidatePreferredEmailLocale": "Bevorzugte E-Mail-Sprache",
+          "applicationStatus": "Status der Bewerbung",
+          "applicationStageKind": "Aktuelle Phase",
+          "applicationCurrentStageId": "Aktuelle Phase (einer Stelle)",
+          "applicationJobId": "Beworbene Stelle",
+          "applicationSource": "Herkunft der Bewerbung",
+          "applicationOwnerId": "Verantwortliche Person",
+          "applicationAppliedAt": "Beworben am",
+          "applicationDaysInStage": "Tage in der aktuellen Phase",
+          "applicationHasUpcomingInterview": "Hat ein bevorstehendes Gespräch",
+          "jobTitle": "Stellentitel",
+          "jobDepartment": "Abteilung",
+          "jobLocation": "Standort der Stelle",
+          "jobEmploymentType": "Anstellungsart",
+          "jobWorkplaceType": "Arbeitsmodell",
+          "jobExperienceLevel": "Erfahrungsstufe",
+          "aiScore": "KI-Match-Score",
+          "aiRecommendation": "KI-Empfehlung",
+          "aiSummary": "KI-Zusammenfassung",
+          "aiScoreStatus": "Status des Scores",
+          "aiEvidenceCoverage": "Belegabdeckung (%)",
+          "triggerJobId": "Stelle aus dem Ereignis",
+          "triggerCandidateId": "Personen-ID aus dem Ereignis",
+          "triggerApplicationId": "Bewerbungs-ID aus dem Ereignis",
+          "triggerToStageId": "Zielphase",
+          "triggerToStageKind": "Art der Zielphase",
+          "triggerToStageName": "Name der Zielphase"
         }
       },
       "preview": {
@@ -12144,7 +12205,8 @@
         "delayStep": "eine Wartezeit",
         "approvalStep": "eine Freigabe",
         "eventWaitStep": "das Warten auf ein Ereignis",
-        "noConfiguredSteps": "keine konfigurierten Schritte"
+        "noConfiguredSteps": "keine konfigurierten Schritte",
+        "chosen": "das Ausgewählte"
       },
       "nodes": {
         "kind": {
@@ -12388,7 +12450,7 @@
         "conditionFieldReplaced": "Das Bedingungsfeld {field} gibt es nicht. Verwende {replacement}.",
         "conditionFieldUnknown": "Das Bedingungsfeld {field} gibt es nicht. Entferne die Bedingung.",
         "conditionValueMissing": "Wähle einen Wert für die Bedingung zu {field}.",
-        "conditionOperatorUnsupported": "{field} ist eine Liste. Verwende einen Operator wie „enthält“ oder „ist gesetzt“."
+        "conditionOperatorUnsupported": "{field} kann so nicht verglichen werden. Wähle einen anderen Operator."
       },
       "lifecycle": {
         "stages": {

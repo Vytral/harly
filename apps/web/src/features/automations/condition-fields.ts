@@ -2,6 +2,8 @@
  * Condition field knowledge shared by the builder, the list, publishing and the
  * AI surfaces. Client-safe: no database imports.
  */
+import type { FieldDefinition, TriggerContext } from "./catalog/define";
+import { CATALOG } from "./catalog/generated/client";
 import type { ConditionNode, FieldRef, LeafCondition, Operator } from "./schema";
 
 /**
@@ -28,7 +30,14 @@ export const CONDITION_FIELD_GUIDE = [
   { field: "candidate.location", values: "Text. Also firstName, lastName, email and headline." },
   { field: "job.title", values: "Text. Also department, location, employmentType and workplaceType." },
   { field: "job.experienceLevel", values: "Free text set on the job." },
+  { field: "application.ownerId", values: "A member id. is_empty means nobody owns the application." },
+  { field: "application.appliedAt", values: "within_last or before_now_by with a duration such as 7d or 12h." },
+  { field: "application.daysInStage", values: "Whole days in the current stage, compared as a number." },
+  { field: "application.hasUpcomingInterview", values: "true or false, with eq." },
+  { field: "candidate.preferredEmailLocale", values: "en, es, de, fr, nl-NL or pt-BR." },
   { field: "ai.score", values: "0 to 100, from the latest evaluation; empty when there is not enough information to score. Also recommendation (strong_yes, yes, maybe, no, needs_information) and summary." },
+  { field: "ai.scoreStatus", values: "scored, insufficient_evidence or not_evaluated. Use it for candidates without a score: they match no score comparison." },
+  { field: "ai.evidenceCoverage", values: "0 to 100, the share of the criteria weight with evidence. Not the score." },
   { field: "trigger.toStageKind", values: "Only on application.stage_changed." },
 ] as const;
 
@@ -78,42 +87,119 @@ export function leafSignature(leaf: LeafCondition): string {
   return JSON.stringify([fieldId(leaf.field), leaf.op, leaf.value]);
 }
 
-const PICKED_VALUE_FIELDS = new Set([
+const DEFINITIONS = new Map<string, FieldDefinition>(
+  CATALOG.fields.map((entry) => [`${entry.kind}.${entry.path}`, entry]),
+);
+
+/** The catalogue entry of a field that conditions can read, if it has one. */
+export function fieldDefinition(field: FieldRef): FieldDefinition | undefined {
+  const entry = DEFINITIONS.get(fieldId(field));
+  return entry?.bindOnly ? undefined : entry;
+}
+
+/** Operators that mean something on a field; null when it is not catalogued. */
+export function operatorsForField(field: FieldRef): readonly Operator[] | null {
+  return isDeadField(field) ? null : (fieldDefinition(field)?.operators ?? null);
+}
+
+/** Milliseconds in a duration such as "3d" or "12h"; null when it is not one. */
+export function parseDuration(value: unknown): number | null {
+  const match = typeof value === "string" ? /^([1-9]\d{0,3})([dh])$/.exec(value) : null;
+  if (!match) return null;
+  return Number(match[1]) * (match[2] === "d" ? 24 : 1) * 3_600_000;
+}
+
+/**
+ * Fields whose picked value and operators publishing checks. Older free-form
+ * fields are left as they were.
+ */
+const CHECKED_FIELDS = new Set([
   "application.stageKind",
   "application.currentStageId",
   "application.source",
+  "application.ownerId",
+  "application.appliedAt",
+  "application.daysInStage",
+  "application.hasUpcomingInterview",
   "candidate.tagLabels",
+  "candidate.preferredEmailLocale",
   "job.experienceLevel",
+  "ai.scoreStatus",
+  "ai.evidenceCoverage",
 ]);
 
-const TAG_OPERATORS: Operator[] = ["includes", "match_any", "is_set", "is_empty"];
-const STAGE_OPERATORS: Operator[] = ["eq", "ne", "in", "not_in", "is_set", "is_empty"];
+/** Checked fields whose operators publishing does not restrict. */
+const ANY_OPERATOR = new Set(["application.source", "job.experienceLevel"]);
 
-/** Operators that mean something on a field; null when all of them do. */
-export function operatorsForField(field: FieldRef): Operator[] | null {
-  const id = fieldId(field);
-  if (id === "candidate.tagLabels") return TAG_OPERATORS;
-  if (id === "application.stageKind" || id === "application.currentStageId") {
-    return STAGE_OPERATORS;
-  }
-  return null;
-}
+const DATE_OPERATORS = new Set<Operator>(["before_now_by", "within_last"]);
+const NUMERIC_OPERATORS = new Set<Operator>(["gt", "gte", "lt", "lte"]);
 
 /**
  * Why a leaf on a live field still cannot be published: no value chosen (an
  * empty `ne` or `not_in` would match everything), or an operator that does not
- * work on a list of labels.
+ * work on the field.
  */
 export function leafProblem(leaf: LeafCondition): "missingValue" | "operator" | null {
   const id = fieldId(leaf.field);
-  if (!PICKED_VALUE_FIELDS.has(id)) return null;
+  const definition = fieldDefinition(leaf.field);
   if (leaf.op === "is_set" || leaf.op === "is_empty") return null;
-  if (id === "candidate.tagLabels" && !TAG_OPERATORS.includes(leaf.op)) return "operator";
+  if (DATE_OPERATORS.has(leaf.op)) {
+    if (definition?.type !== "date") return "operator";
+    return parseDuration(leaf.value) === null ? "missingValue" : null;
+  }
+  if (NUMERIC_OPERATORS.has(leaf.op) && definition?.type === "number") {
+    return typeof leaf.value === "number" ? null : "missingValue";
+  }
+  if (!CHECKED_FIELDS.has(id)) return null;
+  if (!ANY_OPERATOR.has(id) && !definition?.operators.includes(leaf.op)) return "operator";
+  if (definition?.type === "flag") {
+    return typeof leaf.value === "boolean" ? null : "missingValue";
+  }
   const empty =
     leaf.value === null ||
     leaf.value === "" ||
     (Array.isArray(leaf.value) && leaf.value.length === 0);
   return empty ? "missingValue" : null;
+}
+
+/** Whether a run of this trigger can ever have the record. */
+function canSupply(trigger: string, record: TriggerContext): boolean {
+  const entry = CATALOG.triggers.find((item) => item.id === trigger);
+  if (!entry) return true;
+  const records = [...entry.provides, ...(entry.mayProvide ?? [])];
+  // An application brings its candidate and its job with it.
+  return records.includes(record) || (record !== "interview" && records.includes("application"));
+}
+
+/**
+ * Why the chosen trigger can never give a field a value: it has no such record,
+ * or its event does not carry the key. Null when it can, and for unknown fields.
+ */
+export function unsuppliedReason(
+  field: FieldRef,
+  trigger: string,
+): TriggerContext | "payload" | null {
+  const definition = fieldDefinition(field);
+  if (!definition || isDeadField(field)) return null;
+  if (definition.triggers) return definition.triggers.includes(trigger) ? null : "payload";
+  if (!definition.requires || canSupply(trigger, definition.requires)) return null;
+  return definition.requires;
+}
+
+/** The same question asked of a field the trigger can answer, if there is one. */
+export function replaceUnsuppliedLeaf(leaf: LeafCondition, trigger: string): LeafCondition | null {
+  const instead = fieldDefinition(leaf.field)?.instead;
+  if (!instead) return null;
+  const field = fieldRef(instead);
+  const target = fieldDefinition(field);
+  if (!target || unsuppliedReason(field, trigger)) return null;
+  // A stage name says nothing about the stage's kind: the person picks it.
+  if (fieldId(leaf.field) === "trigger.toStageName") {
+    return { type: "leaf", field, op: "eq", value: "" };
+  }
+  return target.operators.includes(leaf.op)
+    ? { ...leaf, field }
+    : { type: "leaf", field, op: "eq", value: "" };
 }
 
 export type ReplacementOptions = {

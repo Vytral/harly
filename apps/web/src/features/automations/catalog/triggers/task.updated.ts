@@ -6,6 +6,7 @@ export default defineTrigger({
   id: "task.updated",
   tone: "outcome",
   provides: [],
+  mayProvide: ["application", "candidate", "job"],
   noSelfTrigger: true,
   context: taskContext,
   identity: identityOf("task"),

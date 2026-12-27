@@ -4124,28 +4124,11 @@
         "conditionField": "Veld van voorwaarde",
         "conditionOperator": "Operator van voorwaarde",
         "removeCondition": "Voorwaarde verwijderen",
-        "presets": {
-          "source": "Bron van kandidaat",
-          "job": "Vacature waarop gesolliciteerd is",
-          "stage": "Huidige fase",
-          "tag": "Tag van kandidaat",
-          "aiScore": "AI-matchscore",
-          "location": "Locatie",
-          "custom": "Aangepast veld…"
-        },
         "customFieldLabel": "Veld:",
         "customFieldSource": "Bron van aangepast veld",
         "propertyPlaceholder": "eigenschap (bijv. kop)",
-        "noValueRequired": "Geen waarde nodig",
-        "selectJob": "Kies een vacature…",
-        "jobValue": "Waarde voor vacature-voorwaarde",
         "selectStage": "Kies een fase…",
         "stageValue": "Waarde voor fase-voorwaarde",
-        "tagPlaceholder": "Taglabel (bijv. vip)",
-        "candidateTag": "Tag van kandidaat",
-        "sourcePlaceholder": "Bron (bijv. LinkedIn, verwijzing)",
-        "candidateSource": "Bron van kandidaat",
-        "scorePlaceholder": "Score (0 tot 100)",
         "listPlaceholder": "een, twee, drie",
         "valuePlaceholder": "Waarde",
         "stageKinds": {
@@ -4169,6 +4152,47 @@
           "remove": "Geen enkel veld bevat deze informatie. Verwijder de voorwaarde of kies een ander veld.",
           "banner": "Sommige voorwaarden gebruiken velden die niet bestaan: {fields}.",
           "review": "Bekijken"
+        },
+        "customField": "Aangepast veld…",
+        "notWithTrigger": "Niet beschikbaar bij deze trigger",
+        "selectValue": "Kies een waarde…",
+        "yes": "Ja",
+        "no": "Nee",
+        "days": "dagen",
+        "hours": "uur",
+        "durationAmount": "Hoeveelheid tijd",
+        "durationUnit": "Tijdseenheid",
+        "statuses": {
+          "active": "Actief",
+          "hired": "Aangenomen",
+          "rejected": "Afgewezen",
+          "withdrawn": "Ingetrokken"
+        },
+        "recommendations": {
+          "strong_yes": "Overtuigend ja",
+          "yes": "Ja",
+          "maybe": "Misschien",
+          "no": "Nee",
+          "needs_information": "Meer informatie nodig"
+        },
+        "scoreStatuses": {
+          "scored": "Heeft een score",
+          "insufficient_evidence": "Geen score: te weinig bewijs",
+          "not_evaluated": "Niet beoordeeld"
+        },
+        "unsupplied": {
+          "record": "Deze voorwaarde kan niet kloppen: ‘{trigger}’ heeft geen {record, select, application {sollicitatie} candidate {kandidaat} job {vacature} interview {gesprek} other {record}}.",
+          "payload": "Deze voorwaarde kan niet kloppen: ‘{trigger}’ stuurt ‘{field}’ niet mee.",
+          "never": "Ze klopt nooit.",
+          "always": "De waarde is altijd leeg, dus ze klopt altijd.",
+          "choose": "Kies een ander veld of een andere trigger.",
+          "banner": "{count, plural, one {# voorwaarde kan niet kloppen met deze trigger.} other {# voorwaarden kunnen niet kloppen met deze trigger.}}"
+        },
+        "missing": {
+          "plain": "Zonder waarde klopt dit niet en volgt de uitvoering het ‘Nee’-pad.",
+          "excluded": "Binnen ‘Uitsluiten’ voldoet iemand zonder waarde wél.",
+          "score": "Geen score is geen nul: niet beoordeelde kandidaten of kandidaten met te weinig bewijs voldoen niet. Gebruik ‘Status van de score’ voor hen.",
+          "scoreEmpty": "Dit behandelt ‘niet beoordeeld’ en ‘te weinig bewijs’ gelijk. ‘Status van de score’ maakt het onderscheid."
         }
       },
       "documentItemsEditor": {
@@ -11721,7 +11745,9 @@
           "isSet": "is ingevuld",
           "isEmpty": "is leeg",
           "matchAny": "komt overeen met een van",
-          "regex": "komt overeen met regex"
+          "regex": "komt overeen met regex",
+          "beforeNowBy": "is langer geleden dan",
+          "withinLast": "valt binnen de laatste"
         },
         "fieldKinds": {
           "candidate": {
@@ -12095,6 +12121,41 @@
             "label": "AI: beslissen",
             "blurb": "Niet beschikbaar. Beslissingen over aannames vereisen een uitdrukkelijk besluit van een mens."
           }
+        },
+        "fields": {
+          "candidateFirstName": "Voornaam",
+          "candidateLastName": "Achternaam",
+          "candidateEmail": "E-mail",
+          "candidateLocation": "Locatie van de kandidaat",
+          "candidateHeadline": "Profielkop",
+          "candidateTagLabels": "Tags van de kandidaat",
+          "candidatePreferredEmailLocale": "Voorkeurstaal voor e-mail",
+          "applicationStatus": "Status van de sollicitatie",
+          "applicationStageKind": "Huidige fase",
+          "applicationCurrentStageId": "Huidige fase (van een vacature)",
+          "applicationJobId": "Vacature waarop is gesolliciteerd",
+          "applicationSource": "Bron van de sollicitatie",
+          "applicationOwnerId": "Eigenaar van de sollicitatie",
+          "applicationAppliedAt": "Gesolliciteerd op",
+          "applicationDaysInStage": "Dagen in huidige fase",
+          "applicationHasUpcomingInterview": "Heeft een gepland gesprek",
+          "jobTitle": "Functietitel",
+          "jobDepartment": "Afdeling",
+          "jobLocation": "Locatie van de vacature",
+          "jobEmploymentType": "Dienstverband",
+          "jobWorkplaceType": "Werkplek",
+          "jobExperienceLevel": "Ervaringsniveau",
+          "aiScore": "AI-matchscore",
+          "aiRecommendation": "AI-advies",
+          "aiSummary": "AI-samenvatting",
+          "aiScoreStatus": "Status van de score",
+          "aiEvidenceCoverage": "Bewijsdekking (%)",
+          "triggerJobId": "Vacature uit de gebeurtenis",
+          "triggerCandidateId": "Kandidaat-id uit de gebeurtenis",
+          "triggerApplicationId": "Sollicitatie-id uit de gebeurtenis",
+          "triggerToStageId": "Nieuwe fase",
+          "triggerToStageKind": "Type nieuwe fase",
+          "triggerToStageName": "Naam van de nieuwe fase"
         }
       },
       "preview": {
@@ -12144,7 +12205,8 @@
         "delayStep": "een wachttijd",
         "approvalStep": "een goedkeuring",
         "eventWaitStep": "wachten op een gebeurtenis",
-        "noConfiguredSteps": "geen ingestelde stappen"
+        "noConfiguredSteps": "geen ingestelde stappen",
+        "chosen": "de gekozen waarde"
       },
       "nodes": {
         "kind": {
@@ -12388,7 +12450,7 @@
         "conditionFieldReplaced": "Het voorwaardeveld {field} bestaat niet. Gebruik {replacement}.",
         "conditionFieldUnknown": "Het voorwaardeveld {field} bestaat niet. Verwijder de voorwaarde.",
         "conditionValueMissing": "Kies een waarde voor de voorwaarde op {field}.",
-        "conditionOperatorUnsupported": "{field} is een lijst. Gebruik een operator zoals ‘bevat’ of ‘is ingevuld’."
+        "conditionOperatorUnsupported": "{field} kan niet op die manier worden vergeleken. Kies een andere operator."
       },
       "lifecycle": {
         "stages": {

@@ -14,6 +14,7 @@
 
 import type { Action, ConditionNode, FieldRef, Operator, Trigger, WorkflowEvent } from "../schema";
 import type { WorkflowGraphV2, WorkflowNode } from "../definition/schema-v2";
+import { fieldDefinition } from "../condition-fields";
 import { actionMeta, operatorMeta, triggerMeta, type BuilderT } from "./catalog";
 
 const BODY_PREVIEW = 60;
@@ -66,7 +67,12 @@ function describeLeaf(
     // is_set / is_empty read as "X is set" / "X is empty".
     return t("preview.leafWithoutValue", { field, operator: op.label });
   }
-  return t("preview.leafWithValue", { field, operator: op.label, value: describeValue(leaf.value, t) });
+  // A stored id means nothing to a reader; the inspector shows the name.
+  const value =
+    fieldDefinition(leaf.field)?.type === "id" && leaf.value
+      ? t("preview.chosen")
+      : describeValue(leaf.value, t);
+  return t("preview.leafWithValue", { field, operator: op.label, value });
 }
 
 function describeNode(node: ConditionNode, t: BuilderT): string {

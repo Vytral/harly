@@ -88,14 +88,41 @@ Typical examples:
     | Condition | Field | Notes |
     | --- | --- | --- |
     | **Current stage** | `application.stageKind` or `application.currentStageId` | A kind (such as Interview) applies to every job and survives renames; an id is one job's stage |
-    | **Candidate tag** | `candidate.tagLabels` | Use `includes`, `match_any`, `is_set` or `is_empty` |
-    | **Source** | `application.source` | Where the application came from |
-    | **Job** | `job.title`, `job.department`, `job.location` | |
+    | **Days in current stage** | `application.daysInStage` | Whole days since the last move, as in "No movement" |
+    | **Applied** | `application.appliedAt` | `within_last` or `before_now_by` a number of days or hours |
+    | **Application owner** | `application.ownerId` | A member; `is empty` means nobody owns it |
+    | **Upcoming interview** | `application.hasUpcomingInterview` | Yes when a scheduled interview has not started |
+    | **Job applied for** | `application.jobId`, `job.title`, `job.department`, `job.location` | Prefer the job id: titles can change |
     | **Job level** | `job.experienceLevel` | The experience text set on the job |
-    | **AI score** | `ai.score` | The latest evaluation, such as `ai.score < 50` or `ai.score >= 80`. Empty, not 0, when there is too little information to score: comparisons do not match, and `ai.recommendation` is `needs_information` |
+    | **Source** | `application.source` | Where the application came from |
+    | **Candidate tags** | `candidate.tagLabels` | Use `includes`, `match_any`, `is set` or `is empty` |
+    | **Email language** | `candidate.preferredEmailLocale` | When the candidate has one |
+    | **AI score** | `ai.score` | From the latest evaluation. Empty, not 0, when nothing was evaluated or there was not enough evidence |
+    | **Score status** | `ai.scoreStatus` | `scored`, `insufficient_evidence` or `not_evaluated` |
+    | **Evidence coverage** | `ai.evidenceCoverage` | Share of the criteria weight that had evidence. Not the score |
 
-    A field is only available when the event carries that record: `application.*`
-    conditions need an application trigger.
+    Every field, its operators and the triggers that can supply it are listed in
+    the [capability matrix](/product/automation-capability-matrix.generated).
+
+    ### Missing values
+
+    A missing value is never treated as zero, as empty text or as "no". A
+    comparison on it does not match, so the run takes the **No** path or stops.
+    To act on candidates without a score, test **Score status** instead of the
+    score.
+
+    Inside an **Exclude** group (`not`), older fields keep their earlier result:
+    someone with no value does match `not (ai.score >= 50)`, and the builder says
+    so under the condition. Days in current stage, upcoming interview, and the
+    relative-date operators stay unmatched inside **Exclude** too.
+
+    ### Triggers that cannot supply a field
+
+    A candidate event has no application or job, a job event has no candidate,
+    and `trigger.jobId`, `trigger.toStageId` and similar only exist on the events
+    that send them. The builder marks a condition that can never match with the
+    chosen trigger, says why, and offers a replacement when there is one. This is
+    a warning: it does not block publishing.
 
     Conditions prevent a notification workflow from firing on every job in the
     workspace when you only want it for one department.

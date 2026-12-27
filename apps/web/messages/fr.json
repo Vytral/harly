@@ -4124,28 +4124,11 @@
         "conditionField": "Champ de la condition",
         "conditionOperator": "Opérateur de la condition",
         "removeCondition": "Supprimer la condition",
-        "presets": {
-          "source": "Source du candidat",
-          "job": "Poste postulé",
-          "stage": "Étape actuelle",
-          "tag": "Tag du candidat",
-          "aiScore": "Score de correspondance IA",
-          "location": "Lieu",
-          "custom": "Champ personnalisé…"
-        },
         "customFieldLabel": "Champ :",
         "customFieldSource": "Source du champ personnalisé",
         "propertyPlaceholder": "propriété (ex. : titre)",
-        "noValueRequired": "Aucune valeur requise",
-        "selectJob": "Sélectionnez un poste…",
-        "jobValue": "Valeur de condition du poste",
         "selectStage": "Sélectionnez une étape…",
         "stageValue": "Valeur de condition de l’étape",
-        "tagPlaceholder": "Nom du tag (ex. : vip)",
-        "candidateTag": "Tag du candidat",
-        "sourcePlaceholder": "Source (ex. : LinkedIn, recommandation)",
-        "candidateSource": "Source du candidat",
-        "scorePlaceholder": "Score (0 à 100)",
         "listPlaceholder": "un, deux, trois",
         "valuePlaceholder": "Valeur",
         "stageKinds": {
@@ -4169,6 +4152,47 @@
           "remove": "Aucun champ ne contient cette information. Supprimez la condition ou choisissez un autre champ.",
           "banner": "Certaines conditions utilisent des champs qui n'existent pas : {fields}.",
           "review": "Vérifier"
+        },
+        "customField": "Champ personnalisé…",
+        "notWithTrigger": "Indisponibles avec ce déclencheur",
+        "selectValue": "Choisir une valeur…",
+        "yes": "Oui",
+        "no": "Non",
+        "days": "jours",
+        "hours": "heures",
+        "durationAmount": "Durée",
+        "durationUnit": "Unité de temps",
+        "statuses": {
+          "active": "Active",
+          "hired": "Embauché",
+          "rejected": "Refusée",
+          "withdrawn": "Retirée"
+        },
+        "recommendations": {
+          "strong_yes": "Oui sans réserve",
+          "yes": "Oui",
+          "maybe": "Peut-être",
+          "no": "Non",
+          "needs_information": "Informations manquantes"
+        },
+        "scoreStatuses": {
+          "scored": "A un score",
+          "insufficient_evidence": "Pas de score : preuves insuffisantes",
+          "not_evaluated": "Non évalué"
+        },
+        "unsupplied": {
+          "record": "Cette condition ne peut pas être remplie : « {trigger} » n’a pas {record, select, application {de candidature} candidate {de candidat} job {de poste} interview {d’entretien} other {d’enregistrement}}.",
+          "payload": "Cette condition ne peut pas être remplie : « {trigger} » n’envoie pas « {field} ».",
+          "never": "Elle n’est jamais remplie.",
+          "always": "La valeur est toujours vide, elle est donc toujours remplie.",
+          "choose": "Choisissez un autre champ ou un autre déclencheur.",
+          "banner": "{count, plural, one {# condition ne peut pas être remplie avec ce déclencheur.} other {# conditions ne peuvent pas être remplies avec ce déclencheur.}}"
+        },
+        "missing": {
+          "plain": "Sans valeur, la condition n’est pas remplie et l’exécution suit la branche « Non ».",
+          "excluded": "Dans « Exclure », une personne sans valeur remplit la condition.",
+          "score": "Pas de score ne veut pas dire zéro : les candidats non évalués ou sans preuves suffisantes ne remplissent pas la condition. Utilisez « État du score » pour les traiter.",
+          "scoreEmpty": "« Non évalué » et « preuves insuffisantes » sont ici confondus. « État du score » les distingue."
         }
       },
       "documentItemsEditor": {
@@ -11721,7 +11745,9 @@
           "isSet": "est renseigné",
           "isEmpty": "est vide",
           "matchAny": "correspond à l’un de",
-          "regex": "correspond à l’expression régulière"
+          "regex": "correspond à l’expression régulière",
+          "beforeNowBy": "remonte à plus de",
+          "withinLast": "date de moins de"
         },
         "fieldKinds": {
           "candidate": {
@@ -12095,6 +12121,41 @@
             "label": "IA : décider",
             "blurb": "Indisponible. Les décisions de recrutement exigent une décision humaine explicite."
           }
+        },
+        "fields": {
+          "candidateFirstName": "Prénom",
+          "candidateLastName": "Nom",
+          "candidateEmail": "E-mail",
+          "candidateLocation": "Lieu du candidat",
+          "candidateHeadline": "Titre du profil",
+          "candidateTagLabels": "Étiquettes du candidat",
+          "candidatePreferredEmailLocale": "Langue préférée des e-mails",
+          "applicationStatus": "Statut de la candidature",
+          "applicationStageKind": "Étape actuelle",
+          "applicationCurrentStageId": "Étape actuelle (d'une offre)",
+          "applicationJobId": "Poste visé",
+          "applicationSource": "Source de la candidature",
+          "applicationOwnerId": "Responsable de la candidature",
+          "applicationAppliedAt": "Date de candidature",
+          "applicationDaysInStage": "Jours dans l'étape actuelle",
+          "applicationHasUpcomingInterview": "A un entretien à venir",
+          "jobTitle": "Intitulé du poste",
+          "jobDepartment": "Service",
+          "jobLocation": "Lieu du poste",
+          "jobEmploymentType": "Type de contrat",
+          "jobWorkplaceType": "Mode de travail",
+          "jobExperienceLevel": "Niveau d'expérience",
+          "aiScore": "Score d'adéquation IA",
+          "aiRecommendation": "Recommandation IA",
+          "aiSummary": "Résumé IA",
+          "aiScoreStatus": "État du score",
+          "aiEvidenceCoverage": "Couverture des preuves (%)",
+          "triggerJobId": "Poste indiqué par l'événement",
+          "triggerCandidateId": "Id du candidat de l'événement",
+          "triggerApplicationId": "Id de la candidature de l'événement",
+          "triggerToStageId": "Étape d'arrivée",
+          "triggerToStageKind": "Type d'étape d'arrivée",
+          "triggerToStageName": "Nom de l'étape d'arrivée"
         }
       },
       "preview": {
@@ -12144,7 +12205,8 @@
         "delayStep": "un délai",
         "approvalStep": "une approbation",
         "eventWaitStep": "une attente d’événement",
-        "noConfiguredSteps": "aucune étape configurée"
+        "noConfiguredSteps": "aucune étape configurée",
+        "chosen": "l’élément choisi"
       },
       "nodes": {
         "kind": {
@@ -12388,7 +12450,7 @@
         "conditionFieldReplaced": "Le champ de condition {field} n'existe pas. Utilisez {replacement}.",
         "conditionFieldUnknown": "Le champ de condition {field} n'existe pas. Supprimez la condition.",
         "conditionValueMissing": "Choisissez une valeur pour la condition sur {field}.",
-        "conditionOperatorUnsupported": "{field} est une liste. Utilisez un opérateur comme « inclut » ou « est défini »."
+        "conditionOperatorUnsupported": "{field} ne peut pas être comparé ainsi. Choisissez un autre opérateur."
       },
       "lifecycle": {
         "stages": {
