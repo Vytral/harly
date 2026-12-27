@@ -6,8 +6,8 @@ import type { MoveNoticeToast } from "./move-report";
 
 /** Long enough to read and reach the button; the email waits for minutes. */
 const DURATION_MS = 15_000;
-// A 44 px target on a phone.
-const ACTION_CLASSES = { actionButton: "!h-11 !px-3 sm:!h-7" };
+// A long sentence wraps, which a pill shape would clip; the button is 44 px on a phone.
+const CLASSES = { toast: "!rounded-2xl", actionButton: "!h-11 !px-3 sm:!h-7" };
 
 /**
  * Shows a move notice. "Don't send" asks the server and reports what it really
@@ -17,7 +17,7 @@ export function showMoveNotice(notice: MoveNoticeToast) {
   const { action } = notice;
   toast.message(notice.message, {
     duration: DURATION_MS,
-    classNames: ACTION_CLASSES,
+    classNames: CLASSES,
     ...(action
       ? {
           action: {

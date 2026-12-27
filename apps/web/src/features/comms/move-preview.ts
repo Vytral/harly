@@ -255,8 +255,9 @@ export async function previewMove(input: {
         language: row ? resolveEmailLocale(row.locale) : null,
         blocked: !row ? "no_access" : row.jobId !== stage.jobId ? "other_job" : null,
         unchanged: unchanged.has(applicationId),
-        byDefault: verdict?.byDefault ?? "not_applicable",
-        ifAsked: verdict?.ifAsked ?? "not_applicable",
+        // Null means "is emailed", so it must survive.
+        byDefault: verdict ? verdict.byDefault : "not_applicable",
+        ifAsked: verdict ? verdict.ifAsked : "not_applicable",
       };
     });
 

@@ -97,7 +97,7 @@ vi.mock("@/features/pipeline/session-actor", () => ({
 import { bulkMoveApplications, moveApplicationStage } from "@/features/pipeline/actions";
 import { rejectApplicationForApi } from "@/features/applications/service";
 import { loadReviewCard } from "@/features/review-session/card";
-import { decideReview } from "@/features/review-session/decide";
+import { decideReview, undoReview } from "@/features/review-session/decide";
 import { moveEmailChoice } from "@/features/review-session/session-state";
 import { PERMISSIONS, unrestrictedRoleScope } from "@/features/workspaces/permissions";
 import { cancelMoveEmails } from "@/features/pipeline/stage-notify";
@@ -271,6 +271,24 @@ describe.skipIf(!runPipelineIntegration)("human moves by surface (database)", ()
       for (const id of ids) expect(await sentFor(id)).toBe(sent);
     });
 
+    it("lets a review session undo an automatic move while its email waits", async () => {
+      await setRule("automatic");
+      const { applicationId } = await add();
+      const result = await advance(applicationId);
+      if (!result.ok) throw new Error("not decided");
+      expect(result.sendAt).not.toBeNull();
+      expect(
+        await undoReview({
+          actor: actor(),
+          transitionActor: allowAllActor(fx.userId),
+          applicationId,
+          token: result.undo,
+        }),
+      ).toMatchObject({ ok: true });
+      expect((await emailsOf(applicationId)).map((row) => row.status)).toEqual(["cancelled"]);
+      expect(await stageOf(applicationId)).toBe(fx.stages.screening!.id);
+    });
+
     it.each([
       ["ask", 0, 1, 0],
       ["automatic", 1, 1, 2],
@@ -397,6 +415,8 @@ describe.skipIf(!runPipelineIntegration)("human moves by surface (database)", ()
       const shown = (await preview([applicationId]))!;
       expect(shown.sample).toMatchObject({ language: "de", templateName: null, masked: false });
       expect(shown.rows[0]!.email).toContain("@example.test");
+      // A row that is told carries no reason.
+      expect(shown.rows[0]).toMatchObject({ byDefault: null, ifAsked: null });
       await move(applicationId);
       await db
         .update(emailOutbox)
