@@ -293,6 +293,21 @@
       "heading": "Termina tu candidatura",
       "body": "Alguien, probablemente tú, guardó un borrador de candidatura para {job} en {company}. El enlace funciona una vez. Guardamos el borrador hasta el {date} y después lo borramos. No se ha enviado nada a la empresa. Si no fuiste tú, ignora este correo.",
       "button": "Continuar tu candidatura"
+    },
+    "offerReply": {
+      "subject": "Respuesta sobre tu oferta para {job}",
+      "heading": "El equipo ha respondido",
+      "body": "{company} ha respondido a tu pregunta sobre tu oferta para {job}."
+    },
+    "offerDeclined": {
+      "subject": "Respuesta sobre tu oferta para {job}",
+      "heading": "El equipo ha respondido a tu solicitud",
+      "body": "{company} no ha podido hacer lo que pediste sobre tu oferta para {job}."
+    },
+    "offerConfirmed": {
+      "subject": "Tu oferta para {job} está confirmada",
+      "heading": "Tu aceptación está confirmada",
+      "body": "{company} ha confirmado que aceptas la oferta para {job}. El equipo se pondrá en contacto contigo con los siguientes pasos."
     }
   },
   "teamDigest": {

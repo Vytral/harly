@@ -5,6 +5,7 @@ import {
   CalendarClock,
   ClipboardCheck,
   FileCheck,
+  FileQuestion,
   FileSignature,
   Hourglass,
   ListChecks,
@@ -29,6 +30,7 @@ const ICONS: Record<WorkKind, LucideIcon> = {
   feedbackAsked: MessagesSquare,
   stalled: Hourglass,
   offerApprovals: FileSignature,
+  offerRequests: FileQuestion,
   jobApprovals: FileCheck,
   tasks: ListChecks,
 };

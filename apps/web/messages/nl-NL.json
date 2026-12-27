@@ -1264,7 +1264,8 @@
         "stalled": "{count, plural, one {persoon zonder voortgang en zonder follow-up} other {personen zonder voortgang en zonder follow-up}}",
         "offerApprovals": "{count, plural, one {aanbieding om goed te keuren} other {aanbiedingen om goed te keuren}}",
         "jobApprovals": "{count, plural, one {vacature om goed te keuren} other {vacatures om goed te keuren}}",
-        "tasks": "{count, plural, one {taak die nu moet} other {taken die nu moeten}}"
+        "tasks": "{count, plural, one {taak die nu moet} other {taken die nu moeten}}",
+        "offerRequests": "{count, plural, one {aanbod met een verzoek van de kandidaat} other {aanbiedingen met verzoeken van kandidaten}}"
       },
       "actions": {
         "review": "Beoordelen",
@@ -1276,7 +1277,8 @@
         "stalled": "Openen",
         "offerApprovals": "Goedkeuren",
         "jobApprovals": "Goedkeuren",
-        "tasks": "Bekijken"
+        "tasks": "Bekijken",
+        "offerRequests": "Antwoorden"
       },
       "today": {
         "title": "Je gesprekken vandaag",
@@ -1542,6 +1544,47 @@
       "whenHeading": "Wanneer je iets hoort",
       "expectBy": "{company} reageert meestal binnen {days, plural, one {# dag} other {# dagen}}. Je hoort naar verwachting uiterlijk {date} iets.",
       "stillOpen": "Je sollicitatie staat nog open. Nieuws verschijnt op deze pagina."
+    },
+    "offerRequests": {
+      "askQuestion": "Een vraag stellen",
+      "askTime": "Om meer tijd vragen",
+      "accept": "Ik wil accepteren",
+      "acceptHint": "Laat het team weten dat je wilt accepteren. Zij bevestigen het.",
+      "questionTitle": "Vraag over je aanbod",
+      "questionDescription": "Het team leest je vraag en antwoordt hier en per e-mail.",
+      "questionLabel": "Je vraag",
+      "timeTitle": "Meer tijd om te antwoorden",
+      "timeDescription": "De deadline verandert pas als het team akkoord gaat.",
+      "dayLabel": "Nieuwe datum die je vraagt",
+      "dayHelp": "Tussen {min} en {max}.",
+      "reasonLabel": "Reden (optioneel)",
+      "acceptTitle": "Laat het team weten dat je wilt accepteren",
+      "acceptDescription": "Dit is geen handtekening en geen contract. Je laat het team weten dat je wilt accepteren. Het aanbod geldt pas als geaccepteerd wanneer het team het bevestigt.",
+      "nameLabel": "Je volledige naam",
+      "send": "Versturen",
+      "sending": "Versturen…",
+      "cancel": "Annuleren",
+      "sent": "Verzonden naar het team",
+      "listLabel": "Je verzoeken over dit aanbod",
+      "kind": {
+        "deadline_extension": "Meer tijd tot {date}",
+        "offer_counter": "Je vraag",
+        "offer_accept_intent": "Je hebt aangegeven te willen accepteren"
+      },
+      "state": {
+        "open": "Het team heeft nog niet geantwoord.",
+        "openDeadline": "Het team heeft nog niet geantwoord. De deadline is nog steeds {date}.",
+        "approved": {
+          "deadline_extension": "Toegekend. Je aanbod toont de nieuwe deadline.",
+          "offer_counter": "Het team heeft geantwoord.",
+          "offer_accept_intent": "Het team heeft je acceptatie bevestigd."
+        },
+        "declined": "Het team kon hier niet mee akkoord gaan.",
+        "closed": "Gesloten. Er is geen antwoord meer nodig."
+      },
+      "answerLabel": "Van het team",
+      "expiredAskBody": "De deadline is verstreken. Je kunt het team om een nieuwe vragen.",
+      "sendFailed": "Verzenden is mislukt. Probeer het opnieuw."
     }
   },
   "accessTwoFactor": {
@@ -8950,7 +8993,8 @@
           "withdrawn": "Ingetrokken",
           "all": "Alle",
           "label": "Weergaven van aanbiedingen",
-          "toApprove": "Wacht op mij"
+          "toApprove": "Wacht op mij",
+          "requests": "Verzoeken"
         },
         "job": "Vacature",
         "owner": "Eigenaar",
@@ -9004,6 +9048,35 @@
           "waiting": "Wacht op goedkeurder"
         },
         "emptyFilteredDescription": "Probeer een andere weergave of wis de filters voor vacature en eigenaar."
+      },
+      "requests": {
+        "title": "Verzoeken van de kandidaat",
+        "kind": {
+          "deadline_extension": "Vraagt om meer tijd, tot {date}",
+          "offer_counter": "Vraag over het aanbod",
+          "offer_accept_intent": "Wil accepteren"
+        },
+        "typedName": "Ingevulde naam: {name}",
+        "status": {
+          "open": "Open",
+          "approved": "Beantwoord",
+          "declined": "Afgewezen",
+          "closed": "Gesloten"
+        },
+        "decidedBy": "Door {name}",
+        "rejectionPending": "Deze sollicitatie is afgewezen en de kandidaat weet dat nog niet. Je kunt antwoorden of weigeren, maar niet verlengen of bevestigen.",
+        "grant": "Meer tijd geven",
+        "reply": "Antwoorden",
+        "confirm": "Acceptatie bevestigen",
+        "refuse": "Weigeren",
+        "grantDescription": "De reactiedatum verschuift naar de gekozen dag (tijdzone van de werkruimte). De kandidaat krijgt bericht.",
+        "replyDescription": "De kandidaat leest je bericht in het portaal en krijgt het per e-mail.",
+        "confirmDescription": "Hiermee wordt het aanbod als geaccepteerd vastgelegd en wordt de kandidaat aangenomen, net als bij \"Als geaccepteerd markeren\".",
+        "dayLabel": "Nieuwe reactiedatum",
+        "messageLabel": "Bericht aan de kandidaat",
+        "messageOptional": "Bericht aan de kandidaat (optioneel)",
+        "cancel": "Annuleren",
+        "done": "Antwoord verzonden"
       }
     },
     "people": {
@@ -10822,7 +10895,7 @@
         "showTeamDescription": "Toon namen, functies en profielfoto’s van de leden van je werkruimte aan kandidaten. Standaard uit om privacyredenen.",
         "noSignInMethods": "Geen",
         "messagesTitle": "Vragen aan het team",
-        "messagesDescription": "Kandidaten kunnen je vanuit hun sollicitatie schrijven en daar je antwoorden lezen. Als e-mailverzending is ingesteld, worden antwoorden ook gemaild.",
+        "messagesDescription": "Kandidaten kunnen je vanuit hun sollicitatie schrijven en daar je antwoorden lezen. Als e-mailverzending is ingesteld, worden antwoorden ook gemaild. Ze kunnen ook iets vragen over een aanbod, om meer tijd vragen en zonder elektronische handtekening aangeven dat ze willen accepteren.",
         "responseDaysTitle": "Standaard reactietijd (dagen)",
         "responseDaysDescription": "Kandidaten horen dat ze binnen deze tijd nieuws kunnen verwachten, tenzij een fase iets anders instelt. Laat leeg om niets te beloven.",
         "responseDaysSaved": "Reactietijd opgeslagen",
@@ -15747,7 +15820,9 @@
         "interviewMovedByCandidate": "Kandidaat heeft het gesprek verplaatst",
         "interviewCanceledByCandidate": "Kandidaat heeft het gesprek geannuleerd",
         "interviewMovedFromTo": "Van {from} naar {to}",
-        "interviewEffectsFailed": "Boeking kon niet worden afgerond"
+        "interviewEffectsFailed": "Boeking kon niet worden afgerond",
+        "offerRequestCreated": "Kandidaat heeft iets gevraagd over het aanbod",
+        "offerRequestAnswered": "Verzoek over het aanbod beantwoord"
       },
       "origin": {
         "review": "Beoordelingswachtrij",
@@ -16129,7 +16204,8 @@
         "interviewInvitation": "Uitnodiging om te boeken",
         "interviewReminder": "Gespreksherinnering",
         "interviewLinkReady": "Gesprekslink klaar",
-        "interviewTimesNeeded": "Nieuwe tijden nodig"
+        "interviewTimesNeeded": "Nieuwe tijden nodig",
+        "offerRequestAnswered": "Antwoord over een aanbod"
       },
       "summary": {
         "applicationFallback": "Sollicitatie",
@@ -16776,6 +16852,18 @@
       "integrationFailing": {
         "title": "{integration, select, email {E-mail versturen} mailbox {Mailbox} ai {AI-provider} captcha {Botbescherming} other {{name}}} werkt niet",
         "body": "De laatste pogingen van Harly zijn mislukt. Kijk in Instellingen wat je kunt doen."
+      },
+      "candidateAskedForTime": {
+        "title": "{name} vraagt om meer tijd",
+        "body": "Aanbod: {offerTitle}"
+      },
+      "candidateAskedAboutOffer": {
+        "title": "{name} heeft een vraag over het aanbod",
+        "body": "Aanbod: {offerTitle}"
+      },
+      "candidateWantsToAccept": {
+        "title": "{name} wil het aanbod accepteren",
+        "body": "Bevestig dit bij het aanbod: {offerTitle}"
       }
     },
     "onboarding": {
@@ -16902,6 +16990,10 @@
       "messageReceived": {
         "title": "Nieuw bericht van {company}",
         "body": "Open je sollicitatie om het te lezen."
+      },
+      "offerRequestAnswered": {
+        "title": "Het team heeft gereageerd op je vraag over het aanbod",
+        "body": "Open je sollicitatie om het antwoord over {offerTitle} te lezen."
       }
     },
     "enums": {
@@ -18037,6 +18129,15 @@
         "confirm_invalid": "Deze link is niet meer geldig.",
         "confirm_unavailable": "Dit adres kan niet voor je account worden gebruikt.",
         "confirm_signature_pending": "Er wacht een document op je handtekening. Teken eerst en bevestig dan opnieuw."
+      },
+      "offerRequests": {
+        "sessionExpired": "Je sessie is verlopen. Log opnieuw in.",
+        "invalid": "Controleer wat je hebt ingevuld en probeer het opnieuw.",
+        "failed": "Je verzoek kon niet worden verzonden. Probeer het opnieuw.",
+        "unavailable": "Dit is niet beschikbaar voor dit aanbod.",
+        "changed": "Je aanbod is gewijzigd. Laad de pagina opnieuw.",
+        "date": "Kies een datum binnen de getoonde periode.",
+        "rate_limited": "Je hebt vandaag al meerdere verzoeken verstuurd. Probeer het morgen opnieuw."
       }
     },
     "applications": {
@@ -18297,6 +18398,20 @@
         "templateNotFound": "Dat sjabloon voor aanbiedingsbrieven is niet beschikbaar.",
         "supersedesInvalid": "Kies een afgewezen, verlopen of ingetrokken aanbod van deze sollicitatie om te vervangen.",
         "providerNotRevoked": "Het aanbod is ingetrokken, maar het ondertekenverzoek bij DocuSeal kon nog niet worden geannuleerd. We blijven het proberen; een late handtekening wordt genegeerd."
+      },
+      "requests": {
+        "invalid": "Controleer het antwoord en probeer het opnieuw.",
+        "forbidden": "Je hebt geen rechten om dit verzoek te beantwoorden.",
+        "notFound": "Verzoek niet gevonden.",
+        "notOpen": "Dit verzoek staat niet meer open. Laad de pagina opnieuw.",
+        "busy": "Iemand anders beantwoordt dit verzoek al.",
+        "rejectionPending": "Deze sollicitatie is afgewezen en kan niet worden verlengd of bevestigd.",
+        "messageRequired": "Schrijf een bericht aan de kandidaat.",
+        "dateRequired": "Kies de nieuwe reactiedatum.",
+        "signed": "De kandidaat heeft dit aanbod al ondertekend.",
+        "signingUnavailable": "De status van de ondertekening kon niet worden gecontroleerd. Probeer het opnieuw.",
+        "expired": "De deadline is verstreken. Geef eerst meer tijd.",
+        "refused": "Het aanbod laat dit antwoord niet toe. Laad opnieuw en controleer het aanbod."
       }
     },
     "pool": {

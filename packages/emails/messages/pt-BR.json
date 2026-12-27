@@ -293,6 +293,21 @@
       "heading": "Termine sua candidatura",
       "body": "Alguém, provavelmente você, salvou um rascunho de candidatura para {job} na {company}. O link funciona uma vez. Guardamos o rascunho até {date} e depois apagamos. Nada foi enviado à empresa. Se não foi você, ignore este e-mail.",
       "button": "Continuar a candidatura"
+    },
+    "offerReply": {
+      "subject": "Resposta sobre a sua proposta para {job}",
+      "heading": "A equipe respondeu",
+      "body": "{company} respondeu à sua pergunta sobre a proposta para {job}."
+    },
+    "offerDeclined": {
+      "subject": "Resposta sobre a sua proposta para {job}",
+      "heading": "A equipe respondeu ao seu pedido",
+      "body": "{company} não pôde atender ao que você pediu sobre a proposta para {job}."
+    },
+    "offerConfirmed": {
+      "subject": "Sua proposta para {job} está confirmada",
+      "heading": "Seu aceite está confirmado",
+      "body": "{company} confirmou que você está aceitando a proposta para {job}. A equipe entrará em contato com os próximos passos."
     }
   },
   "teamDigest": {

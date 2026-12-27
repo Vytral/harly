@@ -34,6 +34,7 @@ describe("outbox kind registry", () => {
       // Offer kinds resolve their recipient at delivery and check there.
       "offer.extended",
       "offer.reminder",
+      "offer.request.answered",
       "report.scheduled",
       // Resolves the member at delivery and checks there.
       "team.digest",

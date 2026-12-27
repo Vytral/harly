@@ -1,6 +1,7 @@
 import offerExtended from "./offer.extended";
 import offerReminder from "./offer.reminder";
 import offerWithdrawn from "./offer.withdrawn";
+import offerRequestAnswered from "./offer.request.answered";
 import applicationReceivedCandidate from "./application.received.candidate";
 import applicationReceivedRecruiter from "./application.received.recruiter";
 import pipelineStage from "./pipeline.stage";
@@ -33,6 +34,7 @@ export const OUTBOX_KINDS: ReadonlyMap<string, OutboxKind> = new Map(
     offerExtended,
     offerReminder,
     offerWithdrawn,
+    offerRequestAnswered,
     applicationReceivedCandidate,
     applicationReceivedRecruiter,
     pipelineStage,
