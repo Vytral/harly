@@ -83,7 +83,8 @@ async function parse(
   rawBody: string,
   ctx: InboundParseContext,
 ): Promise<CanonicalInboundEmail> {
-  const warn = ctx.warn ?? ((message, meta) => console.warn(message, meta));
+  // Without a caller's logger, the reason alone: the rest names files.
+  const warn = ctx.warn ?? ((message) => console.warn(message));
   if (!ctx.apiKey) {
     throw new Error("Resend inbound requires an API key to fetch the email body.");
   }

@@ -135,10 +135,7 @@ export function withApi(
     } catch (error) {
       await Promise.resolve(releaseIdempotencyReservation(request)).catch(
         (releaseError) => {
-          console.error(
-            "[api] failed to release idempotency reservation",
-            releaseError,
-          );
+          apiLog.error({ error: releaseError }, "failed to release idempotency reservation");
         },
       );
       const rateLimit =

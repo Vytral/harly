@@ -10,6 +10,9 @@ import type { ParsedResumeDocument } from "@/lib/evaluation/parsing/document";
 import { resumeKeyFromUrl } from "@/lib/resume/storage-key";
 import { storage } from "@/lib/storage";
 import { maxResumeFileSize } from "@/lib/storage-validation";
+import { createLogger } from "@/lib/logger";
+
+const log = createLogger("resume-text");
 
 /** Extracted plain text from a candidate's most recent resume file, if any. */
 export async function loadResumeText(input: {
@@ -47,7 +50,7 @@ export async function loadResumeText(input: {
     });
     return { text: text.trim() ? text : null, fileName: file.fileName };
   } catch (error) {
-    console.error("Could not read resume text", error);
+    log.error({ error }, "could not read resume text");
     return { text: null, fileName: file.fileName };
   }
 }
@@ -95,7 +98,7 @@ export async function loadResumeDocument(input: {
     // evidence, but the extraction method remains auditable.
     return { text, fileName: file.fileName, document: resolved.document };
   } catch (error) {
-    console.error("Could not read resume document", error);
+    log.error({ error }, "could not read resume document");
     return { text: null, fileName: file.fileName, document: null };
   }
 }

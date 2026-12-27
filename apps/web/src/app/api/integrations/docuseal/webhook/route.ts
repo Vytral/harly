@@ -204,6 +204,13 @@ export async function POST(request: NextRequest) {
       status: envelopeStatus,
     });
 
+    // Voided in Harly: nothing here may touch its documents. The event woke the
+    // reconciliation job, which closes the request or saves a signed copy.
+    if (await voidedInHarly(workspaceId, signatureEnvelope.id)) {
+      await markProcessed(recorded.id);
+      return NextResponse.json({ ok: true, skipped: "voided in Harly" });
+    }
+
     const offer = decision
       ? await resolveOffer(workspaceId, signatureEnvelope.id, submissionId)
       : null;
@@ -271,6 +278,14 @@ export async function POST(request: NextRequest) {
     log.error({ err, submissionId, eventType }, "docuseal webhook processing failed");
     return NextResponse.json({ error: "Could not process DocuSeal event." }, { status: 500 });
   }
+}
+
+async function voidedInHarly(workspaceId: string, envelopeId: string) {
+  const [envelope] = await db
+    .select({ status: signatureEnvelopes.status, voidReason: signatureEnvelopes.voidReason })
+    .from(signatureEnvelopes)
+    .where(and(eq(signatureEnvelopes.workspaceId, workspaceId), eq(signatureEnvelopes.id, envelopeId)));
+  return envelope?.status === "voided" && Boolean(envelope.voidReason);
 }
 
 /** The reason the signer gave for declining, from either event shape. */
@@ -390,6 +405,7 @@ async function applySignatureEnvelopeEvent(input: {
       .select({ status: signatureEnvelopes.status })
       .from(signatureEnvelopes)
       .where(and(eq(signatureEnvelopes.id, input.envelopeId), eq(signatureEnvelopes.workspaceId, input.workspaceId)))
+      .for("update")
       .limit(1);
     if (!current) throw new Error("Signature envelope disappeared during processing.");
 

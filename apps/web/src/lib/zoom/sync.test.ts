@@ -8,8 +8,11 @@ const mocks = vi.hoisted(() => {
     findMeetingByTrackingField: vi.fn(),
     deleteMeeting: vi.fn(),
     update: vi.fn(),
+    logError: vi.fn(),
   };
 });
+
+vi.mock("@/lib/logger", () => ({ createLogger: () => ({ error: mocks.logError }) }));
 
 vi.mock("drizzle-orm", () => ({
   and: (...values: unknown[]) => values,
@@ -182,22 +185,18 @@ describe("Zoom interview sync isolation", () => {
 
   it("logs a sanitized Zoom failure, never the raw error that carries request headers", async () => {
     mocks.selectQueue.push([{ id: "interview-1" }]);
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    mocks.logError.mockReset();
     mocks.deleteMeeting.mockRejectedValueOnce(
       Object.assign(new Error("Zoom API error: 500"), {
         config: { headers: { Authorization: "Bearer zoom-access-token-value-0123456789abcdef" } },
       }),
     );
 
-    try {
-      await expect(cancelInterviewZoomMeeting({ workspaceId: "ws-1", interviewId: "interview-1", zoomMeetingId: "123" })).resolves.toBe(false);
-      const logged = JSON.stringify(errorSpy.mock.calls);
-      expect(logged).toContain("Failed to cancel meeting");
-      expect(logged).toContain("Zoom API error: 500");
-      expect(logged).not.toContain("Authorization");
-      expect(logged).not.toContain("zoom-access-token-value");
-    } finally {
-      errorSpy.mockRestore();
-    }
+    await expect(cancelInterviewZoomMeeting({ workspaceId: "ws-1", interviewId: "interview-1", zoomMeetingId: "123" })).resolves.toBe(false);
+    const logged = JSON.stringify(mocks.logError.mock.calls);
+    expect(logged).toContain("Failed to cancel meeting");
+    expect(logged).toContain("Zoom API error: 500");
+    expect(logged).not.toContain("Authorization");
+    expect(logged).not.toContain("zoom-access-token-value");
   });
 });
