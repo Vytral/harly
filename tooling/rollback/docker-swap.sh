@@ -88,12 +88,13 @@ else
   # The image exists only on this machine, so the CLI cannot pull it. It
   # restored the old pin; put the new one in by hand and let compose migrate.
   echo "the CLI could not pull the local image (expected): $(grep -m1 -iE 'pull|not found|denied|manifest' "$SCRATCH/back.log" | cut -c1-160)"
-  sed -i.bak "s|^HARLY_IMAGE=.*|HARLY_IMAGE=$NEW|" .env
+  sed -i.bak -e "s|^HARLY_IMAGE=.*|HARLY_IMAGE=$NEW|" -e "s|^HARLY_VERSION=.*|HARLY_VERSION=${NEW##*:}|" .env
   docker compose up -d --wait --wait-timeout 240 --pull never
 fi
-image_of app
+[ "$(image_of app)" = "$NEW" ] || fail "not running $NEW"
 docker compose logs --no-log-prefix migrate | grep -o '"event":"downgrade.restored"[^}]*"changes":{[^}]*}' | tail -1
 ready
 [ "$(psql_ -c "select to_regclass('harly_rollback.state') is null")" = t ] || fail "not restored"
+counts | diff "$SCRATCH/before.txt" - || fail "not as before the downgrade"
 counts
 step "docker swap ok"
