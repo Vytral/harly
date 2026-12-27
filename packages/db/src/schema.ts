@@ -196,7 +196,19 @@ export const aiRecommendationEnum = pgEnum("ai_recommendation", [
   "yes",
   "maybe",
   "no",
+  // A must-have lacks evidence: no verdict either way.
+  "needs_information",
 ]);
+
+/** Criterion verdicts. A stored `unknown` reads as `insufficient_evidence`. */
+export const criterionVerdicts = [
+  "met",
+  "partial",
+  "not_met",
+  "insufficient_evidence",
+  "not_applicable",
+] as const;
+export type CriterionVerdict = (typeof criterionVerdicts)[number];
 
 export const offerStatusEnum = pgEnum("offer_status", [
   "draft",
@@ -2794,10 +2806,15 @@ export const scorecards = pgTable(
       .references(() => user.id, { onDelete: "restrict" }),
     rating: scorecardRatingEnum("rating").notNull(),
     comment: text("comment"),
-    // Future per-criterion scores: [{ label, score }].
+    // Per-criterion scores: [{ key?, label, rating?, score?, note? }].
     criteria: jsonb("criteria")
       .default(sql`'[]'::jsonb`)
       .notNull(),
+    // Rubric version the criteria keys belong to.
+    rubricId: uuid("rubric_id").references(
+      (): AnyPgColumn => evaluationRubrics.id,
+      { onDelete: "set null" },
+    ),
     ...timestamps(),
   },
   (table) => [
@@ -3931,6 +3948,18 @@ export const evaluationRubrics = pgTable(
     createdById: text("created_by_id").references(() => user.id, {
       onDelete: "set null",
     }),
+    // Change note written on publish.
+    note: text("note"),
+    publishedById: text("published_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    // The version this one was drafted from.
+    basedOnId: uuid("based_on_id").references(
+      (): AnyPgColumn => evaluationRubrics.id,
+      { onDelete: "set null" },
+    ),
+    // Show the public criteria to candidates. NULL = no.
+    publishCriteria: boolean("publish_criteria"),
     ...timestamps(),
   },
   (table) => [
@@ -3974,9 +4003,25 @@ export const evaluationCriteria = pgTable(
       .default(sql`'[]'::jsonb`)
       .notNull(),
     minimumValue: integer("minimum_value"),
+    // Private guidance for evaluators and the model. Never shown to candidates.
+    description: text("description"),
+    isPrivate: boolean("is_private"),
+    position: integer("position"),
+    // NULL = both.
+    assessedIn: text("assessed_in").$type<
+      "application" | "interview" | "both"
+    >(),
+    // Rating anchors, keyed by score.
+    anchors: jsonb("anchors").$type<Record<string, string>>(),
+    // `application_questions.key` that answers this criterion.
+    questionKey: text("question_key"),
     ...timestamps(),
   },
   (table) => [
+    check(
+      "evaluation_criteria_assessed_in_check",
+      sql`${table.assessedIn} in ('application', 'interview', 'both')`,
+    ),
     uniqueIndex("evaluation_criteria_rubric_key_idx").on(
       table.rubricId,
       table.key,
@@ -4035,8 +4080,13 @@ export const aiEvaluations = pgTable(
     source: text("source").default("ai").notNull(),
     provider: text("provider").notNull(),
     modelId: text("model_id").notNull(),
-    score: integer("score").notNull(),
-    recommendation: aiRecommendationEnum("recommendation").notNull(),
+    // NULL when coverage is below the floor: there is no score, not a low one.
+    score: integer("score"),
+    // The type leaves out `needs_information`, which the database accepts, until
+    // the screens that switch on this column handle it. Remove `$type` then.
+    recommendation: aiRecommendationEnum("recommendation")
+      .$type<"strong_yes" | "yes" | "maybe" | "no">()
+      .notNull(),
     summary: text("summary").notNull(),
     // string[]
     strengths: jsonb("strengths")
@@ -4055,6 +4105,17 @@ export const aiEvaluations = pgTable(
     generatedById: text("generated_by_id").references(() => user.id, {
       onDelete: "set null",
     }),
+    // Suspicious content found in the inputs. Quotes candidate text.
+    inputWarnings:
+      jsonb("input_warnings").$type<
+        { kind: string; excerpt: string; source: string }[]
+      >(),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewedById: text("reviewed_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    // Recomputed by the server from the effective verdicts.
+    reviewedScore: integer("reviewed_score"),
     ...timestamps(),
   },
   (table) => [
@@ -4065,6 +4126,10 @@ export const aiEvaluations = pgTable(
     index("ai_evaluations_candidate_idx").on(table.candidateId),
     index("ai_evaluations_workspace_idx").on(table.workspaceId),
     index("ai_evaluations_job_idx").on(table.jobId),
+    check(
+      "ai_evaluations_reviewed_score_check",
+      sql`${table.reviewedScore} between 0 and 100`,
+    ),
   ],
 );
 
@@ -4120,6 +4185,8 @@ export const evaluationCriterionResults = pgTable(
     evidenceSource: text("evidence_source"),
     confidence: integer("confidence"),
     missingReason: text("missing_reason"),
+    // Whether the quoted evidence was found in the material. NULL = not checked.
+    quoteVerified: boolean("quote_verified"),
     ...timestamps(),
   },
   (table) => [
@@ -4158,9 +4225,19 @@ export const evaluationJobs = pgTable(
     startedAt: timestamp("started_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
     dedupeKey: text("dedupe_key").notNull(),
+    // Set when the job belongs to a re-evaluation run.
+    runId: uuid("run_id"),
     ...timestamps(),
   },
   (table) => [
+    foreignKey({
+      name: "evaluation_jobs_run_fk",
+      columns: [table.workspaceId, table.runId],
+      foreignColumns: [evaluationRuns.workspaceId, evaluationRuns.id],
+    }).onDelete("cascade"),
+    index("evaluation_jobs_run_idx")
+      .on(table.runId, table.status)
+      .where(sql`${table.runId} is not null`),
     uniqueIndex("evaluation_jobs_workspace_dedupe_idx").on(
       table.workspaceId,
       table.dedupeKey,
@@ -5921,6 +5998,8 @@ export const aiUsageEvents = pgTable(
     }),
     userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
     surface: text("surface").notNull(),
+    // Hiring job the usage belongs to. No foreign key: usage outlives the job.
+    jobId: uuid("job_id"),
     provider: text("provider").notNull(),
     modelId: text("model_id").notNull(),
     promptTokens: integer("prompt_tokens").notNull().default(0),
@@ -8081,3 +8160,196 @@ export type CandidateSurveyInvite = typeof candidateSurveyInvites.$inferSelect;
 export type CandidateSurveyResponse =
   typeof candidateSurveyResponses.$inferSelect;
 export type JobAlertSubscription = typeof jobAlertSubscriptions.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Human evaluation (0.7.0)
+// ---------------------------------------------------------------------------
+
+/**
+ * Append-only. The effective verdict is the latest row per application and
+ * criterion key. Anonymization clears `note` and keeps the rest.
+ */
+export const evaluationReviews = pgTable(
+  "evaluation_reviews",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    // Set null, not cascade: a review survives its evaluation being removed.
+    evaluationId: uuid("evaluation_id").references(() => aiEvaluations.id, {
+      onDelete: "set null",
+    }),
+    criterionKey: text("criterion_key").notNull(),
+    action: text("action").$type<"confirm" | "override">().notNull(),
+    fromStatus: text("from_status").$type<CriterionVerdict>(),
+    toStatus: text("to_status").$type<CriterionVerdict>().notNull(),
+    note: text("note"),
+    reviewerId: text("reviewer_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    rubricId: uuid("rubric_id").references(() => evaluationRubrics.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "evaluation_reviews_action_check",
+      sql`${table.action} in ('confirm', 'override')`,
+    ),
+    check(
+      "evaluation_reviews_status_check",
+      sql`${table.fromStatus} in (${sql.raw(criterionVerdicts.map((v) => `'${v}'`).join(", "))}) and ${table.toStatus} in (${sql.raw(criterionVerdicts.map((v) => `'${v}'`).join(", "))})`,
+    ),
+    index("evaluation_reviews_application_idx").on(
+      table.workspaceId,
+      table.applicationId,
+      table.criterionKey,
+      table.createdAt,
+    ),
+    index("evaluation_reviews_evaluation_idx").on(table.evaluationId),
+  ],
+);
+
+export const interviewKits = pgTable(
+  "interview_kits",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    // NULL = the job's default kit. Cascade: set null would collide with it.
+    stageId: uuid("stage_id").references(() => jobStages.id, {
+      onDelete: "cascade",
+    }),
+    name: text("name").notNull(),
+    intro: text("intro"),
+    items: jsonb("items")
+      .$type<{ criterionKey: string; questions: string[] }[]>()
+      .default(sql`'[]'::jsonb`)
+      .notNull(),
+    updatedById: text("updated_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    ...timestamps(),
+  },
+  (table) => [
+    uniqueIndex("interview_kits_job_stage_uidx").on(
+      table.workspaceId,
+      table.jobId,
+      sql`coalesce(${table.stageId}::text, '')`,
+    ),
+  ],
+);
+
+/**
+ * Append-only decision record. The candidate is the application's.
+ * Anonymization clears `rationale` and `snapshot` and keeps outcome and date.
+ */
+export const hiringDecisions = pgTable(
+  "hiring_decisions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    outcome: text("outcome")
+      .$type<"advance" | "hold" | "do_not_proceed" | "hire">()
+      .notNull(),
+    rationale: text("rationale"),
+    rejectionReasonCode: text("rejection_reason_code"),
+    rubricId: uuid("rubric_id").references(() => evaluationRubrics.id, {
+      onDelete: "set null",
+    }),
+    // The comparison matrix as it was when deciding.
+    snapshot: jsonb("snapshot").$type<Record<string, unknown>>(),
+    decidedById: text("decided_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    check(
+      "hiring_decisions_outcome_check",
+      sql`${table.outcome} in ('advance', 'hold', 'do_not_proceed', 'hire')`,
+    ),
+    index("hiring_decisions_application_idx").on(
+      table.workspaceId,
+      table.applicationId,
+      table.createdAt,
+    ),
+  ],
+);
+
+/** Re-evaluation of a job's applications against one rubric version. */
+export const evaluationRuns = pgTable(
+  "evaluation_runs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: text("workspace_id")
+      .notNull()
+      .references(() => organization.id, { onDelete: "cascade" }),
+    jobId: uuid("job_id")
+      .notNull()
+      .references(() => jobs.id, { onDelete: "cascade" }),
+    rubricId: uuid("rubric_id")
+      .notNull()
+      .references(() => evaluationRubrics.id, { onDelete: "cascade" }),
+    engine: text("engine").$type<"rules" | "ai">().notNull(),
+    provider: text("provider"),
+    modelId: text("model_id"),
+    includeClosed: boolean("include_closed").default(false).notNull(),
+    status: text("status")
+      .$type<"queued" | "running" | "completed" | "canceled">()
+      .default("queued")
+      .notNull(),
+    total: integer("total").default(0).notNull(),
+    done: integer("done").default(0).notNull(),
+    failed: integer("failed").default(0).notNull(),
+    fellBack: integer("fell_back").default(0).notNull(),
+    estimatedTokens: bigint("estimated_tokens", { mode: "number" }),
+    usedTokens: bigint("used_tokens", { mode: "number" }).default(0).notNull(),
+    createdById: text("created_by_id").references(() => user.id, {
+      onDelete: "set null",
+    }),
+    ...timestamps(),
+  },
+  (table) => [
+    check(
+      "evaluation_runs_engine_check",
+      sql`${table.engine} in ('rules', 'ai')`,
+    ),
+    check(
+      "evaluation_runs_status_check",
+      sql`${table.status} in ('queued', 'running', 'completed', 'canceled')`,
+    ),
+    unique("evaluation_runs_workspace_id_uq").on(table.workspaceId, table.id),
+    uniqueIndex("evaluation_runs_active_job_uidx")
+      .on(table.workspaceId, table.jobId)
+      .where(sql`${table.status} in ('queued', 'running')`),
+    index("evaluation_runs_job_idx").on(
+      table.workspaceId,
+      table.jobId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export type EvaluationReview = typeof evaluationReviews.$inferSelect;
+export type InterviewKit = typeof interviewKits.$inferSelect;
+export type HiringDecision = typeof hiringDecisions.$inferSelect;
+export type EvaluationRun = typeof evaluationRuns.$inferSelect;
