@@ -68,8 +68,28 @@ export function sanitizeErrorMessage(raw: string, maxLength: number): string {
 /** The values Drizzle appends to a failed query's message, up to where a stack begins. */
 export const DATABASE_PARAMS = /\nparams: [\s\S]*?(?=\n\s+at |$)/g;
 
+/** Quoted names PostgreSQL gives to its own objects, which say what failed. */
+const QUOTED_VALUE =
+  /(?<!\b(?:column|constraint|database|extension|function|index|operator|relation|role|schema|sequence|table|trigger|type|view) )"(?:[^"]|"")*"/g;
+
+/** An error from the database driver: a PostgreSQL code and severity. */
+export function isDatabaseError(error: unknown): error is Error {
+  if (!(error instanceof Error)) return false;
+  const { code, severity } = error as { code?: unknown; severity?: unknown };
+  return typeof code === "string" && /^[0-9A-Z]{5}$/.test(code) && typeof severity === "string";
+}
+
+/**
+ * PostgreSQL quotes the input it refused (`invalid input syntax for type uuid:
+ * "…"`). Drop it, and keep what kind of failure it was.
+ */
+export function withoutQuotedValues(message: string): string {
+  return message.replace(/: "[\s\S]*"/, ": [omitted]").replace(QUOTED_VALUE, "[omitted]");
+}
+
 /** One short line about an error that may be stored: no values, no secrets. */
 export function storableError(error: unknown, fallback: string): string {
   if (!(error instanceof Error)) return fallback;
-  return sanitizeErrorMessage(error.message.replace(DATABASE_PARAMS, ""), 300) || fallback;
+  const message = isDatabaseError(error) ? withoutQuotedValues(error.message) : error.message;
+  return sanitizeErrorMessage(message.replace(DATABASE_PARAMS, ""), 300) || fallback;
 }
