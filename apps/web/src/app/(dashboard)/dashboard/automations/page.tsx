@@ -39,7 +39,7 @@ export default async function AutomationsPage({
   searchParams,
 }: {
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
-} = {}) {
+}) {
   if (isDemoMode()) {
     return <AutomationsDemo />;
   }
