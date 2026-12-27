@@ -20,11 +20,14 @@ import {
   offers,
   scorecards,
   user,
+  workspaceSettings,
 } from "@harly/db";
 
+import { effectiveStageMode, resolveStageEmail, type StageEmailSetting } from "@/features/comms/policy";
 import { hiddenScoreApplicationIds } from "@/features/evaluations/blind";
 import { loadScoreFacts } from "@/features/evaluations/score-facts";
 import { shareableEvaluationText } from "@/features/evaluations/shareable-text";
+import { parseStageEmailConfig } from "@/features/pipeline/stage-lifecycle";
 import { rejectionReasonLabels } from "@/features/rejection-reasons/data";
 import { rejectionReasonLabel } from "@/features/rejection-reasons/shared";
 import { getWorkspaceTimeZone } from "@/features/reports/canonical";
@@ -40,17 +43,57 @@ import { getWorkspaceGravatarEnabled } from "@/lib/gravatar";
 
 import type { ReviewCard, ReviewStage } from "./shared";
 
+/**
+ * What the stage email rule does with a move from this card, from the pure rule
+ * `decide()` applies to facts the card already has: a hint for the switch. The
+ * move itself asks `decide()`.
+ */
+function stageEmailHint(input: {
+  stage: typeof jobStages.$inferSelect;
+  from: { order: number };
+  job: StageEmailSetting | null;
+  workspace: StageEmailSetting | null;
+  hasAddress: boolean;
+  offered: boolean;
+}) {
+  const { stage } = input;
+  const mode = effectiveStageMode({
+    stage: stage.emailMode,
+    job: input.job,
+    workspace: input.workspace,
+  });
+  const verdict = resolveStageEmail({
+    mode,
+    surface: "dashboard",
+    choice: "default",
+    hasAddress: input.hasAddress,
+    stageEnabled: parseStageEmailConfig(stage.emailConfig)?.candidateUpdatesEnabled ?? true,
+    previousStatus: "active",
+    fromOrder: input.from.order,
+    toOrder: stage.order,
+    offerPending: effectiveStageKind(stage) === "offer" && !input.offered,
+  });
+  return { off: mode === "never", automatic: verdict.send };
+}
+
 /** One application with its candidate, only inside the actor's workspace and job scope. */
 export async function findReviewApplication(actor: WorkspaceSearchActor, applicationId: string) {
   if (!actorHasPermission(actor, "candidates:view")) return null;
   const [row] = await db
-    .select({ application: applications, candidate: candidates, jobTitle: jobs.title })
+    .select({
+      application: applications,
+      candidate: candidates,
+      jobTitle: jobs.title,
+      jobEmailMode: jobs.stageEmailMode,
+      workspaceEmailMode: workspaceSettings.stageEmailPolicy,
+    })
     .from(applications)
     .innerJoin(
       candidates,
       and(eq(candidates.id, applications.candidateId), eq(candidates.workspaceId, actor.workspaceId)),
     )
     .innerJoin(jobs, and(eq(jobs.id, applications.jobId), eq(jobs.workspaceId, actor.workspaceId)))
+    .leftJoin(workspaceSettings, eq(workspaceSettings.organizationId, applications.workspaceId))
     .where(
       and(
         eq(applications.workspaceId, actor.workspaceId),
@@ -82,7 +125,7 @@ export async function loadReviewCard(
     : (await loadScoreFacts(workspaceId, [application.id])).get(application.id);
   const today = resolveWindow(1, await getWorkspaceTimeZone(workspaceId), new Date());
 
-  const [stageRows, answers, [file], tags, others, [mine], [evaluation], [sentOffer], upcoming, [change], gravatarEnabled] =
+  const [stageRows, answers, [file], tags, others, [mine], [evaluation], offerRows, upcoming, [change], gravatarEnabled] =
     await Promise.all([
       db
         .select()
@@ -179,16 +222,15 @@ export async function loadReviewCard(
         .orderBy(desc(aiEvaluations.createdAt))
         .limit(1),
       db
-        .select({ id: offers.id })
+        .select({ status: offers.status })
         .from(offers)
         .where(
           and(
             eq(offers.workspaceId, workspaceId),
             eq(offers.applicationId, application.id),
-            eq(offers.status, "sent"),
+            inArray(offers.status, ["sent", "accepted"]),
           ),
-        )
-        .limit(1),
+        ),
       db
         .select({ scheduledAt: interviews.scheduledAt })
         .from(interviews)
@@ -291,7 +333,20 @@ export async function loadReviewCard(
         ? { ...facts, recommendation: shareable.recommendation, summary: shareable.summary }
         : null,
     evaluationHidden,
-    hasSentOffer: Boolean(sentOffer),
+    moveEmail: Object.fromEntries(
+      (active && actorHasPermission(actor, "candidates:move") ? moveTargets : []).map((stage) => [
+        stage.id,
+        stageEmailHint({
+          stage,
+          from: current,
+          job: row.jobEmailMode,
+          workspace: row.workspaceEmailMode,
+          hasAddress: Boolean(candidate.email),
+          offered: offerRows.length > 0,
+        }),
+      ]),
+    ),
+    hasSentOffer: offerRows.some((offer) => offer.status === "sent"),
     upcomingInterviews: upcoming.filter((item) => item.scheduledAt > new Date()).length,
     interviewToday: hasToday?.scheduledAt.toISOString() ?? null,
     lastChange: change

@@ -144,6 +144,11 @@ export type ReviewCard = {
     recommendation: string | null;
     summary: string | null;
   }) | null;
+  /**
+   * What the stage email rule does with a move to each target stage: nothing is
+   * offered when it is `off`, and it starts on when `automatic`.
+   */
+  moveEmail: Record<string, { off: boolean; automatic: boolean }>;
   /** Blind feedback: the viewer owes feedback on this application. */
   evaluationHidden?: boolean;
   /** A rejection withdraws it at once, so it cannot be held. */
@@ -164,7 +169,8 @@ export type ReviewDecision =
       /** The recruiter was told the sent offer is withdrawn and cannot be undone. */
       acknowledgeOfferWithdrawal?: boolean;
     }
-  | { kind: "move"; toStageId: string; notifyCandidate: boolean };
+  /** Without `notifyCandidate` the workspace rule decides. */
+  | { kind: "move"; toStageId: string; notifyCandidate?: boolean };
 
 /** What undoing a decision needs, all of it checked again on the server. */
 export type UndoToken =

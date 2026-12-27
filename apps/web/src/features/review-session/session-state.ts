@@ -14,8 +14,8 @@ export type SessionState = {
     /** Email the candidate when rejecting. */
     reject: boolean;
     templateId: string;
-    /** Email the candidate when advancing or moving. */
-    move: boolean;
+    /** Email the candidate when advancing or moving; null until someone says. */
+    move: boolean | null;
   };
   /** The one decision that can still be undone. */
   last: { applicationId: string; name: string; result: Decided } | null;
@@ -36,7 +36,7 @@ export function newSession(items: ReviewItem[], templateId: string): SessionStat
     items,
     index: 0,
     outcomes: {},
-    email: { reject: true, templateId, move: false },
+    email: { reject: true, templateId, move: null },
     last: null,
   };
 }
@@ -140,4 +140,17 @@ export function restoreSession(
 
 export function storeSession(owner: { workspaceId: string; userId: string }, session: SessionState): string {
   return JSON.stringify({ ...owner, session } satisfies Stored);
+}
+
+/**
+ * What an advance or move sends: what the switch shows. Untouched and on, it is
+ * left to the rule in force when the move is saved.
+ */
+export function moveEmailChoice(
+  choice: boolean | null,
+  rule: { off: boolean; automatic: boolean } | undefined,
+): boolean | undefined {
+  if (rule?.off) return false;
+  if (!rule?.automatic) return choice ?? false;
+  return choice === false ? false : undefined;
 }

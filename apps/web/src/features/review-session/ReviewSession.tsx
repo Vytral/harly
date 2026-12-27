@@ -46,6 +46,7 @@ import {
   sessionReducer,
   sessionSummary,
   storeSession,
+  moveEmailChoice,
   type Decided,
   type Outcome,
   type SessionAction,
@@ -381,7 +382,7 @@ function ActiveSession({
 
   const advance = () => {
     if (card?.nextStage && card.can.move) {
-      void decide({ kind: "move", toStageId: card.nextStage.id, notifyCandidate: session.email.move });
+      void decide({ kind: "move", toStageId: card.nextStage.id, notifyCandidate: moveEmailChoice(session.email.move, card.moveEmail[card.nextStage.id]) });
     }
   };
   const openPanel = (kind: Panel["kind"]) => {
@@ -670,7 +671,7 @@ function ActiveSession({
                 stages={card.moveTargets}
                 busy={busy}
                 onPick={(toStageId) =>
-                  void decide({ kind: "move", toStageId, notifyCandidate: session.email.move })
+                  void decide({ kind: "move", toStageId, notifyCandidate: moveEmailChoice(session.email.move, card.moveEmail[toStageId]) })
                 }
                 onCancel={() => setPanel(null)}
               />
