@@ -56,12 +56,16 @@ async function enqueueAndSend(
       preferredEmailLocale: null,
     }));
   for (const recipient of ownerRecipients) {
-    ids.push(
-      await enqueueTeamEmail({
+    const id = await enqueueTeamEmail({
         workspaceId: email.workspaceId,
         userId: recipient.userId ?? "",
         mode: recipient.mode ?? "now",
         kind: "application.received.recruiter",
+        about: {
+          type: "application.created",
+          applicationId: email.applicationId,
+          candidateId: email.candidateId,
+        },
         payload: {
           ownerEmail: recipient.email,
           candidateName: email.candidateName,
@@ -76,8 +80,8 @@ async function enqueueAndSend(
           recipient: "recruiter",
           recipientEmail: recipient.email,
         }),
-      }),
-    );
+      });
+    if (id) ids.push(id);
   }
 
   await processEmailOutbox({ ids, workspaceId: email.workspaceId });

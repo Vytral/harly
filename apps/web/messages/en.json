@@ -14645,7 +14645,8 @@
         "offerReminder": "Offer reminder",
         "candidateBulk": "Message to candidate",
         "applicationAlreadyReceived": "Repeated application notice",
-        "candidateFirstEntryLink": "New sign-in link"
+        "candidateFirstEntryLink": "New sign-in link",
+        "teamDigest": "Team digest"
       },
       "summary": {
         "applicationFallback": "Application",

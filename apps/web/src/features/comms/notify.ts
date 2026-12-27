@@ -17,7 +17,14 @@ import {
   type Decision,
 } from "./decide";
 import { enqueueTeamEmail } from "./enqueue-team-email";
-import { kindForType, NOTIFICATION_KINDS } from "./kinds";
+import {
+  CALENDAR_EMAIL_TYPES,
+  kindForType,
+  NOTIFICATION_KINDS,
+  OWN_EMAIL_TYPES,
+} from "./kinds";
+import { queueTeamItems, type QueueItem, type TeamSubject } from "./queue";
+import { loadSchedules } from "./schedules";
 import { writeNotices, type NoticeRow } from "./write";
 
 /** An existing outbox kind and its payload for one recipient. */
@@ -43,7 +50,10 @@ export type NotifyInput = DecideInput & {
    * does); default `actorUserId`.
    */
   actorId?: string | null;
-  /** Queued for the team members whose email mode is not `off`. */
+  /**
+   * Sent to the team members whose email mode is not `off`. Without it, those
+   * who asked for email about this kind are queued a generic line.
+   */
   teamEmail?: NotifyEmail;
   /** Queued when the candidate is to be emailed. Portal notices stay with the caller. */
   candidateEmail?: NotifyEmail;
@@ -99,6 +109,7 @@ export async function notifyMany(
   for (const [index, input] of inputs.entries()) {
     await queueEmails(input, decisions[index]!, database);
   }
+  await queueChosenEmails(inputs, decisions, database);
   return { decisions, created };
 }
 
@@ -118,7 +129,7 @@ async function queueEmails(input: NotifyInput, decision: Decision, database: Com
         ),
       );
     for (const to of addresses) {
-      const { mode, notBefore } = emailed.find((row) => row.userId === to.userId)!.email;
+      const { mode } = emailed.find((row) => row.userId === to.userId)!.email;
       if (mode === "off") continue;
       await enqueueTeamEmail({
         workspaceId,
@@ -126,10 +137,11 @@ async function queueEmails(input: NotifyInput, decision: Decision, database: Com
         mode,
         kind: input.teamEmail.kind,
         payload: input.teamEmail.payload(to),
+        about: subjectOf(input),
         dedupeKey: `${dedupeKey}:${to.userId}`,
         actorId,
-        sendAt: notBefore,
         database,
+        now: input.now,
       });
     }
   }
@@ -162,6 +174,55 @@ async function queueEmails(input: NotifyInput, decision: Decision, database: Com
       );
     }
   }
+}
+
+function subjectOf(input: NotifyInput): TeamSubject {
+  const { event, metadata } = input;
+  const actor = input.actorId ?? input.actorUserId;
+  return {
+    type: input.notificationType ?? defaultType(event),
+    candidateId: "candidateId" in event ? event.candidateId : null,
+    applicationId: "applicationId" in event ? event.applicationId : null,
+    jobId: event.kind === "team" ? event.jobId : null,
+    params: {
+      actorId: actor,
+      noteId: typeof metadata?.noteId === "string" ? metadata.noteId : null,
+    },
+  };
+}
+
+/** A digest line for whoever asked for email about a kind nothing else emails. */
+async function queueChosenEmails(
+  inputs: readonly NotifyInput[],
+  decisions: readonly Decision[],
+  database: CommsDatabase,
+) {
+  const wanted = inputs.flatMap((input, index) => {
+    if (input.teamEmail) return [];
+    const subject = subjectOf(input);
+    if (OWN_EMAIL_TYPES.has(subject.type)) return [];
+    return decisions[index]!.team.flatMap(({ userId, email }) => {
+      if (!email.chosen || email.mode === "off") return [];
+      if (email.mode === "now" && CALENDAR_EMAIL_TYPES.has(subject.type)) return [];
+      const mode = email.mode === "now" ? ("deferred" as const) : email.mode;
+      return [{ input, subject, userId, mode }];
+    });
+  });
+  if (wanted.length === 0) return;
+  // `decideMany` took the events of one workspace.
+  const { workspaceId } = inputs[0]!;
+  const schedules = await loadSchedules(
+    workspaceId,
+    [...new Set(wanted.map((row) => row.userId))],
+    database,
+  );
+  const items: QueueItem[] = wanted.flatMap(({ input, subject, userId, mode }) => {
+    const schedule = schedules.get(userId);
+    return schedule
+      ? [{ ...subject, workspaceId, userId, mode, schedule, dedupeKey: input.dedupeKey }]
+      : [];
+  });
+  await queueTeamItems(items, database, inputs[0]!.now);
 }
 
 function defaultType(event: CommsEvent): string {

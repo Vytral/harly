@@ -241,6 +241,19 @@ export const NOTIFICATION_KINDS = {
 
 export type NotificationKindKey = keyof typeof NOTIFICATION_KINDS;
 
+/** Types whose email is queued by their own caller, with their own content. */
+export const OWN_EMAIL_TYPES: ReadonlySet<string> = new Set([
+  "application.created",
+  "interview.feedback_due",
+]);
+
+/** Interviewers already get these at once, with the calendar file. */
+export const CALENDAR_EMAIL_TYPES: ReadonlySet<string> = new Set([
+  "interview.scheduled",
+  "interview.rescheduled",
+  "interview.canceled",
+]);
+
 /** The kind a stored or planned `notifications.type` belongs to. */
 export function kindForType(type: string): NotificationKindKey | null {
   for (const [key, value] of Object.entries(NOTIFICATION_KINDS)) {

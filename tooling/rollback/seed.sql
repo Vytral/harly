@@ -151,6 +151,11 @@ insert into activity_events (workspace_id, entity_type, entity_id, type, metadat
                       'previousUpdatedAt', now() - interval '1 day'));
 update email_outbox set dedupe_key = 'pipeline:rb-held-event' where id = '70000000-0000-4000-8000-000000000701';
 
+-- COM-7: a digest claimed for delivery (held with its email) and one still waiting.
+insert into team_email_queue (workspace_id, user_id, category, type, candidate_id, mode, due_at, dedupe_key, outbox_id) values
+  ('rb-ws', 'rb-owner', 'mentions', 'note.mentioned', '70000000-0000-4000-8000-000000000102', 'deferred', now(), 'rb-claimed', '70000000-0000-4000-8000-000000000703'),
+  ('rb-ws', 'rb-owner', 'mentions', 'note.mentioned', '70000000-0000-4000-8000-000000000102', 'digest', now() + interval '1 day', 'rb-waiting', null);
+
 insert into domain_event_outbox (id, event_id, workspace_id, event_name, event_version, schema_version, payload, created_at) overriding system value values
   (900004, '70000000-0000-4000-8000-000000000a04', 'rb-ws', 'candidate.updated', 1, 1, '{"candidate":{"id":"70000000-0000-4000-8000-000000000102"}}', now() - interval '2 minutes'),
   (900005, '70000000-0000-4000-8000-000000000a05', 'rb-ws', 'candidate.created', 1, 1, '{"candidate":{"id":"70000000-0000-4000-8000-000000000105"}}', now() - interval '1 minute');

@@ -14645,7 +14645,8 @@
         "offerReminder": "Lembrete de proposta",
         "candidateBulk": "Mensagem ao candidato",
         "applicationAlreadyReceived": "Aviso de candidatura repetida",
-        "candidateFirstEntryLink": "Novo link de acesso"
+        "candidateFirstEntryLink": "Novo link de acesso",
+        "teamDigest": "Resumo para a equipe"
       },
       "summary": {
         "applicationFallback": "Candidatura",

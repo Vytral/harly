@@ -1,11 +1,18 @@
 import "server-only";
 
-import type { db } from "@harly/db";
+import { db } from "@harly/db";
 
 import { enqueueEmailOutbox } from "@/lib/email/outbox-processor";
 
 import type { CommsDatabase } from "./decide";
+import { canHoldTeamEmail } from "./delivery-status";
 import type { EmailMode } from "./kinds";
+import { queueTeamItems, type TeamSubject } from "./queue";
+import { quietEndsAt } from "./schedule";
+import { loadSchedules } from "./schedules";
+
+/** Mail about an interview this close is not held for quiet hours. */
+const URGENT_MS = 24 * 3_600_000;
 
 export type TeamEmail = {
   workspaceId: string;
@@ -15,26 +22,60 @@ export type TeamEmail = {
   /** The `email_outbox` kind and payload that send it on its own. */
   kind: string;
   payload: Record<string, unknown>;
+  /** What it is about, for a batch or digest. */
+  about: TeamSubject & { interviewAt?: Date };
   /** One per recipient and occurrence. */
   dedupeKey: string;
   actorId?: string | null;
-  sendAt?: Date | null;
   database?: CommsDatabase;
+  now?: Date;
 };
 
 /**
- * Every email to a member about hiring goes through here. There is no queue for
- * `batch` and `digest` yet, so they are sent like `now` rather than lost; the
- * queue replaces this body.
+ * Every email to a member about hiring goes through here: sent at once, held to
+ * the end of their quiet hours, or queued for a batch or digest.
+ *
+ * Returns the outbox row to deliver, or null when it waits in the queue.
  */
-export async function enqueueTeamEmail(email: TeamEmail): Promise<string> {
+export async function enqueueTeamEmail(email: TeamEmail): Promise<string | null> {
+  const database = (email.database ?? db) as typeof db;
+  const now = email.now ?? new Date();
+  const { interviewAt, ...about } = email.about;
+  const urgent = interviewAt !== undefined && interviewAt.getTime() - now.getTime() < URGENT_MS;
+
+  // A recipient who is not a member has no preferences to wait for.
+  const schedule = email.userId
+    ? (await loadSchedules(email.workspaceId, [email.userId], database)).get(email.userId)
+    : undefined;
+  const quietUntil = schedule && !urgent ? quietEndsAt(now, schedule) : null;
+  const waits = schedule && (email.mode !== "now" || quietUntil);
+  // Without a scheduler nothing held would ever leave, so it is sent at once.
+  const hold = waits ? await canHoldTeamEmail(now, database) : false;
+
+  if (hold && email.mode !== "now") {
+    await queueTeamItems(
+      [
+        {
+          ...about,
+          workspaceId: email.workspaceId,
+          userId: email.userId,
+          mode: email.mode,
+          schedule: schedule!,
+          dedupeKey: email.dedupeKey,
+        },
+      ],
+      database,
+      now,
+    );
+    return null;
+  }
   return enqueueEmailOutbox(
     email.workspaceId,
     email.kind,
     email.payload,
     email.dedupeKey,
     email.actorId ?? undefined,
-    email.database as typeof db | undefined,
-    email.sendAt ? { sendAt: email.sendAt } : undefined,
+    database,
+    hold && quietUntil ? { sendAt: quietUntil } : undefined,
   );
 }

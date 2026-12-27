@@ -14645,7 +14645,8 @@
         "offerReminder": "Rappel d’offre",
         "candidateBulk": "Message au candidat",
         "applicationAlreadyReceived": "Avis de candidature en double",
-        "candidateFirstEntryLink": "Nouveau lien de connexion"
+        "candidateFirstEntryLink": "Nouveau lien de connexion",
+        "teamDigest": "Récapitulatif d’équipe"
       },
       "summary": {
         "applicationFallback": "Candidature",

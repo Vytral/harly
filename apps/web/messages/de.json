@@ -14645,7 +14645,8 @@
         "offerReminder": "Angebotserinnerung",
         "candidateBulk": "Nachricht an Kandidaten",
         "applicationAlreadyReceived": "Hinweis auf doppelte Bewerbung",
-        "candidateFirstEntryLink": "Neuer Anmeldelink"
+        "candidateFirstEntryLink": "Neuer Anmeldelink",
+        "teamDigest": "Team-Zusammenfassung"
       },
       "summary": {
         "applicationFallback": "Bewerbung",

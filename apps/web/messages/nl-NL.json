@@ -14645,7 +14645,8 @@
         "offerReminder": "Herinnering voor aanbod",
         "candidateBulk": "Bericht aan kandidaat",
         "applicationAlreadyReceived": "Melding van dubbele sollicitatie",
-        "candidateFirstEntryLink": "Nieuwe inloglink"
+        "candidateFirstEntryLink": "Nieuwe inloglink",
+        "teamDigest": "Teamoverzicht"
       },
       "summary": {
         "applicationFallback": "Sollicitatie",
