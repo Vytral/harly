@@ -4570,6 +4570,47 @@
       "WorkflowNode": {
         "inputFor": "Entrée de {kind}",
         "outputFor": "Sortie de {kind} : {port}"
+      },
+      "secrets": {
+        "title": "Secrets d’automatisation",
+        "description": "Jetons et mots de passe que les étapes de requête HTTP envoient sans les afficher dans l’automatisation.",
+        "add": "Nouveau secret",
+        "addFirst": "Ajouter votre premier secret",
+        "emptyTitle": "Aucun secret pour l’instant",
+        "emptyDescription": "Enregistrez ici un jeton d’API, puis écrivez {example} dans les en-têtes ou le corps d’une étape de requête HTTP. La valeur est chiffrée et n’est plus jamais affichée.",
+        "encryptionUnavailable": "Le chiffrement n’est pas configuré : impossible d’enregistrer des secrets. Corrigez AI_ENCRYPTION_KEY ou définissez BETTER_AUTH_SECRET, puis redémarrez Harly.",
+        "meta": "Créé par {name} · mis à jour le {date}",
+        "formerMember": "un ancien membre",
+        "unused": "Aucune automatisation ne l’utilise.",
+        "usedInPublished": "(version publiée)",
+        "usedInDraft": "(brouillon)",
+        "usedInBoth": "(version publiée et brouillon)",
+        "replace": "Remplacer la valeur",
+        "replaceLabel": "Remplacer la valeur de {name}",
+        "edit": "Modifier",
+        "editLabel": "Modifier {name}",
+        "delete": "Supprimer",
+        "deleteLabel": "Supprimer {name}",
+        "deleteTitle": "Supprimer {name} ?",
+        "deleteInUse": "{count, plural, one {Cette automatisation l’utilise et sa requête HTTP échouera tant que le secret n’existera pas de nouveau.} other {Ces # automatisations l’utilisent et leurs requêtes HTTP échoueront tant que le secret n’existera pas de nouveau.}}",
+        "deleteUnused": "La valeur est supprimée et ne peut pas être récupérée.",
+        "deleteConfirm": "Supprimer le secret",
+        "deleted": "Secret supprimé",
+        "saved": "Secret enregistré",
+        "failed": "Impossible de modifier le secret.",
+        "createTitle": "Nouveau secret",
+        "replaceTitle": "Remplacer la valeur de {name}",
+        "editTitle": "Modifier {name}",
+        "formDescription": "Toute personne qui gère les intégrations peut utiliser ce secret dans une étape de requête HTTP.",
+        "replaceDescription": "Les prochaines requêtes envoient la nouvelle valeur. L’ancienne ne peut pas être récupérée.",
+        "nameLabel": "Nom",
+        "nameHelp": "Commence par une lettre ; lettres, chiffres, tirets et traits de soulignement, 128 au maximum.",
+        "nameLocked": "Des automatisations utilisent ce nom, il ne peut donc pas changer.",
+        "descriptionLabel": "Description (facultatif)",
+        "valueLabel": "Valeur",
+        "valueHelp": "Au moins {min} caractères, sur une seule ligne. Vous ne pourrez plus la relire.",
+        "cancel": "Annuler",
+        "save": "Enregistrer"
       }
     },
     "candidates": {
@@ -12969,6 +13010,21 @@
           "email": "File d’envoi durable des e-mails aux candidats",
           "meetingProvider": "Au moins un fournisseur d’entretiens ou de visio connecté"
         }
+      },
+      "secrets": {
+        "forbidden": "Vous devez avoir le droit de gérer les intégrations.",
+        "aimForbidden": "Seule une personne qui gère les intégrations peut ajouter ou modifier une requête HTTP qui envoie un secret.",
+        "invalidName": "Utilisez un nom qui commence par une lettre et ne contient que des lettres, chiffres, tirets ou traits de soulignement (128 au maximum).",
+        "descriptionTooLong": "La description ne peut pas dépasser {max} caractères.",
+        "invalidValueLength": "La valeur doit compter entre {min} et {max} caractères.",
+        "invalidValueCharacters": "La valeur doit tenir sur une ligne de caractères ASCII, sans espace au début ni à la fin.",
+        "encryptionUnavailable": "Le chiffrement n’est pas configuré : impossible d’enregistrer des secrets. Corrigez AI_ENCRYPTION_KEY ou définissez BETTER_AUTH_SECRET, puis redémarrez Harly.",
+        "nameTaken": "Un secret portant ce nom existe déjà.",
+        "notFound": "Ce secret n’existe plus.",
+        "changedElsewhere": "Il a changé pendant que vous travailliez dessus. Vérifiez-le et réessayez.",
+        "renameInUse": "Le nom ne peut pas changer car ces automatisations l’utilisent : {names}.",
+        "rateLimited": "Trop de modifications en peu de temps. Patientez une minute et réessayez.",
+        "failed": "Impossible de modifier le secret."
       }
     },
     "workspaces": {

@@ -4570,6 +4570,47 @@
       "WorkflowNode": {
         "inputFor": "Input for {kind}",
         "outputFor": "{kind} output: {port}"
+      },
+      "secrets": {
+        "title": "Automation secrets",
+        "description": "Tokens and passwords that HTTP request steps send without showing them in the automation.",
+        "add": "New secret",
+        "addFirst": "Add your first secret",
+        "emptyTitle": "No secrets yet",
+        "emptyDescription": "Save an API token here, then write {example} in the headers or body of an HTTP request step. The value is stored encrypted and is never shown again.",
+        "encryptionUnavailable": "Encryption is not configured, so secrets cannot be saved. Fix AI_ENCRYPTION_KEY or set BETTER_AUTH_SECRET, then restart Harly.",
+        "meta": "Created by {name} · updated {date}",
+        "formerMember": "a former member",
+        "unused": "No automation uses it.",
+        "usedInPublished": "(published version)",
+        "usedInDraft": "(draft)",
+        "usedInBoth": "(published version and draft)",
+        "replace": "Replace value",
+        "replaceLabel": "Replace the value of {name}",
+        "edit": "Edit",
+        "editLabel": "Edit {name}",
+        "delete": "Delete",
+        "deleteLabel": "Delete {name}",
+        "deleteTitle": "Delete {name}?",
+        "deleteInUse": "{count, plural, one {This automation uses it and its HTTP request will fail until the secret exists again.} other {These # automations use it and their HTTP requests will fail until the secret exists again.}}",
+        "deleteUnused": "The value is removed and cannot be recovered.",
+        "deleteConfirm": "Delete secret",
+        "deleted": "Secret deleted",
+        "saved": "Secret saved",
+        "failed": "The secret could not be changed.",
+        "createTitle": "New secret",
+        "replaceTitle": "Replace the value of {name}",
+        "editTitle": "Edit {name}",
+        "formDescription": "Anyone who manages integrations can use this secret in an HTTP request step.",
+        "replaceDescription": "The next requests send the new value. The old one cannot be recovered.",
+        "nameLabel": "Name",
+        "nameHelp": "Starts with a letter; letters, digits, hyphens and underscores, up to 128.",
+        "nameLocked": "Automations refer to this name, so it cannot change.",
+        "descriptionLabel": "Description (optional)",
+        "valueLabel": "Value",
+        "valueHelp": "At least {min} characters, on one line. You will not be able to read it again.",
+        "cancel": "Cancel",
+        "save": "Save"
       }
     },
     "candidates": {
@@ -12969,6 +13010,21 @@
           "email": "Durable candidate email outbox",
           "meetingProvider": "At least one connected interview scheduling or video provider"
         }
+      },
+      "secrets": {
+        "forbidden": "You need permission to manage integrations.",
+        "aimForbidden": "Only someone who manages integrations can add or change an HTTP request that sends a secret.",
+        "invalidName": "Use a name that starts with a letter and has only letters, digits, hyphens or underscores (128 at most).",
+        "descriptionTooLong": "The description can have at most {max} characters.",
+        "invalidValueLength": "The value must have between {min} and {max} characters.",
+        "invalidValueCharacters": "The value must be one line of plain ASCII characters, without spaces at the start or end.",
+        "encryptionUnavailable": "Encryption is not configured, so secrets cannot be saved. Fix AI_ENCRYPTION_KEY or set BETTER_AUTH_SECRET, then restart Harly.",
+        "nameTaken": "A secret with this name already exists.",
+        "notFound": "This secret no longer exists.",
+        "changedElsewhere": "It changed while you were working on it. Review it and try again.",
+        "renameInUse": "The name cannot change because these automations refer to it: {names}.",
+        "rateLimited": "Too many changes in a short time. Wait a minute and try again.",
+        "failed": "The secret could not be changed."
       }
     },
     "workspaces": {
