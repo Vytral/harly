@@ -242,8 +242,32 @@
         "inbox_next": "Nächste Unterhaltung",
         "inbox_prev": "Vorherige Unterhaltung",
         "inbox_reply": "Auf geöffnete Unterhaltung antworten",
-        "inbox_archive": "Geöffnete Unterhaltung archivieren"
-      }
+        "inbox_archive": "Geöffnete Unterhaltung archivieren",
+        "list_next": "Nächste Zeile",
+        "list_prev": "Vorherige Zeile",
+        "list_open": "Fokussierte Zeile öffnen",
+        "list_select": "Fokussierte Zeile auswählen",
+        "list_search": "Diese Liste durchsuchen",
+        "review_next": "Nächste Person",
+        "review_prev": "Vorherige Person",
+        "review_advance": "Weiterführen",
+        "review_move": "In eine Phase verschieben",
+        "review_reject": "Ablehnen",
+        "review_scorecard": "Zum Bewertungsbogen",
+        "review_rate1": "Bewertung 1",
+        "review_rate2": "Bewertung 2",
+        "review_rate3": "Bewertung 3",
+        "review_schedule": "Interview planen",
+        "review_followUp": "Wiedervorlage setzen",
+        "review_undo": "Letzte Entscheidung rückgängig machen",
+        "review_profile": "Vollständiges Profil öffnen",
+        "review_exit": "Prüfung beenden",
+        "form_save": "Bearbeiteten Abschnitt speichern"
+      },
+      "list": "Liste",
+      "review": "Prüfung",
+      "tasks": "Aufgaben",
+      "settings": "Einstellungen"
     },
     "homeGreeting": {
       "morning": "Guten Morgen, {name}",
@@ -3456,7 +3480,8 @@
     },
     "confirmDialog": {
       "confirm": "Bestätigen",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "irreversible": "Das kann nicht rückgängig gemacht werden."
     },
     "datePicker": {
       "placeholder": "Datum wählen",
@@ -3478,7 +3503,75 @@
       "bulkActions": "Sammelaktionen",
       "selectedCount": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
       "clearSelection": "Auswahl aufheben",
-      "clear": "Leeren"
+      "clear": "Leeren",
+      "allMatchingSelected": "Alle {total} Treffer ausgewählt",
+      "selectAllMatching": "Alle {total} Treffer auswählen",
+      "selectRow": "{name} auswählen",
+      "selectAllRows": "Alle angezeigten Zeilen auswählen",
+      "loading": "{label} wird geladen",
+      "loadMore": "Mehr laden",
+      "loadingMore": "Wird geladen…",
+      "backToTop": "Nach oben",
+      "rowsShown": "{count, plural, one {# Zeile angezeigt} other {# Zeilen angezeigt}}"
+    },
+    "filters": {
+      "title": "Filter",
+      "button": "{count, plural, =0 {Filter} other {Filter (#)}}",
+      "add": "Filter hinzufügen",
+      "clear": "Filter zurücksetzen",
+      "done": "Fertig",
+      "all": "Alle",
+      "searchOptions": "{label} durchsuchen",
+      "noOptions": "Keine Treffer",
+      "loading": "Optionen werden geladen…"
+    },
+    "bulkResult": {
+      "summary": "{done} von {requested} erledigt · {skipped} übersprungen · {failed} fehlgeschlagen",
+      "allDone": "{count, plural, one {# erledigt} other {# erledigt}}",
+      "viewDetails": "Details ansehen",
+      "status": {
+        "done": "Erledigt",
+        "skipped": "Übersprungen",
+        "failed": "Fehlgeschlagen"
+      },
+      "hiddenRecord": "Datensatz außerhalb deines Zugriffs",
+      "retry": "{count, plural, one {# fehlgeschlagenen erneut versuchen} other {# fehlgeschlagene erneut versuchen}}",
+      "select": "{count, plural, one {# nicht erledigten auswählen} other {# nicht erledigte auswählen}}",
+      "undo": "Rückgängig",
+      "download": "CSV herunterladen",
+      "csvRecord": "Datensatz",
+      "csvStatus": "Status",
+      "csvReason": "Grund",
+      "progress": "{done} von {total}",
+      "stop": "Anhalten",
+      "stopping": "Wird angehalten…"
+    },
+    "errorState": {
+      "title": "Das konnte nicht geladen werden",
+      "description": "Etwas ist schiefgelaufen. Versuche es erneut.",
+      "retry": "Erneut versuchen"
+    },
+    "loadingState": {
+      "slow": "Das dauert länger als gewöhnlich.",
+      "retry": "Erneut versuchen"
+    },
+    "safeAction": {
+      "offline": "Speichern nicht möglich. Prüfe deine Verbindung und versuche es erneut.",
+      "failed": "Speichern nicht möglich. Versuche es erneut.",
+      "outdated": "Harly wurde aktualisiert. Kopiere deine Änderungen und lade dann die Seite neu."
+    },
+    "timeline": {
+      "loading": "Aktivitäten werden geladen…",
+      "loadMore": "Mehr laden",
+      "shown": "{count, plural, one {# Eintrag angezeigt} other {# Einträge angezeigt}}",
+      "system": {
+        "harly": "Harly",
+        "automation": "Automatisierung",
+        "ai": "KI"
+      }
+    },
+    "formSection": {
+      "readOnly": "Nur Admins können das ändern."
     }
   },
   "features": {

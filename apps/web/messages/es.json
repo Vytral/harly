@@ -242,8 +242,32 @@
         "inbox_next": "Siguiente conversación",
         "inbox_prev": "Conversación anterior",
         "inbox_reply": "Responder a la conversación abierta",
-        "inbox_archive": "Archivar la conversación abierta"
-      }
+        "inbox_archive": "Archivar la conversación abierta",
+        "list_next": "Fila siguiente",
+        "list_prev": "Fila anterior",
+        "list_open": "Abrir la fila enfocada",
+        "list_select": "Seleccionar la fila enfocada",
+        "list_search": "Buscar en esta lista",
+        "review_next": "Siguiente candidato",
+        "review_prev": "Candidato anterior",
+        "review_advance": "Avanzar",
+        "review_move": "Mover a una etapa",
+        "review_reject": "Rechazar",
+        "review_scorecard": "Ir a la evaluación",
+        "review_rate1": "Valoración 1",
+        "review_rate2": "Valoración 2",
+        "review_rate3": "Valoración 3",
+        "review_schedule": "Programar una entrevista",
+        "review_followUp": "Programar un seguimiento",
+        "review_undo": "Deshacer la última decisión",
+        "review_profile": "Abrir el perfil completo",
+        "review_exit": "Salir de la revisión",
+        "form_save": "Guardar la sección que editas"
+      },
+      "list": "Lista",
+      "review": "Revisión",
+      "tasks": "Tareas",
+      "settings": "Ajustes"
     },
     "homeGreeting": {
       "morning": "Buenos días, {name}",
@@ -3456,7 +3480,8 @@
     },
     "confirmDialog": {
       "confirm": "Confirmar",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "irreversible": "Esta acción no se puede deshacer."
     },
     "datePicker": {
       "placeholder": "Elige una fecha",
@@ -3478,7 +3503,75 @@
       "bulkActions": "Acciones en lote",
       "selectedCount": "{count, plural, one {# seleccionado} other {# seleccionados}}",
       "clearSelection": "Borrar selección",
-      "clear": "Borrar"
+      "clear": "Borrar",
+      "allMatchingSelected": "Los {total} resultados están seleccionados",
+      "selectAllMatching": "Seleccionar los {total} resultados",
+      "selectRow": "Seleccionar a {name}",
+      "selectAllRows": "Seleccionar todas las filas visibles",
+      "loading": "Cargando {label}",
+      "loadMore": "Cargar más",
+      "loadingMore": "Cargando…",
+      "backToTop": "Volver arriba",
+      "rowsShown": "{count, plural, one {# fila visible} other {# filas visibles}}"
+    },
+    "filters": {
+      "title": "Filtros",
+      "button": "{count, plural, =0 {Filtros} other {Filtros (#)}}",
+      "add": "Añadir filtro",
+      "clear": "Borrar filtros",
+      "done": "Listo",
+      "all": "Todos",
+      "searchOptions": "Buscar en {label}",
+      "noOptions": "Sin coincidencias",
+      "loading": "Cargando opciones…"
+    },
+    "bulkResult": {
+      "summary": "{done} de {requested} completados · {skipped} omitidos · {failed} con error",
+      "allDone": "{count, plural, one {# completado} other {# completados}}",
+      "viewDetails": "Ver detalles",
+      "status": {
+        "done": "Completados",
+        "skipped": "Omitidos",
+        "failed": "Con error"
+      },
+      "hiddenRecord": "Registro fuera de tu acceso",
+      "retry": "{count, plural, one {Reintentar # fallido} other {Reintentar # fallidos}}",
+      "select": "{count, plural, one {Seleccionar # pendiente} other {Seleccionar # pendientes}}",
+      "undo": "Deshacer",
+      "download": "Descargar CSV",
+      "csvRecord": "Registro",
+      "csvStatus": "Estado",
+      "csvReason": "Motivo",
+      "progress": "{done} de {total}",
+      "stop": "Detener",
+      "stopping": "Deteniendo…"
+    },
+    "errorState": {
+      "title": "No se pudo cargar",
+      "description": "Algo ha fallado. Inténtalo de nuevo.",
+      "retry": "Reintentar"
+    },
+    "loadingState": {
+      "slow": "Está tardando más de lo habitual.",
+      "retry": "Reintentar"
+    },
+    "safeAction": {
+      "offline": "No se pudo guardar. Comprueba tu conexión e inténtalo de nuevo.",
+      "failed": "No se pudo guardar. Inténtalo de nuevo.",
+      "outdated": "Harly se ha actualizado. Copia tus cambios y vuelve a cargar la página."
+    },
+    "timeline": {
+      "loading": "Cargando actividad…",
+      "loadMore": "Cargar más",
+      "shown": "{count, plural, one {# entrada visible} other {# entradas visibles}}",
+      "system": {
+        "harly": "Harly",
+        "automation": "Automatización",
+        "ai": "IA"
+      }
+    },
+    "formSection": {
+      "readOnly": "Solo los administradores pueden cambiar esto."
     }
   },
   "features": {

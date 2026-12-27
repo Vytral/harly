@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { SHORTCUTS, type ShortcutId } from "./catalog";
-import { createMatcher, shouldHandleKeyEvent, type Matcher } from "./matcher";
+import { createMatcher, eventKey, shouldHandleKeyEvent, type Matcher } from "./matcher";
 
 type Registration = {
   id: ShortcutId;
@@ -37,13 +37,35 @@ function currentMatcher(): Matcher {
   return matcher;
 }
 
+/** True while a mounted component binds or declares the shortcut. */
+export function isShortcutBound(id: ShortcutId): boolean {
+  return declared.has(id) || [...registrations].some((r) => r.id === id);
+}
+
+const declared = new Map<ShortcutId, number>();
+
+/** For a key handled locally (mod+s inside a form), so the help dialog lists it. */
+export function useDeclaredShortcut(id: ShortcutId) {
+  useEffect(() => {
+    declared.set(id, (declared.get(id) ?? 0) + 1);
+    return () => {
+      const left = (declared.get(id) ?? 1) - 1;
+      if (left > 0) declared.set(id, left);
+      else declared.delete(id);
+    };
+  }, [id]);
+}
+
 function onKeyDown(event: KeyboardEvent) {
-  if (!shouldHandleKeyEvent(event, isOverlayOpen())) {
+  const chords = new Set(
+    [...registrations].map((r) => SHORTCUTS[r.id].keys as string).filter((keys) => keys.startsWith("mod+")),
+  );
+  if (!shouldHandleKeyEvent(event, isOverlayOpen(), chords)) {
     // An open overlay or a typing field cancels a half-typed sequence.
     matcher?.reset();
     return;
   }
-  const result = currentMatcher().feed(event.key, Date.now());
+  const result = currentMatcher().feed(eventKey(event), Date.now());
   if (result.kind === "pending") return;
   if (result.kind !== "match") return;
   const targets = [...registrations].filter((r) => SHORTCUTS[r.id].keys === result.binding);
