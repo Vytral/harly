@@ -20,7 +20,8 @@ import { getOfferRecipient, hashOfferTerms } from "@/features/offers/core";
 import { storage } from "@/lib/storage";
 import { createLogger } from "@/lib/logger";
 import { buildOfferLetter } from "@/lib/esign/offer-letter";
-import { discardOfferLetter, OFFER_LETTER_TARGET_TYPE } from "@/lib/esign/offer-cycle";
+import { discardOfferLetter } from "@/lib/esign/offer-cycle";
+import { OFFER_LETTER_TARGET_TYPE } from "@harly/db/document-targets";
 import { isSignableNativeFieldsSnapshot, type NativeSnapshotField } from "./fields";
 
 const log = createLogger("native-offer-signing");
