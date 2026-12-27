@@ -3,7 +3,15 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { jobStageKindSchema } from "@harly/validators";
+import { jobStageKindSchema, notifyCandidateSchema } from "@harly/validators";
+
+import { NEVER_EMAILS_MESSAGE, skippedEmail } from "@/features/comms/email-choice";
+import {
+  getJobEmailPolicy,
+  setJobEmailRule,
+  setStageEmailRule,
+} from "@/features/comms/job-email-policy";
+import { assertNotDemo } from "@/features/demo/assert-not-demo";
 
 import {
   generateJobDraftAction,
@@ -934,7 +942,7 @@ const jobsReorderStages = defineMcpTool({
 const jobsArchiveStage = defineMcpTool({
   name: "jobs_archive_stage",
   title: "Archive a pipeline stage",
-  description: "Retire a stage: it disappears from the board and pickers but keeps its history. If it still holds candidates, pass mergeIntoStageId to move them to another active stage of the same job (otherwise archiving a non-empty stage is refused). Cannot be undone from here.",
+  description: "Retire a stage: it disappears from the board and pickers but keeps its history. If it still holds candidates, pass mergeIntoStageId to move them to another active stage of the same job (otherwise archiving a non-empty stage is refused). Candidates moved this way are never emailed. Cannot be undone from here.",
   group: "jobs",
   scope: "jobs:write",
   permission: "jobs:edit",
@@ -943,11 +951,67 @@ const jobsArchiveStage = defineMcpTool({
     jobId: jobIdField,
     stageId: z.uuid().describe("Stage to archive."),
     mergeIntoStageId: z.uuid().nullish().describe("Active stage that receives the candidates currently in this stage."),
+    notifyCandidate: notifyCandidateSchema.describe(
+      "Moving candidates this way never emails them, so only false or 'policy' are accepted; true is refused.",
+    ),
   }),
-  async run(input) {
+  async run({ notifyCandidate, ...input }) {
+    if (notifyCandidate === true) {
+      throw new McpToolError(`candidate_email_not_applicable: ${NEVER_EMAILS_MESSAGE}`, "invalid_input");
+    }
     const result = await archiveJobStageAction(input);
     if (!result.success) failure(result.error, "Could not archive the stage.");
-    return { stage: serializeStage(result.stage), movedApplications: result.movedApplications };
+    return {
+      stage: serializeStage(result.stage),
+      movedApplications: result.movedApplications,
+      candidateEmail: skippedEmail("not_applicable"),
+    };
+  },
+});
+
+const jobsGetEmailPolicy = defineMcpTool({
+  name: "jobs_get_email_policy",
+  title: "Get a job's candidate email rules",
+  description:
+    "Whether stage moves of a job email candidates, per stage, and why: each stage's effective rule (never, ask, automatic, or legacy when nobody chose one) and whether it comes from the stage, the job or the workspace. emailsByDefault says whether moving there without asking writes to the candidate. Rejection emails are not governed by these rules.",
+  group: "jobs",
+  scope: "jobs:read",
+  permission: "jobs:view",
+  annotations: READ,
+  input: z.object({ jobId: jobIdField }),
+  async run({ jobId }, ctx) {
+    try {
+      await requireJobPermission("jobs:view", jobId);
+      return await getJobEmailPolicy(ctx.workspaceId, jobId);
+    } catch (error) {
+      return mapActionError(error);
+    }
+  },
+});
+
+const jobsSetEmailPolicy = defineMcpTool({
+  name: "jobs_set_email_policy",
+  title: "Set a job's or stage's candidate email rule",
+  description:
+    "Set the stage email rule of a job, or of one stage when stageId is given: 'never', 'ask', 'automatic', or null to follow the level above. This changes who gets emailed by every later move, including the team's and automations', so confirm it with the user first and tell them the effect. The workspace rule is changed in Harly's settings.",
+  group: "jobs",
+  scope: "jobs:write",
+  permission: "jobs:edit",
+  annotations: WRITE_IDEMPOTENT,
+  input: z.object({
+    jobId: jobIdField,
+    stageId: z.uuid().optional().describe("Stage id from jobs_list_stages; omit to set the job's rule."),
+    rule: z.enum(["never", "ask", "automatic"]).nullable().describe("The rule; null inherits."),
+  }),
+  async run({ jobId, stageId, rule }, ctx) {
+    try {
+      assertNotDemo();
+      await requireJobPermission("jobs:edit", jobId);
+      const write = { workspaceId: ctx.workspaceId, jobId, rule, actorUserId: ctx.userId, surface: "mcp" as const };
+      return stageId ? await setStageEmailRule({ ...write, stageId }) : await setJobEmailRule(write);
+    } catch (error) {
+      return mapActionError(error);
+    }
   },
 });
 
@@ -1073,6 +1137,8 @@ export const jobsTools: McpToolDefinition[] = [
   jobsUpdateStage,
   jobsReorderStages,
   jobsArchiveStage,
+  jobsGetEmailPolicy,
+  jobsSetEmailPolicy,
   jobsTrash,
   jobsRestore,
   jobsGenerateDescription,

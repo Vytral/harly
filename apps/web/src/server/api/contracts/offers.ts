@@ -10,6 +10,7 @@ import {
   offerUpdateSchema,
 } from "@/server/api/schemas";
 
+import { candidateEmailSchema, NO_EMAIL_NOTE } from "./candidate-email";
 import { defineContract } from "./core";
 import { errorEnvelopeSchema, successEnvelopeSchema } from "./types";
 
@@ -167,6 +168,7 @@ export const decideOfferContract = defineContract({
   path: "/api/v1/offers/{id}/decision",
   operationId: "decideOffer",
   summary: "Decide offer",
+  description: NO_EMAIL_NOTE,
   tags: ["Offers"],
   auth: { scopes: ["offers:decide"] },
   operation: "offer.decide",
@@ -180,7 +182,7 @@ export const decideOfferContract = defineContract({
   parameters: { path: offerIdPath },
   requestBody: offerDecisionSchema,
   responses: {
-    200: successEnvelopeSchema(offerSchema),
+    200: successEnvelopeSchema(offerSchema.extend({ candidateEmail: candidateEmailSchema.optional() })),
     401: errorEnvelopeSchema,
     403: errorEnvelopeSchema,
     404: errorEnvelopeSchema,

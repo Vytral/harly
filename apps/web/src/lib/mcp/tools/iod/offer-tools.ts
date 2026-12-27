@@ -5,6 +5,7 @@ import { PDFDocument } from "pdf-lib";
 import { z } from "zod";
 
 import { db, documents, offers } from "@harly/db";
+import { notifyCandidateSchema } from "@harly/validators";
 
 import {
   cancelApprovalRequest,
@@ -18,6 +19,7 @@ import {
   updateOffer,
   withdrawOffer,
 } from "@/features/offers/actions";
+import { NEVER_EMAILS_MESSAGE, skippedEmail } from "@/features/comms/email-choice";
 import { getOfferApprovalState } from "@/features/offers/service";
 import { OFFER_DECLINE_REASON_CODES } from "@/features/offers/shared";
 import { getWorkspaceEsignStatus } from "@/lib/esign/config";
@@ -240,7 +242,7 @@ export const offerTools = [
     name: "offers_record_decision",
     title: "Record offer decision",
     description:
-      "Record the candidate's answer to a SENT offer: accepted or declined. Requires the offers:decide permission. Accepting moves the application to the job's Hired stage, marks it hired and withdraws the candidate's other applications as the app does; declining just closes the offer and can store the reason the candidate gave (declineReasonCode, declineReason). Use only when the candidate has actually answered (outside the portal e-signature).",
+      "Record the candidate's answer to a SENT offer: accepted or declined. Requires the offers:decide permission. Accepting moves the application to the job's Hired stage, marks it hired and withdraws the candidate's other applications as the app does. Neither answer emails the candidate. Declining just closes the offer and can store the reason the candidate gave (declineReasonCode, declineReason). Use only when the candidate has actually answered (outside the portal e-signature).",
     group: "offers",
     scope: "offers:write",
     permission: operationPermission("offer.decide"),
@@ -250,11 +252,17 @@ export const offerTools = [
       decision: z.enum(["accepted", "declined"]).describe("The candidate's answer."),
       declineReasonCode: z.enum(OFFER_DECLINE_REASON_CODES).nullable().optional().describe("When declining: the main reason category."),
       declineReason: z.string().trim().max(2000).nullable().optional().describe("When declining: what the candidate said, in their words."),
+      notifyCandidate: notifyCandidateSchema.describe(
+        "Recording a decision never emails the candidate, so only false or 'policy' are accepted; true is refused.",
+      ),
     }),
-    async run(input) {
+    async run({ notifyCandidate, ...input }) {
+      if (notifyCandidate === true) {
+        throw new McpToolError(`candidate_email_not_applicable: ${NEVER_EMAILS_MESSAGE}`, "invalid_input");
+      }
       await requireOfferVisible(input.offerId);
       assertSuccess(await decideOffer(input), "Decision could not be recorded.");
-      return { offerId: input.offerId, status: input.decision };
+      return { offerId: input.offerId, status: input.decision, candidateEmail: skippedEmail("not_applicable") };
     },
   }),
 

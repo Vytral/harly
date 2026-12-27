@@ -6,10 +6,12 @@ import { portalRouteSurfaces } from "./portal-routes";
 import { selfServiceSurfaces, withdrawSurface } from "./portal-self-service";
 import { invitationEmailSurface, schedulingSurfaces } from "./scheduling";
 import { sideEffectSurfaces } from "./side-effects";
+import { teamApiSurfaces } from "./team-api";
 
 /** Every candidate-facing surface. Read surfaces run first, in this order. */
 export const surfaces = [
   ...sideEffectSurfaces,
+  ...teamApiSurfaces,
   invitationEmailSurface,
   ...portalPageSurfaces,
   ...portalRouteSurfaces,
